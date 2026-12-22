@@ -19,7 +19,7 @@ from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_
 from app.apps.rpg.rules.chatter import ChatterPlan
 from app.prompts import prompt_template
 
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 MIN_LINES, MAX_LINES, MAX_WORDS = 2, 6, 30
 MAX_TOKENS, CALL_SECONDS = 400, 8.0
 PROMPT_MOST = 5400  # characters, about 1,500 tokens, the instruction and the rules included
@@ -38,7 +38,8 @@ _PROMPT = prompt_template(
     "first line begins it. Start in the middle and end anywhere, on a whole line. Be particular, not typical: leave out "
     "the worn lines (Mm, Still raining, Don't start, pass the jug, kettles, knees).\n"
     "Let each sound like themselves, and the two different: manner and temperament show in how they say things. How "
-    "they are just now (now) colours that and doesn't replace it: a dry man who is worried is dry about it. Show what "
+    "they are just now (now) colours that and doesn't replace it: a dry man who is worried is dry about it. what_has_become_of_them, when given, came later than "
+    "the rest and is truer: let it show, they don't tell of it. Show what "
     "they are to each other; never state it. Nobody recites the place, the weather or who they are. No stage "
     "directions, no quotation marks.\n"
     "ABOUT is only a nudge: touch it and drift from it. LAST_TIME, when given, is what they said last: write only "

@@ -1,6 +1,7 @@
 import { unwrap } from '../../../api/http';
 import type { RpgGridView } from '../rpgTacticalGridModel';
 import type { RpgDiceRollPreview, RpgRollOfferPreview } from '../rpgUiTypes';
+import type { RpgTurnResponseV2 } from '../rpgTurnEntries';
 import type { RpgTurnSuggestion } from '../rpgTurnOffers';
 import { api } from './gateway';
 
@@ -11,13 +12,14 @@ interface TacticalCommand {
 }
 
 /** A grid command's answer: the roll shown first (nothing done), or what was done: the game's short account of it, the
- * hero's dice (dice.md) and the cards for what they can do next. */
+ * hero's dice (dice.md), the cards for what they can do next and what it said of their character. */
 export interface RpgTacticalResult {
   turn_taken?: boolean;
   lines?: string[];
   suggestions?: RpgTurnSuggestion[];
   roll_offer?: Omit<RpgRollOfferPreview, 'command'>;
   rolls?: RpgDiceRollPreview[];
+  your_character?: RpgTurnResponseV2['your_character'];
 }
 
 function commandIds(): { submission_id: string; command_id: string } {

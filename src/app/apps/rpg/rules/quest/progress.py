@@ -22,7 +22,6 @@ from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
     CombatAdvanced,
     DialogueExchanged,
-    FactSet,
     ItemRemoved,
     PersonDelivered,
     QuestProgressed,
@@ -31,7 +30,8 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import later, routines
+from app.apps.rpg.rules.conduct import ways as conduct_ways
 from app.apps.rpg.rules.quest import director, story
 from app.apps.rpg.rules.quest.marks import way_marks, way_row
 from app.apps.rpg.foundation.state import access as _sections
@@ -86,6 +86,34 @@ def step_address(quest_id: str, step_id: str, way: int) -> str:
     return f"{quest_id}|{step_id}|{way}"
 
 
+def _is_given(condition: Mapping[str, Any], change: ItemRemoved) -> bool:
+    """Whether this item, handed over, is what a ``give`` asks for, to whom it asks."""
+    target = _s(condition.get("target"))
+    return bool(change.to_npc and _s(condition.get("give")) in {change.definition_id, change.item_id} - {""}
+                and (not target or change.to_npc == target))
+
+
+def given_for_a_quest(simulation: Mapping[str, Any], applied: Sequence[StateChange], change: ItemRemoved) -> bool:
+    """Whether an item handed over this turn is one a quest asked for: by a step the turn completed, or by the one a
+    quest under way is now at (the rest of the way may still be to do). Both count: a gift may complete one step by the
+    regard it earns and be what the next one asks for."""
+    done: dict[str, set[str]] = {}
+    for step_done in applied:
+        if isinstance(step_done, QuestStepCompleted):
+            done.setdefault(step_done.quest_id, set()).add(step_done.step_id)
+    for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
+        steps = [_d(step) for step in _l(quest.get("steps"))]
+        completed = done.get(_s(quest.get("quest_id") or quest.get("id")), set())
+        asking = [step for step in steps if _s(step.get("id")) in completed]
+        if quest.get("status") in _RUNNING:
+            stage = int(_d(quest.get("progress")).get("stage") or 0)
+            asking += steps[stage:stage + 1]
+        if any(condition.get("give") and _is_given(condition, change)
+               for step in asking for way, _ in step_ways(step) for condition in way):
+            return True
+    return False
+
+
 def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied: Sequence[StateChange],
            counts: Mapping[str, int], address: str = "", gated: bool = False) -> bool:
     if condition.get("reach"):
@@ -116,10 +144,7 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         return any(isinstance(change, CheckResolved) and change.kind == _s(condition["check"])
                    and change.band != "failure" and (not target or change.target_id == target) for change in applied)
     if condition.get("give"):  # handed to someone this turn: to ``target`` when it names them (dynamic-quests.md, 8)
-        target = _s(condition.get("target"))
-        return any(isinstance(change, ItemRemoved) and _s(condition["give"]) in {change.definition_id, change.item_id}
-                   and change.to_npc
-                   and (not target or change.to_npc == target) for change in applied)
+        return any(isinstance(change, ItemRemoved) and _is_given(condition, change) for change in applied)
     if condition.get("deliver_person"):  # a wanted person taken in to the law, or claimed (crime-and-law.md, 14)
         return any(isinstance(change, PersonDelivered) and change.npc_id == _s(condition["deliver_person"])
                    for change in applied)
@@ -156,6 +181,14 @@ def step_ways(step: Mapping[str, Any]) -> list[tuple[list[dict[str, Any]], str]]
     return [([_d(row) for row in _l(step.get("all_of") or step.get("conditions"))], _s(step.get("told")))]
 
 
+def hero_ways(simulation: Mapping[str, Any], step: Mapping[str, Any]) -> list[tuple[int, list[dict[str, Any]], str]]:
+    """The ways of a step open to this hero, each with its place in the step's whole list (``step_address`` finds a way
+    by it): every one, but those marked for a conduct that isn't theirs (conduct-and-character.md, 5). Whatever asks
+    what can be done now asks this; ``step_ways`` is for what looks back at a way taken, or ahead."""
+    return [(index, conditions, told) for index, (conditions, told) in enumerate(step_ways(step))
+            if conduct_ways.open_to(simulation, way_marks(step, index).get(conduct_ways.MARK))]
+
+
 class QuestNotice(str):
     """A quest's progress in the game's own words ("A step: done. Next: …", "Quest complete: …"): the narrator and
     the journal are told it, and the turn's What changed card shows it, so the chat's story leaves it out
@@ -180,13 +213,15 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
         if not steps or (quest.get("status") not in _RUNNING and not waiting) or not quest_id:
             continue
         title = _s(quest.get("title")) or quest_id
-        failed = _failed(quest, steps, now, facts)
+        failed, late = _failed(quest, steps, now, facts)
         if failed:
             if _is_act(quest):  # a failed act still ends: its ending applies, with no reward (main-story.md, 3)
-                ended, said_end = story.ending_changes(quest, facts)
+                ended, said_end = story.ending_changes(simulation, quest, facts)
                 changes.extend(ended)
                 lines.extend(said_end)
-            changes.append(QuestStatusChanged(quest_id=quest_id, status="failed"))
+            # a deadline that passed while its next chapter was awaited was nobody's to keep (conduct-and-character.md, 3)
+            changes.append(QuestStatusChanged(quest_id=quest_id, status="failed",
+                                              cause="time" if late and not waiting else ""))
             lines.append(f"{title} has failed: {failed}.")
             changes.extend(giver_failed(simulation, quest, "failed"))
             continue
@@ -204,7 +239,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             ways = step_ways(steps[stage])
             step_id = _s(steps[stage].get("id"))
             gated = [bool(way_marks(steps[stage], index).get("needs")) for index in range(len(ways))]
-            branch = next((index for index, (way, _) in enumerate(ways)
+            branch = next((index for index, way, _ in hero_ways(simulation, steps[stage])
                            if way and all(_holds(condition, simulation, applied, counts,
                                                  step_address(quest_id, step_id, index), gated[index])
                                           for condition in way)), None)
@@ -219,7 +254,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                 way = _l(steps[stage].get("any_of"))
                 taken = _d(way[branch]) if way and branch < len(way) else steps[stage]
                 facts.update({_s(_d(row).get("fact")): {"value": _d(row).get("value", True)}
-                              for row in _l(taken.get("sets")) if _s(_d(row).get("fact"))})
+                              for row in _l(taken.get("sets")) if _s(_d(row).get("fact")) and not later.is_later(_d(row))})
                 if story.is_reveal_way(quest, stage):
                     revealing = story.reveal_changes(simulation, quest)
                     changes.extend(revealing)
@@ -256,7 +291,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                                          "What comes next is still to be seen."))
                 continue
             if quest.get("story") is True:  # the ending the facts select, its facts and its line (section 5)
-                ended, said_end = story.ending_changes(quest, facts)
+                ended, said_end = story.ending_changes(simulation, quest, facts)
                 changes.extend(ended)
                 lines.extend(said_end)
             changes.append(QuestStatusChanged(quest_id=quest_id, status="completed"))
@@ -311,8 +346,10 @@ def _failed_forward(quest: Mapping[str, Any], step: Mapping[str, Any], simulatio
                      if not condition.get("check"))
         if not matched or not others:
             continue
-        changes += [FactSet(fact_id=_s(row.get("fact")), value=row.get("value", True), source=f"{quest_id}:on_failure",
-                            told=_s(row.get("told"))) for row in map(_d, _l(failing.get("sets"))) if _s(row.get("fact"))]
+        made, said = later.sort_rows(simulation, map(_d, _l(failing.get("sets"))), source=f"{quest_id}:on_failure",
+                                     known=True)
+        changes += made
+        lines += later.claims_told(made, said)
         if _s(failing.get("told")):
             lines.append(_s(failing["told"]))
     return changes, lines
@@ -323,22 +360,23 @@ def _story_facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _failed(quest: Mapping[str, Any], steps: Sequence[Mapping[str, Any]], now: int,
-            facts: Mapping[str, Mapping[str, Any]]) -> str:
-    """Why the quest fails now ("" when it does not): its time ran out (a quest's deadline from when it was taken;
-    a story's stage's from its chapter's start), or its ``fail_when`` facts hold (dynamic-quests.md, 5)."""
+            facts: Mapping[str, Mapping[str, Any]]) -> tuple[str, bool]:
+    """Why the quest fails now ("" when it does not), and whether that is its time run out: a quest's deadline from
+    when it was taken, a story's stage's from its chapter's start; else its ``fail_when`` facts hold
+    (dynamic-quests.md, 5)."""
     accepted = quest.get("accepted_at_minute")
     deadline = quest.get("deadline_hours")
     if deadline and accepted is not None and now >= int(accepted) + int(float(deadline) * 60):
-        return "the time for it ran out"
+        return "the time for it ran out", True
     stage = int(_d(quest.get("progress")).get("stage") or 0)
     started = quest.get("chapter_started_at_minute", accepted)
     hours = _d(steps[stage]).get("deadline_hours") if stage < len(steps) else None
     if quest.get("story") is True and hours and started is not None and now >= int(started) + int(float(hours) * 60):
-        return "the time for it ran out"
+        return "the time for it ran out", True
     when = _d(quest.get("fail_when"))
     if when and all(fact in facts and facts[fact].get("value") == value for fact, value in when.items()):
-        return "the chance for it is gone"
-    return ""
+        return "the chance for it is gone", False
+    return "", False
 
 
 def fold_quest_offer(document: Mapping[str, Any], payload: Mapping[str, Any]):
@@ -379,7 +417,7 @@ def open_steps(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple[str
         if quest.get("status") not in _RUNNING or stage >= len(steps) or not quest_id:
             continue
         labels = [_s(_d(row).get("label")) for row in (_l(steps[stage].get("any_of")) or [steps[stage]])]
-        for index, (way, told) in enumerate(step_ways(steps[stage])):
+        for index, way, told in hero_ways(simulation, steps[stage]):
             if quest.get("story") is True:  # a story's ways are read by their labels; their tellings stay hidden
                 told = labels[index] if index < len(labels) else ""
             talk = next((condition for condition in way if _s(condition.get("talk")) == speaker_id), None)
@@ -398,5 +436,5 @@ def accepted_step(simulation: Mapping[str, Any], speaker_id: str, step: str) -> 
     return step if step and step in {address for address, _ in open_steps(simulation, speaker_id)} else ""
 
 
-__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "giver_failed", "fold_quest_offer", "giver_thanks", "open_steps", "QuestNotice", "quest_progress",
+__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "given_for_a_quest", "giver_failed", "fold_quest_offer", "giver_thanks", "hero_ways", "open_steps", "QuestNotice", "quest_progress",
            "step_address", "step_ways", "victories"]

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
+import { CONDUCT_WORDS, conductChoice, conductMark } from './rpgConductSectionFields';
 import { CHECK_KINDS, CONDITION_SUBJECTS, priceTotal, storedPrice, type CoinUnit, type NameOf, type PlayField, type PlayRow, type PlayRows, type RefKind } from './rpgPlaySectionFields';
 
 /** A play section's rows as a form (RQ-4.1): each row a collapsible card of its fields; lists within lists. */
@@ -71,6 +73,22 @@ function LeverInput({ value, onChange, context }: { value: unknown; onChange: (n
         {refs.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select>
     </span>
+  );
+}
+
+function ConductSelect({ value, onChange }: { value: unknown; onChange: (next: PlayRow) => void }) {
+  const current = conductChoice(value);
+  const known = CONDUCT_WORDS.some(([scale, , words]) => words.some((word) => `${scale}:${word.toLowerCase()}` === current));
+  return (
+    <select value={current} onChange={(event) => onChange(conductMark(event.currentTarget.value))}>
+      <option value="">Anyone</option>
+      {current && !known ? <option value={current}>{current} (no word of the hero’s conduct)</option> : null}
+      {CONDUCT_WORDS.map(([scale, label, words]) => (
+        <optgroup key={scale} label={label}>
+          {words.map((word) => <option key={word} value={`${scale}:${word.toLowerCase()}`}>{word}</option>)}
+        </optgroup>
+      ))}
+    </select>
   );
 }
 
@@ -160,6 +178,25 @@ function GroupInput({ field, value, onChange, context }: {
   );
 }
 
+const tagsText = (value: unknown): string => (Array.isArray(value) ? value.join(', ') : '');
+const parseTags = (text: string): string[] => text.split(',').map((part) => part.trim()).filter(Boolean);
+
+/** A value written as text. What was typed stays as typed while it means the same (a comma before the next name). */
+function ParsedInput({ value, text, parse, onChange, placeholder }: {
+  value: unknown;
+  text: (value: unknown) => string;
+  parse: (typed: string) => unknown;
+  onChange: (next: unknown) => void;
+  placeholder?: string;
+}) {
+  const [typed, setTyped] = useState('');
+  const shown = text(parse(typed)) === text(value) ? typed : text(value);
+  return <input placeholder={placeholder} value={shown} onChange={(event) => {
+    setTyped(event.currentTarget.value);
+    onChange(parse(event.currentTarget.value));
+  }} />;
+}
+
 function FieldInput({ field, value, row, onChange, context }: {
   field: PlayField;
   value: unknown;
@@ -184,15 +221,17 @@ function FieldInput({ field, value, row, onChange, context }: {
     case 'ref':
       return <RefSelect field={field} value={value} onChange={onChange} context={context} />;
     case 'tags':
-      return <input value={Array.isArray(value) ? value.join(', ') : ''} onChange={(event) => onChange(event.currentTarget.value.split(',').map((part) => part.trim()).filter(Boolean))} />;
+      return <ParsedInput value={value} text={tagsText} parse={parseTags} onChange={onChange} />;
     case 'facts':
-      return <input placeholder="fact=value, …" value={factsText(value)} onChange={(event) => onChange(parseFacts(event.currentTarget.value))} />;
+      return <ParsedInput placeholder="fact=value, …" value={value} text={factsText} parse={parseFacts} onChange={onChange} />;
     case 'bool':
       return <input checked={value === true} type="checkbox" onChange={(event) => onChange(event.currentTarget.checked)} />;
     case 'price':
       return <PriceInput nullable={field.nullable} value={value} onChange={onChange} coins={context.coins} />;
     case 'lever':
       return <LeverInput value={value} onChange={onChange} context={context} />;
+    case 'conduct':
+      return <ConductSelect value={value} onChange={onChange} />;
     case 'subject':
       return <SubjectInput kind={row[field.by]} value={value} onChange={onChange} context={context} />;
     case 'group':
@@ -210,9 +249,9 @@ function FieldGrid({ fields, row, onChange, context }: {
 }) {
   return (
     <div className="rpg-play-fields">
-      {fields.map((field) => {
+      {fields.filter((field) => field.shown?.(row) ?? true).map((field) => {
         const wide = field.kind === 'list' || field.kind === 'group' || field.kind === 'textarea';
-        const control = <FieldInput field={field} value={row[field.key]} row={row} onChange={(next) => onChange({ ...row, [field.key]: next })} context={context} />;
+        const control = <FieldInput field={field} value={field.read ? field.read(row) : row[field.key]} row={row} onChange={(next) => onChange(field.edit ? field.edit(row, next) : { ...row, [field.key]: next })} context={context} />;
         return wide || field.kind === 'price' || field.kind === 'lever'
           ? <div className={wide ? 'rpg-play-field is-wide' : 'rpg-play-field'} key={field.key} role="group" aria-label={field.label}><span>{field.label}</span>{control}</div>
           : <label className="rpg-play-field" key={field.key}><span>{field.label}</span>{control}</label>;

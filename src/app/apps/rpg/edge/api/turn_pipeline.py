@@ -153,6 +153,13 @@ def submit_rpg_turn(
             return {"ok": False, "error": "rpg_state_revision_conflict", "message": str(exc), "status_code": 409}
 
 
+def character_of_turn(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """What a submitted turn says of the hero's conduct (conduct-and-character.md, section 4), for a route that
+    answers a turn in its own shape: ``{"your_character": ...}`` to spread into the answer, or nothing."""
+    said = payload.get("your_character")
+    return {"your_character": dict(said)} if isinstance(said, Mapping) and said else {}
+
+
 def _launch_gate_session(session_id: str) -> dict[str, Any] | None:
     """What the launch gate reads; on PostgreSQL without loading the saved game (WP-5.6)."""
     from app.persistence.runtime import uses_postgresql_runtime

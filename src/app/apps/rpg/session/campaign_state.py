@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 67
+CURRENT_SCHEMA_VERSION = 69
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -800,6 +800,22 @@ def _to_v67_homes(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_homes(document)
 
 
+def _to_v68_conduct(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 68 (docs/rpg/design/conduct-and-character.md, section 8): the hero's conduct, in the middle and
+    counting from today (``session/upgrades/conduct.py``)."""
+    from app.apps.rpg.session.upgrades.conduct import upgrade_conduct
+
+    return upgrade_conduct(document)
+
+
+def _to_v69_later_facts(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 69 (docs/rpg/design/delayed-consequences.md, section 7): the facts that wait for their day, empty
+    (``session/upgrades/later_facts.py``)."""
+    from app.apps.rpg.session.upgrades.later_facts import upgrade_later_facts
+
+    return upgrade_later_facts(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -866,6 +882,8 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (65, _to_v65_social),
     (66, _to_v66_aspirations),
     (67, _to_v67_homes),
+    (68, _to_v68_conduct),
+    (69, _to_v69_later_facts),
 )
 
 

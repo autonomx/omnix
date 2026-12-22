@@ -225,7 +225,7 @@ def _deny(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement: 
                                   weight=_first_weight(row), named=False, start_band="near", teller="hero",
                                   only=where))
     else:
-        changes += R.expose(simulation, f"deny:{word_id}", settlement, day)
+        changes += R.expose(simulation, f"deny:{word_id}", settlement, day, at_once=True)
     return Told(changes, list(outcome.lines), minutes=MINUTES, rolls=outcome.rolls)
 
 

@@ -11,6 +11,8 @@ from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
+from app.apps.rpg.foundation.state.witnesses import shown_journal
+
 
 class _Change(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -54,6 +56,9 @@ class ItemRemoved(_Change):
     quantity: int = Field(default=1, ge=1)
     to_npc: str = ""  # whom it was given to, when it was (a quest's ``give`` step; dynamic-quests.md, 8)
     definition_id: str = ""  # what it was made from: a quest's give, a favour and a gift read it (the row may be gone)
+    # What was given is worth in copper, all of it, read before the stack goes (conduct-and-character.md, 3): 0 for a
+    # thing the world has no definition of, and for a stolen one handed to the one it was taken from.
+    worth: int = Field(default=0, ge=0)
 
 
 class ItemDropped(_Change):
@@ -281,6 +286,8 @@ class QuestStatusChanged(_Change):
     quest_id: str = Field(min_length=1)
     status: QuestStatus
     by_log: bool = False  # the player's own management of the quest log, not an event of the story
+    # Why it ended, where the hero answers for it (conduct-and-character.md, 3): its time ran out, or they gave it up.
+    cause: Literal["", "time", "given_up"] = ""
 
 
 class QuestArchived(_Change):
@@ -415,11 +422,13 @@ class PersonFinished(_Change):
 
 class YieldedSettled(_Change):
     """What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a
-    later turn does anything else). Kept on the fight's record, so each is settled once."""
+    later turn does anything else). Kept on the fight's record, so each is settled once. ``chosen``: let go by the
+    player's own card, not by walking on (conduct-and-character.md, 3)."""
 
     type: Literal["yielded_settled"] = "yielded_settled"
     npc_id: str = Field(min_length=1)
     finished: bool = False
+    chosen: bool = False
 
 
 class CompanionKindChanged(_Change):
@@ -558,10 +567,13 @@ class DialogueExchanged(_Change):
     step: str = ""  # the quest step the line answers, as the reading proposed and the plan accepted (EV-3)
     manner: str = ""  # how the hero said it, the reading's label when it is one of MANNERS (party.md, 10: a flirt)
     small_talk: SmallTalkMark | None = None
+    present: tuple[str, ...] = ()  # who was there and awake to hear it (conduct-and-character.md, step 1b)
 
     def reported(self) -> "DialogueExchanged":
-        """As the turn's outcome tells it: a mark's entries are people and places the hero has never heard of."""
-        return self if self.small_talk is None else self.model_copy(update={"small_talk": SmallTalkMark()})
+        """As the turn's outcome tells it: a mark's entries are people and places the hero has never heard of, and who
+        else heard it is no news for the player."""
+        return self.model_copy(update={"present": (), **({"small_talk": SmallTalkMark()} if self.small_talk is not None
+                                                         else {})})
 
 
 class ResourcesChanged(_Change):
@@ -855,6 +867,9 @@ class RegardChanged(_Change):
     reason: str = ""
     deed: str = ""
     leaning: str = ""
+    # With reason ``attacked``: they were left standing in the hero's last fight, neither beaten nor yielded
+    # (conduct-and-character.md, 3), so striking first at them was no attack on someone harmless.
+    danger: bool = False
 
 
 RomanceStage = Literal["none", "interested", "courting", "together", "committed"]
@@ -953,14 +968,73 @@ class FactSet(_Change):
     source: str = ""
     known: bool = True
     told: str = ""  # the author's line for it, which "What has changed" shows while the hero knows it
+    because: str = ""  # its cause, for the hero's own journal (delayed-consequences.md, section 3)
+    order: int | None = None  # only a landing gives one, its deed's; else the reducer takes the next
+
+
+class FactClaimed(_Change):
+    """A write of the value a fact holds already (delayed-consequences.md, section 3): a newer deed about it, which
+    changes nothing in the world. It may teach the hero (``known``), and gives ``told`` and ``because`` to a fact
+    that has no line. ``rules/later.py`` makes it."""
+
+    type: Literal["fact_claimed"] = "fact_claimed"
+    fact_id: str = Field(min_length=1)
+    value: str | int | bool
+    source: str = ""
+    known: bool = False
+    told: str = ""
+    because: str = ""
+    order: int | None = None
+
+
+class LaterFactSet(_Change):
+    """A fact that comes on a later day (delayed-consequences.md): the row waits in ``later_facts`` until ``due``,
+    with the order of the deed that wrote it, which the reducer gives. ``told_at``: ``"hero"``, or the places it is
+    told at; nothing for a ``silent`` row. An id is made once in a campaign. The game master's row has none here: the
+    reducer names it by its order (section 6)."""
+
+    type: Literal["later_fact_set"] = "later_fact_set"
+    row_id: str = ""
+    source: str = Field(min_length=1)
+    fact_id: str = Field(min_length=1)
+    value: str | int | bool
+    due: int = Field(ge=0)
+    told: str = ""
+    because: str = ""
+    told_at: Literal["hero"] | list[str] = Field(default_factory=list)
+    silent: bool = False
+    unless: dict[str, Any] = Field(default_factory=dict)
+    needs_alive: str = ""
+
+
+class LaterFactSettled(_Change):
+    """A waiting fact's day came: it ``landed``, only ``claimed`` a value that held, or was ``dropped``, and why."""
+
+    type: Literal["later_fact_settled"] = "later_fact_settled"
+    row_id: str = Field(min_length=1)
+    outcome: Literal["landed", "claimed", "dropped"]
+    reason: str = ""
+    day: int = Field(default=0, ge=0)
+
+
+class DeedCounted(_Change):
+    """A deed of the hero's counted for a consequence the world's author hung on it (delayed-consequences.md, 5):
+    ``source`` is that entry's address (``deed:<id>``), which counts once in a campaign; ``npc_id`` whom it was done to."""
+
+    type: Literal["deed_counted"] = "deed_counted"
+    source: str = Field(min_length=1)
+    deed: str = Field(min_length=1)
+    npc_id: str = ""
 
 
 class FactLearned(_Change):
-    """The hero comes to know a fact that holds, by seeing it or being told."""
+    """The hero comes to know a fact, by seeing it or being told. ``word_id``: the word that told it, which teaches
+    what it tells and no more; without one they learn what is so."""
 
     type: Literal["fact_learned"] = "fact_learned"
     fact_id: str = Field(min_length=1)
     source: str = ""
+    word_id: str = ""
 
 
 class StandingChanged(_Change):
@@ -1126,7 +1200,7 @@ class WordHushed(_Change):
 
 class WordHeard(_Change):
     """The hero hears a better telling of a word (section 6): its band, whether it named the actor, where, when and
-    how; ``line`` is what they heard, for the journal."""
+    how; ``line`` is what they heard, for the journal. ``own_deed``: they learned what it tells by doing it again."""
 
     type: Literal["word_heard"] = "word_heard"
     word_id: str = Field(min_length=1)
@@ -1134,7 +1208,7 @@ class WordHeard(_Change):
     named: bool = False
     day: int = Field(default=0, ge=0)
     settlement: str = ""
-    how: Literal["asked", "paid", "there", "overheard", "messenger", "traveller", "power"] = "asked"
+    how: Literal["asked", "paid", "there", "overheard", "messenger", "traveller", "own_deed", "power"] = "asked"
     line: str = Field(default="", max_length=600)
 
 
@@ -1145,6 +1219,7 @@ class LieExposed(_Change):
     lie_id: str = Field(min_length=1)
     settlement: str = Field(min_length=1)
     day: int = Field(default=0, ge=0)
+    at_once: bool = False  # a denial that failed as it was told, not one found out later (conduct-and-character.md, 3)
 
 
 class BoastTried(_Change):
@@ -1848,6 +1923,10 @@ class JournalWritten(_Change):
     type: Literal["journal_written"] = "journal_written"
     calendar: dict[str, Any] = Field(default_factory=dict)
     journal: dict[str, Any] = Field(default_factory=dict)
+
+    def reported(self) -> "JournalWritten":
+        """As the turn's outcome tells it: without who was there and who noticed what (``shown_journal``)."""
+        return self.model_copy(update={"journal": shown_journal(self.journal)})
 
 
 # -- the game master's stories (docs/rpg/design/dynamic-quests.md) ---------------------------------------------------
@@ -4159,6 +4238,102 @@ class VentureClosed(_Change):
     profile: dict[str, Any] = Field(default_factory=dict)
 
 
+class ConductDeed(BaseModel):
+    """One deed of the hero's as conduct counts it (conduct-and-character.md, section 3): the table's row (``kind``),
+    whom and where, and the theft behind it."""
+
+    model_config = ConfigDict(extra="forbid")
+    kind: str = Field(min_length=1)
+    target: str = ""  # a person: whom it was done to, or who was promised
+    place: str = ""
+    act_id: str = ""  # a theft's own id: what giving it back undoes
+    share: int = Field(default=0, ge=0, le=1000)  # of a theft given back: thousandths of all it took
+
+
+class ConductMoved(_Change):
+    """What this turn's deeds did to the hero's conduct (conduct-and-character.md, section 3): the deeds in the order
+    they were committed, worked out by the part's own arithmetic; ``attacked`` who is now remembered as someone the
+    hero struck or threatened first, and ``settled`` who no longer is. With the setting off only the last two are
+    sent. Never sent to a player, a companion or a model."""
+
+    type: Literal["conduct_moved"] = "conduct_moved"
+    day: int = Field(default=0, ge=0)
+    deeds: list[ConductDeed] = Field(default_factory=list)
+    attacked: list[str] = Field(default_factory=list)
+    settled: list[str] = Field(default_factory=list)
+
+
+class CharacterChanged(_Change):
+    """Someone is a little other than they were (conduct-and-character.md, section 6): one ``trait`` moved by one
+    (``was`` and ``now`` numbers), or one ``leaning`` by one step (``for``, ``against`` or none). ``because``: the
+    event, of whom, its cause, and what the dead were to them. ``uses``: it used up their year and the settlement's
+    quarter (every cause but an author's). ``spoken``: the hero had spoken with them by then; ``bent``: laid over a
+    bent, for want of a profile; ``swayed``: by the hero's example, once for good. Never sent as it stands."""
+
+    type: Literal["character_changed"] = "character_changed"
+    npc_id: str = Field(min_length=1)
+    trait: str = ""
+    leaning: str = ""
+    was: int | str = ""
+    now: int | str = ""
+    because: dict[str, str] = Field(default_factory=dict)
+    day: int = Field(default=0, ge=0)
+    settlement: str = ""
+    year: int = 0
+    quarter: int = Field(default=0, ge=0, le=3)
+    uses: bool = True
+    spoken: bool = False
+    bent: bool = False
+    swayed: bool = False
+
+
+class CharacterTheft(BaseModel):
+    """One of someone's own thefts, as ``characters.crimes`` keeps it: whose, which act ("" for all), its day."""
+
+    model_config = ConfigDict(extra="forbid")
+    npc_id: str = Field(min_length=1)
+    act_id: str = ""
+    day: int = Field(default=0, ge=0)
+
+
+class CharacterNoted(_Change):
+    """What happened to people, noted, looked at, left to wait or done with (conduct-and-character.md, section 6):
+    ``events`` the new ones whole, ``gone`` and ``waits`` by id; thefts begun, ``struck`` off, ``counted`` as
+    unanswered, and the counts ``spent`` in a pattern (section 7); ``noticed`` whom the hero has now spoken with since
+    their change; ``emptied`` when the setting is off. Never sent."""
+
+    type: Literal["character_noted"] = "character_noted"
+    day: int = Field(default=0, ge=0)
+    events: list[dict[str, Any]] = Field(default_factory=list)
+    gone: list[str] = Field(default_factory=list)
+    waits: list[str] = Field(default_factory=list)
+    thefts: list[CharacterTheft] = Field(default_factory=list)
+    struck: list[CharacterTheft] = Field(default_factory=list)
+    counted: list[CharacterTheft] = Field(default_factory=list)
+    spent: list[str] = Field(default_factory=list)
+    noticed: list[str] = Field(default_factory=list)
+    emptied: bool = False
+
+
+class CompanionTally(BaseModel):
+    """How many of the turn's deeds a companion saw go each way on one scale."""
+
+    model_config = ConfigDict(extra="forbid")
+    npc_id: str = Field(min_length=1)
+    scale: str = Field(min_length=1)
+    good: int = Field(default=0, ge=0)
+    bad: int = Field(default=0, ge=0)
+
+
+class CompanionSaw(_Change):
+    """What the turn's deeds of the hero's showed the companions who saw them (conduct-and-character.md, section 7),
+    and ``left``: whose tally goes, companions no more. Never sent."""
+
+    type: Literal["companion_saw"] = "companion_saw"
+    tallies: list[CompanionTally] = Field(default_factory=list)
+    left: list[str] = Field(default_factory=list)
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -4175,7 +4350,8 @@ StateChange = Annotated[
     | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
-    | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
+    | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | DeedCounted | FactLearned
+    | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
     | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | LivesSeason | LivesExpected
     | PersonBorn | LivesNamed | PersonDied | InventionAdded | AreaDetailed | PlaceRead | PersonRead | SiteFound
@@ -4219,6 +4395,8 @@ StateChange = Annotated[
        | TieMoved | MeetingsPlanned | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
        | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld)
+    # the hero's conduct, and what changes people (conduct-and-character.md, sections 3, 6 and 7)
+    | (ConductMoved | CharacterChanged | CharacterNoted | CompanionSaw)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

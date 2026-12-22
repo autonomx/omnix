@@ -21,6 +21,7 @@ from typing import Any, Collection, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.facts_book import facts_as_known
 
 MARK = re.compile(r"\[\[([^\[\]|]{1,120})\|([^\[\]|]{1,200})\]\]")
 _OPEN = re.compile(r"\[\[[^\]]*$")  # a mark the writer has begun and not closed yet (a draft)
@@ -341,8 +342,8 @@ def entry_view(document: Mapping[str, Any], entry_id: str) -> dict[str, Any] | N
     told = [_s(fact.get("text")) for npc_id, fact_ids in _d(_d(simulation.get("dialogue")).get("known_facts")).items()
             for fact in _knowledge_rows(simulation, str(npc_id)) if _s(fact.get("fact_id")) in set(_l(fact_ids))
             and _mentions(_s(fact.get("text")), entries[entry_id]["names"])]
-    facts = [_s(_d(fact).get("told")) for _, fact in sorted(_d(_sections.world_facts_of(simulation)).items())
-             if _d(fact).get("known") is True and _mentions(_s(_d(fact).get("told")), entries[entry_id]["names"])]
+    facts = [fact["told"] for fact in facts_as_known(_sections.world_facts_of(simulation)).values()
+             if _mentions(fact["told"], entries[entry_id]["names"])]
     learned = {"known_as": known_entries(simulation).get(entry_id, ""),
                "told": for_the_model(told, secrets), "facts": for_the_model(facts, secrets)}
     text = " ".join(_s(value) for value in lore.values())

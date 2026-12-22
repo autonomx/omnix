@@ -39,6 +39,7 @@ from app.apps.rpg.foundation.state.changes import (
     DirectionGiven,
     DirectionTracked,
     DirectionWithdrawn,
+    FactLearned,
     FactSet,
     ItemAdded,
     PreferenceNoted,
@@ -49,6 +50,7 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStepCompleted,
     StateChange,
 )
+from app.apps.rpg.rules.later import changed_by
 
 EVENTS_PER_DAY = 3
 COMPLICATIONS_PER_SCENE = 1
@@ -68,7 +70,7 @@ ACTIVITY: dict[str, Activity] = {
     **dict.fromkeys(("travel", "trade", "use_item", "give", "take", "rest", "quest", "practice", "party", "order",
                      "talk", "fight", "ability", "check", "growth_service", "learn_power", "act", "explore", "provision", "wayside",
                      "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "kin",
-                     "word", "rite", "undertaking"), "busy"),
+                     "word", "rite", "undertaking", "spare"), "busy"),
 }
 MINUTES_PER_DAY = 24 * 60
 # The wishes a player may note, and the values each takes; a person or a thread names an entry (``entry:<id>``).
@@ -88,11 +90,19 @@ def _beat(change: StateChange) -> bool:
     return change.type == "beat_advanced"  # EV-4's goal beats
 
 
-def meaningful(applied: Iterable[StateChange], *, before_present: Iterable[str] = ()) -> bool:
-    """Whether a turn's changes hold a meaningful event (EV-0's stall)."""
+def meaningful(applied: Iterable[StateChange], *, before_present: Iterable[str] = (),
+               facts: Mapping[str, Any] | None = None) -> bool:
+    """Whether a turn's changes hold a meaningful event (EV-0's stall). A fact is one when it changed something from
+    ``facts``, those before the turn, and is no landing the hero doesn't hear of (delayed-consequences.md, 3)."""
+    applied = list(applied)
     present_before = set(before_present)
+    picture = {fact: dict(_d(row)) for fact, row in _d(facts).items()}
+    heard = {change.fact_id for change in applied if isinstance(change, FactLearned)}
     for change in applied:
-        if isinstance(change, (FactSet, QuestOffered, QuestStepCompleted, CombatStarted)) or _beat(change):
+        if isinstance(change, FactSet) and changed_by(change, picture) and (
+                change.order is None or change.known or change.fact_id in heard):
+            return True
+        if isinstance(change, (QuestOffered, QuestStepCompleted, CombatStarted)) or _beat(change):
             return True
         if isinstance(change, QuestStatusChanged) and change.status in {"active", "completed", "failed"} and not change.by_log:
             return True
@@ -114,10 +124,11 @@ def _day(simulation: Mapping[str, Any]) -> int:
     return clock(simulation) // MINUTES_PER_DAY
 
 
-def tracked(simulation: Mapping[str, Any], applied: Iterable[StateChange], turn_count: int) -> list[StateChange]:
+def tracked(simulation: Mapping[str, Any], applied: Iterable[StateChange], turn_count: int,
+            facts: Mapping[str, Any] | None = None) -> list[StateChange]:
     """The turn of the last meaningful event, kept when this turn holds one."""
     present = _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids") or ()
-    if not meaningful(applied, before_present=present):
+    if not meaningful(applied, before_present=present, facts=facts):
         return []
     return [DirectionTracked(last_event_turn=int(turn_count))]
 
@@ -137,14 +148,15 @@ def peak(applied: Iterable[StateChange]) -> str:
 
 
 def pace_tracked(simulation: Mapping[str, Any], *, turn_count: int, mechanic: str, refused: bool,
-                 applied: Iterable[StateChange], open_turn: bool = False) -> list[StateChange]:
+                 applied: Iterable[StateChange], open_turn: bool = False,
+                 facts: Mapping[str, Any] | None = None) -> list[StateChange]:
     """What one of the hero's turns did to the story's pace, refused, asked back and housekeeping turns too: its
     meaningful event (``tracked``), the run of idle turns it adds to, ends or leaves, and its peak. Nothing when it
     changes none of them. ``turn_count`` is the turns played (``played_turns``). A command in a fight that leaves the
-    hero's turn open (``open_turn``) leaves the run as it is (action-points.md, 7)."""
+    hero's turn open (``open_turn``) leaves the run as it is (action-points.md, 7). ``facts``: those before the turn."""
     applied = list(applied)
     held = direction(simulation)
-    event = bool(tracked(simulation, applied, turn_count))
+    event = bool(tracked(simulation, applied, turn_count, facts))
     kind = peak(applied)
     activity = "open" if open_turn else "idle" if refused else ACTIVITY.get(mechanic, "busy")
     run = int(held.get("idle_run") or 0)

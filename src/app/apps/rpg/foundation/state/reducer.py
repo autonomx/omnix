@@ -18,6 +18,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import copy_state
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from . import coin_book as _book
+from . import facts_book as _facts_book
 from . import broker_book as _broker_book
 from . import law_book as _law_book
 from . import family_book as _family_book
@@ -38,6 +39,10 @@ from .changes import (
     AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded,
     BoardLapsed,
     BoardPosted,
+    CharacterChanged,
+    CharacterNoted,
+    CompanionSaw,
+    ConductMoved,
     BriefLapsed,
     BriefPending,
     BriefRefused,
@@ -297,6 +302,7 @@ from .changes import (
     KNOWING_RANK,
     PhaseEntered,
     standing_band,
+    FactClaimed,
     FactLearned,
     FactSet,
     HeroNameHeard,
@@ -333,6 +339,9 @@ from .changes import (
     AugmentRemoved,
     PointsRefunded,
     PointsSpent,
+    LaterFactSet,
+    LaterFactSettled,
+    DeedCounted,
     LocalMapEntered,
     RegardChanged,
     AffectionChanged,
@@ -381,6 +390,7 @@ DIRECTIONS_KEPT = 12
 DIRECTIONS_STANDING_STATUSES = frozenset({"waiting", "taken_up", "could_not"})
 LEADS_KEPT = 20  # the leads kept, pending and done (dynamic-quests.md, 1)
 _FACTS = ("simulation_state", "world_facts")
+_LATER = ("simulation_state", "later_facts")
 _GOALS = ("simulation_state", "npc_goal_state")
 _RUMOURS = ("simulation_state", "active_rumors")
 _LAYER = ("simulation_state", "lore_layer", "entries")
@@ -1416,6 +1426,34 @@ def _homes(writer: _Writer, change: HomeMoved | GoodsHeld) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+_CONDUCT = ("simulation_state", "conduct")
+
+
+def _conduct(writer: _Writer, change: ConductMoved) -> None:
+    """What the hero's deeds did to their conduct (conduct-and-character.md, section 3): the ``conduct`` part's, by
+    its own arithmetic."""
+    from app.apps.rpg.foundation.state import conduct_book as _conduct_book
+
+    try:
+        writer.set(_CONDUCT, _conduct_book.apply(writer.get(_CONDUCT) or {}, change))
+    except _conduct_book.ConductRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+_CHARACTERS = ("simulation_state", "characters")
+
+
+def _characters(writer: _Writer, change: CharacterChanged | CharacterNoted | CompanionSaw) -> None:
+    """What events have made of people (conduct-and-character.md, section 6): the ``characters`` part's, by its own
+    book."""
+    from app.apps.rpg.foundation.state import character_book as _character_book
+
+    try:
+        writer.set(_CHARACTERS, _character_book.apply(writer.get(_CHARACTERS) or {}, change))
+    except _character_book.CharacterRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
 def _venture(writer: _Writer, change: VentureOpened | VentureClosed) -> None:
     """A person's stall (undertakings.md, section 5): its holder in the coin book, its provider and offers at the
     market; on its last close all three go, its last coin to its owner."""
@@ -2162,6 +2200,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _aspirations(writer, change)
     elif isinstance(change, (HomeMoved, GoodsHeld)):
         _homes(writer, change)
+    elif isinstance(change, ConductMoved):
+        _conduct(writer, change)
+    elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):
+        _characters(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):
         _venture(writer, change)
     elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):
@@ -2362,6 +2404,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                      if isinstance(row, dict)]
         exchanges.append({"player": change.player_line, "npc": change.npc_line,
                           "tick": int(writer.get(("simulation_state", "tick")) or 0),
+                          **({"present": list(change.present)} if change.present else {}),
                           **({"small_talk": change.small_talk.model_dump(mode="json")} if change.small_talk else {})})
         writer.set(("simulation_state", "dialogue", "exchanges", change.npc_id), exchanges[-DIALOGUE_EXCHANGES_KEPT:])
         read = writer.get(("simulation_state", "dialogue", "read"))
@@ -2383,20 +2426,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if not isinstance(held, dict) or KNOWING_RANK.get(str(held.get("kind") or ""), 0) < KNOWING_RANK[change.kind]:
             writer.set(_KNOWN + (change.entry_id,), {"kind": change.kind,
                                                       "tick": int(writer.get(("simulation_state", "tick")) or 0)})
-    elif isinstance(change, FactSet):
-        held = writer.get(_FACTS + (change.fact_id,))
-        fact_known = change.known or (isinstance(held, dict) and held.get("known") is True)
-        writer.set(_FACTS + (change.fact_id,), {"value": change.value, "source": change.source, "known": fact_known,
-                                                "told": change.told,
-                                                "tick": int(writer.get(("simulation_state", "tick")) or 0)})
-        _show_what_has_changed(writer)
-    elif isinstance(change, FactLearned):
-        held = writer.get(_FACTS + (change.fact_id,))
-        if not isinstance(held, dict):
-            raise ChangeRejected(f"no fact {change.fact_id} holds")
-        if held.get("known") is not True:
-            writer.set(_FACTS + (change.fact_id,), {**held, "known": True})
-            _show_what_has_changed(writer)
+    elif isinstance(change, (FactSet, FactClaimed, FactLearned, LaterFactSet, LaterFactSettled, DeedCounted)):
+        _fact(writer, change)
     elif isinstance(change, BeatAdvanced):
         held = dict(writer.get(_GOALS + (change.person_id, change.goal_id)) or {})
         beats = [str(beat) for beat in held.get("beats") or ()]
@@ -3200,11 +3231,33 @@ def _join_roads(writer: _Writer, place_id: str, name: str, roads: Any) -> None:
     writer.set(_WORLD + ("routes",), routes)
 
 
+def _fact(writer: _Writer, change: FactSet | FactClaimed | FactLearned | LaterFactSet | LaterFactSettled | DeedCounted) -> None:
+    """A world fact written, claimed or learned, and a later one waiting or settled (delayed-consequences.md): every
+    write takes the campaign's next number, but a landing, which brings its deed's own."""
+    try:
+        if isinstance(change, (LaterFactSet, LaterFactSettled, DeedCounted)):
+            writer.set(_LATER, _facts_book.apply(writer.get(_LATER) or {}, change))
+            return
+        held = writer.get(_FACTS + (change.fact_id,))
+        if isinstance(change, FactLearned):
+            word = writer.get(_WORD + ("words", change.word_id)) if change.word_id else None
+            row = _facts_book.learned(held, change, word)
+        else:
+            order = change.order
+            if order is None:
+                order = _facts_book.next_order(writer.get(_LATER))
+                writer.set(_LATER + (_facts_book.ORDER,), order)
+            row = _facts_book.written(held, change, order=order, tick=int(writer.get(("simulation_state", "tick")) or 0))
+    except _facts_book.FactsRefused as error:
+        raise ChangeRejected(str(error)) from error
+    if row != held:
+        writer.set(_FACTS + (change.fact_id,), row)
+        _show_what_has_changed(writer)
+
+
 def _show_what_has_changed(writer: _Writer) -> None:
-    """The sheet's "What has changed" (EV-1): the line of each fact that holds and that the hero knows."""
-    facts = writer.get(_FACTS) or {}
-    writer.set(("state", "what_has_changed"), [str(row["told"]) for _, row in sorted(facts.items())
-                                               if isinstance(row, dict) and row.get("known") is True and row.get("told")])
+    """The sheet's "What has changed" (EV-1): the line of each fact the hero knows, as they know it, and its cause."""
+    writer.set(("state", "what_has_changed"), _facts_book.journal_lines(writer.get(_FACTS)))
 
 
 def _show_standing(writer: _Writer) -> None:
@@ -3756,7 +3809,8 @@ def _word(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bra
         word_id = str(change.word.get("id") or "")
         if not word_id or word_id in words:
             raise ChangeRejected(f"the word {word_id or '(none)'} is already made")
-        writer.set(_WORD + ("words", word_id), {"transmissions": [], **change.word})
+        writer.set(_WORD + ("words", word_id), {
+            "transmissions": [], **_facts_book.carried(change.word, writer.get(_FACTS))})
         if change.held:
             writer.set(_WORD + ("held", word_id), dict(change.held))
         if change.due:

@@ -79,7 +79,8 @@ def test_a_talk_turn_is_told_the_last_turns_as_shown_gestures_and_all() -> None:
 
     told = 'Static wipes his thumb down the orange streak on his apron. "Bad frame." Lena looks on.'
     session = {"manifest": {"session_id": "campaign:scene"}, "runtime_state": {"recent_interactions": [
-        {"interaction_id": "i1", "visible_response": {"narration": told, "messages": []}}]}}
+        {"interaction_id": "i1", "visible_response": {"narration": told, "messages": []},
+         "witnessed": {"there": ["npc:static"]}}]}}
     plan = DialoguePlan(speaker_id="npc:static", speaker_name="Brother Static")
     scene = _scene_as_known({}, session, plan, {"name": "Lena"})
     assert scene["scene_so_far"] == ['Static wipes his thumb down the orange streak on his apron. "Bad frame." '

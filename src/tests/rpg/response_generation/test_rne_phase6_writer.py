@@ -98,6 +98,19 @@ def test_the_writer_is_told_the_scene_so_far_and_the_moment_but_a_speakers_line_
     assert "dialogue_contract" in spoken and "scene_so_far" not in spoken and "moment" not in spoken
 
 
+def test_the_writer_is_told_that_why_a_thing_came_about_is_the_heros_alone() -> None:
+    """delayed-consequences.md, 8: no one in the scene says the cause the hero was told."""
+    from dataclasses import replace
+
+    request = _request()
+    evidence = bran_fixture_evidence()
+    plan = DeterministicBeatPlanner().plan(request, evidence)
+    told = writer_payload(replace(request, metadata={**request.metadata, "hero_knows_why": True}), plan, evidence)
+    assert any("known to the hero alone" in rule for rule in told["forbidden_rules"])
+    plain = writer_payload(request, plan, evidence)
+    assert not any("known to the hero alone" in rule for rule in plain["forbidden_rules"])
+
+
 def test_the_narrator_prompt_carries_the_craft_and_keeps_its_bounds() -> None:
     """Prompt v9 (scene-prose.md, 1): continuity, gestures that change nothing, the committed outcome as it is, an
     open moment from the scene, ambient detail that is never a claim, scene_so_far as material."""

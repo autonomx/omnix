@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import SmallTalkMark
 from app.apps.rpg.rules.dialogue.scene import exchanges_shown
+from app.apps.rpg.rules.noticing import may_have
 from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
 
 HERO = "hero"
@@ -87,15 +88,17 @@ def exchange_of(simulation: Mapping[str, Any], interaction: Mapping[str, Any]) -
 
 
 def shown_to(simulation: Mapping[str, Any], runtime: Mapping[str, Any], speaker_id: str, *,
-             overheard: Mapping[str, Any] | None = None, turns: int = INTERACTIONS_SHOWN) -> SmallTalk:
+             overheard: Mapping[str, Any] | None = None, turns: int = INTERACTIONS_SHOWN, also_id: str = "") -> SmallTalk:
     """What ``speaker_id``'s writer is shown of small talk. ``overheard``: the conversation this turn joins, its shown
-    ``lines`` alone. ``turns``: how many of the last interactions are shown as they were told."""
-    here, earlier = exchanges_shown(simulation, speaker_id)
+    ``lines`` alone. ``turns``: how many of the last interactions are shown as they were told. ``also_id``: whose
+    added line the same call writes. By the scene's own rule: what they were there for (``dialogue/scene.py``)."""
+    here, earlier = exchanges_shown(simulation, speaker_id, also_id)
+    listeners = [person for person in (speaker_id, also_id) if person]
     rows = [(row["npc_id"], row) for row in [*earlier, *here]]
     held = {id(row["row"]) for _, row in rows}
     for interaction in _l(runtime.get("recent_interactions"))[-turns:]:  # someone no longer here, in the last turns told
         row = exchange_of(simulation, _d(interaction))
-        if row and id(row) not in held:
+        if row and id(row) not in held and may_have(_d(interaction), listeners):
             rows.append((_s(_d(_d(interaction).get("small_talk")).get("with")), {"row": row}))
     said: list[Said] = []
     named: set[str] = set()

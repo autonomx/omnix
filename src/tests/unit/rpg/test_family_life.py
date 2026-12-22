@@ -3,6 +3,8 @@ apprenticeship, a blood price, talking a spouse round, family scenes and the nar
 and a match."""
 from __future__ import annotations
 
+import pytest
+
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.rules.family import acts, home, matches, scenes
@@ -122,6 +124,25 @@ def test_the_narrator_gets_the_scene_and_who_may_speak():
     told = family_scene(_after(sim, made))
     assert told["kind"] == "home" and "npc:fay" in told["speaker_ids"] and "hero" not in told["speaker_ids"]
     assert [child["stage"] for child in told["children"]] == ["infant"]
+
+
+@pytest.mark.parametrize("missed", [False, True])
+def test_one_of_the_scene_who_noticed_nothing_of_a_deed_has_no_words_in_it(missed):
+    """Either they may be quoted or they are quiet, never both (conduct-and-character.md, step 1b)."""
+    from app.apps.rpg.session.narrative_engine_bridge import _scene_telling
+
+    sim = _with_child()
+    made, _ = scenes.scenes(sim, [c.RestTaken(location_id="loc:home")])
+    after = _after(sim, made)
+    after["player_state"]["location_id"] = "loc:home"
+    after["present_npc_state"] = {"present_npc_ids": ["npc:fay"]}
+    turn = {"interaction_id": "i1", "witnessed": {"there": ["npc:fay"], **({"missed": ["npc:fay"]} if missed else {})}}
+    told = _scene_telling({"session": {"simulation_state": after, "runtime_state": {"recent_interactions": [turn]}}},
+                          "narration", "i1")
+    assert told["family_scene"]["kind"] == "home"
+    assert ("npc:fay" in told["family_scene"]["speaker_ids"]) is not missed
+    assert ("npc:fay" in told["quote_speakers"]) is not missed
+    assert ("npc:fay" in told.get("quiet_members", [])) is missed
 
 
 def test_a_match_is_offered_made_and_declined_by_code():

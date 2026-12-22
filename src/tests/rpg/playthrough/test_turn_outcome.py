@@ -102,6 +102,7 @@ def test_look_and_wait_run_on_the_turn_pipeline(launch, world, monkeypatch) -> N
     turn reports are all it changed in the campaign's facts, and the world's causal clock ticks with the hours they
     cross (time.md)."""
     from app.apps.rpg.foundation.state import parse_changes, reduce
+    from app.apps.rpg.foundation.state.witnesses import shown_journal
     from app.apps.rpg.narration.presentation.turn_outcome import TurnOutcome
 
     play = launch(world)
@@ -123,7 +124,9 @@ def test_look_and_wait_run_on_the_turn_pipeline(launch, world, monkeypatch) -> N
         hours = [clock_minute(row) // 60 for row in (before, after)]
         crossed = hours[0] != hours[1]
         assert ("causal_world_runtime" in ticked.summary["sections"]) == (crossed and world in {"aurelia", "starter"})
-        assert replayed["runtime_state"]["player_journal"] == after["runtime_state"]["player_journal"]
+        # Who was there and who noticed what is not for the player: the outcome leaves it out, the turn's patch has it.
+        journal = after["runtime_state"]["player_journal"]
+        assert replayed["runtime_state"]["player_journal"] == shown_journal(journal), command
 
 
 

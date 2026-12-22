@@ -101,6 +101,16 @@ def _life_facts(session: Mapping[str, Any]) -> dict[str, Any]:
     return {"life_facts": found} if found else {}
 
 
+def _fact_claims(session: Mapping[str, Any]) -> dict[str, Any]:
+    """What the hero could know to have changed of the sellers, regions and people the world's facts speak of, for the
+    claim check that refuses a change nothing bears out (delayed-consequences.md, section 8, Q-898). No unheard
+    landing is in it."""
+    from app.apps.rpg.rules.fact_claims import facts
+
+    found = facts(_sections.simulation_state_of(session))
+    return {"fact_claims": found} if found else {}
+
+
 def _minor_names(session: Mapping[str, Any]) -> dict[str, Any]:
     """The names of the campaign's children and youths, for the claim check that refuses claimed harm to them
     (family.md, section 4, Q-387)."""
@@ -404,6 +414,7 @@ def _request(
             **_market_words(_mapping(result.get("session"))),
             **_minor_names(_mapping(result.get("session"))),
             **_life_facts(_mapping(result.get("session"))),
+            **_fact_claims(_mapping(result.get("session"))),
             **_known_stories(result),
             **_reputation_here(result),
             **_gear_facts(result),
@@ -448,27 +459,38 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     from app.apps.rpg.narration.lore_links import (
         family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
     )
-    from app.apps.rpg.session.scene_telling import moment, scene_so_far
+    from app.apps.rpg.rules.dialogue.asks import person_name
+    from app.apps.rpg.rules.noticing import here_now, in_the_dark
+    from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why, witnesses_of
 
     session = _mapping(result.get("session"))
     simulation = _mapping(_sections.simulation_state_of(session))
-    told: dict[str, Any] = {"moment": moment(simulation), "quote_speakers": quote_speakers(simulation)}
-    # The member whose reaction the turn committed speaks it; the others are described, never quoted (party.md, 8).
-    quiet = quiet_members(simulation)
+    scene_now = here_now(simulation)
+    dark = in_the_dark(simulation, witnesses_of(session, interaction_id))
+    # The member whose reaction the turn committed speaks it; the others are described, never quoted (party.md, 8),
+    # like whoever is asleep and whoever noticed nothing of what the hero did (conduct-and-character.md, step 1b).
+    quiet = sorted({*quiet_members(simulation), *scene_now["asleep"], *dark["unaware"]})
+    told: dict[str, Any] = {"moment": moment(simulation),
+                            "quote_speakers": [who for who in quote_speakers(simulation) if who not in quiet]}
+    for key, who in (("unaware", dark["unaware"]), ("unaware_of_lie", dark["fooled"])):
+        if who:
+            told[key] = [{"npc_id": npc_id, "name": person_name(simulation, npc_id)} for npc_id in who]
     if quiet:
         told["quiet_members"] = quiet
     reaction = member_reaction(simulation)
-    if reaction:
+    if reaction and reaction["speaker_id"] not in quiet:
         told["member_reaction"] = reaction
     scene = family_scene(simulation)  # family.md, 8: the home's evening or a wedding, committed state only
-    if scene:
-        told["family_scene"] = scene
+    if scene:  # who sleeps, or noticed nothing, is in it but has no words
+        told["family_scene"] = {**scene, "speaker_ids": [who for who in scene["speaker_ids"] if who not in quiet]}
     romances = member_romances(simulation)  # party.md, 10: where each stands, never more
     if romances:
         told["member_romances"] = romances
-    so_far = scene_so_far(session, interaction_id)
+    so_far = scene_so_far(session, interaction_id, scene_now["awake"])
     if so_far:
         told["scene_so_far"] = so_far
+    if result.get("told_cause") is True or told_why(session, interaction_id):
+        told["hero_knows_why"] = True  # delayed-consequences.md, 8: the cause is the hero's alone
     return told
 
 

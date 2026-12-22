@@ -809,6 +809,7 @@ class RpgPlaySectionsReadiness(TypedDict):
     bestiary: RpgPlaySectionSource
     quests: RpgPlaySectionSource
     fact_effects: RpgPlaySectionSource
+    deed_facts: RpgPlaySectionSource
     group_members: RpgPlaySectionSource
     budgets: RpgPlaySectionSource
 
@@ -878,7 +879,7 @@ class RpgPlaySectionsReferences(TypedDict):
 class RpgPlaySectionsResponse(TypedDict):
     """How a world plays, in the world editor (RQ-4.1): the author's draft (else what the latest revision carries),
     the hash a save must name, whether a draft is kept and not yet published, readiness as published and as drafted,
-    the references the next publication would refuse, and what the sections may name."""
+    the references the next publication would refuse, what it only notes, and what the sections may name."""
 
     ok: bool
     world_id: str
@@ -889,6 +890,7 @@ class RpgPlaySectionsResponse(TypedDict):
     published_revision: int | None
     readiness: RpgPlaySectionsReadinessView
     findings: list[str]
+    notes: list[str]
     references: RpgPlaySectionsReferences
 
 
@@ -1008,6 +1010,7 @@ class RpgChronicleRow(TypedDict, total=True):
     kind: str
     act: str
     text: str
+    cause: str  # why a fact came about, as the hero knows it (delayed-consequences.md, section 3); "" for others
 
 
 class RpgChronicleSeason(TypedDict, total=True):
@@ -1017,13 +1020,38 @@ class RpgChronicleSeason(TypedDict, total=True):
     rows: list[RpgChronicleRow]
 
 
+class RpgConductAct(TypedDict, total=True):
+    """One of the hero's own deeds as *Your character* tells it: what they did, and where and when."""
+
+    text: str
+    when: str
+
+
+class RpgConductWord(TypedDict, total=True):
+    """A word that holds of the hero, and the deeds that did most for it (conduct-and-character.md, section 4)."""
+
+    word: str
+    acts: list[RpgConductAct]
+    ends: NotRequired[list[str]]  # a world's own scale's two ends (section 5)
+
+
+class RpgTurnCharacter(TypedDict, total=False):
+    """What a turn says of the hero's own conduct, to the player alone (conduct-and-character.md, section 4): the
+    line when a word is gained or lost, and the last page when the campaign ends on it."""
+
+    line: NotRequired[str]
+    page: NotRequired[list[RpgConductWord]]
+
+
 class RpgChronicleResponse(TypedDict, total=True):
     """The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the
-    campaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460)."""
+    campaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460); ``your_character``: its
+    last page, once it has ended (conduct-and-character.md, section 4)."""
 
     ok: bool
     ended: bool
     seasons: list[RpgChronicleSeason]
+    your_character: list[RpgConductWord]
 
 
 class RpgTurnDraftResponse(TypedDict, total=True):
@@ -1036,6 +1064,7 @@ class RpgTurnDraftResponse(TypedDict, total=True):
 
 class RpgLoadoutActionResponse(RpgLaunchResponse, total=False):
     event: NotRequired[dict[str, Any]]
+    your_character: NotRequired[RpgTurnCharacter]
 
 
 class RpgSessionMutationResponse(TypedDict, total=False):

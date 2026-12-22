@@ -16,7 +16,7 @@ creatures. A won fight earns the creatures' experience and whatever they drop; a
   22 health, defence 13, armour 1, 2-6 damage, +3; someone hardy (smith, porter, innkeeper...) level 2, 16, 11, 1-4,
   +1; anyone else 10 health, defence 10, 1-3. The hero does not turn on a companion (refused, no turn taken).
   Anything else (an object) is not this rule's: the turn takes the older path. There is no default foe.
-- **Attacking someone** costs their trust (-40) and that of everyone present who saw it (-15), on the -100 to 100
+- **Attacking someone** costs their trust (-40) and that of everyone awake there who saw it (-15), on the -100 to 100
   scale dialogue reads (wary below 0); the play screen's relationships list shows it.
 - **The start.** The participants are the hero, the companions in the party, and the creature. Initiative is a
   seeded d20 plus each one's initiative bonus; ties go by id. Foes ahead of the hero act before the hero's first

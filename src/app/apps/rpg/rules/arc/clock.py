@@ -218,8 +218,9 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A force move (``gm_arc_move``): a fact the force sets, with fact effects of the kinds the scope table names and
     the established scope allows, and a rumour of it; never closing an act, moving a protected person or touching the
     hero. Folded in, it goes into the record; the loss (ground 10) is its thread's last."""
-    from app.apps.rpg.foundation.state.changes import FactEffectsAdded, FactSet
+    from app.apps.rpg.foundation.state.changes import FactEffectsAdded
     from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.rules import later
     from app.apps.rpg.rules.arc.acts import effect_scope
     from app.apps.rpg.rules.direction import BREATH, breathing, protected
     from app.apps.rpg.rules.quest import story as _story
@@ -290,7 +291,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if effects:
         changes.append(FactEffectsAdded(quest_id=source["quest_id"],
                                         effects=[{"when": {fact_id: True}, **effect, "source": source} for effect in effects]))
-    changes += [FactSet(fact_id=fact_id, value=True, source=f"arc:{thread_id}", known=True, told=rumour)]
+    changes += later.write(simulation, fact_id, True, source=f"arc:{thread_id}", told=rumour)[0]
     # The move's word (news-and-reputation.md, section 10, Q-423): its pacing kept, released where the hero is (the
     # nearest settlement by open path when they are in none) on the move's day, heard there at once, travelling out.
     from app.apps.rpg.rules.word.records import told

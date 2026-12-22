@@ -151,10 +151,18 @@ def authored_profile(simulation: Mapping[str, Any], npc_id: str) -> Mapping[str,
 
 
 def profile_of(simulation: Mapping[str, Any], npc_id: str) -> Profile:
-    """Who ``npc_id`` is, as the rules read them: the world's own profile, else the one come into the campaign, else
-    every trait at 3 (``known`` false). A made person's want comes with their goals when it has none. Fields a
-    profile was written without come from its extension in the campaign (``ProfileExtended``); the author's own
-    values always win."""
+    """Who ``npc_id`` is, as the rules read them: who they were at first (``at_first``), with what events have made of
+    them since laid over it, last of all (conduct-and-character.md, section 6)."""
+    from app.apps.rpg.rules.character.now import over
+
+    return over(simulation, npc_id, at_first(simulation, npc_id))
+
+
+def at_first(simulation: Mapping[str, Any], npc_id: str) -> Profile:
+    """Who ``npc_id`` was before anything changed them, which is what a written extension adds to: the world's own
+    profile, else the one come into the campaign, else every trait at 3 (``known`` false). A made person's want comes
+    with their goals when it has none. Fields a profile was written without come from its extension in the campaign
+    (``ProfileExtended``); the author's own values always win."""
     held = _d(_d(_sections.npc_profiles_of(simulation)).get(npc_id))
     raw = authored_profile(simulation, npc_id) or held
     if _d(raw.get("temperament")):  # an extension's fields, for those the profile has none of (or none valid)
@@ -172,9 +180,9 @@ def profile_of(simulation: Mapping[str, Any], npc_id: str) -> Profile:
 def _with_bent(simulation: Mapping[str, Any], npc_id: str, profile: Profile) -> Profile:
     """Someone whose bent has decided something that happened (undertakings.md, section 4): its five numbers where they
     would have read 3 or a profile was written since, its leaning first. Nobody in ``bents``: as it was."""
-    from app.apps.rpg.rules.undertakings.bent import bent_of, kept
+    from app.apps.rpg.rules.undertakings.bent import bent_of, on_bent
 
-    if npc_id not in kept(simulation):
+    if npc_id not in on_bent(simulation):
         return profile
     bent = bent_of(simulation, npc_id)
     leanings = profile.leanings
@@ -289,6 +297,11 @@ def as_record(profile: Profile) -> dict[str, Any]:
             {"exclusive": profile.exclusive} if profile.exclusive is not None else {})
 
 
+def trait_word(trait: str, value: int) -> str:
+    """One trait in the same words; "" for the middle, of which there is nothing to say."""
+    return _WORDS[trait][value - 1] if trait in _WORDS else ""
+
+
 def in_words(profile: Profile) -> str:
     """The temperament as the card and the line's writer are told it: words, never numbers."""
     return " ".join(words[profile.trait(trait) - 1] for trait, words in _WORDS.items() if words[profile.trait(trait) - 1])
@@ -300,12 +313,14 @@ def _wants_hidden(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return wants_hidden(simulation, npc_id)
 
 
-def told(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) -> dict[str, Any]:
+def told(simulation: Mapping[str, Any], npc_id: str, secrets: list[str], *,
+         profile: Profile | None = None) -> dict[str, Any]:
     """The profile as a line's writer or the card is told it, filtered again (a secret may have come after it):
-    its bio, temperament in words, interests, values, manner and want; nothing for one with no profile yet."""
+    its bio, temperament in words, interests, values, manner and want; nothing for one with no profile yet.
+    ``profile``: them as they were at first, for whoever writes what their profile lacks."""
     from app.apps.rpg.rules.secrets import sayable
 
-    profile = profile_of(simulation, npc_id)
+    profile = profile or profile_of(simulation, npc_id)
     if not profile.known:
         return {}
     from app.apps.rpg.rules.belief.telling import person_belief

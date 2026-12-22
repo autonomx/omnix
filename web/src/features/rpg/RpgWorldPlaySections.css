@@ -44,6 +44,12 @@
     padding: 0.75rem 0.9rem 0.75rem 2rem;
   }
 
+  .rpg-play-findings.is-notes {
+    border-color: color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
+    background: transparent;
+    color: var(--fg-slate-730);
+  }
+
   .rpg-world-readiness {
     border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
     border-radius: 12px;

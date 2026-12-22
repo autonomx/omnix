@@ -266,7 +266,8 @@ def test_the_model_phrases_the_line_and_the_exchange_is_recorded(monkeypatch) ->
     resolved = answered(_session(), ORIK, "Tell me about the road")
     assert resolved is not None and resolved.line == "It floods." and resolved.written_by_model
     assert resolved.changes[-1] == DialogueExchanged(npc_id=ORIK, name="Orik Stonewake",
-                                                     player_line="Tell me about the road", npc_line="It floods.")
+                                                     player_line="Tell me about the road", npc_line="It floods.",
+                                                     present=(ORIK,))
     assert KnowledgeShared(npc_id=ORIK, fact_id="fact:road") in resolved.changes
 
 

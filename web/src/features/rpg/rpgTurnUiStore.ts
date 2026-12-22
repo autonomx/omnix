@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { RpgStoryMessagePreview } from './rpgUiTypes';
 import {
   CONSIDERING,
+  rpgCharacterEntries,
   rpgNarrationEntries,
   rpgTurnChangedDomains,
   rpgRollOfferEntry,
@@ -555,6 +556,14 @@ export function showRpgTurnTelling(sessionId: string, interactionId: string, vis
   const telling = rpgNarrationEntries(sessionId, current[at].submissionId, interactionId, visible);
   if (!telling.length) return;
   setSessionEntries(sessionId, [...current.slice(0, at), ...telling, ...current.slice(at).filter((entry) => !told(entry))]);
+}
+
+/** A turn taken off the grid, the map or the pack tells no story of its own here; what it said of the hero's character
+ * is still theirs to read. It names no interaction, so the story the campaign keeps for that turn stays. */
+export function showRpgTurnCharacter(sessionId: string, said: RpgTurnResponseV2['your_character'] | null): void {
+  const submissionId = createRpgSubmissionId();
+  const entries = said && sessionId ? rpgCharacterEntries({ id: submissionId, sessionId, submissionId }, said) : [];
+  if (entries.length) setSessionEntries(sessionId, [...getRpgTurnUiEntries(sessionId), ...entries]);
 }
 
 const TURN_DRAFT_POLL_MS = 500;

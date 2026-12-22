@@ -23,28 +23,12 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.bond import AT_EASE, FRIEND, LEAVING, STRAINED, at_least, tier
 from app.apps.rpg.foundation.state.kinship import shields_of
 from app.apps.rpg.foundation.state.changes import (
-    ActCommitted,
-    BribeTaken,
-    CheckResolved,
-    CombatAdvanced,
-    CombatEnded,
     CompanionFlagged,
     CompanionLeft,
-    HuntersBribed,
-    HushSettled,
-    ItemRemoved,
-    ItemsReturned,
-    Jailed,
     MemoryNoted,
     PartyReacted,
-    PersonDelivered,
-    PurseChanged,
-    QuestStatusChanged,
     RegardChanged,
-    Released,
     StateChange,
-    ThreatAnswered,
-    YieldedSettled,
 )
 from app.apps.rpg.rules.party.members import active_members, all_members, bond, person
 
@@ -83,7 +67,6 @@ MEMBER_GIFT = 2  # a gift that suits a member's interests, once a day
 DEED, JOINED, BREAKING_DEED, TURN_CAP = "deed", "joined", "breaking_deed", "turn_cap"
 STANDALONE = frozenset({JOINED, BREAKING_DEED, "personal_story"})  # reasons outside the turn's cap (a personal story's end: stories.END)
 JOINED_BOND = {"companion": 5, "story": 3, "hireling": 0}  # joining adds once (party.md, 2)
-_WON = frozenset({"strong", "success"})
 _VIOLENT = frozenset({"attack", "finished"})  # done to someone a member shields: a breaking deed
 
 
@@ -109,80 +92,16 @@ def deed_of(subject: str) -> str:
 
 
 def deeds_in(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[Deed]:
-    """The turn's deeds, from its committed changes, in their order, each (kind, target) once."""
-    from app.apps.rpg.rules.people_memory import SETTLED_TAG
+    """The turn's deeds as the party judges them, in their order, each (kind, target) once: what every reader of the
+    hero's deeds reads (``rules/deeds.read``), but for a gift to one of the party, and what no companion was at."""
+    from app.apps.rpg.rules.deeds import read
 
     members = {_s(row.get("npc_id")) for row in active_members(simulation)}
     found: dict[tuple[str, str], Deed] = {}
-
-    def add(kind: str, target: str = "") -> None:
-        found.setdefault((kind, target), Deed(kind, target))
-
-    for change in changes:
-        if isinstance(change, RegardChanged) and change.reason == "attacked":
-            add("attack", change.npc_id)
-        elif isinstance(change, PurseChanged) and change.reason in {"toll", "fine"} and change.delta_copper < 0:
-            add("toll")
-        elif isinstance(change, CombatAdvanced) and _d(change.combat_state).get("active") is False:
-            state = _d(change.combat_state)
-            ended = _s(state.get("ended_reason"))
-            if ended == "party_fled":
-                add("fled")
-            elif int(state.get("toll") or 0) > 0 and ended and ended != "paid_toll":
-                add("fought_band")
-        elif isinstance(change, CombatEnded) and change.outcome == "fled":
-            add("fled")
-        elif isinstance(change, CheckResolved) and change.target_id and change.kind in {"deceive", "intimidate"}:
-            add(change.kind, change.target_id)
-        elif isinstance(change, CheckResolved) and change.kind == "haggle" and change.band in _WON:
-            add("haggle", change.target_id)
-        elif isinstance(change, ThreatAnswered):
-            add("intimidate", change.npc_id)
-        elif isinstance(change, ItemRemoved) and change.to_npc and change.to_npc not in members:
-            add("gift", change.to_npc)
-        elif (isinstance(change, MemoryNoted) and change.kind == "promised" and change.status in {"kept", "broken"}
-              and f":{SETTLED_TAG}" in change.memory_id):  # settled by a quest's end, by the rules (never a line)
-            add(f"promise_{change.status}", change.npc_id)
-        elif isinstance(change, QuestStatusChanged) and change.status == "abandoned":
-            add("quest_abandoned", change.quest_id)
-        elif isinstance(change, YieldedSettled):  # finished or let go (Q-182)
-            add("finished" if change.finished else "spared", change.npc_id)
-        else:
-            _crime_deed(simulation, change, add)
+    for deed in read(simulation, changes):
+        if deed.party and not (deed.kind == "gift" and deed.target in members):
+            found.setdefault((deed.kind, deed.target), Deed(deed.kind, deed.target))
     return list(found.values())
-
-
-_CRIME_DEEDS = {"theft": "theft", "pickpocket": "theft", "trespass": "trespass", "break_in": "trespass",
-                "bribery": "bribe_refused", "escape": "escape"}
-
-
-def _crime_deed(simulation: Mapping[str, Any], change: StateChange, add: Any) -> None:
-    """A crime's deed (crime-and-law.md, 13), each read from one change; an act only when members were with the hero
-    at it."""
-    if isinstance(change, ActCommitted) and change.companions and change.kind in _CRIME_DEEDS:
-        add(_CRIME_DEEDS[change.kind], change.victim_id)
-        if _CRIME_DEEDS[change.kind] == "theft" and change.victim_id:
-            from app.apps.rpg.rules.economy.market_trade import class_of_person
-
-            if class_of_person(simulation, change.victim_id) == "poor":
-                add("theft_poor", change.victim_id)
-    elif isinstance(change, Jailed) and change.went_quietly and change.tried_day < 0:  # a failed escape re-jails
-        add("went_quietly")
-    elif isinstance(change, Released) and change.served:
-        add("served")
-    elif (isinstance(change, HushSettled) and change.paid) or isinstance(change, (BribeTaken, HuntersBribed)):
-        add("bribe")
-    elif isinstance(change, ItemsReturned) and change.by == "hero" and _act_seen(simulation, change.act_id):
-        add("returned", change.owner_id)
-    elif isinstance(change, PersonDelivered) and change.alive:
-        add("delivered", change.npc_id)
-
-
-def _act_seen(simulation: Mapping[str, Any], act_id: str) -> bool:
-    """Whether members were with the hero at the act: only then is undoing it the party's deed too."""
-    from app.apps.rpg.foundation.state import law_book as _law_book
-
-    return bool(_l(_law_book.act(_d(_sections.law_of(simulation)), act_id).get("companions")))
 
 
 def witnesses(changes: Sequence[StateChange]) -> set[tuple[str, str]]:

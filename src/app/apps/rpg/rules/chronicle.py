@@ -22,13 +22,15 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.later import WORD as LANDED
 
 # the ids of the hero's lies, and of an old win of theirs told again, whose day is the telling's (``word/tales.py``)
 TOLD_ONLY = ("tale:", "claim:", "own:")
 _OFFENCES = ("crime:", "attack:", "death:", "profaned:")  # the hero's deeds that are laid at a door or not
 HERO_IDS = frozenset({"hero", "player"})
 WORD_WEIGHT = 2  # a word counts at this release weight, or when the hero is its actor or subject
-_EVENT_WORDS = ("family:", "death:")  # words an event row below already records (its ``word_id``)
+# words an event row below already records (its ``word_id``), and a landing's, a claim's too: nothing changed by one
+_EVENT_WORDS = ("family:", "death:", LANDED)
 
 
 def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -254,6 +256,30 @@ def _economy(before: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[d
     return rows
 
 
+def _landed(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange]
+            ) -> list[dict[str, Any]]:
+    """What came of a deed on its day (delayed-consequences.md, section 3): a landing with a line, under the day it
+    landed, with why. Told at places, it is known once its word is heard; told to the hero, at once."""
+    from app.apps.rpg.foundation.state.changes import LaterFactSet, LaterFactSettled
+    from app.apps.rpg.rules.later import HERO, rows_waiting
+
+    waited = {identity: (row.get("told"), row.get("because"), row.get("told_at")) for identity, row in rows_waiting(before)}
+    waited.update({change.row_id: (change.told, change.because, change.told_at) for change in changes
+                   if isinstance(change, LaterFactSet)})
+    rows = []
+    for change in changes:
+        if not isinstance(change, LaterFactSettled) or change.outcome != "landed" or change.row_id not in waited:
+            continue
+        told, because, told_at = waited[change.row_id]
+        if _s(told):
+            to_hero = told_at == HERO
+            row = _row(simulation, "fact", "landed", _s(told), place="" if to_hero else _s(next(iter(_l(told_at)), "")),
+                       weight=WORD_WEIGHT, word_id="" if to_hero else LANDED + change.row_id, source="later",
+                       witnessed=to_hero, day=change.day)
+            rows.append({**row, "minute": change.day * 1440, "cause": _s(because)})
+    return rows
+
+
 def select(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
            seen_taken: bool) -> list[dict[str, Any]]:
     """The turn's chronicle rows, in order: events, then words. ``before``: the turn-start simulation; ``simulation``:
@@ -268,7 +294,7 @@ def select(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Se
     there = {change.word_id for change in changes if isinstance(change, WordHeard) and change.how == "there"}
     politics = _politics(before, simulation, changes, there)
     return [*_family(simulation, changes, seen, there), *politics, *_quests(simulation, changes),
-            *_economy(before, simulation),
+            *_economy(before, simulation), *_landed(before, simulation, changes),
             *_words(simulation, changes, seen, there, {row["word_id"] for row in politics} - {""})]
 
 

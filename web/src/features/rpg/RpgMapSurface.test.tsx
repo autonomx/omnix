@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgMapSurface } from './RpgMapSurface';
+import { getRpgTurnUiEntries, resetRpgTurnUiStoreForTests } from './rpgTurnUiStore';
 import { createTestQueryClient } from '../../test/renderWithProviders';
 
 const polygon = { kind: 'polygon' as const, points: [[-110, -90], [110, -90], [110, 20], [-110, 20]] as [number, number][] };
@@ -133,6 +134,28 @@ describe('RpgMapSurface', () => {
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({ action: 'travel', target_object_id: 'building:harbour', means: 'line', line_id: 'ferry', trip_act: 'board' });
     expect(posted[0]).not.toHaveProperty('ride_id');
+  });
+
+  it('says in the story what a journey off the map changed of the hero’s character', async () => {
+    resetRpgTurnUiStoreForTests();
+    const ways = { ...overlay(), capabilities: [{ type: 'travel', enabled: true, target_object_id: 'building:inn', target_location_id: 'rusty_flagon_tavern', route_id: null, disabled_reason: '' }] };
+    const read = { ok: true, map_id: definition.map_id, definition_revision: definition.definition_revision, overlay_revision: 2, session_turn_index: 5, overlay: ways };
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const path = requestPath(input);
+      if (path.includes('/api/rpg/maps/')) return Response.json({ ok: true, map_id: definition.map_id, definition_revision: definition.definition_revision, definition });
+      if (path.includes('/overlay')) return Response.json(read);
+      if (path.includes('/travel-means/')) {
+        return Response.json({ ok: true, session_id: 'session:test', location_id: 'rusty_flagon_tavern', means: [
+          { label: 'Walk to The Frosted Flagon', means: 'walk', ride_id: '', ride_act: '', line_id: '', trip_act: '' },
+        ] });
+      }
+      if (path.includes('/map-actions')) return Response.json({ ...read, session: {}, game: {}, your_character: { line: 'Your character: Shifty.' } });
+      return new Response('not found', { status: 404 });
+    }));
+    renderMap();
+    fireEvent.click(await screen.findByRole('button', { name: 'The Frosted Flagon map object' }));
+    fireEvent.click(await screen.findByRole('button', { name: /travel|walk to/i }));
+    await waitFor(() => expect(getRpgTurnUiEntries('session:test').map((entry) => entry.text)).toEqual(['Your character: Shifty.']));
   });
 
   it('toggles presentation layers without mutating map data', async () => {

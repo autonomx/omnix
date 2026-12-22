@@ -8,11 +8,13 @@ commit may finish writing after the next turn began, so a re-narration may read 
 from __future__ import annotations
 
 import logging
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.witnesses import WITNESSED
 from app.apps.rpg.rules.dialogue.scene import SMALL_TALK
+from app.apps.rpg.rules.noticing import may_have
 
 logger = logging.getLogger(__name__)
 
@@ -20,22 +22,45 @@ SO_FAR = 2  # the interactions before this one the writer is shown
 SO_FAR_CHARS = 1_200  # each one's text, at most
 
 
-def scene_so_far(session: Mapping[str, Any], interaction_id: str = "") -> list[str]:
+def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
+                 to_a_person: bool = False) -> list[str]:
     """What the last ``SO_FAR`` interactions before ``interaction_id`` showed, oldest first: each one's narration and
     what was said in it. A turn narrated after its commit keeps no narration in the document (roadmap §4.1), so its
     words are the telling it shows (``narration/chosen_response.py``), as on the play screen
-    (``turn/narration_timing.with_narrations``); one that cannot be read is told by the game's own plain line."""
+    (``turn/narration_timing.with_narrations``); one that cannot be read is told by the game's own plain line. Each only if
+    all of ``people`` were there for it and missed nothing in it (conduct-and-character.md, step 1b): whoever's line is
+    written, or everyone in the scene the narrator tells. One left out is not made up for by an older one.
+    ``to_a_person``: for the writer of a person's line, so without a turn that told the hero why something came about:
+    the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8)."""
+    told: list[str] = []
+    people = [person for person in people if person]
+    for row in _before(session, interaction_id):
+        if to_a_person and row.get("told_cause") is True or not may_have(row, people):
+            continue
+        text = _shown(_visible(session, row))
+        if text:  # small talk the hero joined stands under its own heading (npc-chatter.md, 6)
+            told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + text[:SO_FAR_CHARS])
+    return told
+
+
+def told_why(session: Mapping[str, Any], interaction_id: str = "") -> bool:
+    """Whether one of the interactions before this one told the hero why something came about."""
+    return any(row.get("told_cause") is True for row in _before(session, interaction_id))
+
+
+def _before(session: Mapping[str, Any], interaction_id: str) -> list[Mapping[str, Any]]:
     rows = [row for row in _l(_d(_sections.runtime_state_of(session)).get("recent_interactions"))
             if isinstance(row, Mapping)]
     ids = [_s(row.get("interaction_id")) for row in rows]
     if interaction_id and interaction_id in ids:
         rows = rows[: ids.index(interaction_id)]
-    told: list[str] = []
-    for row in rows[-SO_FAR:]:
-        text = _shown(_visible(session, row))
-        if text:  # small talk the hero joined stands under its own heading (npc-chatter.md, 6)
-            told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + text[:SO_FAR_CHARS])
-    return told
+    return rows[-SO_FAR:]
+
+
+def witnesses_of(session: Mapping[str, Any], interaction_id: str) -> dict[str, Any]:
+    """Who was there for the turn ``interaction_id`` names and who missed something in it, as its event keeps them."""
+    return next((_d(row.get(WITNESSED)) for row in _l(_d(_sections.runtime_state_of(session)).get("recent_interactions"))
+                 if isinstance(row, Mapping) and interaction_id and row.get("interaction_id") == interaction_id), {})
 
 
 def _visible(session: Mapping[str, Any], row: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -90,4 +115,4 @@ def moment(simulation: Mapping[str, Any]) -> dict[str, Any]:
             "indoors": _s(land_of(place).get("kind")) in BUILDINGS}
 
 
-__all__ = ["SO_FAR", "moment", "scene_so_far"]
+__all__ = ["SO_FAR", "moment", "scene_so_far", "told_why", "witnesses_of"]

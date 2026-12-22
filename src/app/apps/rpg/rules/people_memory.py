@@ -249,9 +249,16 @@ def _item_name(simulation: Mapping[str, Any], item_id: str) -> str:
     return item_id.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ")
 
 
-def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, revision: int) -> list[StateChange]:
+def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, revision: int,
+              seen: Mapping[str, Any] | None = None) -> list[StateChange]:
     """What the people of the world saw the hero do this turn, as the rules decided it (Q-74), and the promises a quest
-    of theirs ending settles. ``simulation`` is as the turn leaves it."""
+    of theirs ending settles. ``simulation`` is as the turn leaves it; ``seen`` is who was there and awake as it was
+    resolved (``rules/word/deeds.presence``; none, as they are now): nobody remembers seeing what they slept through or
+    missed (``rules/noticing.py``)."""
+    from app.apps.rpg.rules import noticing
+    from app.apps.rpg.rules.word.deeds import presence
+
+    onlookers = noticing.onlookers(simulation, changes, presence(simulation) if seen is None else seen)
     people = _people(simulation)
     keep = memory_per_person(simulation)
     day = today(simulation)
@@ -278,16 +285,16 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             note(change.npc_id, THREATENED, HERO, "The hero threatened me.")
             threatened = _s(people.get(change.npc_id, {}).get("name")) or "someone"
             party = set(routines.companions(simulation))
-            for other in routines.present_now(simulation)[1]:
+            for other in onlookers:
                 if other != change.npc_id and other not in party:
                     note(other, SAW_THREAT, change.npc_id, f"I saw the hero threaten {threatened}.")
         elif isinstance(change, CompanionDied):  # the party and those there saw a companion fall for good (Q-183)
-            for other in dict.fromkeys([*routines.with_hero(simulation), *routines.present_now(simulation)[1]]):
+            for other in dict.fromkeys([*routines.with_hero(simulation), *onlookers]):
                 if other != change.npc_id:
                     note(other, SAW_DEATH, change.npc_id, f"I saw {change.name or 'a companion'} die beside the hero.")
         elif isinstance(change, PersonFinished):  # everyone there saw it, the party too (Q-182)
             victim = change.name or _s(people.get(change.npc_id, {}).get("name")) or "someone"
-            for other in dict.fromkeys([*routines.with_hero(simulation), *routines.present_now(simulation)[1]]):
+            for other in dict.fromkeys([*routines.with_hero(simulation), *onlookers]):
                 if other != change.npc_id:
                     note(other, SAW_KILLING, change.npc_id, f"I saw the hero kill {victim}, who had yielded.")
     fallen = _fallen(changes)
@@ -297,7 +304,7 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
         beaten = {_s(row.get("npc_id")) for row in fallen if _s(row.get("kind")) == "person"}
         companions = [_s(_d(row).get("npc_id")) for row in
                       _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))]
-        for npc_id in dict.fromkeys([*companions, *routines.present_now(simulation)[1]]):
+        for npc_id in dict.fromkeys([*companions, *onlookers]):
             if names and npc_id and npc_id not in beaten:
                 note(npc_id, WON_A_FIGHT, HERO, f"I saw the hero win a fight against {names}.", assault=assault)
     quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _d(row)
@@ -321,14 +328,14 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                     text=_s(row.get("text"))[:MAX_TEXT] or "The hero promised.", importance=_importance(row.get("importance")),
                     status=_PROMISE_SETTLED[change.status], keep=keep))  # type: ignore[arg-type]
     _members_saw(simulation, [*changes, *noted], attacked, note, revision=revision)
-    _profaned_seen(simulation, changes, note)
-    _strangers_saw(simulation, changes, note, revision=revision)
+    _profaned_seen(simulation, changes, note, onlookers)
+    _strangers_saw(simulation, changes, note, onlookers, revision=revision)
     return noted
 
 
-def _sight(simulation: Mapping[str, Any], changes: Sequence[StateChange], act: str) -> list[str]:
-    """Who saw a taboo's act (belief-and-culture.md, 5.1): crime's noticers for a crime act; else those there and the
-    members with the hero."""
+def _sight(simulation: Mapping[str, Any], changes: Sequence[StateChange], act: str, onlookers: Sequence[str]) -> list[str]:
+    """Who saw a taboo's act (belief-and-culture.md, 5.1): crime's noticers for a crime act; else those there and awake
+    (``onlookers``) and the members with the hero."""
     from app.apps.rpg.foundation.state.changes import ActCommitted
 
     kind, _, key = act.partition(":")
@@ -337,10 +344,11 @@ def _sight(simulation: Mapping[str, Any], changes: Sequence[StateChange], act: s
                 kind == "person" and change.victim_id == key and change.kind in ("killing", "assault")
                 and not any(isinstance(other, PersonFinished) and other.npc_id == key for other in changes))):
             return list(dict.fromkeys(_s(_d(row).get("npc_id")) for row in change.decisions if _s(_d(row).get("npc_id"))))
-    return list(dict.fromkeys([*routines.with_hero(simulation), *routines.present_now(simulation)[1]]))
+    return list(dict.fromkeys([*routines.with_hero(simulation), *onlookers]))
 
 
-def _profaned_seen(simulation: Mapping[str, Any], changes: Sequence[StateChange], note: Any) -> None:
+def _profaned_seen(simulation: Mapping[str, Any], changes: Sequence[StateChange], note: Any,
+                   onlookers: Sequence[str]) -> None:
     """A ``profaned`` memory, from the turn's ``TabooBroken``, for each person who saw the act: belief and party read
     these, and neither keeps its own list of witnesses."""
     from app.apps.rpg.foundation.state.changes import TabooBroken
@@ -348,29 +356,34 @@ def _profaned_seen(simulation: Mapping[str, Any], changes: Sequence[StateChange]
     for change in changes:
         if isinstance(change, TabooBroken):
             victim = change.act.removeprefix("person:")
-            for npc_id in _sight(simulation, changes, change.act):
+            for npc_id in _sight(simulation, changes, change.act, onlookers):
                 if npc_id != victim:
                     note(npc_id, SAW_PROFANED, change.act, "I saw the hero break what is held sacred.",
                          tag=f"{SAW_PROFANED}:{change.act}")
 
 
-def _strangers_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], note: Any, *, revision: int) -> None:
-    """A ``saw_deed`` memory for each present non-member who saw a deed party's judging reads (the sight test above,
-    the party left out), only where their creed's tenets alone give the deed a sign (belief-and-culture.md, 7.2)."""
+def _strangers_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], note: Any,
+                   onlookers: Sequence[str], *, revision: int) -> None:
+    """A ``saw_deed`` memory for each non-member there and awake (``onlookers``) who saw a deed party's judging reads,
+    not one they missed, only where their creed's tenets alone give the deed a sign (belief-and-culture.md, 7.2)."""
     from app.apps.rpg.rules.belief import creeds as C
     from app.apps.rpg.rules.belief import world as W
+    from app.apps.rpg.rules.noticing import unaware_of
     from app.apps.rpg.rules.party.deeds import deed_memory_text, deed_subject, deeds_in, judged
 
     if not W.creeds(simulation) or not W.judging_on(simulation):  # Light: nobody is moved, so nothing to note
         return
     party = set(routines.companions(simulation)) | set(routines.with_hero(simulation))
-    strangers = [npc_id for npc_id in routines.present_now(simulation)[1] if npc_id not in party]
+    strangers = [npc_id for npc_id in onlookers if npc_id not in party]
     if not strangers:
         return
     for deed in deeds_in(simulation, changes):
         if deed.kind in {"attack", "finished"}:  # remembered as their victim's already
             continue
+        missed = unaware_of(simulation, deed.kind, deed.target, changes, here=strangers)
         for npc_id in strangers:
+            if npc_id in missed:
+                continue
             creed_id = C.creed_of(simulation, npc_id)
             if npc_id != deed.target and creed_id and judged(W.tenets(simulation, creed_id), deed.kind)[0]:
                 note(npc_id, SAW_DEED, deed_subject(revision, deed.kind), deed_memory_text(simulation, deed, npc_id),

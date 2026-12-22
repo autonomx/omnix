@@ -643,6 +643,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         # What the world's facts change, and who answers for its groups (EV-1, rules/consequences.py).
         **({"fact_effects": [effect.model_dump(mode="json", exclude_none=True) for effect in sections.fact_effects]}
            if sections.fact_effects else {}),
+        # What the hero's deeds outside a quest leave (delayed-consequences.md, 5; rules/deeds.py).
+        **({"deed_facts": [row.model_dump(mode="json", exclude_none=True) for row in sections.deed_facts]}
+           if sections.deed_facts else {}),
         **({"group_members": [row.model_dump(mode="json") for row in sections.group_members]}
            if sections.group_members else {}),
         # Its level budgets (EV-2, rules/budgets.py); a world that writes none plays from the derived table.
@@ -652,6 +655,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         # Its words for word (news-and-reputation.md, 12): fame levels, traits, the crier, its means of word.
         **({"word_words": sections.word.model_dump(mode="json", exclude_none=True, exclude_defaults=True)}
            if sections.word and sections.word.written() else {}),
+        # Its own scale for the hero's conduct (conduct-and-character.md, 5), shown to the player alone.
+        **({"conduct_label": sections.conduct.model_dump(mode="json")} if sections.conduct else {}),
         # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
         **({"watch": [{key: value for key, value in row.model_dump(mode="json", exclude_none=True).items()
                        if value or key not in {"forbids", "licence"}} for row in sections.watch]} if sections.watch else {}),

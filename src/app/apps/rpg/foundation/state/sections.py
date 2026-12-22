@@ -520,6 +520,20 @@ class FactsSection(Section):
                    standing={str(group): _int(value) for group, value in standing.items()})
 
 
+class LaterFactsSection(Section):
+    """The facts that wait for their day (docs/rpg/design/delayed-consequences.md, section 7): the waiting rows by id,
+    the ids made so far and the last order number given; written by its changes alone
+    (``foundation/state/facts_book.py``)."""
+
+    PATHS = (("simulation_state", "later_facts"),)
+
+    later_facts: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> LaterFactsSection:
+        return cls(later_facts=_mapping(read_path(document, ("simulation_state", "later_facts"))))
+
+
 class DirectionSection(Section):
     """The game master's bookkeeping (EV-0): the last meaningful event's turn, its events by day, the scenes that had
     a complication, the player's wishes for the story, and the directions they gave it (game-master-directions.md:
@@ -785,6 +799,32 @@ class HomesSection(Section):
         return cls(homes=_mapping(read_path(document, ("simulation_state", "homes"))))
 
 
+class ConductSection(Section):
+    """What the hero's own deeds say of them (docs/rpg/design/conduct-and-character.md, sections 3 and 8): written by
+    ``ConductMoved`` alone (``foundation/state/conduct_book.py``). No model is ever told any of it."""
+
+    PATHS = (("simulation_state", "conduct"),)
+
+    conduct: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> ConductSection:
+        return cls(conduct=_mapping(read_path(document, ("simulation_state", "conduct"))))
+
+
+class CharactersSection(Section):
+    """What events have made of people (docs/rpg/design/conduct-and-character.md, sections 6 to 8): written by
+    ``CharacterChanged``, ``CharacterNoted`` and ``CompanionSaw`` alone (``foundation/state/character_book.py``)."""
+
+    PATHS = (("simulation_state", "characters"),)
+
+    characters: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> CharactersSection:
+        return cls(characters=_mapping(read_path(document, ("simulation_state", "characters"))))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -835,6 +875,9 @@ SECTIONS: dict[str, type[Section]] = {
     "social": SocialSection,
     "aspirations": AspirationsSection,
     "homes": HomesSection,
+    "conduct": ConductSection,
+    "characters": CharactersSection,
+    "later_facts": LaterFactsSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

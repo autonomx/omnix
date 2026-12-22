@@ -23,6 +23,7 @@ from .generation_jobs import canonical_hash
 from .lifecycle_service import require_world_writable
 from .lore_sections import lore_rows
 from .play_section_checks import ammunition_notes, power_notes
+from .play_section_later import later_notes
 from .power_checks import tree_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
@@ -144,13 +145,17 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
     drafted_canon = with_play_sections(revision.canon if revision is not None else {}, draft)
     findings = (
         [*unknown_creatures(revision.canon, draft),
-         *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon})),
-         # what a release reports without refusing (belief-and-culture.md, 13): a creed with no observance place
+         *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon}))]
+        if revision is not None else []
+    )
+    notes = (  # what a release reports without refusing
+        [# a creed with no observance place (belief-and-culture.md, 13)
          *belief_release_notes(revision.model_copy(update={"canon": drafted_canon})),
          *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world)),
          *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
          *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world)),
-         *ward_notes(_places(revision), sources(_tree(world)))]
+         *ward_notes(_places(revision), sources(_tree(world))),
+         *later_notes(parse_play_sections(drafted_canon)[0])]
         if revision is not None else []
     )
     return {
@@ -167,6 +172,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
             "systems": world_readiness(world, revision),  # what each game system has in the published world (4a)
         },
         "findings": findings,
+        "notes": notes,
         "references": _references(revision),
     }
 

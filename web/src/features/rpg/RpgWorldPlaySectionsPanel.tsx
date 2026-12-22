@@ -183,6 +183,11 @@ export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQu
           {view.findings.map((finding) => <li key={finding}>{describeFinding(finding, name)}</li>)}
         </ul>
       ) : null}
+      {view.notes?.length ? (
+        <ul className="rpg-play-findings is-notes" aria-label="Worth a look before publishing">
+          {view.notes.map((note) => <li key={note}>{describeFinding(note, name)}</li>)}
+        </ul>
+      ) : null}
 
       <div className="rpg-play-tabs" role="tablist" aria-label="Sections">
         {PLAY_SECTIONS.map((candidate) => (

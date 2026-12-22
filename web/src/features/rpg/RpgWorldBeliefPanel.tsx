@@ -77,7 +77,7 @@ export function RpgWorldBeliefPanel({ worldId }: { worldId: string }) {
 
   if (query.isLoading) return <p>Loading the world&apos;s belief…</p>;
   if (query.isError || !query.data) return <p>This world&apos;s play sections could not be read.</p>;
-  const findings = query.data.findings.filter((finding) => finding.includes('belief'));
+  const findings = [...query.data.findings, ...(query.data.notes ?? [])].filter((finding) => finding.includes('belief'));
   return (
     <section aria-label="Creeds and cultures" className="rpg-world-belief-page">
       <p>Creeds are what people believe and keep; cultures are how a place lives. A place holds up to six creeds&apos; shares.</p>

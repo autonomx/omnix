@@ -12,11 +12,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from copy import deepcopy
-from dataclasses import dataclass, field as made
+from dataclasses import dataclass, field as made, replace
 from typing import Any, Literal, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    ActCommitted,
     CombatAdvanced,
     CompanionHpChanged,
     CompanionOrdered,
@@ -69,10 +70,11 @@ from app.apps.rpg.rules.combat.fighters import (
 from app.apps.rpg.rules.combat.hero_acts import Scene
 from app.apps.rpg.rules.combat.meetings import encounter_foe, named_encounter, not_met_here
 from app.apps.rpg.rules.combat.others import advance, until_hero
+from app.apps.rpg.rules.crime.notice import present
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
 HUNTING_ODDS = 3  # a hunting creature acts first in the first round on a seeded 1 in 3
-# Attacking someone: how far they, and everyone who sees it, trust the hero less (combat.md).
+# Attacking someone: how far they, and everyone awake who sees it, trust the hero less (combat.md).
 ATTACKED_REGARD, WITNESS_REGARD = -40, -15
 FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing trusts the hero more
 # defend, end_turn: the turn ends with what is left of it as defence (aimed at one of the party, defend guards them);
@@ -198,7 +200,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
           toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
           seen_first: bool = False, quickens: bool = False, rearms: bool = False, harm: Mapping[str, int] | None = None,
-          encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "") -> FightTurn | None:
+          encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "",
+          settled: Sequence[str] = ()) -> FightTurn | None:
     """One command of the hero's in a fight, or its opening; ``None`` when the target is neither a creature the world
     knows nor a person present (the older path's).
 
@@ -223,7 +226,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
     An ``encounter`` a rule composed (a road's, a room's, a hunt's: enemies.md 15) starts the fight with its creature
     and what it is doing, or its people; a creature the hero names comes in the encounter composed for it. A party that
-    saw the foe first (``seen_first``) starts with no one beside them."""
+    saw the foe first (``seen_first``) starts with no one beside them.
+
+    Whoever yielded in the last fight and is still unsettled is let go as this one opens, since its record is written
+    over the last one's (``yielded.left_over``); ``settled`` names those the same answer has settled already."""
+    from app.apps.rpg.rules.combat import yielded as gave_up_in
+
     existing = _d(_sections.combat_state_of(simulation))
     fighting = existing.get("active") is True
     conditions = conditions_of(simulation)
@@ -262,11 +270,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             combat["room"] = room_of
     elif not fighting:
         if action == "attack":  # someone who yielded, named after the fight: finished, as asked (Q-182)
-            from app.apps.rpg.rules.combat.yielded import finish, yielded
-
             gave_up = person_here(simulation, target_ref)[0]
-            if gave_up and gave_up in yielded(simulation):
-                changes, lines, minutes = finish(simulation, gave_up, turn_key=turn_key)
+            if gave_up and gave_up in gave_up_in.yielded(simulation):
+                changes, lines, minutes = gave_up_in.finish(simulation, gave_up, turn_key=turn_key)
                 return FightTurn(changes, lines, minutes=minutes, report={"reason": "finished"})
         room_of = _s(_d(encounter).get("room"))  # a room's own encounter (rules/exploration.rooms_cleared)
         enemy = encounter_foe(simulation, encounter) if encounter else instantiate_campaign_creature(simulation, target_ref)
@@ -289,11 +295,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                 return _refused(f"You will not turn on {name}.")
             enemy = person_foe(npc_id, person)
             people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-            regard = [] if started_by_them else [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked")]
+            regard = [] if started_by_them else [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked",
+                                                                 danger=npc_id in gave_up_in.left_standing(simulation))]
+            asleep = present(simulation).sleepers  # they saw nothing of it (conduct-and-character.md, step 1b)
             regard += [RegardChanged(npc_id=other, name=_s(_d(people.get(other)).get("name")) or other,
                                      delta=WITNESS_REGARD, reason="saw_an_attack")
                        for other in routines.present_now(simulation)[1]
-                       if not started_by_them and other != npc_id and other in people and other not in {
+                       if not started_by_them and other != npc_id and other in people and other not in asleep and other not in {
                            _s(row.get("npc_id")) for row in companions(simulation)}]
         enemy = in_fight_size(enemy)  # before a boss's kept health is read: it is in the fight's size
         listed = enemy.pop("name_listed", False) is True
@@ -365,8 +373,30 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         scene.read()
     if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
         ways_out.left_behind(combat, living_enemy_ids(combat))
-    return _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
-                 guards=guards, fighting=fighting, started_by_them=started_by_them)
+    told = _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
+                 guards=guards, fighting=fighting)
+    if fighting:
+        return told
+    let, lines = gave_up_in.left_over(simulation, but=[*settled, *_struck(regard)])  # before the record is written over
+    return replace(told, changes=[*let, *told.changes], lines=[*lines, *told.lines]) if let else told
+
+
+def _struck(regard: Sequence[StateChange]) -> list[str]:
+    """Whom the hero opened this fight on, a person of the world: no one in a fight the other side started."""
+    return [change.npc_id for change in regard if isinstance(change, RegardChanged) and change.reason == "attacked"]
+
+
+def _woken(simulation: Mapping[str, Any], offences: Sequence[StateChange], regard: Sequence[StateChange]
+           ) -> list[StateChange]:
+    """What those an attack woke think of the hero, where a law made a crime of it: they saw it as anyone awake did
+    (``noticing.onlookers``; ``yielded.finish`` does the same for a killing)."""
+    from app.apps.rpg.rules.noticing import deciders
+
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    told = {change.npc_id for change in regard if isinstance(change, RegardChanged)}
+    saw = {npc_id for act in offences if isinstance(act, ActCommitted) and act.kind == "assault" for npc_id in deciders(act)}
+    return [RegardChanged(npc_id=npc_id, name=_s(_d(people.get(npc_id)).get("name")) or npc_id, delta=WITNESS_REGARD,
+                          reason="saw_an_attack") for npc_id in sorted(saw - told) if npc_id in people]
 
 
 def _refused(line: str) -> FightTurn:
@@ -482,14 +512,16 @@ def _settled(scene: Scene) -> None:
 
 
 def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, still_open: bool, log_start: int,
-          regard: list[StateChange], recorded: list[StateChange], guards: list[StateChange], fighting: bool,
-          started_by_them: bool) -> FightTurn:
+          regard: list[StateChange], recorded: list[StateChange], guards: list[StateChange], fighting: bool
+          ) -> FightTurn:
     """What the command comes to: its changes, what is told of it, and what the fight's end brings."""
     from app.apps.rpg.rules.crime.acts import fight_offences
 
     simulation, combat, conditions, report, ended = scene.simulation, scene.combat, scene.conditions, scene.report, scene.ended
-    recorded.extend(fight_offences(simulation, combat, action=action, report=report, turn_key=scene.turn_key,
-                                   started_by_them=started_by_them, fighting=fighting))
+    offences, charged = fight_offences(simulation, combat, action=action, report=report, turn_key=scene.turn_key,
+                                       attacked=next(iter(_struck(regard)), ""), fighting=fighting)
+    recorded.extend(offences)
+    regard = [*regard, *_woken(simulation, offences, regard)]
     changes: list[StateChange] = [*scene.used]  # the shots fired leave the pack first (ammunition.md, 4)
     standing = still_open and action == "confront"  # a foe has come: the minute it took is gone, and it is told
     minutes = 0 if still_open and not standing and hero_turn.acted(combat) else MINUTES_PER_TURN
@@ -572,7 +604,7 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         entries.append(f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its weakness.")
     entries += [*exchange(report, _sections.world_model_of(simulation)), *held_abilities.told(let_slip),
                 *([quickened.WEARS_OFF] if worn_off else []), *scene.noted, *came_round, *won,
-                *practice_lines, *taken_lines]
+                *practice_lines, *taken_lines, *charged]
     entries += [f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} changes: {_s(_d(row).get('told'))}"
                 if _s(_d(row).get("told")) else
                 f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} fights on, more fiercely."

@@ -37,11 +37,12 @@ def _said(document: dict, player: str, npc: str, *, speaker: str = LIORA, idle: 
           revision: int = 2) -> dict:
     """The exchange, and its interaction, as a turn commits them."""
     document, _ = reduce(document, [
-        DialogueExchanged(npc_id=speaker, name="x", player_line=player, npc_line=npc, small_talk=idle),
+        DialogueExchanged(npc_id=speaker, name="x", player_line=player, npc_line=npc, small_talk=idle,
+                          present=(LIORA, ORIK)),
         InteractionRecorded(event={"interaction_id": f"interaction:{revision}", "sequence": revision,
                                    "state_revision": revision, "player_input": player, "speaker_id": speaker,
                                    "visible_response": {"narration": "", "messages": [{"speaker": "x", "text": npc}]},
-                                   "narrative_response_id": "r", **({"small_talk": {"with": speaker}} if idle else {})})])
+                                   "narrative_response_id": "r", "witnessed": {"there": [LIORA, ORIK]}, **({"small_talk": {"with": speaker}} if idle else {})})])
     return document
 
 

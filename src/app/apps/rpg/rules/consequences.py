@@ -23,7 +23,9 @@ mechanic:
   to hold; a quest's own ``requires`` and ``forbids`` facts gate its offer too (``quest_open``). A story thread's act
   is closed only while held or offered, and its thread writes a replacement (main-story.md, Q-120);
 - ``pressure``: ``{"id": pressure id, "delta": n}``, a pressure moved, once, when the condition comes to hold
-  (``rules/pressures.py``, ``fact_effect_pulls``), carrying the package's source in its cause.
+  (``rules/pressures.py``, ``fact_pulls``), carrying the package's source in its cause;
+- ``character``: ``{"npc": id, "trait": name, "delta": 1 or -1}`` or ``{"npc": id, "leaning": name, "stance": "for" or
+  "against"}``, who someone is moved one step, each time the condition comes to hold (``rules/character/author.py``).
 
 Group standing is shown in words, by band (``standing_band``); a group's members (``group_members``, the play
 section, or ``members`` on the group) answer for it in conversation.
@@ -34,9 +36,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, facts_book
 from app.apps.rpg.foundation.state.changes import (
-    FactSet,
     MarketGoodsMoved,
     QuestOffered,
     QuestStatusChanged,
@@ -49,6 +50,8 @@ from app.apps.rpg.foundation.state.changes import (
     StockTaken,
     TradeRemembered,
 )
+from app.apps.rpg.rules import later
+from app.apps.rpg.rules.deeds import deed_facts
 
 if TYPE_CHECKING:
     from app.apps.rpg.foundation.state.proposals import Folded
@@ -64,7 +67,8 @@ def fact_value(simulation: Mapping[str, Any], fact_id: str) -> Any:
     return world_facts(simulation).get(fact_id, {}).get("value")
 
 
-def _holds(when: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]]) -> bool:
+def holds(when: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]]) -> bool:
+    """Whether every fact of ``when`` stands in ``facts`` with its value."""
     return all(fact in facts and facts[fact].get("value") == value for fact, value in when.items())
 
 
@@ -75,9 +79,13 @@ def fact_effects(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def holding(simulation: Mapping[str, Any], effect: str) -> list[dict[str, Any]]:
     """The ``effect`` of every entry whose condition holds now."""
+    return [_d(row.get(effect)) for row in _rows_holding(simulation, effect)]
+
+
+def _rows_holding(simulation: Mapping[str, Any], effect: str) -> list[dict[str, Any]]:
     facts = world_facts(simulation)
-    return [_d(row.get(effect)) for row in fact_effects(simulation)
-            if isinstance(row.get(effect), Mapping) and _holds(_d(row.get("when")), facts)]
+    return [row for row in fact_effects(simulation)
+            if isinstance(row.get(effect), Mapping) and holds(_d(row.get("when")), facts)]
 
 
 # -- read by the rules that own each mechanic ------------------------------------------------------------------
@@ -86,12 +94,13 @@ def price_factor(simulation: Mapping[str, Any], provider_id: str, location_id: s
     """How the world's facts move a seller's prices: the factor and why (trade's price)."""
     region = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(location_id)).get("region_id"))
     factor, why = 1.0, []
-    for effect in holding(simulation, "price"):
+    for row in _rows_holding(simulation, "price"):
+        effect = _d(row.get("price"))
         if provider_id and _s(effect.get("provider")) == provider_id or region and _s(effect.get("region")) == region:
             percent = int(effect.get("percent") or 0)
             factor *= max(0.0, 1 + percent / 100)
-            if _s(effect.get("why")):
-                why.append(_s(effect.get("why")))
+            if _s(effect.get("why")) and later.known_all(simulation, _d(row.get("when"))):
+                why.append(_s(effect.get("why")))  # a reason the hero has not heard is not told with the price
     return factor, why
 
 
@@ -108,10 +117,12 @@ def waived(simulation: Mapping[str, Any], provider_id: str, offer_key: str) -> s
     free each time for that many days after its condition came to hold (main-story.md, State section)."""
     from app.apps.rpg.rules.routines import clock
 
-    for effect in holding(simulation, "waive"):
+    for row in _rows_holding(simulation, "waive"):
+        effect = _d(row.get("waive"))
         if _s(effect.get("provider")) != provider_id or _s(effect.get("offer")) != offer_key:
             continue
-        why = _s(effect.get("why")) or "it is on the house"
+        why = _s(effect.get("why")) if later.known_all(simulation, _d(row.get("when"))) else ""
+        why = why or "it is on the house"  # an empty reason would mean "not free"
         days = effect.get("days")
         if isinstance(days, int) and days > 0:
             since = fact_value(simulation, _waiver_since(provider_id, offer_key))
@@ -151,7 +162,7 @@ def quest_open(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
     if quest_id in {_s(effect.get("closes")) for effect in holding(simulation, "quest")}:
         return False
     requires, forbids = _d(quest.get("requires")), _d(quest.get("forbids"))
-    return _holds(requires, facts) and not (forbids and _holds(forbids, facts))
+    return holds(requires, facts) and not (forbids and holds(forbids, facts))
 
 
 def group_members(simulation: Mapping[str, Any]) -> dict[str, str]:
@@ -199,10 +210,14 @@ def _sets_of_way(quest: Mapping[str, Any], step_id: str, branch: int | None) -> 
     return [_d(row) for row in _l(way.get("sets")) if _s(_d(row).get("fact"))]
 
 
-def facts_written(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> list[FactSet]:
-    """The facts the turn's quest steps and endings write."""
+def turn_facts(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
+    """The facts the turn's quest steps and endings write, claim or leave for their day (delayed-consequences.md, 3),
+    then those the world's author hung on its other deeds (``deed_facts``, 5), then the waivers it used up; and what
+    the hero is told of it. Once, at the turn's end."""
     quests = _quest_rows(simulation)
-    written: list[FactSet] = []
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    so_far = dict(_d(_sections.world_facts_of(simulation)))
     for change in applied:
         if isinstance(change, QuestStepCompleted):
             rows = _sets_of_way(quests.get(change.quest_id, {}), change.step_id, change.branch)
@@ -212,12 +227,17 @@ def facts_written(simulation: Mapping[str, Any], applied: Sequence[StateChange])
             source = change.quest_id
         else:
             continue
-        written += [FactSet(fact_id=_s(row["fact"]), value=row.get("value", True), source=source,
-                            told=_s(row.get("told"))) for row in rows]
-    return written
+        made, said = later.sort_rows(simulation, rows, source=source, known=True, facts=so_far)
+        changes += made
+        lines += said
+    for source, rows, counted_once in deed_facts(simulation, applied):
+        made, said = later.sort_rows(simulation, rows, source=source, known=True, facts=so_far)
+        changes += [counted_once, *made]
+        lines += said
+    return [*changes, *_used_waivers(simulation, applied)], lines
 
 
-def _used_waivers(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> list[FactSet]:
+def _used_waivers(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> list[StateChange]:
     """A waiver taken up this turn is used: its fact is written, so it is not given again."""
     offers = {_s(_d(offer).get("offer_id")): (str(provider), _d(offer))
               for provider, rows in _d(_d(_sections.world_model_of(simulation)).get("offers")).items()
@@ -239,38 +259,33 @@ def _used_waivers(simulation: Mapping[str, Any], applied: Sequence[StateChange])
                 taken += [(holder, _d(offer)) for offer in _l(_d(_d(_sections.world_model_of(simulation))
                                                                  .get("offers")).get(holder))
                           if _s(_d(offer).get("market_good")) == definition]
-    used: list[FactSet] = []
+    used: dict[str, StateChange] = {}
     for provider, offer in taken:
         key = _s(offer.get("offer_key"))
         if key and waived(simulation, provider, key) and not _lasting_waiver(simulation, provider, key) \
-                and all(fact.fact_id != _waiver_fact(provider, key) for fact in used):
-            used.append(FactSet(fact_id=_waiver_fact(provider, key), value=True, source="waiver"))
-    return used
+                and _waiver_fact(provider, key) not in used:
+            used[_waiver_fact(provider, key)] = later.write(simulation, _waiver_fact(provider, key), True,
+                                                            source="waiver")[0][0]
+    return list(used.values())
 
 
-def consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange],
+def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str, Any]],
                  *, groups: Mapping[str, Any] | None = None) -> tuple[list[StateChange], list[str]]:
-    """What the turn's facts led to: the facts written, the one-time effects of the conditions that came to hold, and
-    how to say it (an effect's line, a change of band)."""
-    written: list[StateChange] = [*facts_written(simulation, applied), *_used_waivers(simulation, applied)]
-    # Facts the turn already wrote (a beat a person reached, a proposal folded in) are in the simulation: their
-    # effects fire as the quests' do, though their lines were told where they were written.
-    earlier = {change.fact_id for change in applied if isinstance(change, FactSet)}
-    if not written and not earlier:
-        return [], []
-    now = world_facts(simulation)
-    before = {fact: row for fact, row in now.items() if fact not in earlier}
-    after = {**now, **{change.fact_id: {"value": change.value} for change in written if isinstance(change, FactSet)}}
-    changes: list[StateChange] = list(written)
-    lines = [change.told for change in written if isinstance(change, FactSet) and change.told]
+    """The one-time effects of the conditions that came to hold since ``before`` (the facts as the pass before left
+    them, ``rules/later.py`` ``FactPass``), and how to say it: an effect's line and a change of band only to a hero
+    who knows the facts behind it as they are; a quest opened or closed always, since the log shows it."""
+    after = world_facts(simulation)
+    changes: list[StateChange] = []
+    lines: list[str] = []
     standing = {str(group): int(value) for group, value in _d(_sections.group_standing_of(simulation)).items()}
     names = {str(group): _s(_d(row).get("name")) or str(group)
              for group, row in _d(groups if groups is not None else _d(_sections.world_model_of(simulation)).get("groups")).items()}
     quests, logged = _quest_rows(simulation), _logged(simulation)
     for row in fact_effects(simulation):
         when = _d(row.get("when"))
-        if not when or _holds(when, before) or not _holds(when, after):
+        if not when or holds(when, before) or not holds(when, after):
             continue  # one-time effects fire when their condition comes to hold
+        known = later.known_all(simulation, when)
         if isinstance(row.get("standing"), Mapping):
             effect = _d(row["standing"])
             group, delta = _s(effect.get("group")), int(effect.get("delta") or 0)
@@ -278,7 +293,7 @@ def consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange],
                 was = standing.get(group, 0)
                 standing[group] = max(-100, min(100, was + delta))
                 changes.append(StandingChanged(group_id=group, delta=delta, source=",".join(sorted(when))))
-                if standing_band(standing[group]) != standing_band(was):
+                if known and standing_band(standing[group]) != standing_band(was):
                     lines.append(f"{names.get(group, group)} now regards you as {standing_band(standing[group])}.")
         if isinstance(row.get("quest"), Mapping):
             effect = _d(row["quest"])
@@ -305,20 +320,20 @@ def consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange],
             from app.apps.rpg.rules.routines import clock
 
             effect = _d(row["waive"])
-            changes.append(FactSet(fact_id=_waiver_since(_s(effect.get("provider")), _s(effect.get("offer"))),
-                                   value=clock(simulation), source="waiver"))
-        if _s(row.get("told")):
+            changes += later.write(simulation, _waiver_since(_s(effect.get("provider")), _s(effect.get("offer"))),
+                                   clock(simulation), source="waiver")[0]
+        if known and _s(row.get("told")):
             lines.append(_s(row.get("told")))
     return changes, lines
 
 
 def _fact_keys(value: Any) -> Iterable[str]:
-    """Every fact a quest's or an effect's structure names: a ``fact`` written, a ``requires``/``forbids``/``when``
-    condition's keys."""
+    """Every fact a quest's, a goal's or an effect's structure names: a ``fact`` written, the keys of a
+    ``requires``/``forbids``/``when``/``unless`` condition."""
     if isinstance(value, Mapping):
         if isinstance(value.get("fact"), str):
             yield value["fact"]
-        for key in ("requires", "forbids", "when"):
+        for key in ("requires", "forbids", "when", "unless"):
             if isinstance(value.get(key), Mapping):
                 yield from (str(fact) for fact in value[key])
         for item in value.values():
@@ -330,20 +345,24 @@ def _fact_keys(value: Any) -> Iterable[str]:
 
 def authored_outcome(simulation: Mapping[str, Any], fact_id: str) -> bool:
     """Whether ``fact_id`` is one the world's author ties to the hero's deeds: written by a quest's way or ending,
-    or read by a quest's offer or a fact effect, or one of a game master's story's own facts (its ways, endings and
-    failure read them: dynamic-quests.md, 2). The game master never sets one (EV-0's bounds)."""
+    a deed's entry (``deed_facts``) or a beat of a person's goal, or read by a quest's offer, a beat, a later fact's
+    ``unless`` or a fact effect, or one of a game master's story's own facts (its ways, endings and failure read them:
+    dynamic-quests.md, 2). The game master never sets one (EV-0's bounds)."""
     world = _d(_sections.world_model_of(simulation))
     stories = {_s(_d(row).get("quest_id")) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
                if _d(row).get("story") is True and _s(_d(row).get("quest_id"))}
     if any(fact_id.startswith(f"quest:{quest_id}:") for quest_id in stories):
         return True
-    return fact_id in set(_fact_keys([_d(world.get("quests")), _l(world.get("fact_effects"))]))
+    goals = [_d(routine).get("goals") for routine in _l(world.get("routines"))]
+    return fact_id in set(_fact_keys([_d(world.get("quests")), goals, _l(world.get("fact_effects")), _l(world.get("deed_facts"))]))
 
 
 def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folded":
     """A fact the game master proposes (EV-0), or a consequence brought forward: folded in when its id is a fact's,
-    it contradicts no fact that holds (by id and value), and its line names no secret; within the day's limit."""
+    it contradicts no fact that holds (by id and value), it is no fact or line proposed before, and its line names no
+    secret; within the day's limit. One with ``after_days`` waits for its day (delayed-consequences.md, section 6)."""
     from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.rules import later_game_master
     from app.apps.rpg.rules.direction import allows, counted
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -352,7 +371,7 @@ def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folde
     if not fact_id or not isinstance(value, (str, int, bool)) or ":" in fact_id and fact_id.startswith("waived:"):
         return refused("no fact named")
     held = world_facts(simulation).get(fact_id)
-    if held is not None and held.get("value") != value:
+    if held is not None and not facts_book.holds_already(held, value):
         return refused(f"it contradicts {fact_id} = {held.get('value')!r}, which holds")
     if held is not None:
         return refused(f"{fact_id} already holds")
@@ -360,12 +379,20 @@ def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folde
         return refused(f"{fact_id} is an outcome the world's author left to the hero")
     if names_a_secret_here(simulation, told):
         return refused("its line names a secret")
+    waits = later_game_master.is_later(payload)
+    wrong = later_game_master.told_before(simulation, fact_id, told) or (
+        later_game_master.wrong(simulation, payload) if waits else "")
+    if wrong:
+        return refused(wrong)
     answering = _s(payload.get("direction"))  # a standing direction it answers (Q-49)
     limit = allows(simulation, "fact", answering=answering)
     if limit:
         return refused(limit)
-    return Folded([FactSet(fact_id=fact_id, value=value, source="game_master", known=payload.get("known") is not False,
-                           told=told), counted(simulation, "fact", answering=answering)])
+    if waits:
+        return Folded([later_game_master.left_for_its_day(simulation, payload),
+                       counted(simulation, "fact", answering=answering)])
+    return Folded([*later.write(simulation, fact_id, value, source="game_master",
+                                known=payload.get("known") is not False, told=told)[0], counted(simulation, "fact", answering=answering)])
 
 
 def fold_complication(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folded":
@@ -385,7 +412,7 @@ def fold_complication(document: Mapping[str, Any], payload: Mapping[str, Any]) -
     if limit:
         return refused(limit)
     fact_id = f"complication:{_s(payload.get('id')) or len(world_facts(simulation)) + 1}"
-    return Folded([FactSet(fact_id=fact_id, value=True, source="game_master", told=told),
+    return Folded([*later.write(simulation, fact_id, True, source="game_master", told=told)[0],
                    counted(simulation, "complication", scene=scene, answering=answering)])
 
 
@@ -401,9 +428,8 @@ def names_a_secret_here(simulation: Mapping[str, Any], text: str, *, except_secr
 
 
 def what_has_changed(simulation: Mapping[str, Any]) -> list[str]:
-    """The journal's "What has changed": the author's line of each fact that holds and that the hero knows."""
-    return [_s(row.get("told")) for _, row in sorted(world_facts(simulation).items())
-            if row.get("known") is True and _s(row.get("told"))]
+    """The journal's "What has changed": the line, and then the cause, of each fact as the hero knows it."""
+    return facts_book.journal_lines(world_facts(simulation))
 
 
 def epilogue(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> list[str]:
@@ -415,7 +441,7 @@ def epilogue(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> l
     return what_has_changed(simulation) if ended else []
 
 
-__all__ = ["BANDS", "closed_providers", "consequences", "epilogue", "fact_effects", "fact_value", "facts_written",
+__all__ = ["BANDS", "closed_providers", "effects_come", "epilogue", "fact_effects", "fact_value", "turn_facts",
            "names_a_secret_here", "authored_outcome",
            "fold_complication", "fold_fact",
            "group_members", "holding", "moved_people", "place_lines", "price_factor", "quest_open", "standing_band", "standing_with",

@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.genesis.worlds.quest_play_fields import quest_canon_fields, quest_play_of
 from app.apps.rpg.genesis.worlds.world_play_sections import FactEffect, QuestPlay
 from app.apps.rpg.rules import consequences as rule
+from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
@@ -33,11 +34,19 @@ def _document(effects: list[dict]) -> dict:
     return document
 
 
-def _decided(document: dict, branch: int) -> tuple[dict, list, list[str]]:
-    applied = [c.QuestStepCompleted(quest_id=QUEST, stage=1, step_id="decide", branch=branch)]
-    made, lines = rule.consequences(document["simulation_state"], applied)
+def _led(document: dict, applied: list) -> tuple[dict, list, list[str]]:
+    """What a turn's steps write as facts, and then what the pass over them leads to."""
+    facts = FactPass(document["simulation_state"])
+    made, lines = rule.turn_facts(document["simulation_state"], applied)
     after, _ = reduce(document, made)
-    return after, made, lines
+    facts.note(made)
+    more, said = facts.run(after["simulation_state"], pull=lambda runtime, pulls, cause: (runtime, None))
+    after, _ = reduce(after, more)
+    return after, [*made, *more], [*lines, *said]
+
+
+def _decided(document: dict, branch: int) -> tuple[dict, list, list[str]]:
+    return _led(document, [c.QuestStepCompleted(quest_id=QUEST, stage=1, step_id="decide", branch=branch)])
 
 
 def test_a_way_taken_leaves_its_fact_known_with_its_line() -> None:
@@ -56,7 +65,7 @@ def test_one_time_effects_fire_when_their_condition_comes_to_hold_and_a_band_cha
     assert any(isinstance(change, c.QuestOffered) and change.quest_id == "quest:later" for change in made)
     assert "The Crown now regards you as respected." in lines
     assert after["simulation_state"]["group_standing"] == {CROWN: 30}
-    again, _ = rule.consequences(after["simulation_state"], [])
+    _, again, _ = _led(after, [])
     assert again == []  # nothing new holds: nothing fires again
 
 
@@ -89,8 +98,7 @@ def test_a_waiver_is_given_once() -> None:
     simulation = document["simulation_state"]
     simulation["world_model"]["offers"] = {"npc:orik": [{"offer_id": "npc:orik:night", "label": "A night"}]}
     assert rule.waived(simulation, "npc:orik", "night") == "a welcome"
-    made, _ = rule.consequences(simulation, [c.ServiceReserved(offer_id="npc:orik:night", service_kind="lodging")])
-    after, _ = reduce(document, made)
+    after, _, _ = _led(document, [c.ServiceReserved(offer_id="npc:orik:night", service_kind="lodging")])
     assert rule.waived(after["simulation_state"], "npc:orik", "night") == ""
 
 
@@ -103,10 +111,10 @@ def test_a_market_good_given_free_uses_its_waiver() -> None:
     given = [c.MarketGoodsMoved(moves=[{"holder": "holder:v:food", "market": "v", "definition": "goods:food",
                                         "delta": -1}]),
              c.TradeRemembered(provider_id="holder:v:food", deal="bought", what="Bread", copper=0)]
-    made, _ = rule.consequences(simulation, given)
+    made, _ = rule.turn_facts(simulation, given)
     assert [change.fact_id for change in made if isinstance(change, c.FactSet)] == ["waived:holder:v:food:bread"]
     paid = [given[0], c.TradeRemembered(provider_id="holder:v:food", deal="bought", what="Bread", copper=3)]
-    assert not [change for change in rule.consequences(simulation, paid)[0] if isinstance(change, c.FactSet)]
+    assert not [change for change in rule.turn_facts(simulation, paid)[0] if isinstance(change, c.FactSet)]
 
 def test_group_standing_shapes_the_stance_of_its_members() -> None:
     after, _, _ = _decided(_document([{"when": {"engine": "broken"}, "standing": {"group": CROWN, "delta": -60}}]), 1)
@@ -149,8 +157,6 @@ def test_a_fact_can_replace_a_persons_day_or_send_them_away() -> None:
 
 
 def test_a_fact_written_pulls_a_pressure_lever() -> None:
-    from app.apps.rpg.rules.pressures import lever_pulls
-
     simulation = _document([])["simulation_state"]
     simulation["causal_world_runtime"] = {"pressure_plan": {"pressures": [{
         "pressure_id": "p:unrest", "name": "Unrest", "region_id": "",
@@ -161,6 +167,7 @@ def test_a_fact_written_pulls_a_pressure_lever() -> None:
         pulled.append(dict(pulls))
         return runtime, None
 
-    lever_pulls(simulation, [c.FactSet(fact_id="engine", value="mended")], pull=pull)
-    lever_pulls(simulation, [c.FactSet(fact_id="engine", value="broken")], pull=pull)
+    for value in ("mended", "broken"):
+        simulation["world_facts"] = {"engine": {"value": value}}
+        FactPass.after(simulation, [c.FactSet(fact_id="engine", value=value)]).run(simulation, pull=pull)
     assert pulled[0] == {} and set(pulled[1]) == {"p:unrest"}  # only the value the lever names pulls it

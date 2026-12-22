@@ -107,6 +107,14 @@ describe('RpgWorldPlaySectionsPanel', () => {
     expect(screen.getByRole('option', { name: 'npc:ghost (not in this world)' })).toBeInTheDocument();
   });
 
+  it('says what is wrong with a way open only to one conduct, and where', async () => {
+    renderPanel(() => jsonResponse(view({ findings: [
+      'play_section_bad_marks:quests:quest:gate:0:1:conduct_shares_its_act',
+      'play_section_bad_marks:quests:quest:gate:2:0:conduct_word_in_its_text merciful'] })));
+    expect(await screen.findByText(/^Quests quest:gate, step 1, way 2: another way of the step is done by the same act/)).toBeInTheDocument();
+    expect(screen.getByText(/^Quests quest:gate, step 3, way 1: “merciful” stands in its text/)).toBeInTheDocument();
+  });
+
   it('shows each error of a wrongly shaped draft, and a newer save made elsewhere', async () => {
     let attempt = 0;
     renderPanel((_url, init) => {
@@ -146,11 +154,66 @@ describe('RpgWorldPlaySectionsPanel', () => {
     expect(within(condition).getByRole('option', { name: 'Anyone' })).toBeInTheDocument();
     fireEvent.change(asks, { target: { value: 'check' } });  // a check names its kind
     fireEvent.change(within(condition).getByRole('combobox', { name: 'Check' }), { target: { value: 'persuade' } });
+    // Whom the way is open to (conduct-and-character.md, 5): anyone, or a hero of whom one of the words holds.
+    const open = screen.getByRole('combobox', { name: 'Open only to a hero who is' });
+    expect(open).toHaveDisplayValue('Anyone');
+    fireEvent.change(open, { target: { value: 'mercy:merciful' } });
+    expect(open).toHaveDisplayValue('Merciful');
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await screen.findByText(/Saved with the world/);
     const put = calls.find((call) => call.init?.method === 'PUT');
     const [saved] = JSON.parse(String(put?.init?.body)).document.quests;
     expect(saved.steps[0].ways[0].conditions[0]).toMatchObject({ kind: 'check', subject: 'persuade' });
+    expect(saved.steps[0].ways[0].conduct).toEqual({ mercy: 'merciful' });
+  });
+
+  it('writes a fact that comes days later, one way of hearing of it, and lists what is worth a look', async () => {
+    const quest = { id: 'quest:gate', giver_id: 'npc:mara', deadline_hours: null, steps: [{ id: 'step-1', summary: 'Ask', ways: [{
+      conditions: [{ kind: 'talk', subject: 'npc:mara', about: [], count: 1, target: '' }],
+      sets: [{ fact: 'bread', value: 'dear', told: 'Bread is dear.', told_to: 'far' }] }] }] };
+    const calls = renderPanel((_url, init) => (init?.method === 'PUT' ? jsonResponse(view()) : jsonResponse(view({
+      document: { ...EMPTY, quests: [quest] }, unpublished: true, saved: true,
+      notes: ['play_section_later_fact_unnoticed:quest:gate:step-1#dear'],
+    }))));
+    await screen.findByRole('heading', { name: 'How It Plays' });
+    expect(screen.getByRole('list', { name: 'Worth a look before publishing' }))
+      .toHaveTextContent('Nothing reads this fact and nobody tells of it, so no one would notice (a note): quest:gate:step-1#dear');
+    expect(screen.getByRole('button', { name: /Publish/ })).toBeEnabled();
+    fireEvent.click(screen.getByRole('tab', { name: /Quests/ }));
+    expect(screen.queryByLabelText('How the hero hears of it')).not.toBeInTheDocument();
+    const fill = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill('When it comes', 'later');
+    fill(/^After how many days/, '6');
+    fill(/or at most/, '10');
+    fill(/^Its name/, 'dear');
+    fill(/^How the hero hears of it/, 'places');
+    fill(/^Told at/, 'loc:inn,');
+    expect(screen.getByLabelText(/^Told at/)).toHaveValue('loc:inn,');  // the comma stays for the next place
+    fireEvent.change(within(screen.getByRole('group', { name: /^Why, for the hero alone/ })).getByRole('textbox'),
+      { target: { value: 'You let it go.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
+    const saved = () => JSON.parse(String(calls.filter((call) => call.init?.method === 'PUT').at(-1)?.init?.body))
+      .document.quests[0].steps[0].ways[0].sets[0];
+    expect(saved()).toEqual({ fact: 'bread', value: 'dear', told: 'Bread is dear.', after_days: [6, 10], id: 'dear',
+      told_at: ['loc:inn'], because: 'You let it go.' });
+  });
+
+  it('hangs a fact on a deed outside a quest', async () => {
+    const calls = renderPanel((_url, init) => (init?.method === 'PUT' ? jsonResponse(view()) : jsonResponse(view({
+      document: EMPTY, unpublished: true, saved: true }))));
+    await screen.findByRole('heading', { name: 'How It Plays' });
+    fireEvent.click(screen.getByRole('tab', { name: /Deeds/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a deed' }));
+    const fill = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill('What the hero does', 'gave');
+    fill('To whom', 'npc:mara');
+    fill('Fact', 'mara_owes');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const saved = () => JSON.parse(String(calls.filter((call) => call.init?.method === 'PUT').at(-1)?.init?.body)).document;
+    await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
+    expect(saved().deed_facts).toEqual([
+      { id: 'deed-1', deed: 'gave', who: 'npc:mara', sets: [{ fact: 'mara_owes', value: 'true', told: '' }] }]);
   });
 
   it("writes prices in the world's own coins and saves them as the internal total (world-economy.md, 3)", async () => {

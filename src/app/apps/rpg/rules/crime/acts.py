@@ -42,19 +42,20 @@ def seen_by_all(simulation: Mapping[str, Any], *, kind: str, victim_id: str, tur
     return act, decisions
 
 
-def assault(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> list[StateChange]:
-    """The hero attacked a person of the world, outside any fight: an ``assault`` where a law holds. A guard of the
-    law who saw it identifies it at once; a call does too (the arrest comes with the law's reach, phase 2)."""
+def assault(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tuple[list[StateChange], list[str]]:
+    """The hero attacked a person of the world, outside any fight: an ``assault`` where a law holds, and what is told
+    of it. A guard of the law who saw it identifies it at once; a call does too. The arrest waits for the fight's end
+    (``reach.law_first``)."""
     from app.apps.rpg.rules.crime.steal import react
     from app.apps.rpg.rules.crime.wanted import wanted_at_all
 
     if wanted_at_all(simulation, npc_id):  # a law wants them: no assault to bring them down (section 14)
-        return []
+        return [], []
     act, decisions = seen_by_all(simulation, kind="assault", victim_id=npc_id, turn_key=turn_key, n=0)
     if not act.law_id:
-        return []
-    reacted = react(simulation, act, decisions, victim="")
-    return [act, *reacted.changes]
+        return [], []
+    reacted = react(simulation, act, decisions, victim=npc_id, in_a_fight=True)
+    return [act, *reacted.changes], reacted.lines
 
 
 def killing(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> list[StateChange]:
@@ -77,32 +78,26 @@ def killing(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> lis
 
 
 def fight_offences(simulation: Mapping[str, Any], combat: dict[str, Any], *, action: str, report: Mapping[str, Any],
-                   turn_key: str, started_by_them: bool, fighting: bool) -> list[StateChange]:
-    """What a fight's turn makes a crime, once a fight (``combat["charged"]``): fighting or breaking away from the
-    watch is ``resisting``; opening a fight on a person of the world is ``assault``."""
+                   turn_key: str, attacked: str, fighting: bool) -> tuple[list[StateChange], list[str]]:
+    """What a fight's turn makes a crime, once a fight (``combat["charged"]``), and what is told of it: fighting or
+    breaking away from the watch is ``resisting``; opening a fight on a person of the world is ``assault``.
+    ``attacked`` is the person the hero opened this fight on: none in a fight they started, with a toll band or in a
+    road's encounter, which are no one's crime."""
     from app.apps.rpg.rules.crime.arrest import resisted
 
     if combat.get("charged"):
-        return []
+        return [], []
     law_id = _s(combat.get("law"))
     if law_id and fighting and (action in STRIKES or report.get("reason") == "combat_fled"):
         combat["charged"] = True
-        return resisted(simulation, law_id, turn_key=turn_key)
-    if fighting or started_by_them or law_id or action not in STRIKES or report.get("reason") != "combat_started":
-        return []
-    if combat.get("toll") or combat.get("encounter_id"):
-        return []  # a toll band or a road's encounter: no one's crime
-    people = _d(L.world_of(simulation).get("npcs"))
-    foes = [_d(row) for row in _d(combat.get("participants")).values()
-            if _s(_d(row).get("side")) == "enemy" and _s(_d(row).get("kind")) == "person"]
-    victim = next((_s(row.get("npc_id")) for row in foes if _s(row.get("npc_id")) in people
-                   and not _d(people.get(_s(row.get("npc_id")))).get("stranger")), "")
-    if not victim:
-        return []
-    charged = assault(simulation, victim, turn_key=turn_key)
+        return resisted(simulation, law_id, turn_key=turn_key), []
+    person = _d(_d(L.world_of(simulation).get("npcs")).get(attacked))
+    if fighting or law_id or action not in STRIKES or not person or person.get("stranger"):
+        return [], []
+    charged, lines = assault(simulation, attacked, turn_key=turn_key)
     if charged:
         combat["charged"] = True
-    return charged
+    return charged, lines
 
 
 __all__ = ["STRIKES", "assault", "fight_offences", "killing", "seen_by_all"]

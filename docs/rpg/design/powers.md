@@ -1,7 +1,7 @@
 # Powers: magic, hacking, faith and gear on one set of rules, and each world's own way of having them
 
 Status: **thirteenth draft, 2026-12-21. The owner accepted every recommendation in section 18 the same day (Q-751 to Q-783 and Q-809 to Q-817);
-built on branch `rpg-powers`, all five steps, and the code reviewed on 2026-12-22 (two rounds, satisfied).** Four forwarded reviews approved the shape and asked for exact rules where two builders could have built two
+built on branch `rpg-powers`, all five steps, the code reviewed on 2026-12-22 (two rounds, satisfied), on `main` since the same day.** Four forwarded reviews approved the shape and asked for exact rules where two builders could have built two
 games; agents read each draft from the second on, but for the fifth, against the code. Their points are taken in here or answered in the review
 record. A reviewer new to it read the whole eleventh draft, then the changes in the twelfth and in this one, and is satisfied with all five steps
 as ready to build. Checked against `main` at document version 67, by reading; nothing was run or played for it. The owner asked on 2026-12-21

@@ -19,8 +19,10 @@ from app.apps.rpg.rules.arc.setup import ArcRefused, MAIN_THREAD, begin_main_sto
 from app.apps.rpg.rules.arc.turn import arc_turn
 from app.apps.rpg.rules.arc.view import narrator_lines, public_arc_change, stories_view
 from app.apps.rpg.rules.consequences import holding, world_facts
+from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.rules.quest import story
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
+from app.apps.rpg.session.turn.world_tick import facts_lead_on
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 VILLAGE, GROVE = "location:aurelia:starfall-village", "location:aurelia:arrival-grove"
@@ -55,6 +57,11 @@ def _sim(document: dict) -> dict:
 
 def _apply(document: dict, changes: list) -> dict:
     return reduce(document, list(changes))[0]
+
+
+def _led(document: dict, applied: list) -> tuple[list, list[str]]:
+    """What the facts ``applied`` wrote lead to, once (``rules/later.py``)."""
+    return facts_lead_on(FactPass.after(_sim(document), applied), _sim(document))
 
 
 def _main(document: dict) -> dict:
@@ -141,7 +148,7 @@ def _complete(document: dict, quest_id: str, *, revision: int) -> tuple[dict, li
     stepped = [c.QuestStepCompleted(quest_id=quest_id, stage=index + 1, step_id=step["id"])
                for index, step in enumerate(quest["steps"])]
     document = _apply(document, [*sets, *stepped])
-    ended, _ = story.ending_changes(_quest(document, quest_id), world_facts(_sim(document)))
+    ended, _ = story.ending_changes(_sim(document), _quest(document, quest_id), world_facts(_sim(document)))
     applied = [*sets, *stepped, *ended, c.QuestStatusChanged(quest_id=quest_id, status="completed")]
     document = _apply(document, [*ended, c.QuestStatusChanged(quest_id=quest_id, status="completed")])
     more, _ = arc_turn(_sim(document), applied, revision=revision)
@@ -511,7 +518,7 @@ def test_a_failed_act_records_its_ending_and_the_force_gains_two() -> None:
     quest_id = folded[-2].quest_id
     document = _apply(document, [c.QuestStatusChanged(quest_id=quest_id, status="available"),
                                  c.QuestStatusChanged(quest_id=quest_id, status="active")])
-    ended, _ = story.ending_changes(_quest(document, quest_id), world_facts(_sim(document)))
+    ended, _ = story.ending_changes(_sim(document), _quest(document, quest_id), world_facts(_sim(document)))
     failed = [*ended, c.QuestStatusChanged(quest_id=quest_id, status="failed")]
     document = _apply(document, failed)
     more, _ = arc_turn(_sim(document), failed, revision=1)
@@ -1072,15 +1079,13 @@ def test_a_premise_s_first_call_folds_the_throughline_and_act_one_or_stalls() ->
 
 
 def test_a_held_act_closed_by_a_world_effect_is_recorded_and_replaced_with_the_same_number() -> None:
-    from app.apps.rpg.rules.consequences import consequences
-
     document = _begun()
     document, folded = _fold(document, 1, _act(1, "personal"))
     quest_id = folded[-2].quest_id
     _sim(document)["world_model"]["fact_effects"].append({"when": {"mill_burned": True}, "quest": {"closes": quest_id}})
     burned = c.FactSet(fact_id="mill_burned", value=True, source="world")
     document = _apply(document, [burned])
-    closed, _ = consequences(_sim(document), [burned])
+    closed, _ = _led(document, [burned])
     assert c.QuestStatusChanged(quest_id=quest_id, status="expired") in closed
     document = _apply(document, closed)
     more, _ = arc_turn(_sim(document), [burned, *closed], revision=2)
@@ -1114,8 +1119,7 @@ def test_a_failed_check_on_a_way_with_on_failure_sets_its_facts_and_a_given_item
 
 
 def test_a_pressure_fact_effect_moves_its_pressure_once_with_the_package_s_source() -> None:
-    from app.apps.rpg.rules.pressures import fact_effect_pulls, last_move_source
-    from app.apps.rpg.world.causal_runtime import pull_levers
+    from app.apps.rpg.rules.pressures import last_move_source
 
     document = _document()
     _sim(document)["world_model"]["fact_effects"].append({"when": {"arc:main-1:raid": True},
@@ -1124,28 +1128,26 @@ def test_a_pressure_fact_effect_moves_its_pressure_once_with_the_package_s_sourc
     raid = c.FactSet(fact_id="arc:main-1:raid", value=True, source="gm:act-1")
     document = _apply(document, [raid])
 
-    def pull(runtime, pulls, cause):
-        return pull_levers(runtime, pulls, cause=cause)
-
-    moved, _ = fact_effect_pulls(_sim(document), [raid], pull=pull)
+    moved, _ = _led(document, [raid])
     assert [(change.cause, change.moves[0]["severity_after"] - change.moves[0]["severity_before"]) for change in moved] == [
         (f"fact_effect|gm:act-1|{MAIN_THREAD}", 8.0)]
     document = _apply(document, moved)
     assert last_move_source(_sim(document), PRESSURE) == {"quest_id": "gm:act-1", "thread_id": MAIN_THREAD}
     again = c.FactSet(fact_id="arc:main-1:raid", value=True, source="gm:act-1")
-    held = world_facts(_sim(document))
-    assert fact_effect_pulls(_sim(document), [again], pull=pull, held_before=held) == ([], [])  # once: it held before
+    held = FactPass(_sim(document))
+    held.note([again])
+    assert facts_lead_on(held, _sim(document)) == ([], [])  # once: it held before
 
 
 def test_a_waiver_with_days_is_free_each_time_for_those_days_and_charged_after() -> None:
-    from app.apps.rpg.rules.consequences import consequences, waived
+    from app.apps.rpg.rules.consequences import waived
 
     document = _document()
     _sim(document)["world_model"]["fact_effects"].append(
         {"when": {"room_paid": True}, "waive": {"provider": BRINDLE, "offer": "lantern-bread", "days": 30}})
     paid = c.FactSet(fact_id="room_paid", value=True, source="quest:q")
     document = _apply(document, [paid])
-    since, _ = consequences(_sim(document), [paid])
+    since, _ = _led(document, [paid])
     document = _apply(document, since)
     start = _sim(document)["environment"]["absolute_minutes"]
     assert waived(_sim(document), BRINDLE, "lantern-bread")

@@ -113,6 +113,10 @@ plan left open, it chose this:
     `deliver_person` (`rules/quest/progress.py`); story packages and director quests don't offer it yet.
   - **Finishing someone wanted dead or alive** under the law at the place is no killing, and the watch is not called.
     Fighting anyone a law still wants is no assault.
+- **Assault charged (2026-12-22).** Until then no attack was: the check for a road's encounter read the fight's
+  `encounter_id`, which every fight has. `fight_offences` now goes by the person the hero opened the fight on
+  (`attacked`), however they did it. Those who saw it are told of at once ("Captain Aldric saw the attack"), the watch
+  steps in when the fight is over, and whoever it woke thinks less of the hero as anyone awake there does.
 - **Phase 5 (stolen goods), 2026-12-10.** No new document version (`rules/crime/goods.py`).
   - **Known to a market** for a thing the hero stole (its `act_id`): the act fell under the law where the hero
     stands, the law knows the incident, and word has had time to come from the case's place. `crime.theft_known`

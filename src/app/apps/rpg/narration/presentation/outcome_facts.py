@@ -54,6 +54,9 @@ class Suggestion(BaseModel):
     group: Literal["", "story", "go", "more"] = ""
     # The quest a story card serves (its title), shown beside it.
     quest: str = ""
+    # Why a way of a quest is open, when the hero's conduct opens it ("Because you are merciful"). A field of its own:
+    # a picked card's command goes to a model, and no model is told of the hero's conduct (conduct-and-character.md, 5).
+    reason: str = Field(default="", exclude_if=lambda reason: not reason)
     # A reply (dialogue.md, "Replies"): who it answers, by name. It carries no action: picking it puts its words in the
     # player's line to edit and send, an ordinary turn (owner, 2026-12-08).
     reply_to: str = ""

@@ -31,7 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines, survival
 from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.combat.stakes import WOUNDED, conditions, healing
-from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of, value_of
 from app.apps.rpg.foundation.state import access as _sections
 
 HEAL_PERCENT = 30  # a common potion's share (gear-and-items.md section 8's table)
@@ -270,6 +270,15 @@ def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | No
                         else f"You put down the {name}; it lies here now."])
 
 
+def _gift_worth(simulation: Mapping[str, Any], item: Mapping[str, Any], recipient_id: str) -> int:
+    """What one of ``item`` is worth as a gift, in copper (conduct-and-character.md, 3): 0 for a thing the world has no
+    definition of, and for a stolen one handed to the one it was taken from."""
+    if not definition(simulation, definition_id_of(item)) or (
+            _s(item.get("act_id")) and _s(item.get("stolen_owner")) == recipient_id):
+        return 0
+    return max(0, value_of(simulation, item))
+
+
 def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *, quantity: int | None = None,
               everything: bool = False) -> ItemOutcome:
     """Something carried, given to someone here; unnamed, to the one person here."""
@@ -305,7 +314,8 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
 
         warmed = member_gift(simulation, recipient_id, item)
     changes: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=quantity, to_npc=recipient_id,
-                                                definition_id=definition_id_of(item))]
+                                              definition_id=definition_id_of(item),
+                                              worth=_gift_worth(simulation, item, recipient_id) * quantity)]
     if warmed:
         changes.append(RegardChanged(npc_id=recipient_id, name=person, delta=warmed, reason=f"gift:{_id(item)}"))
     changes += _gone(simulation, item, quantity)

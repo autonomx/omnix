@@ -11,12 +11,13 @@ from pathlib import Path
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.consequences import consequences
 from app.apps.rpg.rules.dialogue.plan import build_plan, plan_changes, speaker_topics
 from app.apps.rpg.rules.economy.trade import buy
+from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.rules.rumours import NEWS, fold_rumour, news_here, rumours
 from app.apps.rpg.rules.word.records import told as told_word
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
+from app.apps.rpg.session.turn.world_tick import facts_lead_on
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 GROVE, VILLAGE, GUILD = "location:aurelia:arrival-grove", "location:aurelia:starfall-village", "location:aurelia:wayfarer-guild"
@@ -46,12 +47,24 @@ def _document(world_routines: list[dict] | None = None) -> dict:
     return document
 
 
+def _day(document: dict, day: int) -> tuple[dict, list, list[str]]:
+    """A day's beats, each folded before the next is asked for."""
+    made, lines = [], []
+    for changes, said in routines.daily_beats(lambda: document["simulation_state"], day):
+        document, _ = reduce(document, changes)
+        made, lines = [*made, *changes], [*lines, *said]
+    return document, made, lines
+
+
 def _tick(document: dict, days: int = 1) -> tuple[dict, list, list[str]]:
-    simulation = document["simulation_state"]
-    now = int(simulation["environment"]["absolute_minutes"])
-    made, lines = routines.daily_beats(simulation, before=now, after=now + days * DAY)
-    after, _ = reduce(document, [*made, c.WorldTicked(simulation={"environment": {
-        **simulation["environment"], "absolute_minutes": now + days * DAY}})])
+    environment = document["simulation_state"]["environment"]
+    now = int(environment["absolute_minutes"])
+    made, lines = [], []
+    for day in range(now // DAY + 1, (now + days * DAY) // DAY + 1):
+        document, changes, said = _day(document, day)
+        made, lines = [*made, *changes], [*lines, *said]
+    after, _ = reduce(document, [c.WorldTicked(simulation={"environment": {
+        **environment, "absolute_minutes": now + days * DAY}})])
     return after, made, lines
 
 
@@ -63,7 +76,7 @@ def test_a_new_day_brings_each_goals_next_ready_beat_once_and_the_roll_is_the_ca
     # The hero stands in the grove, where both are told: they hear them as they happen.
     assert lines == ["The captain doubts the watch.", "Blue lanterns mark the grove path."]
     assert document["simulation_state"]["world_facts"]["rhea_doubts"]["known"] is True
-    assert routines.daily_beats(_document()["simulation_state"], before=540, after=540 + DAY)[0] == made  # seeded
+    assert _day(_document(), 1)[1] == made  # seeded
     second, made, _ = _tick(document)
     assert [change.beat for change in made if isinstance(change, c.BeatAdvanced)] == ["names"]  # it waited on a fact
     third, made, _ = _tick(second)
@@ -72,10 +85,10 @@ def test_a_new_day_brings_each_goals_next_ready_beat_once_and_the_roll_is_the_ca
 
 def test_a_beats_chance_and_the_days_limit_hold() -> None:
     never = [{"npc_id": LIORA, "goals": [{"goal_id": "g", "summary": "s", "beats": [{"id": "b", "chance": 0.0}]}]}]
-    assert routines.daily_beats(_document(never)["simulation_state"], before=540, after=540 + 3 * DAY) == ([], [])
+    assert _tick(_document(never), 3)[1:] == ([], [])
     many = [{"npc_id": LIORA, "goals": [{"goal_id": f"g{index}", "summary": "s", "beats": [{"id": "b", "chance": 1.0}]}
                                        for index in range(5)]}]
-    made, _ = routines.daily_beats(_document(many)["simulation_state"], before=540, after=540 + DAY)
+    _, made, _ = _day(_document(many), 1)
     assert len([change for change in made if isinstance(change, c.BeatAdvanced)]) == routines.BEATS_PER_DAY
 
 
@@ -133,7 +146,7 @@ def test_a_beats_fact_fires_the_worlds_effects_of_it() -> None:
         {"when": {"rhea_doubts": True}, "place": {"location": GROVE, "line": "Guards walk the grove in pairs."},
          "told": "The guard is on edge."}]
     after, made, _ = _tick(document)
-    _, lines = consequences(after["simulation_state"], made)
+    _, lines = facts_lead_on(FactPass.after(after["simulation_state"], made), after["simulation_state"])
     assert "The guard is on edge." in lines
 
 

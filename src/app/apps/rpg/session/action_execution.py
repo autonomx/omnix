@@ -7,6 +7,7 @@ from app.apps.rpg.session.state_normalization import (
     _safe_str as _safe_str,
 )
 from app.apps.rpg.foundation.safe_values import safe_list as _safe_list
+from app.apps.rpg.foundation.state.witnesses import shown_journal
 from app.apps.rpg.genesis.creator.world_player_actions import (
     ESCALATE_CONFLICT as ESCALATE_CONFLICT,
     INTERVENE_THREAD as INTERVENE_THREAD,
@@ -111,7 +112,7 @@ def build_frontend_bootstrap_payload(session: dict[str, Any]) -> dict[str, Any]:
         "grounded_scene_context": _safe_dict(runtime_state.get("grounded_scene_context")),
         "transaction_menus": transaction_menus,
         "campaign_calendar": _safe_dict(runtime_state.get("campaign_calendar")),
-        "player_journal": _safe_dict(runtime_state.get("player_journal")),
+        "player_journal": shown_journal(_safe_dict(runtime_state.get("player_journal"))),
     }
 
 

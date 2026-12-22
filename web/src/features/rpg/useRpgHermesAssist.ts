@@ -59,6 +59,7 @@ export function useRpgHermesAssist({
       ...(row.uses ? { uses: row.uses } : {}),
       ...(row.catches ? { catches: row.catches } : {}),
       ...(row.quest ? { quest: row.quest } : {}),
+      ...(row.reason ? { reason: row.reason } : {}),
       ...(row.reply_to ? { replyTo: row.reply_to } : {}),
       ...(row.action && Object.keys(row.action).length ? { card: row.action } : {}),
     }));

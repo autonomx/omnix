@@ -289,7 +289,7 @@ def extensions_for_present(session_id: str, document: Mapping[str, Any], revisio
     the world has at once, the rest written (a few a job) and given (party.md, State: ``profile_extension``)."""
     from app.apps.rpg.foundation.state.sections import WorldSection
     from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.dialogue.profiles import checked_extension, missing_fields, profile_of, told
+    from app.apps.rpg.rules.dialogue.profiles import at_first, checked_extension, missing_fields, told
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 
@@ -311,8 +311,10 @@ def extensions_for_present(session_id: str, document: Mapping[str, Any], revisio
         fields, failure, model, counted = None, "", "", True
         try:
             # who they are, as a line's writer is told it (filtered of every secret); the missing fields are asked for alone
-            wanted = missing_fields(profile_of(simulation, npc_id))
-            digest = {**person_digest(simulation, npc_id), "profile": told(simulation, npc_id, secrets),
+            # they were at first: what they lack belongs to that, whatever has become of them since
+            first = at_first(simulation, npc_id)
+            wanted = missing_fields(first)
+            digest = {**person_digest(simulation, npc_id), "profile": told(simulation, npc_id, secrets, profile=first),
                       "wanted": list(wanted)}
             for asked in range(2):
                 answer = (writer or extension_writer)({**digest, "refused_because": failure} if asked else digest)

@@ -6,6 +6,7 @@ from app.runtime.clock import utc_now
 from copy import deepcopy
 from typing import Any
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.witnesses import WITNESSED, without
 from app.apps.rpg.foundation.safe_values import stripped_text
 
 INTERACTION_TIMELINE_VERSION = "rpg_interaction_timeline_v1"
@@ -73,6 +74,9 @@ def commit_turn_interaction(
             "action_type": _first_text(sources, "action_type", "semantic_action_type"),
             "semantic_family": _first_text(sources, "semantic_family"),
             "small_talk": _dict(result.get("small_talk")),
+            "told_cause": True if result.get("told_cause") is True else None,
+            # who was there and who missed something in it (conduct-and-character.md, step 1b)
+            WITNESSED: _dict(result.get(WITNESSED)),
             "created_at": utc_now().isoformat(),
         }
     )
@@ -96,7 +100,8 @@ def _attach_interaction_result(
     result["interaction_id"] = event.get("interaction_id")
     result["interaction_seq"] = event.get("sequence")
     result["state_revision"] = event.get("state_revision")
-    result["interaction_event"] = deepcopy(event)
+    result["interaction_event"] = deepcopy(without(event))  # who noticed what is not for the player
+    result.pop(WITNESSED, None)
     result["interaction_persisted"] = persisted
     if replay:
         result["interaction_replay"] = True

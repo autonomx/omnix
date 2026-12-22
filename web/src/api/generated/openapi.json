@@ -12224,6 +12224,125 @@
         "title": "CharacterAvatarPack",
         "type": "object"
       },
+      "CharacterChanged": {
+        "additionalProperties": false,
+        "description": "Someone is a little other than they were (conduct-and-character.md, section 6): one ``trait`` moved by one\n(``was`` and ``now`` numbers), or one ``leaning`` by one step (``for``, ``against`` or none). ``because``: the\nevent, of whom, its cause, and what the dead were to them. ``uses``: it used up their year and the settlement's\nquarter (every cause but an author's). ``spoken``: the hero had spoken with them by then; ``bent``: laid over a\nbent, for want of a profile; ``swayed``: by the hero's example, once for good. Never sent as it stands.",
+        "properties": {
+          "because": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Because",
+            "type": "object"
+          },
+          "bent": {
+            "default": false,
+            "title": "Bent",
+            "type": "boolean"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "leaning": {
+            "default": "",
+            "title": "Leaning",
+            "type": "string"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "",
+            "title": "Now"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "quarter": {
+            "default": 0,
+            "maximum": 3,
+            "minimum": 0,
+            "title": "Quarter",
+            "type": "integer"
+          },
+          "settlement": {
+            "default": "",
+            "title": "Settlement",
+            "type": "string"
+          },
+          "spoken": {
+            "default": false,
+            "title": "Spoken",
+            "type": "boolean"
+          },
+          "swayed": {
+            "default": false,
+            "title": "Swayed",
+            "type": "boolean"
+          },
+          "trait": {
+            "default": "",
+            "title": "Trait",
+            "type": "string"
+          },
+          "type": {
+            "const": "character_changed",
+            "default": "character_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "uses": {
+            "default": true,
+            "title": "Uses",
+            "type": "boolean"
+          },
+          "was": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "",
+            "title": "Was"
+          },
+          "year": {
+            "default": 0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "trait",
+          "leaning",
+          "was",
+          "now",
+          "day",
+          "settlement",
+          "year",
+          "quarter",
+          "uses",
+          "spoken",
+          "bent",
+          "swayed"
+        ],
+        "title": "CharacterChanged",
+        "type": "object"
+      },
       "CharacterDataActionRequest": {
         "additionalProperties": false,
         "description": "All destructive choices are independent and require typed confirmation.",
@@ -12367,6 +12486,75 @@
           "generated_at"
         ],
         "title": "CharacterDataExport",
+        "type": "object"
+      },
+      "CharacterEffect": {
+        "additionalProperties": false,
+        "description": "Who someone is moved one step (conduct-and-character.md, 6): a trait up or down by one, or a leaning towards\n``for`` or ``against``, once each time the condition comes to hold.",
+        "properties": {
+          "delta": {
+            "default": 0,
+            "enum": [
+              -1,
+              0,
+              1
+            ],
+            "title": "Delta",
+            "type": "integer"
+          },
+          "leaning": {
+            "default": "",
+            "enum": [
+              "",
+              "mercy",
+              "honesty",
+              "law",
+              "freedom",
+              "gain",
+              "loyalty",
+              "daring",
+              "caution"
+            ],
+            "title": "Leaning",
+            "type": "string"
+          },
+          "npc": {
+            "minLength": 1,
+            "title": "Npc",
+            "type": "string"
+          },
+          "stance": {
+            "default": "",
+            "enum": [
+              "",
+              "for",
+              "against"
+            ],
+            "title": "Stance",
+            "type": "string"
+          },
+          "trait": {
+            "default": "",
+            "enum": [
+              "",
+              "warmth",
+              "caution",
+              "greed",
+              "candour",
+              "temper"
+            ],
+            "title": "Trait",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc",
+          "trait",
+          "delta",
+          "leaning",
+          "stance"
+        ],
+        "title": "CharacterEffect",
         "type": "object"
       },
       "CharacterHermesSyncStatus": {
@@ -12622,6 +12810,93 @@
           "scene_guests"
         ],
         "title": "CharacterLiveCallRuntime",
+        "type": "object"
+      },
+      "CharacterNoted": {
+        "additionalProperties": false,
+        "description": "What happened to people, noted, looked at, left to wait or done with (conduct-and-character.md, section 6):\n``events`` the new ones whole, ``gone`` and ``waits`` by id; thefts begun, ``struck`` off, ``counted`` as\nunanswered, and the counts ``spent`` in a pattern (section 7); ``noticed`` whom the hero has now spoken with since\ntheir change; ``emptied`` when the setting is off. Never sent.",
+        "properties": {
+          "counted": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterTheft"
+            },
+            "title": "Counted",
+            "type": "array"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "emptied": {
+            "default": false,
+            "title": "Emptied",
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "gone": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
+          "noticed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Noticed",
+            "type": "array"
+          },
+          "spent": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spent",
+            "type": "array"
+          },
+          "struck": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterTheft"
+            },
+            "title": "Struck",
+            "type": "array"
+          },
+          "thefts": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterTheft"
+            },
+            "title": "Thefts",
+            "type": "array"
+          },
+          "type": {
+            "const": "character_noted",
+            "default": "character_noted",
+            "title": "Type",
+            "type": "string"
+          },
+          "waits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Waits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "day",
+          "emptied"
+        ],
+        "title": "CharacterNoted",
         "type": "object"
       },
       "CharacterPerformance": {
@@ -12927,6 +13202,35 @@
           "updated_at"
         ],
         "title": "CharacterSessionSummary",
+        "type": "object"
+      },
+      "CharacterTheft": {
+        "additionalProperties": false,
+        "description": "One of someone's own thefts, as ``characters.crimes`` keeps it: whose, which act (\"\" for all), its day.",
+        "properties": {
+          "act_id": {
+            "default": "",
+            "title": "Act Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "act_id",
+          "day"
+        ],
+        "title": "CharacterTheft",
         "type": "object"
       },
       "CharacterVersionListResponse": {
@@ -15781,6 +16085,73 @@
         "title": "CompanionReturned",
         "type": "object"
       },
+      "CompanionSaw": {
+        "additionalProperties": false,
+        "description": "What the turn's deeds of the hero's showed the companions who saw them (conduct-and-character.md, section 7),\nand ``left``: whose tally goes, companions no more. Never sent.",
+        "properties": {
+          "left": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Left",
+            "type": "array"
+          },
+          "tallies": {
+            "items": {
+              "$ref": "#/components/schemas/CompanionTally"
+            },
+            "title": "Tallies",
+            "type": "array"
+          },
+          "type": {
+            "const": "companion_saw",
+            "default": "companion_saw",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "CompanionSaw",
+        "type": "object"
+      },
+      "CompanionTally": {
+        "additionalProperties": false,
+        "description": "How many of the turn's deeds a companion saw go each way on one scale.",
+        "properties": {
+          "bad": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Bad",
+            "type": "integer"
+          },
+          "good": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Good",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "scale": {
+            "minLength": 1,
+            "title": "Scale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "scale",
+          "good",
+          "bad"
+        ],
+        "title": "CompanionTally",
+        "type": "object"
+      },
       "CompanionWageMissed": {
         "additionalProperties": false,
         "description": "A hireling's wage the purse could not cover at a day's start: the first is a warning, the second they leave\nover (party.md, 6, ``unpaid``).",
@@ -15994,6 +16365,164 @@
           "conditions"
         ],
         "title": "ConditionsChanged",
+        "type": "object"
+      },
+      "ConductDeed": {
+        "additionalProperties": false,
+        "description": "One deed of the hero's as conduct counts it (conduct-and-character.md, section 3): the table's row (``kind``),\nwhom and where, and the theft behind it.",
+        "properties": {
+          "act_id": {
+            "default": "",
+            "title": "Act Id",
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "place": {
+            "default": "",
+            "title": "Place",
+            "type": "string"
+          },
+          "share": {
+            "default": 0,
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Share",
+            "type": "integer"
+          },
+          "target": {
+            "default": "",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "target",
+          "place",
+          "act_id",
+          "share"
+        ],
+        "title": "ConductDeed",
+        "type": "object"
+      },
+      "ConductLabel": {
+        "additionalProperties": false,
+        "description": "A world's own single scale for what the hero's deeds say of them (conduct-and-character.md, 5; Q-794): its two\nends, the low one first, up to three words on each side, the mildest first, and how much each of the four scales\ncounts in it (below 0: the other way). Worked out from the four each time, never stored.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "maximum": 10,
+              "minimum": -10,
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "mercy",
+                "honesty",
+                "generosity",
+                "loyalty"
+              ]
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "ends": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              }
+            ],
+            "title": "Ends",
+            "type": "array"
+          },
+          "high": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "High",
+            "type": "array"
+          },
+          "low": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Low",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ends",
+          "low",
+          "high",
+          "counts"
+        ],
+        "title": "ConductLabel",
+        "type": "object"
+      },
+      "ConductMoved": {
+        "additionalProperties": false,
+        "description": "What this turn's deeds did to the hero's conduct (conduct-and-character.md, section 3): the deeds in the order\nthey were committed, worked out by the part's own arithmetic; ``attacked`` who is now remembered as someone the\nhero struck or threatened first, and ``settled`` who no longer is. With the setting off only the last two are\nsent. Never sent to a player, a companion or a model.",
+        "properties": {
+          "attacked": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Attacked",
+            "type": "array"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "deeds": {
+            "items": {
+              "$ref": "#/components/schemas/ConductDeed"
+            },
+            "title": "Deeds",
+            "type": "array"
+          },
+          "settled": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Settled",
+            "type": "array"
+          },
+          "type": {
+            "const": "conduct_moved",
+            "default": "conduct_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "day"
+        ],
+        "title": "ConductMoved",
         "type": "object"
       },
       "ConfidenceRiskFactors": {
@@ -19129,6 +19658,87 @@
         "title": "DecisionSetAside",
         "type": "object"
       },
+      "DeedCounted": {
+        "additionalProperties": false,
+        "description": "A deed of the hero's counted for a consequence the world's author hung on it (delayed-consequences.md, 5):\n``source`` is that entry's address (``deed:<id>``), which counts once in a campaign; ``npc_id`` whom it was done to.",
+        "properties": {
+          "deed": {
+            "minLength": 1,
+            "title": "Deed",
+            "type": "string"
+          },
+          "npc_id": {
+            "default": "",
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "deed_counted",
+            "default": "deed_counted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "deed",
+          "type",
+          "npc_id"
+        ],
+        "title": "DeedCounted",
+        "type": "object"
+      },
+      "DeedFacts": {
+        "additionalProperties": false,
+        "description": "What the hero does to someone outside a quest, and the facts it leaves (delayed-consequences.md, 5): the first\ntime they do ``deed`` to ``who`` (left out: to anyone), once in a campaign.",
+        "properties": {
+          "deed": {
+            "enum": [
+              "spared",
+              "killed_yielded",
+              "stole",
+              "gave"
+            ],
+            "title": "Deed",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_:.-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/FactWrite"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Sets",
+            "type": "array"
+          },
+          "who": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deed",
+          "sets",
+          "who"
+        ],
+        "title": "DeedFacts",
+        "type": "object"
+      },
       "DeepResearchPlanUpdateRequest": {
         "properties": {
           "max_pages": {
@@ -21784,6 +22394,14 @@
             "title": "Player Line",
             "type": "string"
           },
+          "present": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Present",
+            "type": "array"
+          },
           "small_talk": {
             "anyOf": [
               {
@@ -21813,7 +22431,8 @@
           "player_line",
           "npc_line",
           "step",
-          "manner"
+          "manner",
+          "present"
         ],
         "title": "DialogueExchanged",
         "type": "object"
@@ -25096,10 +25715,93 @@
         "title": "ExportDefinitionRequestBody",
         "type": "object"
       },
+      "FactClaimed": {
+        "additionalProperties": false,
+        "description": "A write of the value a fact holds already (delayed-consequences.md, section 3): a newer deed about it, which\nchanges nothing in the world. It may teach the hero (``known``), and gives ``told`` and ``because`` to a fact\nthat has no line. ``rules/later.py`` makes it.",
+        "properties": {
+          "because": {
+            "default": "",
+            "title": "Because",
+            "type": "string"
+          },
+          "fact_id": {
+            "minLength": 1,
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "known": {
+            "default": false,
+            "title": "Known",
+            "type": "boolean"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "told": {
+            "default": "",
+            "title": "Told",
+            "type": "string"
+          },
+          "type": {
+            "const": "fact_claimed",
+            "default": "fact_claimed",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "fact_id",
+          "value",
+          "type",
+          "source",
+          "known",
+          "told",
+          "because"
+        ],
+        "title": "FactClaimed",
+        "type": "object"
+      },
       "FactEffect": {
         "additionalProperties": false,
         "description": "What the world's facts change (EV-1): while ``when`` holds (every fact at its value; empty, always), one effect,\nread by the rule that owns it (``rules/consequences.py``); ``told`` is said when it comes to hold.",
         "properties": {
+          "character": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CharacterEffect"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "closes": {
             "anyOf": [
               {
@@ -25243,7 +25945,7 @@
       },
       "FactLearned": {
         "additionalProperties": false,
-        "description": "The hero comes to know a fact that holds, by seeing it or being told.",
+        "description": "The hero comes to know a fact, by seeing it or being told. ``word_id``: the word that told it, which teaches\nwhat it tells and no more; without one they learn what is so.",
         "properties": {
           "fact_id": {
             "minLength": 1,
@@ -25260,12 +25962,18 @@
             "default": "fact_learned",
             "title": "Type",
             "type": "string"
+          },
+          "word_id": {
+            "default": "",
+            "title": "Word Id",
+            "type": "string"
           }
         },
         "required": [
           "fact_id",
           "type",
-          "source"
+          "source",
+          "word_id"
         ],
         "title": "FactLearned",
         "type": "object"
@@ -25274,6 +25982,11 @@
         "additionalProperties": false,
         "description": "A world fact's value (EV-1, ``rules/consequences.py``): what a decision, an ending or an outcome left\nbehind. ``known``: the hero saw it happen.",
         "properties": {
+          "because": {
+            "default": "",
+            "title": "Because",
+            "type": "string"
+          },
           "fact_id": {
             "minLength": 1,
             "title": "Fact Id",
@@ -25283,6 +25996,17 @@
             "default": true,
             "title": "Known",
             "type": "boolean"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
           },
           "source": {
             "default": "",
@@ -25321,15 +26045,52 @@
           "type",
           "source",
           "known",
-          "told"
+          "told",
+          "because"
         ],
         "title": "FactSet",
         "type": "object"
       },
       "FactWrite": {
         "additionalProperties": false,
-        "description": "A world fact a way or an ending leaves (EV-1), and the author's line for it (\"What has changed\").",
+        "description": "A world fact a way, an ending or a beat leaves (EV-1), and the author's line for it (\"What has changed\").\n\nWith ``after_days`` it waits for its day (delayed-consequences.md, 3): it has an ``id``, says what the hero hears\n(``told``), where (``told_at``: places, or ``hero``) and why (``because``), or is ``silent``; ``hint`` foreshadows\nit, and it is dropped when one of ``unless`` holds that day or ``needs_alive`` is dead.",
         "properties": {
+          "after_days": {
+            "anyOf": [
+              {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Days"
+          },
+          "because": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Because",
+            "type": "string"
+          },
           "fact": {
             "maxLength": 120,
             "minLength": 1,
@@ -25337,11 +26098,55 @@
             "title": "Fact",
             "type": "string"
           },
+          "hint": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Hint",
+            "type": "string"
+          },
+          "id": {
+            "default": "",
+            "maxLength": 120,
+            "pattern": "^([a-z0-9][a-z0-9_:.-]*)?$",
+            "title": "Id",
+            "type": "string"
+          },
+          "needs_alive": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Needs Alive",
+            "type": "string"
+          },
+          "silent": {
+            "default": false,
+            "title": "Silent",
+            "type": "boolean"
+          },
           "told": {
             "default": "",
             "maxLength": 600,
             "title": "Told",
             "type": "string"
+          },
+          "told_at": {
+            "anyOf": [
+              {
+                "const": "hero",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 6,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Told At"
           },
           "told_to": {
             "anyOf": [
@@ -25359,6 +26164,23 @@
               }
             ],
             "title": "Told To"
+          },
+          "unless": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Unless",
+            "type": "object"
           },
           "value": {
             "anyOf": [
@@ -25379,7 +26201,12 @@
         "required": [
           "fact",
           "value",
-          "told"
+          "told",
+          "id",
+          "because",
+          "silent",
+          "hint",
+          "needs_alive"
         ],
         "title": "FactWrite",
         "type": "object"
@@ -35926,6 +36753,12 @@
             "default": "item_removed",
             "title": "Type",
             "type": "string"
+          },
+          "worth": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Worth",
+            "type": "integer"
           }
         },
         "required": [
@@ -35933,7 +36766,8 @@
           "type",
           "quantity",
           "to_npc",
-          "definition_id"
+          "definition_id",
+          "worth"
         ],
         "title": "ItemRemoved",
         "type": "object"
@@ -37408,6 +38242,152 @@
         "title": "KnowledgeShared",
         "type": "object"
       },
+      "LaterFactSet": {
+        "additionalProperties": false,
+        "description": "A fact that comes on a later day (delayed-consequences.md): the row waits in ``later_facts`` until ``due``,\nwith the order of the deed that wrote it, which the reducer gives. ``told_at``: ``\"hero\"``, or the places it is\ntold at; nothing for a ``silent`` row. An id is made once in a campaign. The game master's row has none here: the\nreducer names it by its order (section 6).",
+        "properties": {
+          "because": {
+            "default": "",
+            "title": "Because",
+            "type": "string"
+          },
+          "due": {
+            "minimum": 0,
+            "title": "Due",
+            "type": "integer"
+          },
+          "fact_id": {
+            "minLength": 1,
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "needs_alive": {
+            "default": "",
+            "title": "Needs Alive",
+            "type": "string"
+          },
+          "row_id": {
+            "default": "",
+            "title": "Row Id",
+            "type": "string"
+          },
+          "silent": {
+            "default": false,
+            "title": "Silent",
+            "type": "boolean"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "told": {
+            "default": "",
+            "title": "Told",
+            "type": "string"
+          },
+          "told_at": {
+            "anyOf": [
+              {
+                "const": "hero",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Told At"
+          },
+          "type": {
+            "const": "later_fact_set",
+            "default": "later_fact_set",
+            "title": "Type",
+            "type": "string"
+          },
+          "unless": {
+            "additionalProperties": true,
+            "title": "Unless",
+            "type": "object"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "source",
+          "fact_id",
+          "value",
+          "due",
+          "type",
+          "row_id",
+          "told",
+          "because",
+          "silent",
+          "needs_alive"
+        ],
+        "title": "LaterFactSet",
+        "type": "object"
+      },
+      "LaterFactSettled": {
+        "additionalProperties": false,
+        "description": "A waiting fact's day came: it ``landed``, only ``claimed`` a value that held, or was ``dropped``, and why.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "landed",
+              "claimed",
+              "dropped"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "row_id": {
+            "minLength": 1,
+            "title": "Row Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "later_fact_settled",
+            "default": "later_fact_settled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_id",
+          "outcome",
+          "type",
+          "reason",
+          "day"
+        ],
+        "title": "LaterFactSettled",
+        "type": "object"
+      },
       "LawRecorded": {
         "additionalProperties": false,
         "description": "The hero's standing with a law (world-economy.md, section 15), by its scope (``faction:<id>``), its record\nwhole: the offences counted and the bounties posted, as they now stand.",
@@ -38090,6 +39070,11 @@
         "additionalProperties": false,
         "description": "A lie (or a denial, ``deny:<word>``) found out in a settlement on its own evidence (section 7).",
         "properties": {
+          "at_once": {
+            "default": false,
+            "title": "At Once",
+            "type": "boolean"
+          },
           "day": {
             "default": 0,
             "minimum": 0,
@@ -38117,7 +39102,8 @@
           "lie_id",
           "settlement",
           "type",
-          "day"
+          "day",
+          "at_once"
         ],
         "title": "LieExposed",
         "type": "object"
@@ -53277,6 +54263,30 @@
             "title": "Budgets",
             "type": "array"
           },
+          "conduct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConductLabel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deed_facts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DeedFacts"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deed Facts"
+          },
           "economy": {
             "$ref": "#/components/schemas/EconomyDraft",
             "default": {
@@ -58773,6 +59783,16 @@
             "title": "By Log",
             "type": "boolean"
           },
+          "cause": {
+            "default": "",
+            "enum": [
+              "",
+              "time",
+              "given_up"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
           "quest_id": {
             "minLength": 1,
             "title": "Quest Id",
@@ -58804,7 +59824,8 @@
           "quest_id",
           "status",
           "type",
-          "by_log"
+          "by_log",
+          "cause"
         ],
         "title": "QuestStatusChanged",
         "type": "object"
@@ -58897,7 +59918,7 @@
       },
       "QuestWay": {
         "additionalProperties": false,
-        "description": "One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts\nit leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to\n(who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or\nsomeone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears\non (``concerns``).",
+        "description": "One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts\nit leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to\n(who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or\nsomeone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears\non (``concerns``), and which word of the hero's conduct opens it (``conduct``: conduct-and-character.md, 5).",
         "properties": {
           "arranged": {
             "default": false,
@@ -58921,6 +59942,14 @@
             "minItems": 1,
             "title": "Conditions",
             "type": "array"
+          },
+          "conduct": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 1,
+            "title": "Conduct",
+            "type": "object"
           },
           "gives": {
             "default": [],
@@ -59800,6 +60829,11 @@
         "additionalProperties": false,
         "description": "How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100. A member's move for a deed\nthey saw names the deed and the leaning that judged it (party.md, 2); the reducer keeps the last moves on the\nrelation row, for the party tab to say why.",
         "properties": {
+          "danger": {
+            "default": false,
+            "title": "Danger",
+            "type": "boolean"
+          },
           "deed": {
             "default": "",
             "title": "Deed",
@@ -59843,7 +60877,8 @@
           "name",
           "reason",
           "deed",
-          "leaning"
+          "leaning",
+          "danger"
         ],
         "title": "RegardChanged",
         "type": "object"
@@ -64985,7 +66020,7 @@
         "type": "object"
       },
       "RpgChronicleResponse": {
-        "description": "The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the\ncampaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460).",
+        "description": "The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the\ncampaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460); ``your_character``: its\nlast page, once it has ended (conduct-and-character.md, section 4).",
         "properties": {
           "ended": {
             "title": "Ended",
@@ -65001,12 +66036,20 @@
             },
             "title": "Seasons",
             "type": "array"
+          },
+          "your_character": {
+            "items": {
+              "$ref": "#/components/schemas/RpgConductWord"
+            },
+            "title": "Your Character",
+            "type": "array"
           }
         },
         "required": [
           "ok",
           "ended",
-          "seasons"
+          "seasons",
+          "your_character"
         ],
         "title": "RpgChronicleResponse",
         "type": "object"
@@ -65016,6 +66059,10 @@
         "properties": {
           "act": {
             "title": "Act",
+            "type": "string"
+          },
+          "cause": {
+            "title": "Cause",
             "type": "string"
           },
           "day": {
@@ -65035,7 +66082,8 @@
           "day",
           "kind",
           "act",
-          "text"
+          "text",
+          "cause"
         ],
         "title": "RpgChronicleRow",
         "type": "object"
@@ -65076,6 +66124,56 @@
         },
         "description": "Validate JSON object responses from legacy compatibility handlers.",
         "title": "RpgCompatibilityResponse",
+        "type": "object"
+      },
+      "RpgConductAct": {
+        "additionalProperties": true,
+        "description": "One of the hero's own deeds as *Your character* tells it: what they did, and where and when.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "when": {
+            "title": "When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "when"
+        ],
+        "title": "RpgConductAct",
+        "type": "object"
+      },
+      "RpgConductWord": {
+        "additionalProperties": true,
+        "description": "A word that holds of the hero, and the deeds that did most for it (conduct-and-character.md, section 4).",
+        "properties": {
+          "acts": {
+            "items": {
+              "$ref": "#/components/schemas/RpgConductAct"
+            },
+            "title": "Acts",
+            "type": "array"
+          },
+          "ends": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ends",
+            "type": "array"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word",
+          "acts"
+        ],
+        "title": "RpgConductWord",
         "type": "object"
       },
       "RpgCreateScenarioRequestBody": {
@@ -66568,6 +67666,9 @@
           },
           "table": {
             "$ref": "#/components/schemas/RpgTableLook"
+          },
+          "your_character": {
+            "$ref": "#/components/schemas/RpgTurnCharacter"
           }
         },
         "required": [
@@ -67894,6 +68995,16 @@
           "session_turn_index": {
             "title": "Session Turn Index",
             "type": "integer"
+          },
+          "your_character": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgTurnCharacter"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -67907,7 +69018,8 @@
           "action_result",
           "session",
           "game",
-          "overlay"
+          "overlay",
+          "your_character"
         ],
         "title": "RpgMapActionResponse",
         "type": "object"
@@ -69775,6 +70887,14 @@
             "title": "Budgets",
             "type": "string"
           },
+          "deed_facts": {
+            "enum": [
+              "authored",
+              "derived"
+            ],
+            "title": "Deed Facts",
+            "type": "string"
+          },
           "economy": {
             "enum": [
               "authored",
@@ -69840,6 +70960,7 @@
           "bestiary",
           "quests",
           "fact_effects",
+          "deed_facts",
           "group_members",
           "budgets"
         ],
@@ -69961,7 +71082,7 @@
         "type": "object"
       },
       "RpgPlaySectionsResponse": {
-        "description": "How a world plays, in the world editor (RQ-4.1): the author's draft (else what the latest revision carries),\nthe hash a save must name, whether a draft is kept and not yet published, readiness as published and as drafted,\nthe references the next publication would refuse, and what the sections may name.",
+        "description": "How a world plays, in the world editor (RQ-4.1): the author's draft (else what the latest revision carries),\nthe hash a save must name, whether a draft is kept and not yet published, readiness as published and as drafted,\nthe references the next publication would refuse, what it only notes, and what the sections may name.",
         "properties": {
           "content_hash": {
             "title": "Content Hash",
@@ -69975,6 +71096,13 @@
               "type": "string"
             },
             "title": "Findings",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
             "type": "array"
           },
           "ok": {
@@ -70021,6 +71149,7 @@
           "published_revision",
           "readiness",
           "findings",
+          "notes",
           "references"
         ],
         "title": "RpgPlaySectionsResponse",
@@ -72055,6 +73184,9 @@
           "turn_taken": {
             "title": "Turn Taken",
             "type": "boolean"
+          },
+          "your_character": {
+            "$ref": "#/components/schemas/RpgTurnCharacter"
           }
         },
         "required": [
@@ -72186,6 +73318,25 @@
           "means"
         ],
         "title": "RpgTravelMeansResponse",
+        "type": "object"
+      },
+      "RpgTurnCharacter": {
+        "additionalProperties": true,
+        "description": "What a turn says of the hero's own conduct, to the player alone (conduct-and-character.md, section 4): the\nline when a word is gained or lost, and the last page when the campaign ends on it.",
+        "properties": {
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "page": {
+            "items": {
+              "$ref": "#/components/schemas/RpgConductWord"
+            },
+            "title": "Page",
+            "type": "array"
+          }
+        },
+        "title": "RpgTurnCharacter",
         "type": "object"
       },
       "RpgTurnDraftResponse": {
@@ -72377,6 +73528,11 @@
           },
           "visible_response": {
             "$ref": "#/components/schemas/RpgTurnVisibleResponse"
+          },
+          "your_character": {
+            "additionalProperties": true,
+            "title": "Your Character",
+            "type": "object"
           }
         },
         "required": [
@@ -87546,6 +88702,11 @@
             "title": "Quest",
             "type": "string"
           },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
           "refused": {
             "default": "",
             "title": "Refused",
@@ -87567,6 +88728,7 @@
           "command",
           "group",
           "quest",
+          "reason",
           "reply_to",
           "refused",
           "catches",
@@ -93511,7 +94673,9 @@
                   "challenge_resolved": "#/components/schemas/ChallengeResolved",
                   "challenger_met": "#/components/schemas/ChallengerMet",
                   "changes_seen": "#/components/schemas/ChangesSeen",
+                  "character_changed": "#/components/schemas/CharacterChanged",
                   "character_kept": "#/components/schemas/CharacterKept",
+                  "character_noted": "#/components/schemas/CharacterNoted",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "child_born": "#/components/schemas/ChildBorn",
                   "child_expected": "#/components/schemas/ChildExpected",
@@ -93534,8 +94698,10 @@
                   "companion_paid": "#/components/schemas/CompanionPaid",
                   "companion_picked": "#/components/schemas/CompanionPicked",
                   "companion_returned": "#/components/schemas/CompanionReturned",
+                  "companion_saw": "#/components/schemas/CompanionSaw",
                   "companion_wage_missed": "#/components/schemas/CompanionWageMissed",
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
+                  "conduct_moved": "#/components/schemas/ConductMoved",
                   "conflict_resolved": "#/components/schemas/ConflictResolved",
                   "conflict_told": "#/components/schemas/ConflictTold",
                   "contract_settled": "#/components/schemas/ContractSettled",
@@ -93549,6 +94715,7 @@
                   "creed_taken": "#/components/schemas/CreedTaken",
                   "day_began": "#/components/schemas/DayBegan",
                   "decision_set_aside": "#/components/schemas/DecisionSetAside",
+                  "deed_counted": "#/components/schemas/DeedCounted",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
                   "device_used": "#/components/schemas/DeviceUsed",
                   "dialogue_exchanged": "#/components/schemas/DialogueExchanged",
@@ -93576,6 +94743,7 @@
                   "estate_settled": "#/components/schemas/EstateSettled",
                   "expecting_home_chosen": "#/components/schemas/ExpectingHomeChosen",
                   "experience_gained": "#/components/schemas/ExperienceGained",
+                  "fact_claimed": "#/components/schemas/FactClaimed",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
                   "fact_learned": "#/components/schemas/FactLearned",
                   "fact_set": "#/components/schemas/FactSet",
@@ -93639,6 +94807,8 @@
                   "kin_untied": "#/components/schemas/KinUntied",
                   "knowledge_added": "#/components/schemas/KnowledgeAdded",
                   "knowledge_shared": "#/components/schemas/KnowledgeShared",
+                  "later_fact_set": "#/components/schemas/LaterFactSet",
+                  "later_fact_settled": "#/components/schemas/LaterFactSettled",
                   "law_recorded": "#/components/schemas/LawRecorded",
                   "lead_noted": "#/components/schemas/LeadNoted",
                   "lead_used": "#/components/schemas/LeadUsed",
@@ -94133,6 +95303,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/FactSet"
+                },
+                {
+                  "$ref": "#/components/schemas/FactClaimed"
+                },
+                {
+                  "$ref": "#/components/schemas/LaterFactSet"
+                },
+                {
+                  "$ref": "#/components/schemas/LaterFactSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/DeedCounted"
                 },
                 {
                   "$ref": "#/components/schemas/FactLearned"
@@ -94958,6 +96140,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/GoodsHeld"
+                },
+                {
+                  "$ref": "#/components/schemas/ConductMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/CharacterChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/CharacterNoted"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionSaw"
                 },
                 {
                   "$ref": "#/components/schemas/CreedTaken"
@@ -99953,7 +101147,7 @@
       },
       "WordHeard": {
         "additionalProperties": false,
-        "description": "The hero hears a better telling of a word (section 6): its band, whether it named the actor, where, when and\nhow; ``line`` is what they heard, for the journal.",
+        "description": "The hero hears a better telling of a word (section 6): its band, whether it named the actor, where, when and\nhow; ``line`` is what they heard, for the journal. ``own_deed``: they learned what it tells by doing it again.",
         "properties": {
           "band": {
             "enum": [
@@ -99980,6 +101174,7 @@
               "overheard",
               "messenger",
               "traveller",
+              "own_deed",
               "power"
             ],
             "title": "How",
@@ -101445,8 +102640,13 @@
       },
       "YieldedSettled": {
         "additionalProperties": false,
-        "description": "What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a\nlater turn does anything else). Kept on the fight's record, so each is settled once.",
+        "description": "What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a\nlater turn does anything else). Kept on the fight's record, so each is settled once. ``chosen``: let go by the\nplayer's own card, not by walking on (conduct-and-character.md, 3).",
         "properties": {
+          "chosen": {
+            "default": false,
+            "title": "Chosen",
+            "type": "boolean"
+          },
           "finished": {
             "default": false,
             "title": "Finished",
@@ -101467,7 +102667,8 @@
         "required": [
           "npc_id",
           "type",
-          "finished"
+          "finished",
+          "chosen"
         ],
         "title": "YieldedSettled",
         "type": "object"

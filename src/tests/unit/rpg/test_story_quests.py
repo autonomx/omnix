@@ -212,6 +212,10 @@ def test_a_package_is_refused_whole_when_it_tells_its_truth_early_or_breaks_a_bo
     assert "no place" in story.fold_story(document, {"lead_id": lead, "package": nowhere}).refused
     clash = _package(people=[{**_package()["people"][0], "name": "Liora Fen"}])
     assert "clashes" in story.fold_story(document, {"lead_id": lead, "package": clash}).refused
+    stages = _package()["stages"]
+    late = {"id": "late", "fact": "found", "value": True, "after_days": 3, "told": "x", "told_at": "hero", "because": "y"}
+    stages[0]["ways"][0]["sets"] = [late]  # a later fact is an author's alone (delayed-consequences.md, 4)
+    assert "after_days" in story.fold_story(document, {"lead_id": lead, "package": _package(stages=stages)}).refused
     # Nothing of a refused package is in the campaign.
     assert not any(row.get("story") for row in _sim(document)["quest_state"]["quests"])
 

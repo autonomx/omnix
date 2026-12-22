@@ -1,5 +1,6 @@
 import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import { BROKERS } from './rpgBrokerSectionFields';
+import { conductProblem } from './rpgConductSectionFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
 
@@ -13,10 +14,20 @@ export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
 export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
-  | 'fact_effects' | 'brokers' | 'word';
+  | 'fact_effects' | 'deed_facts' | 'brokers' | 'word';
 export type NameOf = (id: unknown) => string;
 
-export type PlayField =
+/**
+ * ``shown``: whether the field applies to the row (always, without it). ``read`` and ``edit``: its value and what a
+ * change makes of the whole row, for a field that isn't simply ``row[key]``.
+ */
+export type PlayField = PlayFieldKind & {
+  shown?: (row: PlayRow) => boolean;
+  read?: (row: PlayRow) => unknown;
+  edit?: (row: PlayRow, next: unknown) => PlayRow;
+};
+
+type PlayFieldKind =
   | { key: string; label: string; kind: 'text' | 'textarea' }
   | { key: string; label: string; kind: 'number'; min?: number; max?: number; step?: number; nullable?: boolean }
   | { key: string; label: string; kind: 'select'; options: Array<[string, string]>; nullable?: string }
@@ -26,6 +37,7 @@ export type PlayField =
   | { key: string; label: string; kind: 'bool' }
   | { key: string; label: string; kind: 'price'; nullable?: boolean }
   | { key: string; label: string; kind: 'lever' }
+  | { key: string; label: string; kind: 'conduct' }
   | { key: string; label: string; kind: 'subject'; by: string }
   | { key: string; label: string; kind: 'list'; rows: PlayRows }
   | { key: string; label: string; kind: 'group'; fields: PlayField[]; blank: () => PlayRow };
@@ -98,27 +110,107 @@ const MATERIALS: PlayRows = {
   add: 'Add material',
 };
 
-/** What a way, an ending or a beat leaves behind (EV-1): a fact, its value, and the author's line for it. */
-const FACT_WRITES: PlayRows = {
+const without = (row: PlayRow, ...keys: string[]): PlayRow =>
+  Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
+
+/** A fact that waits for its day (delayed-consequences.md, section 7): the days it waits, least and most. */
+function waits(row: PlayRow): [number, number] | null {
+  const days = row.after_days;
+  if (typeof days === 'number') return [days, days];
+  return Array.isArray(days) && days.length === 2 ? [Number(days[0]), Number(days[1])] : null;
+}
+
+const isLater = (row: PlayRow) => waits(row) !== null;
+const LATER_ONLY = ['after_days', 'id', 'told_at', 'because', 'silent', 'hint', 'unless', 'needs_alive'];
+
+type Hears = '' | 'places' | 'hero' | 'silent';
+
+function hears(row: PlayRow): Hears {
+  if (row.silent === true) return 'silent';
+  if (row.told_at === 'hero') return 'hero';
+  return Array.isArray(row.told_at) ? 'places' : '';
+}
+
+/** How the hero hears of it, one choice: what no longer applies is emptied, so a saved row has one of the shapes. */
+function setHears(row: PlayRow, next: unknown): PlayRow {
+  if (next === 'silent') return { ...without(row, 'told_at', 'because'), told: '', silent: true };
+  const told = without(row, 'silent', 'told_at');
+  return next === 'hero' ? { ...told, told_at: 'hero' } : next === 'places' ? { ...told, told_at: [] } : told;
+}
+
+/** At once, or on a later day; a plain fact keeps none of a later one's fields, nor a later one ``told_to``. */
+function setWhen(row: PlayRow, next: unknown): PlayRow {
+  return next === 'later' ? { ...without(row, 'told_to'), after_days: 7 } : without(row, ...LATER_ONLY);
+}
+
+function setLeast(row: PlayRow, next: unknown): PlayRow {
+  const days = row.after_days;
+  return { ...row, after_days: Array.isArray(days) ? [next, days[1]] : next };
+}
+
+function setMost(row: PlayRow, next: unknown): PlayRow {
+  const least = waits(row)?.[0] ?? 1;
+  return { ...row, after_days: typeof next === 'number' ? [least, next] : least };
+}
+
+/** What a way, an ending or a beat leaves behind (EV-1): a fact, its value, and the author's line for it; now, or
+ * after some days. ``hints``: whether it has a scene to foreshadow it in (a beat has none). */
+const factWrites = (hints: boolean, more: PlayField[] = []): PlayRows => ({
   fields: [
     { key: 'fact', label: 'Fact', kind: 'text' },
     { key: 'value', label: 'Value', kind: 'text' },
-    { key: 'told', label: 'Its line in "What has changed"', kind: 'textarea' },
+    { key: 'when', label: 'When it comes', kind: 'select', options: [['now', 'At once'], ['later', 'Some days later']],
+      read: (row) => (isLater(row) ? 'later' : 'now'), edit: setWhen },
+    { key: 'after_days', label: 'After how many days', kind: 'number', min: 1, max: 120, shown: isLater,
+      read: (row) => waits(row)?.[0] ?? null, edit: setLeast },
+    { key: 'after_days_most', label: '… or at most (blank: exactly that many)', kind: 'number', min: 1, max: 120, nullable: true,
+      shown: isLater, read: (row) => (Array.isArray(row.after_days) ? row.after_days[1] : null), edit: setMost },
+    { key: 'hears', label: 'How the hero hears of it', kind: 'select', nullable: 'Choose…', shown: isLater,
+      options: [['places', 'It is told at places'], ['hero', 'It comes to the hero, wherever they are'], ['silent', 'Not at all']],
+      read: hears, edit: setHears },
+    { key: 'told_at', label: 'Told at (1 to 6 place ids, comma separated)', kind: 'tags',
+      shown: (row) => isLater(row) && hears(row) === 'places' },
+    { key: 'told', label: 'Its line in "What has changed"', kind: 'textarea', shown: (row) => !isLater(row) || hears(row) !== 'silent' },
+    { key: 'because', label: 'Why, for the hero alone', kind: 'textarea', shown: (row) => isLater(row) && hears(row) !== 'silent' },
+    ...(hints ? [{ key: 'hint', label: 'A line that foreshadows it, said on the day of the deed (optional)', kind: 'textarea',
+      shown: isLater } as PlayField] : []),
+    { key: 'unless', label: 'Dropped if any of these facts holds that day', kind: 'facts', shown: isLater },
+    { key: 'needs_alive', label: 'Dropped if this person is dead', kind: 'ref', refs: ['people'], optional: 'No one', shown: isLater },
+    { key: 'id', label: 'Its name (once in this quest step, ending or beat)', kind: 'text', shown: isLater },
+    ...more,
   ],
   blank: () => ({ fact: '', value: 'true', told: '' }),
   title: (row) => `${text(row.fact, 'New fact')} = ${String(row.value ?? true)}`,
   add: 'Add fact',
+});
+
+const FACT_WRITES = factWrites(true);
+
+const DEED_NAMES: Record<string, string> = {
+  spared: 'Let go', killed_yielded: 'Killed after yielding', stole: 'Stole from', gave: 'Gave a gift to',
+};
+
+/** What the hero does to someone outside a quest, and the facts it leaves (delayed-consequences.md, section 5). */
+const DEED_FACTS: PlayRows = {
+  fields: [
+    { key: 'deed', label: 'What the hero does', kind: 'select', options: [
+      ['spared', 'Lets go someone who yielded'], ['killed_yielded', 'Kills someone who yielded'],
+      ['stole', 'Steals from someone'], ['gave', 'Gives someone a gift, unasked'],
+    ] },
+    { key: 'who', label: 'To whom', kind: 'ref', refs: ['people'], optional: 'Anyone (the first time only)' },
+    { key: 'sets', label: 'Facts it leaves', kind: 'list', rows: FACT_WRITES },
+    { key: 'id', label: 'Its name (once in the world)', kind: 'text' },
+  ],
+  blank: (siblings) => ({ id: nextId('deed', siblings, 'id'), deed: 'spared', who: '', sets: [FACT_WRITES.blank([])] }),
+  title: (row, name) => `${DEED_NAMES[String(row.deed)] ?? 'A deed'}: ${row.who ? name(row.who) : 'anyone'}`,
+  add: 'Add a deed',
 };
 
 /** A beat's facts: as above, and how far its word carries each (news-and-reputation.md, 6 and 12). */
-const BEAT_FACT_WRITES: PlayRows = {
-  ...FACT_WRITES,
-  fields: [
-    ...FACT_WRITES.fields,
-    { key: 'told_to', label: 'Its word carries the fact as far as', kind: 'select', nullable: 'Near (the default)',
-      options: [['here', 'Here only'], ['near', 'Near'], ['far', 'Far'], ['distant', 'Distant']] },
-  ],
-};
+const BEAT_FACT_WRITES = factWrites(false, [
+  { key: 'told_to', label: 'Its word carries the fact as far as', kind: 'select', nullable: 'Near (the default)',
+    options: [['here', 'Here only'], ['near', 'Near'], ['far', 'Far'], ['distant', 'Distant']], shown: (row) => !isLater(row) },
+]);
 
 const OFFER: PlayRows = {
   fields: [
@@ -411,6 +503,7 @@ const WAYS: PlayRows = {
   fields: [
     { key: 'conditions', label: 'All of', kind: 'list', rows: CONDITIONS },
     { key: 'told', label: 'What came of it, told when it is done this way (an ending, a choice)', kind: 'textarea' },
+    { key: 'conduct', label: 'Open only to a hero who is', kind: 'conduct' },
     { key: 'sets', label: 'Facts it leaves', kind: 'list', rows: FACT_WRITES },
   ],
   blank: () => ({ conditions: [CONDITIONS.blank([])] }),
@@ -448,7 +541,17 @@ const EFFECT_KINDS: Array<[string, string]> = [
   ['price', 'Prices move'], ['waive', 'An offer given free once'], ['closes', 'A seller stops trading'],
   ['place', 'A line added to a place'], ['whereabouts', 'A person keeps to one place, or is gone'],
   ['standing', 'A group’s standing moves'], ['quest', 'A quest opens or closes'],
+  ['character', 'A person changes, one step'],
 ];
+
+const TRAIT_OPTIONS: Array<[string, string]> = [
+  ['', 'None'], ['warmth', 'Warmth'], ['caution', 'Caution'], ['greed', 'Greed'], ['candour', 'Candour'], ['temper', 'Temper'],
+];
+const LEANING_OPTIONS: Array<[string, string]> = [
+  ['', 'None'], ['mercy', 'Mercy'], ['honesty', 'Honesty'], ['law', 'The law'], ['freedom', 'Freedom'], ['gain', 'Gain'],
+  ['loyalty', 'Loyalty'], ['daring', 'Daring'], ['caution', 'Caution'],
+];
+const STANCE_OPTIONS: Array<[string, string]> = [['', 'None'], ['for', 'For it'], ['against', 'Against it']];
 
 /** What the world's facts change (EV-1), one effect a row; the form keeps the effect's kind beside its fields. */
 const FACT_EFFECTS: PlayRows = {
@@ -461,10 +564,13 @@ const FACT_EFFECTS: PlayRows = {
     { key: 'offer', label: 'Offer key (free offer)', kind: 'text' },
     { key: 'location', label: 'Place (a line, whereabouts)', kind: 'ref', refs: ['places'], optional: 'None' },
     { key: 'line', label: 'The line (place)', kind: 'textarea' },
-    { key: 'npc', label: 'Person (whereabouts)', kind: 'ref', refs: ['people'], optional: 'None' },
+    { key: 'npc', label: 'Person (whereabouts, a person changes)', kind: 'ref', refs: ['people'], optional: 'None' },
     { key: 'activity', label: 'Doing (whereabouts)', kind: 'text' },
     { key: 'group', label: 'Group (standing)', kind: 'text' },
-    { key: 'delta', label: 'By (standing)', kind: 'number', min: -100, max: 100 },
+    { key: 'delta', label: 'By (standing; 1 or -1 for a trait)', kind: 'number', min: -100, max: 100 },
+    { key: 'trait', label: 'Trait (a person changes)', kind: 'select', options: TRAIT_OPTIONS },
+    { key: 'leaning', label: 'Or leaning (a person changes)', kind: 'select', options: LEANING_OPTIONS },
+    { key: 'stance', label: 'Towards (a leaning)', kind: 'select', options: STANCE_OPTIONS },
     { key: 'opens', label: 'Opens quest', kind: 'ref', refs: ['quests'], optional: 'None' },
     { key: 'closes_quest', label: 'Closes quest', kind: 'ref', refs: ['quests'], optional: 'None' },
     { key: 'told', label: 'Told when it comes to hold', kind: 'textarea' },
@@ -482,7 +588,7 @@ function factsLabel(value: unknown): string {
 const EFFECT_FIELDS: Record<string, string[]> = {
   price: ['provider', 'region', 'percent'], waive: ['provider', 'offer'], closes: ['provider'],
   place: ['location', 'line'], whereabouts: ['npc', 'location', 'activity'], standing: ['group', 'delta'],
-  quest: ['opens', 'closes_quest'],
+  quest: ['opens', 'closes_quest'], character: ['npc', 'trait', 'delta', 'leaning', 'stance'],
 };
 
 /** A stored fact effect (``{when, <kind>: {...}, told}``) as the form's flat row, and back. */
@@ -576,6 +682,12 @@ export const PLAY_SECTIONS: PlaySection[] = [
     read: (draft) => rowsOf((draft as Record<string, unknown>).fact_effects).map(effectRow),
     write: (draft, rows) => ({ ...draft, fact_effects: rows.map(storedEffect) as never }),
   },
+  {
+    id: 'deed_facts', label: 'Deeds', summary: 'What the hero does to someone outside a quest, and the facts it leaves, now or days later. Each counts once in a campaign.',
+    rows: DEED_FACTS,
+    read: (draft) => rowsOf((draft as Record<string, unknown>).deed_facts),
+    write: (draft, rows) => ({ ...draft, deed_facts: rows as never }),
+  },
 ];
 
 const WARD_WRONG: Record<string, string> = {
@@ -627,9 +739,27 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_shoots_by_name: 'has a weapon that shoots by its name only, so it uses no ammunition (a note: it can be published)',
     play_section_no_one_sells_a_shooter: 'has an ability that needs a weapon that shoots, which no one sells; stalls sell a plain bow (a note: it can be published)',
     play_section_broker_not_member: 'is kept by someone who does not answer for its group',
+    play_section_unknown_fact: 'has a later fact stopped by one nothing in the world writes',
   };
   if (code === 'play_section_bad_ward' || code === 'play_section_ward_no_other_way') return describeWard(finding);
-  const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '') : 'A section';
+  const later: Record<string, string> = {  // a row's whole name (``quest:step#row``) follows the code
+    play_section_repeated_deed_fact: 'Two deeds have the same name',
+    play_section_repeated_later_fact: 'Two later facts have the same name',
+    play_section_later_facts_out_of_order: 'Later facts about one fact could fall on the same day or out of order',
+    play_section_too_many_later_facts: 'The world has more than 200 later facts',
+    play_section_later_fact_unnoticed: 'Nothing reads this fact and nobody tells of it, so no one would notice (a note)',
+    play_section_later_fact_unexplained: 'The hero will meet what this fact changes with nothing to explain it (a note)',
+    play_section_later_fact_leaves_the_old_line: 'The journal will go on showing the line another row told (a note)',
+    play_section_later_fact_known_at_once: 'The hero will know the moment it happens, however far away or private it is (a note)',
+    play_section_later_fact_quest_may_go_unheard: 'A quest waits on this fact, and the hero may not hear of it (a note)',
+    play_section_later_fact_after_the_deadline: 'A step waits on a fact that can come only after the quest\u2019s deadline (a note)',
+  };
+  if (later[code]) return `${later[code]}: ${[section, ...rest].filter(Boolean).join(':')}`;
+  const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '').replace(/_/g, ' ') : 'A section';
+  // ``play_section_bad_marks:quests:<quest>:<step>:<way>:<problem>``, both counted from 0.
+  const [, quest, step, way, problem = ''] = /^(.+):(\d+):(\d+):([^:]+)$/.exec(subject) ?? [];
+  const conduct = code === 'play_section_bad_marks' ? conductProblem(problem) : '';
+  if (conduct) return `${label} ${name(quest)}, step ${Number(step) + 1}, way ${Number(way) + 1}: ${conduct}`;
   if (what[code]) return `${label} ${what[code]}: ${name(subject)}`;
   return finding.replace(/^play_section_invalid:/, 'Not valid: ');
 }

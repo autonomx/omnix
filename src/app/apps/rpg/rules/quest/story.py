@@ -39,6 +39,7 @@ from app.apps.rpg.foundation.state.changes import (
     SecretRevealed,
     StateChange,
 )
+from app.apps.rpg.rules import later
 
 MINUTES_PER_DAY = 24 * 60
 MAX_PEOPLE, MAX_PLACES, MAX_ITEMS, MAX_CREATURES = 3, 2, 2, 1  # a package's new entries (Q-13: stored in parts)
@@ -220,6 +221,8 @@ class _Package:
         rows = []
         _most(self, _l(value), SETS_MOST, "facts a way or a beat sets")
         for row in map(_d, _l(value)[:SETS_MOST]):
+            if later.is_later(row):  # an author's alone (delayed-consequences.md, 4): cut to the rest, it would come at once
+                raise _Refused("a story's fact comes at once: leave after_days out")
             fact = self.fact(row.get("fact"))
             held = self.held.get(fact)
             written = _value(row.get("value", True))
@@ -978,16 +981,15 @@ def ending_reached(quest: Mapping[str, Any], facts: Mapping[str, Mapping[str, An
     return any(_d(row.get("when")) and _facts_hold(_d(row.get("when")), facts) for row in _l(quest.get("endings")))
 
 
-def ending_changes(quest: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]]) -> tuple[list[StateChange], list[str]]:
+def ending_changes(simulation: Mapping[str, Any], quest: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]]
+                   ) -> tuple[list[StateChange], list[str]]:
     """A story's ending taken: the fact naming it (its effects hold on it), the facts it sets, and its line."""
     quest_id = _s(quest.get("quest_id"))
     ending = ending_of(quest, facts)
     told = _s(ending.get("told"))
-    changes: list[StateChange] = [FactSet(fact_id=ending_fact(quest_id), value=_s(ending.get("key")) or "e1",
-                                          source=quest_id, known=True, told=told)]
-    changes += [FactSet(fact_id=_s(row.get("fact")), value=row.get("value", True), source=quest_id,
-                        told=_s(row.get("told"))) for row in map(_d, _l(ending.get("sets"))) if _s(row.get("fact"))]
-    return changes, [told] if told else []
+    named, _ = later.write(simulation, ending_fact(quest_id), _s(ending.get("key")) or "e1", source=quest_id, told=told)
+    made, said = later.sort_rows(simulation, map(_d, _l(ending.get("sets"))), source=quest_id, known=True)
+    return [*named, *made], [*([told] if told else []), *later.claims_told(made, said)]
 
 
 def reveal_changes(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[StateChange]:
@@ -1000,7 +1002,7 @@ def reveal_changes(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> l
     fact_id = f"story:{quest_id}:truth"
     return [SecretRevealed(npc_id=keeper, secret=truth, quest_id=quest_id, fact_id=fact_id),
             KnowledgeShared(npc_id=keeper, fact_id=fact_id),
-            FactSet(fact_id=revealed_fact(quest_id), value=True, source=quest_id, known=True, told=truth)]
+            *later.write(simulation, revealed_fact(quest_id), True, source=quest_id, told=truth)[0]]
 
 
 def is_reveal_way(quest: Mapping[str, Any], stage: int) -> bool:
@@ -1067,7 +1069,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
             changes.append(QuestStatusChanged(quest_id=quest_id, status="expired"))  # no regard lost (Q-24)
         elif status == "awaiting_chapter" and quest.get("awaiting_since_minute") is not None \
                 and now >= int(quest["awaiting_since_minute"]) + CHAPTER_DAYS * MINUTES_PER_DAY:
-            ending, said = ending_changes(quest, facts)
+            ending, said = ending_changes(simulation, quest, facts)
             paid, reward_line = reward(quest)
             changes += [*ending, QuestStatusChanged(quest_id=quest_id, status="completed"), *paid,
                         *giver_thanks(simulation, quest)]
@@ -1103,9 +1105,10 @@ def _where(simulation: Mapping[str, Any], npc_id: str) -> str:
 def public_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
     """A quest row as it may leave the server (section 4): an authored quest as it is; a story quest with only its
     title, premise, giver, places, the stages done and the current one (its summary and its ways' labels), and a
-    deadline once it runs; a held one not at all."""
+    deadline once it runs; a held one not at all. An authored quest's ways marked with a conduct stay behind: the
+    player hears of one by its card, and nobody else does (conduct-and-character.md, 5)."""
     if row.get("story") is not True:
-        return dict(row)
+        return _without_marked_ways(row)
     if row.get("status") == "held":
         if _s(row.get("director")):  # a director's quest waits for its giver in the log (director-quests.md)
             from app.apps.rpg.rules.quest.director import held_row
@@ -1134,15 +1137,53 @@ def public_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
     return shown
 
 
+def _without_marked_ways(row: Mapping[str, Any]) -> dict[str, Any]:
+    """An authored quest without the ways its author marked with a conduct; the branches taken are numbered as the ways
+    left are, and one taken by a marked way isn't among them."""
+    quest = dict(row)
+    left: dict[int, list[int]] = {}  # by step: the ways that stay
+    steps = []
+    for stage, step in enumerate(map(_d, _l(row.get("steps")))):
+        ways = _l(step.get("any_of"))
+        stay = [index for index, way in enumerate(ways) if "conduct" not in _d(way)]
+        if len(stay) < len(ways):
+            left[stage] = stay
+            step = {**step, "any_of": [ways[index] for index in stay]}
+        steps.append(step)
+    if not left:
+        return quest
+    quest["steps"] = steps
+    progress = _d(row.get("progress"))
+    if _l(progress.get("branches")):
+        quest["progress"] = {**progress, "branches": [
+            {**taken, "branch": left[stage].index(branch)} if stage in left else taken
+            for taken in map(_d, _l(progress["branches"]))
+            for stage, branch in [(int(taken.get("stage") or 0), int(taken.get("branch") or 0))]
+            if stage not in left or branch in left[stage]]}
+    return quest
+
+
 # An overheard conversation's plan as a turn's report carries it: its speakers, kind and gist, not its lists.
 _HEARD_PUBLIC = ("speakers", "lead_speaker", "kind", "gist", "gave", "hushed")
 
 
 def public_change(change: StateChange) -> StateChange:
     """A change as a turn's report may carry it (section 4): a story's private changes by their type and ids only;
+    what the hero hasn't heard of without what it says;
     every other change as it is."""
-    from app.apps.rpg.foundation.state.changes import BeatAdvanced, ConversationHeard
+    from app.apps.rpg.foundation.state.changes import (
+        BeatAdvanced, ConversationHeard, DialogueExchanged, FactClaimed, QuestOffered, QuestStepCompleted,
+        RevisionRestored,
+    )
 
+    # Which way of a step it was goes unsaid: a number with a gap before it would tell of a way the author marked with
+    # a conduct (conduct-and-character.md, section 5). The quest's own row carries the ways left, numbered as shown.
+    if isinstance(change, QuestStepCompleted):
+        return change.model_copy(update={"branch": None})
+    if isinstance(change, DialogueExchanged):
+        return change.model_copy(update={"step": change.step.rpartition("|")[0]}) if change.step else change
+    if isinstance(change, QuestOffered):  # a quest that comes with its offer
+        return change.model_copy(update={"quest": public_row(change.quest) or {}}) if change.quest else change
     if isinstance(change, QuestAdded):
         return change.model_copy(update={"quest": {}})
     if isinstance(change, QuestChapterAdded):
@@ -1160,8 +1201,10 @@ def public_change(change: StateChange) -> StateChange:
         return change.model_copy(update={"row": {}, "play": {}, "provenance": {}})
     if isinstance(change, BeatAdvanced) and change.goal_id.startswith("story-"):
         return change.model_copy(update={"location_id": "", "activity": ""})
-    if isinstance(change, FactSet) and change.fact_id.startswith(("quest:gm:", "arc:")) and not change.known:
-        return change.model_copy(update={"value": "", "told": ""})  # a story's or a thread's own fact (main-story.md)
+    if isinstance(change, (FactSet, FactClaimed)) and not change.known:  # what the hero hasn't heard of
+        return change.model_copy(update={"value": "", "told": "", "because": ""})
+    if isinstance(change, RevisionRestored):  # the whole earlier game, the world's private parts with it
+        return change.model_copy(update={"document": {}})
     if isinstance(change, ConversationHeard):  # who talked of what, never what each may say (ambient-talk.md, 5)
         return change.model_copy(update={"plan": {key: change.plan[key] for key in _HEARD_PUBLIC if key in change.plan}})
     if change.type == "population_folded":  # a made town's people, their jobs and wants with them: ids only
