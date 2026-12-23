@@ -8,7 +8,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.dialogue.disposition import state_of_mind
-from app.apps.rpg.rules.family.news import QUEST_REGARD, family_day, heard_memories, news_of
+from app.apps.rpg.rules.family.news import QUEST_REGARD, RESCUE_REGARD, family_day, heard_memories, news_of
 from app.apps.rpg.rules.intrigue.reading import read
 from app.apps.rpg.rules.undertakings.view import reported
 
@@ -149,6 +149,22 @@ def test_a_quest_done_as_tam_is_never_put_to_the_hero() -> None:
     here = c.PresenceChanged(location_id="loc:far", present_npc_ids=(BRYN,))
     [memory, _] = heard_memories(_sim(doc), [here], revision=1)
     assert memory.text == "I heard Tam did Ada a good turn."
+
+
+def test_kin_hear_of_a_rescue_from_the_one_freed_and_a_masked_one_is_never_the_hero_s() -> None:
+    free = c.RegardChanged(npc_id=ADA, name="Ada", delta=20, reason="rescued")
+    for how, blamed, regard in ((B.FOOLED, False, 0), (B.KNOWS, True, RESCUE_REGARD)):
+        doc = _worn(seen={ADA: how})
+        if blamed:
+            doc = reduce(doc, [c.GuiseLooked(npc_id=ADA, look=LOOK, seen=how, day=10, told=True)])[0]
+        made = news_of(_sim(doc), [free], whom=read(_sim(doc)))
+        assert made and all((row["event"], row["blamed"]) == ("rescued", blamed) for row in made[0].records)
+        landed, changes, _ = _landed(reduce(doc, made)[0])
+        given = [(one.delta, one.reason) for one in changes if isinstance(one, c.RegardChanged)]
+        assert bool(given) == blamed and all(one == (regard, "kin_rescued") for one in given)
+        tied = reduce(landed, [c.GuiseTied(look=LOOK, to="loc:far", how="claim", day=20)])[0]
+        later, _ = family_day(_sim(tied), before=30 * DAY, after=31 * DAY)
+        assert not [one for one in later if isinstance(one, (c.RegardChanged, c.KinNewsNamed))]
 
 
 def test_the_browser_is_told_nothing_of_any_of_it() -> None:

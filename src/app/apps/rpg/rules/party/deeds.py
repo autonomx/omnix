@@ -57,6 +57,7 @@ DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "bribe_refused": ((), ("honesty",)),
     "returned": (("honesty", "mercy"), ("gain",)),  # a stolen thing given back by the hero
     "escape": (("freedom", "daring"), ("law", "caution")),
+    "jailbreak": (("freedom", "loyalty"), ("law", "caution")),  # somebody taken out of a law's cells
     "delivered": (("law", "mercy"), ()),  # a wanted person taken in alive
 }
 PROFANED = "profaned"  # a taboo broken in sight, judged by belief's table, not by leanings (belief-and-culture.md, 7.2)
@@ -420,6 +421,7 @@ def deed_memory_text(simulation: Mapping[str, Any], deed: Deed, witness: str) ->
         "bribe_refused": "I saw the hero try to bribe the watch.",
         "returned": f"I saw the hero give back what they had stolen from {whom}.",
         "escape": "I saw the hero break out of the cells.",
+        "jailbreak": "I saw the hero break somebody out of the cells.",
         "delivered": f"I saw the hero bring {whom} in alive.",
     }.get(deed.kind, "I saw what the hero did.")
 

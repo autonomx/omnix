@@ -59,6 +59,7 @@ _PROMISE_SETTLED = {"completed": "kept", "failed": "broken", "abandoned": "broke
 # What the rules saw the hero do, and how much it matters to the one who saw it.
 ATTACKED, SAW_ATTACK, WON_A_FIGHT, FORCED_A_LOCK, GIFT, QUEST_DONE = (
     "attacked", "saw_attack", "won_a_fight", "forced_a_lock", "gift", "quest_done")
+FREED = "freed"  # somebody the hero freed from those who held them (stealth-and-intrigue.md, 15)
 THREATENED, SAW_THREAT = "threatened", "saw_threat"  # a threat that went wrong (real-people.md, 4, Q-137)
 DEED = "deed"  # a deed a member saw (party.md, 2): its subject carries the turn and the kind
 SAW_KILLING = "saw_killing"  # a person who had yielded, finished in their sight (Q-182): its subject is the victim
@@ -69,7 +70,7 @@ SAW_ROMANCE = "saw_romance"
 # belief-and-culture.md, sections 5.1 and 7.2: a taboo broken in sight (its subject is the act's key), and a deed seen
 # by someone not of the party (its subject as a member's deed memory's): what belief's judging reads.
 SAW_PROFANED, SAW_DEED = "profaned", "saw_deed"
-IMPORTANCE = {ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
+IMPORTANCE = {FREED: 5, ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
               SAW_THREAT: 2, DEED: 2, SAW_PROFANED: 4, SAW_DEED: 2}
 SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 
@@ -310,6 +311,8 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             note(change.npc_id, SAW_ATTACK, attacked[0], f"I saw the hero attack {victim}.")
         elif isinstance(change, RegardChanged) and change.reason == "pick_lock:noticed":
             note(change.npc_id, FORCED_A_LOCK, HERO, "I saw the hero try to force a lock.")
+        elif isinstance(change, RegardChanged) and change.reason == "rescued":
+            note(change.npc_id, FREED, HERO, "The hero freed me from those who held me.")
         elif isinstance(change, ItemRemoved) and change.to_npc:
             note(change.to_npc, GIFT, HERO, f"The hero gave me {_item_name(simulation, change.definition_id or change.item_id)}.")
         elif isinstance(change, ThreatAnswered):  # one witnessed event: the person, and each who saw it

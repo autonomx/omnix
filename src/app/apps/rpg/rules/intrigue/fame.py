@@ -42,6 +42,8 @@ def hers_since(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement
     look = _s(guise.get("look"))
     if not look or not settlement:
         return 0
+    if row.get("act") == "rescued":  # good done as somebody else is never moved to the hero (Q-912)
+        return None
     days = [when for when in (_claimed(row, settlement), tied_on(simulation, look, settlement)) if when is not None]
     if look == B.FACE and _s(guise.get("name")) not in S.names_of(simulation, B.FACE, settlement):
         days.append(int(row.get("day") or 0))  # nobody there takes the hero's face for that name any more

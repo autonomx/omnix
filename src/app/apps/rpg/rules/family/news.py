@@ -33,7 +33,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
 from app.apps.rpg.rules.family.kin import lineage_of
 from app.apps.rpg.rules.family.told_of import (
-    Told, heard_as, its_id, of_a_killing, of_a_quest_done, of_an_attack, turned_out,
+    Told, heard_as, its_id, of_a_killing, of_a_quest_done, of_a_rescue, of_an_attack, turned_out,
 )
 from app.apps.rpg.rules.intrigue.reading import Reading
 
@@ -45,6 +45,7 @@ FEUD_CHANCE = {"hot": 30, "even": 10, "meek": 0}
 # Regard when the hero is blamed (section 5's table): by the event and the tie of that moment.
 KILLED_REGARD = {"partner": -40, "parent": -40, "child": -40, "sibling": -25}
 ATTACKED_REGARD = -10
+RESCUE_REGARD = 10  # one of theirs freed from those who held them (stealth-and-intrigue.md, 15)
 QUEST_REGARD = 5
 _ORDER = {"partner": 0, "parent": 1, "child": 2, "sibling": 3}
 
@@ -155,6 +156,8 @@ def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen:
     for change in changes:
         if isinstance(change, RegardChanged) and change.reason == "attacked" and change.npc_id not in found:
             found[change.npc_id] = ("attacked", of_an_attack(simulation, change.npc_id, whom))
+        elif isinstance(change, RegardChanged) and change.reason == "rescued" and change.npc_id not in found:
+            found[change.npc_id] = ("rescued", of_a_rescue(simulation, change.npc_id, whom))
         elif isinstance(change, QuestStatusChanged) and change.status == "completed":
             quests = _d(_sections.quest_state_of(simulation)).get("quests") or ()
             quest = next((_d(row) for row in quests if _s(_d(row).get("quest_id")) == change.quest_id), {})
@@ -277,7 +280,7 @@ def _blamed(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int,
         sworn.add(f"shown:{to}")
         made += show_first(simulation, to, None)
     delta = (KILLED_REGARD.get(tie, 0) if event == "killed" else ATTACKED_REGARD if event == "attacked"
-             else QUEST_REGARD if event == "quest" else 0)
+             else RESCUE_REGARD if event == "rescued" else QUEST_REGARD if event == "quest" else 0)
     if delta:
         made.append(RegardChanged(npc_id=to, name=_name(simulation, to), delta=delta, reason=f"kin_{event}",
                                   deed=about))

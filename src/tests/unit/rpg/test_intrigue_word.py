@@ -68,6 +68,28 @@ def test_a_guise_with_a_name_becomes_known_by_it_and_only_those_it_fools_go_by_t
     assert F.met(known, SMITH) is None and F.met(known, REEVE) is not None
 
 
+def _rescued(document: dict) -> tuple[dict, dict]:
+    free = c.CaptiveFreed(npc_id=SMITH, how="secret", place_id="", since=1)
+    changes, _ = Deeds.deeds(_sim(document), [free], seen=_seen(SMITH))
+    document = reduce(document, changes)[0]
+    return document, W.word(_sim(document), f"rescued:{SMITH}:{NOW}")
+
+
+def test_a_rescue_is_told_by_the_one_freed_and_never_moves_to_the_hero_later() -> None:
+    document, row = _rescued(_document())
+    assert row["act"] == "rescued" and "guise" not in row
+    assert F.hers_since(_sim(document), row, "millbrook", NOW) == 0
+    document, row = _rescued(_wearing(_document()))
+    assert row["guise"]["look"] == HOOD and _fame(document) == 0
+    tied = reduce(document, [c.GuiseTied(look=HOOD, to="millbrook", how="claim", day=NOW)])[0]
+    assert F.hers_since(_sim(tied), row, "millbrook", NOW) is None  # good done as somebody else stays theirs (Q-912)
+    document, row = _rescued(_wearing(_document(), smith=B.KNOWS))
+    assert "guise" not in row  # they say whom they know
+    text = Tl.line(_sim(tied), W.word(_sim(tied), f"rescued:{SMITH}:{NOW}"), Tl.telling(row, "millbrook", NOW),
+                   settlement="millbrook", day=NOW)
+    assert " freed " in text
+
+
 def test_the_same_deed_with_a_bare_face_is_the_hero_s() -> None:
     document, row = _fight(_document(), SMITH, REEVE)
     assert "guise" not in row and Tl.telling(row, "millbrook", NOW)["band"] == "here"

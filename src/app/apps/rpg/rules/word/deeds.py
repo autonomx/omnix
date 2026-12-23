@@ -17,6 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
+    CaptiveFreed,
     CombatAdvanced,
     CombatEnded,
     CompanionDied,
@@ -30,8 +31,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.deeds import ROBBING, spared
 from app.apps.rpg.rules.intrigue import fame as F
-from app.apps.rpg.rules.intrigue.seen_as import Seen, seen_in
-from app.apps.rpg.rules.intrigue.state import words
+from app.apps.rpg.rules.intrigue.seen_as import THE_HERO, Seen, seen_in
+from app.apps.rpg.rules.intrigue.state import look_now, words
 from app.apps.rpg.rules.noticing import UNNOTICED_KINDS, deciders
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import state as S
@@ -86,6 +87,8 @@ def _named(simulation: Mapping[str, Any], witnesses: Sequence[str], settlement: 
     return bool(settlement) and any(
         T.unit(world, _s(_d(person).get("location_id"))) == settlement and knows_hero_name(simulation, npc)
         for npc, person in sorted(_d(world.get("npcs")).items()))
+
+RESCUED_BY = frozenset({"paid", "spoken", "disguise", "secret", "force"})  # the hero's ways of freeing a captive
 
 
 class _Maker:
@@ -194,6 +197,11 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
         if isinstance(change, YieldedSettled) and change.npc_id in let_go and seen is not None:
             maker.make(f"spared:{change.npc_id}:{maker.day}", "spared", subjects=[change.npc_id],
                        witnesses=[*maker.present, change.npc_id], onlookers=maker.present)
+        elif isinstance(change, CaptiveFreed) and change.how in RESCUED_BY and seen is not None:
+            # They are who tells it (stealth-and-intrigue.md, 15): of the hero only when they say they know the hero.
+            hers = F.known_openly(simulation, look_now(simulation), [change.npc_id])
+            maker.make(f"rescued:{change.npc_id}:{maker.day}", "rescued", subjects=[change.npc_id],
+                       witnesses=[change.npc_id], by={change.npc_id: THE_HERO} if hers else None)
         elif isinstance(change, PersonFinished) and seen is not None:
             act = killings.get(change.npc_id)
             held = _held(simulation, act) if act is not None else None

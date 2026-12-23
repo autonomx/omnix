@@ -114,7 +114,7 @@ def facts_carried(row: Mapping[str, Any], band: str) -> list[str]:
 
 # -- what is said -------------------------------------------------------------------------------------------------
 
-_VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "attacked": "attacked",
+_VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "rescued": "freed", "attacked": "attacked",
           "defeated": "beat", "robbed": "robbed", "offence": "broke the law against", "gave": "gave a gift to",
           "helped": "did a service for", "kept_word": "kept their word to", "broke_word": "broke their word to",
           "lied": "lied about", "fought": "fought in the battle at", "took_office": "took office in",

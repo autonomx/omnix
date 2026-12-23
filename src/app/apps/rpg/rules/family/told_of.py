@@ -53,6 +53,11 @@ def of_an_attack(simulation: Mapping[str, Any], victim: str, whom: Reading) -> T
     return Told(_row(_by_face(whom.of(simulation, victim))))
 
 
+def of_a_rescue(simulation: Mapping[str, Any], freed: str, whom: Reading) -> Told:
+    """Kin hear of a rescue from the one who was freed: of the hero only when they openly take them for the hero."""
+    return Told(_row(whom.of(simulation, freed)))
+
+
 def of_a_quest_done(simulation: Mapping[str, Any], giver: str, quest_id: str, whom: Reading) -> Told:
     from app.apps.rpg.rules.intrigue.as_seen import of_a_quest
 
@@ -83,7 +88,7 @@ def turned_out(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     they keep it to themself), or the law or the settlement where they live has the hero's name for it."""
     guise, to = _d(row.get("guise")), _s(row.get("to"))
     look = _s(guise.get("look"))
-    if not look or row.get("blamed") is True:
+    if not look or row.get("blamed") is True or row.get("event") == "rescued":  # good is never moved (Q-912)
         return False
     whom = in_look(simulation, to, look, _s(guise.get("name")))
     if whom.openly or (whom.knew and row.get("event") == "killed"):
@@ -111,7 +116,8 @@ def heard_as(simulation: Mapping[str, Any], row: Mapping[str, Any], about: str) 
     elif guise:
         who = _s(guise.get("name")) or S.words(simulation, _s(guise.get("look"))) or who
     return {"killed": f"{who} killed {about}", "attacked": f"{who} attacked {about}",
+            "rescued": f"{who} freed {about}",
             "quest": f"{who} did {about} a good turn"}.get(event, f"news of {about}")
 
 
-__all__ = ["Told", "heard_as", "its_id", "of_a_killing", "of_a_quest_done", "of_an_attack", "turned_out"]
+__all__ = ["Told", "heard_as", "its_id", "of_a_killing", "of_a_quest_done", "of_a_rescue", "of_an_attack", "turned_out"]
