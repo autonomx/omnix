@@ -1,0 +1,1537 @@
+{
+ "schema_version": 1,
+ "measurement": "RPG life stories: chapters written from their briefs",
+ "measured_on": "2026-12-23",
+ "provider": {
+  "model": "haiku",
+  "effort": "low"
+ },
+ "elapsed_s": 212.0,
+ "chapters": 82,
+ "told": 82,
+ "at_first_try": 71,
+ "refused_at_the_fold": [],
+ "failed": {},
+ "tries_refused": {
+  "0": 71,
+  "1": 10,
+  "2": 1
+ },
+ "call_ms": {
+  "median": 8304.0,
+  "max": 24731
+ },
+ "rows": [
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 1,
+   "day": 7,
+   "ms": 6510,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin",
+    "text": "Brindle Gearwing is short of coin. It would take 5 silver and 6 copper to make it up. Brindle is still short, and that is how things stand now.",
+    "concern": "keeping their trade afloat while short of coin",
+    "goal": "",
+    "lead": "trouble:7:npc:brindle-gearwing:0"
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 2,
+   "day": 14,
+   "ms": 6232,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Coin Found Today",
+    "text": "You gave Brindle Gearwing 2 silver, 8 copper toward what they needed. Today Brindle has the coin they needed. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 3,
+   "day": 16,
+   "ms": 24731,
+   "refusals": [
+    "'You gave Brindle Gearwing 1 silver, 4 copper toward what they needed. Brindle still owes Orik Stonewake 1 silver, 4 copper': BRIEF gives the gift of 1 silver, 4 copper and the open debt of 1 silver, 4 copper as separate facts. It does not say the gift was toward the debt to Orik Stonewake, so the chapter's 'still' ties the two together without support."
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "Debt to Orik Stonewake",
+    "text": "Brindle Gearwing owes Orik Stonewake money, and came to owe it two days ago. Nobody has told you what brought it about. Two days ago you gave Brindle Gearwing 1 silver, 4 copper toward what they needed. The debt to Orik Stonewake is 1 silver, 4 copper, and that is how it stands now.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:14:npc:brindle-gearwing:after:0"
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 4,
+   "day": 25,
+   "ms": 8149,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Debt Is Paid",
+    "text": "Orik Stonewake had set about asking for what Brindle Gearwing owed him. With your help, it was done, and today the debt of 1 silver, 4 copper was paid. What Brindle owed is paid.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 5,
+   "day": 27,
+   "ms": 8195,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Seven Copper Still Needed",
+    "text": "Brindle Gearwing is still short of coin, and it would take 7 copper to make it up. Two days ago you gave Brindle Gearwing 7 copper toward what they needed. This is where it stands, and life goes on.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:25:npc:brindle-gearwing:after:0"
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 1,
+   "day": 7,
+   "ms": 6741,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin",
+    "text": "Brindle Gearwing is short of coin. The gap stands at 5 silver and 6 copper.",
+    "concern": "Building a working radio to Earth while short of coin",
+    "goal": "",
+    "lead": "trouble:7:npc:brindle-gearwing:0"
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 2,
+   "day": 15,
+   "ms": 6797,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Coin Arrives",
+    "text": "Brindle Gearwing has the coin they needed. The 5 silver and 6 copper they were short is now in hand. Nobody has told you what brought it about.",
+    "concern": "Building a working radio to Earth",
+    "goal": "brindle-gearwing-goal-1",
+    "lead": ""
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 3,
+   "day": 17,
+   "ms": 8533,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Debt to Orik",
+    "text": "Two days ago, Brindle Gearwing came to owe Orik Stonewake money. Nobody has told you what brought it about. Orik keeps the inn and was once a portal mason. The debt stands at 2 silver and 8 copper, and it is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:15:npc:brindle-gearwing:after:0"
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 4,
+   "day": 24,
+   "ms": 7600,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "What Came to Nothing",
+    "text": "Orik Stonewake had something in hand, and you don't know what it was. Because you turned one of them from it, it came to nothing, and that ended today. Brindle Gearwing still owes Orik 2 silver and 8 copper, and that debt is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:15:npc:brindle-gearwing:after:0"
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:brindle-gearwing",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 5,
+   "day": 29,
+   "ms": 12355,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Debt Is Paid",
+    "text": "Brindle Gearwing's debt to Orik Stonewake, 2 silver and 8 copper, was paid today. Nobody has told you what brought it about. This is where it stands, and life goes on. Looking back, you turned one of them from what Orik had in hand, and it came to nothing.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:hollis-brask",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 1,
+   "day": 7,
+   "ms": 7660,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Hollis Brask Is Short of Coin",
+    "text": "Hollis Brask runs the oldest forge on Valecourt's foundry row, where aether is poured like molten glass. Hollis is short of coin, and it is the roads that choke trade. It would take 2 silver, 4 copper to cover what is short. That is still how it stands.",
+    "concern": "keeping the foundry fires lit while the roads choke trade and shards run short",
+    "goal": "hollis-brask-goal-1",
+    "lead": "trouble:7:npc:hollis-brask:road"
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:hollis-brask",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 2,
+   "day": 10,
+   "ms": 8672,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Coin Reaches the Foundry",
+    "text": "Hollis Brask has the coin they needed. Three days ago you gave 1 silver, 2 copper toward it. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "aurelia",
+   "person": "npc:hollis-brask",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 3,
+   "day": 40,
+   "ms": 11307,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Shortfall Is Covered",
+    "text": "Hollis Brask is no longer short of coin. The 2 silver, 4 copper that was short was covered 30 days ago, and the shortfall ended then. Your 1 silver, 2 copper went toward it. If more has come of it, nobody has told you.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "leave",
+   "seed": 1,
+   "n": 1,
+   "day": 3,
+   "ms": 14995,
+   "refusals": [
+    "'the roads are the reason': BRIEF gives the shortage of coin (O1) and the roads choking trade side by side, with no cause linking them. Stating that the roads cause the shortage is a tie BRIEF does not give.; 'Trade has choked on them, and the Rusty Flagon has less coin than it needs': BRIEF does not say that choked trade leaves the Rusty Flagon short of coin. It only gives the two facts side by side in O1."
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "Short Coin at the Rusty Flagon",
+    "text": "Bran is short of coin. The roads are choking trade. It would take 1 gold to cover what Bran is short, and Tomas, porter of the market square, owes Bran 1 gold and 6 silver, which is still unpaid.",
+    "concern": "Keeping the Rusty Flagon calm, paid and orderly while the roads choke trade",
+    "goal": "goal:bran:orderly-tavern",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "leave",
+   "seed": 1,
+   "n": 2,
+   "day": 8,
+   "ms": 8602,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Asking for What Is Owed",
+    "text": "Bran had set about asking for what they are owed. It went wrong for them, and it ended today. Bran is still short of coin, by 1 gold. Tomas still owes Bran 1 gold and 6 silver.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:0:npc:tomas:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "leave",
+   "seed": 1,
+   "n": 3,
+   "day": 19,
+   "ms": 9161,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Pays What He Owes",
+    "text": "Yesterday, Tomas paid what he owed Bran, 1 gold and 6 silver. Nobody has told you what brought it about. Bran is still short of coin, by 1 gold.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "leave",
+   "seed": 1,
+   "n": 4,
+   "day": 21,
+   "ms": 9930,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Falls Short Again",
+    "text": "Three days ago, Tomas became short of coin. It would take 8 silver to cover it. Nobody has told you what brought it about. Bran is still short of coin, by 1 gold.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:18:npc:tomas:after:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "leave",
+   "seed": 1,
+   "n": 5,
+   "day": 26,
+   "ms": 9752,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Has the Coin",
+    "text": "Bran is still short of coin, by 1 gold. Yesterday, Tomas came to have the coin they needed. Nobody has told you what brought it about. It went its way without you. This is where it stands, and life goes on.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "lend",
+   "seed": 1,
+   "n": 1,
+   "day": 3,
+   "ms": 8735,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin at the Flagon",
+    "text": "Bran is short of coin at the Rusty Flagon, and it is the roads that choke the trade. It would take 1 gold to cover the shortfall. Tomas, porter of the market square, owes Bran 1 gold, 6 silver, and that debt is still open.",
+    "concern": "Keeping the Rusty Flagon calm, paid and orderly while the roads choke trade",
+    "goal": "goal:bran:orderly-tavern",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "lend",
+   "seed": 1,
+   "n": 2,
+   "day": 5,
+   "ms": 7230,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Loan to the Flagon",
+    "text": "You lent Bran 1 gold, and now he has the coin he needed. He owes you that 1 gold, due in 26 days. Tomas still owes Bran 1 gold, 6 silver, and that debt is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "loan:hero:npc:bran:3"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "lend",
+   "seed": 1,
+   "n": 3,
+   "day": 7,
+   "ms": 9391,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Pays What He Owed",
+    "text": "Tomas, porter of the market square, had set about raising a sum, and today it was done. He paid what he owed Bran, 1 gold and 6 silver, and that debt is now settled. Bran still owes you 1 gold, due in 24 days.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "lend",
+   "seed": 1,
+   "n": 4,
+   "day": 13,
+   "ms": 8881,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Is Short of Coin",
+    "text": "Tomas came up short of coin six days ago, and it would take 8 silver to cover it. That is still open. Bran owes you 1 gold, 2 copper, due in 18 days.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:7:npc:tomas:after:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "lend",
+   "seed": 1,
+   "n": 5,
+   "day": 21,
+   "ms": 9363,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Bran Short of Coin Once More",
+    "text": "Bran is short of coin again today, and it would take 1 gold and 2 silver to cover it. Looking back, you lent Bran the 1 gold that got him through the last shortfall. Tomas is still short of coin, and it would take 8 silver. Bran owes you 1 gold and 5 copper, due in 10 days.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:21:npc:bran:9"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "part",
+   "seed": 1,
+   "n": 1,
+   "day": 3,
+   "ms": 8438,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin at the Flagon",
+    "text": "Bran is short of coin, and the roads are choking trade. It would take 1 gold to put that right. Tomas, the porter of the market square, owes Bran 1 gold and 6 silver, and that debt is still open.",
+    "concern": "Keeping the Rusty Flagon calm, paid and orderly while coin runs short",
+    "goal": "goal:bran:orderly-tavern",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "part",
+   "seed": 1,
+   "n": 2,
+   "day": 36,
+   "ms": 7812,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Sum That Fell Short",
+    "text": "Bran is still short of coin, and it would take 1 gold to put that right. Bran set about raising a sum, and you had put 4 silver toward what they had in hand 31 days ago, but it wasn't enough, and it went wrong for them today. Tomas still owes Bran 1 gold and 6 silver, and that debt is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "part",
+   "seed": 1,
+   "n": 3,
+   "day": 38,
+   "ms": 9609,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Tries to Raise Coin",
+    "text": "Tomas set about raising a sum, and it went wrong for them yesterday. Bran is still short of coin, and it would take 1 gold to put that right. Tomas still owes Bran 1 gold and 6 silver, and that debt is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:0:npc:tomas:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "part",
+   "seed": 1,
+   "n": 4,
+   "day": 89,
+   "ms": 9592,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Request That Went Wrong",
+    "text": "Bran set about asking for what they are owed, and it went wrong for them today. Tomas still owes Bran 1 gold and 6 silver, and that debt is still open. Bran is still short of coin, and it would take 1 gold to put that right.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:0:npc:tomas:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "road",
+   "seed": 1,
+   "n": 1,
+   "day": 3,
+   "ms": 7016,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin at the Rusty Flagon",
+    "text": "Bran is short of coin, and it is the roads that choke trade at the Rusty Flagon. One gold would cover what Bran is short. Tomas, porter of the market square, owes Bran 1 gold and 6 silver.",
+    "concern": "Keeping the Rusty Flagon calm, paid, and orderly while the roads choke trade",
+    "goal": "goal:bran:orderly-tavern",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "road",
+   "seed": 1,
+   "n": 2,
+   "day": 7,
+   "ms": 8115,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Pays What He Owes",
+    "text": "Bran is still short of coin, and it would take 1 gold to make it up. Tomas has raised the sum he set out to find, and today what he owed Bran, 1 gold and 6 silver, is paid.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "road",
+   "seed": 1,
+   "n": 3,
+   "day": 13,
+   "ms": 9350,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Short of Coin, Bran Still Short",
+    "text": "Bran is still short of coin, and it would take 1 gold to make it up. Six days ago Tomas was short of coin, and he still is, by 8 silver.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:7:npc:tomas:after:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "road",
+   "seed": 1,
+   "n": 4,
+   "day": 15,
+   "ms": 6617,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Trade Returns to the Roads",
+    "text": "Trade is on the roads again, and Bran is no longer short of coin. It came back today. Tomas is still short of coin, and it would take 8 silver to make it up.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:7:npc:tomas:after:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "road",
+   "seed": 1,
+   "n": 5,
+   "day": 19,
+   "ms": 14115,
+   "refusals": [
+    "it never names Bran"
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "The Coin Reaches Tomas",
+    "text": "Tomas has the 8 silver he was short, Bran, as of yesterday. Nobody has told you what brought it about. Nothing else is open, and this is where it stands, and life goes on. It went its way without you.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "talk",
+   "seed": 1,
+   "n": 1,
+   "day": 3,
+   "ms": 7397,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Short Coin at the Rusty Flagon",
+    "text": "Bran is short of coin at the Rusty Flagon, and the roads have choked his trade. It would take 1 gold to cover what he is short. Tomas, porter of the market square, owes Bran 1 gold, 6 silver.",
+    "concern": "Keeping the Rusty Flagon calm, paid and orderly while the roads choke trade",
+    "goal": "goal:bran:orderly-tavern",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "talk",
+   "seed": 1,
+   "n": 2,
+   "day": 5,
+   "ms": 7158,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Asking for What Is Owed",
+    "text": "Bran set about asking for what is owed to him. Because you turned him from it, the asking came to nothing. Bran is still short of coin, and it would take 1 gold to cover it. Tomas still owes Bran 1 gold, 6 silver.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:0:npc:tomas:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "talk",
+   "seed": 1,
+   "n": 3,
+   "day": 7,
+   "ms": 9306,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Pays What He Owes",
+    "text": "Tomas has paid what he owed Bran. He set about raising the sum, and the sum was raised, which ended today. Bran is still short of coin, and it would take 1 gold to cover it.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "talk",
+   "seed": 1,
+   "n": 4,
+   "day": 13,
+   "ms": 7351,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Comes Up Short",
+    "text": "Bran is still short of coin at the Rusty Flagon, and it would take 1 gold to cover it. Six days ago Tomas, porter of the market square, came up short of coin himself. It would take 8 silver to cover what he is short, and he is still short.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:7:npc:tomas:after:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "talk",
+   "seed": 1,
+   "n": 5,
+   "day": 19,
+   "ms": 8758,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Finds the Coin",
+    "text": "Bran is still short of coin at the Rusty Flagon, and it would take 1 gold to cover it. Tomas has the coin they needed, as of yesterday. Nobody has told you what brought it about. Your turning Bran from asking is why that asking came to nothing. This is where it stands, and life goes on.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:2:npc:bran:road"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:kael",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 1,
+   "day": 14,
+   "ms": 7360,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Icefang Alpha Bounty",
+    "text": "Kael scouts ahead, opens what is locked, and counts what the party carries. Kael joined for the bounty on the Icefang Alpha. Kael is short of coin, 1 gold and 8 silver, and has not yet said what they will do with the bounty.",
+    "concern": "Kael is trying to claim the Icefang Alpha bounty while short of coin",
+    "goal": "goal:kael:bounty",
+    "lead": "trouble:14:npc:kael:2"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:kael",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 2,
+   "day": 17,
+   "ms": 9136,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Coin in Hand",
+    "text": "Kael has the coin they needed today, 1 gold and 8 silver. Nobody has told you what brought it about. The bounty on the Icefang Alpha is still unclaimed, and Kael has not yet said what they will do with it.",
+    "concern": "Kael is trying to claim the Icefang Alpha bounty",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:kael",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 3,
+   "day": 19,
+   "ms": 6464,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Debt to Elandra",
+    "text": "Kael owes Elandra money, as of two days ago. Nobody has told you what brought it about. Settling it would take 9 silver, and that is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:17:npc:kael:after:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:kael",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 4,
+   "day": 28,
+   "ms": 10255,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Quarrel With Elandra",
+    "text": "Elandra had something in hand, and you don't know what it was. Today it went wrong for them, and asking for it ended in a quarrel. Kael still owes Elandra 9 silver, and that debt is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:kael",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 5,
+   "day": 41,
+   "ms": 5091,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Debt Is Paid",
+    "text": "What Kael owed is paid today. Nobody has told you what brought it about. The bounty on the Icefang Alpha is still unclaimed, and Kael has not yet said what they will do with it. This is where it stands, and life goes on.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 1,
+   "day": 7,
+   "ms": 6245,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin at the Flagon",
+    "text": "Marta keeps the Frosted Flagon warm for travelers from the western road. She is short of coin. It would take 6 silver to make up what she lacks.",
+    "concern": "Keeping the Frosted Flagon full for travelers while Marta is short of coin",
+    "goal": "goal:marta:full-inn",
+    "lead": "trouble:7:npc:marta:1"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 2,
+   "day": 9,
+   "ms": 7191,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Coin Comes to the Flagon",
+    "text": "Marta has the coin they needed. Nobody has told you what brought it about.",
+    "concern": "Keeping the Frosted Flagon full for travelers",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 3,
+   "day": 11,
+   "ms": 6686,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Debt Owed to Kael",
+    "text": "Marta owes Kael money. Nobody has told you what brought it about. It would take 3 silver to pay what she still owes him.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:9:npc:marta:after:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 4,
+   "day": 13,
+   "ms": 6724,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Marta's Debt Is Paid",
+    "text": "What Marta owed is paid today. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 5,
+   "day": 43,
+   "ms": 15080,
+   "refusals": [
+    "'Nothing is open for Marta now.': BRIEF only says the two debts (short of coin and the debt to Kael) are no longer open. HOW_IT_ENDS says that if more has come of it, nobody has told you, so BRIEF does not say that nothing at all is open for Marta."
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "How the Flagon Stands Now",
+    "text": "Marta is no longer short of coin, and what she owed Kael was paid 30 days ago. Looking back, it went its way without you. If more has come of it, nobody has told you.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 1,
+   "day": 7,
+   "ms": 4774,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Frosted Flagon's Empty Purse",
+    "text": "Marta keeps the Frosted Flagon, and the coin is running low. She is short of coin, and it would take 6 silver to make it right. The inn stays open, but the money is not there yet.",
+    "concern": "Keeping the Frosted Flagon full while Marta is short of coin",
+    "goal": "goal:marta:full-inn",
+    "lead": "trouble:7:npc:marta:1"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 2,
+   "day": 9,
+   "ms": 9244,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Marta Has the Coin",
+    "text": "Two days ago you gave Marta 3 silver toward what they needed. Today Marta has the coin they needed. Nobody has told you what brought it about.",
+    "concern": "Keeping the Frosted Flagon full for travelers from the western road",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 3,
+   "day": 11,
+   "ms": 8594,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Debt to Kael Remains",
+    "text": "Marta still owes Kael money. It would take 1 silver, 5 copper to clear it. Two days ago you gave Marta 1 silver, 5 copper toward what they needed, and the debt to Kael is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:9:npc:marta:after:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 4,
+   "day": 13,
+   "ms": 8510,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Debt to Kael Is Paid",
+    "text": "Today what Marta owed is paid, the 1 silver, 5 copper that stayed open to Kael. Nobody has told you what brought it about. Marta owes nothing now.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:marta",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 5,
+   "day": 43,
+   "ms": 8020,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Flagon Stays Open",
+    "text": "Marta has the Frosted Flagon open, and nothing is owed to Kael now. You gave Marta 3 silver, then 1 silver and 5 copper, toward what they needed. Nobody has told you if more has come of it.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:mira",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 1,
+   "day": 35,
+   "ms": 6960,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Debt to the Stallkeeper",
+    "text": "Mira owes Tomas, the stallkeeper, money. It would take 1 gold to clear the debt, and it is still unpaid.",
+    "concern": "Learning what is really happening on the road and in the quarry",
+    "goal": "goal:mira:the-truth",
+    "lead": "trouble:35:npc:mira:9"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:mira",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 2,
+   "day": 67,
+   "ms": 9615,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "What Mira Had in Hand",
+    "text": "Mira had something in hand, and you don't know what it was. You were against it. It went wrong for them today, and they were given more time. Mira still owes Tomas 1 gold.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:mira",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 3,
+   "day": 76,
+   "ms": 9022,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Is Given More Time",
+    "text": "Tomas had something in hand, and you still don't know what it was. It went wrong for them today, and they were given more time. Mira still owes Tomas 1 gold.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:thorin",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 1,
+   "day": 28,
+   "ms": 15332,
+   "refusals": [
+    "'Thorin Ironfist is trying to keep their place as a sworn companion': BRIEF gives Thorin's work as sworn companion and says they still walk with dangerous companies, but says nothing of Thorin trying to keep that place. This is an intention told as fact."
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "A Watch That Could No Longer Pay",
+    "text": "Thorin Ironfist served twenty winters on the Northern Watch, until the watch could no longer pay them. They are short of coin: 1 gold and 2 silver would cover what they lack. Thorin still walks with whoever is going somewhere dangerous, and says so plainly. The shortfall remains unsettled.",
+    "concern": "Thorin Ironfist walks with dangerous companies while the Northern Watch can no longer pay them",
+    "goal": "",
+    "lead": "trouble:28:npc:thorin:10"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:thorin",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 2,
+   "day": 31,
+   "ms": 7887,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Coin Comes In",
+    "text": "Three days ago you gave Thorin Ironfist 6 silver toward what they needed. Today Thorin has the coin they needed. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:thorin",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 3,
+   "day": 33,
+   "ms": 7483,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Debt Still Owed to Kael",
+    "text": "Thorin Ironfist owes Kael money, and nobody has told you what brought it about. Two days ago you gave Thorin 3 silver toward what they needed. The debt to Kael is still open, and it would take 3 silver to settle it.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:31:npc:thorin:after:0"
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:thorin",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 4,
+   "day": 35,
+   "ms": 8376,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Debt Let Go",
+    "text": "Yesterday the debt Thorin Ironfist owed to Kael was forgiven. Kael had something in hand, and you don't know what it was. It was done, and the debt was let go.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "market",
+   "person": "npc:thorin",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 5,
+   "day": 42,
+   "ms": 9891,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Still Short of Coin",
+    "text": "Thorin Ironfist is short of coin today, and it would take 1 gold and 4 silver to cover what they lack. Looking back, you helped with 6 silver and then 3 silver toward what they needed. This is where it stands, and life goes on.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:42:npc:thorin:17"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:ilya-sorn",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 1,
+   "day": 42,
+   "ms": 16744,
+   "refusals": [
+    "'Ilya is still short.': BRIEF gives Ilya's shortfall as current (O1) but says nothing of an earlier time when they were short, so 'still' implies a prior state BRIEF does not give. This is chapter 1 and there is no SO_FAR to supply it."
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "Thirty-Six Credits Short",
+    "text": "Ilya Sorn believes the containment tools they helped build are torturing Moth into instability. Ilya is short of coin, and it would take 36 credits to cover it. Ilya repairs obsolete printers from inside a municipal maintenance identity.",
+    "concern": "Freeing Moth safely, against the containment tools Ilya helped build",
+    "goal": "ilya-sorn-goal-1",
+    "lead": "trouble:42:ent:actors:ilya-sorn:2"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:ilya-sorn",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 2,
+   "day": 51,
+   "ms": 7576,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Coin Comes In",
+    "text": "Ilya Sorn has the coin they needed today. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:ilya-sorn",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 3,
+   "day": 53,
+   "ms": 6799,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Debt Still Standing",
+    "text": "Two days ago, Ilya Sorn came to owe Tamsin Rho money. Nobody has told you what brought it about. Ilya still owes Tamsin Rho 18 credits, and that debt is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:51:ent:actors:ilya-sorn:after:0"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:ilya-sorn",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 4,
+   "day": 68,
+   "ms": 7305,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Debt Is Paid",
+    "text": "The 18 credits Ilya Sorn owed Tamsin Rho are paid today. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:ilya-sorn",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 5,
+   "day": 98,
+   "ms": 23646,
+   "refusals": [
+    "it never names Ilya Sorn",
+    "'Nothing is left open for Ilya Sorn now.': BRIEF does not say that everything is closed. It says the concern, freeing Moth safely, has no known outcome: HOW_IT_ENDS says 'If more has come of it, nobody has told you.' Only the coin shortfall and the Tamsin Rho debt are listed as no longer open."
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "What Remains of Moth",
+    "text": "The coin and the debt to Tamsin Rho are both over now. What is left is Moth, and the containment tools Ilya Sorn helped build. If more has come of it, nobody has told you. Looking back, it went its way without you.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:mara-vey",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 1,
+   "day": 21,
+   "ms": 12067,
+   "refusals": [
+    "it needs 2 to 5 sentences, and at most 700 characters"
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "Mara Vey, Short of Coin",
+    "text": "Mara Vey is short of coin. It would take 60 credits to cover what she is short. That is how things stand with her now.",
+    "concern": "Finding where her composite childhood came from, on her own terms, free of any institution's answer",
+    "goal": "mara-vey-goal-1",
+    "lead": "trouble:21:ent:actors:mara-vey:0"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:mara-vey",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 2,
+   "day": 24,
+   "ms": 6664,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Coin Arrives",
+    "text": "Mara Vey has the coin they needed. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:mara-vey",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 3,
+   "day": 28,
+   "ms": 7362,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Mara Vey, Still Short of Coin",
+    "text": "Mara Vey is still short of coin. The amount has changed, and it would now take 24 credits to cover what she is short. That is how things stand with her now.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:28:ent:actors:mara-vey:2"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:mara-vey",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 4,
+   "day": 60,
+   "ms": 10102,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Mara Vey Opens Her Own Stall",
+    "text": "Mara Vey has the coin they needed, so she is no longer short. She had set about opening a stall of their own, and with your help it was finished today. That is how things stand with her now.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:mara-vey",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 5,
+   "day": 63,
+   "ms": 13377,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Roads Choke Trade",
+    "text": "Mara Vey is short of coin. It would take 30 credits to cover what she is short. It is the roads that choke trade. With your help, she opened her own stall. This is where it stands, and life goes on.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:63:ent:actors:mara-vey:road"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:mara-vey",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 1,
+   "day": 21,
+   "ms": 7751,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Sixty Credits Short",
+    "text": "Mara Vey is short of coin, and 60 credits would cover what she is missing. She is trying to discover the origin of her composite childhood. The shortfall is still open.",
+    "concern": "Discovering the origin of her composite childhood, with coin she does not have",
+    "goal": "mara-vey-goal-1",
+    "lead": "trouble:21:ent:actors:mara-vey:0"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:mara-vey",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 2,
+   "day": 24,
+   "ms": 8232,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Coin in Hand",
+    "text": "Mara Vey has the coin they needed, as of today. Nobody has told you what brought it about.",
+    "concern": "Discovering the origin of her composite childhood, with the coin she needed now in hand",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:mara-vey",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 3,
+   "day": 28,
+   "ms": 7719,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin Again",
+    "text": "Today Mara Vey is short of coin again. It would take 24 credits to cover what she is missing. The shortfall is still open.",
+    "concern": "Discovering the origin of her composite childhood, with the coin still short",
+    "goal": "",
+    "lead": "trouble:28:ent:actors:mara-vey:2"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:mara-vey",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 4,
+   "day": 59,
+   "ms": 7394,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Something in Hand Comes to Nothing",
+    "text": "Mara Vey had something in hand, and you don't know what it was. Because you turned them from it, it came to nothing today. She is still short of coin, and it would take 24 credits to cover what she is missing.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:28:ent:actors:mara-vey:2"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:oren-pike",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 1,
+   "day": 7,
+   "ms": 8182,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin",
+    "text": "Oren Pike is short of coin, and the roads are choking trade. It would take 24 credits to cover what he is short of, and that is still open.",
+    "concern": "Remaining indispensable to his clients without being owned by them, while short of coin",
+    "goal": "oren-pike-goal-1",
+    "lead": "trouble:7:ent:actors:oren-pike:road"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:oren-pike",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 2,
+   "day": 10,
+   "ms": 14272,
+   "refusals": [
+    "'Oren Pike has the coin they needed.': BRIEF says Oren is short of coin and needs 24 credits, but it never says that anyone else needed coin or that clients needed it. 'They' attributes a need to someone BRIEF does not name."
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "Coin in Hand",
+    "text": "Oren Pike is no longer short of coin. He has the 24 credits he was missing. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:oren-pike",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 3,
+   "day": 40,
+   "ms": 18232,
+   "refusals": [
+    "'Nothing is left open for Oren Pike now.': BRIEF says the coming realignment may force him to choose a side he cannot later sell, which is still open. It does not say that is over, so the chapter's claim that nothing is left open is not supported."
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "The Matter Settled",
+    "text": "The matter of the roads and Oren Pike's short coin is over, and it went its way without you. The coming realignment may still force him to choose a side he cannot later sell. If more has come of it, nobody has told you.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:sefa-hask",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 1,
+   "day": 63,
+   "ms": 7593,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "A Debt Below the Seawall",
+    "text": "Sefa Hask owes Wil Tarrow 36 credits. Wil is a slinger on the crane four crew, and Sefa sorts salvage below the seawall. The 36 credits are still owed to Wil Tarrow.",
+    "concern": "Getting square with Wil Tarrow over money Sefa Hask owes him",
+    "goal": "",
+    "lead": "trouble:63:ent:actors:sefa-hask:6"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:sefa-hask",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 2,
+   "day": 65,
+   "ms": 5506,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "The Debt Is Paid",
+    "text": "Sefa Hask has paid what she owed Wil Tarrow, the 36 credits. Nobody has told you what brought it about. The debt is no longer owed.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:sefa-hask",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 3,
+   "day": 67,
+   "ms": 13934,
+   "refusals": [
+    "'Keeping Sefa Hask square with Wil Tarrow while she is short of coin again': BRIEF says the debt to Wil Tarrow is no longer owed and gives no link between Sefa's current shortfall and Wil. Calling the shortfall a threat to being square with Wil, or saying she is short 'again', ties the two together in a way BRIEF does not give."
+   ],
+   "failed": "",
+   "chapter": {
+    "title": "Still Short of Coin",
+    "text": "Sefa Hask is still short of coin. It would take 18 credits to make up what she is short, and it is not made up yet. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:65:ent:actors:sefa-hask:after:0"
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:sefa-hask",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 4,
+   "day": 75,
+   "ms": 7495,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Coin in Hand",
+    "text": "Sefa Hask has the coin they needed, as of today. Nobody has told you what brought it about.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   }
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:sefa-hask",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 5,
+   "day": 77,
+   "ms": 12998,
+   "refusals": [],
+   "failed": "",
+   "chapter": {
+    "title": "Still Owed to Dell Lomax",
+    "text": "Sefa Hask came to owe Dell Lomax money 2 days ago, and nobody has told you what brought it about. Dell Lomax, a crane hand on Juno Rask's crew, is still owed 9 credits. This is where it stands, and life goes on. Looking back, it went its way without you.",
+    "concern": "Getting square with Dell Lomax over the money Sefa Hask still owes him",
+    "goal": "",
+    "lead": "trouble:75:ent:actors:sefa-hask:after:0"
+   }
+  }
+ ],
+ "read_by_hand": {
+  "chapters": 82,
+  "with_a_slip": 6,
+  "invents_an_event_a_secret_or_the_heros_part": 0,
+  "slips": [
+   "Bran road 5: the text addresses Bran",
+   "Kael meddling 2 and 5: the bounty is 'still unclaimed'",
+   "Kael meddling 4: the title says who the quarrel was with",
+   "Marta helping 1: 'the inn stays open'",
+   "Ilya Sorn meddling 5: 'what is left is Moth'"
+  ]
+ }
+}

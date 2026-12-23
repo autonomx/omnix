@@ -133,6 +133,22 @@ def _money(simulation: Mapping[str, Any], text: str) -> int:
     return sum(amounts) if amounts else 0
 
 
+def sum_named(simulation: Mapping[str, Any], text: str) -> int:
+    """The coin a line names, 0 when it names none."""
+    return _money(simulation, text)
+
+
+def whole_sum(text: str) -> bool:
+    """Whether a line means the whole of what is owed or needed, in words: no number and no part of it named."""
+    return bool(_WHOLE.search(text)) and not _PART.search(text) and not _NUMBER.search(text)
+
+
+def lent(simulation: Mapping[str, Any], target_id: str, amount: int, days: int | None, *, trouble: str) -> Outcome:
+    """A loan of the hero's made for a trouble of the borrower's: by the rules of any loan, with the trouble's id on
+    it (``rules/undertakings/giving.py``, which says what it covers)."""
+    return _lend(simulation, target_id, amount, days, trouble=trouble)
+
+
 def _loan_id(simulation: Mapping[str, Any], lender: str, borrower: str, day: int) -> str:
     """A new loan's id: ``loan:<lender>:<borrower>:<day>``, with a serial when one that day is taken."""
     taken = loans(simulation)
@@ -160,8 +176,7 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
     if not market_trade.active(simulation):
         return Outcome(lines=["Nobody lends or borrows coin here."], refused=True)
     amount = _money(simulation, money)
-    whole = (action == "repay" and bool(_WHOLE.search(money))  # "everything I owe him": the whole debt
-             and not _PART.search(money) and not _NUMBER.search(money))
+    whole = action == "repay" and whole_sum(money)  # "everything I owe him": the whole debt
     if money.strip() and amount <= 0 and not whole:  # an amount named but not read: never move what was not asked
         from app.apps.rpg.rules.economy.currency import say
 
@@ -256,7 +271,8 @@ def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcom
                     + (f"; {coins(left, simulation)} is still owed." if left else "; the debt is paid.")])
 
 
-def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int | None) -> Outcome:
+def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int | None, *, trouble: str = ""
+          ) -> Outcome:
     from app.apps.rpg.foundation.state.changes import PurseChanged
     from app.apps.rpg.rules.economy.trade import coins, purse
 
@@ -295,7 +311,8 @@ def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int 
     day = market_trade.today(simulation)
     record = {"lender": HERO, "lender_id": "", "borrower": account, "borrower_id": target_id, "principal": amount,
               "owed": amount, "remainder_k": 0, "rate_k": F.HERO_LEND_RATE_K, "start": day, "due": day + term,
-              "weeks": 0, "state": OPEN, "told": "", "market": market_trade.market_here(simulation)}
+              "weeks": 0, "state": OPEN, "told": "", "market": market_trade.market_here(simulation),
+              **({"trouble": trouble} if trouble else {})}
     return Outcome([PurseChanged(delta_copper=-amount, reason=f"lent to {name}", counterparty=account),
                     LoanChanged(loan_id=_loan_id(simulation, HERO, target_id, day), record=record)],
                    [f"{name} takes {coins(amount, simulation)} from you at {F.HERO_LEND_RATE_K / 10:g}% a week, to "

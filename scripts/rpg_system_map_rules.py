@@ -63,7 +63,8 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_power_learning.py", "src/tests/unit/rpg/test_power_worlds.py",
                 "src/tests/unit/rpg/test_power_workings.py", "src/tests/unit/rpg/test_power_wards.py", "src/tests/unit/rpg/test_ward_checks.py"], docs=["docs/rpg/design/powers.md"]),
     node("economy", "Economy & trade", "rules",
-         "Trade with the people here and the world's markets, prices and quotes, currency, the economy's day, "
+         "Trade with the people here and the world's markets, prices and quotes, how well the roads bring trade to a town "
+         "(access.py: its shops and life_stories/road.py both go by it), currency, the economy's day, "
          "caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
          [A + "rules/economy/"], key_files=[A + "rules/economy/trade.py", A + "rules/economy/markets.py", A + "rules/economy/world.py"],
          tests=["src/tests/unit/rpg/test_trade_rule.py", "src/tests/unit/rpg/test_world_economy.py"],
@@ -357,7 +358,8 @@ RULE_NODES = [
          "meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that "
          "the market's day runs (rules/economy/ventures.py), and burgle: a box in reach, a partner met, the place "
          "looked over, a tool bought, and a night window (rules/undertakings/window.py) the world tick settles at its "
-         "minute, put off once when the hero stands there or a member is away. Who knows whom (rules/acquaintance.py). "
+         "minute, put off once when the hero stands there or a member is away. A plan that was stopped gives back what "
+         "its pot holds and ends with the day (rules/undertakings/ending.py). Who knows whom (rules/acquaintance.py). "
          "How the hero finds out (rules/undertakings/finding.py): six facts kept apart in undertakings.known, a topic "
          "of ambient talk heard out of doors too (lowered voices for a careful lawless pair), listening closer as a "
          "turn of its own mechanic, signs from steps the hero was there for, chatter's cue, and the Journal's card "
@@ -413,6 +415,46 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_undertakings_goods.py",
                 "src/tests/unit/rpg/test_lives_review_goods.py"],
          docs=["docs/rpg/design/undertakings.md", "docs/rpg/design/lives-that-change.md"]),
+    node("life_stories", "One person's life, followed", "rules",
+         "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/"
+         "settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel "
+         "or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. "
+         "Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's "
+         "move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) "
+         "and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change "
+         "says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open "
+         "days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a "
+         "debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and "
+         "later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a "
+         "turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each "
+         "(learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes "
+         "(chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting "
+         "(turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), "
+         "from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain "
+         "words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
+         [A + "rules/life_stories/", A + "foundation/state/life_stories_book.py"],
+         key_files=[A + "rules/life_stories/moves.py", A + "rules/life_stories/road.py", A + "rules/life_stories/causes.py",
+                    A + "rules/undertakings/settled_life.py", A + "rules/undertakings/need.py",
+                    A + "rules/undertakings/giving.py", A + "rules/undertakings/leaves.py",
+                    A + "rules/undertakings/confiding.py", A + "rules/life_stories/record.py",
+                    A + "rules/life_stories/turns.py", A + "rules/life_stories/telling.py",
+                    A + "rules/life_stories/brief.py", A + "rules/life_stories/card.py",
+                    "web/src/features/rpg/RpgLifeStoryCards.tsx"],
+         invariants=["Every rule that asks whether somebody with a settled life may do a thing asks settled_life, and "
+                     "every rule that would move a person asks moves.",
+                     "The hero never gives or lends more for a trouble than is still needed that day.",
+                     "A cause is named only by the change that knows it; none is guessed later.",
+                     "A chapter tells only what the hero has learned, and what they learned or did is never dropped "
+                     "before it is told.",
+                     "A chapter gives the hero no credit and no blame its brief doesn't, and a refused one is asked for "
+                     "again, never replaced by code's words while a model answers."],
+         tests=["src/tests/unit/rpg/test_settled_life.py", "src/tests/unit/rpg/test_life_stories_telling.py", "src/tests/unit/rpg/test_life_stories_moves.py",
+                "src/tests/unit/rpg/test_life_stories_need.py", "src/tests/unit/rpg/test_life_stories_road.py",
+                "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_life_stories_turns.py",
+                "src/tests/unit/rpg/test_life_stories_card.py", "src/tests/unit/rpg/test_lives_ways.py",
+                "src/tests/unit/rpg/test_life_stories_pace.py", "src/tests/unit/rpg/test_confiding.py",
+                "src/tests/rpg/playthrough/test_lives_first_act.py"],
+         docs=["docs/rpg/design/life-stories.md"]),
     node("social_life", "People with each other", "rules",
          "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each "
          "other (household, neighbours by a seeded block of homes, workmates, one creed's services, and kept words: "

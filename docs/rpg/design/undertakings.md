@@ -1133,7 +1133,9 @@ a place one of them sleeps in; both are first values.
 **Step 4 as built (2026-12-20, branch `rpg-lives`).** The moves in `rules/undertakings/moves.py`, each through one
 function whichever way it is asked for: the card's buttons (the turn route's `undertaking` field, with `move`,
 `undertaking_id` and `target`, `step` or `choice`), or typed words, read by the intent call into the same moves listed
-in SCENE as choices of a new family, `undertaking`, which are there only while the hero knows of one under way. A move
+in SCENE as choices of a new family, `undertaking`, which are there only while the hero knows of one under way (and,
+since 2026-12-23, with what the hero knows of it beside them, so that "this" and "the job" mean something, and with
+*ask in* and *ask about* made by a line that asks, which used to be dropped as a mere question). A move
 that can't be made refuses with its reason and no turn. Built: *ask in*, *help* (a step in its person's place, where it
 is done, or coin toward a venture's sum, which comes back if it ends without a stall, and from the stall when it is
 taken down), *spoil* (unseen, the step looks done; with a member there, the hero's `sneak` against 12, 2 more for each),

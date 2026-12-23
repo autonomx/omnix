@@ -126,7 +126,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **{key: entity[key] for key in ("age_band", "stage") if clean_text(entity.get(key))},
         # Whom they know and how they feel about them (social-life.md, 3), and what they can do (npc-lives.md, 5), as
         # the editor writes them: checked the same.
-        **{key: [dict(row) for row in entity[key] if isinstance(row, Mapping)] for key in ("ties", "trades")
+        # And the debts between them (life-stories.md, 5).
+        **{key: [dict(row) for row in entity[key] if isinstance(row, Mapping)] for key in ("ties", "trades", "owes")
            if isinstance(entity.get(key), list)},
         **({"born": dict(entity["born"])} if isinstance(entity.get("born"), Mapping) else {}),
         # The powers they have or teach, and how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them.

@@ -3934,7 +3934,7 @@
       },
       "AspirationMoved": {
         "additionalProperties": false,
-        "description": "Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left\nunfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2\nand 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a\nturn in that settlement's life (section 5); ``replaces`` names a dead person's row dropped for room; ``keep_past``\nis 6 for someone the hero has met, else 1. Never sent.",
+        "description": "Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left\nunfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2\nand 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a\nturn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled\nlife and move them on by the days between (life-stories.md, Q-996, Q-1002); ``replaces`` names a dead person's row dropped for room; ``keep_past``\nis 6 for someone the hero has met, else 1. Never sent.",
         "properties": {
           "because": {
             "additionalProperties": true,
@@ -35401,6 +35401,13 @@
         "additionalProperties": false,
         "description": "Someone of the world moves to another settlement (lives-that-change.md, section 3): their home there from\n``day``, read before the world's rows by whoever asks where they live. Never sent.",
         "properties": {
+          "cause": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Cause",
+            "type": "object"
+          },
           "day": {
             "minimum": 0,
             "title": "Day",
@@ -40841,6 +40848,168 @@
           "type"
         ],
         "title": "LieFound",
+        "type": "object"
+      },
+      "LifeStoriesKept": {
+        "additionalProperties": false,
+        "description": "The life stories' record after a turn (life-stories.md, section 4): the parts that changed, whole. It holds\nwhat the hero hasn't heard of. Never sent.",
+        "properties": {
+          "aside": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aside"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "deeds": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deeds"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over"
+          },
+          "type": {
+            "const": "life_stories_kept",
+            "default": "life_stories_kept",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "type"
+        ],
+        "title": "LifeStoriesKept",
+        "type": "object"
+      },
+      "LifeStoryTold": {
+        "additionalProperties": false,
+        "description": "A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one\nsentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and\nwhich of the open things it turns on. ``failed`` for a try that came to nothing: what was written was refused, or no\nmodel answered. Never sent: the card shows it.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "failed": {
+            "default": "",
+            "enum": [
+              "",
+              "refused",
+              "unreached"
+            ],
+            "title": "Failed",
+            "type": "string"
+          },
+          "goal": {
+            "default": "",
+            "title": "Goal",
+            "type": "string"
+          },
+          "lead": {
+            "default": "",
+            "title": "Lead",
+            "type": "string"
+          },
+          "n": {
+            "minimum": 1,
+            "title": "N",
+            "type": "integer"
+          },
+          "story_id": {
+            "minLength": 1,
+            "title": "Story Id",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "life_story_told",
+            "default": "life_story_told",
+            "title": "Type",
+            "type": "string"
+          },
+          "wording": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Wording",
+            "type": "string"
+          }
+        },
+        "required": [
+          "story_id",
+          "n",
+          "day",
+          "type",
+          "title",
+          "text",
+          "wording",
+          "goal",
+          "lead",
+          "failed"
+        ],
+        "title": "LifeStoryTold",
         "type": "object"
       },
       "LifecycleRecorded": {
@@ -55949,6 +56118,11 @@
             "title": "Activity",
             "type": "string"
           },
+          "lent": {
+            "default": false,
+            "title": "Lent",
+            "type": "boolean"
+          },
           "location_id": {
             "minLength": 1,
             "title": "Location Id",
@@ -55963,7 +56137,8 @@
         "required": [
           "npc_id",
           "location_id",
-          "activity"
+          "activity",
+          "lent"
         ],
         "title": "PersonWhereabouts",
         "type": "object"
@@ -66127,6 +66302,41 @@
         "title": "RiteObserved",
         "type": "object"
       },
+      "RoadWatched": {
+        "additionalProperties": false,
+        "description": "The road a keeper lives by is open again, from ``day`` (``None``: it is choked once more), told on the trouble\nit had brought them (life-stories.md, section 4). A week of it ends the trouble.",
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "trouble_id": {
+            "minLength": 1,
+            "title": "Trouble Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "road_watched",
+            "default": "road_watched",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trouble_id",
+          "type"
+        ],
+        "title": "RoadWatched",
+        "type": "object"
+      },
       "RomanceEnded": {
         "additionalProperties": false,
         "description": "A romance with the hero ended (party.md, 10, Q-180), by the hero or by them, for a ``reason``: the stage goes\nback to none, and it cannot start again until ``until`` (a day).",
@@ -66641,6 +66851,16 @@
               }
             ],
             "title": "Joining"
+          },
+          "life_story": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgLifeStoryMove"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "matter": {
             "anyOf": [
@@ -70149,6 +70369,31 @@
           "source_campaign_rebound"
         ],
         "title": "RpgLegacyWorldImportResponse",
+        "type": "object"
+      },
+      "RpgLifeStoryMove": {
+        "additionalProperties": true,
+        "properties": {
+          "move": {
+            "enum": [
+              "follow",
+              "stop"
+            ],
+            "title": "Move",
+            "type": "string"
+          },
+          "npc_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "move",
+          "npc_id"
+        ],
+        "title": "RpgLifeStoryMove",
         "type": "object"
       },
       "RpgLoadoutActionRequest": {
@@ -76555,6 +76800,18 @@
             ],
             "title": "Conversation Id"
           },
+          "money": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Money"
+          },
           "move": {
             "maxLength": 40,
             "minLength": 1,
@@ -76610,6 +76867,18 @@
               }
             ],
             "title": "Target"
+          },
+          "trouble_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trouble Id"
           },
           "undertaking_id": {
             "anyOf": [
@@ -97018,10 +97287,65 @@
         "title": "TroubleBegan",
         "type": "object"
       },
+      "TroubleEased": {
+        "additionalProperties": false,
+        "description": "Part of what someone owes or is short of was found (life-stories.md, section 4): given, or lent for it. It stays\nfound, whatever becomes of the loan or of the plan that was raising the rest.",
+        "properties": {
+          "by": {
+            "default": "hero",
+            "title": "By",
+            "type": "string"
+          },
+          "cause": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Cause",
+            "type": "object"
+          },
+          "coins": {
+            "exclusiveMinimum": 0,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "trouble_id": {
+            "minLength": 1,
+            "title": "Trouble Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "trouble_eased",
+            "default": "trouble_eased",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trouble_id",
+          "coins",
+          "day",
+          "type",
+          "by"
+        ],
+        "title": "TroubleEased",
+        "type": "object"
+      },
       "TroubleSettled": {
         "additionalProperties": false,
-        "description": "A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4).",
+        "description": "A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4). ``cause`` is what\nended it, when something did: a ``kind`` (plan, loan, gift, meeting, road) and its ``id`` (life-stories.md).",
         "properties": {
+          "cause": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Cause",
+            "type": "object"
+          },
           "day": {
             "minimum": 0,
             "title": "Day",
@@ -97758,6 +98082,8 @@
                   "licence_bought": "#/components/schemas/LicenceBought",
                   "lie_exposed": "#/components/schemas/LieExposed",
                   "lie_found": "#/components/schemas/LieFound",
+                  "life_stories_kept": "#/components/schemas/LifeStoriesKept",
+                  "life_story_told": "#/components/schemas/LifeStoryTold",
                   "lifecycle_recorded": "#/components/schemas/LifecycleRecorded",
                   "lives_expected": "#/components/schemas/LivesExpected",
                   "lives_named": "#/components/schemas/LivesNamed",
@@ -97878,6 +98204,7 @@
                   "ride_moved": "#/components/schemas/RideMoved",
                   "ride_nights_noted": "#/components/schemas/RideNightsNoted",
                   "rite_observed": "#/components/schemas/RiteObserved",
+                  "road_watched": "#/components/schemas/RoadWatched",
                   "romance_ended": "#/components/schemas/RomanceEnded",
                   "romance_scene": "#/components/schemas/RomanceScene",
                   "romance_stage_changed": "#/components/schemas/RomanceStageChanged",
@@ -97928,6 +98255,7 @@
                   "trip_moved": "#/components/schemas/TripMoved",
                   "trip_opened": "#/components/schemas/TripOpened",
                   "trouble_began": "#/components/schemas/TroubleBegan",
+                  "trouble_eased": "#/components/schemas/TroubleEased",
                   "trouble_settled": "#/components/schemas/TroubleSettled",
                   "turn_counted": "#/components/schemas/TurnCounted",
                   "turn_played": "#/components/schemas/TurnPlayed",
@@ -99077,6 +99405,12 @@
                   "$ref": "#/components/schemas/WindowOpened"
                 },
                 {
+                  "$ref": "#/components/schemas/TroubleEased"
+                },
+                {
+                  "$ref": "#/components/schemas/RoadWatched"
+                },
+                {
                   "$ref": "#/components/schemas/TieMoved"
                 },
                 {
@@ -99114,6 +99448,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/GoodsHeld"
+                },
+                {
+                  "$ref": "#/components/schemas/LifeStoriesKept"
+                },
+                {
+                  "$ref": "#/components/schemas/LifeStoryTold"
                 },
                 {
                   "$ref": "#/components/schemas/QuestionHeard"
@@ -104705,6 +105045,13 @@
         "additionalProperties": false,
         "description": "Someone's work changes (undertakings.md, section 3): a stall opens or closes, someone is taken on or let go.\n``row`` is their row of ``jobs`` from now on (``foundation/state/jobs_book.py``); ``None`` takes it away, when they\nare back at the work the world wrote and parted badly with nobody.",
         "properties": {
+          "cause": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Cause",
+            "type": "object"
+          },
           "npc_id": {
             "minLength": 1,
             "title": "Npc Id",

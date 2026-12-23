@@ -28,8 +28,9 @@ def weight(character: Any) -> int:
 
 
 def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
-    about = _s(trouble.get("about"))
-    return about.startswith("npc:")
+    from app.apps.rpg.foundation.state import kinship as K
+
+    return K.is_person(simulation, trouble.get("about"))
 
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:

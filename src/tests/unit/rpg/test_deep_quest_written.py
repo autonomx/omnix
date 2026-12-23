@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from collections.abc import Callable
 from typing import Any
 
@@ -317,3 +318,43 @@ def test_a_person_who_tells_a_clue_on_two_terms_is_sent_back() -> None:
                                     {"who": CULPRIT, "shares": "when_trusted", "trust": 20}]
     with pytest.raises(_Refused, match="the same source twice"):
         check(document, quest_of(document), draft)
+
+
+# -- the clues of the world's other quests ------------------------------------------------------------------------------
+
+
+def _beside(line: str) -> dict[str, Any]:
+    """The open quest asked for its next question, and beside it another whose clue nobody has found: ``line``."""
+    document = _asked()
+    # About nobody the draft names.
+    other = json.loads(json.dumps(layered_quest()).replace(CULPRIT, "npc:miri-kestrel").replace("Liora", "Miri"))
+    other.update(quest_id="quest:other", id="quest:other", title="The Other One")
+    other["layers"][0]["clues"][0]["line"] = line
+    document["simulation_state"]["quest_state"]["quests"].append(other)
+    return document
+
+
+def test_a_draft_may_use_the_everyday_words_of_another_quests_clue() -> None:
+    document = _beside("Key 7 in. No name on it. It stops. A barge. One page.")
+    check(document, quest_of(document), _draft())
+    draft = _draft()
+    draft["clues"][2]["line"] = "He gave no name. He has a key to the back door."
+    check(document, quest_of(document), draft)
+
+
+@pytest.mark.parametrize("line", ["Key 7 in, and nobody saw it.", "They say the lantern oil went down the harbour steps at dawn."])
+def test_a_draft_that_tells_another_quests_clue_is_refused(line: str) -> None:
+    document, draft = _beside("Key 7 in. The lantern oil went down the harbour steps."), _draft()
+    draft["clues"][2]["line"] = line
+    with pytest.raises(_Refused, match="secret"):
+        check(document, quest_of(document), draft)
+
+
+def test_a_record_keeps_its_everyday_words_and_not_another_quests_clue() -> None:
+    """What the writer is offered of a person: a clue's everyday word takes nothing out of it."""
+    document = _beside("Key 7 in. No name on it. The lantern oil went down the harbour steps.")
+    npc = document["simulation_state"]["world_model"]["npcs"][WITNESS]
+    npc["description"] = "He keeps every key he is given. The lantern oil went down the harbour steps at dawn."
+    offered = record.offered(document["simulation_state"], quest_of(document))
+    told = " ".join(text for _, text in offered[WITNESS].rows)
+    assert "He keeps every key he is given." in told and "lantern oil" not in told

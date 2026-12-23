@@ -105,9 +105,11 @@ def apply_world(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - o
     elif isinstance(change, WhereaboutsChanged):
         for person in change.people:  # the npcs section's index: where each is, doing what
             kept = writer.get(("simulation_state", "npc_index", person.npc_id))
-            writer.set(("simulation_state", "npc_index", person.npc_id), {
-                **(kept if isinstance(kept, dict) else {"npc_id": person.npc_id}),
-                "location_id": person.location_id, "activity": person.activity})
+            row = {**(kept if isinstance(kept, dict) else {"npc_id": person.npc_id}),
+                   "location_id": person.location_id, "activity": person.activity, "lent": True}
+            if not person.lent:
+                del row["lent"]
+            writer.set(("simulation_state", "npc_index", person.npc_id), row)
     elif isinstance(change, TimeAdvanced):
         writer.set(("simulation_state", "tick"), int(writer.get(("simulation_state", "tick")) or 0) + change.ticks)
     elif isinstance(change, DayBegan):

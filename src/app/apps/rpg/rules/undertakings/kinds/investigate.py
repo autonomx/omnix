@@ -52,7 +52,7 @@ def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, A
     if not act:
         return None
     sources = list(dict.fromkeys(_s(piece.get("source")) for piece in pieces(simulation, act)
-                                 if _s(piece.get("source")).startswith("npc:") and _s(piece.get("source")) != npc_id
+                                 if K.is_person(simulation, piece.get("source")) and _s(piece.get("source")) != npc_id
                                  and K.alive(simulation, _s(piece.get("source")))))
     pairs = [(npc_id, one, T.place_for(simulation, one, settlement)) for one in sources]
     for count in range(min(ASKED_MOST, len(pairs)), 0, -1):
@@ -69,6 +69,7 @@ follows = T.follows
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
+    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.crime.others import charged, pieces
 
     if T.failed(undertaking):
@@ -89,7 +90,7 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
         tells = TELLS + 10 * (T.character(simulation, source).trait("candour") - 3)
         if T.roll(simulation, f"investigate:{source}", uid, today) < tells:
             found.append({**piece, "day": today, "found": True, "finder": leader})
-    known = [npc for npc in charged(act, found) if npc.startswith("npc:")]
+    known = [npc for npc in charged(act, found) if K.is_person(simulation, npc)]
     if not known:
         return T.ended(undertaking, today, "failed", {"no_one_knew": True})
     doer = known[0]

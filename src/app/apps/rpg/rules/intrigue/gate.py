@@ -23,12 +23,13 @@ GATE: dict[str, str] = {
     "rest": NOBODY, "practice": NOBODY, "status": NOBODY, "equip": NOBODY, "unequip": NOBODY, "let_go": NOBODY,
     "hotbar": NOBODY, "grow": NOBODY, "rewind": NOBODY, "act": NOBODY, "note_preference": NOBODY, "explore": NOBODY,
     "settings": NOBODY, "provision": NOBODY, "story_arc": NOBODY, "craft": NOBODY, "work": NOBODY,
+    "life_story": NOBODY,  # the player follows a story: nothing is asked of the one it is about
 }
 REFUSED: dict[str, frozenset[str]] = {
     "check": frozenset({"join"}),  # aimed at an ask to join the hero
     "trade": frozenset({"join"}),  # paying for an ask to join
     "quest": frozenset({"main", "deep"}),
-    "undertaking": frozenset({"ask_in", "turn", "advise", "answer_need"}),
+    "undertaking": frozenset({"ask_in", "turn", "advise", "answer_need", "gift", "lend_for"}),
     "settle": frozenset({"settle", "take"}),  # an ending told to somebody, and coin for leaving a question alone
     "broker": frozenset({"join", "take"}),  # ``take``: a job for members only; open work is given to a stranger
 }
@@ -50,7 +51,7 @@ FINDERS: dict[str, tuple[str, ...]] = {
     "check": ("rules.checks._target", "rules.dialogue.disposition.aim"),
     "trade": ("rules.economy.trade.sellers_here", "rules.economy.trade.pay_ask"),
     "quest": ("rules.player.requests.accept_quest", "rules.player.requests.manage_quest"),
-    "undertaking": ("rules.undertakings.moves._member_here",),
+    "undertaking": ("rules.undertakings.moves._member_here", "rules.undertakings.giving.move"),
     "treat": ("rules.health.treat.may_ask",),
     "settle": ("rules.quest.settling.settle", "rules.quest.minding.offers"),
     "broker": ("rules.brokers.world.keeper_here",),

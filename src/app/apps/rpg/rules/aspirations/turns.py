@@ -161,7 +161,7 @@ def _happened(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, s
             found.append((who, "unmended", f"{key}:unmended", {"kind": "make_peace", "of": {"with": about}}))
     for key, row in sorted(troubles(simulation).items()):
         who, about = _s(row.get("who")), _s(row.get("about"))
-        if (_s(row.get("kind")) == "wronged" and _s(row.get("state")) == "open" and about.startswith("npc:")
+        if (_s(row.get("kind")) == "wronged" and _s(row.get("state")) == "open" and K.is_person(simulation, about)
                 and about != who and int(row.get("since") or -1) in (day - 1, day) and _sorry(simulation, about)):
             found.append((about, "wronged", f"{key}:wronged", {"kind": "be_forgiven", "of": {"with": who}}))
     return found
@@ -197,9 +197,9 @@ def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     out: list[StateChange] = []
     turned: set[str] = set()
     for npc_id, what, key, to in _happened(simulation, day):
-        if npc_id in turned or not npc_id.startswith("npc:") or not K.alive(simulation, npc_id):
+        if npc_id in turned or not K.is_person(simulation, npc_id) or not K.alive(simulation, npc_id):
             continue
-        if N.excluded(simulation, npc_id) or K.is_minor(simulation, npc_id):
+        if N.excluded(simulation, npc_id) or K.is_minor(simulation, npc_id) or N.paused(simulation, npc_id):
             continue
         row = N.row_of(simulation, npc_id)
         if _s(_d(row.get("because")).get("key")) == key:
@@ -229,11 +229,12 @@ def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def master_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Whom they work for, when it is someone else."""
+    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules import occupation
 
     work = occupation.work_of(simulation, npc_id)
     master = _s(getattr(work, "for_", "")) if work is not None else ""
-    return master if master.startswith("npc:") and master != npc_id else ""
+    return master if K.is_person(simulation, master) and master != npc_id else ""
 
 
 def rival_master(simulation: Mapping[str, Any], npc_id: str, teacher: str) -> str:
@@ -281,6 +282,8 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
     last = _d(told.get("word")).get("day")
     if last is not None and day - int(last) < SEASON_DAYS:
         return "they have heard what you think of it already", []
+    if N.paused(simulation, npc_id):  # nothing in it changes, and it isn't counted as said
+        return "their place in things leaves no room for it just now, and what you say changes nothing", []
     if trust_met(simulation, npc_id) < view.TRUSTED:
         return "they don't see that it is any of your business", []
     noted = AspirationLearned(npc_id=npc_id, aspiration_id=_s(wish.get("id")), how=how, day=day)

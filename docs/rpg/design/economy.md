@@ -10,7 +10,10 @@ haggling (a persuade check) shaves a price.
 
 - Stock decreases on purchase and restocks by `restock_per_day` (authored, RQ-2.0) per in-game day.
 - Price modifiers: scarcity (stock ≤ 20% of authored stock: +25%), a pressure on the region's `trade_access` below
-  40 (+20%), relationship trusted (−10%), a successful haggle (−10%, once per offer per day).
+  40 (+20%), relationship trusted (−10%), a successful haggle (−10%, once per offer per day). Where the shop's own region keeps
+  no trade, the worst of the regions the roads out of its town lead into counts (`rules/economy/access.py`), as it does
+  for a keeper the road leaves short of coin (life-stories.md, section 5). Until 2026-12-23 such a town's prices never
+  moved, and the starter town is one.
 - Selling: authored `buys.price_fraction` (default 0.5) of the shop's price for kinds it sells, a token for others;
   quest items are not for sale. A shop with `buys.item_types` buys only those types and its own goods. Unnamed, a
   sale goes to the one shop here that sells the thing, else to the one that would buy it; with two, the hero is asked.

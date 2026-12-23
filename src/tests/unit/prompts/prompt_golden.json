@@ -519,6 +519,14 @@
     "sha256": "de8876a9ff492534d6ea0d157aef8be335789e57ce6c35d9388700e3d3e811c4",
     "version": "2"
   },
+  "rpg.game_master.life_chapter": {
+    "sha256": "d62c3b3c66c7fabd0ac6e0a3092b402343fa5dbf084c23d3ce4dabb7a5010929",
+    "version": "1"
+  },
+  "rpg.game_master.life_chapter_judge": {
+    "sha256": "e35372e5fdf0b89e1f19c17a25b96e74d4a8f996cec4215b1439187c9c4f2ffc",
+    "version": "1"
+  },
   "rpg.game_master.panel": {
     "sha256": "cd3d11c09ff624a7b9fa0ae89af72e254439e46be8a51bc3ca7a2052e7db312c",
     "version": "2"
@@ -680,8 +688,8 @@
     "version": "6"
   },
   "rpg.turn_intent.readings": {
-    "sha256": "6a6f4ed4728f4f46985b03775915aa0f3631c32311c60af23bff0ec364b2fd3e",
-    "version": "42"
+    "sha256": "3e0112ded4c13a77b1a0c6dffc4df71180ae206a30be2b031fb7a94537cd27f2",
+    "version": "47"
   },
   "rpg.worlds_creature_portrait.system": {
     "sha256": "c3775fd71819169693e895b785ffcaf3a5c857a424786c42f000c3efa3e42e48",

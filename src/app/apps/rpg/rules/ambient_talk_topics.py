@@ -522,7 +522,7 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     names = names_of(simulation)
     day = here.minute // 1440
     have = {(_s(row.get("about")), _s(row.get("what"))) for row in telling.heard_by(simulation, SB.HERO)}
-    record = troubles(simulation)
+    record, roads = troubles(simulation), telling.roads(simulation)
     out = []
     people = sorted(here.locals)
     for lead in people:
@@ -530,7 +530,7 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
             if other == lead:
                 continue
             for item in telling.worth(simulation, lead, other, day):
-                said = telling.statement(item, names)
+                said = telling.statement(item, names, roads=roads)
                 about = (_s(item.get("about")), _s(item.get("what")))
                 if not said or about in have:
                     continue
@@ -541,7 +541,8 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
                     continue  # said only where the hero comes to know it (section 8)
                 have.add(about)  # one pair a thing
                 out.append(_Topic(kind="private", key=f"private:{about[0]}:{about[1]}", about=about[0], holder=lead,
-                                  pair=(lead, other), must_say=telling.statement(item, names, by=lead), gist=said,
+                                  pair=(lead, other), gist=said,
+                                  must_say=telling.statement(item, names, by=lead, roads=roads),
                                   subjects=frozenset(parties),
                                   row={"item": dict(item), "day": day}))
                 break

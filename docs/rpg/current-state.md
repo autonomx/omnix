@@ -53,9 +53,9 @@ The four strict xfails in the playthrough suite:
 - Disease and medicine ([disease-and-medicine.md](design/disease-and-medicine.md), section 19): play it, outbreaks included
   (they were built without waiting for the play of steps 1 to 3), and review what Claude wrote for the shipped worlds:
   their illnesses, carriers, healers and the blocs' stances on sickness.
-- Deep quests, Q-843: read what the models wrote in step 0's trials
-  ([Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md), the best of three) and say whether layers written in play
-  may be turned on. They are built and off.
+- Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
+  are built and off, and Q-843, turning them on, stays closed. If the work is taken up again, six clue sets are to be
+  read cold first ([the page](../measurements/rpg-layer-cold-reading-2026-12-22.md)), which settles the reader (Q-965).
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
 - Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, committed d11f6dec3a;
@@ -440,8 +440,37 @@ The four strict xfails in the playthrough suite:
   scenes 2 had one ([results](../measurements/rpg-oddities-ordinary-haiku-2026-12-22.md)), under the 1 in 50 that would
   have called for the check on every turn. No model passed the trials of written layers (target 4 of
   5; [Haiku](../measurements/rpg-layers-haiku-2026-12-22.md), [Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md)).
+  Our own five layers were measured the same way
+  ([results](../measurements/rpg-layer-measure-2026-12-22.md)): four of five pass the cold read, and the second question
+  of *The Missing Guards* failed it whole. Reworded, it passes for 10 of 16 sets with Opus reading and none with Sonnet;
+  with two parts of its answer reworded as well, 15 and 16
+  ([results](../measurements/rpg-missing-guards-order-2026-12-22.md)), which waits for the owner. A withheld quest line's short sentences no longer match on one ordinary word
+  (`rules/secrets.py`), which had refused good drafts and thinned small talk.
   Four agent review rounds, the last satisfied; what was changed after it wasn't reviewed again. Gates: the targeted
   tests, the published-world golden, ruff and lint. Owed: the full suites (the owner's to run), and the merge to `main`.
+- **Life stories** (`design/life-stories.md`, Q-976 to Q-1011 taken on the recommended answers, owner 2026-12-23; steps
+  1 to 5 built on branch `rpg-life-stories`, not merged; document version 72). A quest can follow one person: each new
+  chapter comes of something that happened to them and that the hero has learned of. One story at a time, opened by what
+  the hero does for or against somebody in trouble, or by *Follow*; at most five chapters; every end pays the same small
+  experience. Code decides what happened and what the hero knows of it (`rules/life_stories/`), a job has the model tell
+  it, and its words are held against their brief first. The setting **Life stories** is on.
+  Rules that now hold in every campaign: a gift or a loan lowers what somebody still needs, a trouble may leave another,
+  people tell a hero they trust what troubles them, a choked road can leave a keeper short and trade comes back once
+  nothing chokes it, a game master's move ends after seven days, and whoever holds an office or a part in a thread has a
+  small ordinary life (`rules/undertakings/settled_life.py`).
+  Model gate, Haiku low: 82 of 82 chapters told, none with a secret, an unearned credit or an event that isn't there
+  ([results](../measurements/rpg-life-stories-haiku-2026-12-23.md)). Played three ways, a trouble with money gives three
+  different stories, a quarrel two and a wish hardly more than one; most chapters are about coin. The
+  [nine stories](../measurements/rpg-life-stories-three-ways-2026-12-23.md) wait for the owner's reading. Later steps:
+  moves about a quarrel (Q-1011), and the wish to live somewhere else.
+  The reading of typed lines about people's plans, which had fallen to 15 of 23 on `main` (19 on 2026-12-20), is mended
+  on the branch (intent prompt 44): 62 of 65 lines; the first 45 of them scored 31 before
+  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt44.json)). *Ask in* and *ask about* were dropped as
+  mere questions, and nothing told the model what "this" or "the job" was. Shops whose region keeps no trade, as every
+  shop of the Market Road, now charge more when the roads to them are choked (`rules/economy/access.py`).
+  Five agent review rounds of the code
+  ([record](design/life-stories-reviews.md)).
+  Owed: the full suites (the owner's to run), and the merge to `main`.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its

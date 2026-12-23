@@ -277,7 +277,7 @@
      "species": "human",
      "role": "porter of the market square",
      "location_id": "location:market-road:market-square",
-     "biography": "Tomas hauls goods between the square and the road for whoever pays. He is cheerful by day and hard to find after dusk.",
+     "biography": "Tomas hauls goods between the square and the road for whoever pays. He eats at the Rusty Flagon, on Bran's slate more often than not. He is cheerful by day and hard to find after dusk.",
      "personality": [
       "cheerful",
       "evasive",
@@ -295,7 +295,13 @@
      "relationships": {
       "npc:elara": "his best customer",
       "npc:aldric": "avoids him"
-     }
+     },
+     "owes": [
+      {
+       "to": "npc:bran",
+       "meals": 8
+      }
+     ]
     },
     {
      "id": "npc:thorin",
@@ -1134,6 +1140,20 @@
       },
       {
        "from_hour": 6,
+       "to_hour": 14,
+       "location_id": "location:market-road:market-square",
+       "activity": "hauling crates",
+       "kind": "work"
+      },
+      {
+       "from_hour": 14,
+       "to_hour": 16,
+       "location_id": "location:market-road:market-square",
+       "activity": "eating his dinner on an upturned crate",
+       "kind": "leisure"
+      },
+      {
+       "from_hour": 16,
        "to_hour": 18,
        "location_id": "location:market-road:market-square",
        "activity": "hauling crates",
@@ -2510,13 +2530,13 @@
       },
       {
        "id": "order",
-       "question": "Why wouldn't they come back to town?",
+       "question": "Why wouldn't they trust the town, and did the town mean them harm?",
        "about": "why the guards kept away from the town and the watch, how the wagons came to be at the mill, and who sent them there",
        "answer": "The watch's own order had put their wagons in the mill yard, where the bandits were, so they took the watch for part of it. The order was only meant to keep wagons from stopping below the quarry light. Aldric signed it because the council asked him to, and he didn't know who was camped at the mill.",
        "parts": {
         "A": "It was the watch's own order that put their wagons in the mill yard.",
-        "B": "The order was meant to keep wagons from stopping where they would see the quarry light.",
-        "C": "Aldric signed it because the council asked him to, and didn't know anybody was at the mill."
+        "B": "The order was only meant to keep talk of the quarry light down until the fair.",
+        "C": "The town didn't mean them harm: Aldric thought the mill was standing empty."
        },
        "scope": "local",
        "clues": [
@@ -2611,8 +2631,8 @@
          ],
          "proof": "npc:aldric",
          "shows": {
-          "B": "he moved the stop so that carters wouldn't see the quarry",
-          "C": "the council asked him, and he thought the mill was empty"
+          "B": "he moved the stop because every carter had a story about the quarry by morning",
+          "C": "he only wanted quiet, and he thought the mill was empty"
          }
         },
         {
@@ -2639,7 +2659,7 @@
          "proof": "npc:bran",
          "shows": {
           "B": "it was done so that there would be no talk of lights",
-          "C": "the council asked for it, and Aldric said the mill was empty"
+          "C": "Aldric told the council the mill was standing empty"
          }
         }
        ],
