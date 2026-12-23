@@ -93,24 +93,26 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
     its person's rest after the last one. Most kinds answer their person's own troubles; a ``NAMED`` one answers
     another's that names them (``collect``: a debt owed to them), a ``HELPS`` one another's whom they are fond of
     (``help``). Who is in ``settled`` leads a settled life: they have the few kinds of it, for a trouble alone."""
+    from app.apps.rpg.rules.life_stories import switch
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.settled_life import MAY
     from app.apps.rpg.rules.undertakings.troubles import open_of, tried
 
     rested = {_s(key): int(value or 0) for key, value in _d(_section(simulation).get("rested")).items()}
-    taken = busy(simulation)
+    taken, since = busy(simulation), day if switch.on() else None
     everyone = [row for row in open_of(simulation) if not _s(row.get("answering"))]
     out = []
     for npc_id in people:
         if npc_id in never or npc_id in taken:
             continue
-        resting = npc_id in rested and day - rested[npc_id] < F.REST_DAYS
+        rest = F.FOLLOWED_REST_DAYS if switch.SHORT_RESTS and npc_id in switch.FOLLOWED else F.REST_DAYS
+        resting = npc_id in rested and day - rested[npc_id] < rest
         before = len(out)
         for trouble in everyone:
             whose = ("own" if _s(trouble.get("who")) == npc_id else
                      "named" if _s(trouble.get("about")) == npc_id else "other")
             for kind, module in sorted(KINDS.items()):
-                if _s(trouble.get("kind")) not in module.ANSWERS or kind in tried(trouble):
+                if _s(trouble.get("kind")) not in module.ANSWERS or kind in tried(trouble, since):
                     continue
                 if npc_id in settled and kind not in MAY:
                     continue
@@ -172,6 +174,7 @@ def _grudges(simulation: Mapping[str, Any], people: list[str]) -> bool:
 
 def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list[str]]) -> list[StateChange]:
     """Today's new undertakings, at most one a settlement."""
+    from app.apps.rpg.rules.life_stories import switch
     from app.apps.rpg.rules.settings import undertakings as setting
     from app.apps.rpg.rules.undertakings.bent import kept, on_bent
     from app.apps.rpg.rules.health.sick import unwell
@@ -216,6 +219,8 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
                                  lawless_never=lawless_never, ill=ill, settled=settled)
         if not fit:
             continue
+        if switch.FIRST:  # measured alone: it takes the day from a neighbour (life-stories.md, step 1)
+            fit = [row for row in fit if row[1] in switch.FOLLOWED] or fit
         weight, npc_id, trouble, module, trades = rng.choices(fit, weights=[row[0] for row in fit])[0]
         trade = trades[rng.randrange(len(trades))]
         from app.apps.rpg.foundation.state.changes import AspirationMoved

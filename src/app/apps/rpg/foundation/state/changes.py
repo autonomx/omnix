@@ -58,9 +58,10 @@ from .changes_lives import (
     AspirationLearned, AspirationMoved, ChangesSeen, CharacterChanged, CharacterKept, CharacterNoted,
     CharacterTheft as CharacterTheft, CompanionSaw, CompanionTally as CompanionTally, ConductDeed as ConductDeed,
     ConductMoved, DoubtActed, DoubtAnswered, DoubtRaised, GoodsHeld, HeroPartChanged, HomeMoved, LessonsAgreed,
-    LessonsCounted, LessonsEnded, MeetingsPlanned, MemberChanged, PlanChanged, PrivateHeard, SettlementLeft,
-    SettlementWoke, StepPlanned, StepTaken, TieMoved, TradeLevelMoved, TroubleBegan, TroubleSettled, UndertakingBegan,
-    UndertakingEnded, UndertakingLearned, UndertakingSettled, VentureClosed, VentureOpened, WindowOpened, WorkChanged,
+    LessonsCounted, LessonsEnded, MeetingsPlanned, MemberChanged, PlanChanged, PrivateHeard, RoadWatched,
+    SettlementLeft, SettlementWoke, StepPlanned, StepTaken, TieMoved, TradeLevelMoved, TroubleBegan, TroubleEased,
+    TroubleSettled, UndertakingBegan, UndertakingEnded, UndertakingLearned, UndertakingSettled, VentureClosed,
+    VentureOpened, WindowOpened, WorkChanged,
 )
 from .changes_party import (
     AffectionChanged, CompanionDied, CompanionEquipped, CompanionFlagged, CompanionGearReturned, CompanionHpChanged,
@@ -166,7 +167,7 @@ StateChange = Annotated[
     | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
        | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
-       | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened
+       | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened | TroubleEased | RoadWatched
        | TieMoved | MeetingsPlanned | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
        | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld)

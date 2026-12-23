@@ -147,7 +147,8 @@ UNDERTAKING_COMMANDS = {
     "answer_need": "You see to what they need.", "threaten": "You tell them what you know.",
     "leave": "You say you want no more of it.", "answer": "You give your account of it.",
     "be_there": "You mean to be there.", "act": "You go in with them.", "stop": "You step out to stop them.",
-    "take_share": "You take your share.", "take_bag": "You take the whole of it."}
+    "take_share": "You take your share.", "take_bag": "You take the whole of it.",
+    "gift": "You give coin toward what they need.", "lend_for": "You lend coin for what they need."}
 UNDERTAKING_COMMAND = UNDERTAKING_COMMANDS["listen"]
 # Likewise for what the hero does about a deep quest: by the first part of its id.
 MATTER_COMMANDS = {"settle": "You settle it.", "lie": "You let it lie.", "follow": "You mean to look into it.",
@@ -664,6 +665,8 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                         "target": str(undertaking.get("target") or "")[:200],
                         "step": str(undertaking.get("step") or "")[:40],
                         "choice": str(undertaking.get("choice") or "")[:20],
+                        "trouble_id": str(undertaking.get("trouble_id") or "")[:200],
+                        "money": str(undertaking.get("money") or "")[:60],
                         "price": undertaking.get("price") is True})
         if isinstance(matter, dict) and matter:
             matter_id = str(matter.get("matter_id") or "")[:400]

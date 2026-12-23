@@ -23,7 +23,7 @@ person's card (``rules/social/view.py``), the watch (``leads``, where "they say"
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import stable_sub_index
@@ -252,10 +252,22 @@ OWN_STATEMENTS = {"short": "I am short of coin", "owes": "I owe money", "wants_o
                   "wronged": "someone has done me wrong"}
 
 
-def statement(item: Mapping[str, Any], names: Mapping[str, str], by: str = "") -> str:
+ROAD_BEHIND = ", now that the roads choke trade"  # life-stories.md, section 5: whoever tells of it can say why
+
+
+def roads(simulation: Mapping[str, Any]) -> set[str]:
+    """The troubles the road is behind."""
+    from app.apps.rpg.rules.life_stories.road import brought
+    from app.apps.rpg.rules.undertakings.troubles import troubles
+
+    return {key for key, row in troubles(simulation).items() if brought(row)}
+
+
+def statement(item: Mapping[str, Any], names: Mapping[str, str], by: str = "",
+              roads: Collection[str] = frozenset()) -> str:
     """What a private thing is, as one person says it to another: '' for what isn't said aloud this way (a step of a
     plan, which is undertakings' talk) or when the name has dropped out of what is known. Their own, said ``by`` them,
-    is in the first person."""
+    is in the first person. ``roads`` are the troubles the road is behind, and it is said of them."""
     what, about = _s(item.get("what")), _s(item.get("about"))
     if "name" not in _l(item.get("knows")):
         return ""
@@ -266,11 +278,12 @@ def statement(item: Mapping[str, Any], names: Mapping[str, str], by: str = "") -
         if by in (one, other):
             return f"{names[other if by == one else one]} and I have fallen out"
         return f"{names[one]} and {names[other]} have fallen out"
+    why = ROAD_BEHIND if about in roads and what == "short" else ""
     if by and by == _s(item.get("subject")):
-        return OWN_STATEMENTS.get(what, "")
+        return f"{OWN_STATEMENTS[what]}{why}" if what in OWN_STATEMENTS else ""
     subject = names.get(_s(item.get("subject")), "")
     text = STATEMENTS.get(what, "")
-    return text.format(subject=subject) if text and subject else ""
+    return f"{text.format(subject=subject)}{why}" if text and subject else ""
 
 
 def forgotten(simulation: Mapping[str, Any], day: int) -> list[StateChange]:

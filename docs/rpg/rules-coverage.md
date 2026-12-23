@@ -479,6 +479,21 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `aspiration.since_you_met` | The card: what the hero saw and was told, newest first, six at most | enforced | `rules/aspirations/back.py` | `unit/rpg/test_aspirations_back.py::test_since_you_met_is_what_the_hero_saw_and_was_told_newest_first` | On the person's lore entry; the web doesn't show it yet |
 | `aspiration.seen_refused` | What was seen names only the world's people, three at once | enforced | `foundation/state/aspirations_book.py` | `unit/rpg/test_aspirations_back.py::test_what_was_seen_names_only_the_world_s_people_three_at_once` |  |
 
+## A life followed: life-stories.md
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `life.settled` | Whoever has a seat, or a part in a thread that isn't over, has the few ordinary troubles and six plans, and nothing off that list | enforced | `rules/undertakings/settled_life.py` | `unit/rpg/test_settled_life.py::test_they_begin_one_of_the_six_for_a_trouble_and_nothing_for_a_wish` | [life-stories.md](design/life-stories.md), section 4; behind a switch until step 2 |
+| `life.settled_leaves` | A plan off the list is dropped or left when a settled life begins, and one already done runs out its days | enforced | `rules/undertakings/settled_life.py` | `unit/rpg/test_settled_life.py::test_a_plan_they_lead_is_dropped_unless_it_is_one_of_the_six_for_a_trouble` | What the hero put in comes back; behind a switch until step 2 |
+| `life.wish_waits` | A wish waits while its owner has a settled life, with every day it had left | enforced | `rules/undertakings/settled_life.py` | `unit/rpg/test_settled_life.py::test_a_paused_wish_keeps_every_day_it_had_left` | Q-1002; behind a switch until step 2 |
+| `life.thread_over` | A thread that is over keeps nobody | enforced | `rules/undertakings/settled_life.py` | `unit/rpg/test_settled_life.py::test_a_seat_or_a_part_in_a_story_still_going_makes_a_settled_life_and_a_finished_one_keeps_nobody` | Q-991; behind a switch until step 2 |
+| `life.who_may_move` | Neither the game master nor another thread's force moves somebody a running thread holds; another act does only by a crossing naming them | enforced | `rules/life_stories/moves.py` | `unit/rpg/test_life_stories_moves.py::test_the_game_master_moves_nobody_a_running_story_holds_and_may_once_it_is_over` | Q-992; behind a switch until step 2 |
+| `life.seven_days` | A game master's move ends after seven days, and the person is back where their day or the world has them | enforced | `rules/life_stories/moves.py` | `unit/rpg/test_life_stories_moves.py::test_a_game_masters_move_ends_after_seven_days_and_their_own_day_has_them_back` | Q-994; behind a switch until step 2 |
+| `life.still_needed` | A gift or a loan of part lowers what is still needed, and the whole of it ends the trouble and the plan that raised it | enforced | `rules/undertakings/need.py` | `unit/rpg/test_life_stories_need.py::test_ninety_raised_and_ten_given_is_all_of_a_hundred_and_the_plan_stops` | No more than is needed is ever taken; behind a switch until step 2 |
+| `life.loan_for` | A loan made for a trouble counts toward it, repaid or not; any other loan changes none | enforced | `rules/undertakings/giving.py` | `unit/rpg/test_life_stories_need.py::test_a_part_loan_repaid_still_counts_toward_the_need` | Behind a switch until step 2 |
+| `life.road` | A choked road leaves one keeper short of coin at the week's turn, and seven open days in a row end it | enforced | `rules/life_stories/road.py` | `unit/rpg/test_life_stories_road.py::test_seven_days_of_open_road_in_a_row_end_it_and_a_choked_day_begins_the_count_again` | Q-986; behind a switch until step 2 |
+| `life.tried_again` | A way only talked out of or put off may be tried again after 30 days, and one that failed may not | enforced | `rules/undertakings/choose.py` | `unit/rpg/test_life_stories_need.py::test_a_way_only_talked_out_of_or_put_off_may_be_tried_again_and_no_other` | Q-1007; behind a switch until step 2 |
+
 ## Quests that are questions
 
 In [deep-quests.md](design/deep-quests.md), section 2.

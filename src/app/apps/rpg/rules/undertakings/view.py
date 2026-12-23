@@ -74,6 +74,8 @@ from app.apps.rpg.foundation.state.changes import (
     StrongboxTaken,
     TieMoved,
     TroubleBegan,
+    RoadWatched,
+    TroubleEased,
     TroubleSettled,
     UndertakingBegan,
     UndertakingEnded,
@@ -97,7 +99,7 @@ from app.apps.rpg.rules.word.state import heard, words
 # Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` and ``HeroPartChanged`` are
 # sent, as the hero has them; the rest are not, what members hold against the hero least of all. The payload test
 # walks this.
-HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
+HIDDEN = (TroubleBegan, TroubleSettled, TroubleEased, RoadWatched, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
           MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed,
           WindowOpened, TieMoved, MeetingsPlanned,  # social life's too (social-life.md, section 11)

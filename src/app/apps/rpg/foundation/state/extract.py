@@ -238,7 +238,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "group_member_added": "world", "broker_keeper_set": "world",
     "work_changed": "jobs",  # occupation's record of work taken since (undertakings.md, section 3)
     # what the world's people are up to (undertakings.md, section 14); a person's stall is the economy's
-    "trouble_began": "undertakings", "trouble_settled": "undertakings", "undertaking_began": "undertakings",
+    "trouble_began": "undertakings", "trouble_settled": "undertakings", "trouble_eased": "undertakings",
+    "road_watched": "undertakings", "undertaking_began": "undertakings",
     "step_planned": "undertakings", "step_taken": "undertakings", "undertaking_settled": "undertakings",
     "undertaking_ended": "undertakings", "settlement_woke": "undertakings", "character_kept": "undertakings",
     "plan_changed": "undertakings", "member_changed": "undertakings", "undertaking_learned": "undertakings",

@@ -380,6 +380,26 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_undertakings_goods.py",
                 "src/tests/unit/rpg/test_lives_review_goods.py"],
          docs=["docs/rpg/design/undertakings.md", "docs/rpg/design/lives-that-change.md"]),
+    node("life_stories", "One person's life, followed", "rules",
+         "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/"
+         "settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel "
+         "or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. "
+         "Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's "
+         "move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) "
+         "and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change "
+         "says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open "
+         "days in a row end that trouble.",
+         [A + "rules/life_stories/"],
+         key_files=[A + "rules/life_stories/moves.py", A + "rules/life_stories/road.py", A + "rules/life_stories/causes.py",
+                    A + "rules/undertakings/settled_life.py", A + "rules/undertakings/need.py",
+                    A + "rules/undertakings/giving.py"],
+         invariants=["Every rule that asks whether somebody with a settled life may do a thing asks settled_life, and "
+                     "every rule that would move a person asks moves.",
+                     "The hero never gives or lends more for a trouble than is still needed that day.",
+                     "A cause is named only by the change that knows it; none is guessed later."],
+         tests=["src/tests/unit/rpg/test_settled_life.py", "src/tests/unit/rpg/test_life_stories_moves.py",
+                "src/tests/unit/rpg/test_life_stories_need.py", "src/tests/unit/rpg/test_life_stories_road.py"],
+         docs=["docs/rpg/design/life-stories.md"]),
     node("social_life", "People with each other", "rules",
          "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each "
          "other (household, neighbours by a seeded block of homes, workmates, one creed's services, and kept words: "

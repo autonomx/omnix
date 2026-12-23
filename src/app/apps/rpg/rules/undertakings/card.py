@@ -23,6 +23,7 @@ WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You were
              "watch": "The watch was waiting for them.", "warned": "It was seen to before they came.",
              "spoiled": "Something they counted on was spoiled.", "empty": "Someone had been there first.",
              "need_answered": "What it was for was seen to.", "turned": "One of them wanted no more of it.",
+             "no_longer_needed": "It wasn't needed any more.",
              "doubt": "They called it off.", "missed": "One of them couldn't be there.", "setting": "They gave it up.",
              "act": "They tried it.", "petitioned": "They took it to those who govern.",
              "robbed": "They set upon a caravan on the road.", "fended_off": "The caravan's people drove them off.",

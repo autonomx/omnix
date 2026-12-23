@@ -414,6 +414,8 @@ def _undertakings_examples(doc: dict, npc: str) -> list:
     trouble = {"id": "trouble:3:x:0", "who": npc, "kind": "short", "sum": 40, "cause": {"from": "ordinary"},
                "since": 3}
     troubled, _ = reduce(doc, [c.TroubleBegan(trouble=trouble)])
+    roadless, _ = reduce(doc, [c.TroubleBegan(trouble={**trouble, "id": "trouble:3:x:road",
+                                                       "cause": {"from": "road", "place": market}})])
     step = {"step": "s1", "does": "find_place", "who": npc, "at": market, "from": 5000, "to": 5060}
     raising = {"step": "s2", "does": "raise_sum", "who": npc, "from": 4320, "to": 30000, "state": "under_way"}
     undertaking = {"id": "undertaking:3:0", "kind": "venture", "settlement": market, "since": 3,
@@ -435,6 +437,8 @@ def _undertakings_examples(doc: dict, npc: str) -> list:
     return [
         (c.TroubleBegan(trouble=trouble), doc),
         (c.TroubleSettled(trouble_id=trouble["id"], how="lapsed", day=63), troubled),
+        (c.TroubleEased(trouble_id=trouble["id"], coins=9, by="hero", cause={"kind": "gift", "id": "g"}, day=4), troubled),
+        (c.RoadWatched(trouble_id="trouble:3:x:road", day=5), roadless),
         (c.UndertakingBegan(undertaking=undertaking), troubled),
         (c.StepPlanned(undertaking_id="undertaking:3:0", step={**step, "from": 6440, "to": 6500, "tries": 2}), begun),
         (c.StepTaken(undertaking_id="undertaking:3:0", step_id="s1", state="done", minute=5059,

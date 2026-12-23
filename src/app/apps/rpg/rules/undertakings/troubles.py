@@ -121,8 +121,12 @@ def grudge(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], npc_id
                                   "since": day})]
 
 
-def tried(row: Mapping[str, Any]) -> set[str]:
-    return {_s(kind) for kind in _l(row.get("tried"))}
+def tried(row: Mapping[str, Any], day: int | None = None) -> set[str]:
+    """The ways crossed off for it. One its person was only talked out of, or that was only put off, may be tried again
+    ``AGAIN_DAYS`` later, by anybody (life-stories.md, Q-1007), when ``day`` is given."""
+    again = _d(row.get("again")) if day is not None else {}
+    return {_s(kind) for kind in _l(row.get("tried"))
+            if _s(kind) not in again or day - int(again[_s(kind)] or 0) < F.AGAIN_DAYS}
 
 
 __all__ = ["lapses", "open_of", "ordinary", "section", "tried", "troubles"]

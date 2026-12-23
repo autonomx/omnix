@@ -168,7 +168,7 @@ def stock_left(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> int |
     return min(full, int(sale.get("remaining") or 0) + rate * days)
 
 
-def _trade_access(simulation: Mapping[str, Any], location_id: str) -> float | None:
+def trade_access(simulation: Mapping[str, Any], location_id: str) -> float | None:
     """The causal runtime's trade access of the region a place is in; ``None`` where it keeps none."""
     region = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(location_id)).get("region_id"))
     cell = _d(_d(_d(_d(simulation.get("causal_world_runtime")).get("state")).get("cells")).get(region))
@@ -204,7 +204,7 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
     left, full = stock_left(simulation, offer), int(offer.get("stock") or 0)
     if left is not None and full and left <= full * SCARCE_SHARE:
         factor, why = factor * SCARCE_MARKUP, [*why, "it is nearly gone"]
-    access = _trade_access(simulation, _s(provider.get("location_id")))
+    access = trade_access(simulation, _s(provider.get("location_id")))
     if access is not None and access < CHOKED_TRADE:
         factor, why = factor * CHOKED_MARKUP, [*why, "the roads choke trade"]
     if int(_d(_d(simulation.get("relationship_state")).get(provider_id)).get("trust") or 0) >= TRUSTED:
@@ -984,6 +984,6 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
                    [f"You pay {name} {coins(amount, simulation)}."])
 
 
-__all__ = ["DEALINGS_TOLD", "MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
+__all__ = ["CHOKED_TRADE", "DEALINGS_TOLD", "MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
            "dealings_with", "discount_of", "full_skins", "haggled", "offers_of", "pay_ask", "price_of", "purse", "sell",
            "sellers_here", "stock_left"]

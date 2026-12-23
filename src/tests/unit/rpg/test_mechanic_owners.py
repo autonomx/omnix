@@ -331,7 +331,7 @@ HARMLESS = frozenset({
     "work_changed",  # a grown person's work: no rule gives a child a job (undertakings.md, section 4)
     # what the world's people are up to (undertakings.md, section 4): no minor is ever picked or troubled, and a
     # trouble, a stall, a step and a kept character harm no one. ``burgle`` (step 2) is decided again there.
-    "trouble_began", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
+    "trouble_began", "trouble_eased", "road_watched", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
     "venture_closed",
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
     "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",

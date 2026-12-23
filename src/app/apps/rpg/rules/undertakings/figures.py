@@ -19,6 +19,7 @@ CAPS = {"quiet": 1, "standard": 2, "busy": 4}
 START_IN = {"quiet": 5, "standard": 10, "busy": 20}  # each day, a settlement under its cap
 WORLD_MOST = 12
 REST_DAYS = 30  # after one, before the next
+FOLLOWED_REST_DAYS = 10  # for whoever the player follows, if it is let (life-stories.md, step 1)
 RECENT_DAYS = 60  # a kind that ended here this lately counts half
 
 # A venture (section 5).
@@ -27,6 +28,7 @@ VENTURE_SHARE_PARTS = 3  # its share: a third of one day's local demand
 VENTURE_MARGIN_K = 140  # against the market stall's 150
 VENTURE_LOOK_DAYS = 30
 VENTURE_OWED_DAYS = 14  # closed when it owes this many days' pitch
+AGAIN_DAYS = 30  # a way only talked out of, or put off, before it may be tried again (life-stories.md, Q-1007)
 RAISE_DAYS = 30  # a sum raised a day at a time, up to this long
 SAVING_SHARE = 100  # at most a hundredth of the households' cash a day
 SAVING_FLOOR_PARTS = 2  # and nothing while they hold less than half what they started with
@@ -70,7 +72,8 @@ PASS_HOURS = (8, 12, 18, 21)  # members awake in one place at one of these hours
 FALSE_DAYS = 1  # a false day is the real one moved on this far
 MOVE_MINUTES = {"listen": 10, "ask_in": 10, "help": 60, "spoil": 60, "advise": 10, "ask_about": 10, "warn": 10,
                 "inform": 20, "turn": 20, "answer_need": 10, "threaten": 10, "leave": 5, "answer": 10,
-                "be_there": 5, "act": 30, "stop": 10, "take_share": 5, "take_bag": 10}
+                "be_there": 5, "act": 30, "stop": 10, "take_share": 5, "take_bag": 10,
+                "gift": 10, "lend_for": 10}
 
 # The day itself (section 11, step 5).
 ABSENT_CALL_OFF = 3  # a leader this careful calls it off when the hero, in it, isn't there by its end; else they go on
@@ -79,13 +82,13 @@ REVENGE_FIT_TEMPER = 3  # who takes a wrong to heart enough to answer it: temper
 REVENGE_WINDOW_DAYS = (1, 3)  # its day, this many days after the word that they have been asking about the hero
 REVENGE_PUT_OFF_MOST = 3  # put off a day while the hero has had no sign of it; then it cools, and is dropped
 
-__all__ = ["ABSENT_CALL_OFF", "CHAIN_MOST", "REVENGE_FIT_TEMPER",
+__all__ = ["ABSENT_CALL_OFF", "AGAIN_DAYS", "CHAIN_MOST", "REVENGE_FIT_TEMPER",
            "REVENGE_PUT_OFF_MOST", "REVENGE_WINDOW_DAYS", "ADVISE_TRUST", "ANSWER_DIFFICULTY", "ASK_IN_TRUST", "DOUBT_LEVELS", "DOUBT_WEIGHTS", "FALSE_DAYS",
            "INFORM_FACTS", "INFORM_PRICE_MEALS", "INVITE_TRUST", "LEADER_ONLY_FROM", "MOVE_MINUTES", "PASS_HOURS",
            "QUESTIONS_A_DAY", "SPOIL_DIFFICULTY", "THREAT_MEALS", "TURN_DIFFICULTY", "WARN_TRUST",
            "BENT_LEANINGS", "BURGLE_MOST", "BURGLE_PARTNER_IN", "FOLLOWS_DAYS", "PUT_OFF_DAYS", "PUT_OFF_MOST",
            "WINDOW_DAYS", "WINDOW_HOURS", "WINDOW_MINUTES", "BENT_LEANING_IN", "BENT_WEIGHTS", "CAPS", "LAPSE_DAYS", "MEETING_REACH",
            "NOTICED_IN", "NO_SCHEDULE_HOUR", "ON_THE_ROAD", "ORDINARY_IN", "ORDINARY_KINDS", "RAISE_DAYS",
-           "RECENT_DAYS", "REST_DAYS", "SAME_SETTLEMENT_WAY", "SAVING_FLOOR_PARTS", "SAVING_SHARE", "START_IN",
+           "FOLLOWED_REST_DAYS", "RECENT_DAYS", "REST_DAYS", "SAME_SETTLEMENT_WAY", "SAVING_FLOOR_PARTS", "SAVING_SHARE", "START_IN",
            "STEP_MINUTES", "SUM_MEALS", "VENTURE_HOURS", "VENTURE_LOOK_DAYS", "VENTURE_MARGIN_K",
            "VENTURE_OWED_DAYS", "VENTURE_SHARE_PARTS", "VENTURE_SUM_DAYS", "WORLD_MOST", "WRONG_DAYS"]

@@ -16,6 +16,7 @@ class WorkChanged(_Change):
     type: Literal["work_changed"] = "work_changed"
     npc_id: str = Field(min_length=1)
     row: dict[str, Any] | None = None
+    cause: dict[str, str] = Field(default_factory=dict)  # what brought it: a ``kind`` and its ``id`` (not kept)
 
 
 # -- undertakings: what the world's people are up to (undertakings.md, section 14) --------------------------------------
@@ -30,12 +31,35 @@ class TroubleBegan(_Change):
 
 
 class TroubleSettled(_Change):
-    """A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4)."""
+    """A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4). ``cause`` is what
+    ended it, when something did: a ``kind`` (plan, loan, gift, meeting, road) and its ``id`` (life-stories.md)."""
 
     type: Literal["trouble_settled"] = "trouble_settled"
     trouble_id: str = Field(min_length=1)
     how: Literal["paid", "answered", "forgiven", "lapsed"]
     day: int = Field(ge=0)
+    cause: dict[str, str] = Field(default_factory=dict)
+
+
+class TroubleEased(_Change):
+    """Part of what someone owes or is short of was found (life-stories.md, section 4): given, or lent for it. It stays
+    found, whatever becomes of the loan or of the plan that was raising the rest."""
+
+    type: Literal["trouble_eased"] = "trouble_eased"
+    trouble_id: str = Field(min_length=1)
+    coins: int = Field(gt=0)
+    by: str = "hero"
+    cause: dict[str, str] = Field(default_factory=dict)
+    day: int = Field(ge=0)
+
+
+class RoadWatched(_Change):
+    """The road a keeper lives by is open again, from ``day`` (``None``: it is choked once more), told on the trouble
+    it had brought them (life-stories.md, section 4). A week of it ends the trouble."""
+
+    type: Literal["road_watched"] = "road_watched"
+    trouble_id: str = Field(min_length=1)
+    day: int | None = Field(default=None, ge=0)
 
 
 class UndertakingBegan(_Change):
@@ -322,6 +346,7 @@ class HomeMoved(_Change):
     settlement: str = Field(min_length=1)
     from_settlement: str = Field(min_length=1)
     day: int = Field(ge=0)
+    cause: dict[str, str] = Field(default_factory=dict)  # what brought it: a ``kind`` and its ``id`` (not kept)
 
 
 class GoodsHeld(_Change):

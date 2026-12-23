@@ -16,6 +16,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import SettlementWoke, StateChange
+from app.apps.rpg.rules.life_stories import causes
 from app.apps.rpg.rules.undertakings import choose as C
 from app.apps.rpg.rules.undertakings import ending
 from app.apps.rpg.rules.undertakings import steps as S
@@ -31,7 +32,10 @@ def wake(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 
 def troubles_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
-    """The troubles time settles today, then ordinary life's, a settlement at a time."""
+    """The troubles time settles today, what the road ends or brings (``life_stories/road.py``), then ordinary life's,
+    a settlement at a time."""
+    from app.apps.rpg.foundation.state.changes import TroubleBegan, TroubleSettled
+    from app.apps.rpg.rules.life_stories import road
     from app.apps.rpg.rules.settings import undertakings as setting
     from app.apps.rpg.rules.undertakings.people import never_picked, residents
     from app.apps.rpg.rules.undertakings.settled_life import may_live
@@ -42,9 +46,13 @@ def troubles_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     people = residents(simulation)
     fit = set().union(*people.values()) - never_picked(simulation, lawless=False) if people else set()
     settled = may_live(simulation)
+    lapsed = {_s(change.trouble_id) for change in out if isinstance(change, TroubleSettled)}
+    roads = road.day_of(simulation, day, may=fit | settled, over=lapsed)
+    out += roads
+    taken = {_s(change.trouble.get("who")) for change in roads if isinstance(change, TroubleBegan)}
+    fit, settled = fit - taken, settled - taken  # one new trouble a person a day
     for settlement in C.active(simulation):
         out += T.ordinary(simulation, day, settlement, list(people.get(settlement) or ()), fit=fit, settled=settled)
-    from app.apps.rpg.foundation.state.changes import TroubleBegan
     from app.apps.rpg.rules.undertakings.kinds.search import lost
 
     return [*out, *lost(simulation, day, pending=sum(isinstance(change, TroubleBegan) for change in out))]
@@ -92,6 +100,7 @@ def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
             made = ending.over(now, row, day)
             if not made and hasattr(module, "follows"):
                 made = module.follows(now, row, day)
+        made = causes.stamped(made, causes.PLAN, undertaking_id)
         trial.fold(made)
         out += made
     return out

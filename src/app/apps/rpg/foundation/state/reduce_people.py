@@ -16,7 +16,7 @@ from .changes import (
     LessonsCounted, LessonsEnded, AspirationLearned, ChangesSeen, GoodsHeld, HomeMoved, SettlementLeft, TieMoved,
     WindowOpened, FactEffectsAdded, PersonDeepened, PersonProfiled, ProfileExtended, AskMade, AskMet, AskGranted,
     AskClosed, MannerLanded, ThreatAnswered, ConversationEnded, ChildBorn, HeroKinMade, ChildNamed, EstateSettled,
-    StateChange, PersonBorn, LivesNamed,
+    StateChange, PersonBorn, LivesNamed, TroubleEased, RoadWatched,
 )
 
 from .reduce_writer import _book_moved, _ECONOMY, _WORLD, _Writer, ChangeRejected
@@ -73,7 +73,7 @@ _UNDERTAKINGS = ("simulation_state", "undertakings")
 _UNDERTAKING_CHANGES = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
                         UndertakingEnded, SettlementWoke, CharacterKept, PlanChanged, MemberChanged,
                         UndertakingLearned, HeroPartChanged, DoubtRaised, DoubtAnswered, DoubtActed,
-                        WindowOpened)
+                        WindowOpened, TroubleEased, RoadWatched)
 
 
 def _undertakings(writer: _Writer, change: StateChange) -> None:
