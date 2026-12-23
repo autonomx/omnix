@@ -1,12 +1,14 @@
 """Who may move somebody a story holds, and when a game master's move ends (life-stories.md; Q-992, Q-994, Q-1000)."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from app.apps.rpg.foundation.state import changes as c
-from app.apps.rpg.rules import consequences, routines
+from app.apps.rpg.rules import consequences, later, routines
 from app.apps.rpg.rules.arc.clock import fold_move as force_move
 from app.apps.rpg.rules.arc.setup import MAIN_THREAD
 from app.apps.rpg.rules.life_stories import moves, switch
@@ -18,6 +20,7 @@ from tests.unit.rpg.story_arc_campaign import (
 
 SERAPHINE = "npc:seraphine-valecourt"
 WEEK = 7 * DAY
+BUNDLES = Path(__file__).resolve().parents[4] / "resources" / "examples" / "rpg" / "world-bundles"
 
 
 @pytest.fixture(autouse=True)
@@ -114,8 +117,8 @@ def test_a_fact_the_game_master_sets_is_none_that_moves_anybody() -> None:
     _sim(document)["world_model"]["fact_effects"] = [
         {"when": {"road-shut": True}, "whereabouts": {"npc": SERAPHINE, "location": GROVE, "activity": "waiting"}}]
     assert consequences.authored_outcome(_sim(document), "road-shut")
-    for later in ({}, {"after_days": 3}):
-        assert consequences.fold_fact(document, {"fact": "road-shut", "told": "The road is shut.", **later}).refused
+    for waits in ({}, {"after_days": 3}):
+        assert consequences.fold_fact(document, {"fact": "road-shut", "told": "The road is shut.", **waits}).refused
 
 
 # -- when it ends -------------------------------------------------------------------------------------------------
@@ -241,3 +244,93 @@ def test_gates_that_keep_them_leave_the_place_lent(monkeypatch) -> None:
         assert _index(document, SERAPHINE)["location_id"] == GROVE and _index(document, SERAPHINE)["lent"] is True
     monkeypatch.setattr(effective, "quarantined", lambda simulation, day: frozenset())
     assert _index(_tick(document, start + 10 * DAY), SERAPHINE)["location_id"] == home
+
+
+# -- what is the person's own, or the world's, holds whoever has them -----------------------------------------------
+
+def _written_step(document: dict, who: str, **more) -> dict:
+    """An author's step that sends ``who`` to the grove on the third day. No shipped world has one."""
+    world = _sim(document)["world_model"]
+    row = next((row for row in world["routines"] if row["npc_id"] == who), None)
+    if row is None:
+        world["routines"].append(row := {"npc_id": who, "schedule": []})
+    row["goals"] = [{"goal_id": "leave", "summary": "Get away", "beats": [
+        {"id": "gone-to-the-grove", "chance": 1.0, "after_day": 3,
+         "move": {"location": GROVE, "activity": "waiting for a boat"}, **more}]}]
+    return document
+
+
+@pytest.mark.parametrize("held", [_held, _follow])
+def test_a_step_an_author_wrote_moves_them_by_its_day_or_brought_forward_and_holds_over_the_game_masters(held) -> None:
+    document = held(_written_step(_side(_begun()), SERAPHINE), SERAPHINE)
+    assert not list(routines.daily_beats(lambda: _sim(document), 2))
+    [(changes, _)] = list(routines.daily_beats(lambda: _sim(document), 3))
+    assert _index(_tick(_apply(document, changes), 3 * DAY + 600), SERAPHINE)["location_id"] == GROVE
+    brought = _clock(document, 3 * DAY + 600)
+    folded = routines.fold_beat(brought, {"npc_id": SERAPHINE, "goal_id": "leave"})
+    assert not folded.refused, folded.refused
+    assert _index(_tick(_apply(brought, folded.changes), 3 * DAY + 601), SERAPHINE)["location_id"] == GROVE
+
+
+def test_a_game_masters_move_over_an_authors_step_ends_where_the_step_had_them() -> None:
+    document = _written_step(_document(), SERAPHINE)
+    [(changes, _)] = list(routines.daily_beats(lambda: _sim(document), 3))
+    document = _tick(_apply(document, changes), 4 * DAY)
+    document = _tick(_sent(document, SERAPHINE, VILLAGE), 4 * DAY + 60)
+    assert _index(document, SERAPHINE)["location_id"] == VILLAGE
+    document = _tick(document, 4 * DAY + WEEK + 60)
+    assert (_index(document, SERAPHINE)["location_id"], _index(document, SERAPHINE)["activity"]) == (
+        GROVE, "waiting for a boat")
+
+
+@pytest.mark.parametrize("held", [_held, _follow])
+def test_a_fact_that_waited_moves_somebody_a_story_holds_on_its_day(held) -> None:
+    document = held(_side(_begun()), SERAPHINE)
+    _sim(document)["world_model"]["fact_effects"] = [
+        {"when": {"hired": True}, "whereabouts": {"npc": SERAPHINE, "location": GROVE, "activity": "at work"}}]
+    now = routines.clock(_sim(document)) // DAY
+    document = _apply(document, [c.LaterFactSet(row_id="row:1", source="quest:x", fact_id="hired", value=True, due=now + 5,
+                                                silent=True)])
+    for day in range(now + 1, now + 6):
+        for changes, _ in later.landings(lambda: _sim(document), day):
+            document = _apply(document, changes)
+        document = _tick(document, day * DAY)
+        there = _index(document, SERAPHINE).get("activity") == "at work"
+        assert there is (day == now + 5)
+
+
+def test_a_game_masters_move_ends_the_same_in_a_game_saved_and_loaded() -> None:
+    document, start = _start()
+    document = _dayless(document, SERAPHINE)
+    home = routines.whereabouts(_sim(document), start)[SERAPHINE].location_id
+    document = _tick(_sent(document, SERAPHINE), start + DAY)
+    loaded = json.loads(json.dumps(document, sort_keys=True))
+    for day in range(2, 9):
+        document, loaded = _tick(document, start + day * DAY), _tick(loaded, start + day * DAY)
+        assert _index(loaded, SERAPHINE) == _index(document, SERAPHINE)
+    assert _index(loaded, SERAPHINE)["location_id"] == home
+
+
+def test_the_facts_of_the_shipped_worlds_that_move_somebody_for_good_are_these() -> None:
+    """Each is written by a quest's step and nothing takes it back: whoever it moves stays moved, and a settled life
+    or a story reads them as somebody who isn't at home. A new one is to be looked at before it joins the list."""
+    found, written = [], {}
+    for path in sorted(BUNDLES.rglob("*.json")):
+        for row in _rows(json.loads(path.read_text(encoding="utf-8"))):
+            if isinstance(row.get("whereabouts"), dict):
+                found += [(path.parent.name, row["whereabouts"]["npc"], fact, value) for fact, value in row["when"].items()]
+            if isinstance(row.get("fact"), str) and "value" in row:
+                written.setdefault(row["fact"], set()).add(row["value"])
+    vesper = "vesper-9-city-of-borrowed-minds"
+    assert found == [(vesper, "ent:actors:imre", "imre_stool", "folded"),
+                     (vesper, "ent:actors:imre", "patient_margin_night", "broker_gone")]
+    assert written["imre_stool"] == {"folded", "gone"}  # "gone" only beside the second one, which sends Imre away
+    assert "broker_gone" in written["patient_margin_night"]
+
+
+def _rows(value: Any):
+    if isinstance(value, dict):
+        yield value
+        value = list(value.values())
+    for one in value if isinstance(value, list) else ():
+        yield from _rows(one)

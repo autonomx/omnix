@@ -1664,9 +1664,10 @@
       "id": "life_stories",
       "label": "One person's life, followed",
       "layer": "rules",
-      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble.",
+      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. The story's own record (record.kept_after, not called by a turn yet): what a turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes (chapters.py), within the limits of foundation/state/life_stories_book.py.",
       "paths": [
-        "src/app/apps/rpg/rules/life_stories/"
+        "src/app/apps/rpg/rules/life_stories/",
+        "src/app/apps/rpg/foundation/state/life_stories_book.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/life_stories/moves.py",
@@ -1674,18 +1675,22 @@
         "src/app/apps/rpg/rules/life_stories/causes.py",
         "src/app/apps/rpg/rules/undertakings/settled_life.py",
         "src/app/apps/rpg/rules/undertakings/need.py",
-        "src/app/apps/rpg/rules/undertakings/giving.py"
+        "src/app/apps/rpg/rules/undertakings/giving.py",
+        "src/app/apps/rpg/rules/life_stories/record.py"
       ],
       "invariants": [
         "Every rule that asks whether somebody with a settled life may do a thing asks settled_life, and every rule that would move a person asks moves.",
         "The hero never gives or lends more for a trouble than is still needed that day.",
-        "A cause is named only by the change that knows it; none is guessed later."
+        "A cause is named only by the change that knows it; none is guessed later.",
+        "A chapter tells only what the hero has learned, and what they learned or did is never dropped before it is told."
       ],
       "tests": [
         "src/tests/unit/rpg/test_settled_life.py",
         "src/tests/unit/rpg/test_life_stories_moves.py",
         "src/tests/unit/rpg/test_life_stories_need.py",
-        "src/tests/unit/rpg/test_life_stories_road.py"
+        "src/tests/unit/rpg/test_life_stories_road.py",
+        "src/tests/unit/rpg/test_life_stories_record.py",
+        "src/tests/unit/rpg/test_lives_ways.py"
       ],
       "docs": [
         "docs/rpg/design/life-stories.md"
@@ -4800,6 +4805,7 @@
     "src/app/apps/rpg/foundation/state/conduct_book.py": "conduct",
     "src/app/apps/rpg/foundation/state/health_book.py": "health",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
+    "src/app/apps/rpg/foundation/state/life_stories_book.py": "life_stories",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",

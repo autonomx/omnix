@@ -47,7 +47,7 @@ def who_could_know(simulation: Mapping[str, Any], missing: str) -> list[str]:
     seen = [_s(_d(row).get("npc_id")) for row in _l(act.get("seen"))]
     world = _d(_sections.world_model_of(simulation))
     guards = sorted(L.guards(world, _s(act.get("law_id")))) if act.get("law_id") else []
-    found = dict.fromkeys(npc for npc in [*seen, *guards] if npc.startswith("npc:") and npc != missing
+    found = dict.fromkeys(npc for npc in [*seen, *guards] if K.is_person(simulation, npc) and npc != missing
                           and K.alive(simulation, npc))
     return list(found)
 
@@ -127,7 +127,7 @@ def lost(simulation: Mapping[str, Any], day: int, pending: int = 0) -> list[Stat
         for kin in K.close_kin(simulation, missing):
             if room <= 0:
                 return out
-            if (kin, missing) in have or not kin.startswith("npc:") or K.is_minor(simulation, kin) \
+            if (kin, missing) in have or not K.is_person(simulation, kin) or K.is_minor(simulation, kin) \
                     or person_settlement(simulation, kin) in ("", where):
                 continue
             out.append(TroubleBegan(trouble={"id": f"trouble:{day}:{kin}:missing:{missing}", "who": kin,

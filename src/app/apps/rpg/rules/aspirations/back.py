@@ -59,7 +59,7 @@ def _changed(simulation: Mapping[str, Any], settlement: str, since: int, met: se
     from app.apps.rpg.rules.undertakings.people import residents
     from app.apps.rpg.rules.word.reputation import person_settlement
 
-    gone = {npc for npc in met if npc.startswith("npc:") and not K.alive(simulation, npc)
+    gone = {npc for npc in met if K.is_person(simulation, npc) and not K.alive(simulation, npc)
             and person_settlement(simulation, npc) == settlement}
     griefs = sorted((_d(row) for row in _d(K.family_of(simulation).get("grief")).values()),
                     key=lambda row: (int(row.get("since") or 0), _s(row.get("for"))))

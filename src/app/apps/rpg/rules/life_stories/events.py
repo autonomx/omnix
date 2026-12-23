@@ -1,0 +1,269 @@
+"""The turning points of people's lives, read from what a turn has changed (docs/rpg/design/life-stories.md, section 4,
+*Turning points*). Pure.
+
+``made`` lists them in the turn's order, for everybody: which of them belong to a story is asked afterwards
+(``record``). An event: ``{"id", "kind", "how", "day", "of", "who", "ids", "cause", "hero"}``, with what else its kind
+needs. ``ids`` are the troubles, plans, loans and wishes it is about or came of: the only thing that ties it to
+another. A cause is a ``kind`` and an ``id``; one with none stands by itself. ``hero`` is the hero's part
+(``part``): ``sides``, ``did``, ``caused`` and the ``coins`` they put in.
+
+Coin the hero gave toward a need is kept as well (``COIN``), and makes no chapter by itself. That a plan has begun is
+no event.
+"""
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state.changes import (
+    AspirationMoved, CharacterChanged, HeroPartChanged, HomeMoved, LoanChanged, StateChange, StepTaken, TroubleBegan,
+    TroubleEased, TroubleSettled, UndertakingSettled, WorkChanged,
+)
+from app.apps.rpg.rules.life_stories import causes, part
+
+PLAN, OVER, NEW, WISH, LOAN = "plan", "trouble_over", "trouble_new", "wish", "loan"
+HOME, WORK, CELL, DEATH, CHARACTER, COIN, FOLD = "home", "work", "cell", "death", "character", "coin", "fold"
+HERO = "hero"
+WISHES = ("reached", "changed", "set_aside", "given_up", "unfulfilled")
+BROKEN = ("defaulted", "seized")
+GIVING = ("gift", "lend_for", "answer_need")  # their coin is on the trouble itself (``TroubleEased``)
+
+
+def event(kind: str, of: str, how: str, day: int, who: Sequence[str], ids: Iterable[str], cause: Mapping[str, Any],
+          hero: Mapping[str, Any] | None = None, **more: Any) -> dict[str, Any]:
+    return {"id": f"{kind}:{of}:{how}:{day}", "kind": kind, "how": how, "day": day, "of": of,
+            "who": [npc for npc in dict.fromkeys(who) if npc and npc != HERO],
+            "ids": [one for one in dict.fromkeys(ids) if one], "cause": {key: _s(cause[key]) for key in ("kind", "id")}
+            if cause.get("kind") else {}, "hero": dict(hero or {}), **{key: value for key, value in more.items() if value not in ("", None, {})}}
+
+
+def tying(cause: Mapping[str, Any]) -> str:
+    """The id a cause ties by: a road is behind the troubles of a whole town, and ties nothing."""
+    return "" if _s(cause.get("kind")) == causes.ROAD else _s(cause.get("id"))
+
+
+def undertaking_of(simulation: Mapping[str, Any], undertaking_id: str) -> dict[str, Any]:
+    """An undertaking under way or among the last ended; {} for one the game has let go."""
+    from app.apps.rpg.rules.undertakings.troubles import section
+
+    kept = section(simulation)
+    return _d(_d(kept.get("live")).get(undertaking_id)) or next(
+        (_d(row) for row in _l(kept.get("ended")) if _s(_d(row).get("id")) == undertaking_id), {})
+
+
+def leader_of(undertaking: Mapping[str, Any]) -> str:
+    for member in _l(undertaking.get("members")):
+        if isinstance(member, str):
+            return member  # an ended one keeps only their ids, the leader first
+        if _s(_d(member).get("role")) == "leader":
+            return _s(_d(member).get("npc_id"))
+    return ""
+
+
+def why_ids(undertaking: Mapping[str, Any]) -> list[str]:
+    why = _d(undertaking.get("why"))
+    return [_s(why.get("trouble")), _s(why.get("aspiration"))]
+
+
+def _aimed(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], trouble: Mapping[str, Any]) -> list[str]:
+    """Whom it was about, besides who led it: whoever it was with or against, and whose trouble it answered."""
+    aim = _d(undertaking.get("aim"))
+    return [one for one in (*(_s(aim.get(key)) for key in ("with", "against", "from", "partner")),
+                            _s(trouble.get("who")), _s(trouble.get("about"))) if K.is_person(simulation, one)]
+
+
+class _Turn:
+    def __init__(self, before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange]) -> None:
+        from app.apps.rpg.rules.undertakings.troubles import troubles
+
+        self.before, self.after, self.changes, self.day = before, after, list(changes), K.today(after)
+        self.was = troubles(before)
+        self.now = troubles(after)
+        self.begun = {_s(change.trouble.get("id")): dict(change.trouble) for change in changes
+                      if isinstance(change, TroubleBegan)}
+
+    def trouble(self, trouble_id: str) -> dict[str, Any]:
+        return self.now.get(trouble_id) or self.was.get(trouble_id) or self.begun.get(trouble_id) or {}
+
+    def undertaking(self, undertaking_id: str) -> dict[str, Any]:
+        """As it was before the turn, with what the hero had done in it by its end."""
+        was, now = undertaking_of(self.before, undertaking_id), undertaking_of(self.after, undertaking_id)
+        if not (was or now):
+            return {}
+        return {**now, **{key: value for key, value in was.items() if key != "hero"}, "hero": _d(now.get("hero"))
+                or _d(was.get("hero"))}
+
+    def spoiled(self, undertaking_id: str) -> set[str]:
+        rows = [_d(step) for where in (self.before, self.after)
+                for step in _l(undertaking_of(where, undertaking_id).get("steps"))]
+        return {_s(row.get("step")) for row in rows if row.get("by_hero")} | {
+            change.step_id for change in self.changes
+            if isinstance(change, StepTaken) and change.undertaking_id == undertaking_id and change.by_hero}
+
+    # -- each kind of change -------------------------------------------------------------------------------------------
+
+    def plan(self, change: UndertakingSettled) -> dict[str, Any]:
+        from app.apps.rpg.rules.undertakings.doubts import asking
+
+        uid, row = change.undertaking_id, self.undertaking(change.undertaking_id)
+        trouble = self.trouble(why_ids(row)[0])
+        done = part.acts(row)
+        failed = change.result not in ("worked", "partly")
+        end = dict(change.cause)
+        cause = {"kind": causes.LOAN, "id": _s(end.get(causes.LOAN))} if end.get(causes.LOAN) else {
+            "kind": causes.GIFT, "id": _s(end.get(causes.GIFT))} if end.get(causes.GIFT) else {}
+        coins = sum(int(one.get("coins") or 0) for one in done)
+        by = part.caused(row, end, spoiled=self.spoiled(uid)) if failed else ""
+        saw = bool(end.get("doubt")) and bool(asking(_d(undertaking_of(self.before, uid)))) \
+            and _knows_plan(self.before, uid)
+        return event(PLAN, uid, change.result, change.day, [leader_of(row), *_aimed(self.before, row, trouble)],
+                     [uid, *why_ids(row), _s(cause.get("id"))], cause,
+                     {**({"sides": part.sides(done), "did": done} if done else {}), **({"caused": by} if by else {}),
+                      **({"coins": coins} if coins else {}), **({"saw": True} if saw else {})},
+                     what=_s(row.get("kind")), end=end)
+
+    def settled(self, change: TroubleSettled) -> dict[str, Any]:
+        row, cause = self.trouble(change.trouble_id), dict(change.cause)
+        hero: dict[str, Any] = {}
+        given = [one for one in self.changes if isinstance(one, HeroPartChanged) and _s(one.did.get("move")) ==
+                 "answer_need" and why_ids(self.undertaking(one.undertaking_id))[0] == change.trouble_id]
+        if given and not cause:  # a wrong paid back for them: the hero's own coin, with nothing else to say so
+            cause = {"kind": causes.GIFT, "id": f"{causes.GIFT}:{change.trouble_id}:{change.day}"}
+        if cause.get("kind") == causes.GIFT or cause.get("kind") == causes.LOAN and _hero_lent(self.after, cause):
+            coins = sum(one.coins for one in self.changes if isinstance(one, TroubleEased)
+                        and one.trouble_id == change.trouble_id and one.by == HERO) \
+                or sum(int(one.did.get("coins") or 0) for one in given)
+            hero = {"sides": [part.FOR], "caused": "answered", **({"coins": coins} if coins else {})}
+        return event(OVER, change.trouble_id, change.how, change.day, [_s(row.get("who")), _s(row.get("about"))],
+                     [change.trouble_id, tying(cause)], cause, hero, what=_s(row.get("kind")),
+                     about=_s(row.get("about")))
+
+    def began(self, change: TroubleBegan) -> dict[str, Any]:
+        row, cause = dict(change.trouble), _d(change.trouble.get("cause"))
+        uid = _s(cause.get("undertaking"))
+        why = {"kind": causes.PLAN, "id": uid} if uid else {"kind": causes.ROAD, "id": _s(cause.get("place"))} \
+            if _s(cause.get("from")) == causes.ROAD else {}
+        return event(NEW, _s(row.get("id")), _s(row.get("kind")), int(row.get("since") or self.day),
+                     [_s(row.get("who")), _s(row.get("about"))], [_s(row.get("id")), uid], why,
+                     what=_s(row.get("kind")), about=_s(row.get("about")), sum=int(row.get("sum") or 0),
+                     why=_s(cause.get("from")))
+
+    def wish(self, change: AspirationMoved) -> dict[str, Any]:
+        plans = [one.undertaking_id for one in self.changes if isinstance(one, UndertakingSettled)
+                 and why_ids(self.undertaking(one.undertaking_id))[1] == change.id]
+        cause = {"kind": causes.PLAN, "id": plans[-1]} if plans else {}
+        return event(WISH, change.id, change.turn, change.day, [change.npc_id],
+                     [change.id, _s(_d(change.because).get("after")), *plans], cause, what=change.wants,
+                     to=dict(change.of or {}))
+
+    def character(self, change: CharacterChanged) -> dict[str, Any]:
+        because = _d(change.because)
+        came = _s(because.get("cause"))
+        return event(CHARACTER, change.npc_id, _s(change.trait or change.leaning), change.day, [change.npc_id],
+                     [came, came.removeprefix("act:")], {}, was=change.was, now=change.now, because=dict(because))
+
+    def loans(self) -> list[dict[str, Any]]:
+        """Each loan with the hero that is new, repaid or broken: not a week's interest, nor a part paid."""
+        from app.apps.rpg.rules.economy.credit import loans
+
+        was, now, out = loans(self.before), loans(self.after), []
+        for loan_id in dict.fromkeys(change.loan_id for change in self.changes if isinstance(change, LoanChanged)):
+            row = now.get(loan_id) or {}
+            lent, state = _s(row.get("lender")) == HERO, _s(row.get("state"))
+            npc = _s(row.get("borrower_id" if lent else "lender_id"))
+            if not npc or not lent and _s(row.get("borrower")) != HERO:
+                continue
+            new = loan_id not in was
+            if not new and state == _s(was[loan_id].get("state")):
+                continue
+            hero = {"sides": [part.FOR], "coins": int(row.get("principal") or 0)} if lent and new else {}
+            out.append(event(LOAN, loan_id, "made" if new else "broken" if state in BROKEN else state, self.day, [npc],
+                             [loan_id, _s(row.get("trouble"))], {}, hero, by=HERO if lent else npc,
+                             sum=int(row.get("principal") or 0), due=int(row.get("due") or 0)))
+        return out
+
+    def coin(self) -> list[dict[str, Any]]:
+        """What the hero gave toward a need and didn't cover it with."""
+        over = {_s(one.cause.get("id")) for one in self.changes if isinstance(one, TroubleSettled)}
+        out = [event(COIN, one.trouble_id, _s(one.cause.get("id")), one.day, [_s(self.trouble(one.trouble_id).get("who"))],
+                     [one.trouble_id], one.cause, {"sides": [part.FOR], "coins": one.coins}, sum=one.coins)
+               for one in self.changes if isinstance(one, TroubleEased) and one.by == HERO
+               and one.cause.get("kind") == causes.GIFT and _s(one.cause.get("id")) not in over]
+        for one in self.changes:
+            if isinstance(one, HeroPartChanged) and one.did.get("coins") and one.did.get("move") not in GIVING \
+                    and part.side_of(one.did) == part.FOR:
+                row = self.undertaking(one.undertaking_id)
+                out.append(event(COIN, one.undertaking_id, _s(one.did.get("step")) or "pot", one.day, [leader_of(row)],
+                                 [one.undertaking_id, *why_ids(row)], {},
+                                 {"sides": [part.FOR], "coins": int(one.did["coins"])}, sum=int(one.did["coins"])))
+        return out
+
+
+def _knows_plan(simulation: Mapping[str, Any], undertaking_id: str) -> bool:
+    from app.apps.rpg.rules.undertakings.finding import known_facts
+
+    return bool(known_facts(simulation, undertaking_id))
+
+
+def _hero_lent(simulation: Mapping[str, Any], cause: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.rules.economy.credit import loans
+
+    return _s(_d(loans(simulation).get(_s(cause.get("id")))).get("lender")) == HERO
+
+
+def held(simulation: Mapping[str, Any]) -> dict[str, str]:
+    """Who the cells hold, by other people's acts or because the hero brought them in, and where."""
+    from app.apps.rpg.rules.crime.others import held_now
+    from app.apps.rpg.rules.crime.wanted import delivered
+
+    brought = {npc: _s(row.get("place_id")) for npc, row in delivered(simulation).items()}
+    return {**brought, **held_now(simulation, K.today(simulation))}
+
+
+def _of_people(turn: _Turn, people: Iterable[str]) -> list[dict[str, Any]]:
+    """Cells and deaths, by who is held and who is dead before the turn and after it. ``people`` are those a story is
+    about: a death also counts when it is of their close kin."""
+    was, now = held(turn.before), held(turn.after)
+    out = [event(CELL, npc, "in" if npc in now else "out", turn.day, [npc], [], {}, at=now.get(npc) or was.get(npc))
+           for npc in sorted(set(was) ^ set(now))]
+    whose: dict[str, dict[str, str]] = {}
+    for person in sorted(people):
+        for one, tie in {person: "", **K.close_kin(turn.before, person)}.items():
+            whose.setdefault(one, {})[person] = tie
+    for npc, ties in sorted(whose.items()):
+        if K.is_person(turn.before, npc) and K.alive(turn.before, npc) and not K.alive(turn.after, npc):
+            out.append(event(DEATH, npc, "died", turn.day, [npc], [], {}, kin={k: v for k, v in ties.items() if v}))
+    return out
+
+
+def made(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange],
+         people: Iterable[str] = ()) -> list[dict[str, Any]]:
+    """What happened in the turn that may be a turning point in somebody's life."""
+    turn = _Turn(before, after, changes)
+    out: list[dict[str, Any]] = turn.coin() + turn.loans()
+    for change in changes:
+        if isinstance(change, UndertakingSettled):
+            out.append(turn.plan(change))
+        elif isinstance(change, TroubleSettled):
+            out.append(turn.settled(change))
+        elif isinstance(change, TroubleBegan):
+            out.append(turn.began(change))
+        elif isinstance(change, AspirationMoved) and change.turn in WISHES and not change.cause.get("died"):
+            out.append(turn.wish(change))
+        elif isinstance(change, HomeMoved):
+            out.append(event(HOME, change.npc_id, "moved", change.day, [change.npc_id], [tying(change.cause)],
+                             change.cause, to=change.settlement, left=change.from_settlement))
+        elif isinstance(change, WorkChanged):
+            row = _d(change.row)
+            out.append(event(WORK, change.npc_id, _s(row.get("what")) or "none", int(row.get("since") or turn.day),
+                             [change.npc_id], [tying(change.cause)], change.cause, at=_s(row.get("where")),
+                             to=_s(row.get("for"))))
+        elif isinstance(change, CharacterChanged):
+            out.append(turn.character(change))
+    return [*out, *_of_people(turn, people)]
+
+
+__all__ = ["CELL", "CHARACTER", "COIN", "DEATH", "FOLD", "HERO", "HOME", "LOAN", "NEW", "OVER", "PLAN", "WISH", "WORK",
+           "event", "held", "leader_of", "made", "tying", "undertaking_of", "why_ids"]
