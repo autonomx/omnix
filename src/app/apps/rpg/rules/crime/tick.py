@@ -47,12 +47,13 @@ def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[
     hushed = _d(section.get(LB.HUSHED))
     changes: list[StateChange] = []
     identified: set[str] = set()
+    told = {(change.act_id, change.npc_id) for change in pending if isinstance(change, ReportMade)}  # before a court
     for act_id, act in sorted(_d(section.get(LB.ACTS)).items()):
         act = _d(act)
         for row in act.get("decisions") or ():
             row = _d(row)
             npc, decision = str(row.get("npc_id") or ""), str(row.get("decision") or "")
-            if row.get("done") or decision not in {"report_later", "hush"}:
+            if row.get("done") or (act_id, npc) in told or decision not in {"report_later", "hush"}:
                 continue
             if decision == "hush":
                 hush = _d(hushed.get(f"{act_id}|{npc}"))

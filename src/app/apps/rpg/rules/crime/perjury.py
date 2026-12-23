@@ -13,6 +13,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import LieFound, StateChange
+from app.apps.rpg.foundation.state.intrigue_book import SWORN_DAYS
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 
@@ -20,16 +21,18 @@ SAID = "What you told the court was a lie, and now it is known: that is perjury.
 
 
 def lies(simulation: Mapping[str, Any], law_id: str = "") -> list[str]:
-    """The offences the hero lied about to a court (``law_id``'s, or any) that haven't come out."""
-    sworn = _d(_d(_sections.intrigue_of(simulation)).get("sworn"))
-    return sorted(key for key, row in sworn.items() if not law_id or _s(_d(row).get("law_id")) == law_id)
+    """The offences the hero lied about to a court (``law_id``'s, or any) that haven't come out and still
+    can: the oldest are forgotten."""
+    sworn, today = _d(_d(_sections.intrigue_of(simulation)).get("sworn")), L.today(simulation)
+    return sorted(key for key, row in sworn.items() if int(_d(row).get("day") or 0) + SWORN_DAYS > today
+                  and (not law_id or _s(_d(row).get("law_id")) == law_id))
 
 
 def offence(simulation: Mapping[str, Any], law_id: str, about: str, *, how: str = "caught", place_id: str = ""
             ) -> list[StateChange]:
     """The ``perjury`` itself, about ``about`` (an incident, or another person's act)."""
     incident = f"inc:{law_id}:perjury:{about.removeprefix('inc:')}"
-    return [R.known(law_id, incident, "perjury", how="caught", place_id=place_id, day=L.today(simulation),
+    return [R.known(law_id, incident, "perjury", place_id=place_id, day=L.today(simulation),
                     simulation=simulation),
             *R.identify(simulation, law_id=law_id, incident_id=incident, kind="perjury", how=how)]
 

@@ -49,4 +49,17 @@ def for_the_narrator(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {"goes_as": goes_as(simulation), "hero": hero, "taken_in": taken_in, "uneasy": uneasy}
 
 
-__all__ = ["for_the_narrator", "goes_as"]
+def before_the_court(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The hero's hearing while it goes on: where, who judges, and the charges with what was read out for each."""
+    from app.apps.rpg.rules.crime import court
+    from app.apps.rpg.rules.crime.court_card import hearing_card
+
+    row = court.hearing(simulation)
+    if not court.is_open(row):
+        return {}
+    card = hearing_card(simulation)
+    return {"place": card["place"], "judge": court.person(simulation, _s(row.get("judge_id"))),
+            "charges": [{key: charge[key] for key in ("offence", "evidence")} for charge in card["charges"]]}
+
+
+__all__ = ["before_the_court", "for_the_narrator", "goes_as"]

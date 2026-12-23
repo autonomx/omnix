@@ -462,7 +462,7 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     from app.apps.rpg.rules.dialogue.asks import person_name
     from app.apps.rpg.rules.crime.notice import present
     from app.apps.rpg.rules.intrigue.hiding import concealed
-    from app.apps.rpg.rules.intrigue.telling import for_the_narrator
+    from app.apps.rpg.rules.intrigue.telling import before_the_court, for_the_narrator
     from app.apps.rpg.rules.noticing import here_now, in_the_dark
     from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why, witnesses_of
 
@@ -484,6 +484,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
         told["quiet_members"] = quiet
     if unseen:
         told["hero_hidden"] = True  # stealth-and-intrigue.md, 18
+    hearing = before_the_court(simulation)
+    if hearing:
+        told["hero_hearing"] = hearing  # stealth-and-intrigue.md, 18
     guise = for_the_narrator(simulation)
     if guise:
         told["hero_guise"] = guise  # stealth-and-intrigue.md, 18: both names, and who takes the hero for whom

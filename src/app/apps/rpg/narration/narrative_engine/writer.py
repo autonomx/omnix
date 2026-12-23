@@ -242,6 +242,12 @@ def writer_payload(
             payload["forbidden_rules"].append(
                 "hero_hidden: the hero is hidden. Nobody there but the hero's own companions has seen them or knows that "
                 "they are there: nobody looks at them, speaks to them, or stops for them.")
+        heard = request.metadata.get("hero_hearing")
+        if isinstance(heard, Mapping) and heard:  # stealth-and-intrigue.md, 18: the court's reasons are code's list
+            payload["hero_hearing"] = dict(heard)
+            payload["forbidden_rules"].append(
+                "hero_hearing is the hero's own hearing as it stands. charges is all that the court holds against the "
+                "hero: add no other charge, witness, evidence or reason, and never tell what the court will find.")
         guise = request.metadata.get("hero_guise")
         if isinstance(guise, Mapping) and guise.get("goes_as"):  # stealth-and-intrigue.md, 18
             payload["hero_guise"] = {key: guise[key] for key in ("goes_as", "taken_in") if guise.get(key)}

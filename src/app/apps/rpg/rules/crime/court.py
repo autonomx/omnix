@@ -89,7 +89,8 @@ def listed(names: Sequence[str]) -> str:
 
 def judge_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """Who judges by a watch row: the person it names, else whoever holds the office it names in the law's government;
-    "" when nobody living does, or the hero does."""
+    "" when nobody living does, the hero does, or the one who does is in the cells or sought themself."""
+    from app.apps.rpg.rules.crime.others import held_now, sought_now
     from app.apps.rpg.rules.dialogue.asks import gone
     from app.apps.rpg.rules.politics import state as P
 
@@ -97,7 +98,9 @@ def judge_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     if not named and _s(row.get("judge_office")) and P.has_politics(simulation):
         office = _d(_d(_government(simulation, row).get("offices")).get(_s(row.get("judge_office"))))
         named = P.acting(office)
-    return named if named and named != P.HERO and not gone(simulation, named) else ""
+    if not named or named == P.HERO or gone(simulation, named) or named in sought_now(simulation):
+        return ""
+    return "" if named in held_now(simulation, L.today(simulation)) else named
 
 
 def _government(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
@@ -478,7 +481,7 @@ def missed(simulation: Mapping[str, Any], *, now: int) -> tuple[list[StateChange
     changes: list[StateChange] = [HearingClosed(law_id=law_id, how="missed", day=now // DAY)]
     after = R.applied(simulation, changes)
     incident = f"inc:{law_id}:missed:{now // DAY}"
-    fled = [R.known(law_id, incident, "escape", how="caught", place_id=place, day=now // DAY, simulation=after),
+    fled = [R.known(law_id, incident, "escape", place_id=place, day=now // DAY, simulation=after),
             *R.identify(after, law_id=law_id, incident_id=incident, kind="escape", how="caught")]
     posted, said = after_escape(after, law_id, fled, place_id=place)
     return [*changes, *fled, *posted], ["The hour of your hearing has passed without you. Your bail is lost, and the "
