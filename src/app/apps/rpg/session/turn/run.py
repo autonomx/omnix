@@ -200,6 +200,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.intrigue.hiding import concealed, ends as hiding_ends
     from app.apps.rpg.rules.intrigue.tie import due as guise_tied
     from app.apps.rpg.rules.intrigue.uncover import asked as asked_to_uncover
+    from app.apps.rpg.rules.intrigue.captives_day import captives_turn
     from app.apps.rpg.rules.wayside import settle as settle_wayside
     from app.apps.rpg.rules.word.deeds import deeds as word_deeds
 
@@ -211,6 +212,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     # nobody comes up to a hero they don't know is there (stealth-and-intrigue.md, 10)
     met = concealed(_d(_sections.simulation_state_of(document))) is None
     for step in (lambda simulation: settle_wayside(simulation, applied),
+                 # who is held where the hero is, freed by a fight won there, or safe with them (stealth, 15)
+                 lambda simulation: captives_turn(simulation, applied),
                  # those who yielded in the fight won, let go by a turn that did something else (Q-182)
                  lambda simulation: let_go(simulation, applied),
                  # what a scout spotted on the road moves on while the hero waits, or is left behind (party.md, 3)

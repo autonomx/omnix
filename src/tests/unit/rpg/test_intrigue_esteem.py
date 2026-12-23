@@ -24,7 +24,7 @@ THE_HERO_S_OWN = {
     "edge/api/payloads/player_view.py", "narration/lore_links.py", "narration/presentation/dialogue_quality.py",
     "rules/aspirations/back.py", "rules/brokers/members.py", "rules/character/company.py", "rules/crime/court_moves.py", "rules/economy/credit.py",
     "rules/family/acts.py", "rules/family/card.py", "rules/family/home.py", "rules/family/news.py",
-    "rules/family/outcomes.py", "rules/intrigue/esteem.py", "rules/intrigue/looks.py", "rules/party/callings.py",
+    "rules/family/outcomes.py", "rules/intrigue/captives_day.py", "rules/intrigue/esteem.py", "rules/intrigue/looks.py", "rules/party/callings.py",
     "rules/party/deeds.py", "rules/party/join.py", "rules/party/members.py", "rules/party/pairs.py",
     "rules/party/romance.py", "rules/party/stories.py", "rules/politics/acts.py", "rules/politics/government.py",
     "rules/powers/bond.py", "rules/quest/progress.py", "rules/undertakings/moves.py"}

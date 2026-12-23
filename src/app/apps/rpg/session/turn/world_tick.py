@@ -159,6 +159,9 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(work.document)) or 0)
     work.fold(*arc_day(work.simulation, before=before, after=after, revision=revision))
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
+    from app.apps.rpg.rules.intrigue.captives_day import captives_day
+
+    work.fold(*captives_day(work.simulation, day, hero_at=hero_at))  # who is held, and until when (stealth, 15)
     market_days, told = economy_day(work.simulation, before=before, after=after)
     work.fold(market_days, told)
     _undertakings_day(work, day)
@@ -301,6 +304,9 @@ def world_tick(
                             turn=_sections.turn_count_of(document), pending=people))
         # whoever came while the hero hid looks once (stealth-and-intrigue.md, 10)
         work.fold(*hiding.arrivals(work.simulation, before=segment_start, after=segment_end))
+        from app.apps.rpg.rules.intrigue import captives_day as captivity
+
+        work.fold(*captivity.let_go(work.simulation, after=segment_end))  # a helper out of a law's cells at eight (14)
         work.fold(overhearing.day_over(work.simulation, minute=segment_end))  # whom they listened to, for the day (12)
         from app.apps.rpg.rules.undertakings import day as undertakings
 

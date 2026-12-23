@@ -28,7 +28,7 @@ STEP = {"id": "s1", "all_of": [{"talk": TOMAS}], "joins": TOMAS}
 # Each step of ``turn_consequences`` by how it answers "whom did they take the hero for" (section 7).
 ASKS = {"recruits_met", "quest_progress", "story_turn", "ask_consequences", "join_consequences", "undertakings_told",
         "undertakings_warned", "romance_consequences", "family_consequences"}  # handed the turn's reading
-MARKED = {"settle_wayside", "let_go", "arc_turn", "crime_consequences", "names_heard", "taboos_broken", "witnessed",
+MARKED = {"settle_wayside", "captives_turn", "let_go", "arc_turn", "crime_consequences", "names_heard", "taboos_broken", "witnessed",
           "belief_judging", "lever_pulls", "personal_stories"}  # what they write is marked as it was seen
 READS_ITSELF = {"law_turn", "guise_tied", "broker_outcomes", "word_deeds", "asked_to_uncover", "guise_ends", "hiding_ends",
                 "conversations", "broker_visits", "pressure_offers", "haul_offers", "shortage_offers"}

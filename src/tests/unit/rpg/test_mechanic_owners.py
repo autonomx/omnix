@@ -77,7 +77,7 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.party.upkeep",  # the party's day: hirelings' wages (party.md, 4)
                "app.apps.rpg.rules.economy.world",  # every market's day (world-economy.md, 8)
                "app.apps.rpg.rules.economy.carrying",  # the hero's animals' upkeep, hired ones going back (20)
-               "app.apps.rpg.rules.crime.tick", "app.apps.rpg.rules.intrigue.hiding", "app.apps.rpg.rules.intrigue.overhearing",  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
+               "app.apps.rpg.rules.crime.tick", "app.apps.rpg.rules.intrigue.hiding", "app.apps.rpg.rules.intrigue.overhearing", "app.apps.rpg.rules.crime.court", "app.apps.rpg.rules.crime.others_court", "app.apps.rpg.rules.intrigue.captives_day",  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
                "app.apps.rpg.rules.passage",  # an open trip gone stale closes (travel-modes.md, section 10)
                "app.apps.rpg.rules.brokers.board",  # boards refilled each day crossed (guilds-and-fixers.md, 7)
                "app.apps.rpg.rules.family.news",  # kin's news landing on its day, feuds ending (family.md, 5)
@@ -87,7 +87,7 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
-                      "app.apps.rpg.rules.intrigue.guise", "app.apps.rpg.rules.intrigue.hiding",  # a guise or a hiding place ended
+                      "app.apps.rpg.rules.intrigue.guise", "app.apps.rpg.rules.intrigue.hiding", "app.apps.rpg.rules.intrigue.captives_day",  # a guise or a hiding place ended
                       "app.apps.rpg.rules.intrigue.uncover",  # a guard who won't have a covered face (the same, 5)
                       # a look put to the hero by a law, and what that is to those who took them for it (the same, 7, 8)
                       "app.apps.rpg.rules.intrigue.tie", "app.apps.rpg.rules.intrigue.as_seen",

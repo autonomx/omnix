@@ -48,7 +48,7 @@ FOUND_OUT = "found_out"
 OWN = frozenset({"fought_beside", "a debt seized", "a debt unpaid", "collectors sent", "marriage_left", "funeral",
                  "child_taken_in", "kin_word", "kin_death", "kin_attacked", "kin_quest", "in_law", "politics",
                  "unpaid", "going_without", "left_waiting", "deed", "joined", "breaking_deed", "turn_cap",
-                 "personal_step", "personal_story", SEEN_THROUGH, FOUND_OUT})
+                 "personal_step", "personal_story", "left_captive", SEEN_THROUGH, FOUND_OUT})
 LOSS, LOSS_HELPED, LOSS_TOLD, HELPED = 15, 5, 5, 10
 MEMORY_IMPORTANCE = 4
 _HERO = re.compile(r"\b(the|The) hero\b(?!:)")
