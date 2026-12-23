@@ -366,3 +366,23 @@ It agrees with the recommendation on Q-971. It didn't run `ground_places` on Ves
 | W26, minor. A work the hero gave a tenth to can be finished at midnight while they are far away, and nothing then teaches them | Taken (3.5, 13, scenario 40): whoever gave a tenth hears of it as a payer does, and every word of the midnight has `place_told` |
 
 It advises "no" on Q-971, as the plan recommends. Not checked: Vesper-9's row in the table of shipped worlds, and whether `crime_word`, `family_word` and `stall_word` put a hero who is on a journey in the wrong place, as the midnight's words do today.
+
+# Reviews of the code
+
+The branch `rpg-building` against `main`, by a Claude agent that reads the code and runs its own scripts.
+
+## Round 1, 2026-12-23
+
+Verdict: not satisfied, for one major point.
+
+| Review point | What was done |
+|---|---|
+| F1, major. One fact ends two works at once, each sells its leftovers to the same seller, and the second sale asks for coin the first already took: the change is refused and the turn with it | Fixed: what a seller paid is taken off before the next work is given up (`places/works.py`, `bought.py`). Test with three sizes of purse |
+| F2, minor. The word of a repair the hero paid for could name another payer | Fixed (`word/world.py`), with a test |
+| F3, minor. The hours the hero gave were forgotten at midnight, so a place they worked on was no longer known to them | Fixed: the work's row keeps `worked`, also once it is over, with a test |
+| F4, minor. A council's running sum of surplus never came down to nothing | Fixed: a thirtieth goes each day, rounded up, with a test |
+| F5, trivial. The plan said the wrong thing of where the last grid is kept | Corrected (13) |
+| F6, minor. The help of "Settlements develop" didn't name what it switches | It names growth, the councils' building and fires |
+| F7, minor. A clearing still waiting for its place could be dropped from the book as old | Fixed: such a row stays. There are few, and the book can't tell whether its place is gone |
+
+The scenarios of section 16 that no test covered (12, 14, 17, 26, 27, 30, 35, 36, 37) are in `test_building_scenarios.py` now.

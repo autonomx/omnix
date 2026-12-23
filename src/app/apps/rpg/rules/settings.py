@@ -159,8 +159,9 @@ SETTINGS: tuple[Setting, ...] = (
             default="usual", harder=0),
     # Building-and-places.md, 10.2 (Q-956): how much settlements change by themselves. Not a difficulty.
     Setting("settlements_develop", "world", "Settlements develop",
-            "How much towns and villages change by themselves: how often a fire breaks out. Whatever burns or falls is "
-            "repaired either way. Off: no fire begins but the game master's.",
+            "How much towns and villages change by themselves: how fast they grow and shrink, what their "
+            "councils build, and how often a fire breaks out. Whatever burns or falls is repaired either way. Off: none of "
+            "these, and no fire but the game master's.",
             (Option("off", "Off", 0), Option("slow", "Slow", 50), Option("normal", "Normal", 100)),
             default="normal", harder=0),
     # Weather-and-seasons.md, 2.6 (Q-270, Q-282): how much the weather does. Off: described, changing no figure; the

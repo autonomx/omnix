@@ -5,7 +5,7 @@ the sums are ``rules/economy/works.py``'s and the coin moves in the economy's da
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from typing import Any, NamedTuple
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -268,11 +268,34 @@ def given_up(simulation: Mapping[str, Any], work_id: str, day: int) -> list[Stat
     return changes
 
 
+def poorer(simulation: Mapping[str, Any], spent: Mapping[str, int]) -> Mapping[str, Any]:
+    """The campaign with the coin these holders have already paid in the same go gone from their accounts, so that
+    what a closed work sells is never paid for with it again."""
+    if not any(spent.values()):
+        return simulation
+    book = market_trade.book_of(simulation)
+    holders = {**_d(book.get(_book.HOLDERS))}
+    for holder, coin in spent.items():
+        if holder in holders:
+            row = _d(holders[holder])
+            holders[holder] = {**row, _book.CASH: max(0, _number(row.get(_book.CASH)) - coin)}
+    return {**simulation, "world_economy": {**book, _book.HOLDERS: holders}}
+
+
+def spent_in(closed: Iterable[Any], spent: MutableMapping[str, int]) -> None:
+    """Counts into ``spent`` what each holder pays for the goods of these closed works."""
+    for change in closed:
+        if isinstance(change, BuildingClosed):
+            for one in change.sold:
+                spent[one["holder"]] = spent.get(one["holder"], 0) + one["coin"]
+
+
 def answered(simulation: Mapping[str, Any], applied: Iterable[Any], day: int) -> tuple[list[StateChange], list[str]]:
     """What the open works make of places that have just changed, asked on the campaign the changes are in: one on a
     place that is whole again is given up, one on a place that got worse needs more."""
     changes: list[StateChange] = []
     lines: list[str] = []
+    spent: dict[str, int] = {}  # by the holders who take the goods of the works that end here
     book = market_trade.book_of(simulation)
     if not book.get(_book.WORKS):
         return changes, lines
@@ -283,7 +306,8 @@ def answered(simulation: Mapping[str, Any], applied: Iterable[Any], day: int) ->
         now = C.condition_of(simulation, place)
         row = W.open_rows(book)[work_id]
         if now not in W.CONDITION_K:
-            ended = given_up(simulation, work_id, day)
+            ended = given_up(poorer(simulation, spent), work_id, day)
+            spent_in(ended, spent)
             changes += ended
             back = sum(change.delta_copper for change in ended if isinstance(change, PurseChanged))
             lines += said(simulation, {**row, "state": W.ABANDONED}, back, hero_at=None)
@@ -360,4 +384,4 @@ def said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, he
 
 
 __all__ = ["AT_ONCE", "Task", "answered", "given_up", "heros_place", "holder_at", "missed", "needs_at", "ordered", "places_day",
-           "queue", "said", "station_at", "task_of"]
+           "poorer", "queue", "said", "spent_in", "station_at", "task_of"]

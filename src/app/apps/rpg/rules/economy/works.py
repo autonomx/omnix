@@ -3,7 +3,7 @@ what it still lacks, how long it may wait and who has it next. Pure, on one row 
 
 ``{kind, place_id, lot, settlement, payer, paid, given{who: worth}, for, task, outside, what, state, opened, closed,
 cost, wage, needs{hands, goods{group: worth}}, base{group: {good: copper}}, stock{good: units}, brought{group: worth},
-fetching{group: worth}, done, helped, cash, rest, crew, bee, late_since, late_for, mark{day, lacks}}``: labour in hours,
+fetching{group: worth}, done, helped, worked, cash, rest, crew, bee, late_since, late_for, mark{day, lacks}}``: labour in hours,
 goods as their worth in copper at the base price, ``wage`` in thousandths of a copper a day. The wage and the base
 prices are the ones of the day it was opened, so what it was said to cost is the most it can.
 """
@@ -296,7 +296,7 @@ def passed_to(row: Mapping[str, Any], payer: str, day: int, *, bee: bool = False
 
 # -- when it ends (section 6.3) ---------------------------------------------------------------------------------------
 _SHORT = ("kind", "place_id", "lot", "settlement", "for", "state", "closed", "opened", "payer", "given", "cost", "what",
-          "task", "outside", "bee", "landed", "plan")
+          "task", "outside", "bee", "landed", "plan", "worked")
 
 
 def left_over(row: Mapping[str, Any]) -> dict[str, int]:
@@ -318,8 +318,10 @@ def is_lasting(row: Mapping[str, Any]) -> bool:
 
 def dropped(book: Mapping[str, Any], today: int) -> list[str]:
     """The finished works past the last forty, but for the hero's buildings, public works, any that still hold coin
-    and those of today, which the places' day has yet to read."""
+    and those of today, which the places' day has yet to read. That of a clearing stays: what it takes down may stand
+    for as long as something is in the way."""
     ended = [(key, row) for key, row in rows(book).items() if row.get("state") != OPEN and not is_lasting(row)
+             and not (row.get("state") == DONE and row.get("kind") == CLEAR)
              and not _int(row.get(_book.CASH)) and _int(row.get("closed")) < today]
     ended.sort(key=lambda item: (_int(item[1].get("closed")), order(item[0])))
     return [key for key, _ in ended[:max(0, len(ended) - SHORT_KEPT)]]

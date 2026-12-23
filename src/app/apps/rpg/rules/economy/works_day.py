@@ -34,8 +34,8 @@ class Works:
                 max(0, self.surplus(holder)) for holder in self.by_market.get(market, [])
                 if _s(self.profiles[holder].get("owner")) == treasury and not self.profiles[holder].get("shut"))
             had = _int(kept.get(market))
-            if now := had - had // W.SURPLUS_DAYS + max(0, over):
-                kept[market] = now
+            if had or over > 0:  # a thirtieth goes each day, rounded up, so that what was once over ends
+                kept[market] = had - -(-had // W.SURPLUS_DAYS) + max(0, over)
         if kept:
             self.book[_book.SURPLUS] = kept
 

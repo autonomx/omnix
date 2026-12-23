@@ -326,6 +326,8 @@ def _mended(name: str, work: Mapping[str, Any]) -> str:
         by = "The neighbours did the work with their own hands." if work.get("bee") is True else "The people there paid for it."
     elif payer.startswith(coin_book.TREASURY_PREFIX):
         by = "The town paid for it."
+    elif payer == coin_book.HERO:  # their own part in it has a word of its own (``_heros_part``)
+        return f"{name}{how}."
     else:
         by = "Its owner paid for it."
     return f"{name}{how}. {by}"

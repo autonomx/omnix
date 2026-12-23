@@ -155,20 +155,6 @@ def asked_to_sell(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any
 
 
 # -- when a holding ends ----------------------------------------------------------------------------------------------
-def _poorer(simulation: Mapping[str, Any], spent: Mapping[str, int]) -> Mapping[str, Any]:
-    """The campaign with the coin these holders have already paid in the same go gone from their accounts, so that
-    what a closed work sells is never paid for with it again."""
-    if not any(spent.values()):
-        return simulation
-    book = market_trade.book_of(simulation)
-    holders = {**_d(book.get(_book.HOLDERS))}
-    for holder, coin in spent.items():
-        if holder in holders:
-            row = _d(holders[holder])
-            holders[holder] = {**row, _book.CASH: max(0, _int(row.get(_book.CASH)) - coin)}
-    return {**simulation, "world_economy": {**book, _book.HOLDERS: holders}}
-
-
 def _int(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
@@ -178,8 +164,7 @@ def on_ended(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: Mutab
     """The works on a building the hero no longer owns (section 9.2): their own new room or clearing is closed and what
     is left of their coin comes back, a repair goes on in the households' hands. ``spent`` is what holders paid already
     in the same go; what they pay here is added to it."""
-    from app.apps.rpg.foundation.state.changes import BuildingClosed
-    from app.apps.rpg.rules.places.works import given_up
+    from app.apps.rpg.rules.places.works import given_up, poorer, spent_in
 
     place = _s(row.get("place_id"))
     book = market_trade.book_of(simulation)
@@ -199,11 +184,8 @@ def on_ended(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: Mutab
                 left = W.passed_to(left, _book.households_of(_s(work.get("settlement"))), today)
             changes.append(BuildingRevised(work_id=key, row=left))
             continue
-        closed = given_up(_poorer(simulation, spent), key, today)
-        for change in closed:
-            if isinstance(change, BuildingClosed):
-                for one in change.sold:
-                    spent[one["holder"]] = spent.get(one["holder"], 0) + one["coin"]
+        closed = given_up(poorer(simulation, spent), key, today)
+        spent_in(closed, spent)
         changes += closed
     return changes
 

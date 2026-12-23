@@ -149,7 +149,7 @@ def known_unseen(simulation: Mapping[str, Any]) -> list[str]:
     own = [place for place in B.rows(part, B.RAISED) if is_heros(simulation, place)] if part else []
     works = W.rows(market_trade.book_of(simulation)).values() if market_trade.active(simulation) else ()
     return sorted({*own, *(_s(row.get("place_id")) for row in works if _s(row.get("place_id")) and (
-        _s(row.get("payer")) == coin_book.HERO or row.get("helped") or _d(row.get("given")).get(coin_book.HERO)))})
+        _s(row.get("payer")) == coin_book.HERO or row.get("worked") or _d(row.get("given")).get(coin_book.HERO)))})
 
 
 __all__ = ["TOLD", "described", "known_condition", "known_unseen", "learned", "spot_of"]

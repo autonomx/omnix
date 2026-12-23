@@ -58,6 +58,8 @@ def given(book: Mapping[str, Any], change: BuildingGiven) -> dict[str, Any]:
     row["brought"], row["stock"] = _more(row.get("brought"), change.goods), _more(row.get("stock"), change.stock)
     row["done"] = int(row.get("done") or 0) + change.hours
     row["helped"] = int(row.get("helped") or 0) + change.hours
+    if change.hours and change.by == _book.HERO:
+        row["worked"] = True  # for as long as the row is kept: the hero knows the place (8.4)
     return _with(book, change.work_id, row)
 
 
