@@ -111,6 +111,23 @@ def _shown(event: Mapping[str, Any], changes: Sequence[StateChange]) -> bool:
     return False
 
 
+def _noticed(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
+    """Whether the hero has spoken with them since this very change, having known them before it. The game keeps the
+    last few; an older one was noticed with them, or is gone by the day alone."""
+    from app.apps.rpg.foundation.state import character_book as B
+
+    part, of = _d(_sections.characters_of(after)), _s(event.get("of"))
+    row, noticed = _d(_d(part.get(B.CHANGED)).get(of)), _d(_d(part.get(B.NOTICED)).get(of))
+    if not noticed or int(noticed.get("day") or 0) < int(event.get("day") or 0):
+        return False
+    since = int(row.get("times") or 0) - int(noticed.get("times") or 0)  # how often they have changed after that
+    for place, one in enumerate(_d(one) for one in _l(row.get("last"))):
+        if (one.get("what"), one.get("day")) == (event.get("how"), event.get("day")) \
+                and all((one.get(key) or "") == (event.get(key) or "") for key in ("was", "now")):
+            return place >= since and one.get("spoken") is True
+    return since <= len(_l(row.get("last")))
+
+
 def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange] = (),
             heard: frozenset[str] | None = None) -> str:
     """How the hero knows of it by now, or "". ``heard`` are the troubles they know of, when the caller has them."""
@@ -144,10 +161,7 @@ def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequenc
     if kind == E.CELL and event.get("how") == "in" and _word_of(after, of, (), "crime:held:", int(event.get("day") or 0)):
         return HEARD
     if kind == E.CHARACTER:
-        from app.apps.rpg.foundation.state import character_book as B
-
-        row = _d(_d(_d(_sections.characters_of(after)).get(B.NOTICED)).get(of))
-        return NOTICED if row and int(row.get("day") or 0) >= int(event.get("day") or 0) else ""
+        return NOTICED if _noticed(event, after) else ""
     return ""
 
 

@@ -654,11 +654,13 @@ def described(simulation: Mapping[str, Any], npc_ids: list[str], minute: int, *,
 
 
 def moves(simulation: Mapping[str, Any], minute: int, *, since: int) -> dict[str, Whereabouts]:
-    """The people whose whereabouts at ``minute`` differ from what the index last recorded."""
+    """The people whose whereabouts at ``minute`` differ from what the index last recorded; and those held where they
+    were already, once, so that the index says the place is only lent."""
     index = _d(_sections.npc_index_of(simulation))
     return {npc_id: where for npc_id, where in whereabouts(simulation, minute, since=since).items()
-            if where.location_id and (where.location_id, where.activity)
-            != (_s(_d(index.get(npc_id)).get("location_id")), _s(_d(index.get(npc_id)).get("activity")))}
+            if where.location_id and ((where.location_id, where.activity)
+            != (_s(_d(index.get(npc_id)).get("location_id")), _s(_d(index.get(npc_id)).get("activity")))
+            or where.lent and _d(index.get(npc_id)).get("lent") is not True)}
 
 
 def present_now(simulation: Mapping[str, Any]) -> tuple[str, list[str]]:

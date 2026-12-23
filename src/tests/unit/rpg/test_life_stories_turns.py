@@ -193,3 +193,27 @@ def test_the_one_followed_is_left_out_of_what_lives_do_by_chance() -> None:
     before = excluded(_sim(document))
     followed = excluded(_sim(_chosen(document, turns.follow(_sim(document), TOMAS))))
     assert followed == before | {TOMAS}
+
+
+def test_one_that_came_to_its_end_while_put_aside_is_taken_up_for_its_last_chapter() -> None:
+    document = _written(_following())[0]
+    document = _chosen(document, turns.stop(_sim(document)))
+    document, _ = _turn(document, c.TroubleSettled(trouble_id=OWES, how="paid", day=5), on=5)
+    document, _ = _turn(document, _heard(OWES, TOMAS, "over", 6, instead=(OWES,)), on=6)
+    chosen = turns.follow(_sim(document), TOMAS)
+    assert not chosen.refused and any("come to its end" in line for line in chosen.lines)
+    assert any(isinstance(one, c.ExperienceGained) for one in chosen.changes)
+    after = _chosen(document, chosen)
+    [over] = turns.book_of(_sim(after))[B.OVER]
+    assert not _open(after) and over["end"] == "settled" and over["last"]["told"]
+    assert turns.follow(_sim(after), TOMAS).refused
+
+
+def test_one_taken_up_again_by_what_the_hero_does_is_said_so() -> None:
+    document = _following()
+    document = _chosen(document, turns.stop(_sim(document)))
+    document, _ = _turn(document, _begun(), on=2)
+    document, lines = _turn(document, c.HeroPartChanged(undertaking_id=U, part="taking_part", by=TOMAS, day=2,
+                                                        did={"move": "help", "step": "s1"}), on=2)
+    assert _open(document)["npc_id"] == TOMAS
+    assert len(lines) == 1 and "again" in lines[0] and isinstance(lines[0], QuestNotice)

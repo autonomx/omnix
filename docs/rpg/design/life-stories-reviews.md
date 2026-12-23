@@ -155,3 +155,27 @@ What the agent didn't check: it ran no tests and no days of play, and didn't rep
 measure how often trade crosses 40 or how fast ten troubles settle. It didn't read the web card, the game master's
 prompts, the story job or the bundles again, didn't list every test that will change, and didn't look at other
 branches, Vesper-9's new content among them.
+
+## The code, 2026-12-23
+
+These rounds read what was built (steps 1 to 5, branch `rpg-life-stories`) against the plan, with scratch tests of their
+own.
+
+**Agent review of the code, round 1.** Verdict: not satisfied, for one major point and five minor ones. All six held,
+and each now has a test.
+
+| Review point | What was done |
+|---|---|
+| R1-1, major. A story that came to its end while put aside could not be followed any more, and its last chapter and experience were lost | *Follow* gives the last chapter and what every ending pays |
+| R1-2. A time in the cells the hero knew of ended the story, though they were held for another the hero hadn't heard of | Only the latest time in the cells counts, and only once the hero knows of it |
+| R1-3. A story closed to make room never got its closing chapter written or shown, and taking it up lost the news | It is written and shown. Taken up before that, the new story tells the news itself |
+| R1-4. Folding older news could take away the very event a story should end by | The latest of home, cells and death is never folded |
+| R1-5. Two gifts on one day counted as one | They are one event with both sums |
+| R1-6. In a save from before this branch, somebody who stood where a fact had put them never went home when it ended | The mark that says the place is only lent is now written for them too |
+
+Found while mending, beyond the review:
+
+- A change of character counted as noticed when the hero had last spoken with them on that day but before it.
+- The coin or plan that opens a closed story again could be told twice.
+- The note counted any promise as a meaningful part. A promise made in talk alone is tied to no trouble, so the note now
+  says which one counts.

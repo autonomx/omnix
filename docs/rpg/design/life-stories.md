@@ -330,9 +330,10 @@ stand still for most of a campaign. No shipped world has such a step today, so n
 
 A life story opens on a person who could have one, when no other is open and one of these holds:
 
-- **the hero has taken a meaningful part** in their trouble or wish: helped with a plan, put in coin or lent it, made a
-  promise, stopped or spoiled something, or urged them for or against the wish. Talking about it, hearing of it or
-  buying a drink isn't enough;
+- **the hero has taken a meaningful part** in their trouble or wish: helped with a plan or promised to, put in coin or
+  lent it, stopped or spoiled something, or urged them for or against the wish. Talking about it, hearing of it or
+  buying a drink isn't enough. Nor is a promise made in talk alone, which the game ties to no trouble: what the hero
+  then does about it is;
 - **the player chooses *Follow*** on the person's card, which needs the hero to know of the trouble or wish.
 
 **When several people qualify at once, code chooses** (Q-1003): the one the hero did something for or against last. In
@@ -380,7 +381,7 @@ stories. The limits:
 |---|---|---|
 | What the hero did with people who could have a story | 3 things each, for 30 people | The person the hero did something for longest ago goes |
 | Stories put aside | 5 | The one left longest is closed, with a closing chapter if there is news the hero has learned. **It doesn't count as over:** *Follow* opens it anew, without a wait |
-| Events **the hero hasn't heard of**, in one story | Two for each trouble, plan, debt, wish, home, work and person tied to it | The first and the latest are kept. Those between go, and the latest keeps what led to it |
+| Events **the hero hasn't heard of**, in one story | Two for each trouble, plan, debt, wish, home, work, time in the cells and person tied to it | The first and the latest are kept. Those between go, and the latest keeps what led to it |
 | Events the hero has learned that no chapter has told | No limit in the open story: the next chapter tells them. In one put aside, or waiting for a quest, the latest 3 | The older ones are folded by code into one entry, as below |
 | The sentence's earlier wordings | One a chapter, so 5 | There can't be |
 | Stories that are over | 20, each as its concern's ids and its last chapter | The oldest goes, but never one whose trouble, wish or debt is still open. Otherwise nothing would stop the same story from being told again (section 4, *The end*) |
@@ -393,7 +394,8 @@ something learned that day, with what they were told and no more.
 **A fold loses detail, not deeds.** For each group of linked events it keeps their ids, what kind each was and how it
 came out, what the hero did in it, and any cause that names the hero. Only the days between and the smaller facts go.
 The next chapter may then be shorter about them, but "with your help" and "because you" can still be said, and by the
-same tables as for any other event.
+same tables as for any other event. **What a story can end by is never folded:** the latest the hero knows of where the
+person lives, of whether they are held, and that they are dead.
 
 **Something belongs in a chapter only if these ids tie it to the concern:** its recorded cause leads back to something
 already in the story, or it is about the same trouble, wish or debt, or it is between the person and one of its people.
@@ -1133,7 +1135,13 @@ Found while building, and decided by what the code or the runs showed:
 - **The rules of the runs are B, L, E, G and N,** not the four planned.
 - **The record is the real code,** not a trial version of it: the runs measured what the game now does.
 - **A story with nothing open closes after 30 quiet days,** when the hero never heard how it came out.
-- **A story put aside to make room** is kept among those that are over, marked `closed`, and *Follow* takes it up.
+- **A story put aside to make room** is kept among those that are over, marked `closed`, and *Follow* takes it up. Its
+  closing chapter is written and shown with them.
+- **A story taken up again before its last chapter was written** tells that news itself, so nothing is lost.
+- **A story may come to its end while it is put aside.** *Follow* then gives its last chapter and what an ending pays.
+- **Coin given toward one thing on one day is one event** with all of it. What is given after a chapter told of that day
+  is another.
+- **Being held ends a story only by the latest time in the cells,** and only if the hero knows of that one.
 - **One story keeps at most 40 events the hero hasn't heard of,** whatever they are about.
 - **Trouble over a road begins with the week's other troubles.** Its cause is told with the trouble, by whoever's it is,
   so there is no later event for learning the reason alone.
@@ -1190,7 +1198,7 @@ Decided:
 |---|---|---|
 | Q-976 | **Where does it show?** | **In the Quests tab, as a card of its own kind,** with no objective. It is what the player is following, and that is where they look |
 | Q-977 | **How many at once?** | **One, in the first version,** in a place of its own beside the two stories under way. The others stay eligible, with what the hero did kept |
-| Q-978 | **Does it open by itself, or does the player ask?** | **Both:** by itself after a meaningful part (a plan helped or stopped, coin, a promise), never after small talk; or with *Follow* on the person's card |
+| Q-978 | **Does it open by itself, or does the player ask?** | **Both:** by itself after a meaningful part (a plan helped or stopped, coin, a promise to take part in a plan), never after small talk; or with *Follow* on the person's card |
 | Q-979 | **May a followed person get more chances to act than others?** | **Yes in principle,** at the same odds, costs and needs. Shorter rests and coming first are measured apart. Coming first takes a day from a neighbour, so it is used only if shorter rests aren't enough, and then with a limit |
 | Q-980 | **May it end badly, and can they die?** | **Badly, yes.** They don't die by chance while the story is open; they can from what somebody does |
 | Q-981 | **May Tomas get a tie with Marta and his goal marked?** It adds to what the world says of him | **Yes, but later,** with the wish he needs (step 6) |

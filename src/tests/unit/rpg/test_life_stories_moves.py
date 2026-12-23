@@ -322,3 +322,18 @@ def _rows(value: Any):
         value = list(value.values())
     for one in value if isinstance(value, list) else ():
         yield from _rows(one)
+
+
+def test_a_save_from_before_the_mark_is_given_it_while_they_stand_where_a_fact_put_them() -> None:
+    document, start = _start()
+    document = _dayless(document, SERAPHINE)
+    home = routines.whereabouts(_sim(document), start)[SERAPHINE].location_id
+    _sim(document)["world_model"]["fact_effects"] = [
+        {"when": {"hired": True}, "whereabouts": {"npc": SERAPHINE, "location": GROVE, "activity": "at the mill"}}]
+    document = _tick(_apply(document, [c.FactSet(fact_id="hired", value=True)]), start + DAY)
+    del _index(document, SERAPHINE)["lent"]
+    document = _tick(document, start + 2 * DAY)
+    assert _index(document, SERAPHINE)["lent"] is True and SERAPHINE not in routines.moves(
+        _sim(document), start + 2 * DAY, since=start + 2 * DAY)  # once
+    document = _tick(_apply(document, [c.FactSet(fact_id="hired", value=False)]), start + 3 * DAY)
+    assert _index(document, SERAPHINE)["location_id"] == home

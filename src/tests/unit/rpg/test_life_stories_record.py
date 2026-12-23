@@ -256,7 +256,8 @@ def test_it_is_over_with_the_news_that_nothing_is_open_and_does_not_open_on_the_
     assert lives.turn(on=64, follow=TOMAS)[B.OPEN]["opened"]["id"] == "trouble:9:t"
 
 
-def test_the_fifth_chapter_ends_it_and_only_new_news_of_it_lets_it_open_again() -> None:
+@pytest.mark.parametrize("read", [True, False])
+def test_the_fifth_chapter_ends_it_and_only_new_news_of_it_lets_it_open_again(read) -> None:
     lives = _following()
     for turn in range(4):
         uid, day = f"undertaking:{turn}:7", 3 + 3 * turn
@@ -264,11 +265,14 @@ def test_the_fifth_chapter_ends_it_and_only_new_news_of_it_lets_it_open_again() 
                    on=day)
     [over] = lives.book[B.OVER]
     assert not lives.open and (over["end"], over["last"]["n"]) == ("fifth", 5)
+    if read:
+        B.tell(lives.book, c.LifeStoryTold(story_id=over["id"], n=5, title="Five", text="It failed.", day=13))
     assert not lives.turn(on=300, follow=TOMAS)[B.OPEN]
     lives.turn(_begun("undertaking:9:9"), _hears("undertaking:9:9", 301), _fails("undertaking:9:9", 301), on=301)
     assert lives.book[B.OVER][0]["again"]
     story = lives.turn(on=302, follow=TOMAS)[B.OPEN]
-    assert story["opened"]["id"] == OWES and lives.told == [[("plan", "failed")]]
+    # what the fifth chapter was to tell is told by this one if that was never written
+    assert story["opened"]["id"] == OWES and lives.told == [[("plan", "failed")] * (1 if read else 2)]
     assert lives.book[B.OVER] == []
 
 
@@ -462,3 +466,113 @@ def test_it_takes_in_nothing_the_hero_has_not_heard_and_a_story_about_a_trouble_
                _heard("trouble:5:t", kind="wronged", on=5), on=5)
     lives.turn(on=80)
     assert len(lives.open["chapters"]) == 1
+
+
+# -- what the first review of the code found ----------------------------------------------------------------------------
+
+def _event(n: int, kind: str = events.OVER, how: str = "paid", of: str = "", day: int = 1, *, learned: bool = True) -> dict:
+    return {**events.event(kind, of or f"t{n}", how, day, [TOMAS], [f"t{n}"], {}),
+            **({"learned": {"day": day, "how": "told"}} if learned else {})}
+
+
+@pytest.mark.parametrize(("kind", "how", "end"), [(events.HOME, "moved", chapters.MOVED), (events.DEATH, "died", chapters.DIED),
+                                                  (events.CELL, "in", "")])
+def test_what_ends_a_story_is_never_folded_away(kind, how, end) -> None:
+    rows = [_event(0, kind, how, TOMAS), *(_event(n) for n in range(1, 6))]
+    kept = record.folded(rows, "life:x", TOMAS)
+    assert [row["kind"] for row in kept] == [events.FOLD, kind, *[events.OVER] * 3]
+    assert chapters.ending({"npc_id": TOMAS, "events": kept}, _sim(_document()), 5) == end
+    assert [row["kind"] for row in record.folded(rows, "life:x", ORIK)] == [events.FOLD, *[events.OVER] * 3]
+
+
+def test_a_time_in_the_cells_the_hero_never_heard_of_ends_nothing(monkeypatch) -> None:
+    monkeypatch.setattr(events, "held", lambda simulation: {TOMAS: "law:1"})
+    first, again = _event(0, events.CELL, "in", TOMAS, 10), _event(1, events.CELL, "in", TOMAS, 60, learned=False)
+    story = {"npc_id": TOMAS, "chapters": [{"n": 1, "day": 12, "told": [first]}]}
+    simulation = _sim(_document())
+    assert chapters.ending({**story, "events": []}, simulation, 41) == chapters.HELD
+    assert chapters.ending({**story, "events": [again]}, simulation, 61) == ""
+    assert chapters.ending({**story, "events": [again]}, simulation, 91) == ""  # held long, and nobody has said so
+    assert chapters.ending({**story, "events": [{**again, "learned": {"day": 62}}]}, simulation, 91) == chapters.HELD
+
+
+def _puts_in(coins: int, step: str = "s2", on: int = 2) -> c.HeroPartChanged:
+    return c.HeroPartChanged(undertaking_id=U, part="taking_part", by=TOMAS, day=on,
+                             did={"move": "help", "step": step, "coins": coins})
+
+
+def test_coin_put_in_twice_on_one_day_is_counted_once_each() -> None:
+    lives = _following(_begun(), _hears(on=1))
+    for coins in (5, 7):
+        lives.turn(_puts_in(coins), on=2)
+    lives.turn(_puts_in(1), _puts_in(2), on=2)
+    [coin] = [row for row in lives.open["events"] if row["kind"] == events.COIN]
+    assert coin["sum"] == coin["hero"]["coins"] == 15
+    lives.turn(_fails(on=2), on=3)
+    assert len(lives.open["chapters"]) == 2
+    told = [row for row in lives.open["chapters"][1]["told"] if row["kind"] == events.COIN]
+    assert [row["sum"] for row in told] == [15]
+    lives.turn(_puts_in(4), on=2)
+    lives.turn(_puts_in(4), on=2)
+    assert [row["sum"] for row in lives.open["events"] if row["kind"] == events.COIN] == [8]  # that day's was told
+
+
+def test_coin_that_opens_a_story_again_is_counted_once() -> None:
+    lives = _following(_begun(), _hears(on=1))
+    lives.book[B.OVER] = [{**lives.open, "closed": True, "end": chapters.ROOM, "day": 1, "last": {}}]
+    lives.book[B.OPEN] = {}
+    lives.turn(_puts_in(5), on=2)
+    assert lives.open["opened"]["by"] == "deed" and not lives.book[B.OVER]
+    assert [row["sum"] for row in lives.open["chapters"][0]["told"] if row["kind"] == events.COIN] == [5]
+
+
+def _makes_room(lives: Lives) -> dict:
+    """Five others are put aside, and the first of them with news in it."""
+    lives.turn(_begun(), _hears(on=2), on=2)
+    lives.turn(stop=True, on=2)
+    lives.turn(_fails(on=3), on=3)
+    aside = lives.book[B.ASIDE][0]
+    lives.book[B.ASIDE] += [{**copy.deepcopy(aside), "id": f"life:{n}", "npc_id": f"npc:{n}", "events": []}
+                            for n in range(B.ASIDE_MOST - 1)]
+    lives.turn(_trouble(ORIK, of="trouble:orik", about=MIRI), _heard("trouble:orik", ORIK), on=4)
+    lives.turn(follow=ORIK, on=4)
+    lives.turn(stop=True, on=4)
+    [closed] = lives.book[B.OVER]
+    return closed
+
+
+def test_one_that_made_room_is_told_to_its_end_and_loses_nothing_when_taken_up_before_that() -> None:
+    lives = _following()
+    closed = _makes_room(lives)
+    assert closed["closed"] and closed["end"] == closed["last"]["end"] == chapters.ROOM
+    assert [(row["kind"], row["how"]) for row in closed["last"]["told"]] == [("plan", "failed")]
+    lives.turn(follow=TOMAS, on=5)
+    assert not lives.book[B.OVER] and ("plan", "failed") in lives.told[0]
+
+
+def test_one_that_made_room_and_was_read_doesnt_tell_it_again() -> None:
+    lives = _following()
+    closed = _makes_room(lives)
+    B.tell(lives.book, c.LifeStoryTold(story_id=closed["id"], n=closed["last"]["n"], title="Left", text="It failed.", day=4))
+    assert "untold" not in lives.book[B.OVER][0] and "earlier" not in lives.book[B.OVER][0]
+    lives.turn(follow=TOMAS, on=5)
+    assert lives.told == [[]]
+
+
+def _changes(day: int, was: int, *, spoken: bool = True) -> c.CharacterChanged:
+    return c.CharacterChanged(npc_id=TOMAS, trait="warmth", was=was, now=was - 1, day=day, spoken=spoken,
+                              because={"event": "robbed", "cause": "act:1", "of": ""})
+
+
+@pytest.mark.parametrize("spoken", [True, False])
+def test_a_change_of_character_is_known_by_talking_with_them_after_it_and_having_known_them_before(spoken) -> None:
+    from app.apps.rpg.rules.life_stories import learning
+
+    document, change = _document(), _changes(5, 4, spoken=spoken)
+    event = {**events.event(events.CHARACTER, TOMAS, "warmth", 5, [TOMAS], [], {}), "was": 4, "now": 3}
+    assert not learning.learned(event, _sim(_apply(document, [change])))
+    met = _apply(document, [change, c.CharacterNoted(day=5, noticed=[TOMAS])])
+    assert bool(learning.learned(event, _sim(met))) is spoken
+    # one that came after they last spoke, on the same day, isn't the one that was noticed
+    again = {**event, "was": 3, "now": 2}
+    assert not learning.learned(again, _sim(_apply(met, [_changes(5, 3)])))

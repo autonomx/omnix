@@ -109,8 +109,7 @@ def cards(simulation: Mapping[str, Any]) -> dict[str, Any]:
     book = book_of(simulation)
     stories = [{**_card(simulation, story, "open"), **_open(simulation, story)} for story in [book[B.OPEN]] if story]
     stories += [_card(simulation, story, "aside") for story in reversed(book[B.ASIDE])]
-    stories += [card for story in reversed(book[B.OVER]) if (card := _card(simulation, story, "over"))["chapters"]
-                and not story.get("closed")]
+    stories += [card for story in reversed(book[B.OVER]) if (card := _card(simulation, story, "over"))["chapters"]]
     may = can_follow(simulation)
     return {"stories": stories, "can_follow": may} if stories or may else {}
 

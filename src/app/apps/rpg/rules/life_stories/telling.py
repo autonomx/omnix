@@ -69,7 +69,7 @@ def chapters_wanted(simulation: Mapping[str, Any]) -> list[tuple[str, int]]:
     out = []
     for story in [*B.stories(book), *book[B.OVER]]:
         row = next((row for row in _rows(story) if _due(row, day)), None)
-        if row and not story.get("closed"):
+        if row:
             out.append((_s(story.get("id")), int(row.get("n") or 0)))
     return out
 

@@ -17,7 +17,7 @@ was put aside, ``quiet`` the day from which nothing of it was open. ``events`` a
 A chapter's ``title`` and ``text`` are empty until it is written (``LifeStoryTold``). Until then it keeps its ``tries``
 and the day of the last (``tried_day``), and how many of them in a row reached no model (``unreached``). ``wording`` are
 the sentences that said what the story is about, each with the chapter that brought it (``n``). A story that is over keeps
-the chapters before the ``last`` as ``earlier``, only until that one is written.
+the chapters before the ``last`` as ``earlier``, and the events that one tells as ``untold``, only until it is written.
 """
 from __future__ import annotations
 
@@ -88,6 +88,7 @@ def tell(part: dict[str, Any], change: LifeStoryTold) -> None:
         story["goal"] = _s(story.get("goal")) or change.goal
         if over:
             story.pop("earlier", None)
+            story.pop("untold", None)
     if over:
         story["last"] = row
     else:

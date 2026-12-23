@@ -152,12 +152,12 @@ def ending(story: Mapping[str, Any], simulation: Mapping[str, Any], day: int) ->
         return DIED
     if (E.HOME, "moved") in learned:
         return MOVED
-    taken = [event for source in (_l(story.get("events")), *(_l(row.get("told")) for row in _l(story.get("chapters"))))
-             for event in source if event.get("kind") == E.CELL and event.get("how") == "in"
-             and _s(event.get("of")) == npc and event.get("learned")]
-    if taken and npc in E.held(simulation) and day - int(taken[-1].get("day") or 0) > HELD_DAYS:
-        return HELD
-    return ""
+    # Of the cells, their latest turn: the hero may know of an earlier time and not of this one.
+    cells = [event for source in (*(_l(row.get("told")) for row in _l(story.get("chapters"))), _l(story.get("events")))
+             for event in source if event.get("kind") == E.CELL and _s(event.get("of")) == npc]
+    last = max(enumerate(cells), key=lambda one: (int(one[1].get("day") or 0), one[0]))[1] if cells else {}
+    held = last.get("how") == "in" and last.get("learned") and npc in E.held(simulation)
+    return HELD if held and day - int(last.get("day") or 0) > HELD_DAYS else ""
 
 
 def closed(story: Mapping[str, Any], simulation: Mapping[str, Any], day: int, end: str) -> dict[str, Any]:

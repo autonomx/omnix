@@ -57,7 +57,7 @@ def written(book: Mapping[str, Any], changes: Sequence[StateChange], simulation:
         story = held.get(change.story_id) if isinstance(change, LifeStoryTold) and change.text else None
         if story is None:
             continue
-        name, last = named(simulation, _s(story["npc_id"])), _s(story.get("end"))
+        name, last = named(simulation, _s(story["npc_id"])), _s(story.get("end")) not in ("", C.ROOM)
         out.append(f"The last chapter of the story of {name} is in your quests." if last else
                    f"The first chapter of the story of {name} is in your quests." if change.n == 1 else
                    f"There is a new chapter in the story of {name}, in your quests.")
@@ -72,10 +72,10 @@ def _said(was: Mapping[str, Any], now: Mapping[str, Any], simulation: Mapping[st
     before, story = {_s(row.get("id")): row for row in B.stories(was)}, now[B.OPEN]
     out = [f"The story of {named(simulation, _s(row.get('npc_id')))} has come to its end."
            for row in _ended(was, now)]
-    if story:
-        if _s(story["id"]) not in before:
-            name = named(simulation, _s(story["npc_id"]))
-            out.append(f"You follow the story of {name} now. It is in your quests, and goes on without you too.")
+    if story and _s(story["id"]) != _s(was[B.OPEN].get("id")):
+        name = named(simulation, _s(story["npc_id"]))
+        out.append(f"You take up the story of {name} again." if _s(story["id"]) in before else
+                   f"You follow the story of {name} now. It is in your quests, and goes on without you too.")
     return [QuestNotice(line) for line in out]
 
 
@@ -85,12 +85,18 @@ def _ended(was: Mapping[str, Any], now: Mapping[str, Any]) -> list[dict[str, Any
     return [row for row in now[B.OVER] if _s(row.get("id")) in held and _s(row.get("end")) != C.ROOM]
 
 
+def _paid(was: Mapping[str, Any], now: Mapping[str, Any], simulation: Mapping[str, Any]
+          ) -> tuple[list[StateChange], list[str]]:
+    """The experience for a story that came to its end, the same for every ending."""
+    from app.apps.rpg.rules.player.progression import gain
+
+    return gain(simulation, ENDED_XP) if _ended(was, now) else ([], [])
+
+
 def kept(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange]
          ) -> tuple[list[StateChange], list[str]]:
     """The record after a turn, as a change when it moved, and what the player is told of it. With the setting off no
     story opens, and the open one is put aside, once; those there are go on noticing."""
-    from app.apps.rpg.rules.player.progression import gain
-
     was, opens = book_of(after), on(after)
     if not opens and not B.stories(was) and not was[B.OVER]:
         return [], []
@@ -100,28 +106,24 @@ def kept(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[
     made = _moved(was, now, day)
     if not made:
         return [], news
-    lines = [*news, *_said(was, now, after)]
-    if _ended(was, now):
-        earned, said = gain(after, ENDED_XP)
-        made, lines = [*made, *earned], [*lines, *said]
-    return made, lines
+    earned, said = _paid(was, now, after)
+    return [*made, *earned], [*news, *_said(was, now, after), *said]
 
 
 def follow(simulation: Mapping[str, Any], npc_id: str) -> Chosen:
-    """The player follows somebody: a story opens on them, or theirs is taken up where it stood."""
-    from app.apps.rpg.rules.life_stories.plain import named
-    from app.apps.rpg.rules.quest.progress import QuestNotice
-
+    """The player follows somebody: a story opens on them, or theirs is taken up where it stood. One put aside may have
+    come to its end meanwhile: then this is its last chapter."""
     was = book_of(simulation)
     if not on(simulation):
         return Chosen(lines=["Life stories are off in this campaign."], refused=True)
     if npc_id and _s(was[B.OPEN].get("npc_id")) == npc_id:
         return Chosen(lines=["You follow their story already."], refused=True)
     now = record.kept_after(was, simulation, simulation, [], day=K.today(simulation), follow=npc_id)
-    if not npc_id or _s(now[B.OPEN].get("npc_id")) != npc_id:
+    theirs = [now[B.OPEN], *_ended(was, now)]
+    if not npc_id or npc_id not in {_s(row.get("npc_id")) for row in theirs}:
         return Chosen(lines=["There is nothing in their life to follow, as far as you know."], refused=True)
-    said = _said(was, now, simulation) or [QuestNotice(f"You take up the story of {named(simulation, npc_id)} again.")]
-    return Chosen(_moved(was, now, K.today(simulation)), said)
+    earned, said = _paid(was, now, simulation)
+    return Chosen([*_moved(was, now, K.today(simulation)), *earned], [*_said(was, now, simulation), *said])
 
 
 def stop(simulation: Mapping[str, Any], npc_id: str = "") -> Chosen:

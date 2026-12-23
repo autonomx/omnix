@@ -129,3 +129,16 @@ def test_the_player_view_carries_them_and_nothing_when_there_is_none() -> None:
     assert '"deeds"' not in json.dumps(view["life_stories"])
     assert "life_stories" not in (view.get("simulation_state") or {})
     assert "life_stories" not in player_session_view(_campaign())
+
+
+def test_one_that_made_room_is_there_to_read_with_what_came_last() -> None:
+    document = _following()
+    book = turns.book_of(_sim(document))
+    row = {**book[B.OPEN], "closed": True, "end": "room", "day": 3, "last": {**book[B.OPEN]["chapters"][0], "n": 2, "end": "room"}}
+    row.pop("chapters")
+    document = _turn(document, c.LifeStoriesKept(day=3, open={}, over=[row]))[0]
+    [over] = _cards(document)["stories"]
+    assert over["state"] == "over" and over["chapters"][0]["writing"] and TOMAS in _cards(document)["can_follow"]
+    document, lines = _written(document)
+    assert _cards(document)["stories"][0]["chapters"][0]["text"]
+    assert len(lines) == 1 and "new chapter" in lines[0]  # it is not the last: they can be followed again
