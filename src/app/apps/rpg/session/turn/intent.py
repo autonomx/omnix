@@ -126,7 +126,9 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "what one of them holds against you, or leave it", frozenset({"undertaking"})),
     "stealth": ("cover who the hero is or show their own face again, aimed at one of its choices listed in SCENE: "
                 "pull up a hood, dress as somebody, make up one's face, take the guise off, hide here, or come out of "
-                "hiding; or follow someone unseen to wherever they go next, aimed at that person",
+                "hiding; or follow someone unseen to wherever they go next, aimed at that person; or get out somebody who is "
+                "held here, aimed at one of its choices listed in SCENE: pay their price, talk or threaten those who "
+                "hold them, say they are to be moved, open the lock, or fight for them",
                 frozenset({"stealth", "person"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)

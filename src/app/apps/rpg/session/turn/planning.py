@@ -194,6 +194,11 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         if fighting:
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="guise")
+    if reading.family == "stealth" and reading.target_id.startswith("free:"):
+        # Getting somebody held here out: their price, talk, a dress, the lock or a fight (the same, 15).
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="free")
     if reading.family == "stealth" and reading.target_id:
         # Hiding, coming out of it, or going after somebody unseen (the same, 10 and 11).
         if fighting:

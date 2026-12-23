@@ -11,13 +11,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import TimeAdvanced, TurnCounted, WorldTicked
+from app.apps.rpg.foundation.state.changes import CombatAdvanced, StateChange, TimeAdvanced, TurnCounted, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crime import law as L
-from app.apps.rpg.rules.intrigue import following, hiding
+from app.apps.rpg.rules.intrigue import following, free_ways, hiding
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolution import (
-    MINUTES_PER_TICK, Resolution, journey, next_turn, timed_changes, trespassed,
+    MINUTES_PER_TICK, Resolution, _crime_reaction, journey, next_turn, timed_changes, trespassed,
 )
 
 _QUIET = frozenset({"wait", "stealth", "steal"})
@@ -31,6 +31,8 @@ def _simulation(session: Mapping[str, Any]) -> dict[str, Any]:
 def stays_hidden(session: Mapping[str, Any], planned: PlannedAction) -> bool:
     """Whether an action can be done from hiding: waiting, listening, watching, stealing, sneaking on, seeing to a
     guise, striking first."""
+    if planned.mechanic == "stealth" and planned.target_id.startswith(free_ways.PREFIX):
+        return free_ways.stays_unseen(planned.target_id)
     if planned.mechanic in _QUIET:
         return True
     if planned.mechanic == "travel":
@@ -89,7 +91,9 @@ def arrive_hidden(session: Mapping[str, Any], went: Resolution, planned: Planned
 
 
 def stealth(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
-    """The ``stealth`` mechanic: a guise, hiding and coming out, following somebody."""
+    """The ``stealth`` mechanic: a guise, hiding and coming out, following somebody, freeing somebody held."""
+    if planned.target_id.startswith(free_ways.PREFIX):
+        return _free(session, planned.target_id)
     if planned.target_id.startswith(following.PREFIX):
         return _follow(session, planned.target_id.removeprefix(following.PREFIX))
     from app.apps.rpg.rules.intrigue.moves import act
@@ -100,6 +104,40 @@ def stealth(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
         return Resolution([next_turn(session)], done.lines, refused=True, told=False)
     return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
                       rolls=done.rolls)
+
+
+def _free(session: Mapping[str, Any], target_id: str) -> Resolution:
+    """A try at getting somebody out, and what it opens: the arrest by the guards who saw it, or the captors' fight."""
+    count = str(next_turn(session).turn_count)
+    tried = free_ways.act(_simulation(session), target_id, turn_key=f"turn:{count}")
+    if tried.refused:
+        return Resolution([next_turn(session)], tried.lines, refused=True, told=False)
+    if tried.foes:
+        came = _captors_fight(session, tried, turn_key=count)
+    else:
+        came = _crime_reaction(session, tried.changes, arrest=tried.arrest, attacker="", turn_key=count) or ([], [], 0)
+    if tried.frees:
+        last = next((change for change in reversed(came[0]) if isinstance(change, CombatAdvanced)), None)
+        came = ([change.model_copy(update={"combat_state": {**change.combat_state, "frees": tried.frees}})
+                 if change is last else change for change in came[0]], came[1], came[2])
+    minutes = tried.minutes + came[2]
+    return Resolution(timed_changes(session, [*tried.changes, *came[0]], minutes), [*tried.lines, *came[1]],
+                      minutes=minutes, rolls=tried.rolls, needs="standard_turn")
+
+
+def _captors_fight(session: Mapping[str, Any], tried: free_ways.Freeing, *, turn_key: str
+                   ) -> tuple[list[StateChange], list[str], int]:
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fighters import person_in_fight
+    from app.apps.rpg.rules.ecology import hero_level
+    from app.apps.rpg.rules.wayside import band_rank
+
+    simulation = _simulation(reduce(dict(session), tried.changes)[0])
+    people = _d(L.world_of(simulation).get("npcs"))
+    rows = tuple(person_in_fight(npc, _d(people.get(npc)), rank=band_rank(hero_level(simulation))) for npc in tried.foes)
+    met = fight(simulation, action="confront" if tried.started else "attack", target_ref=tried.foes[0], turn_key=turn_key,
+                band=rows, started_by_them=tried.started)
+    return ([], [], 0) if met is None or met.refused else (list(met.changes), list(met.lines), met.minutes)
 
 
 def _later(session: Mapping[str, Any], minutes: int) -> dict[str, Any]:

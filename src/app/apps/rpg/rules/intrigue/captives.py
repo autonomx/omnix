@@ -211,5 +211,11 @@ def ransom_for(simulation: Mapping[str, Any], level: int) -> int:
     return RANSOM_MEALS * L.meal(simulation) * (1 + max(0, level))
 
 
+def ransom_of(simulation: Mapping[str, Any], npc_id: str) -> int:
+    """What those who hold a captive take for them: the price they named, or the author wrote; else by their level."""
+    person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
+    return _int(row_of(simulation, npc_id).get("ransom")) or ransom_for(simulation, _int(person.get("level")))
+
+
 __all__ = ["GUARD", "HELD", "Held", "captors", "group_of", "held", "holders", "is_held", "keeping", "led", "of_the_road", "part", "places",
-           "ransom_for", "row_of", "rows", "sought_out", "speaker", "unknown_place", "watching"]
+           "ransom_for", "ransom_of", "row_of", "rows", "sought_out", "speaker", "unknown_place", "watching"]

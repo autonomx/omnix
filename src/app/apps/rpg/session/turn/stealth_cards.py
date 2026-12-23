@@ -56,8 +56,24 @@ def stealth_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
     cards = [card("Take off the guise", "I take off the guise.", "stealth", OFF, group="more")
              ] if S.worn(simulation) and not waiting(simulation) else []
     looks = [(choice, words) for choice, words in offered if choice.startswith(PREFIX) and choice != OFF][:MOST]
-    return _hiding(simulation) + cards + [card(words[:1].upper() + words[1:], _said(words), "stealth", choice, group="more")
+    return _hiding(simulation) + _held(simulation, offered) + cards + [card(words[:1].upper() + words[1:], _said(words), "stealth", choice, group="more")
                     for choice, words in looks]
+
+
+def _held(simulation: Mapping[str, Any], offered: list[tuple[str, str]]) -> list[Suggestion]:
+    """Somebody held here: to see them, where a guard would let the hero in, and every way to get them out."""
+    from app.apps.rpg.rules.crime.visiting import may_ask
+    from app.apps.rpg.rules.intrigue import free_ways
+    from app.apps.rpg.rules.intrigue.freeing import name_of
+    from app.apps.rpg.session.turn.suggestions import card
+
+    def rolled(choice: str) -> str:
+        return " (a roll)" if choice.removeprefix(free_ways.PREFIX).partition("|")[0] in free_ways.ROLLED else ""
+
+    return [*(card(f"Ask to see {name_of(simulation, npc)} in the cells", f"I ask to see {name_of(simulation, npc)}.",
+                   "talk", npc) for npc in may_ask(simulation)),
+            *(card(words[:1].upper() + words[1:] + rolled(choice), _said(words), "stealth", choice, group="more")
+              for choice, words in offered if choice.startswith(free_ways.PREFIX))]
 
 
 def _hiding(simulation: Mapping[str, Any]) -> list[Suggestion]:

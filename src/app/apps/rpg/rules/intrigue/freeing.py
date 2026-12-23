@@ -7,16 +7,25 @@ matter: that is a ``jailbreak``, and they are sought.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Collection, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import captives_book as CB
-from app.apps.rpg.foundation.state.changes import CaptiveFreed, CaptiveLed, RegardChanged, StateChange
+from app.apps.rpg.foundation.state.changes import (
+    CaptiveFreed,
+    CaptiveLed,
+    OtherDoerMoved,
+    RegardChanged,
+    StandingChanged,
+    StateChange,
+)
 from app.apps.rpg.rules.intrigue import captives
 
 RESCUED = "rescued"
 RESCUED_TRUST = 20
+TOOK = "took_captive"
+TOOK_TRUST = -10  # of each captor fought for a captive, and of their group once if one knew the hero
 
 
 def name_of(simulation: Mapping[str, Any], npc_id: str) -> str:
@@ -55,6 +64,51 @@ def freed(simulation: Mapping[str, Any], npc_id: str, how: str, *, regard: bool 
         return changes, [f"{name} is free, and goes their own way."]
     changes.append(CaptiveLed(npc_id=npc_id, by=_s(row.get("by")), place_id=place))
     return changes, [f"{name} is free, and comes with you until they are safe."]
+
+
+def act_of(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, dict[str, Any]]:
+    """The act a law holds somebody for, with its id."""
+    from app.apps.rpg.rules.crime import others
+
+    return next(((act_id, _d(act)) for act_id, act in sorted(others.acts(simulation).items())
+                 if _d(_d(_d(act).get("doers")).get(npc_id)).get("state") == "held"), ("", {}))
+
+
+def broken_out(simulation: Mapping[str, Any], npc_id: str) -> tuple[list[StateChange], list[str]]:
+    """A law's prisoner out of their cell by the hero's doing: sought from now on, and with the hero until they are
+    safe. No trust is owed for it here: the act is a crime, and what it does is the ``jailbreak``'s."""
+    from app.apps.rpg.rules.crime import law as L
+    from app.apps.rpg.rules.crime import others
+    from app.apps.rpg.rules.party.join import home
+
+    act_id, act = act_of(simulation, npc_id)
+    if not act_id:
+        return [], []
+    day, name = L.today(simulation), name_of(simulation, npc_id)
+    held_at = _s(_d(_d(act.get("doers")).get(npc_id)).get("place_id"))
+    place = others.hideout(simulation, act, npc_id, day) or home(simulation, npc_id)
+    changes: list[StateChange] = [OtherDoerMoved(act_id=act_id, npc_id=npc_id, state="sought", place_id=place,
+                                                 reward=others.reward_for(simulation, act), day=day)]
+    if leading(simulation):
+        return changes, [f"{name} is out of the cell, and goes their own way."]
+    changes.append(CaptiveLed(npc_id=npc_id, by=_s(act.get("law_id")), place_id=held_at))
+    return changes, [f"{name} is out of the cell, and comes with you until they are safe."]
+
+
+def grudge(simulation: Mapping[str, Any], npc_id: str, fought: Collection[str]) -> list[StateChange]:
+    """What the captors who lived think of whoever took a captive from them in a fight; and their group, where one of
+    them knew the hero. A price paid, or a captive gone without a sight of anybody, is nobody's grudge."""
+    from app.apps.rpg.rules.intrigue import marks
+
+    world = _d(_sections.world_model_of(simulation))
+    living = [npc for npc in sorted(fought) if _d(_d(world.get("npcs")).get(npc))
+              and _d(_d(world.get("npcs")).get(npc)).get("dead") is not True]
+    changes: list[StateChange] = [RegardChanged(npc_id=npc, name=name_of(simulation, npc), delta=TOOK_TRUST, reason=TOOK)
+                                  for npc in living]
+    group = captives.group_of(simulation, captives.row_of(simulation, npc_id))
+    if group and any(marks.knows(simulation, npc) for npc in living):
+        changes.append(StandingChanged(group_id=group, delta=TOOK_TRUST, source=TOOK))
+    return changes
 
 
 def _settlement(simulation: Mapping[str, Any], place_id: str) -> str:
@@ -100,4 +154,4 @@ def arrived(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]
     return [CaptiveLed()], [f"{name_of(simulation, npc_id)} is safe here, and takes their leave of you."]
 
 
-__all__ = ["RESCUED", "RESCUED_TRUST", "arrived", "freed", "leading", "name_of", "place_name", "safe"]
+__all__ = ["RESCUED", "RESCUED_TRUST", "TOOK", "act_of", "arrived", "broken_out", "freed", "grudge", "leading", "name_of", "place_name", "safe"]

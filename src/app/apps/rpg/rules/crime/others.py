@@ -485,6 +485,13 @@ def hideout(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day
     return places[rng.randrange(len(places))]
 
 
+def reward_for(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
+    """Meals on the head of a doer: half the haul over its doers, 1 to 20."""
+    low, high = REWARD_MEALS
+    share = int(row.get("coins") or 0) // 2 // max(1, len(_d(row.get("doers"))))
+    return max(low, min(high, share // max(1, L.meal(simulation))))
+
+
 def _taken(simulation: Mapping[str, Any], row: Mapping[str, Any], npc: str, day: int) -> list[StateChange]:
     """A doer charged: to the cells, or sought where they hide (half the haul over its doers, 1 to 20 meals each)."""
     from app.apps.rpg.rules.undertakings.bent import character_of
@@ -496,11 +503,8 @@ def _taken(simulation: Mapping[str, Any], row: Mapping[str, Any], npc: str, day:
     charged = OtherDoerMoved(act_id=act_id, npc_id=npc, state="charged", day=day)
     if not place:
         return [charged, _held(simulation, row, npc, day)]
-    meal = max(1, L.meal(simulation))
-    low, high = REWARD_MEALS
-    reward = max(low, min(high, int(row.get("coins") or 0) // 2 // max(1, len(_d(row.get("doers")))) // meal))
-    return [charged, OtherDoerMoved(act_id=act_id, npc_id=npc, state="sought", place_id=place, reward=reward,
-                                    day=day)]
+    return [charged, OtherDoerMoved(act_id=act_id, npc_id=npc, state="sought", place_id=place,
+                                    reward=reward_for(simulation, row), day=day)]
 
 
 def _returned(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: dict[str, int]) -> list[StateChange]:

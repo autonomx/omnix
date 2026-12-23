@@ -41,7 +41,7 @@ FINDERS: dict[str, tuple[str, ...]] = {
     "fight": ("rules.combat.fighters.person_here",),
     "spare": ("rules.combat.yielded.spare",),
     "law": ("rules.crime.dealings._arrest_law",),
-    "stealth": ("rules.intrigue.moves.act",),
+    "stealth": ("rules.intrigue.moves.act", "rules.intrigue.free_ways.act"),
     "word": (),
     "wayside": ("rules.wayside.encounter_of",),
     "ride": ("rules.ride_acts.repairer_in",),

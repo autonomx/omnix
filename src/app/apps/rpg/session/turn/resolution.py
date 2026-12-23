@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state.changes import ActCommitted, CheckResolved, I
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use, held_abilities
 from app.apps.rpg.rules.checks import check
+from app.apps.rpg.rules.crime import visiting
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.fighters import blow_price
@@ -835,6 +836,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
                           paced=True, rolls=tried.rolls)
+    if mechanic in {"talk", "give"} and (kept := visiting.refused(simulation, planned, slots)):
+        return Resolution([next_turn(session)], [kept], refused=True, told=False)
     if mechanic == "give":
         given = give_item(simulation, planned.target_id, planned.second_target_id, quantity=slots.quantity,
                           everything=slots.everything)

@@ -230,12 +230,16 @@ def captives_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange])
     from app.apps.rpg.rules.consequences import group_members
     from app.apps.rpg.rules.routines import hero_location
 
-    if not any(captives.part(simulation).get(key) for key in (CB.CAPTIVES, CB.LED, CB.HELP)):
+    fight = beaten(applied)
+    frees = _s(fight.get("frees"))
+    if not frees and not any(captives.part(simulation).get(key) for key in (CB.CAPTIVES, CB.LED, CB.HELP)):
         return [], []
     here = hero_location(simulation)
     changes: list[StateChange] = []
     lines: list[str] = []
-    fight = beaten(applied)
+    prisoner = captives.held(simulation).get(frees) if frees else None
+    if prisoner is not None and prisoner.why == "act" and prisoner.place_id == here:  # the guards are down
+        changes, lines = freeing.broken_out(simulation, frees)
     foes = _foes(fight)
     groups = group_members(simulation) if foes else {}
     for npc_id, row in sorted(captives.rows(simulation).items()):
@@ -248,6 +252,7 @@ def captives_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange])
             made, said = freeing.freed(simulation, npc_id, "force")
             led = any(getattr(change, "type", "") == "captive_led" for change in changes)
             changes += [change for change in made if not (led and getattr(change, "type", "") == "captive_led")]
+            changes += freeing.grudge(simulation, npc_id, foes & (theirs | {_s(row.get("by"))}))
             lines += said
         elif row.get("known") is not True:
             changes.append(CaptiveTold(npc_id=npc_id, place_id=here, known=True))
