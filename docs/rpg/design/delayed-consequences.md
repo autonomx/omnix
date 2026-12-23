@@ -743,7 +743,10 @@ the latency gates.
 - **[deep-quests.md](deep-quests.md)** (being built) adds effects on regard and knowledge, and facts from a settled
   layer. Its new writer must use the helper of section 4. Its effects then work late with no more to do.
 - **[conduct-and-character.md](conduct-and-character.md)** (being built) counts the deed on the day it is done. A later
-  fact is not a second deed and moves no scale. Its effect on a person's character works late like the rest.
+  fact is not a second deed and moves no scale. An author's effect on a person's character waits for the fact like the
+  rest, but keeps that plan's timing (Q-858), not the passes of section 3: it is made once, at the end of the turn the
+  fact lands in, by comparing the facts as the turn was loaded with those at its end. So a condition that a landing makes
+  true and a later beat of the same journey undoes changes nobody.
 - **[undertakings.md](undertakings.md)** keeps revenge, and would own the good turn of Q-872.
 - **[news-and-reputation.md](news-and-reputation.md)** carries the telling.
 
