@@ -411,6 +411,11 @@ def _not_here(session: Mapping[str, Any], simulation: Mapping[str, Any], npc_id:
     from app.apps.rpg.rules.routines import clock, whereabouts
 
     name = _s(person.get("name")) or "They"
+    from app.apps.rpg.rules.intrigue import captives
+
+    if npc_id in captives.unknown_place(simulation):  # where they are isn't known, and isn't given away
+        off = f"{name} is not here: they carried {_called(name)} off." if captives.is_held(simulation, npc_id) else ""
+        return Resolution([next_turn(session)], [off or f"{name} is not here."], refused=True, told=False)
     place_id = getattr(whereabouts(simulation, clock(simulation)).get(npc_id), "location_id", "")
     place = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place_id)).get("name"))
     line = f"{name} is not here: at this hour, {_called(name)} is at {place}." if place else f"{name} is not here."

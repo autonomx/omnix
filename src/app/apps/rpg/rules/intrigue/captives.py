@@ -16,6 +16,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import captives_book as CB
+from app.apps.rpg.foundation.state.changes import CaptiveTold, StateChange
 
 HELD = "held"  # the activity of somebody held
 GUARD = "keeping watch"  # and of the road's captors beside them
@@ -162,6 +163,17 @@ def unknown_place(simulation: Mapping[str, Any]) -> frozenset[str]:
     return frozenset(npc for npc in unknown if where.get(npc, ("", ""))[0] != here)
 
 
+def sought_out(simulation: Mapping[str, Any], npc_id: str, named: str, *, known: bool) -> list[StateChange]:
+    """What a power that seeks somebody tells of a captive: whoever it found is held there, or holds them there. The
+    settlement, site or region it named, and the very place only where that is what it named."""
+    unknown = unknown_place(simulation)
+    if npc_id not in unknown or not named:
+        return []
+    return [CaptiveTold(npc_id=who, place_id=_s(row.get("place_id")) if known else "", told_as=named, known=known)
+            for who, row in sorted(rows(simulation).items())
+            if who in unknown and (who == npc_id or npc_id in captors(simulation, row))]
+
+
 def held(simulation: Mapping[str, Any]) -> dict[str, Held]:
     """Everybody held now, by a law or by anybody else."""
     from app.apps.rpg.rules.crime import law as L
@@ -170,7 +182,7 @@ def held(simulation: Mapping[str, Any]) -> dict[str, Held]:
     found: dict[str, Held] = {}
     cells = others.held_now(simulation, L.today(simulation))
     if cells:
-        for act in others.acts(simulation):
+        for act in others.acts(simulation).values():
             for npc_id in _d(act.get("doers")):
                 if npc_id in cells and npc_id not in found:
                     found[npc_id] = Held(npc_id, cells[npc_id], _s(act.get("law_id")), True, "act", known=True)
@@ -189,4 +201,4 @@ def ransom_for(simulation: Mapping[str, Any], level: int) -> int:
 
 
 __all__ = ["GUARD", "HELD", "Held", "captors", "group_of", "held", "is_held", "keeping", "led", "of_the_road", "part", "places",
-           "ransom_for", "row_of", "rows", "speaker", "unknown_place", "watching"]
+           "ransom_for", "row_of", "rows", "sought_out", "speaker", "unknown_place", "watching"]

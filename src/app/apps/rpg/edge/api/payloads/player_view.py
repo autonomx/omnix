@@ -39,6 +39,19 @@ def _runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
     return view
 
 
+def _without_unknown_places(player: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The hero's row without where a companion who was carried off is, until the hero knows it
+    (stealth-and-intrigue.md, section 15)."""
+    from app.apps.rpg.rules.intrigue.captives import unknown_place
+
+    unknown, party = unknown_place(simulation), player.get("party_state")
+    if not unknown or not isinstance(party, Mapping):
+        return player
+    rows = [{key: value for key, value in row.items() if key not in {"waiting_at", "waiting_since"}}
+            if isinstance(row, Mapping) and row.get("npc_id") in unknown else row for row in party.get("companions") or ()]
+    return {**player, "party_state": {**party, "companions": rows}}
+
+
 def player_session_view(session: Any) -> Any:
     """``session`` as its player may see it; anything that is not a campaign document is returned as it is."""
     if not isinstance(session, Mapping) or "simulation_state" not in session and "runtime_state" not in session:
@@ -61,7 +74,8 @@ def player_session_view(session: Any) -> Any:
     _redact_quests(view)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
-        view["simulation_state"]["player_state"] = {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}
+        view["simulation_state"]["player_state"] = _without_unknown_places(
+            {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}, simulation)
     view["runtime_state"] = _runtime_view(runtime)
     view["stories"] = _stories(simulation)
     view["brokers"] = _brokers(simulation)

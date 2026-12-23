@@ -214,7 +214,7 @@ def _effect(simulation: Mapping[str, Any], work: Working) -> tuple[list[StateCha
     if work.kind == contract.WARDING:
         return [], "The camp you make here tonight is warded until dawn."
     if work.kind == contract.SEEKING:
-        return [], _found(simulation, work)
+        return _found(simulation, work)
     hurt = next((_d(row) for row in companions(simulation) if _s(_d(row).get("npc_id")) == work.target), {})
     if hurt:
         return ([CompanionHpChanged(npc_id=work.target, hp=int(hurt.get("max_hp") or 16))],
@@ -255,7 +255,7 @@ def _whereabouts_of_thing(simulation: Mapping[str, Any], item_id: str) -> list[s
     return [place for place in dict.fromkeys([hero_location(simulation) if held else "", *lies, *sold]) if place]
 
 
-def _found(simulation: Mapping[str, Any], work: Working) -> str:
+def _found(simulation: Mapping[str, Any], work: Working) -> tuple[list[StateChange], str]:
     """Where it is, by the settlement or the site it is in; the one answer for every reason there is none. Of a thing there
     are several of, the first in this region that can be told, else the first beyond it: one hidden or too far hides no other."""
     from app.apps.rpg.rules.crime.law import settlement_of
@@ -272,14 +272,20 @@ def _found(simulation: Mapping[str, Any], work: Working) -> str:
         if row and True not in (row.get("hidden"), site.get("hidden")) and (not far or work.power.strength >= FAR_REACHING):
             told.append((far, place, row, site))
     if not told:
-        return NOTHING_FOUND
+        return [], NOTHING_FOUND
     far, place, row, site = min(told, key=lambda one: one[0])
     named = _s(_d(places.get(settlement_of(world, place))).get("name"))
     if not named and (site is not row or not indoors(world, place)):
         named = _s(site.get("name"))
     # A house that belongs to no settlement: the region, since the very house is never given away.
     named = named or _s(_d(_d(world.get("regions")).get(_s(row.get("region_id")))).get("name"))
-    return f"{work.on} is in {named or 'this region'} now." if named or not far else NOTHING_FOUND
+    if not named and far:
+        return [], NOTHING_FOUND
+    from app.apps.rpg.rules.intrigue.captives import sought_out
+
+    very_place = named == _s(row.get("name")) and site is row
+    return ([*sought_out(simulation, work.target, named, known=very_place)],
+            f"{work.on} is in {named or 'this region'} now.")
 
 
 # -- against a ward -----------------------------------------------------------------------------------------------------------

@@ -313,11 +313,16 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
     stage = int(_d(quest.get("progress")).get("stage") or 0)
     if stage >= len(steps):
         return []
+    from app.apps.rpg.rules.intrigue.captives import unknown_place
+
     places, people, hero = _d(world.get("locations")), _d(world.get("npcs")), routines.hero_location(simulation)
+    unknown = unknown_place(simulation)  # carried off: a step about them has no place (stealth-and-intrigue.md, 15)
     found: list[str] = []
     now = routines.whereabouts(simulation, routines.clock(simulation))
     for _, way, _told in hero_ways(simulation, steps[stage]):
         for condition in way:
+            if unknown & {_s(condition.get(key)) for key in ("talk", "companion", "target", "freed")}:
+                continue
             if condition.get("reach"):
                 found.append(_s(condition["reach"]))
             elif condition.get("talk"):

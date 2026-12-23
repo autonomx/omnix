@@ -518,6 +518,7 @@ def _work_case(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, 
                ) -> list[StateChange]:
     """One day's work on one case: a piece looked for, perhaps lost to a corrupt watch, and any charge it makes."""
     from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.intrigue.captives import is_held
 
     act_id, law_id = _s(row.get("id")), _s(row.get("law_id"))
     pieces = _pieces(simulation, row)
@@ -539,12 +540,13 @@ def _work_case(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, 
         piece = {**piece, "day": day, "found": found}
         evidence.append(piece)
         out.append(OtherActMoved(act_id=act_id, evidence=[piece], lost=lost, day=day))
-    charged = _charged(row, evidence)
+    known = _charged(row, evidence)
+    charged = [npc for npc in known if not is_held(simulation, npc)]  # one held by others waits for the day they're free
     for npc in charged:
         out += _taken(simulation, row, npc, day)
     if charged:
         out += _returned(simulation, row, spent)
-    elif day - int(row.get("day") or 0) >= CLOSE_DAYS:
+    elif not known and day - int(row.get("day") or 0) >= CLOSE_DAYS:
         out.append(OtherActMoved(act_id=act_id, state="closed", day=day))
     return out
 
@@ -554,16 +556,17 @@ def _doers_day(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) 
     a quest needs them)."""
     from app.apps.rpg.rules.crime.wanted import escort
     from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.intrigue.captives import led
 
     out: list[StateChange] = []
     act_id = _s(row.get("id"))
-    following = _s(escort(simulation).get("npc_id"))
+    following = {_s(escort(simulation).get("npc_id")), led(simulation)}
     for npc, doer in sorted(_d(row.get("doers")).items()):
         doer = _d(doer)
         state = _s(doer.get("state"))
         if state == "held" and int(doer.get("until") or 0) <= day:
             out.append(OtherDoerMoved(act_id=act_id, npc_id=npc, state="served", day=day))
-        elif (state == "sought" and day - int(doer.get("since") or 0) >= DROP_DAYS and npc != following
+        elif (state == "sought" and day - int(doer.get("since") or 0) >= DROP_DAYS and npc not in following
               and npc not in protected(simulation)):
             out.append(OtherDoerMoved(act_id=act_id, npc_id=npc, state="dropped", day=day))
         elif state in ("free", "charged", "sought") and _d(_d(_world(simulation).get("npcs")).get(npc)).get(

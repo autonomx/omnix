@@ -89,9 +89,10 @@ def listed(names: Sequence[str]) -> str:
 
 def judge_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """Who judges by a watch row: the person it names, else whoever holds the office it names in the law's government;
-    "" when nobody living does, the hero does, or the one who does is in the cells or sought themself."""
+    "" when nobody living does, the hero does, or the one who does is held or sought themself."""
     from app.apps.rpg.rules.crime.others import held_now, sought_now
     from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.intrigue.captives import is_held
     from app.apps.rpg.rules.politics import state as P
 
     named = _s(row.get("judge_id"))
@@ -100,7 +101,7 @@ def judge_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
         named = P.acting(office)
     if not named or named == P.HERO or gone(simulation, named) or named in sought_now(simulation):
         return ""
-    return "" if named in held_now(simulation, L.today(simulation)) else named
+    return "" if named in held_now(simulation, L.today(simulation)) or is_held(simulation, named) else named
 
 
 def _government(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:

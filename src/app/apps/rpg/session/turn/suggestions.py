@@ -229,7 +229,11 @@ class _QuestCards:
         self.offered: list[Suggestion] = []
 
     def where(self, npc_id: str) -> str:
-        """Where someone is now (none for one the hero cannot go to find)."""
+        """Where someone is now (none for one the hero cannot go to find, or doesn't know where to)."""
+        from app.apps.rpg.rules.intrigue.captives import unknown_place
+
+        if npc_id in unknown_place(self.simulation):
+            return ""
         if self._where is None:
             self._where = routines.whereabouts(self.simulation, routines.clock(self.simulation))
         found = self._where.get(npc_id)
