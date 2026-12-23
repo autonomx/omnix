@@ -272,7 +272,7 @@ def _loadout_as_turn(session_id: str, *, command: str, action: dict[str, Any], p
     import uuid
 
     from app.apps.rpg.edge.api.payloads.player_view import player_session_view
-    from app.apps.rpg.edge.api.turn_pipeline import submit_rpg_turn
+    from app.apps.rpg.edge.api.turn_pipeline import character_of_turn, submit_rpg_turn
     from app.apps.rpg.session.service import load_session
 
     payload = submit_rpg_turn(session_id=session_id, command=command, submission_id=f"{prefix}:{uuid.uuid4().hex}",
@@ -290,6 +290,7 @@ def _loadout_as_turn(session_id: str, *, command: str, action: dict[str, Any], p
         "event": {"title": title, "detail": str(answer.get("detail") or ""), "kind": kind},
         "session": (viewed := player_session_view(saved)),
         "game": viewed.get("state", {}),  # the projected sheet: a story's quests redacted
+        **character_of_turn(payload),
     }
 
 
@@ -299,6 +300,7 @@ _PACK_VERBS = {"use": "use", "equip": "equip", "drop": "drop", "unequip": "take 
 _GROWTH_WORDS = {"skill": ("I put a point in {}.", "Rank up {}"), "ability": ("I learn {}.", "Learn {}"),
                  "attribute": ("I raise my {}.", "Raise {}"), "install": ("I have the {} installed.", "Install {}"),
                  "remove": ("I have the {} taken out.", "Remove {}"), "respec": ("I ask to be retrained.", "Respec"),
+                 "learn": ("I ask to be taught {}.", "Be taught {}"),
                  "member": ("{}.", "{}")}  # a member's path pick, worded whole by the card (party.md, 5)
 
 

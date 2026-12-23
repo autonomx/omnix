@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RpgGrowthTree } from './RpgGrowthTree';
-import { abilityLastingLines, layoutPath, parseGrowthTree } from './rpgGrowthModel';
+import { abilityLastingLines, abilityPowerLines, layoutPath, parseGrowthTree } from './rpgGrowthModel';
 
 const owned = { state: 'owned', needs: [] };
 
@@ -94,6 +94,33 @@ function renderTree(props: Partial<Parameters<typeof RpgGrowthTree>[0]> = {}) {
 }
 
 describe('the growth tree', () => {
+  it('offers the lessons somebody here gives, for their price', () => {
+    const teaches = [{ ability_id: 'veil', name: 'Veil', teacher: 'Orla', choice: 'learn:veil', price: '8 silver', hours: 4 }];
+    const growth = { ...payload.growth, services: { ...payload.growth.services, teaches } };
+    const { onApplyLoadoutAction } = renderTree({ tree: parseGrowthTree({ growth }) });
+    const lessons = screen.getByRole('region', { name: 'Lessons' });
+    expect(lessons).toHaveTextContent('Orla teaches it in 4 hours');
+    fireEvent.click(within(lessons).getByRole('button', { name: 'Learn · 8 silver' }));
+    expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'learn:veil' });
+  });
+
+  it('shows the traces left with whom and when each is gone, and nothing when there are none', () => {
+    const trail = [{ who: 'You', owner: 'Orik', entries: [{ place: 'The smithy', power: 'Veil', gone: 'in 5 days' }] }];
+    renderTree({ tree: parseGrowthTree({ growth: { ...payload.growth, trail } }) });
+    expect(screen.getByRole('region', { name: 'Traces' })).toHaveTextContent('You · with OrikVeil, The smithy: gone in 5 days');
+    expect(parseGrowthTree(payload)?.trail).toEqual([]);
+  });
+
+  it('says what a power asks for, what is left of it, and what it risks', () => {
+    const power = { source: 'Magic', harm: 'fire', law: 'Forbidden here.', tool: 'focus', has_tool: false, supply: 'herb', takes: 2, supply_left: 3, uses_per: 'day', uses_most: 2, uses_left: 1, working: 'A ward, 4 hours', clash: 'Clashes with what guards the gate.', health: 6, had_by: ['Found and studied'], risks: 'It can turn back.' };
+    const ability = parseGrowthTree({ growth: { paths: [{ abilities: [{ ability_id: 'a', power }] }] } })!.paths[0].abilities[0];
+    expect(abilityPowerLines(ability).slice(-9)).toEqual([
+      'Forbidden here.', 'Needs: focus (you have none).', 'Uses up 2 herb (3 left).', '1 of 2 uses left today.',
+      'A ward, 4 hours.', 'Clashes with what guards the gate.',
+      'Takes 6 of your health as things stand.', 'Found and studied.', 'It can turn back.',
+    ]);
+  });
+
   it('lays abilities off their skill rank, their parent, or the path', () => {
     const tree = parseGrowthTree(payload)!;
     const layout = layoutPath(tree.paths[1]);
@@ -137,6 +164,16 @@ describe('the growth tree', () => {
     expect(abilityLastingLines(ability('story'))).toEqual(['Story only: it costs nothing, and no rule counts on it.']);
     expect(abilityLastingLines(ability(''))).toEqual([]);
     expect(ability('sustained', true)).toMatchObject({ held: true, lasting: 'sustained' });
+  });
+
+  it('says what a power is in the world’s words', () => {
+    const ability = (power: unknown) => parseGrowthTree({ growth: { paths: [{ abilities: [{ ability_id: 'a', power }] }] } })!.paths[0].abilities[0];
+    expect(abilityPowerLines(ability({ source: 'the Weave', shape: 'One target', reach: '6 squares', rolls_with: 'Weaving', harm: 'fire', harm_does: 'Burns.' })))
+      .toEqual(['the Weave · One target · reach: 6 squares · rolled with Weaving', 'fire: Burns.']);
+    expect(abilityPowerLines(ability({ source: 'the Weave', harm: 'fire', harm_does: 'Burns.', plain: true })).at(-1)).toContain('leaves no mark');
+    expect(abilityPowerLines(ability({ source: 'Aether', leaves: 'pinned: can’t move, for a turn', finds: ['Finds what is hidden here'], opens: 'Opens any lock' })))
+      .toEqual(['Aether', 'Whoever it hits is pinned: can’t move, for a turn.', 'Finds what is hidden here.', 'Opens any lock, without a check.']);
+    expect(abilityPowerLines(ability({}))).toEqual([]);
   });
 
   it('says what a locked node needs, and puts an owned ability on the hotbar', () => {

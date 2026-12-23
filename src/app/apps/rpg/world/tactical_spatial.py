@@ -66,6 +66,14 @@ def _people_names(simulation_state: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
+def _gathering(participants: Mapping[str, Any]) -> list[dict[str, Any]]:
+    from app.apps.rpg.rules.combat.distance import in_the_fight
+
+    return [{"actor_id": str(actor_id), "name": str(kept.get("name") or ""), "cells": [list(cell) for cell in kept["squares"]]}
+            for actor_id, row in participants.items() if isinstance(row, Mapping) and in_the_fight(row)
+            and isinstance(kept := row.get("preparing"), Mapping) and kept.get("squares")]
+
+
 def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, observer_actor_id: str) -> dict[str, Any]:
     """What the player's grid shows of the fight: whose turn it is, the hero's points left and what things cost, who can
     be struck; and, fight or not, the names of the people it may show (``actor_names``)."""
@@ -101,6 +109,8 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
             str(actor_id) for actor_id, row in participants.items()
             if isinstance(row, Mapping) and row.get("side") == "enemy" and int(row.get("hp") or 0) > 0
         ),
+        # The squares a foe's gathered power will strike when its turn comes (powers.md, 7): be off them by then.
+        "gathering": _gathering(participants),
         # The fight's foes by name: their ids are the fight's own ("enemy:creature-echo-wolf:1").
         "actor_names": {**names, **{
             str(actor_id): str(row["name"]) for actor_id, row in participants.items()

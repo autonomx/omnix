@@ -19,7 +19,9 @@ launch readiness can say so.
 
 - ``canon.fact_effects``: what the world's facts change (evolution roadmap EV-1, ``rules/consequences.py``): each a
   condition on facts and one effect (a price, an offer given free once, a seller closed, a place's line, a group's
-  standing, a quest opened or closed).
+  standing, a quest opened or closed, who a person is moved one step).
+- ``canon.deed_facts``: the facts the hero's deeds outside a quest leave (delayed-consequences.md, 5; ``rules/deeds.py``):
+  each a deed of a closed list, whom it is done to, and its ``sets``.
 - ``canon.group_members``: who answers for each group, where the lore does not say.
 - ``canon.budgets``: the level budgets (EV-2, ``rules/budgets.py``): a row per level, of what a hero of it should meet,
   carry and earn; a level the world leaves out is played from the derived row.
@@ -36,825 +38,34 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from typing import Annotated, Any, Literal, Mapping, get_args
+from typing import Any, Literal, Mapping
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app.apps.rpg.rules.budgets import LevelBudget
-from app.apps.rpg.rules.combat.points import BASE, FOE_LEAST, FOE_MOST, PRICE_LEAST, PRICE_MOST
+from app.apps.rpg.rules.combat.points import FOE_LEAST, FOE_MOST
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
-from app.apps.rpg.rules.economy.currency import MOST_UNITS, parse_units
 
 from .lore_sections import lore_location_rows, lore_rows
-
-SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "group_members",
-            "budgets")
-# The canon's mark that its things name their prices in points (action-points.md, 3), set as a world is begun or
-# forged; only publishing reads it. A world without it plays at the kinds' prices.
-NAMES_PRICES = "names_prices"
-ServiceKind = Literal["lodging", "meal", "drink", "shop_goods", "repair", "paid_information", "upgrade"]
-
-
-class _Section(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-
-class Price(_Section):
-    gold: int = Field(default=0, ge=0)
-    silver: int = Field(default=0, ge=0)
-    copper: int = Field(default=0, ge=0)
-
-    @model_validator(mode="after")
-    def _not_free(self) -> "Price":
-        if not (self.gold or self.silver or self.copper):
-            raise ValueError("price_must_not_be_zero")
-        return self
-
-
-class CurrencyUnitPlay(_Section):
-    """One of the world's coins (world-economy.md, 3): its name and plural, and its worth in internal units."""
-
-    id: str = Field(min_length=1, max_length=40)
-    name: str = Field(min_length=1, max_length=40)
-    plural: str = Field(default="", max_length=40)
-    worth: int = Field(ge=1)
-
-
-class WorldCurrency(_Section):
-    """What the world calls its money: one to three coins, the smallest worth 1. Prices stay stored as internal units;
-    this only names them."""
-
-    units: tuple[CurrencyUnitPlay, ...] = Field(min_length=1, max_length=MOST_UNITS)
-
-    @model_validator(mode="after")
-    def _a_valid_set(self) -> "WorldCurrency":
-        if parse_units(self.model_dump(mode="json")) is None:
-            raise ValueError("currency_units_invalid")
-        return self
-
-
-class EconomyLaw(_Section):
-    """One of the world's laws over trade (world-economy.md, section 12; ``rules/economy/laws.py`` checks it against
-    the markets at launch): where it holds (a settlement's ``place`` or a ``region``) and what it names."""
-
-    id: str = Field(default="", max_length=120)
-    kind: Literal["market_tax", "customs", "licence", "ban", "embargo", "monopoly"]
-    place: str = Field(default="", max_length=200)
-    region: str = Field(default="", max_length=200)
-    rate: float = Field(default=0, ge=0, le=0.5)
-    price: int = Field(default=0, ge=0)
-    group: str = Field(default="", max_length=40)
-    definition: str = Field(default="", max_length=200)
-    faction: str = Field(default="", max_length=200)
-    holder: str = Field(default="", max_length=200)
-
-    @model_validator(mode="after")
-    def _somewhere(self) -> "EconomyLaw":
-        if not (self.place or self.region):
-            raise ValueError("law_needs_place_or_region")
-        return self
-
-
-class Material(_Section):
-    item_id: str = Field(min_length=1)
-    quantity: int = Field(default=1, ge=1, le=10)
-
-
-class UpgradeRecipe(_Section):
-    """What an ``upgrade`` takes (evolution roadmap EV-5): the gear it improves (by slot), the materials each tier
-    takes, what each tier adds, and the last tier. The level's budgets bound the result (``rules/budgets.py``)."""
-
-    slots: tuple[str, ...] = Field(min_length=1)
-    materials: tuple[Material, ...] = ()
-    per_tier: dict[str, int] = Field(default_factory=lambda: {"damage_max": 1, "armor": 1})
-    max_tier: int = Field(default=3, ge=1, le=5)
-
-
-class ShopOffer(_Section):
-    offer_key: str = Field(min_length=1, max_length=80, pattern=r"^[a-z0-9][a-z0-9_-]*$")
-    service: ServiceKind
-    name: str = Field(min_length=1, max_length=120)
-    description: str = Field(default="", max_length=500)
-    price: Price
-    item_id: str = ""
-    stock: int | None = Field(default=None, ge=0)
-    restock_per_day: int = Field(default=0, ge=0)
-    recipe: UpgradeRecipe | None = None  # an upgrade's
-
-    @model_validator(mode="after")
-    def _goods_name_an_item(self) -> "ShopOffer":
-        if self.service == "shop_goods" and not self.item_id:
-            raise ValueError("shop_goods_offer_needs_item_id")
-        if self.service == "upgrade" and self.recipe is None:
-            raise ValueError("upgrade_offer_needs_recipe")
-        return self
-
-
-class BuyBack(_Section):
-    item_types: tuple[str, ...] = ()
-    price_fraction: float = Field(default=0.5, ge=0.0, le=1.0)
-
-
-class ProviderEconomy(_Section):
-    provider_id: str = Field(min_length=1)
-    location_id: str = ""
-    sells: tuple[ShopOffer, ...] = ()
-    buys: BuyBack | None = None
-
-
-SLEEP_WORDS = re.compile(r"\b(sleeps?|sleeping|asleep|in bed|abed|slumber(s|ing)?)\b", re.I)
-
-
-def sleep_state(activity: str) -> str:
-    """A routine step's state (crime-and-law.md, 6), as the world's derivation reads an authored activity: ``asleep``
-    for sleep ("sleeps", "asleep", "in bed"), else ``awake``. Read once, at launch and at the upgrade; after that
-    only the field is read."""
-    return "asleep" if SLEEP_WORDS.search(activity or "") else "awake"
-
-
-class RoutineStep(_Section):
-    from_hour: int = Field(ge=0, le=23)
-    to_hour: int = Field(ge=1, le=24)
-    location_id: str = Field(min_length=1)
-    activity: str = Field(default="", max_length=160)
-    state: Literal["awake", "asleep"] = "awake"  # a closed marker (crime-and-law.md, 6); derived when unwritten
-    # What the step is (undertakings.md, section 3): a closed marker that ``rules/occupation.work_of`` reads, kept only
-    # when written; travel is no kind (it is worked out from the roads), and sleep stays in ``state``
-    kind: Literal["work", "home", "leisure", "duty"] | None = Field(default=None, exclude_if=lambda kind: kind is None)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _derived_state(cls, value: Any) -> Any:
-        if isinstance(value, Mapping) and not value.get("state"):
-            return {**value, "state": sleep_state(str(value.get("activity") or ""))}
-        return value
-
-    @model_validator(mode="after")
-    def _forward(self) -> "RoutineStep":
-        if self.to_hour <= self.from_hour:
-            raise ValueError("routine_step_must_end_after_it_starts")
-        return self
-
-
-def _fact_value(raw: Any) -> Any:
-    """The world editor writes a fact's value as text: ``true``/``false`` and whole numbers are what they say, so
-    a value written ``true`` matches a fact that holds ``True``."""
-    if isinstance(raw, str):
-        word = raw.strip()
-        if word in {"true", "false"}:
-            return word == "true"
-        if re.fullmatch(r"-?\d+", word):
-            return int(word)
-    return raw
-
-
-FactValue = Annotated[bool | int | str, BeforeValidator(_fact_value)]
-_FACT_ID = r"^[a-z0-9][a-z0-9_:.-]*$"
-
-
-class FactWrite(_Section):
-    """A world fact a way or an ending leaves (EV-1), and the author's line for it ("What has changed")."""
-
-    fact: str = Field(min_length=1, max_length=120, pattern=_FACT_ID)
-    value: FactValue = True
-    told: str = Field(default="", max_length=600)
-    # a beat's fact: how far its word carries the fact (news-and-reputation.md, 6 and 12); None: ``near``
-    told_to: Literal["here", "near", "far", "distant"] | None = Field(default=None,
-                                                                      exclude_if=lambda band: band is None)
-
-
-class BeatMove(_Section):
-    """Where a beat takes its person: a place they keep to from then on, or, with none, away for good."""
-
-    location: str = ""
-    activity: str = Field(default="", max_length=160)
-
-
-class GoalBeat(_Section):
-    """A step toward a goal (evolution roadmap EV-4, ``rules/routines.py``). Beats are reached in order, each with
-    ``chance`` a day once its condition holds: the facts of ``when``, a place the hero has been (``visited``), and the
-    day of the campaign (``after_day``). It may set facts, move its person (``move``) and send word about
-    (``rumour``, told at ``told_at``: by default where its person keeps and the goal's place)."""
-
-    id: str = Field(min_length=1, max_length=120, pattern=_FACT_ID)
-    chance: float = Field(default=0.5, ge=0.0, le=1.0)
-    when: dict[str, FactValue] = Field(default_factory=dict)
-    visited: str = ""
-    after_day: int = Field(default=0, ge=0)
-    sets: tuple[FactWrite, ...] = Field(default=(), max_length=8)
-    move: BeatMove | None = None
-    rumour: str = Field(default="", max_length=600)
-    told_at: tuple[str, ...] = Field(default=(), max_length=6)
-    # how far its word travels, by weight (news-and-reputation.md, 4 and 12); None: 2
-    reach: int | None = Field(default=None, ge=1, le=5, exclude_if=lambda reach: reach is None)
-
-
-class GoalHire(_Section):
-    """A goal the person will pay someone to see done (guilds-and-fixers.md, 7, Q-320): ``pay`` in the world's meals,
-    ``done_when`` one quest condition (``defeat``, ``hold``, ``fact``, ``reach`` or ``check``), and the ``level`` its
-    work is made for (none: read from the condition)."""
-
-    pay: int = Field(ge=1, le=2000)
-    done_when: "QuestCondition"
-    level: int | None = Field(default=None, ge=1, le=50, exclude_if=lambda level: level is None)
-
-    @model_validator(mode="after")
-    def _one_kind(self) -> "GoalHire":
-        if self.done_when.kind not in HIRE_KINDS:
-            raise ValueError("hire_condition_kind")
-        return self
-
-
-HIRE_KINDS = frozenset({"defeat", "hold", "fact", "reach", "check"})
-
-
-class NpcGoal(_Section):
-    goal_id: str = Field(min_length=1)
-    summary: str = Field(min_length=1, max_length=300)
-    priority: int = Field(default=1, ge=1, le=5)
-    topics: tuple[str, ...] = ()
-    location_id: str = ""
-    beats: tuple[GoalBeat, ...] = Field(default=(), max_length=12)
-    hire: GoalHire | None = Field(default=None, exclude_if=lambda hire: hire is None)  # a hireable goal (Q-320)
-    # What the person wants from life, of the closed list (npc-lives.md, section 3), or ``none``; what it is ``of``,
-    # typed by its kind; and who may be told (``shares``). Kept only when set.
-    aspires: Literal["", "none", "learn_trade", "better_work", "own_place", "pass_it_on", "make_peace"] = Field(
-        default="", exclude_if=lambda aspires: not aspires)
-    of: dict[str, str] = Field(default_factory=dict, exclude_if=lambda of: not of)
-    shares: Literal["", "freely", "when_trusted", "never"] = Field(default="", exclude_if=lambda shares: not shares)
-
-    @model_validator(mode="after")
-    def _beats_named_once(self) -> "NpcGoal":
-        if len({beat.id for beat in self.beats}) != len(self.beats):
-            raise ValueError("goal_beat_named_twice")
-        if self.aspires and self.beats:  # two things would be moving it (npc-lives.md, section 3)
-            raise ValueError("goal_aspires_and_beats")
-        return self
-
-
-class RoutineJob(_Section):
-    """What a person's work is, where it can't be told from the rest (undertakings.md, section 3): ``for``, the person
-    or group they work for when that isn't whoever trades from the place (their own id: they work for themselves)."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, validate_by_name=True, validate_by_alias=True,
-                              serialize_by_alias=True)
-
-    for_: str = Field(default="", alias="for", max_length=160)
-
-
-class NpcRoutine(_Section):
-    npc_id: str = Field(min_length=1)
-    schedule: tuple[RoutineStep, ...] = ()
-    goals: tuple[NpcGoal, ...] = ()
-    job: RoutineJob | None = Field(default=None, exclude_if=lambda job: job is None)
-
-    @model_validator(mode="after")
-    def _one_aspiration(self) -> "NpcRoutine":
-        if sum(1 for goal in self.goals if goal.aspires) > 1:  # at most one goal of a person marked (section 3)
-            raise ValueError("routine_marks_two_aspirations")
-        return self
-
-
-class KnowledgeFact(_Section):
-    fact_id: str = Field(min_length=1)
-    text: str = Field(min_length=1, max_length=600)
-    shares: Literal["freely", "for_price", "when_trusted", "never"] = "freely"
-    price: Price | None = None
-    trust_needed: int = Field(default=0, ge=0, le=100)
-    topics: tuple[str, ...] = ()
-    # Shared, it may start a game master's story (docs/rpg/design/dynamic-quests.md, 1): kept only when set.
-    hook: bool = Field(default=False, exclude_if=lambda hook: not hook)
-    # How much it is worth to the hero (2 to 5: a person may want something for it), and whom it bears on (people,
-    # groups or places; real-people.md, 2): kept only when set.
-    weight: int | None = Field(default=None, ge=2, le=5, exclude_if=lambda weight: weight is None)
-    concerns: tuple[str, ...] = Field(default=(), max_length=3, exclude_if=lambda concerns: not concerns)
-
-    @model_validator(mode="after")
-    def _priced(self) -> "KnowledgeFact":
-        if self.shares == "for_price" and self.price is None:
-            raise ValueError("fact_shared_for_price_needs_price")
-        return self
-
-
-class NpcKnowledge(_Section):
-    npc_id: str = Field(min_length=1)
-    facts: tuple[KnowledgeFact, ...] = ()
-
-
-class PressureLever(_Section):
-    # What pulls it (rules/pressures.py): each creature of a kind felled, a quest completed, or a fact a decision
-    # wrote ("fact:<id>", or "fact:<id>=<value>"; EV-1).
-    action: str = Field(min_length=1, max_length=120, pattern=r"^(defeat|quest|fact):\S+$")
-    effect: Literal["lower", "raise"]
-    amount: float = Field(gt=0, le=100)
-
-
-class WorldPressure(_Section):
-    pressure_id: str = Field(min_length=1)
-    name: str = Field(min_length=1, max_length=120)
-    description: str = Field(default="", max_length=600)
-    region_id: str = Field(min_length=1)
-    # The region dimension it bears on (the causal runtime's region dimensions).
-    dimension: Literal["political_stability", "trade_access", "resource_access", "population_index"] = "political_stability"
-    severity: float = Field(default=40.0, ge=0, le=100)
-    trend: Literal["escalating", "contained", "volatile", "stable"] = "escalating"
-    escalation_threshold: float = Field(default=75.0, ge=0, le=100)
-    resolution_threshold: float = Field(default=15.0, ge=0, le=100)
-    levers: tuple[PressureLever, ...] = ()
-
-    @model_validator(mode="after")
-    def _thresholds(self) -> "WorldPressure":
-        if self.resolution_threshold >= self.escalation_threshold:
-            raise ValueError("pressure_resolution_threshold_must_be_below_escalation")
-        return self
-
-
-class LevelRange(_Section):
-    """A creature type's lowest and highest level (enemies.md, 7)."""
-
-    low: int = Field(ge=1, le=30)
-    high: int = Field(ge=1, le=30)
-
-    @model_validator(mode="after")
-    def _ordered(self) -> "LevelRange":
-        if self.high < self.low:
-            raise ValueError("creature_levels_high_below_low")
-        return self
-
-
-class CreatureStats(_Section):
-    level: int = Field(ge=1, le=30)
-    hp: int = Field(ge=1, le=1000)
-    defense: int = Field(ge=1, le=40)
-    damage_min: int = Field(ge=0, le=200)
-    damage_max: int = Field(ge=1, le=200)
-    accuracy_bonus: int = Field(default=0, ge=-5, le=20)
-    xp_value: int = Field(default=25, ge=0, le=10_000)
-
-    @model_validator(mode="after")
-    def _range(self) -> "CreatureStats":
-        if self.damage_max < self.damage_min:
-            raise ValueError("creature_damage_max_below_min")
-        return self
-
-
-class CreatureAttack(_Section):
-    """One of the ways a creature strikes (action-points.md, 6): what one such blow costs of its points, what it
-    does, as written, and how often a turn holds it. It uses them in the order its author wrote them."""
-
-    name: str = Field(min_length=1, max_length=80)
-    points: int = Field(ge=PRICE_LEAST, le=PRICE_MOST)
-    damage_min: int = Field(ge=0, le=200)
-    damage_max: int = Field(ge=1, le=200)
-    a_turn: int | None = Field(default=None, ge=1, le=7)
-    mode: Literal["blow", "shot"] = "blow"
-
-    @model_validator(mode="after")
-    def _range(self) -> "CreatureAttack":
-        if self.damage_max < self.damage_min:
-            raise ValueError("creature_attack_damage_max_below_min")
-        return self
-
-
-def _attacks_hold(points: int | None, attacks: tuple[CreatureAttack, ...]) -> None:
-    """A creature's attacks are all blows or all shots, for now, and each can be paid for (action-points.md, 6)."""
-    if len({attack.mode for attack in attacks}) > 1:
-        raise ValueError("creature_attacks_mix_blows_and_shots")
-    if any(attack.points > (points or BASE) for attack in attacks):
-        raise ValueError("creature_attack_dearer_than_its_points")
-
-
-class CreaturePhase(_Section):
-    """A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its
-    weakness bare; ``told`` is said when it begins."""
-
-    at: float = Field(gt=0, lt=1)
-    defense_bonus: int = Field(default=0, ge=-10, le=10)
-    damage_bonus: int = Field(default=0, ge=-10, le=20)
-    calls_ally: bool = False
-    exposes_weakness: bool = False
-    told: str = Field(default="", max_length=300)
-
-
-class LootDrop(_Section):
-    item_id: str = Field(min_length=1)
-    chance: float = Field(gt=0, le=1)
-    quantity: int = Field(default=1, ge=1, le=99)
-
-
-class BestiaryPlay(BaseModel):
-    """The play fields of a bestiary row; its lore fields (name, threat, traits, weakness) stay free-form."""
-
-    model_config = ConfigDict(extra="allow", frozen=True)
-
-    id: str = Field(min_length=1)
-    stats: CreatureStats | None = None
-    behaviour: Literal["fights", "flees_when_hurt", "calls_allies", "guards", "ambushes"] = "fights"
-    loot: tuple[LootDrop, ...] = ()
-    resists: tuple[str, ...] = ()  # what blunts its hurt: a weapon's material ("plain steel"; EV-2)
-    phases: tuple[CreaturePhase, ...] = Field(default=(), max_length=4)
-    no_escape: bool = False  # a fight with it cannot be broken away from (a finale's)
-    recovers: float | None = Field(default=None, ge=0, le=1)  # the share of its lost health it regains when left
-    weakness_effect: Literal["stun", "damage", "morale"] | None = None  # what using its weakness does
-    # Where it lives (enemies.md, 2): the habitat terrains and site kinds (closed lists), the regions it keeps to,
-    # and whether it is one of a kind (never drawn at random, never a pack's).
-    terrains: tuple[Terrain, ...] = ()
-    site_kinds: tuple[SiteKind, ...] = ()
-    regions: tuple[str, ...] = ()
-    unique: bool = False
-    # How common it is where it lives, its habit of company, and who joins it (enemies.md, 3 and 12).
-    encounter_weight: Literal[1, 3, 6, 10] | None = None
-    group: Group | None = None
-    companions: tuple[str, ...] = ()
-    # What it is, how it fights, and the levels it is met at (enemies.md, 6 and 7): derived when left out.
-    kind: Kind | None = None
-    archetype: Archetype | None = None
-    levels: LevelRange | None = None
-    # Its family, the rank it stands for in it, and its champions' names (enemies.md, 8).
-    family: str = Field(default="", max_length=80)
-    rank: Literal["young", "normal", "elder", "alpha"] | None = None
-    champion_names: tuple[str, ...] = Field(default=(), max_length=12)
-    # A boss's own: its signature item (one of the world's items) and what it says as its fight starts (section 10).
-    signature: str = Field(default="", max_length=120)
-    entrance: str = Field(default="", max_length=300)
-    # How many action points it has (8 when left out), and the attacks it names, in the order it uses them; one that
-    # names none strikes once a turn (action-points.md, 6).
-    points: int | None = Field(default=None, ge=FOE_LEAST, le=FOE_MOST)
-    attacks: tuple[CreatureAttack, ...] = Field(default=(), max_length=6)
-    # The type of shots it carries and may leave a few of (ammunition.md, 6); one that shoots by its nature has none.
-    ammunition: str = Field(default="", max_length=80)
-
-    @model_validator(mode="after")
-    def _attacks(self) -> "BestiaryPlay":
-        _attacks_hold(self.points, self.attacks)
-        return self
-
-
-# ``member``: the hero is a member of a broker, at ``grade`` or above when named (guilds-and-fixers.md, 14).
-ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard", "member"]
-_CONDITION_KINDS: tuple[str, ...] = get_args(ConditionKind)
-
-
-class QuestCondition(_Section):
-    """One thing a quest's step asks: ``reach`` a place, ``talk`` to someone (about one of ``about``'s words, when
-    given), ``hold`` an item, ``defeat`` ``count`` of a creature, pass a ``check`` (its kind, ``rules/checks.py``,
-    against ``target`` when named), have a ``companion`` (someone, or ``anyone``) in the party, ``give`` an item (to
-    ``target`` when named), have a world ``fact`` hold ``value``, or be thought of by someone (``regard``) at least
-    ``at_least`` (dynamic-quests.md, 8)."""
-
-    kind: ConditionKind
-    subject: str = Field(min_length=1, max_length=120)
-    about: tuple[str, ...] = ()
-    count: int = Field(default=1, ge=1, le=50)
-    target: str = ""
-    value: FactValue = True  # a ``fact`` condition's value
-    at_least: int = Field(default=0, ge=-100, le=100)  # a ``regard`` condition's least regard
-    grade: str = Field(default="", max_length=40, exclude_if=lambda grade: not grade)  # a ``member`` condition's
-
-
-Needs = Literal["information", "work", "access", "item"]
-
-
-class QuestWay(_Section):
-    """One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts
-    it leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to
-    (who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or
-    someone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears
-    on (``concerns``)."""
-
-    conditions: tuple[QuestCondition, ...] = Field(min_length=1, max_length=8)
-    told: str = Field(default="", max_length=600)
-    sets: tuple[FactWrite, ...] = Field(default=(), max_length=8)
-    needs: Needs | None = Field(default=None, exclude_if=lambda needs: needs is None)
-    weight: int | None = Field(default=None, ge=2, le=5, exclude_if=lambda weight: weight is None)
-    arranged: bool = Field(default=False, exclude_if=lambda arranged: not arranged)
-    sent_by: str = Field(default="", max_length=120, exclude_if=lambda sent_by: not sent_by)
-    gives: tuple[str, ...] = Field(default=(), max_length=3, exclude_if=lambda gives: not gives)
-    price: Price | None = Field(default=None, exclude_if=lambda price: price is None)
-    concerns: tuple[str, ...] = Field(default=(), max_length=3, exclude_if=lambda concerns: not concerns)
-
-    def marks(self) -> dict[str, Any]:
-        """The marks as the canon keeps them, beside the way's conditions."""
-        return {key: value for key, value in self.model_dump(
-            mode="json", include={"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns"}).items()}
-
-
-class QuestStep(_Section):
-    """A stage of a quest, done by any one of its ways (more than one: the quest branches there)."""
-
-    id: str = Field(default="", max_length=120)
-    summary: str = Field(min_length=1, max_length=600)
-    ways: tuple[QuestWay, ...] = Field(min_length=1, max_length=8)
-
-
-class QuestPlay(_Section):
-    """How one of the world's quests is done; its title, objective, places and rewards stay its lore's."""
-
-    id: str = Field(min_length=1)
-    giver_id: str = ""
-    deadline_hours: float | None = Field(default=None, gt=0, le=24 * 60)
-    steps: tuple[QuestStep, ...] = Field(default=(), max_length=30)
-    sets: tuple[FactWrite, ...] = Field(default=(), max_length=8)  # what its completion leaves (an ending)
-    requires: dict[str, FactValue] = Field(default_factory=dict)  # offered only while these facts hold
-    forbids: dict[str, FactValue] = Field(default_factory=dict)  # and never while these do
-
-
-class PriceEffect(_Section):
-    provider: str = ""
-    region: str = ""
-    percent: int = Field(ge=-100, le=500)
-    why: str = Field(default="", max_length=120)
-
-    @model_validator(mode="after")
-    def _names_one(self) -> "PriceEffect":
-        if bool(self.provider) == bool(self.region):
-            raise ValueError("price_effect_names_a_provider_or_a_region")
-        return self
-
-
-class WaiveEffect(_Section):
-    provider: str = Field(min_length=1)
-    offer: str = Field(min_length=1, max_length=80)
-    why: str = Field(default="", max_length=120)
-    # Free each time for this many days after its condition came to hold (main-story.md); none: free once.
-    days: int | None = Field(default=None, ge=1, le=90)
-
-
-class ClosesEffect(_Section):
-    provider: str = Field(min_length=1)
-
-
-class PlaceEffect(_Section):
-    location: str = Field(min_length=1)
-    line: str = Field(min_length=1, max_length=400)
-
-
-class WhereaboutsEffect(_Section):
-    npc: str = Field(min_length=1)
-    location: str = ""  # none: gone
-    activity: str = Field(default="", max_length=200)
-    # There only in these hours, and nowhere to be found in the others; both or neither, and they may pass midnight.
-    from_hour: int | None = Field(default=None, ge=0, le=23)
-    to_hour: int | None = Field(default=None, ge=1, le=24)
-
-    @model_validator(mode="after")
-    def _both_hours(self) -> WhereaboutsEffect:
-        if (self.from_hour is None) != (self.to_hour is None):
-            raise ValueError("from_hour and to_hour go together")
-        return self
-
-
-class PressureEffect(_Section):
-    """A pressure moved once, when the effect's condition comes to hold (main-story.md, ``rules/pressures.py``)."""
-
-    id: str = Field(min_length=1)
-    delta: int = Field(ge=-25, le=25)
-
-
-class StandingEffect(_Section):
-    group: str = Field(min_length=1)
-    delta: int = Field(ge=-100, le=100)
-
-
-class QuestEffect(_Section):
-    opens: str = ""
-    closes: str = ""
-
-    @model_validator(mode="after")
-    def _names_one(self) -> "QuestEffect":
-        if bool(self.opens) == bool(self.closes):
-            raise ValueError("quest_effect_opens_or_closes_one_quest")
-        return self
-
-
-_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure")
-
-
-class FactEffect(_Section):
-    """What the world's facts change (EV-1): while ``when`` holds (every fact at its value; empty, always), one effect,
-    read by the rule that owns it (``rules/consequences.py``); ``told`` is said when it comes to hold."""
-
-    when: dict[str, FactValue] = Field(default_factory=dict)
-    price: PriceEffect | None = None
-    waive: WaiveEffect | None = None
-    closes: ClosesEffect | None = None
-    place: PlaceEffect | None = None
-    whereabouts: WhereaboutsEffect | None = None
-    standing: StandingEffect | None = None
-    quest: QuestEffect | None = None
-    pressure: PressureEffect | None = None
-    told: str = Field(default="", max_length=600)
-
-    @model_validator(mode="after")
-    def _one_effect(self) -> "FactEffect":
-        if sum(getattr(self, effect) is not None for effect in _EFFECTS) != 1:
-            raise ValueError("fact_effect_has_one_effect")
-        if (self.standing is not None or self.quest is not None or self.pressure is not None) and not self.when:
-            raise ValueError("fact_effect_once_needs_a_condition")
-        return self
-
-
-class GroupMembers(_Section):
-    """Who answers for a group in conversation, where the lore does not say (EV-1)."""
-
-    group_id: str = Field(min_length=1)
-    members: tuple[str, ...] = Field(min_length=1, max_length=50)
-
-
-class Watch(_Section):
-    """Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for
-    the guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):
-    ``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``
-    whether its guards take bribes."""
-
-    location_id: str = Field(min_length=1)
-    npc_ids: tuple[str, ...] = Field(min_length=1, max_length=8)
-    group_id: str = ""
-    jail_id: str = ""
-    strictness: Literal["lax", "normal", "strict"] = "normal"
-    corrupt: bool = False
-
-
-# Brokers of paid work (docs/rpg/design/guilds-and-fixers.md, sections 4 and 5): a world's guild, fixer, sheriff's office.
-BROKER_WORD_KEYS = ("broker", "keeper", "job", "jobs", "board", "grade", "renown", "join", "member", "report")
-BROKER_SOURCES = ("authored", "pressure", "master", "shortage", "haul", "wanted", "person", "story")
-BROKER_PERKS = ("discount", "access", "intel")
-
-
-class BrokerGrade(_Section):
-    """One grade of a broker's ladder: its id and the world's label, the renown it starts at, the hero level its work
-    is made for, and (certified only) whether promotion to it asks a test job."""
-
-    id: str = Field(min_length=1, max_length=40)
-    label: str = Field(min_length=1, max_length=80)
-    renown: int = Field(ge=0, le=100000)
-    level: int = Field(ge=1, le=50)
-    test: bool = False
-
-
-class BrokerLadder(_Section):
-    """``certified``: the grade is stored, and promotions are offered and taken; ``reputed``: the grade is read from
-    renown. 3 to 10 grades, lowest first, floors from 0 and levels strictly rising; ``story_from``, the grade story
-    jobs begin at ("" none)."""
-
-    kind: Literal["certified", "reputed"] = "certified"
-    grades: tuple[BrokerGrade, ...] = Field(min_length=3, max_length=10)
-    story_from: str = ""
-
-    @model_validator(mode="after")
-    def _rising(self) -> "BrokerLadder":
-        if len({grade.id for grade in self.grades}) != len(self.grades):
-            raise ValueError("broker_grade_named_twice")
-        if self.grades[0].renown != 0:
-            raise ValueError("broker_first_floor_not_zero")
-        if any(lower.renown >= upper.renown or lower.level >= upper.level
-               for lower, upper in zip(self.grades, self.grades[1:])):
-            raise ValueError("broker_grades_not_rising")
-        if self.kind == "reputed" and any(grade.test for grade in self.grades):
-            raise ValueError("broker_test_on_reputed_ladder")
-        if self.story_from and self.story_from not in {grade.id for grade in self.grades}:
-            raise ValueError("broker_unknown_story_grade")
-        return self
-
-
-class BrokerJoining(_Section):
-    """What joining asks, every one listed required (section 6): a ``fee`` in meals, a ``test`` job, an
-    ``introduction`` by a member who trusts the hero, ``standing`` neutral or better with the group, a ``level``."""
-
-    fee: int = Field(default=0, ge=0, le=1000)
-    test: bool = False
-    introduction: bool = False
-    standing: bool = False
-    level: int = Field(default=0, ge=0, le=50)
-
-
-class BrokerPerk(_Section):
-    """A perk at a grade and above (section 12): a shop's ``discount`` (``percent``, at most 20), ``access`` to the
-    broker's restricted places, or ``intel`` in a job's notice."""
-
-    kind: Literal["discount", "access", "intel"]
-    grade: str = Field(min_length=1, max_length=40)
-    shop_id: str = ""
-    percent: int = Field(default=10, ge=1, le=20)
-    location_ids: tuple[str, ...] = Field(default=(), max_length=6)
-
-
-class BrokerJob(_Section):
-    """An authored job template (section 7): its grade, its conditions (a step each, then the report unless
-    ``report`` is false), its pay in meals (0: the pay formula) and payer (a treasury, or a person who holds an
-    account; none: the mint), the days a listing lasts, and whether it is quiet or a promotion's test."""
-
-    id: str = Field(min_length=1, max_length=80)
-    title: str = Field(min_length=1, max_length=120)
-    notice: str = Field(default="", max_length=600)
-    grade: str = Field(min_length=1, max_length=40)
-    conditions: tuple[QuestCondition, ...] = Field(min_length=1, max_length=4)
-    report: bool = True
-    pay: int = Field(default=0, ge=0, le=5000)
-    payer: str = ""
-    lapse_days: int = Field(default=7, ge=1, le=60)
-    deadline_hours: int | None = Field(default=None, ge=1, le=24 * 60)
-    quiet: bool = False
-    test: bool = False
-
-
-class Broker(_Section):
-    """A world's broker of paid work (section 4): its group, keepers and workers, where its board is, the settlements
-    it serves, how jobs reach the hero (``board``, ``keeper`` or ``message``), its ladder, what joining asks, its cut,
-    open jobs, rivals, perks, the world's words for it, the sources it lists and its authored jobs."""
-
-    id: str = Field(pattern=r"^broker:[a-z0-9][a-z0-9:_.-]*$", max_length=120)
-    name: str = Field(min_length=1, max_length=120)
-    group_id: str = Field(min_length=1, max_length=120)
-    keeper_ids: tuple[str, ...] = Field(min_length=1, max_length=4)
-    worker_ids: tuple[str, ...] = Field(default=(), max_length=8)
-    location_ids: tuple[str, ...] = Field(default=(), max_length=4)
-    serves: tuple[str, ...] = Field(default=(), max_length=12)
-    channel: Literal["board", "keeper", "message"] = "board"
-    ladder: BrokerLadder
-    joining: BrokerJoining = BrokerJoining()
-    cut: int = Field(default=10, ge=0, le=30)
-    open_jobs: bool = True
-    rivals: tuple[str, ...] = Field(default=(), max_length=6)
-    perks: tuple[BrokerPerk, ...] = Field(default=(), max_length=8)
-    words: dict[str, str] = Field(default_factory=dict)
-    sources: dict[str, int] = Field(default_factory=dict)
-    jobs: tuple[BrokerJob, ...] = Field(default=(), max_length=24)
-
-    @model_validator(mode="after")
-    def _consistent(self) -> "Broker":
-        grades = {grade.id for grade in self.ladder.grades}
-        if self.channel != "message" and not self.location_ids:
-            raise ValueError("broker_board_without_place")
-        if any(perk.grade not in grades for perk in self.perks) or any(job.grade not in grades for job in self.jobs):
-            raise ValueError("broker_unknown_grade")
-        if len({job.id for job in self.jobs}) != len(self.jobs):
-            raise ValueError("broker_job_named_twice")
-        if any(job.test and self.ladder.kind != "certified" for job in self.jobs):
-            raise ValueError("broker_test_on_reputed_ladder")
-        if any(key not in BROKER_WORD_KEYS and not (key.startswith("source:") and key[7:] in BROKER_SOURCES)
-               or not (0 < len(value) <= 80) for key, value in self.words.items()):
-            raise ValueError("broker_unknown_word")
-        if any(key not in BROKER_SOURCES or not 0 <= weight <= 10 for key, weight in self.sources.items()):
-            raise ValueError("broker_unknown_source")
-        if self.id in self.rivals:
-            raise ValueError("broker_own_rival")
-        return self
-
-
-class EconomyFair(_Section):
-    """A fair of the world's (world-economy.md, section 11): where, the day of the year it opens and its days."""
-
-    place: str = Field(min_length=1, max_length=200)
-    day_of_year: int = Field(ge=1, le=1000)
-    days: int = Field(default=3, ge=1, le=7)
-
-
-ECONOMY_GROUPS = ("food", "drink", "fuel", "cloth", "metal", "timber", "stone", "tools", "arms", "armour", "medicine",
-                  "luxury", "livestock", "materials")
-
-
-class WordMeans(_Section):
-    """A world's means of word (news-and-reputation.md, section 12): its name, its divisor on days, and its coverage:
-    every settlement (``all``) or the named ones, and whether it joins covered settlements no open route joins."""
-
-    name: str = Field(default="", max_length=80)
-    divisor: int = Field(default=1, ge=1, le=30)
-    coverage: Literal["all"] | tuple[str, ...] = "all"
-    bypass: bool = False
-
-
-class WordWords(_Section):
-    """A world's words for word (news-and-reputation.md, section 12), in its author's words: what its people call each
-    fame level and each trait, what its crier is called, and its means of word (none: its era's)."""
-
-    levels: dict[str, str] = Field(default_factory=dict)
-    traits: dict[str, str] = Field(default_factory=dict)
-    crier: str = Field(default="", max_length=80)
-    means: WordMeans | None = Field(default=None, exclude_if=lambda means: means is None)
-
-    @model_validator(mode="after")
-    def _known_words(self) -> "WordWords":
-        from app.apps.rpg.rules.word.reputation import LEVELS, TRAIT_LIST
-
-        if set(self.levels) - {name for _, name in LEVELS if name != "unknown"}:
-            raise ValueError("word_level_unknown")
-        if set(self.traits) - set(TRAIT_LIST):
-            raise ValueError("word_trait_unknown")
-        if any(not word.strip() or len(word) > 60 for word in (*self.levels.values(), *self.traits.values())):
-            raise ValueError("word_words_length")
-        return self
-
-    def written(self) -> bool:
-        return bool(self.levels or self.traits or self.crier.strip() or self.means is not None)
-
-
-def _word_dump(words: WordWords) -> dict[str, Any]:
-    """The words as kept: only what the author wrote."""
-    return words.model_dump(mode="json", exclude_none=True, exclude_defaults=True)
+from .play_sections_groups import (
+    _word_dump, Broker, ConductLabel, ECONOMY_GROUPS, EconomyFair, GroupMembers, Watch, WordWords,
+)
+from .play_sections_people import (
+    _CONDITION_KINDS as _CONDITION_KINDS, _FACT_ID, _Section, DeedFacts, EconomyLaw, FactWrite as FactWrite,
+    GoalBeat as GoalBeat, KnowledgeFact, NAMES_PRICES, NpcGoal, NpcKnowledge, NpcRoutine,
+    PressureLever as PressureLever, Price as Price, ProviderEconomy, QuestCondition, RoutineStep, ShopOffer,
+    sleep_state as sleep_state, WorldCurrency, WorldPressure,
+)
+from .play_sections_quests import (
+    _attacks_hold, BestiaryPlay, CharacterEffect as CharacterEffect, CreatureAttack, CreatureHarm, CreaturePhase,
+    CreaturePower, CreatureStats, FactEffect, LevelRange, LootDrop, PowerSource, QuestPlay, QuestStep, QuestWay,
+)
+
+SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "deed_facts",
+            "group_members", "budgets")
 
 
 class WorldPlaySections(_Section):
@@ -869,13 +80,16 @@ class WorldPlaySections(_Section):
     bestiary: tuple[BestiaryPlay, ...] = ()
     quests: tuple[QuestPlay, ...] = ()
     fact_effects: tuple[FactEffect, ...] = ()
+    deed_facts: tuple[DeedFacts, ...] = ()
     group_members: tuple[GroupMembers, ...] = ()
     budgets: tuple[LevelBudget, ...] = ()
     watch: tuple[Watch, ...] = ()
     brokers: tuple[Broker, ...] = ()  # brokers of paid work (guilds-and-fixers.md, 4)
     travel: dict[str, Any] | None = None  # its era, rides and lines (travel-modes.md, 3), checked by rules/lines.py
     word: WordWords | None = None  # its words for word (news-and-reputation.md, 12)
+    conduct: ConductLabel | None = None  # its own scale for the hero's conduct (conduct-and-character.md, 5)
     belief: dict[str, Any] | None = None  # its creeds and cultures (belief-and-culture.md, 13), checked by rules/belief
+    illnesses: dict[str, Any] | None = None  # its kinds of illness in its words (disease-and-medicine.md, 13), by kind
     authored: tuple[str, ...] = ()
 
 
@@ -895,10 +109,10 @@ def _error_code(error: ValidationError) -> str:
     return f"{location}:{message}" if location else message
 
 
-_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
+_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_escape", "recovers", "weakness_effect",
                   "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
                   "archetype", "levels", "family", "rank", "champion_names",
-                  "signature", "entrance", "points", "attacks", "ammunition")
+                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -926,7 +140,6 @@ def _plays(row: Mapping[str, Any]) -> bool:
 def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tuple[str, ...]]:
     """The world's play sections and what is wrong with them (``play_section_invalid:...``); absent ones are empty."""
     from .quest_play_fields import quest_play_of
-
 
 
     canon = _mapping(canon)
@@ -978,7 +191,8 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     if quests:
         parsed["quests"] = parse("quests", QuestPlay, quests)
         authored.append("quests")
-    for section, section_model in (("fact_effects", FactEffect), ("group_members", GroupMembers), ("budgets", LevelBudget),
+    for section, section_model in (("fact_effects", FactEffect), ("deed_facts", DeedFacts),
+                                   ("group_members", GroupMembers), ("budgets", LevelBudget),
                                    ("watch", Watch), ("brokers", Broker)):
         rows = _rows(canon.get(section))
         if rows:
@@ -995,10 +209,21 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
             authored.append("word")
         except ValidationError as error:
             findings.append(f"play_section_invalid:word:{_error_code(error)}")
+    conduct = canon.get("conduct")
+    if isinstance(conduct, Mapping) and conduct:
+        try:
+            parsed["conduct"] = ConductLabel.model_validate(dict(conduct))
+            authored.append("conduct")
+        except ValidationError as error:
+            findings.append(f"play_section_invalid:conduct:{_error_code(error)}")
     belief = canon.get("belief")
     if isinstance(belief, Mapping) and belief:  # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
         parsed["belief"] = dict(belief)  # checked against the world's places by ``play_section_findings``
         authored.append("belief")
+    illnesses = canon.get("illnesses")
+    if illnesses:  # checked by ``play_section_findings``, with the kits' own rule
+        parsed["illnesses"] = dict(_mapping(illnesses))
+        authored.append("illnesses")
     return WorldPlaySections(**parsed, authored=tuple(authored)), tuple(findings)
 
 
@@ -1046,6 +271,7 @@ def play_section_findings(
 ) -> tuple[str, ...]:
     """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
+    from .play_section_later import later_findings
 
     sections, findings = parse_play_sections(canon)
     canon = _mapping(canon)
@@ -1116,6 +342,8 @@ def play_section_findings(
             place("fact_effects", effect.whereabouts.location)
             if effect.whereabouts.npc not in npc_ids:
                 unknown.append(f"play_section_unknown_person:fact_effects:{effect.whereabouts.npc}")
+        if effect.character is not None and effect.character.npc not in npc_ids:
+            unknown.append(f"play_section_unknown_person:fact_effects:{effect.character.npc}")
         if effect.standing is not None and effect.standing.group not in group_ids:
             unknown.append(f"play_section_unknown_group:fact_effects:{effect.standing.group}")
         if effect.pressure is not None and effect.pressure.id not in pressure_ids:
@@ -1154,9 +382,13 @@ def play_section_findings(
                     unknown.append(f"play_section_bad_fact:quests:{condition.subject}")
     # the places' spots, and the quests that are questions with layers (deep-quests.md, sections 2 and 5)
     unknown += layer_findings(canon, locations, npc_ids=npc_ids, location_ids=location_ids)
+    unknown += later_findings(canon, sections, npc_ids=npc_ids, location_ids=location_ids)
     # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
     unknown += [f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
                 for finding in belief_findings(canon, location_ids=location_ids, region_ids=region_ids)]
+    from app.apps.rpg.rules.health.kits import checked as illnesses_checked
+
+    unknown += [f"play_section_invalid:illnesses:{problem}" for problem in illnesses_checked(canon.get("illnesses"))[1]]
     return tuple(sorted(set((*findings, *unknown))))
 
 
@@ -1188,6 +420,7 @@ class CreaturePlay(_Section):
     stats: CreatureStats | None = None
     behaviour: Literal["fights", "flees_when_hurt", "calls_allies", "guards", "ambushes"] | None = None
     resists: tuple[str, ...] = ()  # what blunts its hurt: a weapon's material ("plain steel"; EV-2)
+    harm: CreatureHarm | None = None  # how it stands to each kind of harm, and what it is (powers.md, 4)
     phases: tuple[CreaturePhase, ...] = Field(default=(), max_length=4)
     no_escape: bool = False  # a fight with it cannot be broken away from (a finale's)
     recovers: float | None = Field(default=None, ge=0, le=1)  # the share of its lost health it regains when left
@@ -1210,11 +443,14 @@ class CreaturePlay(_Section):
     entrance: str = Field(default="", max_length=300)
     points: int | None = Field(default=None, ge=FOE_LEAST, le=FOE_MOST)  # its points and attacks (action-points.md, 6)
     attacks: tuple[CreatureAttack, ...] = Field(default=(), max_length=6)
+    powers: tuple[CreaturePower, ...] = Field(default=(), max_length=4)  # its powers, or the source it has one of
+    power_user: PowerSource | None = None
     ammunition: str = Field(default="", max_length=80)  # the shots it may leave (ammunition.md, 6)
+    carries: Literal["bite", "none"] | None = None  # what its bite may give (disease-and-medicine.md, 13)
 
     @model_validator(mode="after")
     def _attacks(self) -> "CreaturePlay":
-        _attacks_hold(self.points, self.attacks)
+        _attacks_hold(self.points, self.attacks, self.powers)
         return self
 
 
@@ -1233,14 +469,20 @@ class PlaySectionsDraft(_Section):
     group_members: tuple[GroupMembers, ...] = ()
     budgets: tuple[LevelBudget, ...] = ()
     watch: tuple[Watch, ...] = ()  # who keeps the peace, and under which law (crime-and-law.md, section 3)
+    # None: a draft saved before deeds were a section, which leaves the canon's as they are.
+    deed_facts: tuple[DeedFacts, ...] | None = None
     # None: a draft saved before brokers were a section, which leaves the canon's brokers as they are.
     brokers: tuple[Broker, ...] | None = None
     # Its era, rides and lines (travel-modes.md, sections 3 and 4); None leaves the canon's as they are.
     travel: dict[str, Any] | None = None
     # Its words for word (news-and-reputation.md, 12); None leaves the canon's as they are, empty removes them.
     word: WordWords | None = None
+    # Its own scale for the hero's conduct (conduct-and-character.md, 5); None leaves the canon's.
+    conduct: ConductLabel | None = None
     # Its creeds, cultures and places' shares (belief-and-culture.md, 13); None leaves the canon's, empty removes them.
     belief: dict[str, Any] | None = None
+    # Its illnesses in its own words, by kind (disease-and-medicine.md, 13); None leaves the canon's, empty removes them.
+    illnesses: dict[str, Any] | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -1280,13 +522,16 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "bestiary": plays,
         "quests": [_dump(row) for row in sections.quests],
         "fact_effects": [_dump(row) for row in sections.fact_effects],
+        **({"deed_facts": [_dump(row) for row in sections.deed_facts]} if sections.deed_facts else {}),
         "group_members": [_dump(row) for row in sections.group_members],
         "budgets": [_dump(row) for row in sections.budgets],
         "watch": [_dump(row) for row in sections.watch],
         "brokers": [_dump(row) for row in sections.brokers],
         **({"travel": dict(sections.travel)} if sections.travel else {}),
         **({"word": _word_dump(sections.word)} if sections.word else {}),
+        **({"conduct": _dump(sections.conduct)} if sections.conduct else {}),
         **({"belief": dict(sections.belief)} if sections.belief else {}),
+        **({"illnesses": dict(sections.illnesses)} if sections.illnesses else {}),
     }
 
 
@@ -1314,6 +559,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon[section] = [_dump(row) for row in rows]
         else:
             canon.pop(section, None)
+    if draft.deed_facts is not None:  # what the hero's deeds leave (delayed-consequences.md, section 5)
+        if draft.deed_facts:
+            canon["deed_facts"] = [_dump(row) for row in draft.deed_facts]
+        else:
+            canon.pop("deed_facts", None)
     if draft.brokers is not None:  # a draft from before brokers leaves the canon's alone (guilds-and-fixers.md, 16)
         if draft.brokers:
             canon["brokers"] = [_dump(row) for row in draft.brokers]
@@ -1331,11 +581,18 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["word"] = _word_dump(draft.word)
         else:
             canon.pop("word", None)
+    if draft.conduct is not None:
+        canon["conduct"] = _dump(draft.conduct)
     if draft.belief is not None:  # the world's creeds and cultures (belief-and-culture.md, section 13)
         if draft.belief:
             canon["belief"] = dict(draft.belief)
         else:
             canon.pop("belief", None)
+    if draft.illnesses is not None:  # the world's illnesses (disease-and-medicine.md, section 13)
+        if draft.illnesses:
+            canon["illnesses"] = dict(draft.illnesses)
+        else:
+            canon.pop("illnesses", None)
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

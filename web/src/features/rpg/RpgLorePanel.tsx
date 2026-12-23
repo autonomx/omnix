@@ -121,6 +121,35 @@ async function generateLore<T>(call: GatewayCall): Promise<T> {
   return data as T;
 }
 
+/** A dossier beyond its summary: what they are like, folded, and the facts known. */
+function DossierDetails({ dossier }: { dossier: LoreDossier }) {
+  const facts = dossierFacts(dossier);
+  return (
+    <>
+      {String(dossier.personality ?? '').trim() ? (
+        // Who they are is the player's to open, not the hero's to know at a glance (real-people.md, 5, Q-134).
+        <details style={{ marginTop: 18 }}>
+          <summary>What they're like</summary>
+          <p style={{ margin: '6px 0 0', opacity: 0.82 }}>
+            {Array.isArray(dossier.personality) ? dossier.personality.join(', ') : String(dossier.personality)}
+          </p>
+        </details>
+      ) : null}
+
+      {facts.length > 0 ? (
+        <dl style={{ display: 'grid', gap: 10, marginTop: 18 }}>
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt style={{ fontWeight: 800 }}>{fact.label}</dt>
+              <dd style={{ margin: '3px 0 0', opacity: 0.82 }}>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </>
+  );
+}
+
 export function RpgLorePanel({
   labelledById = 'rpg-lore-tab',
   panelId = 'rpg-lore-panel',
@@ -484,26 +513,7 @@ export function RpgLorePanel({
           </section>
         ) : null}
 
-        {selectedDossier && String(selectedDossier.personality ?? '').trim() ? (
-          // Who they are is the player's to open, not the hero's to know at a glance (real-people.md, 5, Q-134).
-          <details style={{ marginTop: 18 }}>
-            <summary>What they're like</summary>
-            <p style={{ margin: '6px 0 0', opacity: 0.82 }}>
-              {Array.isArray(selectedDossier.personality) ? selectedDossier.personality.join(', ') : String(selectedDossier.personality)}
-            </p>
-          </details>
-        ) : null}
-
-        {selectedDossier && dossierFacts(selectedDossier).length > 0 ? (
-          <dl style={{ display: 'grid', gap: 10, marginTop: 18 }}>
-            {dossierFacts(selectedDossier).map((fact) => (
-              <div key={fact.label}>
-                <dt style={{ fontWeight: 800 }}>{fact.label}</dt>
-                <dd style={{ margin: '3px 0 0', opacity: 0.82 }}>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+        {selectedDossier ? <DossierDetails dossier={selectedDossier} /> : null}
 
         <details style={{ marginTop: 18 }}>
           <summary>World Forge generation evidence</summary>

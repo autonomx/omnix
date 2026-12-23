@@ -26,8 +26,11 @@ from app.apps.rpg.foundation.state.changes import (
     PersonFinished,
     QuestStatusChanged,
     StateChange,
+    TreatmentGiven,
     YieldedSettled,
 )
+from app.apps.rpg.rules.deeds import ROBBING, spared
+from app.apps.rpg.rules.noticing import UNNOTICED_KINDS, deciders
 from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import state as S
@@ -35,7 +38,6 @@ from app.apps.rpg.rules.word import travel as T
 
 HERO = S.HERO
 DESCRIBED = "a stranger"  # the hero, where a telling doesn't name them (looks.md keeps no look for the hero)
-ROBBING = frozenset({"theft", "pickpocket"})
 NOT_OFFENCE_WORD = frozenset({"assault", "killing"})  # an attack and a killing have words of their own
 
 
@@ -175,8 +177,9 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
         people = [_s(row.get("npc_id")) for row in foes if _s(row.get("kind")) == "person"]
         maker.make(f"fight:{revision}", "defeated", subjects=subjects, witnesses=[*maker.present, *people],
                    onlookers=maker.present)
+    let_go = spared(changes)  # not one bound and taken in to the law
     for change in changes:
-        if isinstance(change, YieldedSettled) and not change.finished and seen is not None:
+        if isinstance(change, YieldedSettled) and change.npc_id in let_go and seen is not None:
             maker.make(f"spared:{change.npc_id}:{maker.day}", "spared", subjects=[change.npc_id],
                        witnesses=[*maker.present, change.npc_id], onlookers=maker.present)
         elif isinstance(change, PersonFinished) and seen is not None:
@@ -195,6 +198,10 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
             # one word a recipient a day: a string of trifles is one gift talked of, not fame by the handful
             maker.make(f"gave:{change.to_npc}:{maker.day}", "gave", subjects=[change.to_npc],
                        witnesses=[*maker.present, change.to_npc], onlookers=maker.present)
+        elif isinstance(change, TreatmentGiven) and change.healed and seen is not None:
+            # the first care of the hero's that eased an outsider's illness (disease-and-medicine.md, 5): once a course
+            maker.make(f"healed:{change.patient}:{change.illness}:{change.caught}", "healed", subjects=[change.patient],
+                       witnesses=[*maker.present, change.patient], onlookers=maker.present)
         elif isinstance(change, QuestStatusChanged) and change.status == "completed" and not change.by_log:
             quest = _quest(simulation, change.quest_id)
             giver = _s(quest.get("giver_id") or quest.get("offered_by"))
@@ -218,7 +225,9 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
                        place=act.place_id or maker.place, incident=CR.incident_of(act.act_id))
         elif act.kind not in NOT_OFFENCE_WORD:
             incident = CR.incident_of(act.act_id)
-            noticers = sorted(dict.fromkeys([*act.present, *(_s(_d(row).get("npc_id")) for row in act.decisions)]))
+            # one of the kinds that can go unnoticed says itself who noticed it: whoever was only there saw nothing
+            # (conduct-and-character.md, step 1b)
+            noticers = sorted({*(() if act.kind in UNNOTICED_KINDS else act.present), *deciders(act)})
             word_id = f"crime:{incident}"
             subjects = [act.victim_id] if act.victim_id else []
             kind = "robbed" if act.kind in ROBBING else "offence"

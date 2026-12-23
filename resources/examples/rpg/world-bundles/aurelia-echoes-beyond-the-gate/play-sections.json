@@ -1,4 +1,21 @@
 {
+  "illnesses": {
+    "fever": {
+      "name": "echo fever",
+      "description": "It follows strangers through a failing gate, and those who have it answer voices no one else can hear.",
+      "symptoms": "burning, and answering someone who is not there"
+    },
+    "enteric": {
+      "name": "moonwell flux",
+      "description": "It comes of water drawn while the moonwell's seal is cracked, and it leaves the body dry.",
+      "symptoms": "cramped and unable to keep water down"
+    },
+    "bite": {
+      "name": "echo-bite",
+      "description": "An Echo Wolf's bite carries it.",
+      "symptoms": "shaking, with a swollen bite"
+    }
+  },
   "economy": {
     "providers": [
       {
@@ -43,6 +60,19 @@
         "provider_id": "npc:brindle-gearwing",
         "location_id": "location:aurelia:starfall-village",
         "sells": [
+          {
+            "offer_key": "rootsong-primer",
+            "service": "shop_goods",
+            "name": "Rootsong Primer",
+            "item_id": "item:rootsong-primer",
+            "description": "A covenant child's songbook, for whoever has the ear to follow it.",
+            "price": {
+              "silver": 8,
+              "copper": 0
+            },
+            "stock": 1,
+            "restock_per_day": 0
+          },
           {
             "offer_key": "lantern-bread",
             "service": "shop_goods",
@@ -133,6 +163,19 @@
         "provider_id": "npc:captain-rhea-sunward",
         "location_id": "location:aurelia:starfall-village",
         "sells": [
+          {
+            "offer_key": "drill-roll",
+            "service": "shop_goods",
+            "name": "Sunward Drill-roll",
+            "item_id": "item:sunward-drill-roll",
+            "description": "The watch's own drill for carrying brandfire along a blade.",
+            "price": {
+              "silver": 8,
+              "copper": 0
+            },
+            "stock": 1,
+            "restock_per_day": 0
+          },
           {
             "offer_key": "shortsword",
             "service": "shop_goods",
@@ -232,6 +275,19 @@
         "provider_id": "npc:miri-kestrel",
         "location_id": "location:aurelia:wayfarer-guild",
         "sells": [
+          {
+            "offer_key": "step-notes",
+            "service": "shop_goods",
+            "name": "Wayfarer's Step-notes",
+            "item_id": "item:wayfarers-step-notes",
+            "description": "A courier's drawings of where to put your feet when the ground is not all there.",
+            "price": {
+              "silver": 12,
+              "copper": 0
+            },
+            "stock": 1,
+            "restock_per_day": 0
+          },
           {
             "offer_key": "information",
             "service": "paid_information",
@@ -1243,6 +1299,29 @@
   ],
   "pressures": [
     {
+      "pressure_id": "pressure:echo-fever",
+      "name": "Echo fever in the March",
+      "region_id": "region:starfall-march",
+      "description": "Travellers out of the arrival grove bring a fever to Starfall Village, and those who have it answer voices no one else can hear.",
+      "dimension": "population_index",
+      "severity": 35.0,
+      "trend": "volatile",
+      "escalation_threshold": 75.0,
+      "resolution_threshold": 10.0,
+      "levers": [
+        {
+          "action": "quest:quest:voices-in-the-phone",
+          "effect": "lower",
+          "amount": 15.0
+        },
+        {
+          "action": "defeat:creature:echo-wolf",
+          "effect": "lower",
+          "amount": 4.0
+        }
+      ]
+    },
+    {
       "pressure_id": "pressure:echo-beasts",
       "name": "Echo beasts on the March roads",
       "region_id": "region:starfall-march",
@@ -1489,6 +1568,7 @@
     },
     {
       "id": "creature:echo-wolf",
+      "carries": "bite",
       "loot": [
         {
           "item_id": "item:aether-shard",

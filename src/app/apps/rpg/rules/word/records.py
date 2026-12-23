@@ -35,11 +35,11 @@ DEATH_CHANGES: tuple[type, ...] = (PersonFinished, CompanionDied, PersonDied)
 BASE_WEIGHT = {"killed": 3, "finished": 3, "spared": 2, "attacked": 1, "defeated": 2, "robbed": 1, "offence": 1,
                "gave": 1, "helped": 2, "kept_word": 1, "broke_word": 2, "lied": 2, "died": 1, "took_office": 3,
                "lost_office": 3, "battle": 3, "siege": 3, "liberated": 3, "occupied": 4, "fought": 3, "told": 1,
-               "profaned": 2, "renounced": 1}
+               "profaned": 2, "renounced": 1, "healed": 2, "outbreak": 3, "brought_sickness": 2}
 TRAITS = {"killed": ("deadly",), "finished": ("deadly", "cruel"), "spared": ("merciful",), "attacked": ("cruel",),
           "defeated": ("brave",), "robbed": ("outlaw",), "offence": ("outlaw",), "gave": ("generous",),
           "helped": ("helpful",), "kept_word": ("trustworthy",), "broke_word": ("oathbreaker",), "lied": ("liar",),
-          "fought": ("brave",), "profaned": ("profane",)}
+          "fought": ("brave",), "profaned": ("profane",), "healed": ("merciful",)}
 HERO_ACTS = frozenset(TRAITS)  # the hero's kind of deeds: a claim or a tale names one of these
 LETHAL = frozenset({"killed", "finished"})
 CROWD = 5  # onlookers for the crowd's +1 (section 4)
@@ -208,8 +208,8 @@ def hear(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement: s
                                             settlement=settlement, how=how, line=said[:600])]  # type: ignore[arg-type]
     facts = _d(_sections.world_facts_of(simulation))
     for fact in Tl.facts_carried(row, band):
-        if fact in facts and _d(facts[fact]).get("known") is not True:
-            changes.append(FactLearned(fact_id=fact, source=f"word:{word_id}"))
+        if fact in facts:  # what it teaches is the reducer's to say (delayed-consequences.md, 3)
+            changes.append(FactLearned(fact_id=fact, source=f"word:{word_id}", word_id=word_id))
     if heard is not None:
         heard[word_id] = {"band": band, "named": named}  # type: ignore[index]
     return changes, said
@@ -294,17 +294,20 @@ def lie_weight(simulation: Mapping[str, Any], lie_id: str) -> int:
 
 
 def expose(simulation: Mapping[str, Any], lie_id: str, settlement: str, day: int, *,
-           pending: Sequence[StateChange] = (), minute: int | None = None) -> list[StateChange]:
+           pending: Sequence[StateChange] = (), minute: int | None = None,
+           at_once: bool = False) -> list[StateChange]:
     """A lie (or a denial, ``deny:<word>``) exposed at ``settlement`` on its own evidence (section 7): stored with
     its day; its one ``lied`` word made there, at the lie's weight and at least 2, or given an ``exposed``
-    transmission from there where it hasn't already arrived. [] when it is exposed there already."""
+    transmission from there where it hasn't already arrived. [] when it is exposed there already. ``at_once``: a
+    denial that failed as it was told, so the hero's lie as well as its finding out (conduct-and-character.md, 3)."""
     from app.apps.rpg.rules.word.reputation import exposed_day
 
     if exposed_day(simulation, lie_id, settlement, day) is not None or any(
             isinstance(change, LieExposed) and change.lie_id == lie_id and change.settlement == settlement
             for change in pending):
         return []
-    changes: list[StateChange] = [LieExposed(lie_id=lie_id, settlement=settlement, day=day)]
+    changes: list[StateChange] = [LieExposed(lie_id=lie_id, settlement=settlement, day=day,
+                                             at_once=at_once)]
     lied_id = f"lie:{lie_id}"
     weight = max(BASE_WEIGHT["lied"], lie_weight(simulation, lie_id))
     if not exists(simulation, lied_id, pending):

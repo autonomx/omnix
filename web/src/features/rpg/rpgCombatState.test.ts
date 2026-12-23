@@ -28,6 +28,21 @@ describe('the fight on the play screen', () => {
     expect(fight?.fighters[0]).toMatchObject({ current: true, percent: 40, conditions: ['hindered'] });
   });
 
+  it('says what each condition does, for how long, and what was worn away or spent', () => {
+    const wolf = { ...FIGHT.participants['enemy:creature-echo-wolf:1'], corroded: 2, reacted: true,
+      status_effects: [{ kind: 'burning', magnitude: 4, duration_turns: 2 }, { kind: 'off_guard', duration_turns: 1 }] };
+    const fight = buildRpgFight(session({ ...FIGHT, participants: { ...FIGHT.participants, 'enemy:creature-echo-wolf:1': wolf } }), 'Wren');
+    expect(fight?.fighters[0].conditions).toEqual(['burning (loses 4 a turn, 2 turns)', 'off guard (easier to hit, 1 turn)',
+      'armour −2 until the fight ends', 'no reaction until its turn']);
+  });
+
+  it('names the power a foe gathers, and none for one that is down', () => {
+    const wolf = { ...FIGHT.participants['enemy:creature-echo-wolf:1'], preparing: { name: 'Howl', squares: [[1, 1]] } };
+    const read = (row: object) => buildRpgFight(session({ ...FIGHT, participants: { ...FIGHT.participants, 'enemy:creature-echo-wolf:1': row } }), 'Wren')?.fighters[0].gathering;
+    expect(read(wolf)).toBe('Howl');
+    expect(read({ ...wolf, hp: 0 })).toBeUndefined();
+  });
+
   it("carries each fighter's look: a creature's seeded by its definition, as in the bestiary, a person's by their id", () => {
     const participants = {
       player: { ...FIGHT.participants.player, look: { style: 'village', outfit: 'hunter' } },
@@ -55,6 +70,13 @@ describe('the fight on the play screen', () => {
       ['Wren', false],
       ['Liora Fen', true],
     ]);
+  });
+
+  it('words a condition as the campaign does, by its kind only when it has no words', () => {
+    const participants = { ...FIGHT.participants, player: { ...FIGHT.participants.player,
+      status_effects: [{ kind: 'injury', label: 'hurt with a broken arm' }, { kind: 'hindered' }] } };
+    const hero = buildRpgFight(session({ ...FIGHT, participants }), 'Wren')?.fighters.find((fighter) => fighter.name === 'Wren');
+    expect(hero?.conditions).toEqual(['hurt with a broken arm', 'hindered']);
   });
 
   it('counts what the weapon in hand has left to shoot', () => {

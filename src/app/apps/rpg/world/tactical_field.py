@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, points
 from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
 from app.apps.rpg.world.map_effective_geometry import effective_is_walkable, effective_movement_cost
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, GridPoint
@@ -45,13 +45,17 @@ class Aim:
 @dataclass(frozen=True)
 class Walk:
     """Where a foe that closes in goes this turn, if it does: worked out before anyone acts, and carried out at most
-    once. ``strikes``: it arrives beside the hero with the points for its blow (or is owed a turn, and pays none)."""
+    once. ``strikes``: it arrives beside the hero with the points for its blow (or is owed a turn, and pays none).
+    ``counted``: what it was worked out by, for one with powers (powers.md, 7): the points left for the way, whether a
+    power of its own is used before it, and the fewest points it strikes with; ``None`` for one that is to stay and
+    prepare a power."""
 
     cell: GridPoint
     path: tuple[GridPoint, ...]
     cost: int
     arrives: bool
     strikes: bool
+    counted: tuple[int, bool, int] | None = None
 
 
 def _apart(a: GridPoint, b: GridPoint) -> int:
@@ -160,6 +164,8 @@ class TacticalField:
 
     def heros_ways(self, combat: Mapping[str, Any], *, most: int | None = None
                    ) -> dict[GridPoint, tuple[int, GridPoint | None]]:
+        if afflictions.has(_d(_d(combat.get("participants")).get("player")), "pinned"):
+            return {self.hero: (0, None)}
         return self.ways(self.hero, {*self._people(hero=False), *self.standing(combat).values()}, most=most)
 
     def way_to(self, combat: Mapping[str, Any], to: GridPoint) -> Way | None:
@@ -220,6 +226,55 @@ class TacticalField:
         cover = evaluate_cover(self.definition, foes_on_grid(self.snapshot, combat), attacker_id=self.hero_id, target_id=foe)
         return Aim(_apart(self.hero, at), cover.line_of_sight, int(cover.defense_bonus))
 
+    # -- the squares an area covers (powers.md, 4) ------------------------------------------------------------------------
+    def burst(self, middle: GridPoint) -> frozenset[GridPoint]:
+        """A square and those around it that can be seen from it."""
+        around = ((middle[0] + dx, middle[1] + dy) for dx, dy in _AROUND)
+        return frozenset({middle, *(cell for cell in around if self.open(cell) and self.sees(middle, cell))})
+
+    def line(self, toward: GridPoint, squares: int, *, start: GridPoint | None = None) -> frozenset[GridPoint]:
+        """So many squares from the hero (or from ``start``), straight or diagonally through ``toward``, as far as the
+        first wall; none when it lies in no such line."""
+        start = start or self.hero
+        dx, dy = toward[0] - start[0], toward[1] - start[1]
+        if not (dx or dy) or (dx and dy and abs(dx) != abs(dy)):
+            return frozenset()
+        step = ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))
+        covered = []
+        for far in range(1, squares + 1):
+            cell = (start[0] + step[0] * far, start[1] + step[1] * far)
+            if not (0 <= cell[0] < self.definition.width and 0 <= cell[1] < self.definition.height) or not self.sees(start, cell):
+                break
+            covered.append(cell)
+        return frozenset(covered)
+
+    def about(self, middle: GridPoint | None = None) -> frozenset[GridPoint]:
+        """The squares around the hero, or around another square, that no wall's corner cuts off."""
+        middle = middle or self.hero
+        cells = ((middle[0] + dx, middle[1] + dy) for dx, dy in _AROUND)
+        return frozenset(cell for cell in cells if self.open(cell) and self.sees(middle, cell))
+
+    def foe_area(self, combat: Mapping[str, Any], foe: str, shape: str, squares: int) -> frozenset[GridPoint]:
+        """The squares a foe's area aimed at the hero covers, from where both stand now (powers.md, 7)."""
+        at = self.standing(combat).get(foe)
+        if at is None:
+            return frozenset()
+        return (self.burst(self.hero) if shape == "burst" else self.about(at) if shape == "around"
+                else self.line(self.hero, squares, start=at))
+
+    def foe_reaches(self, combat: Mapping[str, Any], foe: str, shape: str, squares: int) -> bool:
+        """Whether a foe's power gets to the hero: they are in its range and its sight, and an area would hold them."""
+        at = self.standing(combat).get(foe)
+        if at is None:
+            return False
+        if shape in {"one", "burst"}:
+            return self._reaches(at, self.hero, squares)
+        return self.hero in self.foe_area(combat, foe, shape, squares)
+
+    def reaches(self, cell: GridPoint, squares: int) -> bool:
+        """Whether the hero sees an open square no farther off than that."""
+        return self.open(cell) and _apart(self.hero, cell) <= squares and self.sees(self.hero, cell)
+
     def read(self, combat: dict[str, Any], *, reach: int) -> None:
         """Who is beside the hero, whom their blow of ``reach`` gets to, and who has no way to them, written by the
         one writer (``distance.read_squares``)."""
@@ -265,18 +320,58 @@ class TacticalField:
         for actor in distance.in_turn_order(combat):
             row = _d(_d(combat.get("participants")).get(actor))
             at = foes.get(actor)
-            if at is None or distance.ranged_foe(row) or self.touches(at, self.hero) or at not in toward:
+            held = afflictions.has(row, "pinned") and not row.get("owed_a_turn")  # owed a turn, the pin ends as it comes
+            if at is None or held or distance.ranged_foe(row) or self.touches(at, self.hero) or at not in toward:
                 continue
-            walk = self._walk(row, at, taken - {at}, toward)
+            counted = self._counted(combat, actor, row)
+            if counted is None:  # it is to prepare a power, and stays; its walk is worked out if it doesn't
+                out[actor] = Walk(at, (at,), 0, False, False)
+                continue
+            walk = self._walk(row, at, taken - {at}, toward, counted)
             if walk is not None:
                 out[actor] = walk
                 taken.add(walk.cell)
         return out
 
+    def _counted(self, combat: Mapping[str, Any], foe: str, row: Mapping[str, Any]) -> tuple[int, bool, int] | None:
+        """What a foe's walk toward the hero is worked out by (``Walk.counted``): what it is to do with its powers first
+        (powers.md, 7)."""
+        left, powers = points.foes(row), foe_powers.powers_of(row)
+        used = None
+        if foe_powers.preparing(row):
+            used = int(foe_powers.preparing(row).get("power") or 0)
+        elif powers and not row.get("struck_early"):
+            if foe_powers.first(combat, self, foe, "player", prepared=True) is not None:
+                return None
+            used = foe_powers.first(combat, self, foe, "player", prepared=False, left=left)
+        if used is not None:
+            left = max(0, left - foe_powers.price_of(powers[used]))
+        return left, used is not None, self._least(combat, foe, row, used=used is not None)
+
+    @staticmethod
+    def _least(combat: Mapping[str, Any], foe: str, row: Mapping[str, Any], *, used: bool) -> int:
+        """The fewest points with which it does anything once it is beside the hero: a blow, or a quick power."""
+        quick = [] if used or row.get("struck_early") else [foe_powers.cheapest_beside(combat, foe, "player")]
+        return min([points.least_blow(row), *(price for price in quick if price)])
+
+    def walk_again(self, combat: Mapping[str, Any], foe: str, walk: Walk, left: int, *, used: bool,
+                   promised: Iterable[GridPoint]) -> Walk | None:
+        """A foe's walk as its turn has come to be: the one worked out for it, while what that counted on is so; else
+        another, on squares nobody stands on or was promised. ``None`` when it has nowhere to go."""
+        row, foes = _d(_d(combat.get("participants")).get(foe)), self.standing(combat)
+        counted = (left, used, self._least(combat, foe, row, used=used))
+        at = foes.get(foe)
+        if walk.counted == counted or at is None:
+            return walk if walk.counted else None
+        taken = {*self._people(), *(cell for actor, cell in foes.items() if actor != foe), *promised}
+        return self._walk(row, at, taken - {at}, self.ways(self.hero), counted)
+
     def _walk(self, row: Mapping[str, Any], at: GridPoint, taken: set[GridPoint],
-              toward: Mapping[GridPoint, tuple[int, GridPoint | None]]) -> Walk | None:
-        most, owed, early = points.foes(row), bool(row.get("owed_a_turn")), bool(row.get("struck_early"))
-        far = points.comes_after(most) if owed else points.run(most)
+              toward: Mapping[GridPoint, tuple[int, GridPoint | None]], counted: tuple[int, bool, int]) -> Walk | None:
+        most, used, least = counted
+        owed, early = bool(row.get("owed_a_turn")), bool(row.get("struck_early"))
+        # A way that makes up for a lost turn is free; after a power it goes only as far as what is left pays for.
+        far = points.comes_after(points.foes(row)) if owed else most if used else points.run(most)
         found = self.ways(at, taken)
 
         def order(cell: GridPoint) -> tuple[int, int, int, int]:
@@ -286,9 +381,9 @@ class TacticalField:
         if best is not None:
             way = self._way(found, best)
             if owed and way.cost <= far:
-                return Walk(best, way.path, 0, True, not early)
-            if not owed and not early and way.cost + points.least_blow(row) <= most:
-                return Walk(best, way.path, way.cost, True, True)
+                return Walk(best, way.path, 0, True, not early, counted)
+            if not owed and not early and way.cost + least <= most:
+                return Walk(best, way.path, way.cost, True, True, counted)
             way = self._as_far(way, far)  # a run: the whole turn
         else:  # no free square beside the hero: as near as it can come
             near = [cell for cell in found if found[cell][0] <= far and cell in toward and toward[cell][0] < toward[at][0]]
@@ -296,7 +391,7 @@ class TacticalField:
                 return None
             way = self._way(found, min(near, key=lambda cell: (toward[cell][0], *order(cell))))
         cell = way.path[-1]
-        return Walk(cell, way.path, most, self.touches(cell, self.hero), False) if cell != at else None
+        return Walk(cell, way.path, most, self.touches(cell, self.hero), False, counted) if cell != at else None
 
     def enter(self, combat: dict[str, Any]) -> bool:
         """A square for each foe that has none yet (edge-reactions-and-sustain.md, 3.3): one the fight counts as beside

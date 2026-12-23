@@ -100,7 +100,7 @@ def test_an_ending_with_nothing_to_show_says_so_in_its_authors_words() -> None:
 def test_a_check_failed_badly_shuts_the_ending_for_good_and_settles_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.apps.rpg.rules import checks
 
-    monkeypatch.setattr(checks, "_band", lambda margin, natural: "failure")
+    monkeypatch.setattr(checks, "band_of", lambda margin, natural: "failure")
     settled = _ending(_answered(), "press")
     assert [change.ending_id for change in of(settled.changes, c.EndingShut)] == ["press"]
     assert "She laughs at you." in settled.lines

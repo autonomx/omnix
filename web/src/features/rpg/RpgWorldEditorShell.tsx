@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
 import { populationSettings } from './RpgWorldPopulationPanel';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { lazyWithRetry } from '../../app/RouteErrorBoundary';
 import {
   rpgWorldAuthoringClient,
   type RpgAuthoringEntityCard,
@@ -19,7 +20,6 @@ import {
 } from './RpgWorldCompletionModels';
 import { RpgWorldGenerationDashboard } from './RpgWorldGenerationDashboard';
 import { RpgWorldImagesPanel } from './RpgWorldImagesPanel';
-import { RpgWorldPlaySectionsPanel } from './RpgWorldPlaySectionsPanel';
 import { RpgLoreReviewPanel } from './RpgLoreReviewPanel';
 import { RpgWorldScenarioAuthoringPanel } from './RpgWorldScenarioAuthoringPanel';
 import { RpgWorldDrawnMaps } from './RpgWorldDrawnMaps';
@@ -31,6 +31,10 @@ import './RpgWorldFinalizedDesign.css';
 import './RpgWorldCompletionDesign.css';
 import './RpgWorldShellDesign.css';
 import './RpgWorldShellInteractions.css';
+
+// Its forms are an author's, so a player entering the RPG does not download them (play-screen-look.md, section 7.1).
+const RpgWorldPlaySectionsPanel = lazyWithRetry(() => import('./RpgWorldPlaySectionsPanel')
+  .then((module) => ({ default: module.RpgWorldPlaySectionsPanel })));
 
 interface RpgWorldEditorShellProps {
   backLabel?: string;
@@ -63,14 +67,16 @@ const WORLD_PANELS: Record<string, (worldId: string, settings: WorldSettings) =>
   // The maps drawn in code from the world's atlas first (docs/rpg/design/maps.md), then its picture atlas.
   map: (worldId) => <><RpgWorldDrawnMaps key={worldId} worldId={worldId} /><RpgWorldVisualMapPanel worldId={worldId} /></>,
   play: (worldId, { world, saving, onSaveWorld }) => (
-    <RpgWorldPlaySectionsPanel
-      worldId={worldId}
-      storyQuests={(world.metadata as Record<string, unknown> | undefined)?.story_quests !== false}
-      storyQuestsSaving={saving}
-      onStoryQuests={(on) => onSaveWorld({ metadata: { story_quests: on } })}
-      population={populationSettings(world.metadata as Record<string, unknown> | undefined)}
-      onPopulation={(population) => onSaveWorld({ metadata: { population } })}
-    />
+    <Suspense fallback={<p role="status">Loading how this world plays…</p>}>
+      <RpgWorldPlaySectionsPanel
+        worldId={worldId}
+        storyQuests={(world.metadata as Record<string, unknown> | undefined)?.story_quests !== false}
+        storyQuestsSaving={saving}
+        onStoryQuests={(on) => onSaveWorld({ metadata: { story_quests: on } })}
+        population={populationSettings(world.metadata as Record<string, unknown> | undefined)}
+        onPopulation={(population) => onSaveWorld({ metadata: { population } })}
+      />
+    </Suspense>
   ),
   // Who governs: each faction's polity block (politics.md, section 23).
   polities: (worldId) => <RpgWorldPolitiesPanel key={worldId} worldId={worldId} />,

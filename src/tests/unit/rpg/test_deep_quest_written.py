@@ -15,7 +15,7 @@ from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest import record, writing
 from app.apps.rpg.rules.quest.deeper import DAYS_TRIED
 from app.apps.rpg.rules.quest.settling import settle, take_up
-from app.apps.rpg.rules.quest.story import _Refused
+from app.apps.rpg.rules.quest.story_package import _Refused
 from app.apps.rpg.rules.quest.written import check
 from tests.unit.rpg.deep_quest_world import (
     CULPRIT,

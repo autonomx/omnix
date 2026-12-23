@@ -58,6 +58,7 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.combat.fight import fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
+    from app.apps.rpg.rules.combat.yielded import settled_in
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.wayside import band_rank
@@ -75,7 +76,7 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
     if band and hostile(simulation, law_id, pending):  # a hostile watch offers no terms (section 9)
         from app.apps.rpg.rules.crime.reach import hostile_attack
 
-        attacked = hostile_attack(simulation, law_id, band, turn_key=turn_key)
+        attacked = hostile_attack(simulation, law_id, band, turn_key=turn_key, settled=settled_in(pending))
         if attacked is not None:
             return [*restitution, *attacked[0]], [*lines, *attacked[1]], attacked[2]
     due = due_after(simulation, law_id, [*pending, *restitution])
@@ -85,7 +86,8 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
         return (restitution, lines, 0) if restitution else None
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in band)
-    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=due, fine=True, law=law_id)
+    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=due, fine=True, law=law_id,
+                settled=settled_in(pending))
     if met is None or met.refused:
         return (restitution, lines, 0) if restitution else None
     return ([*restitution, *met.changes], [*lines, f"The watch wants {coins(due, simulation)} in fines.", *met.lines],

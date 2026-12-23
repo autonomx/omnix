@@ -283,3 +283,32 @@ def test_the_passage_held_is_gone_on_with_rejoined_or_given_up_aimed_at_nothing(
         planned = plan_action(reading)
         assert planned is not None and (planned.mechanic, planned.trip_act, planned.means) == ("travel", act, "line")
     assert valid_readings([{"family": "move", "confidence": 0.9}], SCENE) == []  # any other move needs its place
+
+
+def test_a_working_is_for_what_its_kind_is_and_a_ward_is_opened_by_name() -> None:
+    """powers.md, section 10: a seeking names someone who isn't here, a mending a thing that is, an opening a ward."""
+    scene = SceneView((SceneEntity("npc:mira", "person", ("Mira",)), SceneEntity("item:cart", "item", ("Cart",), here=True),
+                       SceneEntity("ward:gate", "ward", ("the salt line",), here=True),
+                       SceneEntity("a:seek", "ability", ("Scry",), working="seek"),
+                       SceneEntity("a:mend", "ability", ("Remake",), working="mend"),
+                       SceneEntity("a:open", "ability", ("Unseal",))))
+
+    def target(ability: str, second: str) -> str | None:
+        [read] = valid_readings([{"family": "ability", "target_id": ability, "second_target_id": second, "confidence": 0.9}], scene)
+        return read.second_target_id
+
+    assert target("a:seek", "npc:mira") == "npc:mira" and target("a:mend", "item:cart") == "item:cart"
+    assert target("a:open", "ward:gate") == "ward:gate" and target("a:mend", "ward:gate") == "ward:gate"
+    assert target("a:open", "npc:mira") is None and target("a:mend", "npc:mira") is None  # they aren't here
+    assert target("a:open", "item:cart") is None
+
+
+def test_a_rich_worlds_offers_never_push_the_heros_abilities_out_of_the_prompt() -> None:
+    from app.apps.rpg.session.turn.intent import SCENE_MOST, _scene_rows
+
+    offers = tuple(SceneEntity(f"offer:{n}", "offer", (f"Ware {n}",), here=n == 99) for n in range(100))
+    things = tuple(SceneEntity(f"item:{n}", "item", (f"Thing {n}",)) for n in range(20))
+    scene = SceneView((*SCENE.entities, *things, *offers, SceneEntity("a:frost", "ability", ("Frost",), working="ward")))
+    rows = _scene_rows(scene)
+    assert len(rows) == SCENE_MOST and rows[-1] == {"id": "a:frost", "kind": "ability", "name": "Frost", "working": "ward"}
+    assert {"npc:bran", "loc:mill", "item:19", "offer:99"} <= {row["id"] for row in rows}  # what is here stays

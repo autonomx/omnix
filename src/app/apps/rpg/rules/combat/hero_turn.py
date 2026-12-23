@@ -12,6 +12,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat import points, quickened
+from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.combat.runtime_core import participant
 from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
 from app.apps.rpg.rules.interactions.gear_properties import POINTS
@@ -39,6 +40,8 @@ def begin(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
     for name in ("unspent", "guarding", "charging", "reacted"):
         hero.pop(name, None)
     made_of = parts(simulation, combat)
+    less = points.slowed(hero, sum(amount for _, amount in made_of), blow_price(simulation))
+    made_of += [("slowed", -less)] if less else []
     quickened.began(combat)
     most = sum(amount for _, amount in made_of)
     combat["hero_turn"] = {"max_points": most, "points_left": most, "parts": [list(part) for part in made_of],

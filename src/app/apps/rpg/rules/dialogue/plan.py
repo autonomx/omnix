@@ -95,6 +95,7 @@ class DialoguePlan:
     weather: str = ""  # what a local, asked, says the weather will do (rules/forecast.told)
     # Who they are (real-people.md, 1): their bio, temperament in words, interests, values, manner and want.
     person: dict[str, Any] = field(default_factory=dict)
+    changed: str = ""  # what has become of them since that was written (conduct-and-character.md, 6), in words
     asking: tuple[dict[str, str], ...] = ()  # what they want first, by subject, with the rules' terms (section 2)
     refusing: tuple[str, ...] = ()  # what they won't tell, by what it is about: trust would change it
     withheld: tuple[str, ...] = ()  # the text of what they keep back: never in the prompt, matched like a secret
@@ -117,6 +118,10 @@ class DialoguePlan:
     aspiration: str = ""
     aspiration_word: str = ""
     aspiration_changes: tuple[StateChange, ...] = ()
+    powers_asked_about: tuple[dict[str, Any], ...] = ()  # what they know of where each can be found (powers.md, 9)
+    records_asked_about: tuple[dict[str, Any], ...] = ()  # what they tell of a record a ward holds (powers.md, 10)
+    power_changes: tuple[StateChange, ...] = ()
+    powers_in_their_places: str = ""  # that a trail led back to the hero, for an owner who has followed it (powers.md, 9)
     now: str = ""
     # A deep quest asked about (deep-quests.md, section 2): how they take the question or the hero's idea when nothing
     # comes of it, what taking a loose end up changes, and what the log says of it.
@@ -129,7 +134,8 @@ class DialoguePlan:
         never sees, so the line can be shown as it is written (roadmap §7 Q-12); ``line_keeps_the_plan`` still checks
         the written line against them."""
         return {key: value for key, value in {
-            "speaker": self.speaker_name, "who_they_are": dict(self.person), "stance": self.stance,
+            "speaker": self.speaker_name, "who_they_are": dict(self.person),
+            **({"what_has_become_of_them": self.changed} if self.changed else {}), "stance": self.stance,
             "voice": self.voice, "role": self.role,
             "hero": dict(self.hero),
             "brushes_the_hero_off": self.brushed,
@@ -144,6 +150,9 @@ class DialoguePlan:
             **({"now": self.now} if self.now else {}),
             **({"on_what_the_hero_asks": self.on_the_question} if self.on_the_question else {}),
             **({"asked_what_they_want_from_life": self.aspiration} if self.aspiration else {}),
+            **({"powers_asked_about": list(self.powers_asked_about)} if self.powers_asked_about else {}),
+            **({"records_asked_about": list(self.records_asked_about)} if self.records_asked_about else {}),
+            **({"knows_of_the_heros_powers": self.powers_in_their_places} if self.powers_in_their_places else {}),
             **({"how_they_take_your_word_on_what_they_want": self.aspiration_word} if self.aspiration_word else {}),
             "may_reveal": list(self.reveals), "news_to_tell": list(self.news), "weather_ahead": self.weather,
             "keeps_back_until_trusted": self.held_back, "offers_quest": self.quest_offer,
@@ -313,7 +322,7 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
     """Where a quest of steps goes on now: the places its stage's ways send the hero to (a place to reach, where the
     one to talk to is at this hour, the quest's own places for a creature), "here" for the hero's own place (the
     playtest: a quest's unvisited places said "come to Valecourt" to a hero standing in it)."""
-    from app.apps.rpg.rules.quest.progress import ANYONE, step_ways
+    from app.apps.rpg.rules.quest.progress import ANYONE, hero_ways
 
     steps = [_d(step) for step in _l(quest.get("steps"))]
     stage = int(_d(quest.get("progress")).get("stage") or 0)
@@ -322,7 +331,7 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
     places, people, hero = _d(world.get("locations")), _d(world.get("npcs")), routines.hero_location(simulation)
     found: list[str] = []
     now = routines.whereabouts(simulation, routines.clock(simulation))
-    for way, _ in step_ways(steps[stage]):
+    for _, way, _told in hero_ways(simulation, steps[stage]):
         for condition in way:
             if condition.get("reach"):
                 found.append(_s(condition["reach"]))
@@ -388,7 +397,7 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
         # Only a quest they are part of: theirs, one whose step now names them, or any for a companion (real-people.md,
         # 4: an inspector who never met the hero knew their errand).
         if not (speaker_id in companions or _s(quest.get("giver_id") or quest.get("offered_by")) == speaker_id
-                or _names_in_step(quest, speaker_id)):
+                or _names_in_step(simulation, quest, speaker_id)):
             continue
         if quest.get("status") == "completed":  # done: a line does not send the hero back to it
             found.append({"title": _s(quest.get("title")), "done": True})
@@ -406,9 +415,9 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
     return tuple(found[:3])
 
 
-def _names_in_step(quest: Mapping[str, Any], speaker_id: str) -> bool:
-    """Whether a way of the quest's current step names ``speaker_id`` (whom to talk to, give to, have along)."""
-    from app.apps.rpg.rules.quest.progress import step_ways
+def _names_in_step(simulation: Mapping[str, Any], quest: Mapping[str, Any], speaker_id: str) -> bool:
+    """Whether a way of the quest's current step, open to the hero, names ``speaker_id`` (whom to talk to, give to, have along)."""
+    from app.apps.rpg.rules.quest.progress import hero_ways
 
     steps = [_d(step) for step in _l(quest.get("steps"))]
     stage = int(_d(quest.get("progress")).get("stage") or 0)
@@ -416,7 +425,7 @@ def _names_in_step(quest: Mapping[str, Any], speaker_id: str) -> bool:
         return False
     return any(speaker_id in {_s(value) for key, value in condition.items() if key in {"talk", "give", "target",
                                                                                        "companion", "regard"}}
-               for way, _ in step_ways(steps[stage]) for condition in way)
+               for _, way, _told in hero_ways(simulation, steps[stage]) for condition in way)
 
 
 def offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Mapping[str, Any],
@@ -464,6 +473,11 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
     if known(simulation, speaker_id):
         found += [(URGE, "urging them on in what they want from life"),
                   (DISSUADE, "talking them out of what they want from life")]
+    from app.apps.rpg.rules.powers import wards
+    from app.apps.rpg.rules.powers.learning import topics as powers_to_find
+
+    found += powers_to_find(simulation, speaker_id)
+    found += wards.topics(simulation, speaker_id)
     if news_here(simulation, routines.hero_location(simulation)):
         found.append((NEWS, "news, rumours, what is going about"))
     if _local_sky(simulation, speaker_id, npc):
@@ -630,6 +644,13 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     aspiration_word, word_changes = _word(simulation, speaker_id, asked, terms.brushed)
     from app.apps.rpg.foundation.state import kinship as _kinship
     from app.apps.rpg.rules.aspirations.view import now_line
+    from app.apps.rpg.rules.character.telling import line as _changed
+    from app.apps.rpg.rules.powers import wards
+    from app.apps.rpg.rules.powers.learning import told_by
+    from app.apps.rpg.rules.powers.trail import found_out
+
+    powers, power_changes = told_by(simulation, speaker_id, () if terms.brushed else topics)
+    records, record_changes = wards.told_by(simulation, speaker_id, () if terms.brushed else topics)
 
     return DialoguePlan(
         speaker_id=speaker_id, speaker_name=name, role=role_of(simulation, speaker_id), stance=stance,
@@ -648,7 +669,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         player_said=text, step=carried if settled else "",
         news=tuple(news), heard=tuple(heard),
         weather=_weather_ahead(simulation, speaker_id, npc) if WEATHER in asked and not terms.brushed else "",
-        person=_profiles.told(simulation, speaker_id, secrets_kept), asking=tuple(terms.asking),
+        person=_profiles.told(simulation, speaker_id, secrets_kept),
+        changed=_changed(simulation, speaker_id, secrets_kept), asking=tuple(terms.asking),
         refusing=tuple(terms.refusing), withheld=tuple(terms.withheld), granted=tuple(terms.granted),
         ask_changes=tuple(terms.changes), brushed=terms.brushed,
         landed=(landed,) if landed else (),
@@ -661,6 +683,9 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         aspiration=aspiration, aspiration_word=aspiration_word,
         on_the_question=aside, question_changes=matter.changes, question_lines=matter.lines,
         aspiration_changes=(*aspiration_changes, *word_changes),
+        powers_asked_about=tuple(powers), records_asked_about=tuple(records),
+        power_changes=(*power_changes, *record_changes),
+        powers_in_their_places=found_out(simulation, speaker_id),
         now=now_line(simulation, speaker_id, _kinship.today(simulation)),
     )
 
@@ -830,6 +855,7 @@ def plan_changes(plan: DialoguePlan) -> list[StateChange]:
     changes.extend(plan.heard)
     changes.extend(plan.aspiration_changes)
     changes.extend(plan.question_changes)
+    changes.extend(plan.power_changes)
     if plan.quest_offer.get("quest_id"):
         quest_id = plan.quest_offer["quest_id"]
         changes.append(QuestOffered(quest_id=quest_id, npc_id=plan.speaker_id,

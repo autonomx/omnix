@@ -267,7 +267,8 @@ class NarrativeValidator:
         seen_text: set[str] = set()
         quote_speakers = {ref for record in evidence for ref in record.entity_refs} | {
             str(value) for value in request.metadata.get("quote_speakers") or ()}
-        # The party's members who did not react this turn: never quoted, though they may be described (party.md, 8).
+        # The party's members who did not react this turn, whoever is asleep and whoever noticed nothing of what the
+        # hero did: never quoted, though they may be described (party.md, 8; conduct-and-character.md, step 1b).
         quiet = {str(value) for value in request.metadata.get("quiet_members") or ()}
 
         for block in blocks:
@@ -291,8 +292,9 @@ class NarrativeValidator:
             if quoted - valid_speakers - quote_speakers:
                 issues.append(ValidationIssue("invalid_quote_speaker", "A quote is marked to someone not in the scene.", block.block_id))
             if quoted & quiet:
-                issues.append(ValidationIssue("quiet_member_quoted", "A party member who did not react this turn is "
-                                              "quoted; describe them instead.", block.block_id))
+                issues.append(ValidationIssue("quiet_member_quoted", "Someone who says nothing this turn (a companion who did "
+                                              "not react, someone asleep, someone who noticed nothing) is quoted; "
+                                              "describe them instead.", block.block_id))
             unknown_evidence = set(block.evidence_refs).difference(evidence_ids)
             if unknown_evidence:
                 issues.append(ValidationIssue("unknown_evidence", f"Unknown evidence references: {sorted(unknown_evidence)}", block.block_id))
@@ -369,6 +371,33 @@ class NarrativeValidator:
                     issues.append(ValidationIssue(
                         "unsupported_life_claim", f"The prose claims what was not committed: {', '.join(wrong)}.",
                         block.block_id))
+
+        health = request.metadata.get("health_facts")
+        if isinstance(health, Mapping) and health:  # who is ill and who is over it (disease-and-medicine.md, 9; Q-14)
+            from app.apps.rpg.rules.health.claims import claimed as health_claimed
+
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:
+                    continue
+                wrong = health_claimed(block.text, health, evidence_text)
+                if wrong:
+                    issues.append(ValidationIssue(
+                        "unsupported_health_claim", f"The prose claims what was not committed: {', '.join(wrong)}.",
+                        block.block_id))
+
+        changed = request.metadata.get("fact_claims")
+        if isinstance(changed, Mapping) and changed:  # what the world's facts change: prices, a seller, who is gone
+            from app.apps.rpg.rules.fact_claims import claimed as claimed_changes  # (delayed-consequences.md, 8; Q-898)
+
+            told = [record.content for record in evidence]
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:  # a person may be wrong about it; the narrator may not
+                    continue
+                wrong = claimed_changes(block.text, changed, told)
+                if wrong:  # the same words whether it is untrue or only unheard of: the refusal tells nothing
+                    issues.append(ValidationIssue(
+                        "unsupported_fact_claim", "The prose says something has changed that nothing in this turn or "
+                        f"in what the player knows bears out: {', '.join(wrong)}.", block.block_id))
 
         claim_issues, claim_metadata = validate_claims(
             request,

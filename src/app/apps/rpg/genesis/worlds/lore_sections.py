@@ -116,6 +116,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
         # The law that wants them (crime-and-law.md, 14), as the editor writes it: checked at publication.
         **({"wanted_by": dict(entity["wanted_by"])} if isinstance(entity.get("wanted_by"), Mapping) else {}),
+        # Whether they heal (disease-and-medicine.md, 6): what isn't yes or no is refused at publication.
+        **({"heals": entity["heals"]} if entity.get("heals") is not None else {}),
         # Their kin, birth and age (family.md, 14), as the editor writes them: checked at publication.
         **({"kin": [dict(row) for row in entity["kin"] if isinstance(row, Mapping)]}
            if isinstance(entity.get("kin"), list) else {}),
@@ -125,6 +127,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **{key: [dict(row) for row in entity[key] if isinstance(row, Mapping)] for key in ("ties", "trades")
            if isinstance(entity.get(key), list)},
         **({"born": dict(entity["born"])} if isinstance(entity.get("born"), Mapping) else {}),
+        # The powers they have or teach, and how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them.
+        **{key: entity[key] for key in ("power_user", "harm", "teaches_powers") if entity.get(key)},
     }
 
 
@@ -141,7 +145,7 @@ def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
 # the play sections check each against its list.
 _CREATURE_CHOICES = (("creature_kind", "kind"), ("archetype", "archetype"), ("company", "group"), ("fights_by", "behaviour"),
                      ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
-                     ("master_of", "master_of"), ("lair_place_id", "lair"))
+                     ("master_of", "master_of"), ("lair_place_id", "lair"), ("carries", "carries"))
 
 
 def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:
@@ -174,8 +178,11 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             # What a weapon shoots, where it isn't what its kind shoots (ammunition.md, 2).
             **({"ammunition": shots} if (shots := clean_text(entity.get("ammunition"))) and shots != "usual" else {}),
             # How many it is loaded with, what reloading costs, and how often a turn holds it (ammunition.md, 3 and 8).
-            **{key: entity[key] for key in ("holds", "reload", "a_turn")
+            # And the uses a device holds in a day (powers.md, 3).
+            **{key: entity[key] for key in ("holds", "reload", "a_turn", "device_uses")
                if isinstance(entity.get(key), int) and not isinstance(entity.get(key), bool)},
+            # The powers a writing holds (powers.md, 9).
+            **({"teaches_powers": entity["teaches_powers"]} if entity.get("teaches_powers") else {}),
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 
@@ -289,12 +296,14 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
     for row in listed:
         row = dict(row) if isinstance(row, Mapping) else {"id": clean_text(row)}
         entity = places.get(clean_text(row.get("id")), {})
-        filled = {key: value for key, value in {
+        filled: dict[str, Any] = {key: value for key, value in {
             "name": clean_text(entity.get("name")), "region_id": clean_text(entity.get("region_id")),
             "description": public_text(entity),
         }.items() if value and not clean_text(row.get(key))}
         if isinstance(entity.get("spots"), list) and not row.get("spots"):  # what can be searched there (deep-quests.md)
             filled["spots"] = entity["spots"]
+        if entity.get("wards") and "wards" not in row:  # its wards, written with its lore (powers.md, 10)
+            filled["wards"] = entity["wards"]
         if clean_text(row.get("id")):
             rows.append({**row, **filled})
     return rows

@@ -11,7 +11,7 @@ import { QuestProgress } from './RpgQuestLog';
 import { RpgHeldAbilities } from './RpgHeldAbilities';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
-import type { RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
+import type { RpgConditionPreview, RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
 import './RpgPlayerRail.css';
 
@@ -61,6 +61,21 @@ function HeroPortrait({ hero }: { hero: RpgHeroSummaryPreview }) {
     <div aria-hidden="true" className="rpg-hero-portrait">
       {src ? <img alt="" src={src} /> : hero.look ? <PersonFigure label="" look={hero.look} seed="player" bare /> : null}
     </div>
+  );
+}
+
+/** What hurts or ails someone, a grave illness first and said plainly (disease-and-medicine.md, 9). */
+function Conditions({ of, rows }: { of: string; rows?: RpgConditionPreview[] }) {
+  if (!rows?.length) return null;
+  const says = (row: RpgConditionPreview) => Boolean(row.grave) && /gravely ill/i.test(row.label);
+  const grave = rows.some((row) => row.grave) && !rows.some(says); // said once: the label may say it itself
+  return (
+    <span className="rpg-conditions" role="group" aria-label={`What ails ${of}`}>
+      {grave ? <strong className="rpg-conditions-grave">Gravely ill</strong> : null}
+      {rows.map((row, index) => (says(row)
+        ? <strong className="rpg-conditions-grave" key={`${index}-${row.label}`}>{row.label}</strong>
+        : <span key={`${index}-${row.label}`}>{row.label}</span>))}
+    </span>
   );
 }
 
@@ -114,6 +129,7 @@ export function RpgPlayerRail({
             </span>
           </div>
         </div>
+        <Conditions of={heroSummary.name} rows={heroSummary.conditions} />
         <p className="rpg-hero-coin"><span>Purse</span> <RpgCountedValue value={heroSummary.gold} /></p>
         {heroSummary.load ? (
           <p className="rpg-hero-coin" title="Trade goods carried, in bulk: a pack animal or a cart carries more">
@@ -146,6 +162,7 @@ export function RpgPlayerRail({
                 {member.romance ? <span className="rpg-party-romance">{member.romance}</span> : null}
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}
                 {member.body ? <span className="rpg-party-body">{member.body}</span> : null}
+                <Conditions of={member.name} rows={member.conditions} />
                 {member.waiting ? <span className="rpg-party-waiting">Waiting at {member.waiting}</span> : null}
                 {member.gear?.map((worn) => (
                   <span className="rpg-party-gear" key={worn.slot}>
@@ -159,6 +176,11 @@ export function RpgPlayerRail({
                         Take back
                       </button>
                     ) : null}
+                  </span>
+                ))}
+                {member.powers?.map((power) => (
+                  <span className="rpg-party-power" key={power.id} title={power.lines.join(' ')}>
+                    {power.name}{power.usedToday ? ' (spent until dawn)' : ''}
                   </span>
                 ))}
                 {member.learn && member.npcId && onApplyLoadoutAction ? (
@@ -252,6 +274,17 @@ function PathPicks({ member, npcId, onApply }: {
           type="button"
         >
           {label}
+        </button>
+      ))}
+      {member.canLearn?.map((power) => (
+        <button
+          className="rpg-secondary-button"
+          key={power.id}
+          onClick={() => onApply({ action: 'grow', choice: `member:${npcId}:power:${power.id}`, ability_name: `${member.name} learns ${power.name}` })}
+          title={power.lines.join(' ')}
+          type="button"
+        >
+          {power.name}
         </button>
       ))}
     </span>

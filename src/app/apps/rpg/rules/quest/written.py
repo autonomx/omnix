@@ -29,7 +29,7 @@ from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest import record as _record
 from app.apps.rpg.rules.quest import spots as _spots
 from app.apps.rpg.rules.quest.layer_checks import Known, layer_problems
-from app.apps.rpg.rules.quest.story import (
+from app.apps.rpg.rules.quest.story_package import (
     _CHECK_NAMED,
     STANDING_MOST,
     Limits,

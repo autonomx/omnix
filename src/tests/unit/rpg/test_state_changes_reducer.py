@@ -49,7 +49,7 @@ def _document(shape: str = "aurelia") -> dict:
 
 
 def test_the_vocabulary_is_closed_and_serializes() -> None:
-    assert len(CHANGE_TYPES) == len(set(CHANGE_TYPES)) == 407  # the latest: a deep quest's questions, clues, moves and written layers (deep-quests.md)
+    assert len(CHANGE_TYPES) == len(set(CHANGE_TYPES)) == 435  # the latest: those of deep quests (deep-quests.md), disease and medicine (disease-and-medicine.md), powers (powers.md), then character_noted, character_changed, companion_saw (conduct-and-character.md, 6)
     changes = [PurseChanged(delta_copper=-30), ItemAdded(item_id="item:potion", name="Healing Potion")]
     assert parse_changes([change.model_dump() for change in changes]) == changes
     with pytest.raises(ValidationError):

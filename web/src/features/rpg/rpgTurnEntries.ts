@@ -1,5 +1,6 @@
 /** A turn's response as the play screen reads it, and the story entries it becomes. */
 import type { components } from './api/generated';
+import { characterWords } from './RpgYourCharacter';
 import { speakerLabel } from './rpgUiRecords';
 import type { RpgDiceRollPreview, RpgRollOfferPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 
@@ -58,6 +59,9 @@ export interface RpgTurnResponseV2 {
   performance?: Record<string, unknown>;
   /** The turn's one result (RQ-1.3): its changes, narration, timings and model calls. */
   outcome?: RpgTurnOutcome | null;
+  /** The hero's conduct as this turn tells it (conduct-and-character.md, 4): a word gained or lost, and at the
+   * campaign's end its last page. The player's alone: it is in no other part of the turn. */
+  your_character?: { line?: string; page?: unknown[] };
   /** What the player is told beside the turn: the storyteller unavailable (RQ-8.8). */
   notices?: { kind?: string; message?: string }[];
   /** A turn followed on its stream returns at its commit: its narration comes on `stream_path` (RQ-6.2). */
@@ -146,6 +150,9 @@ export function rpgTurnEntriesFromPayload(
       dice: rolls.map((roll) => ({ ...roll })),
     });
   }
+  // The game's own fixed lines (disease-and-medicine.md, 3): a grave illness come, a death of one. Shown word for word
+  // beside the story, which leaves them out.
+  const warnings = (payload.outcome?.presentation?.notices ?? []).map((text) => text.trim()).filter(Boolean);
   const narration = visible.narration?.trim();
   // A person's answer told inside the narration (scene-prose.md, 2): its words are shown there, never again.
   const inScene = (visible.messages || []).filter((message) => (message as { in_scene?: unknown }).in_scene === true);
@@ -190,7 +197,10 @@ export function rpgTurnEntriesFromPayload(
       ...(visible.links?.messages?.[index]?.length && text === message.text ? { links: visible.links.messages[index] } : {}),
     });
   }
-  const fallback = visible.plain_text?.trim() || payload.response?.trim() || payload.content?.trim();
+  const plain = visible.plain_text?.trim() || payload.response?.trim() || payload.content?.trim();
+  // The plain account ends with the warnings, which have lines of their own.
+  const told = warnings.reduceRight((text, warning) => (text?.endsWith(warning) ? text.slice(0, -warning.length).trim() : text), plain);
+  const fallback = told || (warnings.length ? '' : plain);
   const narrationPending = payload.narration?.status === 'pending';
   if (!entries.length && !narrationPending) {
     if (fallback) {
@@ -218,6 +228,12 @@ export function rpgTurnEntriesFromPayload(
       messageIndex: 0,
     });
   }
+  for (const [index, text] of warnings.entries()) {
+    entries.push({
+      id: `${interactionId}:health:${index}`, sessionId, submissionId, interactionId, status: 'complete', avatar: '!',
+      speaker: 'Omnix', text, tone: 'narrator', messageKind: 'notice', messageIndex: index,
+    });
+  }
   const facts = payload.outcome?.presentation?.facts ?? [];
   if (facts.length) {
     // The outcome card (RQ-7.2): what the turn changed, as the game states it.
@@ -227,6 +243,7 @@ export function rpgTurnEntriesFromPayload(
       messageKind: 'outcome', facts: facts.map((fact) => ({ kind: fact.kind, text: fact.text, tone: fact.tone })),
     });
   }
+  entries.push(...rpgCharacterEntries({ id: interactionId, sessionId, submissionId, interactionId }, payload.your_character));
   for (const [index, notice] of (payload.notices || []).entries()) {
     const text = notice.message?.trim();
     if (!text) continue;
@@ -245,4 +262,22 @@ export function rpgTurnEntriesFromPayload(
     });
   }
   return entries;
+}
+
+/** What the turn says of the hero's character (conduct-and-character.md): the words that changed, and the last page. */
+export function rpgCharacterEntries(
+  turn: { id: string; sessionId: string; submissionId: string; interactionId?: string },
+  said: RpgTurnResponseV2['your_character'],
+): RpgTurnUiEntry[] {
+  const { id, ...of } = turn;
+  const line = said?.line?.trim();
+  const page = characterWords(said?.page);
+  const entry = { ...of, status: 'complete' as const, avatar: 'O', tone: 'narrator' as const, messageKind: 'your_character' };
+  return [
+    ...(line ? [{ ...entry, id: `${id}:your-character`, speaker: 'Omnix', text: line }] : []),
+    ...(page.length ? [{
+      ...entry, id: `${id}:last-page`, speaker: 'Your character, as the tale ends',
+      text: page.map((row) => row.word).join(', '), characterWords: page,
+    }] : []),
+  ];
 }

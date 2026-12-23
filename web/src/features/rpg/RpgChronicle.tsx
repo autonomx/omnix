@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { rpgChronicleClient } from './api/rpgChronicleClient';
+import { RpgCharacterWords } from './RpgYourCharacter';
 import './RpgChronicle.css';
 
 /**
@@ -13,9 +14,16 @@ export function RpgChronicle({ sessionId }: { sessionId?: string }) {
     enabled: Boolean(sessionId),
   });
   const seasons = state.data?.seasons ?? [];
+  const lastPage = state.data?.ended ? state.data.your_character : [];
   return (
     <div aria-labelledby="rpg-chronicle-tab" className="rpg-chronicle" id="rpg-chronicle-panel" role="tabpanel">
       {state.data?.ended ? <p className="rpg-chronicle-ended">The tale is told: the whole chronicle is open.</p> : null}
+      {lastPage.length ? (
+        <section aria-label="Your character" className="rpg-chronicle-season">
+          <h4>Your character</h4>
+          <RpgCharacterWords words={lastPage} />
+        </section>
+      ) : null}
       {!seasons.length ? (
         <p className="rpg-overheard-empty">Nothing recorded yet. What you see and hear of the world is kept here.</p>
       ) : (
@@ -26,6 +34,7 @@ export function RpgChronicle({ sessionId }: { sessionId?: string }) {
               {season.rows.map((row, index) => (
                 <li className={`rpg-chronicle-row rpg-chronicle-${row.kind}`} key={`${row.day}:${index}`}>
                   {row.text}
+                  {row.cause ? <span className="rpg-chronicle-cause">{row.cause}</span> : null}
                 </li>
               ))}
             </ul>

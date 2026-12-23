@@ -203,14 +203,14 @@ def test_a_question_out_of_reach_stands_in_the_log_as_lost(npc_id):
 def test_a_button_of_the_log_is_a_turn_and_one_that_cant_be_done_is_refused(monkeypatch):
     from types import SimpleNamespace
 
-    from app.apps.rpg.session.turn import run
+    from app.apps.rpg.session.turn import matter, run
 
     document, taken = find(world(), "who", "seen", "note"), {}
     monkeypatch.setattr(run, "run_planned_turn", lambda session, **kwargs: taken.update(kwargs) or {"ok": True})
     ctx = SimpleNamespace(session_id="s", player_input="You settle it.", trace_id="t")
 
     def pressed(ending_id: str) -> dict[str, Any]:
-        return run._matter_turn(ctx, document, {"type": "matter", "matter_id": matters.matter_id("settle", QUEST, "who", ending_id)})
+        return matter.matter_turn(ctx, document, {"type": "matter", "matter_id": matters.matter_id("settle", QUEST, "who", ending_id)})
 
     assert pressed("tell") == {"ok": True}
     assert taken["planned"].mechanic == "settle" and of(taken["resolution"].changes, c.LayerSettled)

@@ -8,7 +8,9 @@
 - ``treasury``: 100 × (1 − cash ÷ four weeks of its standing obligations), 0 with none;
 - ``trade``: 60 for an embargo against it (a world's law, or a neighbour's policy);
 - ``security``, ``ambition`` and ``loyalty``: between polities (``relations.signals``), each with its target;
-- ``order``: 50 for each running unrest there.
+- ``order``: 50 for each running unrest there;
+- ``sickness``: 20 × the severity of the worst outbreak open in a settlement whose law it keeps and under no
+  quarantine yet (disease-and-medicine.md, 7), 0 with Sickness Off.
 
 An issue counts where the polity holds the policy authority of one of its proposals (section 4); only those are
 eligible. **The matter** is the highest issue at 30 or more (ties by the list's order). **Selection is code's**
@@ -35,7 +37,8 @@ from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import state as S
 
-ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order", "faith")
+ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order", "faith",
+          "sickness")
 _EXCOMMUNICATING = tuple(sorted(kit.id for kit in K.KITS.values() if "excommunicate" in kit.moves))
 MATTER_AT = 30
 ANNOUNCE_DAYS = 3
@@ -56,6 +59,9 @@ class Proposal:
 
 
 PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
+    # a source of power forbidden, or allowed again (powers.md, section 9): first, which settles ties their way
+    Proposal("forbid_power", A.LAW, {"order": 2}, {"forbidden_power": True}),
+    Proposal("allow_power", A.LAW, {"order": 2}, {"forbidden_power": False}),
     Proposal("relief", A.SOVEREIGN, {"scarcity": 3, "order": 2}, {}, relief=True),
     Proposal("tax_cut", A.MARKET, {"scarcity": 1}, {"tax": "light"}),
     Proposal("export_ban", A.MARKET, {"scarcity": 2}, {"export_ban": "staples"}),
@@ -84,6 +90,8 @@ PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
     # an anathema declared or lifted (belief-and-culture.md, 10.2; rules/politics/anathema.py)
     Proposal("excommunicate", A.SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
     Proposal("pardon", A.SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
+    # a settlement's gates shut while its outbreak lasts (disease-and-medicine.md, 7; ``effective.quarantine_at``)
+    Proposal("quarantine", A.LAW, {"sickness": 3}, {"quarantine": True}),
 )}
 ORDER = tuple(PROPOSALS)
 # The kit's preference, −1 to +1 (engine data): a corporation prefers cutting tax to feeding households.
@@ -97,6 +105,7 @@ PREFERENCE: dict[str, dict[str, int]] = {
     "feudal": {"tax_up": 1, "crackdown": 1},
     "imperial": {"crackdown": 1, "export_ban": 1},
 }
+OF_POWER = ("forbid_power", "allow_power")  # brought only by a polity whose author wrote which source it distrusts
 ISSUE_CAUSE = {"scarcity": "scarcity", "order": "unrest", "treasury": "unpaid"}
 
 
@@ -159,8 +168,30 @@ def signals(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
     from app.apps.rpg.rules.politics.anathema import signal as faith_signal
 
     found = {"scarcity": scarcity, "crime": crime, "beasts": beasts, "treasury": treasury, "trade": trade,
-             "order": order, "faith": faith_signal(simulation, polity_id, day)[0], **R.signals(simulation, polity_id)[0]}
+             "order": order, "faith": faith_signal(simulation, polity_id, day)[0],
+             "sickness": sickness(simulation, polity_id, day), **R.signals(simulation, polity_id)[0]}
     return {issue: max(0, min(100, int(value))) for issue, value in found.items()}
+
+
+def sickness(simulation: Mapping[str, Any], polity_id: str, day: int) -> int:
+    """20 × the severity of the worst outbreak open where the polity keeps the law and no quarantine holds yet."""
+    from app.apps.rpg.rules import settings
+    from app.apps.rpg.rules.health import outbreaks
+    from app.apps.rpg.rules.politics.effective import quarantined
+
+    rows = list(outbreaks.running(simulation, day).values())
+    if not rows or settings.amount(simulation, "sickness") <= 0:
+        return 0
+    kept = set(law_settlements(simulation, polity_id)) - quarantined(simulation, day)
+    return 20 * max((_int(row.get("severity")) for row in rows if row.get("settlement") in kept), default=0)
+
+
+def law_settlements(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
+    """The settlements whose law it keeps, by id (a place in none stands for itself)."""
+    from app.apps.rpg.rules.word.travel import unit
+
+    world = _world(simulation)
+    return sorted({unit(world, place) for place in law_places(simulation, polity_id)})
 
 
 def law_places(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
@@ -194,11 +225,40 @@ def affordable(simulation: Mapping[str, Any], polity_id: str, proposal: Proposal
     return cash >= 7 * sum(relief_daily(simulation, G.ground_settlements(simulation, polity_id)).values())
 
 
+def distrusted(simulation: Mapping[str, Any], polity_id: str) -> str:
+    """The one source of power a polity distrusts, by its author's word; "" for one the world doesn't use, or one written
+    before a source said how it is come by (a campaign that began then gains no such law)."""
+    from app.apps.rpg.rules.powers import contract, world
+
+    source = _s(S.polity(simulation, polity_id).get("distrusts"))
+    row = world.source(simulation, source) if source else {}
+    return source if any(key in row for key in contract.SOURCE_FIELDS) else ""
+
+
+def power_places(simulation: Mapping[str, Any], polity_id: str, proposal: str) -> list[str]:
+    """Where ``forbid_power`` or ``allow_power`` would change what the law forbids now: of the places whose law it keeps."""
+    from app.apps.rpg.rules.crime import forbidden
+
+    source = distrusted(simulation, polity_id)
+    return [place for place in law_places(simulation, polity_id)
+            if (source in forbidden.forbids(simulation, place)) == (proposal == "allow_power")] if source else []
+
+
+def _powers_open(simulation: Mapping[str, Any], polity_id: str, proposal: str) -> bool:
+    """They don't take turns: neither is brought while one that passed is still among the decisions kept (60 days)."""
+    if any(_s(row.get("polity")) == polity_id and _s(row.get("outcome")) == "passed" and _s(row.get("proposal")) in OF_POWER
+           for row in map(_d, S.part(simulation, S.DECISIONS).values())):
+        return False
+    return bool(power_places(simulation, polity_id, proposal))
+
+
 def available(simulation: Mapping[str, Any], polity_id: str, proposal: Proposal, target: str = "") -> bool:
     """It may be brought: its authority held, its kit allowed, and a diplomatic one's condition on its target."""
     if proposal.kits and _s(S.polity(simulation, polity_id).get("kit")) not in proposal.kits:
         return False
     if not may_bring(simulation, polity_id, proposal):
+        return False
+    if proposal.name in OF_POWER and not _powers_open(simulation, polity_id, proposal.name):
         return False
     return not proposal.diplomatic or R.bringable(simulation, polity_id, proposal.name, target)
 
@@ -217,7 +277,7 @@ def ranked(simulation: Mapping[str, Any], polity_id: str, issue: str, target: st
         if not affordable(simulation, polity_id, proposal):
             continue
         expected = abs(K.CAUSES[cause]) * kit.weight(cause) * F.K // 5 if cause and proposal.effects[issue] else 0
-        score = proposal.effects[issue] * F.K + preference.get(name, 0) * F.K + expected
+        score = proposal.effects[issue] * F.K + (1 if name in OF_POWER else preference.get(name, 0)) * F.K + expected
         scored.append((-score, index, name))
     return [name for _, _, name in sorted(scored)]
 
@@ -262,5 +322,5 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str,
 
 
 __all__ = ["ANNOUNCE_DAYS", "ISSUES", "MATTER_AT", "ORDER", "PETITION_PRESSURE", "PREFERENCE", "PROPOSALS", "Proposal", "RELIEF_DAYS",
-           "affordable", "available", "eligible", "law_places", "matter", "may_bring", "ranked", "relief_daily", "signals",
+           "affordable", "available", "distrusted", "eligible", "law_places", "matter", "may_bring", "power_places", "ranked", "relief_daily", "signals",
            "weekly_obligations"]

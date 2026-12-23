@@ -520,6 +520,20 @@ class FactsSection(Section):
                    standing={str(group): _int(value) for group, value in standing.items()})
 
 
+class LaterFactsSection(Section):
+    """The facts that wait for their day (docs/rpg/design/delayed-consequences.md, section 7): the waiting rows by id,
+    the ids made so far and the last order number given; written by its changes alone
+    (``foundation/state/facts_book.py``)."""
+
+    PATHS = (("simulation_state", "later_facts"),)
+
+    later_facts: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> LaterFactsSection:
+        return cls(later_facts=_mapping(read_path(document, ("simulation_state", "later_facts"))))
+
+
 class DirectionSection(Section):
     """The game master's bookkeeping (EV-0): the last meaningful event's turn, its events by day, the scenes that had
     a complication, the player's wishes for the story, and the directions they gave it (game-master-directions.md:
@@ -609,6 +623,24 @@ class PassageSection(Section):
         held = _mapping(read_path(document, ("simulation_state", "passage")))
         return cls(trip=_mapping(held.get("trip")), next_ride_number=max(1, _int(held.get("next_ride_number"), 1)),
                    extensions=_split(held, {"trip", "next_ride_number"}))
+
+
+class PowersSection(Section):
+    """What the campaign's powers left behind (docs/rpg/design/powers.md, section 12): the ones the party found, the
+    trails its uses left with the owners of places, who knows of them, and the laws against a source the hero knows."""
+
+    PATHS = (("simulation_state", "powers"),)
+
+    found: dict[str, Any] = Field(default_factory=dict)
+    trails: dict[str, Any] = Field(default_factory=dict)
+    known: dict[str, Any] = Field(default_factory=dict)
+    told: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> PowersSection:
+        held = _mapping(read_path(document, ("simulation_state", "powers")))
+        named = {key: _mapping(held.get(key)) for key in ("found", "trails", "known", "told")}
+        return cls(**named, extensions=_split(held, set(named)))
 
 
 class BrokersSection(Section):
@@ -754,6 +786,19 @@ class AspirationsSection(Section):
         return cls(aspirations=_mapping(read_path(document, ("simulation_state", "aspirations"))))
 
 
+class HealthSection(Section):
+    """Outbreaks, the world's people's illnesses, and what healers gave today (docs/rpg/design/disease-and-medicine.md,
+    section 10); written by its changes alone (``foundation/state/health_book.py``)."""
+
+    PATHS = (("simulation_state", "health"),)
+
+    health: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> HealthSection:
+        return cls(health=_mapping(read_path(document, ("simulation_state", "health"))))
+
+
 class HomesSection(Section):
     """Where the world's people live now and the goods they hold (docs/rpg/design/lives-that-change.md, section 3;
     undertakings.md, Q-720); written by its changes alone (``foundation/state/homes_book.py``)."""
@@ -765,6 +810,32 @@ class HomesSection(Section):
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> HomesSection:
         return cls(homes=_mapping(read_path(document, ("simulation_state", "homes"))))
+
+
+class ConductSection(Section):
+    """What the hero's own deeds say of them (docs/rpg/design/conduct-and-character.md, sections 3 and 8): written by
+    ``ConductMoved`` alone (``foundation/state/conduct_book.py``). No model is ever told any of it."""
+
+    PATHS = (("simulation_state", "conduct"),)
+
+    conduct: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> ConductSection:
+        return cls(conduct=_mapping(read_path(document, ("simulation_state", "conduct"))))
+
+
+class CharactersSection(Section):
+    """What events have made of people (docs/rpg/design/conduct-and-character.md, sections 6 to 8): written by
+    ``CharacterChanged``, ``CharacterNoted`` and ``CompanionSaw`` alone (``foundation/state/character_book.py``)."""
+
+    PATHS = (("simulation_state", "characters"),)
+
+    characters: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> CharactersSection:
+        return cls(characters=_mapping(read_path(document, ("simulation_state", "characters"))))
 
 
 class MetaSection(Section):
@@ -805,6 +876,7 @@ SECTIONS: dict[str, type[Section]] = {
     "arc": ArcSection,
     "law": LawSection,
     "passage": PassageSection,
+    "powers": PowersSection,
     "brokers": BrokersSection,
     "family": FamilySection,
     "politics": PoliticsSection,
@@ -815,7 +887,11 @@ SECTIONS: dict[str, type[Section]] = {
     "undertakings": UndertakingsSection,
     "social": SocialSection,
     "aspirations": AspirationsSection,
+    "health": HealthSection,
     "homes": HomesSection,
+    "conduct": ConductSection,
+    "characters": CharactersSection,
+    "later_facts": LaterFactsSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

@@ -119,7 +119,7 @@ def test_nobodys_death_alone_takes_an_answer(gone: str) -> None:
 def test_a_false_report_the_captain_sees_through_is_not_tried_twice(monkeypatch: pytest.MonkeyPatch) -> None:
     walk = Walk()
     walk.answer(0)
-    monkeypatch.setattr(checks, "_band", lambda margin, natural: "failure")
+    monkeypatch.setattr(checks, "band_of", lambda margin, natural: "failure")
     walk.settle(0, "say-dead")
     assert walk.states()[0] == "answered" and "tied that one" in of(walk.said, c.EndingShut)[0].told
     assert walk.settle(0, "say-dead").refused

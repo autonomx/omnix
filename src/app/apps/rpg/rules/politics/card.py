@@ -66,13 +66,18 @@ def polity_card(simulation: Mapping[str, Any], place: str, *, met: Mapping[str, 
 
 def _standing(simulation: Mapping[str, Any], pid: str, place: str, names: Mapping[str, str]) -> dict[str, Any]:
     """A polity's policies at ``place``, its relations, vassalages and wars, and its next sitting."""
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, PROPOSAL_WORDS
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
+
+    from app.apps.rpg.rules.crime import forbidden
 
     row = S.polity(simulation, pid)
     scopes = A.chain(simulation, place)
     policies = {}
     for scope in reversed(scopes):  # the nearest scope's policy wins
-        policies.update({_s(key): value for key, value in _d(S.policies(simulation).get(scope)).items()})
+        policies.update({_s(key): value for key, value in _d(S.policies(simulation).get(scope)).items()
+                         if key != forbidden.POLICY})
+    if told := forbidden.known_here(simulation, place):  # only the powers the hero knows to be forbidden
+        policies[forbidden.POLICY] = ", ".join(told)
     relations = []
     for key, rel in sorted(S.part(simulation, S.RELATIONS).items()):
         a, _, b = _s(key).partition("|")
@@ -98,7 +103,7 @@ def _standing(simulation: Mapping[str, Any], pid: str, place: str, names: Mappin
     if row.get("next_sitting") is not None:
         out["sitting"] = {"day": int(row.get("next_sitting") or 0),
                           **({"matter": ISSUE_WORDS.get(_s(matter.get("issue")), _s(matter.get("issue"))),
-                              "proposals": [PROPOSAL_WORDS.get(name, name) for name in
+                              "proposals": [proposal_words(simulation, pid, name) for name in
                                             (_s(matter.get("proposal")), _s(matter.get("alternative"))) if name]}
                              if matter else {})}
     return out
@@ -122,7 +127,7 @@ def _payments(obligation: Mapping[str, Any], day: int) -> int:
 def court_cards(simulation: Mapping[str, Any], *, day: int) -> list[dict[str, Any]]:
     """The court card of each polity the hero rules."""
     from app.apps.rpg.rules.politics import government, war
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, PROPOSAL_WORDS
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
 
     if not S.has_politics(simulation):
         return []
@@ -147,16 +152,16 @@ def court_cards(simulation: Mapping[str, Any], *, day: int) -> list[dict[str, An
         card = {"polity": _s(row.get("name")) or pid, "office": _s(_d(_d(row.get("offices")).get(office)).get("title")),
                 "treasury": _treasury(book, pid), "due": len(due),
                 "due_total": sum(int(ob.get("amount") or 0) * times for ob, times in due), "forces": forces,
-                "orders": {ISSUE_WORDS.get(_s(key), _s(key)): PROPOSAL_WORDS.get(_s(value), _s(value))
+                "orders": {ISSUE_WORDS.get(_s(key), _s(key)): proposal_words(simulation, pid, _s(value))
                            for key, value in sorted(_d(row.get("orders")).items())}}
         if matter:
             card["matter"] = {"issue": ISSUE_WORDS.get(issue, issue), "sitting": int(matter.get("sitting") or 0),
-                              "proposals": [PROPOSAL_WORDS.get(name, name) for name in
+                              "proposals": [proposal_words(simulation, pid, name) for name in
                                             (_s(matter.get("proposal")), _s(matter.get("alternative"))) if name],
                               "blocs": blocs}
             court = _d(row.get("court"))
             if court and _s(court.get("issue")) == issue:
-                card["matter"]["chosen"] = PROPOSAL_WORDS.get(_s(court.get("proposal")), "none of it") \
+                card["matter"]["chosen"] = proposal_words(simulation, pid, _s(court.get("proposal"))) \
                     if _s(court.get("proposal")) else "none of it"
         out.append(card)
     return out

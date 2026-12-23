@@ -42,11 +42,11 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
     """(the good, [a keeper to ask]) for each good they hold, while the town has a stall to buy."""
     from app.apps.rpg.rules.aspirations import nature as N
     from app.apps.rpg.rules.homes import goods_of
-    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.people import residents, unasked
 
     if not _buyer(simulation, settlement):
         return []
-    never = never_picked(simulation, lawless=True) | {npc_id}  # a keeper who buys stolen goods is in on it
+    never = unasked(simulation, lawless=True) | {npc_id}  # a keeper who buys stolen goods is in on it
     keepers = [one for one in residents(simulation).get(settlement) or () if one not in never
                and N.keeps_counter(simulation, one)]
     return [(definition, keepers[:1]) for definition in goods_of(simulation, npc_id)] if keepers else []

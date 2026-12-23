@@ -3,7 +3,8 @@
 A way of a step may carry marks: ``needs`` (``information``, ``work``, ``access`` or ``item``: the help it needs of the
 person its ``talk`` condition names), ``weight`` (2 to 5, else by its ``needs``), ``arranged`` (the person was told in
 advance to do it: they give, with no ask), ``sent_by`` (a person who sent the hero: a referral), ``gives`` (the item it
-hands over), ``price`` (that item's price) and ``concerns`` (ids of people, groups or places it is about). A step of one
+hands over), ``price`` (that item's price), ``concerns`` (ids of people, groups or places it is about) and ``conduct``
+(whom it is open to: conduct-and-character.md, 5; ``rules/conduct/ways.py`` reads and checks it). A step of one
 way keeps them on the step; of several, on each way (``{"all_of": [...], ...marks}``). Pure.
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 NEEDS = ("information", "work", "access", "item")
 NEEDS_WEIGHT = {"information": 2, "work": 2, "access": 3, "item": 3}
-MARKS = ("needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "joins")  # joins: party.md, 1
+MARKS = ("needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "joins", "conduct")  # joins: party.md, 1
 _RUNNING = frozenset({"active", "inactive"})
 
 
@@ -94,8 +95,8 @@ def split_address(address: str) -> tuple[str, str, int] | None:
 
 
 def open_ways(simulation: Mapping[str, Any]) -> list[Way]:
-    """Every way of the current stage of the hero's running quests, each with its address and marks."""
-    from app.apps.rpg.rules.quest.progress import step_address, step_ways
+    """Every way open to the hero of the current stage of their running quests, each with its address and marks."""
+    from app.apps.rpg.rules.quest.progress import hero_ways, step_address
 
     found: list[Way] = []
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
@@ -105,7 +106,7 @@ def open_ways(simulation: Mapping[str, Any]) -> list[Way]:
         if quest.get("status") not in _RUNNING or stage >= len(steps) or not quest_id:
             continue
         step = steps[stage]
-        for index, (conditions, _) in enumerate(step_ways(step)):
+        for index, conditions, _ in hero_ways(simulation, step):
             found.append(Way(step_address(quest_id, _s(step.get("id")), index), quest_id, quest, step, index,
                              tuple(conditions), way_marks(step, index)))
     return found

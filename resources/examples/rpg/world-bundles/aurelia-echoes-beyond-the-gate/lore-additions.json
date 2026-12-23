@@ -378,6 +378,38 @@
           "rarity": "uncommon",
           "effect": "a bridge guard's crossbow, its string waxed against the cloud; slow to load and hard to argue with",
           "points": 8
+        },
+        {
+          "id": "item:rootsong-primer",
+          "name": "Rootsong Primer",
+          "type": "book",
+          "rarity": "common",
+          "effect": "a covenant child's songbook, its margins full of someone's careful corrections",
+          "teaches_powers": [
+            "root_memory",
+            "deep_mending"
+          ]
+        },
+        {
+          "id": "item:wayfarers-step-notes",
+          "name": "Wayfarer's Step-notes",
+          "type": "book",
+          "rarity": "common",
+          "effect": "a courier's drawings of where to put your feet when the ground is not all there",
+          "teaches_powers": [
+            "waystep_blink",
+            "far_step"
+          ]
+        },
+        {
+          "id": "item:sunward-drill-roll",
+          "name": "Sunward Drill-roll",
+          "type": "book",
+          "rarity": "common",
+          "effect": "the watch's own drill for carrying brandfire along a blade",
+          "teaches_powers": [
+            "searing_arc"
+          ]
         }
       ]
     }
@@ -422,7 +454,44 @@
               "honesty": "for",
               "mercy": "for"
             }
-          }
+          },
+          "power_user": "magic",
+          "teaches_powers": [
+            "waystep_blink"
+          ]
+        },
+        {
+          "id": "npc:captain-rhea-sunward",
+          "power_user": "magic",
+          "teaches_powers": [
+            "searing_arc"
+          ]
+        },
+        {
+          "id": "npc:elyra-moonroot",
+          "power_user": "magic",
+          "teaches_powers": [
+            "root_memory",
+            "deep_mending",
+            "thornwall",
+            "living_weave"
+          ]
+        },
+        {
+          "id": "npc:cassia-venn",
+          "power_user": "magic",
+          "teaches_powers": [
+            "gatebearer"
+          ]
+        },
+        {
+          "id": "npc:naia-of-the-open-hand",
+          "heals": true,
+          "power_user": "magic",
+          "teaches_powers": [
+            "far_step",
+            "road_between"
+          ]
         }
       ]
     },
@@ -481,13 +550,15 @@
                   "security": 2,
                   "ambition": 1,
                   "loyalty": 2,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "security": 2,
                   "ambition": 1,
                   "loyalty": 2,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
@@ -498,13 +569,15 @@
                   "trade": 2,
                   "treasury": 1,
                   "security": 1,
-                  "scarcity": 0
+                  "scarcity": 0,
+                  "sickness": -2
                 },
                 "public": {
                   "trade": 2,
                   "treasury": 1,
                   "security": 1,
-                  "scarcity": 0
+                  "scarcity": 0,
+                  "sickness": -1
                 },
                 "leanings": {
                   "import": 1,
@@ -519,13 +592,15 @@
                   "beasts": 2,
                   "crime": 1,
                   "trade": 1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "public": {
                   "beasts": 2,
                   "crime": 1,
                   "trade": 1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "leanings": {
                   "bounty": 2,
@@ -540,13 +615,15 @@
                   "scarcity": 2,
                   "order": 1,
                   "loyalty": -1,
-                  "ambition": -2
+                  "ambition": -2,
+                  "sickness": 2
                 },
                 "public": {
                   "scarcity": 2,
                   "order": 1,
                   "loyalty": 0,
-                  "ambition": -1
+                  "ambition": -1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "relief": 2,
@@ -612,13 +689,15 @@
                   "security": 2,
                   "beasts": 2,
                   "loyalty": -1,
-                  "treasury": 0
+                  "treasury": 0,
+                  "sickness": 2
                 },
                 "public": {
                   "security": 2,
                   "beasts": 2,
                   "loyalty": -1,
-                  "treasury": 0
+                  "treasury": 0,
+                  "sickness": 2
                 },
                 "leanings": {
                   "levy": 1,
@@ -632,13 +711,15 @@
                   "scarcity": 2,
                   "treasury": -2,
                   "order": 1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 2,
                   "treasury": -2,
                   "order": 1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 1
                 },
                 "leanings": {
                   "tax_cut": 2,
@@ -653,13 +734,15 @@
                   "trade": 2,
                   "crime": 1,
                   "treasury": -1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -2
                 },
                 "public": {
                   "trade": 2,
                   "crime": 1,
                   "treasury": -1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "leanings": {
                   "import": 2,
@@ -694,13 +777,15 @@
                   "ambition": 2,
                   "loyalty": 2,
                   "security": 1,
-                  "order": 1
+                  "order": 1,
+                  "sickness": -1
                 },
                 "public": {
                   "ambition": 0,
                   "loyalty": 2,
                   "security": 1,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "leanings": {}
               },
@@ -712,13 +797,15 @@
                   "scarcity": 1,
                   "order": 1,
                   "ambition": 1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "public": {
                   "scarcity": 1,
                   "order": 1,
                   "ambition": 1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "leanings": {
                   "relief": 2,
@@ -748,13 +835,15 @@
                   "security": 2,
                   "ambition": 1,
                   "loyalty": 2,
-                  "scarcity": 1
+                  "scarcity": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "security": 2,
                   "ambition": 1,
                   "loyalty": 2,
-                  "scarcity": 1
+                  "scarcity": 1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
@@ -765,13 +854,15 @@
                   "scarcity": 2,
                   "order": 1,
                   "security": 1,
-                  "ambition": -2
+                  "ambition": -2,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 2,
                   "order": 1,
                   "security": 1,
-                  "ambition": -2
+                  "ambition": -2,
+                  "sickness": 1
                 },
                 "leanings": {
                   "relief": 2,
@@ -810,13 +901,15 @@
                   "beasts": 1,
                   "security": 2,
                   "ambition": -2,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "public": {
                   "beasts": 1,
                   "security": 2,
                   "ambition": -2,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
@@ -828,13 +921,15 @@
                   "beasts": 2,
                   "security": 2,
                   "order": 1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "public": {
                   "beasts": 2,
                   "security": 2,
                   "order": 1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "bounty": 1,

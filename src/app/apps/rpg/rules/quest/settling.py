@@ -2,7 +2,7 @@
 (docs/rpg/design/deep-quests.md, sections 2, 3 and 8).
 
 Settling is one of a layer's endings, from the log's button or in words that plainly close the matter; it stands for
-good. An ending's facts are written where every quest's are (``rules/consequences.facts_written``); what it does to one
+good. An ending's facts are written where every quest's are (``rules/consequences.turn_facts``); what it does to one
 person's regard, knowledge or memory is done here, and so is the quest's one payment. Pure: a rule reads the campaign
 and returns the changes.
 """

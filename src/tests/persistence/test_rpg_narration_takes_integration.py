@@ -181,6 +181,35 @@ def test_a_take_tells_the_same_turn_in_other_words_and_the_chosen_one_is_the_tur
     assert _rows("SELECT take FROM omnix_rpg_narration_takes WHERE campaign_id = %s", play.session_id) == [(2,)]
 
 
+def test_the_scenes_turns_are_read_at_once_each_as_it_is_shown(play, monkeypatch) -> None:
+    """A turn reads the turns before it on its own path: one read for the takes and one for the first tellings."""
+    from app.apps.rpg.narration.chosen_response import chosen_responses
+    from app.apps.rpg.narration.persistence.rpg_narrative_response_repository import PostgresRpgNarrativeResponseRepository
+    from app.apps.rpg.session.scene_telling import scene_so_far
+
+    look = _narrated(play, "look around", "look")["turn_id"]
+    _take(play, look)
+    assert _choose(play, look, 2).status_code == 200
+    hearth = _narrated(play, "look at the hearth", "hearth")["turn_id"]
+
+    reads: list[list[str]] = []
+    kept = PostgresRpgNarrativeResponseRepository.get_for_turns
+
+    def counted(self, context, campaign_id, turn_ids):
+        reads.append(list(turn_ids))
+        return kept(self, context, campaign_id, turn_ids)
+
+    monkeypatch.setattr(PostgresRpgNarrativeResponseRepository, "get_for_turns", counted)
+    monkeypatch.setattr(PostgresRpgNarrativeResponseRepository, "get_for_turn", None)  # never one at a time
+    shown = chosen_responses(play.session_id, [look, hearth, "turn:never_told"])
+    assert set(shown) == {look, hearth}
+    assert reads == [[hearth, "turn:never_told"]]  # the take stands for the first turn, so only the others are read
+
+    told = scene_so_far(play.stored())
+    assert len(reads) == 2
+    assert "Moment 2." in told[-2] and "Moment 3." in told[-1] and "Moment 1." not in str(told)
+
+
 def test_a_resubmitted_turn_shows_the_take_chosen_and_proposes_what_its_first_telling_linked(play) -> None:
     told = _narrated(play, "look around", "look")
     turn_id = told["turn_id"]

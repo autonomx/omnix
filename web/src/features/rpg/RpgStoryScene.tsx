@@ -18,6 +18,7 @@ import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
 import { RpgTakes } from './RpgTakes';
 import { diceLanded, RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
+import { RpgCharacterWords } from './RpgYourCharacter';
 import './RpgVisualAssets.css';
 import './RpgOutcomeFacts.css';
 import './RpgStoryScene.css';
@@ -184,6 +185,8 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
                       </li>
                     ))}
                   </ul>
+                ) : message.messageKind === 'your_character' && message.characterWords?.length ? (
+                  <RpgCharacterWords words={message.characterWords} />
                 ) : (
                   <p><RpgSceneText text={message.text} links={message.links} voices={message.voices} names={quoteNamer(message)} /></p>
                 )}
@@ -294,7 +297,7 @@ export function latestNarration(messages: RpgStoryMessagePreview[]): RpgStoryMes
   return turns.find((message) => message.interactionId === latest && message.messageKind === 'narration');
 }
 
-const NOT_SPOKEN = new Set(['outcome', 'dice', 'roll_offer']);
+const NOT_SPOKEN = new Set(['outcome', 'dice', 'roll_offer', 'your_character']);
 
 /** A line that can be read aloud: one the player did not write, final, with words (not the outcome card or dice). */
 function isSpeakable(message: RpgStoryMessagePreview): boolean {

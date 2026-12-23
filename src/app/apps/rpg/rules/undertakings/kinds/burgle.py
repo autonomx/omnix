@@ -107,13 +107,13 @@ def _partner(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: i
     from app.apps.rpg.rules.occupation import workmates
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.choose import busy
-    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.people import residents, unasked
 
     rng = rng_for(_seed(simulation), day, "undertakings:partner", stable_sub_index(key))
     if rng.randrange(100) >= F.BURGLE_PARTNER_IN:
         return ""
     near = {*K.close_kin(simulation, npc_id), *workmates(simulation, npc_id)}
-    never = never_picked(simulation, lawless=True) | busy(simulation) | {npc_id}
+    never = unasked(simulation, lawless=True) | busy(simulation) | {npc_id}
     fit_ones = [npc for npc in residents(simulation).get(settlement, []) if npc in near and npc not in never
                 and fit(character_of(simulation, npc))]
     return fit_ones[rng.randrange(len(fit_ones))] if fit_ones else ""

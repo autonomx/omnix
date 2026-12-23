@@ -11,6 +11,32 @@
    "label": "Bandwidth"
   }
  },
+ "powers": [
+  {
+   "source": "technology",
+   "name": "Netcraft",
+   "had_by": [
+    "study",
+    "gear"
+   ],
+   "risk": "trail",
+   "shows": "quiet"
+  }
+ ],
+ "harm_kinds": [
+  {
+   "kind": "shock",
+   "name": "overload"
+  },
+  {
+   "kind": "mind",
+   "name": "feedback"
+  },
+  {
+   "kind": "signal",
+   "name": "black code"
+  }
+ ],
  "paths": [
   {
    "path_id": "street_runner",
@@ -257,6 +283,7 @@
    "skill_id": "netcraft",
    "name": "Netcraft",
    "role": "power",
+   "attribute": "intelligence",
    "description": "Bandwidth, and how to spend it in the Veil.",
    "ranks": [
     {
@@ -991,10 +1018,47 @@
    "flavor_tags": []
   },
   {
+   "ability_id": "needle_of_noise",
+   "name": "Needle of Noise",
+   "icon": "∴",
+   "description": "A sliver of static behind the eyes, for whoever left a port open. It costs you nothing.",
+   "kind": "active",
+   "path_id": "veil_diver",
+   "tier": 1,
+   "capability": "technical",
+   "power_source": "technology",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "power": "technology",
+   "harm": "mind",
+   "carried_by": "itself",
+   "rolls_with": "netcraft",
+   "range": 8,
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "plain": true,
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
+  },
+  {
    "ability_id": "ping",
    "name": "Ping",
    "icon": "◉",
-   "description": "Every device in the room answers.",
+   "description": "Every device in the room answers, the hidden ones too.",
    "kind": "active",
    "path_id": "veil_diver",
    "tier": 1,
@@ -1023,9 +1087,13 @@
      "strength": 1
     }
    ],
+   "power": "technology",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "short_circuit",
@@ -1065,9 +1133,17 @@
      "amount": -12
     }
    ],
+   "power": "technology",
+   "harm": "shock",
+   "carried_by": "itself",
+   "rolls_with": "netcraft",
+   "range": 8,
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "ghost_door",
@@ -1081,8 +1157,7 @@
    "power_source": "technology",
    "purpose": "access_bypass",
    "dimensions": [
-    "access",
-    "position"
+    "access"
    ],
    "level_required": 3,
    "rank": 1,
@@ -1103,18 +1178,18 @@
      "dimension": "access",
      "op": "unlock_scene_affordance",
      "affordance": "secured_door"
-    },
-    {
-     "dimension": "position",
-     "op": "modify_next_check",
-     "check": "pick_lock",
-     "amount": 3,
-     "duration_turns": 1
     }
+   ],
+   "power": "technology",
+   "opens": [
+    "locks"
    ],
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "black_ice",
@@ -1146,15 +1221,19 @@
    "effect_ops": [
     {
      "dimension": "position",
-     "op": "modify_next_check",
-     "check": "enemy_attack",
-     "amount": -3,
-     "duration_turns": 2
+     "op": "apply_status",
+     "status": "slowed"
     }
    ],
+   "power": "technology",
+   "rolls_with": "netcraft",
+   "range": 8,
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "ghosthand",
@@ -1200,9 +1279,13 @@
      "duration_turns": 1
     }
    ],
+   "power": "technology",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "moth_whisper",
@@ -1248,9 +1331,13 @@
      "duration_turns": 2
     }
    ],
+   "power": "technology",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "triage",
@@ -1284,6 +1371,11 @@
      "target": "self",
      "resource": "hp",
      "amount": 14
+    },
+    {
+     "dimension": "resources",
+     "op": "clear_status",
+     "status": "bleeding"
     }
    ],
    "hooks": [],
@@ -1365,6 +1457,16 @@
      "target": "self",
      "resource": "hp",
      "amount": 20
+    },
+    {
+     "dimension": "resources",
+     "op": "clear_status",
+     "status": "poisoned"
+    },
+    {
+     "dimension": "resources",
+     "op": "clear_status",
+     "status": "silenced"
     }
    ],
    "hooks": [],
@@ -1414,9 +1516,13 @@
      "duration_turns": 1
     }
    ],
+   "power": "technology",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "had_by": [
+    "study"
+   ]
   },
   {
    "ability_id": "null_ground",
@@ -1576,9 +1682,10 @@
    "effect_ops": [
     {
      "dimension": "relationships",
-     "op": "modify_relationship",
-     "relationship": "local_contacts",
-     "amount": 2
+     "op": "modify_next_check",
+     "check": "persuade",
+     "amount": 2,
+     "duration_turns": 1
     }
    ],
    "hooks": [],
@@ -1616,15 +1723,10 @@
    "effect_ops": [
     {
      "dimension": "information",
-     "op": "reveal_clue",
-     "clue_tag": "social_leverage",
-     "strength": 1
-    },
-    {
-     "dimension": "information",
-     "op": "reveal_clue",
-     "clue_tag": "hidden_context",
-     "strength": 1
+     "op": "modify_next_check",
+     "check": "recall_lore",
+     "amount": 3,
+     "duration_turns": 1
     }
    ],
    "hooks": [],
@@ -1683,7 +1785,6 @@
    "power_source": "technology",
    "purpose": "information_gathering",
    "dimensions": [
-    "information",
     "relationships"
    ],
    "level_required": 6,
@@ -1702,15 +1803,10 @@
    "effect_ops": [
     {
      "dimension": "relationships",
-     "op": "modify_relationship",
-     "relationship": "local_contacts",
-     "amount": 3
-    },
-    {
-     "dimension": "information",
-     "op": "reveal_clue",
-     "clue_tag": "local_rumor",
-     "strength": 1
+     "op": "modify_next_check",
+     "check": "persuade",
+     "amount": 4,
+     "duration_turns": 1
     }
    ],
    "hooks": [],
@@ -1752,12 +1848,6 @@
      "check": "persuade",
      "amount": 5,
      "duration_turns": 2
-    },
-    {
-     "dimension": "relationships",
-     "op": "modify_relationship",
-     "relationship": "local_contacts",
-     "amount": 4
     }
    ],
    "hooks": [],

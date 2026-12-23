@@ -85,12 +85,13 @@ def held_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Meeting]:
 
 
 def unavailable(simulation: Mapping[str, Any], day: int) -> set[str]:
-    """Who isn't chosen: with the hero, protected for a scene, a child, held, hiding or moved by the story."""
+    """Who isn't chosen: with the hero, protected for a scene, a child, held, hiding, moved by the story or laid up."""
     from app.apps.rpg.rules import consequences, routines
     from app.apps.rpg.rules.crime import others
     from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.health.sick import laid_up
 
-    return (set(routines.with_hero(simulation)) | set(protected(simulation, offers=False)) | K.minors(simulation)
+    return (laid_up(simulation, day) | set(routines.with_hero(simulation)) | set(protected(simulation, offers=False)) | K.minors(simulation)
             | set(others.held_now(simulation, day)) | set(others.sought_now(simulation))
             | set(consequences.moved_people(simulation)) | set(routines.beat_moves(simulation)))
 
@@ -155,12 +156,12 @@ def _workplace(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def _serves(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Someone others come to: a seller, a maker or a healer at a place of their own work."""
-    from app.apps.rpg.rules.acquaintance import HEALS
-    from app.apps.rpg.rules.occupation import role_of, trades_from
+    from app.apps.rpg.rules.health.healers import is_healer
+    from app.apps.rpg.rules.occupation import trades_from
 
     world = _d(_sections.world_model_of(simulation))
-    return bool(_workplace(simulation, npc_id)) and bool(trades_from(world, npc_id) or HEALS.search(
-        role_of(simulation, npc_id)))
+    return bool(_workplace(simulation, npc_id)) and bool(trades_from(world, npc_id)
+                                                          or is_healer(simulation, npc_id))
 
 
 def _places(simulation: Mapping[str, Any], settlement: str, *, serving: bool) -> list[str]:

@@ -87,6 +87,8 @@ export interface RpgGridTactical {
   /** The foes a blow gets to from where the hero stands. */
   targets?: string[];
   squares?: RpgGridSquare[];
+  /** What foes gather, and the squares it strikes when their turn comes (powers.md, 7). */
+  gathering?: Array<{ actor_id: string; name: string; cells: RpgGridPoint[] }>;
   hostile_actor_ids?: string[];
   /** The fight's foes by name (their ids are the fight's own). */
   actor_names?: Record<string, string>;

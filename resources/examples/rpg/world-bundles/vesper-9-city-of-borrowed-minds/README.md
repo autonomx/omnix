@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `096e1bd048aafbc07639a87300c3977c5f78cd7df3c9bf9ed4ab18d8fb6cf613`
+Bundle SHA-256: `415daf965eec99a2d54b3f35d5484d6f61a99694252419b31bd1f8d90ee88025`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -63,7 +63,11 @@ Its groups that govern are polities (politics.md, section 23; `lore-additions.js
 
 What its people believe (belief-and-culture.md, section 13; `play-sections.json`'s `belief`): the Continuity Charter, the Authority's civic creed, sworn at a clerk's first stamp and read on Charter Day, held most in the Crown Spires; the Litany of Erased Names, a street faith of the docks, the sump and the Drowned Ward, kept at night in the Null Chapel (its sanctuary and its place of pilgrimage); the undercity's culture (water funerals and the Lantern Drift) and the spires'. The creeds, cultures and shares are Claude's, and wait for the owner's review.
 
+Its powers (powers.md; `powers` in `progression-tree.json`, with `lore-additions.json` and `play-sections.json`): Netcraft, learned by study and done through gear. Everything the veil diver does needs a veiljack deck in their pack; the coroners' overlay is studied alone. It is quiet, and going past the pool leaves a trail its owner can follow. Tamsin Rho teaches the diver's programs and Brother Static the overlay; Pell Sato sells the burned dive manual and the coroners' notes, Oren Pike the ghosthand's. The watch at Saint Voltage Market forbids Netcraft without the Authority's Mesh-work Permit, sold in the Sump Levels. The teaching, the writings and the law are Claude's, and wait for the owner's review.
+
 Whom its people know, what they can do and what they want from life (social-life.md, section 3; npc-lives.md, sections 3 and 4). `lore-additions.json`'s `amend` gives thirteen pairs their ties, each side its own word and warmth, and four people their trades: Brother Static and Dr. Selene Kade master healers, Dex Marlowe able in cooking, Ines Okoro in guarding. `play-sections.json` marks three goals as wishes: Brother Static would teach somebody to mend a body, Ines Okoro would learn enough medicine to keep a client alive, and Pell Sato would show somebody how to run a counter. Nobody else has one: their goals are the story's, or they hold an office, run gigs or keep the watch, which the rules leave alone. Every line rests on what the lore says openly, never on a hidden truth (what Dr. Kade is to Mara, or Tamsin's suspicion about Ilya). All of it is Claude's, and waits for the owner's review.
+
+What makes its people ill (disease-and-medicine.md, section 13). `play-sections.json`'s `illnesses` names drift flu, condenser lung, canal gut, the Sump Rot and septic wounds. `lore-additions.json` adds one crisis, the Sump Rot, in the Sump Levels: a sickness that breaks out in a settlement there once it grows bad enough. Brother Static and Dr. Selene Kade treat the sick (`heals`), and every bloc has a leaning on sickness, which decides whether its council shuts a stricken district. No creature here carries an illness in its bite. All of it is Claude's, and waits for the owner's review.
 
 ## Included content
 

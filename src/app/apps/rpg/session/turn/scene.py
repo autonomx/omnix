@@ -180,9 +180,9 @@ def _fought(state: Mapping[str, Any]) -> set[str] | None:
 
 
 def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, Any] | None = None,
-               abilities: tuple[tuple[str, str], ...] = ()) -> SceneView:
+               abilities: tuple[tuple[str, ...], ...] = ()) -> SceneView:
     """The scene the player stands in, as the intent call is told it (with whom they are talking to, and the hero's
-    abilities, as ``(ability_id, name)``)."""
+    abilities, as ``(ability_id, name)`` and, for a working, its kind: ``hero_abilities``)."""
     state = _d(simulation_state)
     world = _d(_sections.world_model_of(state))
     location_id = _s(_d(_sections.player_state_of(state)).get("location_id") or state.get("location_id"))
@@ -252,6 +252,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
             ("strongbox", *((f"{owner}'s strongbox",) if owner else ())), True)
     elif location_id and crime_places.has_strongbox_at(state, location_id):  # a market chest (undertakings.md, 6)
         add(crime_places.strongbox_id(location_id), "strongbox", ("market chest", "chest", "strongbox"), True)
+    from app.apps.rpg.rules.powers import wards
+
+    for ward in wards.in_reach(state):  # what a power may be worked against here (powers.md, 10)
+        add(ward.ward_id, "ward", (ward.name, wards.called(state, ward)), True)
     fought = _fought(state)
     for creature_id, creature in _d(_d(state.get("campaign_mechanics")).get("creatures")).items():
         if fought is not None and str(creature_id) not in fought:
@@ -314,9 +318,17 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
     for quest_id, quest in _d(world.get("quests")).items():  # the world's, not offered yet: named, to be refused
         add(_s(quest_id), "quest", _names(_d(quest).get("title")), False)
     focus = _s(_d(_d(runtime_state).get("dialogue_focus")).get("target_id"))
-    for ability_id, name in abilities:
-        add(ability_id, "ability", (name,), False)
+    for ability_id, name, *kind in abilities:
+        add(ability_id, "ability", (name,), False, **({"working": kind[0]} if kind and kind[0] else {}))
     return SceneView(tuple(entities), focus_id=focus if focus in present else "")
+
+
+def hero_abilities(document: Mapping[str, Any]) -> tuple[tuple[str, ...], ...]:
+    """The abilities the hero has, as ``scene_view`` takes them: id, name, and the kind of working each is, if one."""
+    from app.apps.rpg.rules.ability_use import known
+    from app.apps.rpg.rules.powers.contract import working_of
+
+    return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document))
 
 
 def reading_record(reading: IntentCandidate) -> dict[str, Any]:
@@ -335,4 +347,4 @@ def reading_record(reading: IntentCandidate) -> dict[str, Any]:
     }
 
 
-__all__ = ["reading_record", "scene_view"]
+__all__ = ["hero_abilities", "reading_record", "scene_view"]

@@ -203,6 +203,15 @@ describe('RpgWorldRail', () => {
     expect(people.getByRole('button', { name: 'Tamsin' }).querySelector('svg')).toBeNull();
   });
 
+  it('says how a person here is ill, and nothing of the well', () => {
+    const talkTo = [{ id: 'npc:osk', name: 'Osk', ailing: 'feverish and weak' }, { id: 'npc:wen', name: 'Wen' },
+      { id: 'npc:mira', name: 'Mira', ailing: 'ill with a fever' }];
+    renderWithProviders(<RpgWorldRail {...baseProps} here={{ ...previewHere, talkTo }} />);
+    expect(screen.getByText('Osk is feverish and weak')).toBeInTheDocument();
+    expect(screen.getByText('Mira is ill with a fever')).toBeInTheDocument();
+    expect(screen.queryByText(/Wen is /)).toBeNull();
+  });
+
   it('lists what a person here remembers of the hero, read-only', () => {
     const here = {
       people: ['Brother Static', 'Nadi Vale'], exits: [],
@@ -320,6 +329,14 @@ describe('RpgWorldRail', () => {
     const section = screen.getByText('What Pell is like').closest('details');
     expect(section).not.toHaveAttribute('open');
     expect(section).toHaveTextContent('Guarded with strangers.');
+    expect(section).not.toHaveTextContent('Changed since');
+  });
+
+  it('says since when a person has changed', () => {
+    const here = { people: ['Pell'], exits: [], talkTo: [{ id: 'npc:pell', name: 'Pell',
+      like: { temperament: 'Slow to warm.', changed: 'Changed since the 4th of Rains' } }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} />);
+    expect(screen.getByText('What Pell is like').closest('details')).toHaveTextContent('Changed since the 4th of Rains.');
   });
 
   it('says so when no one else is here and offers no paths it does not know', () => {

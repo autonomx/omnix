@@ -226,23 +226,49 @@ def writer_payload(
         payload["forbidden_rules"].append(
             "hero_reputation_here is hearsay, what people here say of the hero: let it colour how they look at the "
             "hero, never state it as what happened, and never name the hero where it doesn't.")
+    # The party's conditions and the place's outbreak (disease-and-medicine.md, 9): colour, never a claim.
+    health = request.metadata.get("health_told")
+    if isinstance(health, Mapping) and health and not dialogue_contract:
+        payload["health"] = dict(health)
+        payload["forbidden_rules"].append(
+            "health is how the party's bodies are and what sickness hangs over the place: let it colour the telling; "
+            "never say how an illness will go, never name one it doesn't name, and claim no one ill, cured or dead "
+            "that the evidence doesn't.")
     # The scene so far and the moment (scene-prose.md, 1): presentation context for continuity and ambient detail,
     # never a claim; scene_so_far is kept out of the request's identity (idempotent_service).
     if not dialogue_contract:
         so_far = [str(text) for text in request.metadata.get("scene_so_far") or () if str(text).strip()]
         if so_far:
             payload["scene_so_far"] = so_far
+        if request.metadata.get("hero_knows_why") is True:  # delayed-consequences.md, 8
+            payload["forbidden_rules"].append(
+                "Why something came about, where the outcome or scene_so_far says the hero knows why, is known to the "
+                "hero alone: tell it only as what the hero knows; no one in the scene says it, hints at it or reacts to "
+                "it, and what scene_so_far already told of it is not told again.")
         moment = request.metadata.get("moment")
         if isinstance(moment, Mapping) and moment:
             payload["moment"] = {str(key): value for key, value in moment.items()}
-        # The party's members who did not react this turn (party.md, 8): described, never quoted; the validator
-        # checks it (``quiet_member_quoted``).
+        # The party's members who did not react this turn (party.md, 8), whoever is asleep, and whoever noticed nothing
+        # of what the hero did (conduct-and-character.md, step 1b): described, never quoted; the validator checks it
+        # (``quiet_member_quoted``).
         quiet = [str(npc_id) for npc_id in request.metadata.get("quiet_members") or () if str(npc_id)]
         if quiet:
             payload["quiet_members"] = quiet
             payload["forbidden_rules"].append(
-                "quiet_members are the hero's companions who did not react this turn: describe them only by what the "
-                "evidence holds, and never quote them or give them words.")
+                "quiet_members say nothing this turn (companions who did not react, people asleep, people who noticed "
+                "nothing): describe them only by what the evidence holds, and never quote them or give them words.")
+        unaware = [dict(row) for row in request.metadata.get("unaware") or () if isinstance(row, Mapping)]
+        if unaware:
+            payload["unaware"] = unaware
+            payload["forbidden_rules"].append(
+                "unaware people are here and noticed nothing of what was done unseen this turn: they go on with what "
+                "they were doing. Give them no look, pause, turn of the head, unease or suspicion over it, and no words.")
+        fooled = [dict(row) for row in request.metadata.get("unaware_of_lie") or () if isinstance(row, Mapping)]
+        if fooled:
+            payload["unaware_of_lie"] = fooled
+            payload["forbidden_rules"].append(
+                "unaware_of_lie people heard what the hero said this turn and do not know that it was a lie: they may "
+                "answer it as the truth, and show no doubt, knowing look or suspicion.")
         romances = [dict(row) for row in request.metadata.get("member_romances") or () if isinstance(row, Mapping)]
         if romances:
             payload["member_romances"] = romances

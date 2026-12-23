@@ -129,6 +129,7 @@ from app.apps.rpg.rules.ways import (  # noqa: E402, F401 - re-exported for the 
     NO_WAY,
     REQUIRES,
     WALKING,
+    WARDED,
     held_access,
     road_open,
     state_flags as _state_flags,

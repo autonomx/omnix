@@ -19,7 +19,7 @@ A beat never takes a protected person away (a companion, the giver of an open qu
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterator, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -215,9 +215,10 @@ def clock(simulation: Mapping[str, Any]) -> int:
 def _lent() -> frozenset[str]:
     from app.apps.rpg.rules.crime.others import HELD, HIDING
     from app.apps.rpg.rules.aspirations.lessons import LEARNING, TEACHING
+    from app.apps.rpg.rules.health.sick import ILL_IN_BED
     from app.apps.rpg.rules.undertakings.steps import INNOCENT, ON_THE_ROAD
 
-    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, *INNOCENT})
+    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, ILL_IN_BED, *INNOCENT})
 
 
 def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None = None,
@@ -271,6 +272,15 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # Other people's acts (section 7): the cells hold someone for their days; someone sought keeps out of sight.
     cells, hiding = _others.held_now(simulation, minute // MINUTES_PER_DAY), _others.sought_now(simulation)
+    from app.apps.rpg.rules.health import sick as _sick
+
+    # The sick keep to their beds from the day's start (disease-and-medicine.md, 7): above a step, a service, a day.
+    abed = _sick.off_work(simulation, minute // MINUTES_PER_DAY)
+    abed_since = (abed if since // MINUTES_PER_DAY == minute // MINUTES_PER_DAY
+                  else _sick.off_work(simulation, since // MINUTES_PER_DAY))
+    from app.apps.rpg.rules.politics.effective import quarantined
+
+    shut = quarantined(simulation, minute // MINUTES_PER_DAY)  # no one's day takes them through its gates
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -295,6 +305,10 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         if npc_id in moved:  # where the world's facts put them; gone, nowhere
             found[npc_id] = Whereabouts(*moved[npc_id])
             continue
+        if npc_id in abed:  # where they sleep, which may be no place of the world's (a made person's home)
+            found[npc_id] = Whereabouts(_sick.bed_of(simulation, npc_id, schedules.get(npc_id) or []),
+                                        _sick.ILL_IN_BED)
+            continue
         schedule = schedules.get(npc_id) or []
         now = _step(schedule, minute)
         step = _d(schedule[now]) if now is not None else {}
@@ -311,6 +325,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             turned = True
         lesson = taught.get(npc_id)
         if lesson != taught_since.get(npc_id):  # and a lesson's
+            turned = True
+        if npc_id in abed_since:  # up again: their day has them back
             turned = True
         if npc_id in in_scene and not turned:
             # In the scene with the hero: they stay, doing what their day says if this is where it has them.
@@ -335,7 +351,33 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             kept = {} if _s(kept.get("activity")) in _lent() else kept
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
+        if shut and (turned or npc_id not in in_scene):
+            found[npc_id] = _within_gates(simulation, shut, npc_id, schedule, found[npc_id])
     return found
+
+
+def _within_gates(simulation: Mapping[str, Any], shut: frozenset[str], npc_id: str, schedule: Sequence[Any],
+                  going: Whereabouts) -> Whereabouts:
+    """``going``, or where they were last put when a quarantine's gates stand between the two (disease-and-medicine.md,
+    section 7): someone away stays away, and no one comes in."""
+    from app.apps.rpg.rules.health.sick import bed_of
+    from app.apps.rpg.rules.word.travel import settlement_of
+
+    world = _d(_sections.world_model_of(simulation))
+    kept = _d(_d(_sections.npc_index_of(simulation)).get(npc_id))
+    last = _s(kept.get("location_id"))
+    home = bed_of(simulation, npc_id, schedule) if not last or not going.location_id else ""
+    one, other = settlement_of(world, last or home), settlement_of(world, going.location_id or home)
+    if one == other or not {one, other} & shut:
+        return going
+    return Whereabouts(last, "" if _s(kept.get("activity")) in _lent() else _s(kept.get("activity")))
+
+
+def _shut_out(simulation: Mapping[str, Any], npc_id: str, place: str, day: int) -> bool:
+    """Whether a quarantine stands between where someone is and ``place`` ("": away from the world's places)."""
+    from app.apps.rpg.rules.politics.effective import quarantined, shut_between
+
+    return bool(quarantined(simulation, day)) and bool(shut_between(simulation, _home(simulation, npc_id), place, day))
 
 
 def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
@@ -355,6 +397,8 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     limit = allows(simulation, "move", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
+    if _shut_out(simulation, npc_id, place, clock(simulation) // MINUTES_PER_DAY):
+        return refused("a quarantine stands between them and that place")
     # Kept as a beat's move is (``beat_moves``), so the person's day does not take them back at the next hour.
     from app.apps.rpg.rules.word.brought import moved as brought_by
 
@@ -407,20 +451,18 @@ def beat_moves(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
     return {npc_id: (place, activity) for npc_id, (_, place, activity) in found.items()}
 
 
-def next_beat(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any], *,
-              also: Iterable[str] = ()) -> dict[str, Any]:
-    """The beat a person's goal comes to next ({} when all are reached; ``also``: beats reached since)."""
-    done = {*reached(simulation, npc_id, _s(goal.get("goal_id"))), *also}
+def next_beat(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any]) -> dict[str, Any]:
+    """The beat a person's goal comes to next ({} when all are reached)."""
+    done = set(reached(simulation, npc_id, _s(goal.get("goal_id"))))
     return next((_d(beat) for beat in _l(goal.get("beats")) if _s(_d(beat).get("id")) not in done), {})
 
 
-def _ready(simulation: Mapping[str, Any], npc_id: str, beat: Mapping[str, Any], day: int, *,
-           since: Mapping[str, Any] | None = None) -> bool:
-    """Whether a beat's condition holds on ``day`` (``since``: facts set since, by id and value)."""
+def _ready(simulation: Mapping[str, Any], npc_id: str, beat: Mapping[str, Any], day: int) -> bool:
+    """Whether a beat's condition holds on ``day``."""
     from app.apps.rpg.rules.consequences import world_facts
     from app.apps.rpg.rules.direction import protected
 
-    facts = {**world_facts(simulation), **{fact: {"value": value} for fact, value in _d(since).items()}}
+    facts = world_facts(simulation)
     if day < int(beat.get("after_day") or 0):
         return False
     if any(fact not in facts or facts[fact].get("value") != value for fact, value in _d(beat.get("when")).items()):
@@ -429,7 +471,11 @@ def _ready(simulation: Mapping[str, Any], npc_id: str, beat: Mapping[str, Any], 
         return False
     if _s(beat.get("quest_open")) and not _quest_open(simulation, _s(beat["quest_open"])):
         return False  # a story's opposition acts only while the hero has the quest (dynamic-quests.md, 5)
-    return not (isinstance(beat.get("move"), Mapping) and npc_id in protected(simulation))
+    move = beat.get("move")
+    if not isinstance(move, Mapping):
+        return True
+    # A beat that would take them through a quarantine's gates waits for them to open.
+    return npc_id not in protected(simulation) and not _shut_out(simulation, npc_id, _s(move.get("location")), day)
 
 
 def _quest_open(simulation: Mapping[str, Any], quest_id: str) -> bool:
@@ -444,12 +490,14 @@ def _home(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def advance(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any], beat: Mapping[str, Any], *,
-            source: str, at_minute: int | None = None, pending: Sequence[StateChange] = ()
+            source: str, at_minute: int | None = None, hero_at: str | None = None
             ) -> tuple[list[StateChange], list[str]]:
     """A person reaches ``beat``: its changes, and what the hero sees of it when they are where it is told (the word
     heard, and the facts it set known). A beat that moves the person to another settlement brings that settlement
-    word from the one they were in (living-world.md, section 3, Q-446); ``pending``: this step's changes so far."""
-    from app.apps.rpg.foundation.state.changes import BeatAdvanced, FactSet, WordHeard
+    word from the one they were in (living-world.md, section 3, Q-446). ``hero_at``: where the hero counts as being
+    (``""``: on the road, nowhere)."""
+    from app.apps.rpg.foundation.state.changes import BeatAdvanced, FactClaimed, FactSet, WordHeard
+    from app.apps.rpg.rules import later
     from app.apps.rpg.rules.word.records import told
 
     goal_id, beat_id = _s(goal.get("goal_id")), _s(beat.get("id"))
@@ -463,16 +511,12 @@ def advance(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any],
         from app.apps.rpg.rules.word.brought import moved as brought_by
 
         day = clock(simulation) // MINUTES_PER_DAY if at_minute is None else at_minute // MINUTES_PER_DAY
-        changes += brought_by(simulation, npc_id, moved["location_id"], day=day, pending=pending)
-    from app.apps.rpg.rules.consequences import world_facts
-
-    held = world_facts(simulation)
-    facts = [FactSet(fact_id=_s(fact.get("fact")), value=fact.get("value", True), source=source, known=False,
-                     told=_s(fact.get("told")))
-             for fact in map(_d, _l(beat.get("sets"))) if _s(fact.get("fact"))
-             and _d(held.get(_s(fact.get("fact")))).get("value", object()) != fact.get("value", True)]  # not again
-    changes += facts
+        changes += brought_by(simulation, npc_id, moved["location_id"], day=day)
     address = beat_address(npc_id, goal_id, beat_id)
+    # Now, a claim, or left for its day (delayed-consequences.md, 3): what a beat's word tells is what it set now.
+    facts, _ = later.sort_rows(simulation, map(_d, _l(beat.get("sets"))), source=source, address=address, known=False,
+                               day=None if at_minute is None else at_minute // MINUTES_PER_DAY)
+    changes += facts
     if not _s(beat.get("rumour")):
         return changes, []
     # The beat's word (news-and-reputation.md, section 10): at its places, travelling by its ``reach`` (default 2);
@@ -480,65 +524,57 @@ def advance(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any],
     reach = beat.get("reach")
     weight = reach if isinstance(reach, int) and not isinstance(reach, bool) and 1 <= reach <= 5 else 2
     facts_told = [{"fact": _s(raw.get("fact")), "to": _s(raw.get("told_to")) or "near"}
-                  for raw in map(_d, _l(beat.get("sets"))) if _s(raw.get("fact"))]
+                  for raw in map(_d, _l(beat.get("sets"))) if _s(raw.get("fact")) and not later.is_later(raw)]
     word, lines = told(simulation, address, _s(beat.get("rumour")), places, source=source or "beat", text_id=address,
                        weight=weight, facts=facts_told, minute=at_minute,
-                       day=None if at_minute is None else at_minute // MINUTES_PER_DAY)
+                       day=None if at_minute is None else at_minute // MINUTES_PER_DAY, hero_at=hero_at)
     changes += word
     if not any(isinstance(change, WordHeard) for change in word):
         return changes, []
     # The hero is there when it happens: they know what it set (the word's own facts are made known by its hearing).
     learned = {change.fact_id for change in word if isinstance(change, FactLearned)}
-    changes += [FactLearned(fact_id=fact.fact_id, source="seen") for fact in facts if fact.fact_id not in learned]
+    seen = [fact.fact_id for fact in facts if isinstance(fact, (FactSet, FactClaimed)) and fact.fact_id not in learned]
+    changes += [FactLearned(fact_id=fact_id, source="seen") for fact_id in dict.fromkeys(seen)]
     return changes, lines
 
 
-def daily_beats(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
-    """The beats people reach on the days the clock crosses from minute ``before`` to ``after`` (every one of them,
-    ``BEATS_PER_DAY`` a day: the day scheduler calls it a day at a time, politics.md section 10): each goal's next beat that is ready, by its chance, rolled once
-    a day by a stream seeded by the campaign, the day and the beat."""
+def daily_beats(look: Callable[[], Mapping[str, Any]], day: int, *, hero_at: str | None = None
+                ) -> Iterator[tuple[list[StateChange], list[str]]]:
+    """The beats people reach as ``day`` begins, at most ``BEATS_PER_DAY`` (the day scheduler calls it a day at a time,
+    politics.md section 10): each goal's next beat that is ready, by its chance, rolled once a day by a stream seeded by
+    the campaign, the day and the beat. One beat at a time (delayed-consequences.md, 3): the caller folds each, with
+    what its facts led to, before asking for the next, which is judged by the world ``look`` then gives. ``hero_at``:
+    as :func:`advance` takes it."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-    from app.apps.rpg.foundation.state.changes import FactSet
-
-    first, last = before // MINUTES_PER_DAY + 1, after // MINUTES_PER_DAY
-    seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
-    changes: list[StateChange] = []
-    lines: list[str] = []
-    since: dict[str, Any] = {}  # the facts the beats of earlier days set: a later beat may wait on them
-    done: dict[tuple[str, str], list[str]] = {}
     from app.apps.rpg.rules.quest.story import STORY_BEATS_PER_DAY, STORY_BEATS_PER_STORY
 
-    for day in range(first, last + 1):
-        taken = 0
-        # A story's opposition has its own allowance: not starved by the world's beats, nor starving them (section 5).
-        stories: dict[str, int] = {}
-        for npc_id, goal in goals(simulation):
-            story = _s(goal.get("quest_id"))
-            if story and (sum(stories.values()) >= STORY_BEATS_PER_DAY or stories.get(story, 0) >= STORY_BEATS_PER_STORY):
-                continue
-            if not story and taken >= BEATS_PER_DAY:
-                continue
-            key = (npc_id, _s(goal.get("goal_id")))
-            if done.get(key) and done[key][-1].startswith(f"{day}:"):
-                continue  # one beat of a goal a day
-            beat = next_beat(simulation, npc_id, goal, also=[beat_id.partition(":")[2] for beat_id in done.get(key, ())])
-            if not beat or not _ready(simulation, npc_id, beat, day, since=since):
-                continue
-            address = beat_address(npc_id, _s(goal.get("goal_id")), _s(beat.get("id")))
-            chance = float(beat["chance"]) if beat.get("chance") is not None else 0.5
-            if rng_for(seed, day, "goal_beat", stable_sub_index(address)).random() >= chance:
-                continue
-            made, said = advance(simulation, npc_id, goal, beat, source=f"day:{day}", at_minute=day * MINUTES_PER_DAY,
-                                 pending=changes)
-            since.update({change.fact_id: change.value for change in made if isinstance(change, FactSet)})
-            done.setdefault(key, []).append(f"{day}:{_s(beat.get('id'))}")
-            changes += made
-            lines += said
-            if story:
-                stories[story] = stories.get(story, 0) + 1
-            else:
-                taken += 1
-    return changes, lines
+    seed = int(_sections.rng_seed_of(look()) or 0) % 2**64
+    taken = 0
+    # A story's opposition has its own allowance: not starved by the world's beats, nor starving them (section 5).
+    stories: dict[str, int] = {}
+    done: set[tuple[str, str]] = set()
+    for npc_id, listed in goals(look()):
+        story, key = _s(listed.get("quest_id")), (npc_id, _s(listed.get("goal_id")))
+        if story and (sum(stories.values()) >= STORY_BEATS_PER_DAY or stories.get(story, 0) >= STORY_BEATS_PER_STORY):
+            continue
+        if not story and taken >= BEATS_PER_DAY or key in done:  # one beat of a goal a day
+            continue
+        simulation = look()
+        goal = next((row for person, row in goals(simulation) if (person, _s(row.get("goal_id"))) == key), None)
+        beat = next_beat(simulation, npc_id, goal) if goal is not None else {}
+        if goal is None or not beat or not _ready(simulation, npc_id, beat, day):
+            continue
+        address = beat_address(npc_id, key[1], _s(beat.get("id")))
+        chance = float(beat["chance"]) if beat.get("chance") is not None else 0.5
+        if rng_for(seed, day, "goal_beat", stable_sub_index(address)).random() >= chance:
+            continue
+        done.add(key)
+        if story:
+            stories[story] = stories.get(story, 0) + 1
+        else:
+            taken += 1
+        yield advance(simulation, npc_id, goal, beat, source=f"day:{day}", at_minute=day * MINUTES_PER_DAY,
+                      hero_at=hero_at)
 
 
 def fold_beat(document: Mapping[str, Any], payload: Mapping[str, Any]):

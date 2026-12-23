@@ -19,7 +19,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, facts_book
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.creature_call import POINTS_RULE
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
@@ -35,14 +35,19 @@ REASONS = ("stall", "scene_ended", "returned", DIRECTED)
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent", "gm_economic_event")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "10",
+    "rpg.game_master.direction", "11",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
     "most three things, each one of KINDS, naming only ids in WORLD. KINDS is what may happen where the hero stands: "
     "where people live it has no gm_encounter, and a chase or a threat there is a gm_complication. Never write the hero's actions or their outcome; never set a reward. Reply with JSON only: "
     "{{\"proposals\": [{{\"kind\": \"...\", \"payload\": {{}}, \"reason\": \"...\"}}]}}. Payloads: gm_fact "
-    "{{\"fact\", \"value\", \"told\"}}; gm_complication {{\"told\"}}; gm_quest_offer {{\"quest_id\"}}; gm_move_person "
+    "{{\"fact\", \"value\", \"told\"}}, now, or on a later day, what comes of something that has happened: "
+    "{{\"fact\", \"value\", \"told\", \"after_days\": 2 to 14, \"because_of\", \"told_at\"}}, where because_of is one id, "
+    "of a fact in STATE.facts with hero_knows true and a line, or of a quest in STATE.quests that is completed or "
+    "failed, told is what is said on that day, without saying why (code adds the cause's own line), and told_at is "
+    "\"hero\" for what reaches the hero wherever they are, or a list of the one place id where people tell it; "
+    "STATE.waiting is what you left for a later day already: never propose one of those again, now or later; gm_complication {{\"told\"}}; gm_quest_offer {{\"quest_id\"}}; gm_move_person "
     "{{\"npc_id\", \"location_id\", \"activity\"}}; gm_encounter {{\"creature_id\"}}; gm_beat {{\"npc_id\", "
     "\"goal_id\"}}; gm_rumour {{\"location_id\", \"told\"}}; gm_invent, only when the story needs someone or "
     "something WORLD lacks, {{\"family\": person|place|item|creature|quest, \"name\", \"description\", \"play\"}} "
@@ -119,8 +124,10 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _state(document: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.consequences import world_facts
+    from app.apps.rpg.rules import later_game_master
+    from app.apps.rpg.rules.consequences import names_a_secret_here, world_facts
     from app.apps.rpg.rules.direction import protected, stall, wishes
+    from app.apps.rpg.rules.later import today
     from app.apps.rpg.rules.routines import companions, hero_location, present_now
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -136,8 +143,15 @@ def _state(document: Mapping[str, Any]) -> dict[str, Any]:
                     "objective": row.get("objective")} for row in quests
                    # set aside by the player, or not yet offered: not the game master's to steer (Q-19)
                    if _s(row.get("status")) not in {"inactive", "held"} and row.get("archived") is not True],
-        "facts": {fact: row.get("value") for fact, row in world_facts(simulation).items()
-                  if not fact.startswith("waived:")},
+        # Which of them the hero knows, and the line of one a later fact may come of (delayed-consequences.md, 6).
+        "facts": {fact: {"value": row.get("value"), "hero_knows": facts_book.known_as_it_is(row),
+                         **({"line": line} if (line := later_game_master.cause(simulation, fact))
+                            and not names_a_secret_here(simulation, line) else {})}
+                  for fact, row in world_facts(simulation).items() if not fact.startswith("waived:")},
+        # Its own only, never what the world's author left waiting.
+        "waiting": [{**{key: row.get(key) for key in ("fact", "value", "told", "told_at")},
+                     "in_days": max(0, int(row.get("due") or 0) - today(simulation))}
+                    for _, row in later_game_master.waiting(simulation)],
         "turns_without_event": stall(simulation, turns),
         "wishes": wishes(simulation),
         "protected": sorted(protected(simulation)),
@@ -163,7 +177,23 @@ def _economy(simulation: Mapping[str, Any]) -> dict[str, Any]:
         return {}
     regions = sorted({_s(_d(row).get("region")) for row in _d(market_trade.model_of(simulation).get("settlements")).values()
                       if _s(_d(row).get("region"))})
-    return {**told, "event_kinds": sorted(events.KINDS), "regions": regions}
+    return {**told, "event_kinds": sorted(events.KINDS), "regions": regions, **_outbreaks(simulation)}
+
+
+def _outbreaks(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The outbreaks where the hero is and in the towns of that region, and how bad each is (1 to 5), as data
+    (disease-and-medicine.md, section 9); no key for none."""
+    from app.apps.rpg.rules.economy.story import region_here
+    from app.apps.rpg.rules.economy.market_trade import model_of
+    from app.apps.rpg.rules.health.kits import DAY
+    from app.apps.rpg.rules.health.outbreaks import running
+    from app.apps.rpg.rules.routines import clock
+
+    region, towns = region_here(simulation), _d(model_of(simulation).get("settlements"))
+    here = [{"place": _s(row.get("settlement")), "kind": _s(row.get("kind")), "severity": int(row.get("severity") or 0)}
+            for row in running(simulation, clock(simulation) // DAY).values()
+            if not region or _s(_d(towns.get(_s(row.get("settlement")))).get("region")) in {"", region}]
+    return {"outbreaks": here} if here else {}
 
 
 def _economic_event_wrong(simulation: Mapping[str, Any], payload: Mapping[str, Any]) -> str:
@@ -219,7 +249,9 @@ def _kinds(simulation: Mapping[str, Any]) -> list[str]:
 
 def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
     """The proposals that pass code's checks before they are stored, and why the others did not: a kind the record
-    folds in, ids that exist, no secret named in any of its text, no protected person moved."""
+    folds in, ids that exist, no secret named in any of its text, no protected person moved, and a fact for a later
+    day as ``rules/later_game_master.py`` allows it."""
+    from app.apps.rpg.rules import later_game_master
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.secrets import names_a_secret
@@ -244,7 +276,9 @@ def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[li
                "it names a secret" if any(text and names_a_secret(text, secrets) for text in texts) else
                "a protected person moves only with the hero"
                if kind == "gm_move_person" and _s(payload.get("npc_id")) in protected(simulation) else
-               _economic_event_wrong(simulation, payload) if kind == "gm_economic_event" else "")
+               _economic_event_wrong(simulation, payload) if kind == "gm_economic_event" else
+               later_game_master.wrong(simulation, payload)
+               if kind == "gm_fact" and later_game_master.is_later(payload) else "")
         if why:
             dropped.append(f"{kind}: {why}")
             continue

@@ -21,7 +21,6 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
-    FactSet,
     KnowledgeShared,
     MarkSeen,
     OfferMoved,
@@ -33,6 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.quest_layers import asked_word, last_push
 from app.apps.rpg.foundation.state.sections import copper_in
+from app.apps.rpg.rules import later
 from app.apps.rpg.rules.quest import layers as L, spots
 from app.apps.rpg.rules.quest.layer_steps import clue_named
 from app.apps.rpg.rules.quest.progress import QuestNotice
@@ -227,10 +227,10 @@ def _calmed(layer: Mapping[str, Any]) -> bool:
     return any(L.found(clue) for clue in L.clues_of(layer) if until and _s(clue.get("id")) == until)
 
 
-def _facts(quest: Mapping[str, Any], layer: Mapping[str, Any], move: Mapping[str, Any]) -> list[StateChange]:
+def _facts(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any], move: Mapping[str, Any]) -> list[StateChange]:
     cause = "|".join((L.quest_id_of(quest), _s(layer.get("id")), _s(move.get("id"))))
-    return [FactSet(fact_id=_s(row.get("fact")), value=row["value"], source=cause, known=False, told=_s(row.get("told")))
-            for row in map(_d, _l(move.get("sets"))) if _s(row.get("fact")) and "value" in row]
+    rows = [row for row in map(_d, _l(move.get("sets"))) if _s(row.get("fact")) and "value" in row]
+    return later.sort_rows(simulation, rows, source=cause, known=False)[0]
 
 
 def _name(simulation: Mapping[str, Any], npc: str) -> str:
@@ -255,7 +255,7 @@ def _next(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mappin
     ids = {"quest_id": L.quest_id_of(quest), "layer_id": _s(layer.get("id")), "move_id": _s(move.get("id"))}
     act = _s(move.get("do"))
     changes: list[StateChange] = [PushedBack(**ids, npc_id=npc, act=act, takes=_s(move.get("takes")),  # type: ignore[arg-type]
-                                             whom=_s(move.get("whom"))), *_facts(quest, layer, move)]
+                                             whom=_s(move.get("whom"))), *_facts(simulation, quest, layer, move)]
     if act not in FACE_TO_FACE:
         return changes, []
     changes.append(MarkSeen(**ids, line=_s(move.get("line"))))

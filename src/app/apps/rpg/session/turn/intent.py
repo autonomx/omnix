@@ -60,7 +60,7 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                frozenset({""})),
     "ability": ("use one of the hero's abilities", frozenset({"ability"})),
     "grow": ("spend the hero's growth points (a skill's rank, an ability, an attribute), or ask someone here to "
-             "install or remove an augment or to retrain the hero (respec)", frozenset({""})),
+             "install or remove an augment, to retrain the hero (respec) or to teach them a power (learn)", frozenset({""})),
     "explore": ("search the area around for what is hidden, explore the land, go deeper in; or hunt for a creature "
                 "to fight (hunt), aimed at it when the line names one; or read the sky for what the weather will do "
                 "(forecast)", frozenset({"", "creature"})),
@@ -124,23 +124,31 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                "quest one of those ways, let a question lie, or look into what never added up; only when the line "
                "plainly does that and names or fits one choice: telling somebody, asking them, accusing them or "
                "wondering aloud is talk, even when it is about the same matter", frozenset({"matter"})),
+    "treat": ("care for someone hurt or ill (the hero themself when aimed at no one): dress a wound, set a broken "
+              "limb, nurse the sick, give a remedy, or look them over for what ails them; also asking a healer here to "
+              "do it", frozenset({"", "person"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "35",
+    "rpg.turn_intent.readings", "41",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
     "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
     "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to; for an "
     "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
-    "archer\"); for something thrown, the foe it is thrown at. "
+    "archer\"), or whom or what a power of theirs is for; for something thrown, the foe it is thrown at; for "
+    "treat, the healer here who is asked to do it (never the one treated: that is target_id, left out when it is the "
+    "hero); for an ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
+    "with a working in SCENE is hours of work: seek is for the person or thing the line would have found, here or "
+    "not; open, for the ward; mend, for the companion or the hero's broken ride; ward guards the camp, for nothing. "
     "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
     "slots hold only what the line says: quantity (a number), bundles (true when that number counts bundles, boxes or "
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
-    "until_hour (0-23) with tomorrow, rest (while, sleep or camp), status (of STATUS_TOPICS), order (of ORDERS), "
+    "until_hour (0-23) with tomorrow, rest (while, sleep or camp), status (of STATUS_TOPICS), order (of ORDERS, or the "
+    "order HERO lists for a companion's power the line asks them to use: \"Ines, put them out\"), "
     "parting (true: leaving the party), choice (of LEVEL_CHOICES), topics (the ids of what a line asks the person "
     "about: their topics in SCENE, or a place, group, person or thing in SCENE), step (from the person's steps in "
     "SCENE, only when the line plainly does what that step asks), pledge (true only when the hero plainly promises "
@@ -150,6 +158,8 @@ _PROMPT = prompt_template(
     "hunting for food is provision), and forecast (true: the hero reads the sky or asks themself what the weather "
     "will do, for the explore family; asking a person about it is talk), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
     "family), "
+    "and treatment (dress, set, nurse, dose or examine, for the treat family) with ailment (the illness or the limb, as "
+    "the line names it), "
     "and ride_act (park, take, fill, extend or repair (a broken ride mended), for the ride family), and by (for move: how the hero goes, as the line words it: walk, a ride (\"the horse\", \"drive\", \"my "
     "bike\") or a line (\"the ferry\", \"a cab\", \"the night train\"); leave it out when the line names no means), "
     "and trip (go_on, rejoin or give_up, for the move family when the hero goes on with, rejoins or gives up the "
@@ -222,11 +232,23 @@ class ModelReading:
     unavailable: bool = False  # no model, or none in time: only the cards run (RQ-8.8)
 
 
+SCENE_MOST = 80
+
+
+def _in_prompt(scene: SceneView) -> list[Any]:
+    """The entities the model is shown: past ``SCENE_MOST``, first what is sold elsewhere is left out, then the things
+    that aren't here (a rich world lists some 70 offers, and they cut off the hero's quests, skills and abilities, so
+    a power named in a typed line was never read)."""
+    left_out = [({"offer": 2, "item": 1}.get(entity.kind, 0) if not entity.here else 0, index)
+                for index, entity in enumerate(scene.entities)]
+    return [scene.entities[index] for index in sorted(index for _, index in sorted(left_out)[:SCENE_MOST])]
+
+
 def _scene_rows(scene: SceneView) -> list[dict[str, Any]]:
     # A person's other names (what they do, what they are called) let the model read "the union leader" or "the
     # bartender" as the one meant; one present also says what a line may ask them about and the steps it may answer.
     rows = []
-    for entity in scene.entities[:80]:
+    for entity in _in_prompt(scene):
         row: dict[str, Any] = {"id": entity.entity_id, "kind": entity.kind,
                                "name": entity.names[0] if entity.names else entity.entity_id}
         if entity.kind == "person" and len(entity.names) > 1:
@@ -237,6 +259,8 @@ def _scene_rows(scene: SceneView) -> list[dict[str, Any]]:
             row["topics"] = [{"id": topic, "about": about} for topic, about in entity.topics[:24]]
         if entity.steps:
             row["steps"] = [{"step": address, "asks": asks} for address, asks in entity.steps[:8]]
+        if entity.working:
+            row["working"] = entity.working
         if entity.weaknesses:
             row["weaknesses"] = [{"weakness": tag, "names": names} for tag, names in entity.weaknesses[:4]]
         rows.append(row)
@@ -245,8 +269,8 @@ def _scene_rows(scene: SceneView) -> list[dict[str, Any]]:
 
 def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """What the hero already holds that SCENE lists only when it is here (intent prompt v29, from the owed intent
-    gates of 2026-12-17): the passage they hold on a line, their rides and where each stands, and their close kin by
-    tie. Without it "I rejoin the coach" names nothing the reader may suppose, and "keep our home" no one's spouse."""
+    gates of 2026-12-17): the passage they hold on a line, their rides and where each stands, their close kin by tie,
+    and the powers of those who travel with them, with the order that asks for each (powers.md, 8). Without it "I rejoin the coach" names nothing the reader may suppose, and "keep our home" no one's spouse."""
     from app.apps.rpg.rules.family.kin import kin_of
     from app.apps.rpg.rules.lines import line_of
     from app.apps.rpg.rules.passage import trip_of
@@ -276,23 +300,32 @@ def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
            if row.get("close")]
     if kin:
         out["kin"] = kin[:12]
+    from app.apps.rpg.rules.party.member_powers import held
+    from app.apps.rpg.rules.party.members import active_members
+    from app.apps.rpg.rules.party.orders import POWER
+
+    theirs = [{"who": _s(row.get("npc_id")), "power": _s(power.get("name")), "order": f"{POWER}{_s(power.get('ability_id'))}"}
+              for row in active_members(simulation) for power in held(simulation, _s(row.get("npc_id")))]
+    if theirs:
+        out["companions_powers"] = theirs[:12]
     return out
 
 
 def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -> list[str]:
     """What the hero's growth offers a reading to name (ability-trees.md): with points waiting, each skill's next
     rank, each ability not yet known and each attribute (the rule says what one still needs); and the services
-    someone here could do (an augment installed or removed, a respec)."""
+    someone here could do (an augment installed or removed, a respec, a power taught)."""
     from app.apps.rpg.rules.player import tree as growth_tree
     from app.apps.rpg.rules.player.progression import ATTRIBUTES
     from app.apps.rpg.rules.player.services import service_choices
 
     from app.apps.rpg.rules.party.paths import choices as member_choices
+    from app.apps.rpg.rules.powers import learning
 
     player = _d(_sections.player_state_of(simulation))
     state = _d(document.get("state"))
     tree = _d(state.get("ability_tree"))
-    members = member_choices(simulation)  # a member's waiting pick (party.md, 5)
+    members = member_choices(simulation, tree)  # a member's waiting pick (party.md, 5)
     if not growth_tree.is_growth_tree(tree):
         return members
     offered: list[str] = []
@@ -301,7 +334,7 @@ def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -
         offered += [f"skill:{skill_id}" for skill_id in sorted(_d(player.get("skills")))]
         offered += [f"ability:{ability_id}" for ability_id in growth_tree.abilities(tree) if ability_id not in known]
         offered += [f"attribute:{name}" for name in ATTRIBUTES]
-    return [*offered, *service_choices(document), *members]
+    return [*offered, *service_choices(document), *learning.choices(simulation), *members]
 
 
 def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:
@@ -318,7 +351,7 @@ def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:
 
 def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: list[str] | None) -> ReadingSlots:
     """The slots a reading names that the scene and the rules can take; each other one is dropped."""
-    from app.apps.rpg.rules.party.orders import ORDERS
+    from app.apps.rpg.rules.party.orders import ORDERS, POWER
 
     kept: dict[str, Any] = {}
     raw = {**raw, **({"status": [topic for topic in _l(raw.get("status")) if topic in STATUS_TOPICS]}
@@ -329,7 +362,7 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
         except (ValidationError, TypeError):
             continue
         kept[key] = value
-    if kept.get("order") and kept["order"] not in ORDERS:
+    if kept.get("order") and kept["order"] not in ORDERS and not kept["order"].startswith(POWER):
         kept.pop("order")
     if kept.get("status"):
         kept["status"] = tuple(topic for topic in kept["status"] if topic in STATUS_TOPICS)
@@ -386,7 +419,15 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
             reason = "check:sneak"
         second = _s(row.get("second_target_id"))
         allowed = {"person", "creature"} if family in {"ability", "order", "use_item"} else {"person"}
-        if second and (kinds.get(second) not in allowed or second not in here):
+        # What an ability opens (powers.md, 6), the hero's or a companion's, is a door a road away, or a strongbox: the
+        # rule says whether it is in reach.
+        opened = (family in {"ability", "order"}) and kinds.get(second) in {"place", "strongbox", "ward"}
+        # What a working is for (powers.md, 10): one that seeks, someone or something that need not be here (the rule
+        # says whether the hero knows of them); one that mends, a ride of the hero's own.
+        working = getattr(scene.entity(target), "working", "") if family == "ability" else ""
+        worked = (working == "seek" and kinds.get(second) in {"person", "item"}
+                  or working == "mend" and kinds.get(second) == "item" and second in here)
+        if second and not opened and not worked and (kinds.get(second) not in allowed or second not in here):
             second = ""  # a receiver, seller or buyer is someone here; an ability's or an order's, the foe it names
         try:
             confidence = max(0.0, min(1.0, float(row.get("confidence") or 0)))

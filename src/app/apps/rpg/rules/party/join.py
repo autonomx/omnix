@@ -321,6 +321,11 @@ def leave(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     name = _name(simulation, npc_id)
     if companion is None:
         return RequestOutcome(lines=[f"{name} is not in your party."], refused=True, minutes=0)
+    from app.apps.rpg.rules.health.effects import abed
+
+    if abed(simulation, npc_id):  # disease-and-medicine.md, section 8
+        return RequestOutcome(lines=[f"{name} is gravely ill: you can't send them away like this. They could wait here, "
+                                     "in bed."], refused=True, minutes=0)
     return RequestOutcome([CompanionLeft(npc_id=npc_id, reason="dismissed", home_id=home(simulation, npc_id))],
                           [f"{_s(companion.get('name')) or name} leaves your party."])
 

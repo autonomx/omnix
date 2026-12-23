@@ -13,6 +13,7 @@ import {
   mergeRpgTurnUiMessages,
   refreshPathsForChangedDomains,
   resetRpgTurnUiStoreForTests,
+  showRpgTurnCharacter,
   storyMessageIdentity,
   turnFailureMessage,
 } from './rpgTurnUiStore';
@@ -25,6 +26,19 @@ afterEach(() => {
 });
 
 describe('rpgTurnUiStore', () => {
+  it('shows what a turn off the story said of the hero after the story kept for it, which stays', () => {
+    showRpgTurnCharacter('s1', null);
+    showRpgTurnCharacter('s1', {});
+    expect(getRpgTurnUiEntries('s1')).toEqual([]);
+    showRpgTurnCharacter('s1', { line: 'Your character: Shifty.', page: [{ word: 'Shifty', acts: [] }] });
+    const told = [{ avatar: 'O', speaker: 'Omnix', text: 'You strike.', tone: 'narrator' as const, interactionId: 'i1', messageKind: 'narration', messageIndex: 0 }];
+    expect(mergeRpgTurnUiMessages(told, getRpgTurnUiEntries('s1')).map((entry) => entry.text))
+      .toEqual(['You strike.', 'Your character: Shifty.', 'Shifty']);
+    // The next one is its own, beside the first.
+    showRpgTurnCharacter('s1', { line: 'No longer said of you: Shifty.' });
+    expect(new Set(getRpgTurnUiEntries('s1').map((entry) => entry.id)).size).toBe(3);
+  });
+
   it('creates stable server idempotency keys', () => {
     expect(createRpgSubmissionId()).toMatch(/^submit:[a-z0-9]+$/i);
   });
@@ -457,6 +471,23 @@ describe('rpgTurnUiStore', () => {
       'The storyteller is unavailable right now.',
     ]);
     expect(entries[2].messageKind).toBe('storyteller_unavailable');
+  });
+
+  it("shows the game's own warnings beside the story, once each (disease-and-medicine.md, 3)", () => {
+    const turn = (sessionId: string, visible: Record<string, string>) => {
+      beginRpgTurnUiSubmission({ sessionId, submissionId: 'submit:ill', command: 'wait' });
+      completeRpgTurnUiSubmission({ sessionId, submissionId: 'submit:ill', payload: {
+        ok: true, contract_version: 'rpg_turn_response_v2', interaction_id: 'interaction:ill', visible_response: visible,
+        outcome: { presentation: { notices: ['Osk is gravely ill.', 'Osk may die of it.'] } } as never,
+      } });
+      return getRpgTurnUiEntries(sessionId).slice(1);
+    };
+    const told = turn('session:ill', { narration: 'The night drags on.' });
+    expect(told.map((entry) => entry.text)).toEqual(['The night drags on.', 'Osk is gravely ill.', 'Osk may die of it.']);
+    expect(told[1].messageKind).toBe('notice');
+
+    const plain = turn('session:ill:plain', { plain_text: 'You wait. Osk is gravely ill. Osk may die of it.' });
+    expect(plain.map((entry) => entry.text)).toEqual(['You wait.', 'Osk is gravely ill.', 'Osk may die of it.']);
   });
 
   it("shows what the turn changed as the outcome card's facts", () => {

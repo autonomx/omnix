@@ -88,6 +88,9 @@ class RpgTurnResponse(_OpenContract):
     notices: list[dict[str, str]] = Field(default_factory=list)
     # The "Around you" strip (ambient-talk.md, 5): shown, its threads with their lines' state.
     around_you: dict[str, Any] = Field(default_factory=dict)
+    # The hero's conduct as this turn tells it, for the player alone (conduct-and-character.md, 4): ``line``, a word
+    # gained or lost; ``page``, the words that hold, with the turn that ends the campaign.
+    your_character: dict[str, Any] = Field(default_factory=dict)
 
 
 def attach_turn_outcome(payload: dict[str, Any], outcome: TurnOutcome) -> dict[str, Any]:
@@ -190,6 +193,7 @@ def build_turn_response_v2(
         "timing": timing,
         "session_summary": session_summary,
         "creation_server_trace": _compact_server_trace(_dict(root.get("creation_server_trace"))),
+        "your_character": _dict(root.get("your_character")) or None,
     }
     return enforce_turn_response_budget(
         _drop_none(payload),

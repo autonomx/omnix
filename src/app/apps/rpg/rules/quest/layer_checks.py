@@ -14,6 +14,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS, layers_of
+from app.apps.rpg.rules import later
 from app.apps.rpg.rules.player.tree import CHECK_KINDS
 from app.apps.rpg.rules.quest.arrival import _reward_xp
 
@@ -207,6 +208,10 @@ def _minds(of: _Quest, layer: Mapping[str, Any]) -> list[str]:
     return found
 
 
+# A layer's rows are no part of the world's checked later facts (delayed-consequences.md, 7): they come at once.
+_AT_ONCE = "a layer's fact comes at once: leave after_days out"
+
+
 def _move_problems(of: _Quest, layer: Mapping[str, Any], move: Mapping[str, Any]) -> list[str]:
     act, at, whom, takes = (_s(move.get(key)) for key in ("do", "at", "whom", "takes"))
     found = [] if act in ACTS else [f"{act!r} is nothing they can do"]
@@ -224,6 +229,7 @@ def _move_problems(of: _Quest, layer: Mapping[str, Any], move: Mapping[str, Any]
         found.append("whoever moves away leaves a mark at a place (at), and a fact that says where they are (sets)")
     found += ["a fact needs its name and its value" for row in map(_d, _l(move.get("sets")))
               if not _s(row.get("fact")) or "value" not in row]
+    found += [_AT_ONCE for row in map(_d, _l(move.get("sets"))) if later.is_later(row)]
     if act == "destroy":
         if takes not in of.known.spots and takes not in of.things():
             found.append(f"it puts away {takes or 'nothing'}, which is nowhere")
@@ -362,6 +368,7 @@ def _endings(of: _Quest, at: int, layer: Mapping[str, Any]) -> list[str]:
 
 def _effect_problems(of: _Quest, outcome: Mapping[str, Any]) -> list[str]:
     found = [f"a fact it sets needs its name: {row}" for row in map(_d, _l(outcome.get("sets"))) if not _s(row.get("fact"))]
+    found += [_AT_ONCE for row in map(_d, _l(outcome.get("sets"))) if later.is_later(row)]
     for effect in map(_d, _l(outcome.get("effects"))):
         found += [f"{kind} is no effect" for kind in effect if kind not in EFFECTS]
         found += [f"it changes {_s(_d(row).get('npc'))}, who is nobody" for kind, row in effect.items()

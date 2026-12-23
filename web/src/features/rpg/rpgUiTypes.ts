@@ -21,6 +21,24 @@ export interface RpgHeroSummaryPreview {
   pointsWaiting: number;
   /** The totals fights and checks use and where each comes from; absent when the campaign gives none. */
   gearSheet?: RpgGearSheet;
+  /** What hurts or ails the hero (disease-and-medicine.md, 9); absent when well. */
+  conditions?: RpgConditionPreview[];
+  /** What the hero's own deeds say of them (conduct-and-character.md, 4); absent where the setting is Off. */
+  yourCharacter?: RpgYourCharacterPreview;
+}
+
+/** A word that holds of the hero, and the deeds that did most for it: what was done, and where and when. */
+export interface RpgCharacterWord {
+  word: string;
+  acts: { text: string; when: string }[];
+  /** A world's own scale (conduct-and-character.md, 5): what it runs between, the low end first. */
+  ends?: string[];
+}
+
+export interface RpgYourCharacterPreview {
+  words: RpgCharacterWord[];
+  /** The day it counts from: "day 1". */
+  since: string;
 }
 
 export interface RpgAttributePreview {
@@ -80,6 +98,13 @@ export interface RpgSurvivalPreview {
   fatiguePenalty?: number;
 }
 
+/** One of the things a body suffers, in the game's words ("hurt with a broken arm, set"). */
+export interface RpgConditionPreview {
+  label: string;
+  /** An illness that may kill: said in so many words. */
+  grave?: boolean;
+}
+
 export interface RpgPartyMemberPreview {
   avatar: string;
   /** How they look (docs/rpg/design/looks.md), as when they are here. */
@@ -101,12 +126,25 @@ export interface RpgPartyMemberPreview {
   down?: boolean;
   /** Their needs in words when pressing ("Hungry, weary"), never numbers (party.md, 4). */
   body?: string;
+  /** What hurts or ails them (disease-and-medicine.md, 9); absent when well. */
+  conditions?: RpgConditionPreview[];
   /** Their id, for an action about them (a path pick). */
   npcId?: string;
   /** Path picks waiting on their card (party.md, 5); none when nothing waits or they choose their own. */
   learn?: number;
   /** What they wear or wield, and whether it is the hero's, lent (party.md, 5). */
   gear?: Array<{ slot: string; name: string; lent: boolean }>;
+  /** The powers they have (powers.md, 8), and those they could take for a waiting pick. */
+  powers?: RpgMemberPower[];
+  canLearn?: RpgMemberPower[];
+}
+
+/** A party member's power in the world's words: what it is, a line each, and whether today's use of it is gone. */
+export interface RpgMemberPower {
+  id: string;
+  name: string;
+  lines: string[];
+  usedToday: boolean;
 }
 
 export interface RpgQuestPreview {
@@ -193,6 +231,8 @@ export interface RpgPersonHerePreview {
   remembers?: RpgPersonMemoryPreview[];
   /** What they have heard of the hero, as hearsay (docs/rpg/design/news-and-reputation.md, 7); read-only. */
   heardOfYou?: string[];
+  /** How they are ill, as anyone can see (disease-and-medicine.md, 9); absent when well. */
+  ailing?: string;
   /** What they ask of the hero before they help (docs/rpg/design/real-people.md, 2, Q-135). */
   asks?: RpgPersonAskPreview[];
   /** Who they are, in words, for a section the player opens (real-people.md, 5, Q-134). */
@@ -236,6 +276,8 @@ export interface RpgPersonAskPreview {
 
 export interface RpgPersonLikePreview {
   bio?: string;
+  /** "Changed since autumn", once the hero has noticed. */
+  changed?: string;
   temperament?: string;
   interests?: string[];
   values?: string[];
@@ -262,11 +304,15 @@ export interface RpgQuickActionPreview {
   group?: '' | 'story' | 'go' | 'more';
   /** The quest a story card serves (its title), shown beside it in the Story menu. */
   quest?: string;
+  /** Why a story card is there at all: the hero's conduct opened it ("Because you are merciful"). */
+  reason?: string;
   /** In a fight, what it takes of the hero's points, and why they can't pay it (action-points.md, 8). */
   price?: number;
   refused?: string;
   /** What else it uses up ("Uses 1 arrow (14 left)": ammunition.md, 9). */
   uses?: string;
+  /** Whom a power's area takes in ("Catches the wolf, and the troll by half": powers.md, 4). */
+  catches?: string;
   /** A reply to the person the hero is talking with (their name): it fills the line to edit and send, never plays. */
   replyTo?: string;
 }
@@ -416,6 +462,8 @@ export interface RpgStoryMessagePreview {
   tone: 'player' | 'npc' | 'narrator';
   /** The outcome card's facts (RQ-7.2): what the turn changed. */
   facts?: RpgOutcomeFactPreview[];
+  /** The campaign's last page (conduct-and-character.md, 4): the words that hold of the hero as it ends. */
+  characterWords?: RpgCharacterWord[];
   /** Who speaks it (EV-13): a person's id, or "narrator". */
   speakerId?: string;
   /** The quotes inside a narration and who speaks each (EV-13). */

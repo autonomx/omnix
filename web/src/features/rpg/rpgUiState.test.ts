@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
-import { buildInteractionStoryMessages, rpgTurnOutputText } from './rpgStoryState';
+import { rpgTurnOutputText } from './rpgStoryState';
 import { createRpgWorkspaceState, progressPercent, safeSessionId } from './rpgUiState';
-import { peopleNames, speakerLabel } from './rpgUiRecords';
-import type { RpgHeroSummaryPreview, RpgSession } from './rpgUiTypes';
 import { fixture } from '../../test/fixture';
 
 describe('rpg UI state', () => {
@@ -278,7 +276,10 @@ describe('rpg UI state', () => {
             },
             party: [{ name: 'Bran', role: 'Innkeeper', level: 2, hp: 18, max_hp: 22 },
               { name: 'Dov', role: 'guide', hp: 20, max_hp: 20, kind: 'hireling', wage: 30, bond: 'friend', offer: true, waiting: 'Mill', romance: 'Courting you. They\'d want to be the only one.' },
-              { name: 'Kit', role: 'scout', hp: 0, max_hp: 12, body: ['hungry', 'weary'] }],
+              { name: 'Kit', role: 'scout', hp: 0, max_hp: 12, body: ['hungry', 'weary'], learn: 1,
+                conditions: [{ kind: 'illness', label: 'feverish and weak', stage: 'grave' }, { kind: 'injury', label: 'scarred' }],
+                powers: [{ ability_id: 'mend', name: 'Mend', description: 'Closes a wound.', told: {}, used_today: true }],
+                can_learn: [{ ability_id: 'spark', name: 'Spark', description: '', told: { source: 'Magic', shape: 'one foe' } }] }],
             quests: [{ title: 'Find the Quarry Trail', objective: 'Ask Bran about the old quarry road.', status: 'active' }],
           },
           // The needs as the view carries them; an older climate copy beside them is not read.
@@ -311,6 +312,9 @@ describe('rpg UI state', () => {
     expect(state.partyMembers[0].wage).toBeUndefined();
     expect(state.partyMembers[1]).toMatchObject({ name: 'Dov', wage: '3 silver a day', bond: 'Friend', offer: true, waiting: 'Mill', romance: 'Courting you. They\'d want to be the only one.' });
     expect(state.partyMembers[2]).toMatchObject({ name: 'Kit', down: true, body: 'Hungry, weary' });  // party.md, 4
+    expect(state.partyMembers[2].conditions).toEqual([{ label: 'feverish and weak', grave: true }, { label: 'scarred' }]);
+    expect(state.partyMembers[2].powers).toEqual([{ id: 'mend', name: 'Mend', lines: ['Closes a wound.'], usedToday: true }]);  // powers.md, 8
+    expect(state.partyMembers[2].canLearn).toEqual([{ id: 'spark', name: 'Spark', lines: ['Magic · one foe'], usedToday: false }]);
     expect(state.partyMembers[1].down).toBeUndefined();
     expect(state.partyMembers[0].bond).toBeUndefined();
     expect(state.activeQuests[0]).toMatchObject({ title: 'Find the Quarry Trail', detail: 'Ask Bran about the old quarry road.' });
@@ -830,168 +834,5 @@ describe('rpgTurnOutputText', () => {
   it('still reads outputs that carry the text', () => {
     expect(rpgTurnOutputText({ type: 'rpg_turn_response', content: 'You see a door.' })).toBe('You see a door.');
     expect(rpgTurnOutputText(undefined)).toBeUndefined();
-  });
-});
-
-describe('createRpgWorkspaceState and the campaign as loaded', () => {
-  const listed = { manifest: { session_id: 'session:played', title: 'Played', updated_at: '2026-06-16T00:00:00Z', turn_count: 0 }, state: { location: 'Old Town' } };
-
-  it('takes the place and the turn from the loaded campaign, not the list row that lags behind it', () => {
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: { manifest: listed.manifest, state: { location: 'Night Market', turn_count: 7 } },
-    });
-    expect(state.selectedSessionSummary).toMatchObject({ title: 'Played', location: 'Night Market', turnLabel: 'Turn 7' });
-    expect(state.journalDetail.bullets).toContain('Turn 7');
-  });
-
-  it('counts the turns the story holds when the count has not caught up', () => {
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: {
-        manifest: listed.manifest,
-        state: { location: 'Old Town' },
-        runtime_state: { recent_interactions: [{ player_input: 'I ask Helix' }, { player_input: 'I look' }] },
-      },
-    });
-    expect(state.selectedSessionSummary.turnLabel).toBe('Turn 2');
-  });
-
-  it('reads who is here and where the paths lead from the player view', () => {
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: { manifest: listed.manifest, state: {}, here: { people: ['Helix', 7, ''], exits: ['Night Market'] } },
-    });
-    expect(state.here).toEqual({ people: ['Helix'], exits: ['Night Market'], talkTo: [], talkingWith: '' });
-  });
-
-  it('names the people here by id, and the one the hero is talking with', () => {
-    const talkTo = [{ id: 'npc:static', name: 'Brother Static' }, { id: 'npc:nadi', name: 'Nadi Vale' }, { id: '', name: 'No id' }];
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: {
-        manifest: listed.manifest, state: {}, here: { people: ['Brother Static', 'Nadi Vale'], exits: [], talk_to: talkTo },
-        runtime_state: { dialogue_focus: { target_id: 'npc:static' } },
-      },
-    });
-    expect(state.here.talkTo).toEqual(talkTo.slice(0, 2));
-    expect(state.here.talkingWith).toBe('npc:static');
-  });
-
-  it('carries the looks the view gives people here and the pack, and none that does not read as one', () => {
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: {
-        manifest: listed.manifest,
-        state: { player: { inventory: [
-          { item_id: 'gear:sword', name: 'Short Sword', look: { style: 'cyber', kind: 'blade', material: 'chrome', colour: 'teal', glow: 'faint' } },
-          { item_id: 'gear:rock', name: 'Rock', look: { material: 'stone' } },
-        ] } },
-        here: { people: ['Pell', 'Tamsin'], exits: [], talk_to: [
-          { id: 'npc:pell', name: 'Pell', look: { style: 'cyber', outfit: 'fixer', hair_colour: 'blue', build: 'giant' } },
-          { id: 'npc:tamsin', name: 'Tamsin', look: { skin: 'fair' } },
-        ] },
-      },
-    });
-    expect(state.here.talkTo?.[0].look).toMatchObject({ style: 'cyber', outfit: 'fixer', hairColour: 'blue', build: 'average' });
-    expect(state.here.talkTo?.[1].look).toBeUndefined();
-    expect(state.inventoryItems[0].look).toEqual({ style: 'cyber', kind: 'blade', material: 'chrome', colour: 'teal', glow: 'faint' });
-    expect(state.inventoryItems[1].look).toBeUndefined();
-  });
-
-  it('keeps what each person here remembers of the hero, and drops a memory with no words', () => {
-    const remembers = [{ id: 'memory:9:npc:static:said0', day: 4, text: 'The hero promised to find my brother.', promise: 'open' },
-      { id: 'memory:2:npc:static:gift', day: '1', text: 'The hero gave me bread.' }, { id: 'memory:x', day: 2, text: '' }];
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: {
-        manifest: listed.manifest, state: {},
-        here: { people: ['Brother Static'], exits: [], talk_to: [{ id: 'npc:static', name: 'Brother Static', remembers }] },
-      },
-    });
-    expect(state.here.talkTo?.[0].remembers).toEqual([remembers[0], { ...remembers[1], day: 1 }]);
-  });
-
-  it('keeps every quest with how it stands', () => {
-    const quests = Array.from({ length: 6 }, (_, index) => ({ title: `Quest ${index}`, status: index ? 'available' : 'completed' }));
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: { manifest: listed.manifest, state: { quests } },
-    });
-    expect(state.activeQuests).toHaveLength(6);
-    expect(state.activeQuests[0]).toMatchObject({ title: 'Quest 0', status: 'completed', detail: '' });
-  });
-
-  it('names a quest\'s giver and places, and tells the steps done but not those ahead', () => {
-    const signal = {
-      quest_id: 'ent:quests:clean-signal', title: 'A Clean Signal', status: 'active',
-      objective: 'Bring the frame back to Brother Static at the Undertone',
-      giver_id: 'ent:actors:brother-static', locations: ['ent:places:undertone', 'ent:places:market'],
-      progress: { stage: 1 }, rewards: [{ label: 'Credits', amount: 40 }, 'A favour owed'],
-      steps: [{ summary: 'Show Brother Static the licence' }, { summary: 'Get a frame from Oren Pike' },
-        { summary: 'Bring the frame back' }],
-    };
-    const state = createRpgWorkspaceState({
-      inventory: { sessions: [listed] },
-      selectedSessionId: 'session:played',
-      selectedSession: {
-        manifest: listed.manifest, state: { quests: [signal] },
-        simulation_state: {
-          npc_index: { 'ent:actors:brother-static': { name: 'Brother Static' } },
-          world_model: { locations: { 'ent:places:undertone': { name: 'The Undertone' }, 'ent:places:market': { name: 'Saint Voltage Night Market' } } },
-        },
-      },
-    });
-    expect(state.activeQuests[0]).toMatchObject({
-      giver: 'Brother Static', places: ['The Undertone', 'Saint Voltage Night Market'],
-      step: 2, steps: 3, done: ['Show Brother Static the licence'], rewards: ['40 Credits', 'A favour owed'],
-    });
-    expect(JSON.stringify(state.activeQuests[0])).not.toContain('Get a frame from Oren Pike');  // the step ahead
-  });
-});
-
-describe('speakerLabel', () => {
-  it('never shows the player a raw person id', () => {
-    expect(speakerLabel('npc:helix')).toBe('Helix');
-    expect(speakerLabel('npc:old_harbor-master')).toBe('Old harbor master');
-    expect(speakerLabel('npc:')).toBe('Someone');
-    expect(speakerLabel('Captain Rhea')).toBe('Captain Rhea');
-    expect(speakerLabel('Omnix (Narrator)')).toBe('Omnix (Narrator)');
-    expect(speakerLabel('ent:actors:oren-pike')).toBe('Oren pike');  // a world's own ids, not only npc: ones
-  });
-
-  it('names a stored turn\'s speaker as the campaign does (the owner saw "ent:actors:oren-pike", 2026-12-07)', () => {
-    const session = {
-      id: 'rpg_1',
-      simulation_state: {
-        npc_index: { 'ent:actors:oren-pike': { name: 'Oren Pike' } },
-        world_model: { npcs: { 'ent:actors:nadi-vale': { name: 'Inspector Nadi Vale' } } },
-      },
-      runtime_state: {
-        recent_interactions: [{
-          interaction_id: 'interaction:8',
-          player_input: 'i walk up to nadi vale',
-          visible_response: {
-            format_version: 'rpg_visible_response_v2',
-            narration: 'She looks up.',
-            messages: [
-              { kind: 'npc', speaker: 'ent:actors:nadi-vale', speaker_id: 'ent:actors:nadi-vale', text: 'Morning.' },
-              { kind: 'npc', speaker: 'ent:actors:oren-pike', speaker_id: 'ent:actors:oren-pike', text: 'Frames.' },
-            ],
-          },
-        }],
-      },
-    } as unknown as RpgSession;
-    const hero = { avatar: 'L', name: 'Lonewarrior' } as RpgHeroSummaryPreview;
-    const speakers = buildInteractionStoryMessages(session, hero).filter((row) => row.tone === 'npc').map((row) => row.speaker);
-    expect(speakers).toEqual(['Inspector Nadi Vale', 'Oren Pike']);
-    expect(peopleNames(session).get('ent:actors:oren-pike')).toBe('Oren Pike');
   });
 });

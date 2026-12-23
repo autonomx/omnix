@@ -317,6 +317,7 @@ def on_the_local_map(
     from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
     from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
     from app.apps.rpg.rules.combat.distance import hero_weapon, melee_reach
+    from app.apps.rpg.rules.combat.foe_powers import laid
     from app.apps.rpg.world.tactical_field import field_of
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -418,6 +419,8 @@ def on_the_local_map(
             if ground is not None:
                 ground.enter(standing)
                 ground.read(standing, reach=melee_reach(hero_weapon(simulation)))
+                if begins:  # a power begun before the squares were known is put on them (powers.md, 7)
+                    laid(standing, ground)
             if standing != combat:
                 changes.append(CombatAdvanced(combat_state=standing))
     return changes, created, events

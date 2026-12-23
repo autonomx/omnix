@@ -16,6 +16,12 @@
     padding: 0.15rem 0;
   }
 
+  .rpg-chronicle-cause {
+    color: var(--fg-slate-730);
+    display: block;
+    font-size: 0.8rem;
+  }
+
   .rpg-chronicle-ended {
     font-style: italic;
   }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { pointsWords, pricePointer } from './RpgActionPoints';
 import { useRpgLoreLinks } from './rpgLoreLinks';
+import { recordValue } from './rpgUiRecords';
 import type { RpgQuickActionPreview } from './rpgUiTypes';
 import type { RpgTalkTo } from './useRpgAddressee';
 
@@ -21,6 +22,12 @@ interface RpgSuggestionMenusProps {
   actions: RpgQuickActionPreview[];
   onAction: (action: RpgQuickActionPreview) => void;
   talk?: RpgTalkTo;
+}
+
+/** Two cards may read alike and play different steps of a quest. */
+function cardKey(action: RpgQuickActionPreview): string {
+  const step = recordValue(action.card?.slots)?.step;
+  return `${action.label}:${action.command}:${typeof step === 'string' ? step : ''}`;
 }
 
 /** The next things to do: whom to speak to, where to go, what the story asks, and the rest, each a short menu. */
@@ -85,12 +92,15 @@ export function RpgSuggestionMenus({ actions, onAction, talk }: RpgSuggestionMen
       ) : null}
       {atOnce.map((action) => (
         <button aria-disabled={action.refused ? true : undefined}
-          aria-label={action.price !== undefined || action.uses
-            ? [action.label, action.price === undefined ? '' : pointsWords(action.price), action.uses ?? ''].filter(Boolean).join(', ') : undefined} className="rpg-suggestion" key={`${action.label}:${action.command}`}
+          aria-label={action.price !== undefined || action.uses || action.catches
+            ? [action.label, action.price === undefined ? '' : pointsWords(action.price), action.uses ?? '', action.catches ?? ''].filter(Boolean).join(', ') : undefined} className="rpg-suggestion" key={cardKey(action)}
           onClick={() => (action.refused ? setPressed(action.label) : choose(action))}
-          title={action.refused || (action.uses ? `${action.label}. ${action.uses}.` : action.label)} type="button" {...pricePointer(action.refused ? 0 : action.price)}>
+          title={action.refused || ([action.uses, action.catches].some(Boolean) ? [action.label, action.uses, action.catches].filter(Boolean).map((line) => `${line}.`).join(' ') : action.label)} type="button" {...pricePointer(action.refused ? 0 : action.price)}>
           <span className="rpg-quick-action-icon" aria-hidden="true">{action.icon}</span>
-          <span className="rpg-quick-action-label">{action.label}</span>
+          <span className="rpg-quick-action-label">
+            {action.label}
+            {action.catches && !action.refused ? <small className="rpg-quick-action-catches">{action.catches}</small> : null}
+          </span>
           {action.price !== undefined ? (
             <span aria-hidden="true" className="rpg-quick-action-price">{action.price}</span>
           ) : null}
@@ -134,10 +144,11 @@ export function RpgSuggestionMenus({ actions, onAction, talk }: RpgSuggestionMen
                   ) : null}
                 </div>
               )) : filed(menu.id).map((action) => (
-                <button key={`${action.label}:${action.command}`} onClick={() => choose(action)} role="menuitem"
+                <button key={cardKey(action)} onClick={() => choose(action)} role="menuitem"
                   title={action.replyTo ? 'Puts this in your line to edit before you send it' : undefined} type="button">
                   <span aria-hidden="true">{action.icon}</span> {action.label}
                   {action.quest ? <small className="rpg-suggest-quest">{action.quest}</small> : null}
+                  {action.reason ? <small className="rpg-suggest-quest">{action.reason}</small> : null}
                   {action.replyTo ? <small className="rpg-suggest-quest">Your reply to {action.replyTo}</small> : null}
                 </button>
               ))}

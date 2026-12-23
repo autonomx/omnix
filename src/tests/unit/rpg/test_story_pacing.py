@@ -68,6 +68,7 @@ def test_a_turn_is_meaningful_first_then_idle_then_neither_then_busy(play) -> No
         ("look", False, (), 1), ("wait", False, (), 2), ("trade", True, (), 3),  # a refused trade: nothing was done
         ("equip", False, (), 3), ("story_arc", False, (), 3), ("status", False, (), 3),
         ("growth_service", False, (), 0),  # it takes time
+        ("learn_power", False, (), 0),
         ("clarify", False, (), 1), ("look", False, (MEANING,), 0), ("look", False, (), 1), ("talk", False, (), 0),
     ):
         play.turn(mechanic, *applied, refused=refused)

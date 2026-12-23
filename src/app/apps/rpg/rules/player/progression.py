@@ -207,6 +207,15 @@ def ability_needs(document: Mapping[str, Any], ability_id: str) -> list[tuple[st
     augment = _s(ability.get("requires_augment"))
     if augment and augment not in growth_of(player)["augments"]:
         needs.append(("augment", f"{_s(_d(_tree.augments(tree).get(augment)).get('name')) or augment} installed"))
+    from app.apps.rpg.rules.powers.bond import needs as lending
+    from app.apps.rpg.rules.powers.learning import needs as finding
+
+    unfound = finding(_d(_sections.simulation_state_of(document)), ability_id)
+    if unfound:  # a power its world has to be searched for (powers.md, section 9)
+        needs.append(("found", unfound))
+    unlent = lending(_d(_sections.simulation_state_of(document)), ability)
+    if unlent:  # one lent by a faith or a person: good standing, beside the points
+        needs.append(("bond", unlent))
     cost = _tree.ability_cost(ability)
     if int(player.get("unspent_points") or 0) < cost:
         needs.append(("point", f"{cost} points"))
@@ -256,7 +265,7 @@ def spend(document: Mapping[str, Any], choice: str) -> Growth:
     if kind == "member":  # a member's pick on their companion path (party.md, 5)
         from app.apps.rpg.rules.party.paths import pick
 
-        return pick(_d(_sections.simulation_state_of(document)), value)
+        return pick(_d(_sections.simulation_state_of(document)), value, tree)
     if not _tree.is_growth_tree(tree):
         return Growth([], ["Your growth tree is not ready yet."], refused=True)
     if kind == "skill":

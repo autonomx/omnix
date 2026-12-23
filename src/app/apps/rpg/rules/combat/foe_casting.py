@@ -1,0 +1,84 @@
+"""A foe letting off its power in a fight (docs/rpg/design/powers.md, section 7): a quick one within its turn, and one it
+prepared as it comes. What each is, and whom it can strike, is ``foe_powers``'; the blow is the fight's own (``blows``)."""
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import replace
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.rules import rolls
+from app.apps.rpg.rules.combat import afflictions, distance, foe_powers
+from app.apps.rpg.rules.combat.blows import strike
+from app.apps.rpg.rules.combat.fighters import numbers_of
+from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.combat.tactics import guard_of
+from app.apps.rpg.rules.powers import risk
+from app.apps.rpg.rules.powers.blow import PowerBlow
+
+
+def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]], foe_id: str,
+            number: int, struck: Iterable[tuple[str, bool]], blows: list[dict[str, Any]], after: Callable[[], str]) -> str:
+    """The power strikes each in ``struck`` (with whether they are only caught beside the one it was aimed at), rolled for
+    each by itself; whoever guards the one aimed at takes a single one for them. ``after`` is what comes of each blow
+    before the next: how the fight ended, or "". Its rest begins."""
+    written = foe_powers.powers_of(participant(combat, foe_id))[number]
+    power = foe_powers.as_power(written, number)
+    foe_powers.rests(combat, foe_id, number)
+    accuracy = rolls.term("Accuracy", numbers_of(simulation, combat, foe_id)["accuracy_bonus"])
+    first = True
+    for target_id, aside in struck:
+        if not distance.in_the_fight(participant(combat, target_id)):
+            continue
+        guard = "" if power.area else guard_of(combat, target_id)
+        used = replace(power, condition="") if power.condition == afflictions.STUNNED and (
+            guard or target_id) == "player" else power  # nothing takes the player's turn from them
+        blow = strike(simulation, combat, conditions, foe_id, guard or target_id, kind="power", ranged=power.ranged,
+                      power=PowerBlow(used, int(written.get("damage_min") or 0), int(written.get("damage_max") or 0),
+                                      terms=[accuracy], aside=aside))
+        blows.append({**blow, **({"guarded_by": guard} if guard else {})})
+        turned = risk.backlash(simulation, combat, foe_id, power, blow, low=int(written.get("damage_min") or 0),
+                               high=int(written.get("damage_max") or 0)) if first else None
+        first = False
+        if turned:
+            blows.append(turned)
+            if turned.get("drained"):
+                foe_powers.rests(combat, foe_id, number, times=2)
+        ended = after()
+        if ended:
+            return ended
+    return ""
+
+
+def comes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]], ground: Any,
+          foe_id: str, left: int, blows: list[dict[str, Any]], after: Callable[[], str]) -> tuple[int, str]:
+    """What a foe prepared comes: at whom and at which squares it was locked on, if anyone is still there. It pays its
+    price either way. The points left, and how the fight ended."""
+    row = participant(combat, foe_id)
+    struck = foe_powers.struck_when_it_comes(combat, ground, foe_id)
+    kept = row.pop("preparing")
+    number = int(kept.get("power") or 0)
+    left = max(0, left - foe_powers.price_of(foe_powers.powers_of(row)[number]))
+    if struck:
+        return left, let_off(simulation, combat, conditions, foe_id, number, struck, blows, after)
+    foe_powers.rests(combat, foe_id, number)
+    entry = {"kind": "power_spent", "round": int(combat.get("round") or 1), "actor_id": foe_id,
+             "power_name": _s(kept.get("name"))}
+    combat.setdefault("combat_log", []).append(entry)
+    blows.append(entry)
+    return left, ""
+
+
+def quick(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]], ground: Any,
+          foe_id: str, target_id: str, left: int, blows: list[dict[str, Any]],
+          after: Callable[[], str]) -> tuple[int | None, str]:
+    """The first quick power a foe can use on its target from where it stands, used: the points left, and how the fight
+    ended; ``None`` where it has none."""
+    number = foe_powers.first(combat, ground, foe_id, target_id, prepared=False, left=left)
+    if number is None:
+        return None, ""
+    left -= foe_powers.price_of(foe_powers.powers_of(participant(combat, foe_id))[number])
+    return left, let_off(simulation, combat, conditions, foe_id, number, [(target_id, False)], blows, after)
+
+
+__all__ = ["comes", "let_off", "quick"]

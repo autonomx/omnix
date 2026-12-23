@@ -12,11 +12,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from copy import deepcopy
-from dataclasses import dataclass, field as made
+from dataclasses import dataclass, field as made, replace
 from typing import Any, Literal, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    ActCommitted,
     CombatAdvanced,
     CompanionHpChanged,
     CompanionOrdered,
@@ -34,18 +35,19 @@ from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
 from app.apps.rpg.rules.combat.exchange_lines import each, exchange, summed
 from app.apps.rpg.rules.combat.spoils import beaten, learned, seen, spoils
+from app.apps.rpg.rules.powers import harm as harms
+from app.apps.rpg.rules.powers.finding import danger_read
 from app.apps.rpg.rules.combat.runtime_core import (
     build_initiative_order,
     current_actor_id,
     deterministic_roll,
     living_enemy_ids,
-    living_party_ids,
     participant,
 )
 from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.combat import distance, hero_acts, hero_turn, points, quickened, shots, ways_out
+from app.apps.rpg.rules.combat import companion_powers, distance, foe_powers, hero_acts, hero_turn, points, quickened, shots, ways_out
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, taken_in
+from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, downed, lasting, sickened, taken_in
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE
 from app.apps.rpg.rules.combat.fighters import (
     blow_price,
@@ -53,6 +55,7 @@ from app.apps.rpg.rules.combat.fighters import (
     companions,
     conditions_of,
     hero_hp,
+    hero_of,
     hero_parts,
     in_fight_size,
     known_person,
@@ -67,10 +70,11 @@ from app.apps.rpg.rules.combat.fighters import (
 from app.apps.rpg.rules.combat.hero_acts import Scene
 from app.apps.rpg.rules.combat.meetings import encounter_foe, named_encounter, not_met_here
 from app.apps.rpg.rules.combat.others import advance, until_hero
+from app.apps.rpg.rules.crime.notice import present
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
 HUNTING_ODDS = 3  # a hunting creature acts first in the first round on a seeded 1 in 3
-# Attacking someone: how far they, and everyone who sees it, trust the hero less (combat.md).
+# Attacking someone: how far they, and everyone awake who sees it, trust the hero less (combat.md).
 ATTACKED_REGARD, WITNESS_REGARD = -40, -15
 FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing trusts the hero more
 # defend, end_turn: the turn ends with what is left of it as defence (aimed at one of the party, defend guards them);
@@ -107,7 +111,8 @@ class FightTurn:
 
 def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str, confronted: bool = False,
            left: Mapping[str, Any] | None = None, others: tuple[dict[str, Any], ...] = (),
-           allies: tuple[dict[str, Any], ...] = (), toll: int = 0, surprised: bool = False) -> dict[str, Any]:
+           allies: tuple[dict[str, Any], ...] = (), toll: int = 0, surprised: bool = False,
+           expected: bool = False) -> dict[str, Any]:
     """A fight begins, in its initiative order; a foe that bars the hero's way (``confronted``) waits on them; a boss
     left in an earlier fight comes back as the hero left it, less what it regained (``left``, EV-2). A band comes
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
@@ -118,6 +123,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
         "actor_id": "player", "side": "party", "name": "You", "hp": hp, "max_hp": max_hp,
         **{key: sum(amount for _, amount in parts[part])
            for key, part in (("armor", "armour"), ("defense", "defence"), ("initiative_bonus", "initiative"))},
+        **({"harm": {"machine": True}} if progression.growth_of(hero_of(simulation))["augments"] else {}),  # to signal alone
         "status": "active", "status_effects": []}}
     for companion in companions(simulation):
         npc_id = _s(companion.get("npc_id"))
@@ -131,8 +137,8 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
             "status": "active", "status_effects": [], "member": True}
         if participants[npc_id]["hp"] <= 0:
             participants[npc_id]["status"] = "defeated"  # a companion still down from before sits this one out
-    participants[_s(enemy["actor_id"])] = {**enemy, "status_effects": []}
-    for row in (*others, *allies):
+    foes = [foe_powers.joined(simulation, row) for row in (enemy, *others)]
+    for row in (*foes, *allies):
         participants[_s(row["actor_id"])] = {**row, "status_effects": []}
     stances(simulation, participants)
     encounter_id = f"enc:{_s(enemy.get('definition_id'))}:{turn_key}"
@@ -144,7 +150,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     swift = "swift" in _l(enemy.get("affixes")) and _s(enemy.get("context")) != "passing"
     if surprised:
         order.sort(key=lambda row: _s(participants.get(_s(_d(row).get("actor_id")), {}).get("side")) != "enemy")
-    elif _s(enemy.get("behaviour")) == "ambushes" or swift or hunting:
+    elif (_s(enemy.get("behaviour")) == "ambushes" or swift or hunting) and not expected:  # a power read it (powers.md, 6)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != _s(enemy["actor_id"]))
     elif confronted:  # it has not struck: the hero chooses first (fight, break away, slip past, talk)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != "player")
@@ -194,7 +200,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
           toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
           seen_first: bool = False, quickens: bool = False, rearms: bool = False, harm: Mapping[str, int] | None = None,
-          encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "") -> FightTurn | None:
+          encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "",
+          settled: Sequence[str] = ()) -> FightTurn | None:
     """One command of the hero's in a fight, or its opening; ``None`` when the target is neither a creature the world
     knows nor a person present (the older path's).
 
@@ -219,7 +226,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
     An ``encounter`` a rule composed (a road's, a room's, a hunt's: enemies.md 15) starts the fight with its creature
     and what it is doing, or its people; a creature the hero names comes in the encounter composed for it. A party that
-    saw the foe first (``seen_first``) starts with no one beside them."""
+    saw the foe first (``seen_first``) starts with no one beside them.
+
+    Whoever yielded in the last fight and is still unsettled is let go as this one opens, since its record is written
+    over the last one's (``yielded.left_over``); ``settled`` names those the same answer has settled already."""
+    from app.apps.rpg.rules.combat import yielded as gave_up_in
+
     existing = _d(_sections.combat_state_of(simulation))
     fighting = existing.get("active") is True
     conditions = conditions_of(simulation)
@@ -241,7 +253,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         room_of = _s(_d(encounter).get("room"))  # a room's own keepers (rules/exploration.rooms_cleared)
         combat = _start(simulation, in_fight_size(band[0]), turn_key=turn_key, confronted=action == "confront" and not surprised,
                         others=tuple(in_fight_size(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
-                        toll=toll, left=_d(existing.get("left")), surprised=surprised)
+                        toll=toll, left=_d(existing.get("left")), surprised=surprised, expected=danger_read(simulation, room_of))
         distance.begin(combat, seen_first=seen_first)
         if (fine and toll > 0) or (law and not hunters):
             combat["fine"] = True  # the watch's fine, not a band's toll (a talked-down arrest's half too)
@@ -258,11 +270,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             combat["room"] = room_of
     elif not fighting:
         if action == "attack":  # someone who yielded, named after the fight: finished, as asked (Q-182)
-            from app.apps.rpg.rules.combat.yielded import finish, yielded
-
             gave_up = person_here(simulation, target_ref)[0]
-            if gave_up and gave_up in yielded(simulation):
-                changes, lines, minutes = finish(simulation, gave_up, turn_key=turn_key)
+            if gave_up and gave_up in gave_up_in.yielded(simulation):
+                changes, lines, minutes = gave_up_in.finish(simulation, gave_up, turn_key=turn_key)
                 return FightTurn(changes, lines, minutes=minutes, report={"reason": "finished"})
         room_of = _s(_d(encounter).get("room"))  # a room's own encounter (rules/exploration.rooms_cleared)
         enemy = encounter_foe(simulation, encounter) if encounter else instantiate_campaign_creature(simulation, target_ref)
@@ -285,11 +295,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                 return _refused(f"You will not turn on {name}.")
             enemy = person_foe(npc_id, person)
             people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-            regard = [] if started_by_them else [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked")]
+            regard = [] if started_by_them else [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked",
+                                                                 danger=npc_id in gave_up_in.left_standing(simulation))]
+            asleep = present(simulation).sleepers  # they saw nothing of it (conduct-and-character.md, step 1b)
             regard += [RegardChanged(npc_id=other, name=_s(_d(people.get(other)).get("name")) or other,
                                      delta=WITNESS_REGARD, reason="saw_an_attack")
                        for other in routines.present_now(simulation)[1]
-                       if not started_by_them and other != npc_id and other in people and other not in {
+                       if not started_by_them and other != npc_id and other in people and other not in asleep and other not in {
                            _s(row.get("npc_id")) for row in companions(simulation)}]
         enemy = in_fight_size(enemy)  # before a boss's kept health is read: it is in the fight's size
         listed = enemy.pop("name_listed", False) is True
@@ -298,7 +310,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         kept = left.get(_s(enemy.get("left_key")), left.get(_s(enemy.get("definition_id"))))
         if kept is not None:  # a boss left in an earlier fight: as the hero left it, less what it regained
             enemy = {**enemy, "hp": max(1, min(int(enemy.get("max_hp") or 1), int(kept)))}
-        combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left)
+        combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left,
+                        expected=danger_read(simulation, room_of))
         distance.begin(combat, seen_first=seen_first,
                        opened_on=_s(enemy["actor_id"]) if action in {"attack", "ability"} and not shoots else "")
         if room_of:
@@ -317,11 +330,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if rearms:
             rearmed(simulation, combat)
         reason = ""
+    undone: list[dict[str, Any]] = []
     if field is None and distance.on_the_grid(combat):
         distance.leave_the_grid(combat)  # the map can't be had: from here on it is fought in text
+        undone = foe_powers.scattered(combat)
     scene = Scene(simulation=simulation, combat=combat, conditions=conditions, turn_key=turn_key, ground=field,
                   opening=not fighting, confirmed=tuple(confirmed), said=list(said), report={
-                      "earlier_turns": [], "other_turns": [], "parting_blows": [], "foe_ids": [],
+                      "earlier_turns": undone, "other_turns": [], "parting_blows": [], "foe_ids": [],
                       **({"reason": reason} if reason else {})},
                   # The hero's rolls, as their dice show them (dice.md): initiative as the fight begins, then the action's.
                   rolls=[] if fighting else _initiative_dice(simulation, combat))
@@ -331,7 +346,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     hero = participant(combat, "player")
     if current_actor_id(combat) != "player" or not hero_turn.record(combat) or not distance.in_the_fight(hero):
         # those who act before the hero's turn, and over a hero who is down everyone, to the fight's end
-        scene.report["earlier_turns"], scene.ended = until_hero(simulation, combat, conditions)
+        before, scene.ended = until_hero(simulation, combat, conditions, ground=scene.ground if scene.on_map else None)
+        scene.report["earlier_turns"] += before
+        _settled(scene)
     guards: list[StateChange] = []
     if not scene.ended:
         refused = _acts(scene, action, target_ref=target_ref, ability=ability, ability_name=ability_name, parley=parley,
@@ -345,13 +362,41 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     turn = {} if still_open else hero_turn.end(combat)
     if not still_open and not scene.ended:  # everyone else, each with a turn of their own
         walks = scene.ground.walks(combat) if scene.on_map else None
-        advance(combat)
-        scene.report["other_turns"], scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks)
+        begun: list[dict[str, Any]] = []
+        scene.ended = advance(scene.simulation, combat, begun)
+        if not scene.ended:
+            others, scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks,
+                                             ground=scene.ground if scene.on_map else None)
+            begun += others
+        _settled(scene)
+        scene.report["other_turns"] = begun
         scene.read()
     if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
         ways_out.left_behind(combat, living_enemy_ids(combat))
-    return _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
-                 guards=guards, fighting=fighting, started_by_them=started_by_them)
+    told = _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
+                 guards=guards, fighting=fighting)
+    if fighting:
+        return told
+    let, lines = gave_up_in.left_over(simulation, but=[*settled, *_struck(regard)])  # before the record is written over
+    return replace(told, changes=[*let, *told.changes], lines=[*lines, *told.lines]) if let else told
+
+
+def _struck(regard: Sequence[StateChange]) -> list[str]:
+    """Whom the hero opened this fight on, a person of the world: no one in a fight the other side started."""
+    return [change.npc_id for change in regard if isinstance(change, RegardChanged) and change.reason == "attacked"]
+
+
+def _woken(simulation: Mapping[str, Any], offences: Sequence[StateChange], regard: Sequence[StateChange]
+           ) -> list[StateChange]:
+    """What those an attack woke think of the hero, where a law made a crime of it: they saw it as anyone awake did
+    (``noticing.onlookers``; ``yielded.finish`` does the same for a killing)."""
+    from app.apps.rpg.rules.noticing import deciders
+
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    told = {change.npc_id for change in regard if isinstance(change, RegardChanged)}
+    saw = {npc_id for act in offences if isinstance(act, ActCommitted) and act.kind == "assault" for npc_id in deciders(act)}
+    return [RegardChanged(npc_id=npc_id, name=_s(_d(people.get(npc_id)).get("name")) or npc_id, delta=WITNESS_REGARD,
+                          reason="saw_an_attack") for npc_id in sorted(saw - told) if npc_id in people]
 
 
 def _refused(line: str) -> FightTurn:
@@ -376,7 +421,7 @@ def _not_now(simulation: Mapping[str, Any], existing: Mapping[str, Any], action:
     if action in {"go_quietly", "bribe"} and not _s(existing.get("law")):
         return "There is no arrest here."
     whole = action in {"sneak", "parley", "go_quietly", "bribe"} or (
-        action == "defend" and bool(_named_ally(existing, target_ref)))
+        action == "defend" and bool(hero_acts.ally_named(existing, target_ref)))
     return hero_acts.WHOLE_TURN if whole and hero_turn.acted(existing) else ""
 
 
@@ -403,9 +448,10 @@ def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | 
     if action in {"fall_back", "step_clear"}:
         return hero_acts.get_clear(scene, to=to, party=action == "fall_back")
     if action == "ability":
-        refusal = hero_acts.ability(scene, target_ref, ability or FightEffect(), name=ability_name, price=cost)
+        refusal = hero_acts.ability(scene, target_ref, ability or FightEffect(), name=ability_name, price=cost, to=to)
         foe = participant(combat, _s(scene.report.get("aimed_at")))
         weak = [_s(_d(row).get("trigger_tag")) for row in _l(foe.get("vulnerabilities")) if _s(_d(row).get("trigger_tag"))]
+        weak += harms.weaknesses(foe)
         if not refusal and ability and ability.reveals == "weakness" and weak and _s(foe.get("side")) == "enemy":
             scene.said.append(f"You know this kind of foe: its weakness is {weak[0]}.")  # the clue ability (13b)
             scene.changes.append(EcologyAdvanced(bestiary={_s(foe.get("definition_id")): {"learned": weak[0]}}))
@@ -421,7 +467,7 @@ def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | 
             scene.report["reason"] = scene.report.get("reason") or "combat_turn_passed"
         return refusal
     if action in {"defend", "end_turn"}:
-        ward = _named_ally(combat, target_ref) if action == "defend" else ""
+        ward = hero_acts.ally_named(combat, target_ref) if action == "defend" else ""
         hero = participant(combat, "player")
         if ward:  # guarding another of the party: the hero takes the blows aimed at them (EV-2), for the whole turn
             hero["guards"] = ward
@@ -457,21 +503,32 @@ def _ends_by_itself(scene: Scene, costs: Callable[[Mapping[str, Any]], Sequence[
     return not hero_acts.could_still(scene, costs({**scene.simulation, "combat_state": scene.combat}) if costs else ())
 
 
+def _settled(scene: Scene) -> None:
+    """What the companions' powers took in the turns just played, now the command's own and gone from the pack."""
+    paid = companion_powers.settled(scene.combat)
+    if paid:
+        scene.used.extend(paid)
+        scene.simulation = shots.tried(scene.simulation, paid)
+
+
 def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, still_open: bool, log_start: int,
-          regard: list[StateChange], recorded: list[StateChange], guards: list[StateChange], fighting: bool,
-          started_by_them: bool) -> FightTurn:
+          regard: list[StateChange], recorded: list[StateChange], guards: list[StateChange], fighting: bool
+          ) -> FightTurn:
     """What the command comes to: its changes, what is told of it, and what the fight's end brings."""
     from app.apps.rpg.rules.crime.acts import fight_offences
 
     simulation, combat, conditions, report, ended = scene.simulation, scene.combat, scene.conditions, scene.report, scene.ended
-    recorded.extend(fight_offences(simulation, combat, action=action, report=report, turn_key=scene.turn_key,
-                                   started_by_them=started_by_them, fighting=fighting))
+    offences, charged = fight_offences(simulation, combat, action=action, report=report, turn_key=scene.turn_key,
+                                       attacked=next(iter(_struck(regard)), ""), fighting=fighting)
+    recorded.extend(offences)
+    regard = [*regard, *_woken(simulation, offences, regard)]
     changes: list[StateChange] = [*scene.used]  # the shots fired leave the pack first (ammunition.md, 4)
     standing = still_open and action == "confront"  # a foe has come: the minute it took is gone, and it is told
     minutes = 0 if still_open and not standing and hero_turn.acted(combat) else MINUTES_PER_TURN
     won: list[str] = []
     after: list[StateChange] = []
     taken_lines: list[str] = []
+    down = downed(combat) if ended else set()
     if ended == "victory":  # a boss beaten is left no longer
         left = _d(combat.get("left"))
         for row in _d(combat.get("participants")).values():
@@ -496,6 +553,9 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         after, won = [*after, *back], [*won, *told]
     recorded.extend(learned(combat, log_start, report))
     came_round, mortal = come_round(simulation, combat, conditions, ended, scene.rolls) if ended else ([], [])
+    if ended:
+        came_round = [*came_round, *lasting(simulation, combat, conditions, ended, down, mortal)]
+        sickened(simulation, combat, conditions, mortal)
     let_slip = held_abilities.leave(simulation, combat, over=combat.get("active") is not True)
     worn_off = quickened.leave(simulation, combat, over=combat.get("active") is not True)
     changes.append(CombatAdvanced(combat_state=combat))
@@ -518,6 +578,9 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         if _s(companion.get("strike_at")) and not still_open:  # a foe named for their next blow: one turn, now spent (party.md, 3)
             row.pop("strike_at", None) if row else None
             changes.append(CompanionOrdered(npc_id=npc_id, order="strike at", stance="strike"))
+        if _d(companion.get("power_order")) and not still_open:  # as is a power they were told to use (powers.md, 8)
+            row.pop("power_order", None) if row else None
+            changes.append(CompanionOrdered(npc_id=npc_id, order="use a power", stance="power"))
     conditions_before = conditions_of(simulation)
     changes.extend(ConditionsChanged(actor_id=actor_id, conditions=tuple(rows))
                    for actor_id, rows in conditions.items() if rows != conditions_before.get(actor_id, []))
@@ -545,7 +608,7 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         entries.append(f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its weakness.")
     entries += [*exchange(report, _sections.world_model_of(simulation)), *held_abilities.told(let_slip),
                 *([quickened.WEARS_OFF] if worn_off else []), *scene.noted, *came_round, *won,
-                *practice_lines, *taken_lines]
+                *practice_lines, *taken_lines, *charged]
     entries += [f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} changes: {_s(_d(row).get('told'))}"
                 if _s(_d(row).get("told")) else
                 f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} fights on, more fiercely."
@@ -575,15 +638,6 @@ def _practice(simulation: Mapping[str, Any], turn: Mapping[str, Any]) -> tuple[l
         gained, said = progression.practice(simulation, skill, BLOW_PRACTICE)
         changes, lines = [*changes, *gained], [*lines, *said]
     return changes, lines
-
-
-def _named_ally(combat: Mapping[str, Any], target_ref: str) -> str:
-    """The companion in the fight ``target_ref`` names (by id or name); "" for none."""
-    wanted = target_ref.casefold().strip()
-    if not wanted:
-        return ""
-    return next((actor for actor in living_party_ids(dict(combat)) if actor != "player"
-                 and wanted in {actor.casefold(), _s(participant(dict(combat), actor).get("name")).casefold()}), "")
 
 
 __all__ = ["ATTACKED_REGARD", "FOUGHT_BESIDE_REGARD", "FightTurn", "MINUTES_PER_TURN", "WEAKNESS_DAMAGE",

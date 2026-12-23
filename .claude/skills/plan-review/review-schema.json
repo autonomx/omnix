@@ -1,0 +1,180 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "verdict",
+    "summary",
+    "checked",
+    "cases",
+    "earlier_findings",
+    "findings",
+    "owner_questions",
+    "not_checked"
+  ],
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "satisfied",
+        "not_satisfied"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "description": "Two to four sentences: the judgment and the main reason for it."
+    },
+    "checked": {
+      "type": "array",
+      "description": "What you checked in the code this round. Only bodies you opened, not names you found.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claim",
+          "where",
+          "result"
+        ],
+        "properties": {
+          "claim": {
+            "type": "string",
+            "description": "What the plan says or needs."
+          },
+          "where": {
+            "type": "string",
+            "description": "File and function whose body you read."
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "holds",
+              "does_not_hold",
+              "unclear"
+            ]
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "description": "The cases you walked through the plan's own rules this round, in the second pass.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "case",
+          "result"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "description": "The rule and its section in the plan."
+          },
+          "case": {
+            "type": "string",
+            "description": "What happens, step by step."
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "holds",
+              "breaks",
+              "no_answer"
+            ]
+          }
+        }
+      }
+    },
+    "earlier_findings": {
+      "type": "array",
+      "description": "One entry for every finding of an earlier round that was still open. Empty in the first round.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "note"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "withdrawn",
+              "open"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "Why it is closed, withdrawn or still open."
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "description": "New findings only. A finding that is still open stays in earlier_findings under its own id.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "severity",
+          "section",
+          "title",
+          "problem",
+          "evidence",
+          "suggestion"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocking",
+              "major",
+              "minor"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "description": "The plan's section number or heading."
+          },
+          "title": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string",
+            "description": "What goes wrong, and in which case."
+          },
+          "evidence": {
+            "type": "string",
+            "description": "File and function, or the plan's section."
+          },
+          "suggestion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "owner_questions": {
+      "type": "array",
+      "description": "Matters only the owner can decide, each with your advice.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "not_checked": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

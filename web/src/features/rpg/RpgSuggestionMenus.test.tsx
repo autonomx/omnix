@@ -29,6 +29,14 @@ describe('RpgSuggestionMenus in a fight (action-points.md, 8)', () => {
       .toHaveAttribute('title', 'Attack the Echo Wolf. Uses 1 arrow (14 left).');
   });
 
+  it('shows whom a power’s area catches', () => {
+    const burst = { ...strike, label: 'Use Fireball on the wolf', catches: 'Catches the wolf, and the troll by half' };
+    render(<RpgSuggestionMenus actions={[burst]} onAction={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Use Fireball on the wolf, 4 points, Catches the wolf, and the troll by half' }))
+      .toHaveAttribute('title', 'Use Fireball on the wolf. Catches the wolf, and the troll by half.');
+    expect(screen.getByText('Catches the wolf, and the troll by half')).toBeInTheDocument();
+  });
+
   it('dims one the hero can’t pay for, and says why when it is pressed', () => {
     const onAction = vi.fn();
     render(<RpgSuggestionMenus actions={[strike, charge]} onAction={onAction} />);
@@ -38,5 +46,24 @@ describe('RpgSuggestionMenus in a fight (action-points.md, 8)', () => {
     fireEvent.click(card);
     expect(onAction).not.toHaveBeenCalled();
     expect(screen.getByRole('status')).toHaveTextContent('That takes 5 points, and you have 4.');
+  });
+});
+
+describe('RpgSuggestionMenus, a story card the hero’s conduct opened (conduct-and-character.md, 5)', () => {
+  it('says why it is there, and stays apart from one that reads alike and plays another way of the step', () => {
+    const warned = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const onAction = vi.fn();
+    const ask = (step: string): RpgQuickActionPreview => ({ label: 'Ask Juno about The Ledger', icon: '✦', group: 'story',
+      command: 'I ask Juno about The Ledger.', quest: 'The Ledger', card: { family: 'talk', target_id: 'npc:juno', slots: { step } } });
+    const marked = { ...ask('q|s1|0'), reason: 'Because you are merciful' };
+    render(<RpgSuggestionMenus actions={[marked, ask('q|s1|1')]} onAction={onAction} />);
+    fireEvent.click(screen.getByRole('button', { name: /Story/ }));
+
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((item) => item.textContent?.includes('Because you are merciful'))).toEqual([true, false]);
+    fireEvent.click(items[0]);
+    expect(onAction).toHaveBeenCalledWith(marked);
+    expect(warned).not.toHaveBeenCalled(); // no two children with one key
+    warned.mockRestore();
   });
 });

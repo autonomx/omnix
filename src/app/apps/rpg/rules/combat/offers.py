@@ -9,7 +9,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import ability_use
-from app.apps.rpg.rules.combat import hero_turn, points, shots
+from app.apps.rpg.rules.combat import afflictions, hero_turn, points, shots
 from app.apps.rpg.rules.combat.fighters import blow_price
 
 
@@ -17,11 +17,12 @@ def ability_prices(document: Mapping[str, Any]) -> dict[str, int]:
     """Each of the hero's abilities ready to use in the fight now, and its price."""
     simulation = _d(_sections.simulation_state_of(document))
     combat, weapon = _d(_sections.combat_state_of(simulation)), blow_price(simulation)
-    ready: dict[str, int] = {}
+    silenced, ready = afflictions.has(_d(_d(combat.get("participants")).get("player")), "silenced"), dict[str, int]()
     for row in ability_use.known(document):
         effect = ability_use.in_fight(row)
         if (_s(row.get("kind") or "active") != "active" or ability_use.gives_nothing(document, row) or ability_use.not_ready(document, row)
-                or (effect.strikes and hero_turn.times(combat, "striking_ability"))
+                or (silenced and effect.power)
+                or ((effect.strikes or effect.aimed) and not (effect.power and effect.power.plain) and hero_turn.times(combat, "striking_ability"))
                 or hero_turn.times(combat, f"ability:{_s(row.get('name'))}") >= effect.a_turn):
             continue
         ready[_s(row.get("ability_id"))] = ability_use.price(row, weapon)
@@ -35,7 +36,7 @@ def _shooting(document: Mapping[str, Any]) -> set[str]:
     if held.takes is None or not held.empty:
         return set()
     return {_s(row.get("ability_id")) for row in ability_use.known(document)
-            if (effect := ability_use.in_fight(row)).strikes and not effect.powered and effect.reach != "melee"}
+            if (effect := ability_use.in_fight(row)).strikes and not effect.powered and not (effect.power and effect.power.own) and effect.reach != "melee"}
 
 
 def item_price(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> int:

@@ -15,7 +15,6 @@ disguises in the game, and if they come, they come here. A tie of social life's,
 """
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -27,7 +26,6 @@ NAME, FACE, NONE = "name", "face", "none"
 KNOWN = (NONE, FACE, NAME)
 SMALL = frozenset({"hamlet", "village"})  # where everybody knows everybody
 DEEP_COVER = 3
-HEALS = re.compile(r"\b(heal|healer|physician|doctor|surgeon|apothecar|herbalist|midwife|leech)", re.IGNORECASE)
 
 
 def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -94,11 +92,11 @@ def _troubled(simulation: Mapping[str, Any], one: str, other: str) -> bool:
 def known_in_town(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Someone everybody in their settlement can name: who sells, heals, keeps the watch or holds an office."""
     from app.apps.rpg.rules.crime.law import law_of_guard
-    from app.apps.rpg.rules.occupation import role_of
+    from app.apps.rpg.rules.health.healers import is_healer
     from app.apps.rpg.rules.politics import state as politics
 
     world = _world(simulation)
-    if npc_id in _d(world.get("providers")) or law_of_guard(world, npc_id) or HEALS.search(role_of(simulation, npc_id)):
+    if npc_id in _d(world.get("providers")) or law_of_guard(world, npc_id) or is_healer(simulation, npc_id):
         return True
     for polity in politics.polities(simulation).values():
         for office in _d(_d(polity).get("offices")).values():

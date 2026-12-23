@@ -106,5 +106,5 @@ def test_a_waiting_pick_is_offered_as_cards_and_to_a_reading(monkeypatch) -> Non
     document = _with_dace(level=3)
     labels = [row.label for row in suggestions(document)]
     assert "Dace: +1 to hit" in labels and "Let Dace choose" in labels
-    assert paths.choices(_sim(document)) == ["member:npc:dace:hit", "member:npc:dace:health", "member:npc:dace:check",
+    assert paths.choices(_sim(document), {}) == ["member:npc:dace:hit", "member:npc:dace:health", "member:npc:dace:check",
                                              "member:npc:dace:let"]

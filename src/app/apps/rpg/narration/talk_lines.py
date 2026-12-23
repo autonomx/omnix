@@ -28,7 +28,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.prompts import prompt_template
 
-PROMPT_VERSION = "5"
+PROMPT_VERSION = "6"
 MIN_LINES, MAX_LINES = 2, 6
 TIMEOUT_SECONDS = 45.0
 SYSTEM = prompt_template(
@@ -54,7 +54,8 @@ _PROMPT = prompt_template(
     "other's names and don't explain what both already know. WHO_SPEAKS says who says each line and to whom: whatever "
     "concerns the one speaking they say with I and my, never by their own name, as nobody does. MOMENT is what is going on between them. Let each sound "
     "like themselves, and the two different: manner and temperament show in how they say things, and how they are just "
-    "now (now) colours that. the_other_is shows and is never stated. Nobody recites the place or who they are. No stage "
+    "now (now) colours that. what_has_become_of_them, when given, came later than the rest and shows in the same way: they "
+    "don't tell of it. the_other_is shows and is never stated. Nobody recites the place or who they are. No stage "
     "directions, no quotation marks.\n"
     "No prices beyond MUST_SAY, no promises, no offers of work, no threats. Reply with the lines only. "
     + WORLD_DATA_RULE + "\nCONVERSATION: ",

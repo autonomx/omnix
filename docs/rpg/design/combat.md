@@ -16,7 +16,7 @@ creatures. A won fight earns the creatures' experience and whatever they drop; a
   22 health, defence 13, armour 1, 2-6 damage, +3; someone hardy (smith, porter, innkeeper...) level 2, 16, 11, 1-4,
   +1; anyone else 10 health, defence 10, 1-3. The hero does not turn on a companion (refused, no turn taken).
   Anything else (an object) is not this rule's: the turn takes the older path. There is no default foe.
-- **Attacking someone** costs their trust (-40) and that of everyone present who saw it (-15), on the -100 to 100
+- **Attacking someone** costs their trust (-40) and that of everyone awake there who saw it (-15), on the -100 to 100
   scale dialogue reads (wary below 0); the play screen's relationships list shows it.
 - **The start.** The participants are the hero, the companions in the party, and the creature. Initiative is a
   seeded d20 plus each one's initiative bonus; ties go by id. Foes ahead of the hero act before the hero's first
@@ -180,7 +180,7 @@ calling, their weapon and the abilities they hold, as a person's fight numbers c
 |---|---|---|
 | `front` | a fighting calling (guard, soldier, hunter...) with a melee weapon | engage and strike the foe attacking the most hurt party member; otherwise the hero's target |
 | `ranged` | a weapon tagged `ranged` | stay unengaged, and strike the foe with the least health left |
-| `support` | holds a heal (from their companion path, party.md section 5) | heal the party member lowest below half health; otherwise act by their weapon's role |
+| `support` | holds a heal (from their companion path, party.md section 5) | heal the party member lowest below half health, with a power that mends if they hold one ([powers.md](powers.md) section 8: it is used before their role is asked); otherwise act by their weapon's role |
 | `protector` | a guarding calling (guard, bodyguard, knight...) | guard the most hurt party member below half health, otherwise the hero, and strike whoever attacks the one they guard |
 | `keeps_back` | a calling that doesn't fight (merchant, scholar...), with no ranged weapon | stay unengaged and defend (defence +2); strike only a foe engaged with them |
 
@@ -208,7 +208,7 @@ turns on Ines."). A `caster` foe looks for the hero's ability (now logged as `ab
 by their role (`member_role`, `member_target`), derived each turn from their calling and the weapon they hold, with a
 one-turn target and a guard order first: `front`, `ranged`, `protector` (guards the most hurt below half, else the
 hero, and strikes whoever attacks the ward) and `keeps_back` (guarding, +2 defence; strikes only what came for
-them). `support` waits for a heal on the companion path (party.md section 5's ability picks). One guard rule
+them). `support` was waiting for a heal on the companion path; [powers.md](powers.md) section 8 gives it one, a power that mends. One guard rule
 (`guard_of`) serves both sides in initiative order, once a blow. The leader (`leader`) is the one marked `leads`,
 else `leader`, else the highest level. `nearest` is the first party member beside the foe (part 3), else the first
 of the party standing.

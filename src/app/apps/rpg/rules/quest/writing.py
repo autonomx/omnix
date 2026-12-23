@@ -17,7 +17,7 @@ from app.apps.rpg.foundation.state.changes import LayerAdded, LayerWriting, Lead
 from app.apps.rpg.foundation.state.quest_layers import TAKEN, loose_state, writing_under
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest.deeper import kept_short, may_write, written_here
-from app.apps.rpg.rules.quest.story import MINUTES_PER_DAY, _lead_quest_id, _Refused, _reward, _text
+from app.apps.rpg.rules.quest.story_package import MINUTES_PER_DAY, _lead_quest_id, _Refused, _reward, _text
 from app.apps.rpg.rules.quest.written import check
 
 _UNREADABLE = (TypeError, ValueError, ArithmeticError, KeyError, AttributeError)  # a draft no rule can read

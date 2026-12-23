@@ -302,6 +302,7 @@ SCAVENGERS = frozenset({"beast", "vermin"})
 # group's members after the first at half. An encounter fits within the hero's ``danger.high``; at most one rank's
 # step over it (1.4 times), the nearest is met when nothing fits (Q-188).
 COST_PER_LEVEL = 25
+POWERS_COST = 1.25  # of a creature with a power (powers.md, 7): a guess to begin from, measured by its section 14
 RANK_COST = {"young": 0.6, "normal": 1.0, "elder": 1.4, "alpha": 1.8, "champion": 2.0, "boss": 3.0}
 GROUP_COST = 0.5
 RANK_STEP = 1.4
@@ -369,12 +370,18 @@ def toughness(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> f
 
 def member_cost(simulation: Mapping[str, Any], member: Mapping[str, Any], *, first: bool = True) -> float:
     """What one creature met costs (section 7): 25 a level, times its rank's cost and its definition's toughness;
-    after a group's first, half."""
+    after a group's first, half. One with a power, or marked as having one, costs a quarter more (powers.md, 7)."""
     definition = definitions(simulation).get(_s(member.get("definition_id")), {})
     level = max(1, int(member.get("level") or definition.get("level") or 1))
     rank = _s(member.get("rank")) or "normal"
     cost = COST_PER_LEVEL * level * RANK_COST.get(rank, 1.0) * toughness(simulation, definition)
+    if has_powers(definition) and member.get("no_powers") is not True:
+        cost *= POWERS_COST
     return cost if first else cost * GROUP_COST
+
+
+def has_powers(row: Mapping[str, Any]) -> bool:
+    return bool(_l(row.get("powers")) or _s(row.get("power_user")))
 
 
 def encounter_cost(simulation: Mapping[str, Any], members: Iterable[Mapping[str, Any]]) -> float:
@@ -730,6 +737,6 @@ __all__ = ["ATLAS_SITE_OF", "CALM_DAYS", "CHAMPION_PURPOSES", "CONTEXTS", "COST_
            "band_of", "calm_here", "checked_habitats", "chosen_here", "compose_encounter", "danger_high", "definitions",
            "derived_bands", "derived_group", "derived_habitats", "derived_site_kind", "encounter_context",
            "encounter_cost", "group_of", "habitats_of", "hero_level", "invented_land", "is_unique", "keeps_to",
-           "kind_habitats", "level_for", "lives_at", "lives_in_region", "master_beaten", "master_region",
+           "kind_habitats", "has_powers", "level_for", "lives_at", "lives_in_region", "master_beaten", "master_region",
            "member_cost", "member_met", "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of",
            "terrain_of", "toughness", "weight_of", "with_bands", "within_reach"]

@@ -1,8 +1,8 @@
 # Deep quests: a quest is something to find out, and it goes as deep as the hero digs
 
 Status: **eighth draft, 2026-12-21; the owner asked on 2026-12-21 for the plan to be built, which takes Q-818 to Q-838,
-Q-842, Q-843 and Q-848 as recommended (section 11); built 2026-12-22 on branch `rpg-deep-quests`, document version 68,
-not merged.** Section 13 says where the build differs from the plan. Layers written in play are built and off (Q-843).
+Q-842, Q-843 and Q-848 as recommended (section 11); built 2026-12-22, document version 71 (68 on its branch),
+on `main` since 2026-12-22.** Section 13 says where the build differs from the plan. Layers written in play are built and off (Q-843).
 Four forwarded reviews approved the design and asked for changes, and agents read the third, the fifth and the seventh
 against the code. The last looked at five areas only and found the plan ready for step 1 after fixes, which are made
 here. What each said and what was done is in [deep-quests-reviews.md](deep-quests-reviews.md). Checked against `main` at

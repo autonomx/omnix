@@ -26,12 +26,26 @@ _PRIVATE_STATE = frozenset({"campaign_bible"})
 _PLAYER_PRIVATE = frozenset({"progression_log"})
 
 
+def _runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
+    """The runtime state the play screen reads, without who was there and who missed what (conduct-and-character.md,
+    step 1b): that a guard noticed nothing is not for the player to read."""
+    from app.apps.rpg.foundation.state.witnesses import shown_journal, without
+
+    view = {key: value for key, value in runtime.items() if key in RUNTIME_VIEW}
+    if isinstance(view.get("recent_interactions"), list):
+        view["recent_interactions"] = [without(row) for row in view["recent_interactions"]]
+    if "player_journal" in view:
+        view["player_journal"] = shown_journal(view["player_journal"])
+    return view
+
+
 def player_session_view(session: Any) -> Any:
     """``session`` as its player may see it; anything that is not a campaign document is returned as it is."""
     if not isinstance(session, Mapping) or "simulation_state" not in session and "runtime_state" not in session:
         return session
     simulation = raw_simulation_state if isinstance(raw_simulation_state := session.get("simulation_state"), Mapping) else {}
     runtime = raw_runtime_state if isinstance(raw_runtime_state := session.get("runtime_state"), Mapping) else {}
+    from app.apps.rpg.edge.api.payloads.health_view import with_shown_bodies, with_shown_sheet
     from app.apps.rpg.world.looks import campaign_style
 
     style = campaign_style(session)  # how people, creatures and items look (looks.md)
@@ -40,15 +54,18 @@ def player_session_view(session: Any) -> Any:
         view["state"] = {key: value for key, value in view["state"].items() if key not in _PRIVATE_STATE}
         view["state"] = _with_pack_actions(view["state"], simulation, style)
         view["state"] = _with_party_looks(view["state"], simulation, style)
+        view["state"] = _with_powers_to_learn(view["state"], simulation)
         view["state"] = _with_hero_look(view["state"], simulation, style)
+        view["state"] = with_shown_sheet(simulation, view["state"])
     view["simulation_state"] = {key: value for key, value in simulation.items() if key in SIMULATION_VIEW}
     view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
                                                    simulation, style)
+    view["simulation_state"] = with_shown_bodies(simulation, view["simulation_state"])
     _redact_quests(view, simulation, session)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
         view["simulation_state"]["player_state"] = {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}
-    view["runtime_state"] = {key: value for key, value in runtime.items() if key in RUNTIME_VIEW}
+    view["runtime_state"] = _runtime_view(runtime)
     view["stories"] = _stories(simulation)
     view["brokers"] = _brokers(simulation)
     view["here"] = _here(simulation, style)
@@ -65,6 +82,11 @@ def player_session_view(session: Any) -> Any:
     family = family_card(simulation)  # the household and the family acts (family.md, sections 12 and 17)
     if family:
         view["family_card"] = family
+    from app.apps.rpg.rules.conduct.telling import card as character_card
+
+    character = character_card(simulation)  # what the hero's own deeds say of them (conduct-and-character.md, 4)
+    if character:
+        view["your_character"] = character
     reputation = _reputation(simulation)
     if reputation:
         view["reputation"] = reputation
@@ -242,6 +264,7 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
     ``talk_to`` names the same people with their ids and looks (looks.md), for the play screen to say a line to one of
     them, and what each remembers of the hero."""
     from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.edge.api.payloads.health_view import ailing
     from app.apps.rpg.rules import routines
     from app.apps.rpg.world.looks import person_look
 
@@ -252,7 +275,7 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
     talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""),
                 "look": person_look(person, key=str(npc_id), style=style), **_remembers(simulation, str(npc_id)),
                 **_asks(simulation, str(npc_id)), **_like(simulation, str(npc_id)),
-                **_heard_of_you(simulation, str(npc_id))}
+                **_heard_of_you(simulation, str(npc_id)), **ailing(simulation, str(npc_id))}
                for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in dict.fromkeys(present))
                if isinstance(person, Mapping) and str(person.get("name") or "")]
     return {"people": list(dict.fromkeys(row["name"] for row in talk_to)), "talk_to": talk_to,
@@ -288,6 +311,25 @@ def _with_party_looks(state: Mapping[str, Any], simulation: Mapping[str, Any], s
     return {**state, "party": [
         {**row, "look": _person_look_of(people, str(row.get("npc_id") or row.get("name") or ""), row, style)}
         if isinstance(row, Mapping) else row for row in party]}
+
+
+def _with_powers_to_learn(state: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The sheet, each member with something to learn with the powers they could take for it (powers.md, 8)."""
+    party, tree = state.get("party"), _mapping(state.get("ability_tree"))
+    if not isinstance(party, list) or not any(isinstance(row, Mapping) and row.get("learn") for row in party):
+        return dict(state)
+    from app.apps.rpg.rules.party.members import member
+    from app.apps.rpg.rules.party.member_powers import open_to
+    from app.apps.rpg.rules.powers.contract import told
+
+    def offered(row: Mapping[str, Any]) -> list[dict[str, Any]]:
+        theirs = member(simulation, str(row.get("npc_id") or "")) or {}
+        return [{"ability_id": str(ability.get("ability_id")), "name": str(ability.get("name") or ability.get("ability_id")),
+                 "description": str(ability.get("description") or ""), "told": told(tree, ability)}
+                for ability in open_to(simulation, theirs, tree)] if theirs else []
+
+    return {**state, "party": [{**row, "can_learn": offered(row)} if isinstance(row, Mapping) and row.get("learn") else row
+                               for row in party]}
 
 
 def _hero_sheet(document: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -393,14 +435,19 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def _like(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """"What they're like" (real-people.md, 5, Q-134): the profile in words, for a section the player opens; never a
-    number, a weight or a secret, and nothing for a person with no profile yet."""
+    number, a weight or a secret, and nothing for a person with no profile yet. ``changed``: since when they are
+    other than they were, once the hero has noticed (conduct-and-character.md, 6), with a profile or without."""
     from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.character.telling import since
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.profiles import told
 
     world = sections.world_model_of(simulation)
     people = world.get("npcs") if isinstance(world, Mapping) else {}
     like = told(simulation, npc_id, list(secrets_held(people)))
+    changed = since(simulation, npc_id)
+    if changed:
+        like = {**like, "changed": changed}
     return {"like": like} if like else {}
 
 

@@ -12,6 +12,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.powers import contract, learning, trail
 
 from . import progression, services
 from . import tree as _tree
@@ -59,6 +60,7 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
     wanted = _d(ability.get("requires_skill"))
     augment = _s(ability.get("requires_augment"))
     from app.apps.rpg.rules import ability_use, held_abilities
+    from app.apps.rpg.rules.powers import card as power_card
 
     what = held_abilities.uses(ability)
     simulation = _d(_sections.simulation_state_of(document))
@@ -83,6 +85,8 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
                     else "readied" if what.readied else ""),
         "lasting_help": held_abilities.helps_words(what.sustained or what.readied),
         "story_effects": [_s(_d(op).get("op")) for index, op in enumerate(_l(ability.get("effect_ops"))) if index in what.story],
+        "power": {**contract.told(tree, ability), **power_card.card(document, ability)},  # what a power is, in the world's words (powers.md, 4); {} for none
+        "mends": contract.mends_told(ability),  # and whom any ability mends, and of what (section 6)
         "held": held, "ends": _s(holding.get("name")) if what.sustained and holding and not held else "",
         "hotbar_slot": next((slot for slot, held in sorted(hotbar.items()) if _s(held) == ability_id), None),
     }
@@ -112,6 +116,8 @@ def _services(document: Mapping[str, Any], tree: Mapping[str, Any], simulation: 
                      for augment_id, row in _tree.augments(tree).items()],
         "respec": {"points": points, "price": coins(services.respec_price(tree, player, points), simulation) if points else "",
                    "offered": "respec" in offered and points > 0},
+        # What someone here would teach now (powers.md, section 9): it is found then, and points make it the hero's.
+        "teaches": learning.lessons_here(simulation),
     }
 
 
@@ -155,6 +161,7 @@ def growth_view(document: Mapping[str, Any]) -> dict[str, Any] | None:
                         "needs": _needs(progression.attribute_needs(player, name))}
                        for name in progression.ATTRIBUTES],
         "services": _services(document, tree, simulation, player),
+        "trail": trail.shown(simulation),  # what the party's uses left with the owners of places, and when each is gone (powers.md, 9)
     }
 
 

@@ -25,13 +25,13 @@ from app.apps.rpg.foundation.state.changes import AspirationMoved, StateChange
 from app.apps.rpg.rules.aspirations import lessons as L
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.rules.aspirations import trades as T
+from app.apps.rpg.rules.health.healers import is_healer
 
 PERSON_DAYS = 120
 SETTLEMENT_DAYS = 300
 SETTLEMENT_LEAST = 5
 EVENING = 18
-NEEDED = {"healing": re.compile(r"\b(healer|physician|apothecar|herbal|medic|surgeon|doctor)", re.I),
-          "mending": re.compile(r"\b(smith|tinker|mender|repair|cobbler|wright)", re.I),
+NEEDED = {"mending": re.compile(r"\b(smith|tinker|mender|repair|cobbler|wright)", re.I),
           "officiating": re.compile(r"\b(priest|priestess|officiant|cleric|celebrant|chaplain)", re.I)}
 
 
@@ -93,22 +93,26 @@ def due(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int) -
     return person_due(simulation, npc_id, day) and settlement_due(simulation, settlement, day)
 
 
+def needed_work(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
+    """What someone's work gives a settlement that it can't do without: mending, officiating, healing."""
+    from app.apps.rpg.rules.occupation import role_of
+
+    role = role_of(simulation, npc_id)
+    found = {need for need, words in NEEDED.items() if words.search(role)}
+    if is_healer(simulation, npc_id):
+        found.add("healing")
+    return found
+
+
 def essential_alone(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> bool:
     """Whether they are the only one in their settlement to heal, mend or officiate (section 5)."""
-    from app.apps.rpg.rules.occupation import role_of
     from app.apps.rpg.rules.undertakings.people import residents
 
-    def does(person: str) -> set[str]:
-        role = role_of(simulation, person)
-        found = {need for need, words in NEEDED.items() if words.search(role)}
-        if T.able(simulation, person, "healing") and NEEDED["healing"].search(role):
-            found.add("healing")
-        return found
-
-    mine = does(npc_id)
+    mine = needed_work(simulation, npc_id)
     if not mine:
         return False
-    others = set().union(*(does(person) for person in residents(simulation).get(settlement) or () if person != npc_id))
+    others = set().union(*(needed_work(simulation, person) for person in residents(simulation).get(settlement) or ()
+                           if person != npc_id))
     return bool(mine - others)
 
 
@@ -266,5 +270,5 @@ def acting(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, set
                             replaces=room(simulation, npc_id, pending) or "", keep_past=keep_past(simulation, npc_id), day=day)]
 
 
-__all__ = ["PERSON_DAYS", "SETTLEMENT_DAYS", "acting", "adults", "candidates", "due", "essential_alone",
+__all__ = ["PERSON_DAYS", "SETTLEMENT_DAYS", "acting", "adults", "candidates", "due", "essential_alone", "needed_work",
            "job_is_better", "keep_past", "met", "next_need", "person_due", "room", "settlement_due", "ways"]

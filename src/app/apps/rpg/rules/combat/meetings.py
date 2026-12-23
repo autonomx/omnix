@@ -114,6 +114,8 @@ def encounter_foe(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -
                                           name=_s(first.get("name")))
     if enemy is None:
         return None
+    if first.get("no_powers") is True:  # another of its group keeps them (rules/groups.one_with_powers)
+        enemy = {key: value for key, value in enemy.items() if key not in {"powers", "power_user"}}
     if "warded" in affixes and (material := weapon_material(simulation)):  # it resists the hero's weapon
         enemy["resists"] = sorted({*enemy.get("resists", ()), material})
     if _s(enemy.get("rank")) == "boss":

@@ -161,14 +161,16 @@ def published_world_json(sections: dict) -> dict:
         read_play_sections,
         save_play_sections,
     )
-    from app.apps.rpg.genesis.worlds.play_section_checks import AMMUNITION_NOTES
+    from app.apps.rpg.genesis.worlds.play_section_checks import AMMUNITION_NOTES, POWER_NOTES
+    from app.apps.rpg.genesis.worlds.power_checks import TREE_NOTES
     from app.apps.rpg.genesis.worlds.world_bundle_export import export_world_bundle
     from app.apps.rpg.genesis.worlds.world_adoption import adopt_shared_world
     from app.apps.rpg.genesis.worlds.world_bundle_import import import_world_bundle
     from tests.rehearsal.rpg import worlds
 
     def refused(view: dict) -> list[str]:  # what keeps it from publishing, the notes to its author left out
-        return [found for found in view.get("findings") or () if found.split(":")[0] not in AMMUNITION_NOTES]
+        return [found for found in view.get("findings") or () if found.split(":")[0]
+                not in {*AMMUNITION_NOTES, *POWER_NOTES, *TREE_NOTES}]
 
     materialize = _materializer()
     world_id = materialize.WORLD_ID

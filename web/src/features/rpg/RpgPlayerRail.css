@@ -332,6 +332,19 @@
     opacity: 0.8;
   }
 
+  .rpg-conditions {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    gap: 0.15rem 0.6rem;
+  }
+
+  .rpg-conditions-grave {
+    color: var(--fg-red-770, inherit);
+    flex-basis: 100%;
+  }
+
   .rpg-party-down {
     flex-basis: 100%;
     font-size: 0.75rem;
@@ -455,6 +468,11 @@
   flex-wrap: wrap;
   gap: 0.35rem;
   align-items: center;
+  font-size: 0.85em;
+}
+
+/* A power a member has (powers.md, 8): what it does is its tip. */
+.rpg-party-power {
   font-size: 0.85em;
 }
 

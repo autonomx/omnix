@@ -115,6 +115,11 @@ SETTINGS: tuple[Setting, ...] = (
             "Whether your shots are counted. Counted: a bow uses up an arrow a shot, and a thrown weapon itself. Not "
             "counted: nothing is used up, and no ability needs a weapon that shoots.",
             (Option("not_counted", "Not counted", 0), Option("counted", "Counted", 1)), default="counted"),
+    # Powers.md, 13: the world's own risks, never its laws nor how a power is found.
+    Setting("power_dangers", "fights", "Dangers of power",
+            "Whether what powers risk in this world can happen: one that turns on its user, a trail its owner follows, "
+            "health paid for power you haven't got. None: a power costs what it costs, and nothing more.",
+            (Option("none", "None", 0), Option("as_the_world_says", "As the world says", 1)), default="as_the_world_says"),
     Setting("prices", "economy", "Prices", "What sellers ask, before haggling, trust and scarcity move it.",
             (Option("low", "Low", 85), Option("normal", "Normal", 100), Option("high", "High", 125))),
     Setting("experience", "economy", "Experience", "How much experience quests, fights, discoveries and tries pay.",
@@ -160,6 +165,13 @@ SETTINGS: tuple[Setting, ...] = (
             "roads, foraging by the season, who is out on the road, and how far fog and rain hide you. Off: the "
             "weather is only described. Darkness and the seasons count either way.",
             (Option("off", "Off", 0), Option("mild", "Gentle", 50), Option("normal", "Normal", 100),
+             Option("harsh", "Harsh", 150)), default="off"),
+    # Disease-and-medicine.md, section 11 (Q-502): a campaign made before it reads Off; a new game takes it from its
+    # difficulty (``preset``).
+    Setting("sickness", "world", "Sickness",
+            "How much illness and lasting injury there is: outbreaks in towns, wounds that fester, broken bones that "
+            "take weeks to mend. Off: only the short upset of bad food or water.",
+            (Option("off", "Off", 0), Option("mild", "Mild", 50), Option("normal", "Normal", 100),
              Option("harsh", "Harsh", 150)), default="off"),
     Setting("traveller_encounters", "road", "Travellers",
             "How often you meet travellers in the wild: a pedlar with wares, pilgrims, a courier.", _FREQUENCY,
@@ -248,6 +260,19 @@ SETTINGS: tuple[Setting, ...] = (
             "better work, keep a place of their own, pass on what they know, or make up an old quarrel. Off: nobody "
             "takes up anything new for it, and what has begun goes on.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0),
+    # conduct-and-character.md, section 8: whether what the hero does is counted and shown, on their card and on the
+    # last page. Off counts and shows nothing, and the ways a world opens by it stay closed; no one is ever told of it.
+    Setting("your_character", "world", "Your character",
+            "Whether what you do says something about who you are: mercy, honesty, generosity and loyalty, shown on your "
+            "character's card with the deeds behind each word. Nobody in the world is told. Off: nothing is counted or "
+            "shown, and a way that asks for it stays closed.",
+            (Option("off", "Off", 0), Option("shown", "Shown", 1)), default="shown", harder=0),
+    # conduct-and-character.md, section 6: whether a great event may change someone's nature. A campaign made before
+    # it reads Off; a new game starts Usual (``preset``). Off changes nobody; what has changed stays changed.
+    Setting("people_change", "world", "People can change",
+            "Whether what happens to people can change them for good: a robbery makes someone wary, a jail sentence "
+            "hardens them, a kindness softens them. Off: nobody changes any further, and who has changed stays so.",
+            (Option("off", "Off", 0), Option("rare", "Rare", 1), Option("usual", "Usual", 2)), default="off", harder=0),
     # undertakings.md, section 13: whether the world's people break the law among themselves. Off leaves only the
     # lawful kinds; one already done keeps its act, and the law finishes with it. The hero's own crimes are untouched.
     Setting("crime_among_people", "world", "Crime among the world's people",
@@ -345,7 +370,7 @@ _LETHALITY = {"safe": {"damage_taken": "gentle"}, "deadly": {"damage_taken": "de
 _ACTIVITY = {"quiet": {"world_activity": "quiet"}, "living_world": {"world_activity": "busy"}}
 
 
-# A new game's weather by its difficulty (weather-and-seasons.md, 2.6); a campaign made before it reads Off.
+# A new game's weather and sickness by its difficulty (weather-and-seasons.md, 2.6); a campaign made before it reads Off.
 _WEATHER = {"story": "mild", "normal": "normal", "harsh": "harsh"}
 
 
@@ -353,9 +378,10 @@ def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: st
            world_activity: str = "standard", new_game: bool = False) -> dict[str, str]:
     """The settings a campaign starts with, from the New Game wizard's choices. ``new_game``: a campaign begun now,
     which takes its weather from the difficulty, its talk around the hero at Normal and the world's lives On (an older
-    campaign given its settings by an upgrade keeps all three Off)."""
+    campaign given its settings by an upgrade keeps them Off)."""
     weather = ({"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal", "world_lives": "on",
-                "customs_faith": "usual", "ambitions": "on"}
+                "customs_faith": "usual", "ambitions": "on", "people_change": "usual",
+                "sickness": _WEATHER.get(difficulty, "normal")}
                if new_game else {})
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
             **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}
@@ -391,6 +417,11 @@ def end_turn(simulation: Mapping[str, Any]) -> str:
 def ammunition_counted(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero's shots are counted (ammunition.md, 9)."""
     return settings(simulation)["ammunition"] == "counted"
+
+
+def power_dangers(simulation: Mapping[str, Any]) -> bool:
+    """Whether a power's risks can happen (powers.md, 13)."""
+    return settings(simulation)["power_dangers"] != "none"
 
 
 def family_on(simulation: Mapping[str, Any]) -> bool:
@@ -455,6 +486,16 @@ def undertakings(simulation: Mapping[str, Any]) -> str:
 def ambitions(simulation: Mapping[str, Any]) -> bool:
     """Whether the world's people take up and change what they want from life (npc-lives.md, section 9)."""
     return settings(simulation)["ambitions"] == "on"
+
+
+def your_character(simulation: Mapping[str, Any]) -> bool:
+    """Whether the hero's conduct is counted and shown (conduct-and-character.md, section 8)."""
+    return settings(simulation)["your_character"] == "shown"
+
+
+def people_change(simulation: Mapping[str, Any]) -> str:
+    """Whether great events change people (conduct-and-character.md, section 6): ``off``, ``rare`` or ``usual``."""
+    return settings(simulation)["people_change"]
 
 
 def social(simulation: Mapping[str, Any]) -> bool:
@@ -607,4 +648,5 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
            "amount", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
-           "settings", "undertakings", "crime_among_people", "ambitions", "social", "story_depth", "written_layers"]
+           "settings", "undertakings", "crime_among_people", "ambitions", "social",
+           "your_character", "people_change", "story_depth", "written_layers"]

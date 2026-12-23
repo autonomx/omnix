@@ -46,9 +46,9 @@ def marks(simulation: Mapping[str, Any], settlement: str) -> list[str]:
 
 
 def _along(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[str]:
-    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.people import residents, unasked
 
-    never = never_picked(simulation, lawless=True)
+    never = unasked(simulation, lawless=True)
     return [one for one in residents(simulation).get(settlement) or () if one != npc_id and one not in never
             and T.character(simulation, one).trait("greed") >= GREEDY]
 

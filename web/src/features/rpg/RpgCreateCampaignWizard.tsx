@@ -118,6 +118,33 @@ function unpublishedStatus(adoptionNeeded: boolean, openingCount: number): strin
   return 'This world has no published scenario. Publish an opening before starting a campaign.';
 }
 
+/** Which of the world's published openings the campaign starts from. */
+function PublishedScenarioSelect({ scenarios, selectedId, isLoading, onSelect }: {
+  scenarios: Array<{ id: string; title: string }>;
+  selectedId: string;
+  isLoading: boolean;
+  onSelect: (scenarioId: string) => void;
+}) {
+  return (
+    <label style={{ display: 'grid', gap: 5, marginTop: 12, minWidth: 0 }}>
+      <span>Published scenario</span>
+      {/* Titles only: a select is as wide as its longest option, and a description would stretch the dialog. */}
+      <select
+        aria-label="Published scenario"
+        className="rpg-scenario-select"
+        value={selectedId}
+        disabled={isLoading || !scenarios.length}
+        onChange={(event) => onSelect(event.currentTarget.value)}
+      >
+        {!scenarios.length ? <option value="">No published openings available</option> : null}
+        {scenarios.map((scenario) => (
+          <option key={scenario.id} value={scenario.id}>{scenario.title}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const touchedRef = useRef(false);
@@ -339,22 +366,8 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
             Change world
           </button>
         </div>
-        <label style={{ display: 'grid', gap: 5, marginTop: 12, minWidth: 0 }}>
-          <span>Published scenario</span>
-          {/* Titles only: a select is as wide as its longest option, and a description would stretch the dialog. */}
-          <select
-            aria-label="Published scenario"
-            className="rpg-scenario-select"
-            value={selectedScenarioId}
-            disabled={detailQuery.isPending || !publishedScenarios.length}
-            onChange={(event) => setSelectedScenarioId(event.currentTarget.value)}
-          >
-            {!publishedScenarios.length ? <option value="">No published openings available</option> : null}
-            {publishedScenarios.map((scenario) => (
-              <option key={scenario.id} value={scenario.id}>{scenario.title}</option>
-            ))}
-          </select>
-        </label>
+        <PublishedScenarioSelect scenarios={publishedScenarios} selectedId={selectedScenarioId}
+          isLoading={detailQuery.isPending} onSelect={setSelectedScenarioId} />
         {selectedScenario?.description ? (
           <p style={{ margin: '8px 0 0', fontSize: 13, opacity: 0.8, overflowWrap: 'anywhere' }}>{selectedScenario.description}</p>
         ) : null}

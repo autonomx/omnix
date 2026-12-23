@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
+from app.apps.rpg.rules.health.healers import WORDS as HEALER_WORDS
 
 MAKES = {"shopkeeping": (), "smithing": ("metal", "tools", "arms", "armour"), "weaving": ("cloth",),
          "carpentry": ("timber",), "masonry": ("stone",), "husbandry": ("livestock",), "cooking": ("food", "drink"),
@@ -27,7 +28,7 @@ WORDS = {
     "masonry": re.compile(r"\b(mason|stonecutter|stoneworker|bricklayer|quarr)", re.I),
     "husbandry": re.compile(r"\b(farmer|herder|shepherd|stockman|swineherd|goatherd|rancher|drover)", re.I),
     "cooking": re.compile(r"\b(cook|baker|brewer|innkeep|tavern|alewife|barkeep|butcher)", re.I),
-    "healing": re.compile(r"\b(healer|physician|apothecar|herbal|medic|surgeon|ripperdoc|doctor|nurse)", re.I),
+    "healing": HEALER_WORDS,
     "fine_work": re.compile(r"\b(jeweller|jeweler|goldsmith|silversmith|engraver|glassblower|artisan)", re.I),
     "guarding": re.compile(r"\b(guard|watchman|sentry|soldier|bodyguard)", re.I),
 }

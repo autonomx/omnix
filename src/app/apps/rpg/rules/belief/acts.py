@@ -119,6 +119,13 @@ def unforgiven(simulation: Mapping[str, Any], creed_id: str) -> list[dict[str, A
     return sorted(rows, key=lambda row: (int(row.get("minute") or 0), _s(row.get("id"))))
 
 
+def in_good_standing(simulation: Mapping[str, Any], creed_id: str) -> bool:
+    """Whether the hero stands well with a creed, here (powers.md, Q-769): it is the one they hold, nothing they did
+    against it is unforgiven, and no anathema of it has reached this place."""
+    return bool(creed_id) and S.hero_creed(simulation) == creed_id and not unforgiven(simulation, creed_id) \
+        and not anathema_here(simulation, creed_id)
+
+
 def _penances(simulation: Mapping[str, Any], creed_id: str) -> list[str]:
     """The penances the creed can set now: a pilgrimage only to a place of pilgrimage the hero is not at and with
     none under way, a gift only where the creed has a place to give at (a schism's creed may have none)."""
@@ -384,4 +391,4 @@ def _pilgrimage(simulation: Mapping[str, Any], creed_id: str, *, money: str = ""
 
 
 __all__ = ["CREED_RITES", "MINUTES", "PREFIX", "Done", "act", "anathema_here", "asked_penance", "choices",
-           "officiant_here", "penance_words", "unforgiven"]
+           "in_good_standing", "officiant_here", "penance_words", "unforgiven"]

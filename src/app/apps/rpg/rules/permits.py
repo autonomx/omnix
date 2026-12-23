@@ -46,7 +46,7 @@ def _neighbours(world_model: Mapping[str, Any], *, open_only: bool) -> dict[str,
     return near
 
 
-def _open_from_start(world_model: Mapping[str, Any]) -> set[str]:
+def open_from_start(world_model: Mapping[str, Any]) -> set[str]:
     """The places the hero can reach from the world's start without any permit: every place when the start is
     not named."""
     start = _s(world_model.get("start_location_id"))
@@ -62,7 +62,7 @@ def _open_from_start(world_model: Mapping[str, Any]) -> set[str]:
     return seen
 
 
-def _nearest_settlement(world_model: Mapping[str, Any], starts: list[str], reachable: set[str]) -> str:
+def nearest_settlement(world_model: Mapping[str, Any], starts: list[str], reachable: set[str]) -> str:
     """The settlement nearest ``starts`` by roads (fewest roads, then id), the place's own when it is one, among
     the places reachable from the start without a permit; any settlement when none of them is."""
     near = _neighbours(world_model, open_only=False)
@@ -105,7 +105,7 @@ def resolved(authored: Mapping[str, Any], world_model: Mapping[str, Any], meal: 
 
     own = {_s(_d(row).get("id")): _d(row) for row in _l(authored.get("permits")) if _s(_d(row).get("id"))}
     rows = []
-    reachable = _open_from_start(world_model)
+    reachable = open_from_start(world_model)
     for need, ends in needed(world_model).items():
         row = own.get(need, {})
         price_k = row.get("price")
@@ -113,7 +113,7 @@ def resolved(authored: Mapping[str, Any], world_model: Mapping[str, Any], meal: 
             price_k = PRICE_K
         sold_in = _s(row.get("sold_in"))
         if not sold_in or not any(_settlement(world_model, place) == sold_in for place in reachable):
-            sold_in = _nearest_settlement(world_model, ends, reachable)
+            sold_in = nearest_settlement(world_model, ends, reachable)
         rows.append({"id": need, "name": _s(row.get("name")) or NAME,
                      "description": _s(row.get("description")) or "Leave to travel a road the law keeps.",
                      "price": max(1, half_up(price_k * max(1, meal), K)), "sold_in": sold_in})
@@ -130,4 +130,4 @@ def permit_of(simulation: Mapping[str, Any], permit_id: str) -> dict[str, Any]:
     return next((row for row in permits_of(simulation) if row["id"] == permit_id), {})
 
 
-__all__ = ["NAME", "PRICE_K", "needed", "permit_of", "permits_of", "resolved"]
+__all__ = ["K", "NAME", "PRICE_K", "nearest_settlement", "needed", "open_from_start", "permit_of", "permits_of", "resolved"]

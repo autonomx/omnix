@@ -30,8 +30,8 @@ AUTHORITIES = (SOVEREIGN, LAW, MARKET, CUSTOMS, OCCUPIER)
 # the customs authority, the watch's size by the sovereign (the town pays it), strictness and curfew by the law.
 POLICY_AUTHORITY = {
     "tax": MARKET, "licence": MARKET, "ban": MARKET, "monopoly": MARKET, "export_ban": MARKET, "embargo": MARKET,
-    "customs": CUSTOMS, "guards": SOVEREIGN, "strictness": LAW, "curfew": LAW, "relief": SOVEREIGN,
-    "levy": SOVEREIGN, "dues": SOVEREIGN,
+    "customs": CUSTOMS, "guards": SOVEREIGN, "strictness": LAW, "curfew": LAW, "forbidden_power": LAW, "quarantine": LAW,
+    "relief": SOVEREIGN, "levy": SOVEREIGN, "dues": SOVEREIGN,
 }
 
 

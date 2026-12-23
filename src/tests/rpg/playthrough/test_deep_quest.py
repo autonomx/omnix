@@ -197,7 +197,7 @@ def test_every_spot_searched_and_the_mitten_stolen_on_the_first_day(launch, quie
     mitten = "legacy:item-childs-red-mitten"
     card(play, "I look closely at the mitten.", "look", mitten)
     with monkeypatch.context() as patched:  # and nobody sees
-        patched.setattr(checks, "_band", lambda margin, natural: "strong")
+        patched.setattr(checks, "band_of", lambda margin, natural: "strong")
         card(play, "I take it.", "steal", mitten)
     carried = next(name for name in play.inventory() if "mitten" in name.casefold())
     quiet(play)

@@ -132,7 +132,7 @@ def _band(simulation: Mapping[str, Any], scene: N.Scene, *, skill: int, key: str
     """A d20 and a skill against the hero's difficulty: 13, one more for each person awake there beyond the first (at
     most four), two less at night; the bands by margin as ``checks``'."""
     from app.apps.rpg.foundation.core.d20 import roll_d20
-    from app.apps.rpg.rules.checks import _band as band_of
+    from app.apps.rpg.rules.checks import band_of
 
     level = DIFFICULTY + min(MOST_WITNESSES, max(0, len(scene.present.witnesses) - 1)) + NIGHT * scene.cover // 2
     natural = roll_d20(f"undertakings:getting_in:{_seed(simulation)}:{key}").natural
@@ -174,10 +174,10 @@ def _kept(simulation: Mapping[str, Any], people: Sequence[str]) -> list[StateCha
     """Those whose bent just decided something: their character kept, while there is room (Q-695)."""
     from app.apps.rpg.foundation.state.undertakings_book import BENTS_MOST
     from app.apps.rpg.rules.dialogue.profiles import has_profile
-    from app.apps.rpg.rules.undertakings.bent import kept
+    from app.apps.rpg.rules.undertakings.bent import kept, on_bent
 
-    held = kept(simulation)
-    new = sorted({npc for npc in people if npc not in held and not has_profile(simulation, npc)})
+    held, known = kept(simulation), on_bent(simulation)
+    new = sorted({npc for npc in people if npc not in known and not has_profile(simulation, npc)})
     new = new[:max(0, BENTS_MOST - len(held))]
     return [CharacterKept(npc_ids=tuple(new))] if new else []
 

@@ -23,7 +23,7 @@ export const CONDITION_SUBJECTS: Record<string, RefKind | null> = {
 export const CHECK_KINDS: Array<[string, string]> = [
   ['persuade', 'Persuade'], ['intimidate', 'Intimidate'], ['deceive', 'Deceive'], ['haggle', 'Haggle'],
   ['sneak', 'Sneak'], ['climb', 'Climb'], ['pick_lock', 'Pick a lock'], ['recall_lore', 'Recall lore'],
-  ['search', 'Search'], ['notice', 'Notice'],
+  ['search', 'Search'], ['notice', 'Notice'], ['medicine', 'Medicine'],
 ];
 
 const CONDITION_VERBS: Record<string, string> = {

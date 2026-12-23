@@ -184,12 +184,17 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
             return Hunted(lines=[f"You find no sign of the {_s(named.get('name')) or kind} here."
                                  + (f" It keeps to {where}." if where else "")])
         candidates = [kind]
+    from app.apps.rpg.rules.powers.finding import tracks_here, tracks_terms
+
+    fresh = tracks_here(simulation)  # what a power read here today: the creature found, and a help to finding it
+    if fresh in candidates and not kind:
+        candidates = [fresh]
     if not candidates:
         return Hunted(lines=["You find no sign of anything to hunt here."])
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     rng = rng_for(seed, turn, "hunt", stable_sub_index(here))
     natural = roll_d20("", first=rng.randint(1, 20)).natural  # its stream's, which goes on below
-    terms = _terms(simulation)
+    terms = [*_terms(simulation), *tracks_terms(simulation)]
     bonus = sum(int(row["value"]) for row in terms)
     found = natural + bonus >= HUNT_DIFFICULTY
     shown = die("Hunt", natural, bonus=bonus, against=HUNT_DIFFICULTY, result="success" if found else "failure",
@@ -451,9 +456,58 @@ def _hazard_roll(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[str, 
 
 
 def hazard_dice(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[dict[str, Any], ...]:
-    """The roll ``room_hazard`` makes here, as its die shows it; none when the room holds no hazard to meet."""
+    """The roll ``room_hazard`` makes here, as its die shows it; none when the room holds no hazard to meet, or one a
+    power read (powers.md, 6)."""
     met = _hazard_roll(simulation, turn_key=turn_key)
-    return (met[2],) if met else ()
+    return (met[2],) if met and not _expected(simulation, met[1]) else ()
+
+
+def _expected(simulation: Mapping[str, Any], room: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.rules.powers.finding import danger_read
+
+    return danger_read(simulation, _s(room.get("id")))
+
+
+def next_danger(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The next danger of the site the hero is in or at the door of: the nearest room, going on from where they stand,
+    whose encounter isn't beaten or whose hazard isn't met: its ``id``, ``where`` it is and ``what`` it is; {} when
+    there is none."""
+    from app.apps.rpg.rules.ecology import definitions
+
+    here = _here(simulation)
+    site_id = _room(simulation, here)[0] or here
+    site = _d(_d(_d(_sections.lore_layer_of(simulation)).get("entries")).get(site_id))
+    rooms = [_d(row) for row in _l(_d(_d(site.get("play")).get("site")).get("rooms"))]
+    reached, seen = [here], {here}
+    for place in reached:  # grows as it is read: the rooms in the order of their distance
+        room = next((row for row in rooms if _s(row.get("id")) == place), {})
+        what = [*_waiting(simulation, site_id, room, definitions(simulation))]
+        if room and _d(room.get("hazard")) and not _cleared(simulation, site_id, f"{place}:hazard"):
+            what.append(_s(_d(room["hazard"]).get("told")).rstrip(".") or "a hazard")
+        if what:
+            return {"id": place, "where": _s(room.get("name")) or "the next room", "what": what}
+        onward = [_s(row.get("id")) for row in rooms if _s(row.get("from")) == place and _s(row.get("id")) not in seen]
+        reached += onward
+        seen.update(onward)
+    return {}
+
+
+def _waiting(simulation: Mapping[str, Any], site_id: str, room: Mapping[str, Any],
+             kinds: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """What stands in a room and isn't beaten, by name and number: "2 grey wolves" is "Grey Wolf (2)"."""
+    from collections import Counter
+
+    from app.apps.rpg.rules.ecology import master_beaten
+
+    if not room or _cleared(simulation, site_id, _s(room.get("id"))) == "beaten":
+        return []
+    members = [_s(_d(row).get("definition_id")) for row in _l(_d(room.get("encounter")).get("members"))]
+    members = members or [_s(room.get("creature_id"))]
+    if any(master_beaten(simulation, member) for member in members if member):
+        return []
+    named = Counter(_s(_d(kinds.get(member)).get("name")) or member for member in members if member)
+    told = ", ".join(name + (f" ({count})" if count > 1 else "") for name, count in named.items())
+    return [told] if told else []
 
 
 def room_hazard(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str]]:
@@ -467,7 +521,7 @@ def room_hazard(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[S
     hazard = _d(room.get("hazard"))
     room_id = _s(room.get("id"))
     met: list[StateChange] = [RoomCleared(site_id=site_id, room_id=f"{room_id}:hazard", how="passed")]
-    if shown["result"] == "success":
+    if shown["result"] == "success" or _expected(simulation, room):
         return met, [_s(hazard.get("told")), _s(hazard.get("passed"))]
     # A hazard hurts, but never brings the hero down: the fight that may follow is theirs to have.
     player = _d(_sections.player_state_of(simulation))

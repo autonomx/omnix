@@ -195,7 +195,19 @@ def _manner_held(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 
 def state_of_mind(simulation: Mapping[str, Any], npc_id: str) -> str:
-    """How they are right now (section 4, version 2), by the first that holds: ``grieving`` (or ``grieving, angry``)
+    """How they are right now, as someone who talks with the hero: ill first, as it shows (disease-and-medicine.md,
+    section 9), with their grief beside it; else their ``mood``."""
+    from app.apps.rpg.rules.health.talk import shows
+
+    ill, held = shows(simulation, npc_id), mood(simulation, npc_id)
+    if not ill:
+        return held
+    said = ill if ill.startswith(("ill ", "gravely ill", "recovering")) else f"ill: {ill}"
+    return said + (f"; {held}" if held.startswith("grieving") else "")
+
+
+def mood(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """How they are right now, their health aside (section 4, version 2), by the first that holds: ``grieving`` (or ``grieving, angry``)
     while a death they heard of is fresh (family.md, section 5); ``worried`` when a pressure on their place has
     escalated; ``busy`` when their day has them at work (where they sell); else ``at ease``. It shapes how
     they answer, never what they grant."""
@@ -546,5 +558,5 @@ def _item_known(simulation: Mapping[str, Any], item_id: str) -> bool:
 
 
 __all__ = ["LADDER", "TALK_CHECKS", "Aim", "Decision", "Subject", "aim", "answer", "check_difficulty", "coin_amount",
-           "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points", "manner_today", "sells", "state_of_mind", "terms", "trust_points", "way_subject",
+           "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points", "manner_today", "mood", "sells", "state_of_mind", "terms", "trust_points", "way_subject",
            "weighed", "willingness"]

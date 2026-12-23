@@ -27,6 +27,7 @@ from app.apps.rpg.rules.arc.clock import arc_day
 from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.economy import carrying
 from app.apps.rpg.rules.economy.world import economy_day
+from app.apps.rpg.rules.later import FactPass, landings
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
 from app.apps.rpg.foundation.state import access as _sections
@@ -113,8 +114,9 @@ class _Working:
     """The scheduler's working copy of the turn's document (politics.md, section 10): each step's changes folded into
     it by the reducer, in place (AL019; nothing is saved until the turn commits), and kept in order to return."""
 
-    def __init__(self, document: Mapping[str, Any]) -> None:
+    def __init__(self, document: Mapping[str, Any], facts: FactPass | None = None) -> None:
         self.document = copy_state(dict(document))
+        self.facts = facts or FactPass(self.simulation)
         self.changes: list[StateChange] = []
         self.lines: list[str] = []
 
@@ -126,15 +128,34 @@ class _Working:
         if changes:
             self.document, _ = reduce(self.document, list(changes), owned=True)
             self.changes.extend(changes)
+            self.facts.note(changes)
         self.lines.extend(lines)
 
+    def lead_on(self) -> None:
+        """What the facts changed since the last pass lead to, that day (delayed-consequences.md, 3)."""
+        self.fold(*facts_lead_on(self.facts, self.simulation))
 
-def _turn_over(work: _Working, day: int) -> None:
-    """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: people's goals, the story
+
+def facts_lead_on(facts: FactPass, simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
+    """A pass over the turn's facts, with the causal runtime to pull the pressures they move."""
+    from app.apps.rpg.world.causal_runtime import pull_levers
+
+    return facts.run(simulation, pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls, cause=cause))
+
+
+def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
+    """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: the facts left for this
+    day, what they lead to, then people's goals a beat at a time, each with what it led to (delayed-consequences.md, 3;
+    ``hero_at``: ``""`` while the hero is on the road, at no place); the story
     threads' clocks, the party's wages, every market's day with its inputs as they stand today, the brokers' boards
     (guilds-and-fixers.md, 7), then the animals; last, the day's word (news-and-reputation.md, section 13)."""
     before, after = (day - 1) * routines.MINUTES_PER_DAY, day * routines.MINUTES_PER_DAY
-    work.fold(*routines.daily_beats(work.simulation, before=before, after=after))
+    for made, said in landings(lambda: work.simulation, day, hero_at=hero_at):
+        work.fold(made, said)
+    work.lead_on()
+    for made, said in routines.daily_beats(lambda: work.simulation, day, hero_at=hero_at):
+        work.fold(made, said)
+        work.lead_on()
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(work.document)) or 0)
     work.fold(*arc_day(work.simulation, before=before, after=after, revision=revision))
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
@@ -152,6 +173,10 @@ def _turn_over(work: _Working, day: int) -> None:
     from app.apps.rpg.rules.word.day import daily as word_daily
 
     work.fold(*word_daily(work.simulation, day=day))  # releases due, lies exposed, old word dropped (news, 13)
+    from app.apps.rpg.rules.health.outbreaks import daily as health_daily
+
+    work.fold(*health_daily(work.simulation, day=day))  # the sick towns' day (disease-and-medicine.md, 10)
+    work.lead_on()
 
 
 def _undertakings_day(work: _Working, day: int) -> None:
@@ -176,6 +201,10 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(undertakings.doubts_told(work.simulation, day))
     work.fold(undertakings.doubts_acted(work.simulation, day))
     work.fold(social.begun(work.simulation, day))  # the new day's meetings, in the hours left (social-life.md, 11)
+    from app.apps.rpg.rules.character.day import character_day
+
+    # last, who has become a little other than they were (conduct-and-character.md, 6)
+    work.fold(character_day(work.simulation, day))
 
 
 def _windows(work: _Working, start: int, end: int, road_until: int = 0) -> None:
@@ -226,6 +255,8 @@ def world_tick(
     minutes: int,
     turn_key: str,
     on_road: int = 0,
+    away: bool = False,
+    facts: FactPass | None = None,
 ) -> tuple[list[StateChange], dict[str, Any], list[str]]:
     """The world's changes for this turn, the causal runtime's receipt ({} for a world without one), and what the
     hero sees of it (people coming and going, and word of the world's pressures turning).
@@ -238,11 +269,12 @@ def world_tick(
     sittings), then ``DayBegan`` and the day's turn-over: goals, the story's clocks, wages, the economy, animals.
     So a long turn gives the world that the same days lived one at a time would. ``on_road``: how many of the turn's
     first minutes were a journey's, when the hero is on the road and not yet where the turn has them arrive (read by
-    other people's windows, undertakings.md, section 11).
+    other people's windows, undertakings.md, section 11). ``facts``: the turn's pass over its facts, holding them as the
+    turn found them and its changes so far; each day's passes are run on it, and the turn's last one after.
     """
     if minutes <= 0:
         return [], {}, []
-    work = _Working(document)
+    work = _Working(document, facts)
     start = work.simulation
     before = clock_minute(document)
     after = before + minutes
@@ -256,6 +288,8 @@ def world_tick(
     moved: dict[str, Any] = {}
     receipt: dict[str, Any] = {}
     events: list[str] = []
+    notices: list[str] = []  # health's fixed lines, kept apart from what a narrator retells
+    grave_from: int | None = None  # the first minute a grave stage began for one the turn may stop for
     for segment_start, segment_end in zip(cuts, cuts[1:]):
         # the segment's end: the clock (the regions' skies checkpointed there, Q-298), people, who is present
         environment = advance_environment_time(_environment(work.document), elapsed_minutes=segment_end - segment_start,
@@ -286,6 +320,13 @@ def world_tick(
 
         work.fold(*word_segment(work.simulation, before=segment_start, after=segment_end))  # held word (news, 13)
         work.fold(*lapse(work.simulation, after=segment_end))  # a stale trip closes (travel-modes.md, section 10)
+        from app.apps.rpg.rules.health.day import segment as health_segment
+
+        ill = health_segment(work.simulation, before=segment_start, after=segment_end,  # (disease-and-medicine.md, 10)
+                             road_until=before + max(0, on_road), away=away)
+        work.fold(ill.changes, ill.lines)
+        notices += ill.notices
+        grave_from = ill.grave_from if grave_from is None else grave_from
         ticked, raised = _causal(work, segment_start, segment_end)
         receipt = ticked or receipt  # the turn's last tick's receipt
         events += raised
@@ -299,7 +340,7 @@ def world_tick(
 
             work.fold(belief_prune(work.simulation, day=turned))  # the belief section's bounds (belief, 15)
             work.fold([DayBegan(day=turned)])
-            _turn_over(work, turned)
+            _turn_over(work, turned, hero_at="" if segment_end < before + max(0, on_road) else None)
     seen: list[str] = []
     final = work.simulation
     at, present = routines.present_now(final)
@@ -313,6 +354,8 @@ def world_tick(
     receipt.pop("runtime", None)
     if receipt:
         receipt["event_ids"] = events
+    if notices or grave_from is not None:  # handed to the turn, which takes it out of the receipt
+        receipt["health"] = {"notices": notices, "grave_from": grave_from}
     return work.changes, receipt, seen
 
 

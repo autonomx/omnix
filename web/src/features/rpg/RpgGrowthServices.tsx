@@ -83,6 +83,48 @@ export function RpgGrowthServices({ disabled, onGrow, tree }: RpgGrowthServicesP
         </section>
       ) : null}
 
+      {services.teaches.length ? (
+        <section aria-label="Lessons">
+          <p className="eyebrow">Taught here</p>
+          <ul className="rpg-growth-augments">
+            {services.teaches.map((lesson) => (
+              <li key={lesson.id}>
+                <span className="rpg-growth-augment-copy">
+                  <strong>{lesson.name}</strong>
+                  <small>{lesson.teacher} teaches it in {lesson.hours} hour{lesson.hours === 1 ? '' : 's'}. Points make it yours after that.</small>
+                </span>
+                <button
+                  className="rpg-mini-button"
+                  disabled={disabled}
+                  onClick={() => onGrow(lesson.choice, `teach me ${lesson.name}`)}
+                  type="button"
+                >
+                  Learn · {lesson.price}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {tree.trail.length ? (
+        <section aria-label="Traces">
+          <p className="eyebrow">Traces left · three name whoever left them</p>
+          <ul className="rpg-growth-augments">
+            {tree.trail.map((trail) => (
+              <li key={`${trail.who}:${trail.owner}`}>
+                <span className="rpg-growth-augment-copy">
+                  <strong>{trail.who} · with {trail.owner}</strong>
+                  {trail.entries.map((entry, index) => (
+                    <small key={index}>{entry.power}, {entry.place}: gone {entry.gone}</small>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <section aria-label="Retraining">
         <p className="eyebrow">Retraining</p>
         <div className="rpg-growth-respec">

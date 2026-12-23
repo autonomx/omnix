@@ -26,7 +26,11 @@ from .sections import (
     JobsSection,
     SocialSection,
     AspirationsSection,
+    HealthSection,
     HomesSection,
+    CharactersSection,
+    ConductSection,
+    LaterFactsSection,
     UndertakingsSection,
     KnowledgeSection,
     LawSection,
@@ -36,6 +40,7 @@ from .sections import (
     NpcsSection,
     PartySection,
     PassageSection,
+    PowersSection,
     PlayerSection,
     PoliticsSection,
     QuestsSection,
@@ -133,6 +138,10 @@ class CampaignStateView:
         return PassageSection.from_document(self.document)
 
     @cached_property
+    def powers(self) -> PowersSection:
+        return PowersSection.from_document(self.document)
+
+    @cached_property
     def brokers(self) -> BrokersSection:
         return BrokersSection.from_document(self.document)
 
@@ -175,6 +184,22 @@ class CampaignStateView:
     @cached_property
     def homes(self) -> HomesSection:
         return HomesSection.from_document(self.document)
+
+    @cached_property
+    def later_facts(self) -> LaterFactsSection:
+        return LaterFactsSection.from_document(self.document)
+
+    @cached_property
+    def conduct(self) -> ConductSection:
+        return ConductSection.from_document(self.document)
+
+    @cached_property
+    def characters(self) -> CharactersSection:
+        return CharactersSection.from_document(self.document)
+
+    @cached_property
+    def health(self) -> HealthSection:
+        return HealthSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

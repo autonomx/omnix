@@ -117,6 +117,9 @@ def settle(run: "_Day", day: int, notable: list[dict[str, Any]]) -> None:
             continue
         if _int(row.get("arrives")) <= day:
             home = state == RETURNING
+            if home and _s(row.get("origin")) in _l(stands.get("shut")):  # its own gates shut: a day at a time
+                row["arrives"] = day + 1
+                continue
             _arrive(run, caravan_id, row, _s(row.get("origin")) if home else _s(row.get("destination")), day, home,
                     notable)
 

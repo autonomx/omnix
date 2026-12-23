@@ -20,10 +20,11 @@ Family = Literal[
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
     "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "word",
-    "rite", "undertaking", "settle",
+    "rite", "undertaking", "treat", "settle",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
-                     "strongbox", "broker", "politics", "word", "rite", "undertaking", "spot", "matter"]
+                     "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking", "spot",
+                     "matter"]
 
 # Families that change the campaign's state when carried out.
 STATEFUL_FAMILIES = frozenset(
@@ -44,6 +45,7 @@ class SceneEntity:
     topics: tuple[tuple[str, str], ...] = ()  # a person's: (topic id, what it is about) they may be asked of
     steps: tuple[tuple[str, str], ...] = ()  # a person's: (step address, what the step asks) a line may answer
     weaknesses: tuple[tuple[str, str], ...] = ()  # a creature's: (weakness, its names) a line may use (EV-2)
+    working: str = ""  # an ability's: the kind of working it is, which says what it may be for (powers.md, 10)
 
 
 @dataclass(frozen=True)
@@ -74,7 +76,7 @@ class ReadingSlots(BaseModel):
     tomorrow: bool = False  # that hour tomorrow, whatever the hour now
     rest: RestKind | None = None
     status: tuple[StatusTopic, ...] = ()
-    order: str = ""  # a companion's order, one of ``rules/party/orders.ORDERS``
+    order: str = ""  # a companion's order, one of ``rules/party/orders.ORDERS``, or "power:<id>", a power of theirs
     parting: bool = False  # a party reading that parts ways with the companion
     choice: str = ""  # growth (ability-trees.md): "skill:<id>", "ability:<id>", "attribute:<name>", "install:<augment>",
     # "remove:<augment>" or "respec"
@@ -88,6 +90,10 @@ class ReadingSlots(BaseModel):
     weakness: str = ""  # the weakness of the foe an attack uses (EV-2), one the scene names for it
     # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water.
     provision: Literal["", "forage_food", "forage_water", "fill", "boil", "gather"] = ""
+    # Care for someone hurt or ill (disease-and-medicine.md, 5), aimed at the patient (the hero when at no one; the
+    # second target is the healer asked), and the illness or limb as the line names it.
+    treatment: Literal["", "dress", "set", "nurse", "dose", "examine"] = ""
+    ailment: str = Field(default="", max_length=60)
     # The hero hunts for a creature to fight (enemies.md, 15, Q-193): an explore reading, aimed at the creature when
     # the line names one. Hunting for food is provisioning, not this.
     hunt: bool = False
@@ -101,6 +107,8 @@ class ReadingSlots(BaseModel):
     # the party, still fighting; strikes as often as the turn's points pay for (action-points.md, 4); steps clear of the
     # foes beside them alone. Unset is a plain blow or a shot.
     fight_move: Literal["", "close_in", "charge", "fall_back", "keep_striking", "step_clear", "reload"] = ""
+    # The square of the map a power's burst is centred on, as "column,row" (powers.md, 4): a card's own, never read.
+    square: str = Field(default="", max_length=12, pattern=r"^(\d+,\d+)?$")
     # The hero's answer to "Her or me" (party.md, 8), aimed at a member: keep them, or refuse to choose.
     ultimatum: Literal["", "keep", "refuse"] = ""
     # A romance with a person (party.md, 10), on a party reading aimed at them: the hero asks for more (to court them,

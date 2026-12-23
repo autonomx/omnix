@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state.kinship import is_minor
 from app.apps.rpg.foundation.state.changes import (
     CompanionDied,
     CompanionOrdered,
@@ -20,17 +21,17 @@ from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.combat.stakes import (
     BATTERED,
     DEFEAT_HP_SHARE,
-    WOUND_RESTS,
-    WOUNDED,
-    WOUNDED_PENALTY,
     battered,
     setback,
+    wounded as wound_of,
 )
 from app.apps.rpg.rules.combat.fighters import companions
+from app.apps.rpg.rules.health import course, injuries
 
 
 MINUTES_PER_TURN = 1
 MORTAL_DIE = 10
+BITE_CHANCE = 25  # percent, once a fight for each of the party a carrier's blow landed on (disease-and-medicine.md, 13)
 SURVIVES_ON = {"win": 3, "flee": 6, "loss": 6}  # on a d10: a win kills 1 in 5, a flight or a loss 1 in 2 (Q-183)
 
 
@@ -53,9 +54,9 @@ def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
 
     def wounded(actor_id: str) -> None:
         rows = conditions.setdefault(actor_id, [])
-        if not any(held.get("kind") == WOUNDED for held in rows):
-            rows.append({"kind": WOUNDED, "attack_penalty": WOUNDED_PENALTY, "healing_share": 0.5,
-                         "rests_left": WOUND_RESTS, "until": "healed", "source": "down", "actor_id": actor_id})
+        if not any(injuries.open_wound(held) for held in rows):
+            rows.append(wound_of(actor_id, source="down", fight=_s(combat.get("encounter_id")),
+                                 at=routines.clock(simulation)))
 
     hero = participant(combat, "player")
     if hero and ended != "defeat" and int(hero.get("hp") or 0) <= 0:
@@ -89,6 +90,59 @@ def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
             wounded(npc_id)
         lines.append(f"{name} comes round, {'battered' if ended == 'defeat' else 'wounded'}.")
     return lines, after
+
+
+def downed(combat: Mapping[str, Any]) -> set[str]:
+    """Who of the party is down as the fight ends, before any of them comes round."""
+    return {_s(actor_id) for actor_id, row in _d(combat.get("participants")).items()
+            if _s(_d(row).get("side")) == "party" and int(_d(row).get("hp") or 0) <= 0}
+
+
+def lasting(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
+            ended: str, down: set[str], after: Sequence[StateChange]) -> list[str]:
+    """The lasting injuries the fight leaves (disease-and-medicine.md, 4): one roll for each of the party who was
+    beaten in it or took a crushing blow. An arrest is no defeat, and one who died of it takes none."""
+    if _d(combat.get("defeat")).get("hardcore"):
+        return []
+    dead = {change.npc_id for change in after if isinstance(change, CompanionDied)}
+    beaten = {actor for actor in down if actor != "player"} | (
+        {"player"} if "player" in down or (ended == "defeat" and not _s(combat.get("law"))) else set())
+    if ended == "defeat" and _s(combat.get("law")):
+        beaten.discard("player")
+    lines: list[str] = []
+    for actor_id in ["player", *(_s(row.get("npc_id")) for row in companions(simulation))]:
+        row = participant(combat, actor_id)
+        if not row or actor_id in dead or not (actor_id in beaten or row.get("crushed")):
+            continue
+        rows = conditions.setdefault(actor_id, [])
+        injury = injuries.roll(simulation, actor_id, _s(combat.get("encounter_id")), rows,
+                               injuries.BEATEN if actor_id in beaten else injuries.CRUSHED,
+                               at=routines.clock(simulation), source="beaten" if actor_id in beaten else "crushing_blow")
+        if injury is not None:
+            rows.append(injury)
+            what = injuries.INJURIES[injury["kind"]].label
+            lines.append(f"You have {what}." if actor_id == "player" else f"{_s(row.get('name')) or actor_id} has {what}.")
+    return lines
+
+
+def sickened(simulation: Mapping[str, Any], combat: Mapping[str, Any], conditions: dict[str, list[dict[str, Any]]],
+             after: Sequence[StateChange]) -> None:
+    """Whom a carrier's bite sickens (disease-and-medicine.md, 13, Q-503): one roll a fight for each of the party one
+    of its blows landed on. Nothing is told of it: an illness shows by its symptoms, days later."""
+    if _d(combat.get("defeat")).get("hardcore"):
+        return
+    dead = {change.npc_id for change in after if isinstance(change, CompanionDied)}
+    now = routines.clock(simulation)
+    for actor_id in ["player", *(_s(row.get("npc_id")) for row in companions(simulation))]:
+        illness = _s(participant(combat, actor_id).get("bitten"))
+        rows = conditions.setdefault(actor_id, []) if illness else []
+        if not illness or actor_id in dead or not course.can_catch(rows, illness, now):
+            continue
+        if deterministic_roll(f"bite|{actor_id}|{_s(combat.get('encounter_id'))}", 1, 100) > BITE_CHANCE:
+            continue
+        caught = course.catch(simulation, actor_id, illness, caught=now, minor=is_minor(simulation, actor_id))
+        if caught is not None:
+            rows.append(caught)
 
 
 def defeat(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
@@ -138,4 +192,4 @@ def taken_in(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     return changes, MINUTES_PER_TURN, [f"The {'hunters beat' if hunters else 'watch beats'} you down.", *lines]
 
 
-__all__ = ["MINUTES_PER_TURN", "MORTAL_DIE", "SURVIVES_ON", "come_round", "defeat", "taken_in"]
+__all__ = ["BITE_CHANCE", "MINUTES_PER_TURN", "MORTAL_DIE", "SURVIVES_ON", "come_round", "defeat", "downed", "lasting", "sickened", "taken_in"]

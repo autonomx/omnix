@@ -259,17 +259,19 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
 
 def _committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_id: str, law_id: str, place_id: str,
                victim_id: str, taken: list[dict[str, Any]], value: int, band: str, turn_key: str,
-               changes: list[StateChange], lines: list[str], rolls: tuple[dict[str, Any], ...]) -> Stolen:
+               changes: list[StateChange], lines: list[str], rolls: tuple[dict[str, Any], ...],
+               doer: str = "", noticed: str = "") -> Stolen:
     """The act, its notices and decisions, and what they set going now: the offence identified by a guard's arrest
-    or a call, a hush asked, the arrest or the fight to open."""
+    or a call, a hush asked, the arrest or the fight to open. ``doer``: the companion who did it, else the hero.
+    ``noticed``: the band those there notice it at, where that isn't how it went (a power done in the open)."""
     world = L.world_of(simulation)
     victim = victim_id if victim_id in _d(world.get("npcs")) else ""
-    saw = N.seen(simulation, who, band=band, kind=kind, turn_key=turn_key, law_id=law_id, took=bool(taken))
+    saw = N.seen(simulation, who, band=noticed or band, kind=kind, turn_key=turn_key, law_id=law_id, took=bool(taken))
     act = ActCommitted(act_id=act_id, law_id=law_id, kind=kind, place_id=place_id, victim_id=victim_id,
                        taken=taken, value=max(0, value), present=list(who.awake) + list(who.sleepers),
                        companions=list(saw.companions), decisions=[dict(row) for row in saw.decisions],
                        band=band, outcome="failed" if band == "failure" else "done",  # type: ignore[arg-type]
-                       day=L.today(simulation), minute=L.now(simulation))
+                       day=L.today(simulation), minute=L.now(simulation), doer=doer)
     out = [*changes, act]
     reacted = react(simulation, act, saw.decisions, victim=victim)
     out += reacted.changes
@@ -286,13 +288,14 @@ class Reaction:
 
 
 def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dict[str, Any], ...] | list,
-          *, victim: str) -> Reaction:
+          *, victim: str, in_a_fight: bool = False) -> Reaction:
     """What the decisions set going in this resolution (section 7): a guard's ``arrest`` and a ``call`` identify the
     offence (once); an arrest opens when a guard of the law noticed, or a call found guards on duty; a hot victim's
-    ``attack`` opens their fight; a greedy onlooker asks a hush. Everything else waits for the law's tick."""
+    ``attack`` opens their fight; a greedy onlooker asks a hush. Everything else waits for the law's tick.
+    ``in_a_fight``: the act opened a fight, so the watch steps in only once it is over."""
     from app.apps.rpg.rules.crime.reach import alert
 
-    world = L.world_of(simulation)
+    world, what = L.world_of(simulation), "the attack" if in_a_fight else "it"
     changes: list[StateChange] = []
     lines: list[str] = []
     guards = [_s(row.get("npc_id")) for row in decisions if row.get("decision") == "arrest"]
@@ -307,11 +310,12 @@ def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dic
                                      turn_key=act.act_id.removeprefix("act:"), leave_out=[victim])
             changes += alerted
             lines.append(f"{N.named(world, called)} shouts for the watch" + (
-                ", and the watch steps in." if band else ", and someone runs for them." if alerted else "."))
+                ", and the watch steps in." if band and not in_a_fight
+                else ", and someone runs for them." if alerted and not band else "."))
         if band:
             arrest = {"law_id": act.law_id, "npc_ids": band}
             if guards:
-                lines.append(f"{N.named(world, guards)} saw it, and steps in.")
+                lines.append(f"{N.named(world, guards)} {'saw the attack' if in_a_fight else 'saw it, and steps in'}.")
     if attacker and not arrest:
         lines.append(f"{_name(world, attacker)} goes for you.")
     else:
@@ -324,12 +328,12 @@ def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dic
         price = max(1, assessed // HUSH_SHARE)
         npc = _s(row.get("npc_id"))
         changes.append(HushAsked(act_id=act.act_id, npc_id=npc, coins=price, due_day=act.day))
-        lines.append(f"{_name(world, npc)} saw it, and catches your eye: {_coins(simulation, price)} would keep them "
-                     "quiet, by the end of the day.")
+        lines.append(f"{_name(world, npc)} saw {what}, and catches your eye: {_coins(simulation, price)} would keep "
+                     "them quiet, by the end of the day.")
     quiet_seen = [_s(row.get("npc_id")) for row in decisions
                   if row.get("decision") in {"report_later", "quiet", "ask_back", "let_go"}]
     if quiet_seen:
-        lines.append(f"{N.named(world, quiet_seen)} saw it.")
+        lines.append(f"{N.named(world, quiet_seen)} saw {what}.")
     return Reaction(changes=changes, lines=lines, arrest=arrest, attacker=attacker)
 
 

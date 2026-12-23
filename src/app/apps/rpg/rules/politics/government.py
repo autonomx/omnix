@@ -121,7 +121,7 @@ def backing_blocs(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
 def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str, str, dict[str, str]]]:
     """The acts of war and government open now: (id, name, what the act needs)."""
     from app.apps.rpg.rules.politics import war
-    from app.apps.rpg.rules.politics.day import PROPOSAL_WORDS
+    from app.apps.rpg.rules.politics.day import proposal_words
 
     out: list[tuple[str, str, dict[str, str]]] = []
     here = _here(simulation)
@@ -165,7 +165,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
         issue = _s(matter.get("issue"))
         brought = [name for name in dict.fromkeys((_s(matter.get("proposal")), _s(matter.get("alternative")))) if name]
         for proposal in [*brought, ""] if brought else []:  # a matter with no means to answer has nothing to decide
-            words = PROPOSAL_WORDS.get(proposal, proposal) if proposal else "none of it"
+            words = proposal_words(simulation, pid, proposal) if proposal else "none of it"
             out.append((f"politics:decide:{pid}:{proposal or 'none'}", f"Decide on {words} at court",
                         {"kind": "decide", "polity": pid, "issue": issue, "proposal": proposal}))
             if proposal:

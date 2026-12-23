@@ -270,12 +270,22 @@ def _bought_or_brought(simulation: Mapping[str, Any], applied: Sequence[StateCha
     return found
 
 
+def brought_for_an_ask(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> set[tuple[str, str]]:
+    """The items given this turn that a person had asked for, as (person, item): by an ask the turn has met, or is
+    about to meet (``ask_consequences`` comes after the facts of the turn's deeds are written)."""
+    met = {ask_id for ask_id, way in _bought_or_brought(simulation, applied) if way == "favour"}
+    met |= {change.ask_id for change in applied if isinstance(change, AskMet) and change.way == "favour"}
+    wanted = {(_s(row.get("npc_id")), _s(_d(_d(row.get("ways")).get("favour")).get("item")))
+              for row in _rows(simulation) if _s(row.get("ask_id")) in met}
+    return {(npc_id, item) for npc_id, item in wanted if item}
+
+
 def _person_facts(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
     from app.apps.rpg.rules.dialogue.plan import facts_of
 
     return facts_of(simulation, npc_id)
 
 
-__all__ = ["PAY_REASON", "UNRESOLVED", "ask", "ask_consequences", "ask_id_for", "ask_name", "asks_to_grant",
+__all__ = ["PAY_REASON", "UNRESOLVED", "ask", "ask_consequences", "ask_id_for", "ask_name", "asks_to_grant", "brought_for_an_ask",
            "describe", "gone", "person_name", "unresolved_asks_of",
            "made", "payable_asks", "stale_for", "unresolved_ask", "why_dead"]

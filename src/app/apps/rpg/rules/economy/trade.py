@@ -26,6 +26,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy import currency, market_trade
 from app.apps.rpg.rules.economy import figures as _figures
+from app.apps.rpg.rules.economy import markets as _markets
 from app.apps.rpg.rules.consequences import closed_providers, price_factor, waived
 from app.apps.rpg.rules.interactions import ammunition
 from app.apps.rpg.rules.interactions.gear_cards import told as item_facts
@@ -111,11 +112,14 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
 
     from app.apps.rpg.rules.belief.days import stall_shut
+    from app.apps.rpg.rules.health.sick import off_work
 
     people, today = _d(world.get("npcs")), _today(simulation)
+    ill = off_work(simulation, today)  # a counter whose keeper is ill in bed is shut (disease-and-medicine.md, 7)
     # A believer's stall is shut on a no-work day of their creed (belief-and-culture.md, 8, Q-526); others trade.
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
             if here(provider_id, _d(provider)) and provider_id not in closed
+            and not (provider_id in people and ill and (handed(simulation, provider_id) or provider_id) in ill)
             and not (provider_id in people and stall_shut(simulation, handed(simulation, provider_id) or provider_id,
                                                           today))]  # the heir's creed, for a counter handed on
 
@@ -126,8 +130,18 @@ def sellers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _offers(simulation: Mapping[str, Any], provider: Mapping[str, Any]) -> list[dict[str, Any]]:
-    offers = _d(_d(_sections.world_model_of(simulation)).get("offers")).get(_s(provider.get("provider_id")))
-    return [_d(offer) for offer in _l(offers)]
+    provider_id = _s(provider.get("provider_id"))
+    offers = [_d(offer) for offer in _l(_d(_d(_sections.world_model_of(simulation)).get("offers")).get(provider_id))]
+    if provider_id.startswith(_markets.PERMITS_PREFIX):  # the licences of the laws in force (powers.md, section 9)
+        from app.apps.rpg.rules.crime import licences
+
+        offers += [_markets.permit_offer(provider_id, row)
+                   for row in licences.for_sale(simulation, provider_id.removeprefix(_markets.PERMITS_PREFIX))]
+    if provider_id.startswith("stall:"):  # a power whose every teacher and writing is lost (powers.md, section 9)
+        from app.apps.rpg.rules.powers import learning
+
+        offers += learning.for_sale(simulation, provider_id)
+    return offers
 
 
 offers_of = _offers  # a seller's offers, for the journey's stocking up (session/turn/travel.py)
@@ -519,7 +533,8 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                            **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})},
                  # its description, and food's and drink's size and quality (needs.md)
                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
-                         **{key: item[key] for key in ("kcal", "ml", "quality") if item.get(key)}})
+                         **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses")
+                            if item.get(key)}})
     return [added] if added is not None else []
 
 

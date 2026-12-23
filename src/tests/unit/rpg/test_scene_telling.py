@@ -1,7 +1,7 @@
 """What the narrative writer is told of the scene so far and of the moment (docs/rpg/design/scene-prose.md, 1)."""
 from __future__ import annotations
 
-from app.apps.rpg.session.scene_telling import moment, scene_so_far
+from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why
 
 
 def _row(interaction_id: str, narration: str = "", messages: tuple[dict[str, str], ...] = ()) -> dict:
@@ -25,6 +25,15 @@ def test_the_scene_so_far_is_the_last_two_turns_before_this_one_oldest_first() -
     ]
     # A turn not yet in the rows (narrated before it is stored) reads the last two.
     assert scene_so_far(session, "i9") == ["You hand him the licence.", "This turn's own narration."]
+
+
+def test_a_person_is_not_told_the_turn_that_told_the_hero_why() -> None:
+    told = {**_row("i1", "Bread is dear: you let the barge go."), "told_cause": True}
+    session = _session(told, _row("i2", "You sit down."))
+    assert scene_so_far(session, "") == ["Bread is dear: you let the barge go.", "You sit down."]
+    assert scene_so_far(session, "", to_a_person=True) == ["You sit down."]
+    assert told_why(session) and not told_why(session, "i1")  # the narrator is warned while it reads that turn
+    assert not told_why(_session(told, _row("i2", "You sit down."), _row("i3", "You rise.")))
 
 
 def test_an_answer_told_in_the_scene_is_not_repeated_and_a_speaker_id_reads_as_a_name() -> None:

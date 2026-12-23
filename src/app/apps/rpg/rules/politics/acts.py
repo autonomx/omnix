@@ -129,7 +129,7 @@ def offers(simulation: Mapping[str, Any]) -> list[Offer]:
     if not S.has_politics(simulation):
         return []
     from app.apps.rpg.rules.crime.law import today
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, PROPOSAL_WORDS
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
 
     day = today(simulation)
     out: list[Offer] = []
@@ -149,7 +149,7 @@ def offers(simulation: Mapping[str, Any]) -> list[Offer]:
                              office_id, issue))
         proposal = _sitting_open(row)
         if proposal and npc not in _d(row.get("swayed")):
-            words = PROPOSAL_WORDS.get(proposal, proposal)
+            words = proposal_words(simulation, pid, proposal)
             if _trust(simulation, npc) >= FAVOUR_TRUST:
                 out.append(Offer(f"{PREFIX}favour:{pid}:{npc}", f"Call in {name}'s favour for {words}", "favour",
                                  pid, npc, office_id))

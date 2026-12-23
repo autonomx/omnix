@@ -19,6 +19,8 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules.economy import currency as _currency
 from app.apps.rpg.rules.quest.layers import ever_finished
+from app.apps.rpg.rules.health import words as health_words
+from app.apps.rpg.rules.routines import clock
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 
@@ -145,7 +147,7 @@ def _act_ending(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list
         return []
     endings = list(quest.get("endings") or [])
     last = {**dict(quest), "endings": endings[-1:]}  # the last (no-condition) ending, whatever the facts
-    return ending_changes(last, world_facts(simulation))[0]
+    return ending_changes(simulation, last, world_facts(simulation))[0]
 
 
 def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> RequestOutcome:
@@ -189,7 +191,8 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
     from app.apps.rpg.rules.quest.progress import giver_failed
 
     changes: list[StateChange] = [*_act_ending(simulation, quest),
-                                  QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True)]
+                                  QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True,
+                                                     cause="given_up")]
     # the giver notices (Q-20); a quest of the world's own, or of someone gone, only ends
     changes.extend(giver_failed(simulation, quest, "abandoned"))
     return RequestOutcome(changes, [f"You give up {title}."], minutes=0)
@@ -230,7 +233,7 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
     lines = []
     if "health" in topics:
         hp = _d(_d(player.get("resources")).get("hp"))
-        conditions = [_s(_d(condition).get("kind")) for condition in _l(player.get("conditions"))]
+        conditions = health_words.told(simulation, _l(player.get("conditions")), clock(simulation))
         lines.append(f"You have {int(hp.get('current') or 0)} of {int(hp.get('max') or 0)} health"
                      + (f"; you are {' and '.join(conditions)}." if conditions else "."))
     if "progress" in topics:

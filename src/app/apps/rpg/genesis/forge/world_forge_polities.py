@@ -40,7 +40,7 @@ def polity_contract() -> dict[str, Any]:
                                         "succession": f"one of {list(P.SUCCESSIONS)}",
                                         "eligibility": f"one of {list(P.ELIGIBILITY)}", "bloc": "a bloc id"}},
             "blocs": {"<bloc id>": {"name": "in the world's words", "influence": "0-100, all blocs summing to 100",
-                                    "stances": "issue -> -2..2 (scarcity, crime, beasts, treasury, trade, order)"}},
+                                    "stances": "issue -> -2..2 (scarcity, crime, beasts, treasury, trade, order, sickness)"}},
             "shares": "corporate only: holder id -> percent, summing to 100",
             "creed": "a theocracy's or sect's creed: the creed entity id from the dependencies whose faith it serves",
             "honours_sanctuary": "true when it lets the hunted shelter in its creeds' sanctuaries",

@@ -208,7 +208,7 @@ def test_the_strip_traded_away_is_gone_whichever_way_it_falls(band: str, monkeyp
     walk.answer(2)
     assert walk.settle(2, "trade-it").refused, "the strip lies in the box yet"
     walk.take("thing:recorder-strip")
-    monkeypatch.setattr(checks, "_band", lambda margin, natural: band)
+    monkeypatch.setattr(checks, "band_of", lambda margin, natural: band)
     walk.settle(2, "trade-it")
     written = next(row for row in walk.layer(2)["endings"] if row["id"] == "trade-it")
     outcome = written["failure"] if band == "failure" else written

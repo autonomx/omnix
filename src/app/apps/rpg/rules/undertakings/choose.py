@@ -85,7 +85,8 @@ def _order(simulation: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]
 
 
 def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str], day: int, *, never: set[str],
-                recent: Mapping[str, int], lawless_never: set[str] = frozenset(), at_once: bool = False
+                recent: Mapping[str, int], lawless_never: set[str] = frozenset(), ill: set[str] = frozenset(),
+                at_once: bool = False
                 ) -> list[tuple[int, str, dict[str, Any], Any, list[tuple[str, list[str]]]]]:
     """Every fit person, trouble and kind here, with its weight, by person then trouble then kind; ``at_once``, only
     the kinds that begin without the day's roll (``AT_ONCE``: revenge). A kind with ``RESTS`` off doesn't wait out
@@ -123,7 +124,7 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
                     continue  # a wrong the hero did is answered by revenge, not by robbing someone else
                 if module.LAWLESS and npc_id in lawless_never:  # a quest on offer needs them too (section 4)
                     continue
-                trades = module.means(simulation, npc_id, settlement)
+                trades = _asking(module.means(simulation, npc_id, settlement), ill)
                 if not trades:
                     continue
                 weight = module.weight(character_of(simulation, npc_id))
@@ -135,11 +136,25 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
             from app.apps.rpg.rules.aspirations.kinds import candidates  # life (npc-lives.md, section 5)
 
             for need, module, trades in candidates(simulation, npc_id, settlement, day, KINDS):
+                trades = _asking(trades, ill)
+                if not trades:
+                    continue
                 out.append((max(1, module.weight(character_of(simulation, npc_id))), npc_id, need, module, trades))
             for need, trades in courtship.candidates(simulation, npc_id, settlement, day):  # a pair World lives chose
+                trades = _asking(trades, ill)
+                if not trades:
+                    continue
                 out.append((max(1, courtship.weight(character_of(simulation, npc_id))), npc_id, need, courtship,
                             trades))
     return out
+
+
+def _asking(trades: list[tuple[str, list[str]]], ill: set[str]) -> list[tuple[str, list[str]]]:
+    """The ways left when nobody ill is asked: a way that has to ask someone is none once everyone in it is ill."""
+    if not ill:
+        return trades
+    well = [(aim, asked, [one for one in asked if one not in ill]) for aim, asked in trades]
+    return [(aim, left) for aim, asked, left in well if left or not asked]
 
 
 def _grudges(simulation: Mapping[str, Any], people: list[str]) -> bool:
@@ -154,7 +169,8 @@ def _grudges(simulation: Mapping[str, Any], people: list[str]) -> bool:
 def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list[str]]) -> list[StateChange]:
     """Today's new undertakings, at most one a settlement."""
     from app.apps.rpg.rules.settings import undertakings as setting
-    from app.apps.rpg.rules.undertakings.bent import kept
+    from app.apps.rpg.rules.undertakings.bent import kept, on_bent
+    from app.apps.rpg.rules.health.sick import unwell
     from app.apps.rpg.rules.undertakings.people import never_picked
 
     level = setting(simulation)
@@ -165,18 +181,19 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
     places = {key: row for key, row in active(simulation).items() if int(row.get("since") or 0) < day}
     if room <= 0 or not places:
         return []
-    never = never_picked(simulation, lawless=False)
+    ill = unwell(simulation, day)  # carrying an illness, shown or not: they begin nothing and are asked into nothing
+    never = never_picked(simulation, lawless=False) | ill
     lawless_never = never_picked(simulation, lawless=True)
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     made = int(_section(simulation).get("made") or 0)
     out: list[StateChange] = []
-    held = kept(simulation)
+    held, known = kept(simulation), on_bent(simulation)  # who has changed is known, kept or not (Q-850)
     from app.apps.rpg.foundation.state.undertakings_book import BENTS_MOST
     from app.apps.rpg.rules.dialogue.profiles import has_profile
 
     if len(held) >= BENTS_MOST:  # no character can be kept: only those already known or kept may begin one
         never = never | {npc for people in residents.values() for npc in people
-                         if npc not in held and not has_profile(simulation, npc)}
+                         if npc not in known and not has_profile(simulation, npc)}
     for settlement in _order(simulation, places):
         if room <= 0:
             break
@@ -186,11 +203,11 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
         recent = {_s(kind): int(when or 0) for kind, when in _d(places[settlement].get("ended")).items()}
         people = list(residents.get(settlement) or ())
         fit = (_candidates(simulation, settlement, people, day, never=never, recent={}, lawless_never=lawless_never,
-                           at_once=True) if _grudges(simulation, people) else [])
+                           ill=ill, at_once=True) if _grudges(simulation, people) else [])
         if not fit and rng.randrange(100) >= F.START_IN[level]:
             continue
         fit = fit or _candidates(simulation, settlement, people, day, never=never, recent=recent,
-                                 lawless_never=lawless_never)
+                                 lawless_never=lawless_never, ill=ill)
         if not fit:
             continue
         weight, npc_id, trouble, module, trades = rng.choices(fit, weights=[row[0] for row in fit])[0]
@@ -208,7 +225,7 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
         out.append(UndertakingBegan(undertaking={**record, "since": day}))
         if _s(trouble.get("aspiration")):  # begun for an aspiration: its row written, a venture the town's turn
             out += acting(simulation, trouble, module.KIND, settlement, day, pending)
-        if npc_id not in held and not has_profile(simulation, npc_id):  # their bent decided it: it is who they are
+        if npc_id not in {*held, *known} and not has_profile(simulation, npc_id):  # their bent decided it: it is who they are
             out.append(CharacterKept(npc_ids=(npc_id,)))  # now (Q-695)
             held = {*held, npc_id}
         made += 1

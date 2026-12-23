@@ -288,8 +288,9 @@ Two rules, for two reasons:
 **What someone provides** has one answer, `occupation.services_of`, a typed list: the kinds on their provider row,
 and, from a closed table, what is had from people without one: lending, officiating, dealing in stolen goods, mending,
 and handing out work to the hero (hauls, shortages, hunts), by the rules that find such people today, and **healing from
-the start**. No rule offers a healer's care yet, so until disease-and-medicine.md brings its `heals` mark, whoever is
-`able` in healing and works at it counts. It is one more use of the twenty readers that move to `role_of`.
+the start**. No rule offers a healer's care yet, so until disease-and-medicine.md brings its one reader of
+who is a healer (`is_healer`, its section 6), whoever is `able` in healing and works at it counts.
+It is one more use of the twenty readers that move to `role_of`.
 
 **Not all of it is needed.** The second rule is only for what a town can't do without: healing, mending and officiating,
 a closed list in code. The only fence, lender or giver of work to the hero may go; the hero finds another or does
@@ -351,7 +352,8 @@ A changed life is only believable if nobody still speaks of the old one.
   stall in the square." It says what holds if the two disagree.
 - **Their card** shows the same, as far as the hero knows it.
 - **The portrait stays as it is.**
-- **Their character stays too** (Q-713). What they want changes. Who they are doesn't.
+- **Their character stays too** (Q-713). What they want changes. Who they are doesn't, but for what
+  [conduct-and-character.md](conduct-and-character.md) lets great events change.
 
 ## 8. What the hero sees
 
@@ -673,7 +675,7 @@ All decided on 2026-12-20, as recommended.
 | Q-710 | **How often may a life turn?** | A new direction, stall or place of work for an aspiration at most once a month for every ten named adults, and a new direction once in 120 days for one person. **Changed:** what somebody has earned never waits for it |
 | Q-711 | **May it happen to people an author wrote?** | Only where a goal of theirs is marked for it, or they were given none. I'd mark the shipped worlds' goals by hand. Never the main story's cast |
 | Q-712 | **May someone the hero relies on change work or leave it?** | Yes, and the hero is told. **Changed:** but nobody who keeps a shop, an inn or any other counter (14 of the shipped worlds' people; the code needs this too), nor the only one in town to do something people need, such as a healer, until a full handover exists |
-| Q-713 | **Can who they are change**, and not only what they want? | Not in the first version. Temper and kindness stay as they are. A changed character would alter what everyone has learned to expect of them |
+| Q-713 | **Can who they are change**, and not only what they want? (Changed later by Q-795, [conduct-and-character.md](conduct-and-character.md): rarely, by one step, for a reason.) | Not in the first version. Temper and kindness stay as they are. A changed character would alter what everyone has learned to expect of them |
 | Q-714 | **May the hero steer what someone wants?** | Yes, by talking, with their trust, once a season a person. They may refuse |
 | Q-715 | **Do people need levels or skills like the hero's?** | No. Learning, able, master, and only by days of practice that really took place. Master is only written by an author at first |
 | Q-716 | **On by default?** | Yes in a new game, Off in older campaigns, as World lives is. Each has its own switch |

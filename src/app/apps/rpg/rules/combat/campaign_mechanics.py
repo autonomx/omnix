@@ -107,6 +107,7 @@ def instantiate_campaign_creature(
             definition.get("condition_immunities") or ()
         ),
         "vulnerabilities": deepcopy(list(definition.get("vulnerabilities") or ())),
+        **({"harm": deepcopy(dict(definition["harm"]))} if definition.get("harm") else {}),  # how it stands to each kind
         # EV-2: copied into the fight when the creature joins it, as its behaviour is.
         "resists": [clean_text(tag).casefold() for tag in definition.get("resists") or () if clean_text(tag)],
         "phases": deepcopy(list(definition.get("phases") or ())),
@@ -119,11 +120,15 @@ def instantiate_campaign_creature(
         **({"leader": True} if definition.get("leader") is True else {}),
         **({"traits": [clean_text(trait) for trait in definition.get("traits") or () if clean_text(trait)]}
            if definition.get("traits") else {}),
+        **({"carries": clean_text(definition.get("carries"))} if clean_text(definition.get("carries")) else {}),
         "speaks": definition.get("speaks") is True,
         # How many points it has, the attacks it names, and what it adds to one of them a turn (action-points.md, 6).
         **({"points": int(definition["points"])} if definition.get("points") else {}),
         **({"attacks": deepcopy(list(definition["attacks"]))} if definition.get("attacks") else {}),
         **({"once_a_turn": int(definition["once_a_turn"])} if definition.get("once_a_turn") else {}),
+        # Its powers, or the mark that it has one of a source of the world's (powers.md, 7).
+        **({"powers": deepcopy(list(definition["powers"]))} if definition.get("powers") else {}),
+        **({"power_user": clean_text(definition["power_user"])} if definition.get("power_user") else {}),
         **({"rank": rank, "affixes": list(affixes)} if rank else {}),
         "status": "active",
         "status_effects": [],

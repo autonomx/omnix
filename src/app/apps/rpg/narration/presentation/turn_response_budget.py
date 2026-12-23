@@ -221,7 +221,7 @@ def _compact_outcome(value: Any) -> dict[str, Any]:
         "intent": _bounded_dict(outcome.get("intent"), max_items=8, text_bytes=256),
         "presentation": {
             **_bounded_dict(presentation, max_items=12, text_bytes=512),
-            **{key: presentation[key] for key in ("facts", "changed_sections", "suggestions", "choices", "rolls")
+            **{key: presentation[key] for key in ("facts", "changed_sections", "suggestions", "choices", "rolls", "notices")
                if isinstance(presentation.get(key), list)},
         },
         "model_calls": _dict(outcome.get("model_calls")),

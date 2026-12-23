@@ -316,6 +316,49 @@
           "image_role": "item"
         },
         {
+          "id": "ent:equipment_vehicles:burned-dive-manual",
+          "kind": "equipment",
+          "item_type": "book",
+          "name": "Burned Dive Manual",
+          "short_summary": "A Ghostline training file, printed because paper leaves no trail.",
+          "description": "A Ghostline training file, printed because paper leaves no trail.\n\nHalf the pages are scorched and the rest are diagrams of locks that no longer exist, but the reasoning holds. Anyone who can already run a deck can work out how a Ghost Door is opened and how Black Ice is laid.",
+          "rarity": "common",
+          "teaches_powers": [
+            "ghost_door",
+            "black_ice"
+          ],
+          "image_prompt": "Cyberpunk RPG item art of a Burned Dive Manual: a scorched spiral-bound booklet of circuit diagrams with taped pages and grease-pencil notes, lying on a wet vendor's tray under blue platform light at Black Rain Station. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:coroners-overlay-notes",
+          "kind": "equipment",
+          "item_type": "book",
+          "name": "Coroner's Overlay Notes",
+          "short_summary": "A night coroner's handwritten method for reading a scene in layers.",
+          "description": "A night coroner's handwritten method for reading a scene in layers.\n\nIt was never meant to leave the clinic. It shows a trained medic how to lay a Forensic Overlay over blood, heat and dust until the last hour of a room stands up on its own.",
+          "rarity": "common",
+          "teaches_powers": [
+            "iris_overlay"
+          ],
+          "image_prompt": "Cyberpunk RPG item art of Coroner's Overlay Notes: a clipboard of waterproof pages with layered translucent anatomical sketches and coffee rings, on a steel tray under blue platform light at Black Rain Station. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:ghosthand-field-notes",
+          "kind": "equipment",
+          "item_type": "book",
+          "name": "Ghosthand Field Notes",
+          "short_summary": "A dead diver's notes on moving a machine without touching it.",
+          "description": "A dead diver's notes on moving a machine without touching it.\n\nThe diver was good and then was not careful. The notes stop in the middle of a page, but everything before that is exact, and Ghostline divers have learned the Ghosthand from worse.",
+          "rarity": "uncommon",
+          "teaches_powers": [
+            "ghosthand"
+          ],
+          "image_prompt": "Cyberpunk RPG item art of Ghosthand Field Notes: a small waterproof notebook with a cracked cover, hand drawings of a skeletal robotic hand and a trailing wire bookmark, on an anti-static cloth under magenta neon at Saint Voltage Night Market. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
           "id": "ent:equipment_vehicles:union-meal-chit",
           "kind": "consumable",
           "item_type": "food",
@@ -1508,6 +1551,44 @@
           "image_prompt": "Cyberpunk RPG concept art for Last Call at the Undertone. A crowded underground club in an industrial pump chamber at closing time, mixed crowd, huge speaker machinery, humid neon haze, a newcomer at the bar beside a mechanic-priest's repair bench. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
         }
       ]
+    },
+    "pressures": {
+      "entities": [
+        {
+          "id": "ent:pressures:sump-rot",
+          "kind": "pressure",
+          "name": "The Sump Rot",
+          "short_summary": "Sores that will not close are spreading through the lower service decks, passed from hand to hand.",
+          "description": "Sores that will not close are spreading through the lower service decks, passed from hand to hand. Residents of the market tiers blame the lapsed grey-water filters; the Authority calls it a hygiene failure and counts no cases.\n\nNeighbours leave gloves on the door handles of sick households, and the clinics sell the same salve at three prices. Three filter contracts were let lapse on purpose, to empty decks that are due for clearance. Left alone, it closes the lower stalls one by one and gives the Authority a reason to seal the lifts.",
+          "public_truth": "Residents of the market tiers blame the lapsed grey-water filters; the Authority calls it a hygiene failure and counts no cases.",
+          "lived_detail": "Neighbours leave gloves on the door handles of sick households, and the clinics sell the same salve at three prices.",
+          "hidden_truth": "Three filter contracts were let lapse on purpose, to empty decks that are due for clearance.",
+          "consequence": "Left alone, it closes the lower stalls one by one and gives the Authority a reason to seal the lifts.",
+          "actor_ids": [
+            "ent:actors:brother-static"
+          ],
+          "group_ids": [
+            "ent:groups:civic-continuity-authority"
+          ],
+          "region_id": "ent:regions:sump-levels",
+          "region_dimension": "population_index",
+          "intensity": "simmering",
+          "place_ids": [
+            "ent:places:saint-voltage-market",
+            "ent:places:undertone"
+          ],
+          "current_state": "A few households on each lower deck are sick",
+          "next_tick_change": "The sores reach the night market's stalls",
+          "escalation_condition": "The filters stay unrepaired",
+          "observable_evidence": [
+            "Gloves on door handles",
+            "Empty stalls",
+            "Queues for salve"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for The Sump Rot. A lower service deck corridor with shuttered homes, gloves hung on door handles and a lone medic with a lamp beside silted water filters. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        }
+      ]
     }
   },
   "amend": {
@@ -1548,6 +1629,11 @@
               "trade": "smithing",
               "level": "able"
             }
+          ],
+          "heals": true,
+          "power_user": "technology",
+          "teaches_powers": [
+            "iris_overlay"
           ]
         },
         {
@@ -1752,7 +1838,8 @@
               "trade": "healing",
               "level": "master"
             }
-          ]
+          ],
+          "heals": true
         },
         {
           "id": "ent:actors:tamsin-rho",
@@ -1778,6 +1865,13 @@
               ],
               "warmth": 1
             }
+          ],
+          "power_user": "technology",
+          "teaches_powers": [
+            "ghost_door",
+            "black_ice",
+            "ghosthand",
+            "moth_whisper"
           ]
         }
       ]
@@ -1817,13 +1911,15 @@
                   "trade": 2,
                   "treasury": 1,
                   "crime": 1,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "public": {
                   "trade": 2,
                   "treasury": 1,
                   "crime": 1,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "privatise": 2,
@@ -1837,13 +1933,15 @@
                   "crime": 2,
                   "order": 2,
                   "security": 2,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "crime": 2,
                   "order": 2,
                   "security": 2,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "watch_up": 2,
@@ -1858,13 +1956,15 @@
                   "trade": 2,
                   "order": 1,
                   "treasury": 0,
-                  "crime": 0
+                  "crime": 0,
+                  "sickness": 0
                 },
                 "public": {
                   "trade": 2,
                   "order": 1,
                   "treasury": 0,
-                  "crime": 0
+                  "crime": 0,
+                  "sickness": 0
                 },
                 "leanings": {
                   "embargo": -2,
@@ -1878,13 +1978,15 @@
                   "order": 2,
                   "treasury": 2,
                   "loyalty": 1,
-                  "trade": 1
+                  "trade": 1,
+                  "sickness": 1
                 },
                 "public": {
                   "order": 2,
                   "treasury": 2,
                   "loyalty": 1,
-                  "trade": 1
+                  "trade": 1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
@@ -1895,13 +1997,15 @@
                   "scarcity": 2,
                   "crime": 1,
                   "order": -1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 2,
                   "crime": 1,
                   "order": -1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 1
                 },
                 "leanings": {
                   "relief": 2,
@@ -1916,13 +2020,15 @@
                   "order": 2,
                   "crime": 2,
                   "scarcity": 0,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 2
                 },
                 "public": {
                   "order": 2,
                   "crime": 2,
                   "scarcity": 0,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 2
                 },
                 "leanings": {
                   "crackdown": 1
@@ -1969,13 +2075,15 @@
                   "trade": 2,
                   "treasury": 2,
                   "ambition": 2,
-                  "order": 1
+                  "order": 1,
+                  "sickness": -1
                 },
                 "public": {
                   "trade": 2,
                   "treasury": 1,
                   "ambition": 0,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "leanings": {}
               },
@@ -1986,13 +2094,15 @@
                   "ambition": 2,
                   "trade": 1,
                   "treasury": 1,
-                  "loyalty": 0
+                  "loyalty": 0,
+                  "sickness": -1
                 },
                 "public": {
                   "ambition": 2,
                   "trade": 1,
                   "treasury": 1,
-                  "loyalty": 0
+                  "loyalty": 0,
+                  "sickness": 0
                 },
                 "leanings": {
                   "sovereignty_sale": 2,
@@ -2006,13 +2116,15 @@
                   "scarcity": 1,
                   "order": 1,
                   "ambition": -2,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "scarcity": 1,
                   "order": 1,
                   "ambition": -2,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "relief": 2,
@@ -2046,13 +2158,15 @@
                   "crime": 2,
                   "order": 2,
                   "security": 1,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "crime": 2,
                   "order": 2,
                   "security": 1,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
@@ -2063,13 +2177,15 @@
                   "security": 2,
                   "ambition": 2,
                   "order": 1,
-                  "crime": 0
+                  "crime": 0,
+                  "sickness": 0
                 },
                 "public": {
                   "security": 2,
                   "ambition": 0,
                   "order": 1,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 0
                 },
                 "leanings": {}
               },
@@ -2080,13 +2196,15 @@
                   "scarcity": 1,
                   "treasury": -1,
                   "security": 1,
-                  "loyalty": 2
+                  "loyalty": 2,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 1,
                   "treasury": -1,
                   "security": 1,
-                  "loyalty": 2
+                  "loyalty": 2,
+                  "sickness": 1
                 },
                 "leanings": {
                   "relief": 1
@@ -2119,13 +2237,15 @@
                   "order": 2,
                   "trade": 1,
                   "treasury": 1,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 1
                 },
                 "public": {
                   "order": 2,
                   "trade": 1,
                   "treasury": 1,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 1
                 },
                 "leanings": {}
               },
@@ -2136,13 +2256,15 @@
                   "trade": 2,
                   "ambition": 1,
                   "treasury": 1,
-                  "order": 0
+                  "order": 0,
+                  "sickness": -1
                 },
                 "public": {
                   "trade": 2,
                   "ambition": 1,
                   "treasury": 1,
-                  "order": 0
+                  "order": 0,
+                  "sickness": -1
                 },
                 "leanings": {}
               },
@@ -2153,13 +2275,15 @@
                   "security": 2,
                   "order": 2,
                   "crime": 1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "public": {
                   "security": 1,
                   "order": 2,
                   "crime": 1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 2
                 },
                 "leanings": {}
               }
@@ -2196,13 +2320,15 @@
                   "scarcity": 2,
                   "treasury": -2,
                   "order": -1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 2,
                   "treasury": -2,
                   "order": -1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 1
                 },
                 "leanings": {
                   "relief": 2,
@@ -2217,13 +2343,15 @@
                   "security": 2,
                   "loyalty": 2,
                   "crime": 0,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "public": {
                   "security": 2,
                   "loyalty": 2,
                   "crime": 0,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "leanings": {}
               },
@@ -2234,13 +2362,15 @@
                   "trade": 2,
                   "crime": -2,
                   "order": -1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -2
                 },
                 "public": {
                   "trade": 1,
                   "crime": 0,
                   "order": 0,
-                  "security": 0
+                  "security": 0,
+                  "sickness": 0
                 },
                 "leanings": {
                   "embargo": -2,

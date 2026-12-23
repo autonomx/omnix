@@ -1,8 +1,12 @@
-"""Check RPG source and test files against the 1,200-line file budget.
+"""Check that every RPG source, test and script file is under 1,000 lines.
 
-Default target areas:
+Default target areas (``DEFAULT_PATHS``):
   - src/app/apps/rpg
-  - src/tests/unit/rpg
+  - src/tests/unit/rpg, src/tests/rpg and every other test file named for the RPG
+  - web/src/features/rpg and its Playwright specs
+  - scripts/rpg_*.py
+
+Generated files and data fixtures are exempt (``EXEMPT_FILES``).
 
 The script prints files whose line count is greater than the configured limit and
 exits with status 1 when any oversized files are found. This makes it suitable
@@ -16,14 +20,23 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
-# The repository-wide architecture metrics also track all files over 1,200 lines
-# and all functions over 150 lines. This focused gate keeps the RPG line budget
-# aligned with that global policy while existing oversize files shrink.
-DEFAULT_LIMIT = 1200
+# The most lines an RPG file may have: every one is under 1,000 (owner, 2026-12-22). The repository-wide
+# architecture metrics still track files over 1,200 lines and functions over 150 lines.
+DEFAULT_LIMIT = 999
 DEFAULT_PATHS = (
     Path("src/app/apps/rpg"),
     Path("src/tests/unit/rpg"),
+    Path("src/tests/rpg"),
+    Path("src/tests/**/*rpg*.py"),
+    Path("web/src/features/rpg"),
+    Path("web/tests/e2e/rpg*.ts"),
+    Path("scripts/rpg_*.py"),
 )
+# Not written by hand: the API's generated types, and a drawn settlement kept as a test's data.
+EXEMPT_FILES = frozenset({
+    "web/src/features/rpg/api/generated.ts",
+    "web/src/features/rpg/mapArt/settlement.fixture.json",
+})
 DEFAULT_EXTENSIONS = (
     ".py",
     ".ts",
@@ -44,7 +57,7 @@ IGNORED_DIR_NAMES = {
 }
 
 # Files above the shared budget that may only shrink. Empty since WP-8.6: every
-# RPG file is within 1,200 lines, and a new exception needs a DECISIONS entry.
+# RPG file is under 1,000 lines, and a new exception needs a DECISIONS entry.
 LINE_DEBT_LIMITS: dict[str, int] = {}
 
 
@@ -77,6 +90,9 @@ def _relative_to_root(path: Path, root: Path) -> str:
 
 def _iter_files(paths: Sequence[Path], *, extensions: set[str], root: Path) -> Iterable[Path]:
     for path in paths:
+        if "*" in str(path):
+            yield from (child for child in sorted(root.glob(path.as_posix())) if child.suffix in extensions)
+            continue
         resolved = path if path.is_absolute() else root / path
         if not resolved.exists():
             continue
@@ -112,8 +128,10 @@ def find_oversized_files(
         if resolved in seen:
             continue
         seen.add(resolved)
-        line_count = _count_lines(resolved)
         relative_path = _relative_to_root(resolved, root)
+        if relative_path in EXEMPT_FILES:
+            continue
+        line_count = _count_lines(resolved)
         debt_limit = LINE_DEBT_LIMITS.get(relative_path)
         allowed_limit = debt_limit or limit
         if line_count > allowed_limit:
@@ -171,15 +189,15 @@ def find_line_debt(
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Check the RPG 1,200-line file budget.")
+    parser = argparse.ArgumentParser(description="Check that every RPG file is under 1,000 lines.")
     parser.add_argument(
         "paths",
         nargs="*",
         type=Path,
         default=list(DEFAULT_PATHS),
-        help="Paths to scan. Defaults to src/app/apps/rpg and src/tests/unit/rpg.",
+        help="Paths to scan (a path may be a glob). Defaults to the RPG's source, tests, web feature and scripts.",
     )
-    parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Maximum allowed line count. Defaults to 1200.")
+    parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Maximum allowed line count. Defaults to 999.")
     parser.add_argument(
         "--extension",
         action="append",

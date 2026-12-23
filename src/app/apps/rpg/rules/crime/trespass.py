@@ -32,6 +32,8 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.powers import wards
+from app.apps.rpg.rules.routines import hero_location
 
 ENTERING = ("open", "sneak")
 WARN = "warn"
@@ -67,12 +69,15 @@ def trespassing(simulation: Mapping[str, Any], place_id: str) -> bool:
 def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", arrives: int | None = None
           ) -> Entry | None:
     """What stops a journey into ``place_id`` at its door, or None to go on: a lock that holds ("It's locked."), or,
-    for a place the hero may not be and no ``entering`` said, the question. ``arrives`` (the campaign minute the
+    for a place the hero may not be and no ``entering`` said, the question; a ward that bars it before either. ``arrives`` (the campaign minute the
     journey gets there) asks it of a shop shut by then, though open now."""
     world = L.world_of(simulation)
     closing = (arrives is not None and P.access(world, place_id) == "shop"
                and not P.open_at(world, place_id, arrives, days=P.days_now(simulation))
                and not P.let_in(simulation, place_id))
+    ward = wards.bar(simulation, place_id, minute=arrives) if place_id != hero_location(simulation) else None
+    if ward is not None:  # it bars every way in (powers.md, section 10); one across a single road is the journey's
+        return Entry([wards.bar_line(simulation, ward)], name=ward.name)
     if not trespassing(simulation, place_id) and not closing:
         return None
     name = _s(_d(_d(world.get("locations")).get(place_id)).get("name")) or "it"

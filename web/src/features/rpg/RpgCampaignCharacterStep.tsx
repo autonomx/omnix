@@ -52,6 +52,37 @@ function OriginField({ value, onChange, places }: { value: string; onChange: (va
   );
 }
 
+/** The setup folded away: what it is, and the way back in. */
+function CollapsedSetup({ onOpen }: { onOpen: () => void }) {
+  return (
+    <section className="rpg-create-campaign-card rpg-create-campaign-card-collapsed" aria-label="Create Campaign">
+      <div>
+        <p className="eyebrow">Campaign setup</p>
+        <h3>Create Campaign</h3>
+        <p>Open the deeper RPG setup flow with point-buy stats, starter gear, story hooks, world rules, and creation progress.</p>
+      </div>
+      <button className="rpg-primary-button" type="button" onClick={onOpen}>
+        New Campaign
+      </button>
+    </section>
+  );
+}
+
+/** What the hero starts with: the opening's own kit, and the world's things picked for it. */
+function StartingPack({ picked }: { picked: StartingItemChoice[] }) {
+  return (
+    <div className="rpg-starter-kit">
+      <strong>Starting pack</strong>
+      <ul>
+        <li>The opening's own kit</li>
+        {picked.map((item) => (
+          <li key={item.id}>{item.name}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publishedWorld }: RpgCampaignCharacterStepProps) {
   const progressTimers = useRef<Array<ReturnType<typeof window.setTimeout>>>([]);
   const [isExpanded, setIsExpanded] = useState(true);
@@ -303,18 +334,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
   };
 
   if (!isExpanded) {
-    return (
-      <section className="rpg-create-campaign-card rpg-create-campaign-card-collapsed" aria-label="Create Campaign">
-        <div>
-          <p className="eyebrow">Campaign setup</p>
-          <h3>Create Campaign</h3>
-          <p>Open the deeper RPG setup flow with point-buy stats, starter gear, story hooks, world rules, and creation progress.</p>
-        </div>
-        <button className="rpg-primary-button" type="button" onClick={() => setIsExpanded(true)}>
-          New Campaign
-        </button>
-      </section>
-    );
+    return <CollapsedSetup onOpen={() => setIsExpanded(true)} />;
   }
 
   return (
@@ -469,15 +489,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
             <SummaryRow label="Rules" value={`${difficulty} · ${worldActivity} · ${economyPressure} economy · ${combatLethality} combat`} />
             <SummaryRow label="Seed" value={seed || 'Random visible seed'} />
           </dl>
-          <div className="rpg-starter-kit">
-            <strong>Starting pack</strong>
-            <ul>
-              <li>The opening's own kit</li>
-              {pickedItems.map((item) => (
-                <li key={item.id}>{item.name}</li>
-              ))}
-            </ul>
-          </div>
+          <StartingPack picked={pickedItems} />
           <div role="group" className="rpg-derived-stats" aria-label="Derived stat preview">
             {statDefinitions.slice(0, 6).map((stat) => (
               <span key={stat.key}>{stat.label}: {derivedStats[stat.key]}</span>

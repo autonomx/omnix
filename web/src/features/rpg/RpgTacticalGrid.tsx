@@ -21,6 +21,7 @@ import { DrawnRoomArt, drawnThingsByCell, drawnViewBox, useDrawnRoom, useGridArt
 import { RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
 import { recordRpgTurnOffers } from './rpgTurnOffers';
+import { showRpgTurnCharacter } from './rpgTurnUiStore';
 import type { RpgDiceRollPreview, RpgRollOfferPreview } from './rpgUiTypes';
 import './RpgTacticalGrid.css';
 
@@ -84,6 +85,8 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const tactical: RpgGridTactical = view?.tactical ?? { combat_active: false };
   const yourTurn = Boolean(tactical.combat_active && tactical.your_turn);
   const reachable = new Map<string, RpgGridSquare>((yourTurn ? tactical.squares ?? [] : []).map((square) => [cellKey(square.cell), square]));
+  // The squares a foe's gathered power will strike, by what it is called (powers.md, 7).
+  const threatened = new Map<string, string>((tactical.gathering ?? []).flatMap((power) => power.cells.map((cell): [string, string] => [cellKey(cell), power.name])));
   const hostile = new Set(tactical.hostile_actor_ids ?? []);
   const actors = view?.projection.actors.filter((actor) => !actor.hidden) ?? [];
   const actorAt = new Map<string, RpgGridActor>();
@@ -94,9 +97,10 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const [asked, setAsked] = useState<RpgGridAsk | null>(null);
 
   const settle = (text: string, done?: RpgTacticalResult) => {
-    setMessage(text);
+    setMessage([text, ...(done?.notices ?? [])].filter(Boolean).join(' '));
     setAsked(null);
     if (done?.suggestions && sessionId) recordRpgTurnOffers(sessionId, { suggestions: done.suggestions });
+    showRpgTurnCharacter(sessionId, done?.your_character ?? null);
     void queryClient.invalidateQueries({ queryKey });
     void queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'session'] });
   };
@@ -215,6 +219,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
               <rect x={3} y={3} width={CELL - 6} height={CELL - 6} rx={6}
                 className={`rpg-grid-reachable${reachable.get(key)!.strikes ? ' rpg-grid-strikes' : ''}`} />
             ) : null}
+            {threatened.has(key) ? <rect x={1} y={1} width={CELL - 2} height={CELL - 2} className="rpg-grid-threatened"><title>{threatened.get(key)} strikes here next</title></rect> : null}
             {reachable.get(key)?.blows ? (
               <text x={CELL - 8} y={17} className="rpg-grid-draws"><title>{drawsWords(reachable.get(key)!.blows)}</title>⚔{reachable.get(key)!.blows}</text>
             ) : null}
@@ -290,6 +295,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
                   {selectedCell.zone ? <div><dt>Area</dt><dd>{selectedCell.zone.name}</dd></div> : null}
                   {selectedCell.portal ? <div><dt>Exit</dt><dd>To {mapName(selectedCell.portal.target.map_id)}{selectedCell.portal.state && selectedCell.portal.state !== 'open' ? ` (${selectedCell.portal.state})` : ''}</dd></div> : null}
                   {selectedSquare ? <div><dt>To walk there</dt><dd>{pointsWords(selectedSquare.cost)}{selectedSquare.strikes ? `, with enough left to ${tactical.shoots ? 'shoot' : 'strike'}` : ''}</dd></div> : null}
+                  {threatened.has(selectedKey) ? <div><dt>Danger</dt><dd>{threatened.get(selectedKey)} strikes here on its user's next turn</dd></div> : null}
                   {selectedSquare?.blows ? <div><dt>As you go</dt><dd>{drawsWords(selectedSquare.blows)}</dd></div> : null}
                 </dl>
                 {selectedSquare && !asked && canMoveTo(selectedCell.point) ? (

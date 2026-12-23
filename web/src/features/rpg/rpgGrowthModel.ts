@@ -32,6 +32,23 @@ export interface GrowthSkill {
   ranks: GrowthRank[];
 }
 
+export interface GrowthPower {
+  source: string;
+  shape: string;
+  reach: string;
+  rollsWith: string;
+  harm: string;
+  harmDoes: string;
+  /** A small power that costs nothing but points and leaves no mark. */
+  plain: boolean;
+  /** The condition it leaves on whoever it hits, what it finds, and what it opens. */
+  leaves: string;
+  finds: string[];
+  opens: string;
+  /** What it asks for and what of it is to hand, its uses, what it risks and how it is had (powers.md, 3 and 9). */
+  asks: string[];
+}
+
 export interface GrowthAbility {
   id: string;
   name: string;
@@ -56,6 +73,10 @@ export interface GrowthAbility {
   held: boolean;
   /** The ability held now, which using this one ends. */
   ends: string;
+  /** What a power is, in the world's words (powers.md, 4); none for an ordinary ability. */
+  power?: GrowthPower;
+  /** Whom it mends and what it ends on them; '' for one that mends nobody. */
+  mends: string;
   state: GrowthNodeState;
   needs: GrowthNeed[];
   hotbarSlot?: string;
@@ -97,6 +118,24 @@ export interface GrowthServices {
   capacity: number;
   augments: GrowthAugment[];
   respec: { points: number; price: string; offered: boolean };
+  /** The powers somebody here would teach now. */
+  teaches: GrowthLesson[];
+}
+
+export interface GrowthLesson {
+  id: string;
+  name: string;
+  teacher: string;
+  choice: string;
+  price: string;
+  hours: number;
+}
+
+/** What the party's uses left with the owner of a place, and when each is gone. */
+export interface GrowthTrail {
+  who: string;
+  owner: string;
+  entries: { place: string; power: string; gone: string }[];
 }
 
 export interface GrowthTree {
@@ -107,6 +146,7 @@ export interface GrowthTree {
   paths: GrowthPath[];
   attributes: GrowthAttribute[];
   services: GrowthServices;
+  trail: GrowthTrail[];
 }
 
 /** An ability, and the abilities that branch off it (their parent), drawn beneath it. */
@@ -119,6 +159,32 @@ export interface GrowthBranch {
 export interface PathLayout {
   bySkill: Map<string, Array<{ rank: number; branch: GrowthBranch }>>;
   loose: GrowthBranch[];
+}
+
+export function growthPower(value: unknown): GrowthPower | undefined {
+  const row = recordValue(value);
+  const source = firstString(row?.source);
+  if (!row || !source) return undefined;
+  const said = (key: string) => firstString(row[key]) ?? '';
+  return { source, shape: said('shape'), reach: said('reach'), rollsWith: said('rolls_with'), harm: said('harm'), harmDoes: said('harm_does'), plain: row.plain === true,
+    leaves: said('leaves'), finds: list(row.finds).map(String).filter(Boolean), opens: said('opens'), asks: asksOf(row) };
+}
+
+function asksOf(row: Record<string, unknown>): string[] {
+  const said = (key: string) => firstString(row[key]) ?? '';
+  const count = (key: string) => firstNumber(row[key]) ?? 0;
+  return [
+    said('law'),
+    said('tool') && `Needs: ${said('tool')}${row.has_tool === true ? '' : ' (you have none)'}.`,
+    said('supply') && `Uses up ${count('takes')} ${said('supply')} (${count('supply_left')} left).`,
+    said('device') && `Draws on: ${said('device')} ${row.has_device === true ? `(${count('device_left')} left until dawn)` : '(you have none)'}.`,
+    count('uses_most') > 0 && `${count('uses_left')} of ${count('uses_most')} uses left ${said('uses_per') === 'day' ? 'today' : 'this fight'}.`,
+    said('working') && `${said('working')}.`,
+    said('clash'),
+    count('health') > 0 && `Takes ${count('health')} of your health as things stand.`,
+    ...list(row.had_by).map((way) => `${String(way)}.`),
+    said('risks'),
+  ].filter((line): line is string => Boolean(line));
 }
 
 function list(value: unknown): unknown[] {
@@ -188,6 +254,8 @@ function parseAbility(raw: unknown): GrowthAbility {
     partlyStory: list(ability.story_effects).length > 0,
     held: ability.held === true,
     ends: firstString(ability.ends) ?? '',
+    power: growthPower(ability.power),
+    mends: firstString(ability.mends) ?? '',
     state: nodeState(ability.state),
     needs: needs(ability.needs),
     hotbarSlot: firstString(ability.hotbar_slot),
@@ -247,7 +315,29 @@ export function parseGrowthTree(payload: unknown): GrowthTree | undefined {
         };
       }),
       respec: { points: firstNumber(respec.points) ?? 0, price: firstString(respec.price) ?? '', offered: respec.offered === true },
+      teaches: list(services.teaches).map((raw) => {
+        const row = recordValue(raw) ?? {};
+        return {
+          id: firstString(row.ability_id) ?? '',
+          name: firstString(row.name, row.ability_id) ?? 'Power',
+          teacher: firstString(row.teacher) ?? 'Somebody',
+          choice: firstString(row.choice) ?? '',
+          price: firstString(row.price) ?? '',
+          hours: firstNumber(row.hours) ?? 1,
+        };
+      }).filter((lesson) => lesson.choice),
     },
+    trail: list(growth.trail).map((raw) => {
+      const row = recordValue(raw) ?? {};
+      return {
+        who: firstString(row.who) ?? 'You',
+        owner: firstString(row.owner) ?? '',
+        entries: list(row.entries).map((item) => {
+          const entry = recordValue(item) ?? {};
+          return { place: firstString(entry.place) ?? '', power: firstString(entry.power) ?? '', gone: firstString(entry.gone) ?? '' };
+        }),
+      };
+    }),
   };
 }
 
@@ -297,6 +387,14 @@ export function abilityLastingLines(ability: GrowthAbility): string[] {
   if (ability.lasting === 'readied') lines.push(`Readied: ${ability.lastingHelp}, spent by your next try.`);
   if (ability.partlyStory) lines.push('The rest of what it does is story only.');
   return lines;
+}
+
+/** A power's own lines: what it is, how far and how wide it goes, and what its kind of harm does. */
+export function abilityPowerLines({ power }: { power?: GrowthPower }): string[] {
+  if (!power) return [];
+  const reach = [power.shape, power.reach && `reach: ${power.reach}`, power.rollsWith && `rolled with ${power.rollsWith}`];
+  return [[power.source, ...reach].filter(Boolean).join(' · '), ...(power.harm ? [power.plain ? `${power.harm}: a small blow that leaves no mark, as often as your points allow.` : `${power.harm}: ${power.harmDoes}`] : []),
+    ...(power.leaves ? [`Whoever it hits is ${power.leaves}.`] : []), ...power.finds.map((found) => `${found}.`), ...(power.opens ? [`${power.opens}, without a check.`] : []), ...power.asks];
 }
 
 /** What stands in the way, in one line: "needs level 3, Marksmanship 2, 2 points". */

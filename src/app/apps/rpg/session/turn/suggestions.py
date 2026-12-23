@@ -11,7 +11,9 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.contracts import step_address, step_ways
+from app.apps.rpg.rules.conduct import ways as conduct_ways
+from app.apps.rpg.rules.contracts import hero_ways, step_address
+from app.apps.rpg.rules.quest.marks import way_marks
 from app.apps.rpg.foundation.state import access as _sections
 
 _LOGGER = logging.getLogger(__name__)
@@ -20,15 +22,15 @@ MAX_STORY = 8
 
 
 def card(label: str, command: str, family: str, target_id: str = "", *, second_target_id: str = "", check: str = "",
-         group: str = "", quest: str = "", **slots: Any) -> Suggestion:
-    """A card: what it shows, the command its log keeps, the reading it plays, and where the play screen files it
-    (``Suggestion.group``)."""
+         group: str = "", quest: str = "", reason: str = "", **slots: Any) -> Suggestion:
+    """A card: what it shows, the command its log keeps, the reading it plays, where the play screen files it
+    (``Suggestion.group``), and why it is there when that is the hero's conduct (``reason``: no model reads it)."""
     action: dict[str, Any] = {"family": family, **({"target_id": target_id} if target_id else {}),
                               **({"second_target_id": second_target_id} if second_target_id else {}),
                               **({"check": check} if check else {}),
                               **({"slots": {key: value for key, value in slots.items() if value}}
                                  if any(slots.values()) else {})}
-    return Suggestion(label=label, command=command, action=action, group=group, quest=quest)
+    return Suggestion(label=label, command=command, action=action, group=group, quest=quest, reason=reason)
 
 
 def dealt(document: Mapping[str, Any], rows: list[Suggestion]) -> list[dict[str, Any]]:
@@ -49,9 +51,23 @@ def offered_now(document: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _once(offered: list[Suggestion]) -> list[Suggestion]:
-    """Each command once, the first that offers it kept: a road a quest asks for stays filed under the story."""
-    seen: set[str] = set()
-    return [row for row in offered if not (row.command in seen or seen.add(row.command))]
+    """Each command once, the first that offers it kept: a road a quest asks for stays filed under the story. Two that
+    each answer a way of a step (``step``), and not the same one, are both kept, for what is said is told apart by it.
+    Of others alike, one with a reason takes the first one's place (conduct-and-character.md, 5)."""
+    kept: list[Suggestion] = []
+    for row in offered:
+        alike = [at for at, one in enumerate(kept) if one.command == row.command]
+        step = _step_of(row)
+        same = next((at for at in alike if not step or _step_of(kept[at]) in {"", step}), None)
+        if same is None:
+            kept.append(row)
+        elif row.reason and not kept[same].reason and _step_of(kept[same]) == step:
+            kept[same] = row
+    return kept
+
+
+def _step_of(row: Suggestion) -> str:
+    return _s(_d(row.action.get("slots")).get("step"))
 
 
 def standing_cards(fighting: bool) -> list[Suggestion]:
@@ -123,6 +139,42 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
     if shape in {"traveller", "situation"}:
         offered.append(card("Go on your way", "I go on my way.", "wayside", wayside="go_on"))
     return offered
+
+
+_CARE_MOST = 3
+_CARE = {"dress": ("Dress {} wound", "I dress {} wound"), "set": ("Set {} broken limb", "I set {} broken limb"),
+         "nurse": ("Nurse {}", "I nurse {}"), "dose": ("Give {} a remedy", "I give {} a remedy"),
+         "examine": ("Look {} over", "I look {} over")}
+
+
+def _care(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> list[Suggestion]:
+    """What would do the hero or a companion here some good (disease-and-medicine.md, 5 and 6): asked of a healer
+    here at their price, else done with what is carried. A healer's remedy names both prices, what a dose costs and
+    what the look costs when none is given, so the card tells nothing of what they will find."""
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.health import treat
+    from app.apps.rpg.rules.party.members import active_members
+
+    healer, called = next(((npc_id, name) for npc_id, name in people if not treat.may_ask(simulation, npc_id)), ("", ""))
+    here = set(treat.here(simulation))
+    party = [(npc_id, _s(row.get("name")) or npc_id) for row in active_members(simulation)
+             if (npc_id := _s(row.get("npc_id"))) in here]
+    offered: list[Suggestion] = []
+    for actor, name in [("", ""), *party]:
+        for treatment in treat.wanted(simulation, actor or treat.HERO):
+            whose = (f"{name}'s" if name else "my") if treatment in {"dress", "set"} else name or "myself"
+            label, command = (words.format(whose if name else {"my": "your", "myself": "yourself"}[whose])
+                              if index == 0 else words.format(whose) for index, words in enumerate(_CARE[treatment]))
+            if healer:
+                price = coins(treat.fee(simulation, healer, treatment), simulation)
+                if treatment == "dose":
+                    price += f", or {coins(treat.fee(simulation, healer, 'examine'), simulation)} for the look alone"
+                asked = command[2:].replace("myself", "me")
+                offered.append(card(f"{label}: ask {called} ({price})", f"I ask {called}: {asked}.", "treat", actor,
+                                    second_target_id=healer, treatment=treatment, group="more"))
+            elif treat.can(simulation, treatment):
+                offered.append(card(label, f"{command}.", "treat", actor, treatment=treatment, group="more"))
+    return offered[:_CARE_MOST]
 
 
 def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
@@ -218,17 +270,18 @@ class _QuestCards:
         found = self._where.get(npc_id)
         return found.location_id if found else ""
 
-    def go(self, place_id: str, title: str, quest_places: set[str]) -> None:
+    def go(self, place_id: str, title: str, quest_places: set[str], reason: str = "") -> None:
         """Set out for a place, when it is elsewhere and the hero knows of it (or the quest names it)."""
         name = _s(_d(self.places.get(place_id)).get("name"))
         if name and place_id != self.here and (place_id in self.known or place_id in quest_places):
-            self.offered.append(card(f"Go to {name}", f"go to {name}", "move", place_id, group="story", quest=title))
+            self.offered.append(card(f"Go to {name}", f"go to {name}", "move", place_id, group="story", quest=title,
+                                     reason=reason))
 
-    def seek(self, npc_id: str, title: str, quest_places: set[str]) -> str:
+    def seek(self, npc_id: str, title: str, quest_places: set[str], reason: str = "") -> str:
         """Someone a step names: their name when they are here, else the road to where they are."""
         if npc_id in self.present:
             return self.present[npc_id]
-        self.go(self.where(npc_id), title, quest_places)
+        self.go(self.where(npc_id), title, quest_places, reason)
         return ""
 
     def log(self, quest: Mapping[str, Any]) -> None:
@@ -247,7 +300,7 @@ class _QuestCards:
                                          _s(loose.get("id")), group="story", quest=title))
 
     def step(self, quest: Mapping[str, Any]) -> None:
-        """What a quest's open step asks now, each way of it."""
+        """What a quest's open step asks now, each way of it open to this hero."""
         if _l(quest.get("layers")):
             self.log(quest)
             return
@@ -256,31 +309,35 @@ class _QuestCards:
             return
         title, quest_id = _s(quest.get("title")), _s(quest.get("quest_id") or quest.get("id"))
         quest_places = {_s(place) for place in _l(quest.get("locations"))}
-        for index, (way, _) in enumerate(step_ways(steps[stage])):
+        for index, way, _ in hero_ways(self.simulation, steps[stage]):
+            why = conduct_ways.reason(self.simulation, way_marks(steps[stage], index).get(conduct_ways.MARK))
             for condition in way:
-                self.condition(condition, title, quest_places, step_address(quest_id, _s(steps[stage].get("id")), index))
+                self.condition(condition, title, quest_places,
+                               step_address(quest_id, _s(steps[stage].get("id")), index), why)
 
-    def condition(self, condition: Mapping[str, Any], title: str, quest_places: set[str], address: str) -> None:
+    def condition(self, condition: Mapping[str, Any], title: str, quest_places: set[str], address: str,
+                  why: str = "") -> None:
         if condition.get("defeat"):
             name = _s(_d(self.creatures.get(_s(condition["defeat"]))).get("name"))
             if name and (self.here in quest_places or (not quest_places and routines.is_wild(self.simulation))):
                 self.offered.append(card(f"Fight the {name}", f"I attack the {name}.", "attack", _s(condition["defeat"]),
-                                         group="story", quest=title))
+                                         group="story", quest=title, reason=why))
             elif name and quest_places:  # where the quest meets it: the road there
-                self.go(sorted(quest_places)[0], title, quest_places)
+                self.go(sorted(quest_places)[0], title, quest_places, why)
         elif condition.get("reach"):  # the step names it: the hero sets out for it
-            self.go(_s(condition["reach"]), title, quest_places | {_s(condition["reach"])})
+            self.go(_s(condition["reach"]), title, quest_places | {_s(condition["reach"])}, why)
         elif condition.get("talk"):
-            name = self.seek(_s(condition["talk"]), title, quest_places)
+            name = self.seek(_s(condition["talk"]), title, quest_places, why)
             if name:  # the step answered by what is said to them (EV-3): the card names it
                 self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk",
-                                         _s(condition["talk"]), group="story", quest=title, step=address))
+                                         _s(condition["talk"]), group="story", quest=title, reason=why, step=address))
         elif condition.get("give") and _s(condition["give"]) in self.held:
             target, item = _s(condition.get("target")), self.held[_s(condition["give"])] or "it"
-            name = self.seek(target, title, quest_places) if target else ""
+            name = self.seek(target, title, quest_places, why) if target else ""
             if name:
                 self.offered.append(card(f"Give {item} to {name}", f"I give {item} to {name}.", "give",
-                                         _s(condition["give"]), second_target_id=target, group="story", quest=title))
+                                         _s(condition["give"]), second_target_id=target, group="story", quest=title,
+                                         reason=why))
 
 
 def _quest_steps(simulation: Mapping[str, Any], people: list[tuple[str, str]]) -> list[Suggestion]:
@@ -293,6 +350,19 @@ def _quest_steps(simulation: Mapping[str, Any], people: list[tuple[str, str]]) -
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         cards.step(quest)
     return _once(cards.offered)
+
+
+def _yielded(simulation: Mapping[str, Any]) -> list[Suggestion]:
+    """*Let them go*, for each who yielded in the fight just won and is here (conduct-and-character.md, 3). Of people
+    with the same name, one at a time: the next card comes once this one is settled."""
+    from app.apps.rpg.rules.combat.yielded import yielded
+    from app.apps.rpg.rules.routines import present_now
+
+    waiting = yielded(simulation)
+    present = present_now(simulation)[1] if waiting else []
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    named = [(npc_id, _s(_d(people.get(npc_id)).get("name")) or "them") for npc_id in waiting if npc_id in present]
+    return _once([card(f"Let {name} go", f"I let {name} go.", "spare", npc_id) for npc_id, name in named])
 
 
 def _talking_to(document: Mapping[str, Any], people: list[tuple[str, str]]) -> tuple[str, str]:
@@ -323,12 +393,17 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
 
         return [*fight_cards(document, written), *standing_cards(True)]
     people = _people_here(simulation)
+    spared = _yielded(simulation)  # who yielded in the fight just won: outside the scene's six, before all else
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
     offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
     from app.apps.rpg.session.turn.passage_ride import line_choices, trip_choices
 
     offered += trip_choices(document)  # the open trip's ticket (travel-modes.md, section 10)
+    offered += _care(simulation, people)  # the hurt and ill of the party, by the hero's hands or a healer's
     offered += _growth(document)
+    from app.apps.rpg.session.turn.power_cards import power_cards
+
+    offered += power_cards(document)  # a working that could be begun here, a ward in reach (powers.md, section 10)
     focus, name = _talking_to(document, people)
     # Only to the one the hero is still talking with, here (``replying_to``: their id).
     said = [Suggestion(label=reply, command=reply, group="story", reply_to=name)
@@ -360,13 +435,20 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     from app.apps.rpg.session.turn.travel import travel_choices
     from app.apps.rpg.session.turn.travel_search import Memo
 
+    from app.apps.rpg.session.turn import bed
+
+    held = bed.cards(document)  # too ill for the road (disease-and-medicine.md, section 8): the ways left open
+    if held is not None:
+        return [row for row in _once([*story, *scene, *held, *bed.help_cards(document), *standing_cards(False)])
+                if not row.action or bed.still_open(document, row.action)]
+    roads += bed.help_cards(document)  # a companion as ill, waiting here, taken to a healer
     memo = Memo()  # one turn's edge times for every card's estimate (travel-modes.md, section 5)
     for place in _exits(simulation):
         # With rides, each road offers each means with its time (travel-modes.md, section 1); else "Go to".
         roads += (travel_choices(document, places.get(place, ""), memo=memo)
                   or [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")])
     roads += line_choices(document, [places.get(place, "") for place in _exits(simulation) if places.get(place)])
-    return _once([*story, *scene, *roads, *standing_cards(False)])
+    return _once([*spared, *story, *scene, *roads, *standing_cards(False)])
 
 
 MEANS_KEYS = ("means", "ride_id", "ride_act", "line_id", "trip_act")
@@ -377,8 +459,12 @@ def travel_means(document: Mapping[str, Any], place_id: str) -> list[dict[str, s
     on foot, by each own ride, by each line that stops there. Each is its label and the means the map sends back."""
     from app.apps.rpg.session.turn.passage_ride import line_choices
     from app.apps.rpg.session.turn.travel import travel_choices
+    from app.apps.rpg.session.turn import bed
 
-    offered = [*travel_choices(document, place_id), *line_choices(document, [place_id], to=place_id)]
+    if not bed.may_go(document, place_id):  # too ill for that road (disease-and-medicine.md, section 8)
+        return []
+    offered = [*travel_choices(document, place_id),
+               *line_choices(bed.setting_out(document, place_id), [place_id], to=place_id)]
     return [{"label": row.label, **{key: _s(row.action.get(key)) for key in MEANS_KEYS if _s(row.action.get(key))}}
             for row in offered]
 

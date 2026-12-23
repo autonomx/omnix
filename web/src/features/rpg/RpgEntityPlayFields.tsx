@@ -97,6 +97,9 @@ export function RpgEntityPlayFields({ entity, title, onChange }: { entity: Entit
   return <CharacterFields entity={entity} title={title} onChange={onChange} />;
 }
 
+/** Whether they take care of the sick (disease-and-medicine.md, section 6): unsaid, their role tells. */
+const HEALS: Array<[string, string]> = [['', 'As their role tells (default)'], ['true', 'Yes'], ['false', 'No']];
+
 function CharacterFields({ entity, title, onChange }: { entity: Entity; title: string; onChange: (next: Entity) => void }) {
   const aliases = Array.isArray(entity.aliases) ? entity.aliases.map(String) : [];
   const [typed, setTyped] = useState(aliases.join(', '));  // as typed; read into a list when the field is left
@@ -121,6 +124,16 @@ function CharacterFields({ entity, title, onChange }: { entity: Entity; title: s
         <span>Joins the party</span>
         <select value={String(entity.recruitable ?? '')} onChange={(event) => onChange(without(entity, 'recruitable', event.currentTarget.value))}>
           {RECRUITABLE.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Tends the sick and the wounded</span>
+        <select value={typeof entity.heals === 'boolean' ? String(entity.heals) : ''} onChange={(event) => {
+          const { heals: _heals, ...rest } = entity;
+          void _heals;
+          onChange(event.currentTarget.value ? { ...rest, heals: event.currentTarget.value === 'true' } : rest);
+        }}>
+          {HEALS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
       <label>

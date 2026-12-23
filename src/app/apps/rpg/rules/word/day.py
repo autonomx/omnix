@@ -208,9 +208,11 @@ def _dropped(simulation: Mapping[str, Any], day: int, *, kept: set[str] = frozen
     words = S.words(simulation)
     heard = S.part(simulation, S.HEARD)
     kept_lies = {_s(row.get("contradicts")) for row in words.values() if row.get("true") is False}
+    from app.apps.rpg.rules import later
     from app.apps.rpg.rules.politics.anathema import in_force_words
 
-    kept = {*kept, *in_force_words(simulation)}  # an anathema's word while it is in force (belief-and-culture.md, 10.2)
+    # a landing's word while it tells the fact as it is and the hero does not know it (delayed-consequences.md, 3)
+    kept = {*kept, *in_force_words(simulation), *later.words_kept(simulation)}  # an anathema's word while it is in force (belief-and-culture.md, 10.2)
     gone = []
     for word_id, row in sorted(words.items()):
         if (S.about_hero(row) or word_id in heard or word_id in kept_lies or word_id.startswith("death:")

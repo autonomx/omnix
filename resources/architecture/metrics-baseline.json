@@ -4184,9 +4184,7 @@
         "src/app/apps/rpg/world/persistence/narrative_npc_stores.py:31:datetime.now",
         "src/app/apps/rpg/world/scene/scene_manager.py:77:time.time"
       ],
-      "python_files_over_1200_lines": [
-        "src/app/apps/rpg/genesis/forge/runtime_lore_materialization.py:1217"
-      ],
+      "python_files_over_999_lines": [],
       "save_call_sites": [
         "src/app/apps/rpg/edge/api/feature_routes/rpg_map_routes.py:160",
         "src/app/apps/rpg/edge/api/payloads/sessions.py:192",
@@ -5271,10 +5269,10 @@
       "target": "0 reachable from the turn path",
       "value": 47
     },
-    "rpg_python_files_over_1200_lines": {
+    "rpg_python_files_over_999_lines": {
       "direction": "lower",
       "target": 0,
-      "value": 1
+      "value": 0
     },
     "rpg_save_call_sites": {
       "direction": "lower",

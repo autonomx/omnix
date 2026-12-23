@@ -12,9 +12,11 @@ from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import ItemEquipped, ItemUnequipped, StateChange
+from app.apps.rpg.foundation.state.changes import CombatAdvanced, ItemEquipped, ItemUnequipped, ResourcesChanged, StateChange
+from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat import offers, quickened
 from app.apps.rpg.rules.combat.fight import FightTurn, fight
+from app.apps.rpg.rules.powers import noticed
 
 if TYPE_CHECKING:
     from app.apps.rpg.session.turn.resolution import Resolution
@@ -106,9 +108,25 @@ def fought(session: Mapping[str, Any], action: str, *, after: Mapping[str, Any] 
         return turn, Resolution([next_turn(session)], turn.lines, refused=True, told=False)
     event = (way_event(ground[1], turn.path, len(turn.path) - 1, command_id or f"fight:{count}")
              if ground and len(turn.path) > 1 else None)
-    return turn, Resolution(timed_changes(session, [*spent, *turn.changes], turn.minutes), turn.lines,
+    again = _price_again(document, spent) if turn.report.get("drained_again") else []
+    # Whoever owns the place and whoever saw the powers used in it (powers.md, 9): a case on the record, no arrest yet.
+    before = _d(_sections.simulation_state_of(document))
+    fight_now = next((change.combat_state for change in reversed(turn.changes) if isinstance(change, CombatAdvanced)), {})
+    seen = noticed.after(before, noticed.in_fight(before, fight_now, getattr(asked.get("ability"), "power", None)), fighting=True)
+    return turn, Resolution(timed_changes(session, [*spent, *again, *turn.changes, *seen.changes], turn.minutes),
+                            [*turn.lines, *seen.lines],
                             minutes=turn.minutes, needs="standard_turn" if turn.minutes else None, told=not turn.open,
                             map_event=event, rolls=tuple(turn.report.get("rolls") or ()))
+
+
+def _price_again(document: Mapping[str, Any], spent: Sequence[StateChange]) -> list[StateChange]:
+    """What a power that turned on the hero takes of their pools: its price once more, or whatever is left (powers.md, 9)."""
+    pools = ability_use.pools(document)
+    paid = {pool: min(-sum(getattr(change, pool) for change in spent if isinstance(change, ResourcesChanged) and getattr(change, pool) < 0),
+                      int(_d(pools.get(pool)).get("current") or 0)) for pool in ("stamina", "mana")}
+    if not any(paid.values()):
+        return []
+    return [ResourcesChanged(stamina=-paid["stamina"], mana=-paid["mana"], reason="backlash")]
 
 
 def asks_first(session: Mapping[str, Any], turn: FightTurn, go_on: Any) -> tuple[Any, ...]:

@@ -68,7 +68,10 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.word` | Deeds are told, and reach a town with their witnesses | enforced | `rules/word/tales.py` | `playthrough/test_word.py::test_a_fight_won_in_the_wild_is_the_heros_word_released_when_its_witnesses_reach_a_town` |  |
 | `mechanic.rite` | Acts of faith count for their creed | enforced | `rules/belief/acts.py` | `unit/rpg/test_belief_rites.py::test_an_offering_moves_coin_to_the_places_holder_and_counts_for_its_creed` |  |
 | `mechanic.undertaking` | The hero takes a hand in what someone is up to: listening closer, and the moves of section 9 by button or typed words | enforced | `rules/undertakings/moves.py` | `unit/rpg/test_undertakings_moves.py::test_a_move_is_a_turn_of_the_undertaking_mechanic_and_one_it_cant_take_takes_none` | *Take it over* waits for social life's ties; *be there* for step 5 |
+| `mechanic.treat` | Dressing a wound, setting a limb, nursing, giving a remedy and looking someone over, by the hero or a healer | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_every_cell_of_the_remedy_table` |  |
+| `mechanic.learn_power` | A power that has to be found is taught by somebody here or read from a writing carried | enforced | `rules/powers/learning.py` | `unit/rpg/test_power_learning.py::test_reading_a_writing_takes_an_hour_uses_it_up_and_serves_the_party` |  |
 | `mechanic.act` | Anything else the hero tries | narrated | `session/turn/resolution.py` |  | Told as an attempt, with what is here; nothing it claims is kept |
+| `mechanic.spare` | Someone who yielded is let go by the hero's word: a turn of its own, about that one person | enforced | `rules/combat/yielded.py` | `unit/rpg/test_conduct_sparing.py::test_the_card_is_a_turn_of_its_own_and_is_refused_once_it_cannot_be_done` |  |
 
 ## Checks: one row for each kind
 
@@ -85,6 +88,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `check.search` | A hidden place is found by a seeded search | enforced | `rules/exploration.py` | `unit/rpg/test_areas_and_exploration.py::test_a_hidden_place_is_found_by_a_seeded_search_and_joins_the_roads` | A search of the spot names what lies here (`rules/checks.py`), as noticing does |
 | `check.notice` | Noticing something is a roll; made, it names what lies here and who is about | enforced | `rules/checks.py` | `unit/rpg/test_items_and_rest.py::test_a_search_names_what_lies_where_the_hero_stands_and_nothing_from_elsewhere` |  |
 | `check.steal` | Stealing is a roll, and who notices is another | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_the_notice_table` |  |
+| `check.medicine` | Treating by hand is a roll; a healer needs none | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_every_cell_of_the_remedy_table` |  |
 
 ## What a skill's rank gives: one row for each effect
 
@@ -99,6 +103,63 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `rank.cost` | Its abilities cost less | enforced | `rules/ability_use.py` | `unit/rpg/test_ability_trees.py::test_an_ability_needing_an_augment_waits_for_it_and_its_skill_makes_it_cheaper` |  |
 | `rank.cooldown` | Its abilities cool down sooner | enforced | `rules/ability_use.py` | none yet |  |
 | `rank.action` | An action the rank opens, in the world's words | narrated |  |  | Told to the narrator; it changes no number |
+
+## Powers: magic, hacking, faith and the like (powers.md)
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `power.contract` | A world's powers, their kinds of harm and their fields are checked by name as its tree is accepted | enforced | `rules/powers/contract.py` | `unit/rpg/test_powers.py::test_what_a_power_may_not_be_is_refused_by_name` |  |
+| `power.own_blow` | A power carried by itself is rolled with its own skill and attribute and does a common blade's damage of the hero's level, plus its bonus | enforced | `rules/powers/blow.py` | `unit/rpg/test_powers.py::test_the_worked_blow_of_the_note` |  |
+| `power.kinds` | Each kind of creature resists, shrugs off or is weak to each kind of harm; its author has the last word | enforced | `rules/powers/harm.py` | `unit/rpg/test_powers.py::test_how_each_kind_of_creature_stands_to_each_kind_of_harm` |  |
+| `power.weakness` | A weakness to a kind does 4 more and leaves the foe reeling, tried once a turn | enforced | `rules/combat/blows.py` | `unit/rpg/test_powers.py::test_a_weakness_to_the_kind_hurts_more_and_leaves_it_reeling_once_a_turn` |  |
+| `power.marks` | A strong hit leaves its kind's mark | enforced | `rules/powers/harm.py` | `unit/rpg/test_powers.py::test_a_strong_hits_marks` |  |
+| `power.areas` | A burst, a line and a power around the hero take their middle whole and the rest by half, for one price | enforced | `rules/combat/areas.py` | `unit/rpg/test_powers.py::test_a_burst_takes_its_middle_whole_and_the_rest_by_half_and_is_paid_for_once` |  |
+| `power.refused_unspent` | A power that can reach or touch nobody is refused, and nothing is spent | enforced | `rules/combat/aims.py` | `unit/rpg/test_powers.py::test_out_of_range_or_sight_is_refused_and_nothing_is_spent` |  |
+| `power.one_a_turn` | One power aimed at a foe a turn | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_powers.py::test_one_power_that_strikes_a_turn` |  |
+| `power.plain` | A plain power is used as often as the points allow, costs nothing else and leaves no mark (Q-817) | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_powers.py::test_a_plain_power_is_used_as_often_as_the_points_allow_and_leaves_nothing` |  |
+| `power.mends_others` | A power that mends the hero mends a companion instead, in a fight and out of one | enforced | `rules/ability_use.py` | `unit/rpg/test_finding.py::test_mending_reaches_a_companion_and_no_stranger` |  |
+| `power.nothing_found` | A power that finds nothing says so and costs only its cooldown | enforced | `rules/ability_use.py` | `unit/rpg/test_finding.py::test_nothing_to_find_says_so_and_costs_only_the_cooldown` |  |
+| `power.denials` | No mix of conditions costs anybody two turns running | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_afflictions.py::test_no_mix_of_conditions_costs_a_foe_two_turns_running` |  |
+| `power.foes_prepare` | A foe's strong power takes a whole turn to gather, is told at once with whom or which squares, and comes on its next turn | enforced | `rules/combat/foe_powers.py` | `unit/rpg/test_foe_powers.py::test_a_prepared_one_takes_a_whole_turn_and_comes_on_the_next` |  |
+| `power.foes_quick` | A foe's quick power is used for its points, once, and then rests | enforced | `rules/combat/foe_powers.py` | `unit/rpg/test_foe_powers.py::test_a_quick_one_is_used_once_and_rests` |  |
+| `power.foes_told` | What a foe gathers is told once: whom it will strike, when, and what would stop it | enforced | `rules/combat/foe_warnings.py` | `unit/rpg/test_foe_powers.py::test_what_is_coming_is_told_once_with_whom_when_and_what_would_stop_it` |  |
+| `power.foes_scatter` | Enough harm, a shock, silence, a lost turn or a broken nerve scatters what a foe gathers | enforced | `rules/combat/foe_powers.py` | `unit/rpg/test_foe_powers.py::test_what_scatters_what_it_prepares` |  |
+| `power.shock_breaks_hold` | A foe's strong shock ends the ability the hero is holding | enforced | `rules/combat/blows.py` | `unit/rpg/test_held_abilities.py::test_a_strong_shock_ends_what_is_held` |  |
+| `power.foes_step_out` | Whoever is out of the squares, or fell back, when a gathered power comes is spared | enforced | `rules/combat/foe_casting.py` | `unit/rpg/test_foe_powers.py::test_an_area_locks_its_squares_and_whoever_steps_out_is_clear` |  |
+| `power.foes_first_turn` | No foe gathers a power before the hero's first turn | enforced | `rules/combat/foe_powers.py` | `unit/rpg/test_foe_powers.py::test_nothing_is_prepared_before_the_heros_first_turn` |  |
+| `power.foes_danger` | A foe with powers counts a quarter more in an encounter's danger, and one of a group has them | enforced | `rules/groups.py` | `unit/rpg/test_foe_powers.py::test_a_power_costs_a_quarter_more_of_the_danger_budget_and_one_of_a_group_keeps_its_own` |  |
+| `power.companion_picks` | A companion may take a power of their calling's kinds for a waiting pick; two at most | enforced | `rules/party/member_powers.py` | `unit/rpg/test_companion_powers.py::test_each_calling_picks_from_its_own_kinds_and_none_from_the_heros_weapon` |  |
+| `power.companion_uses` | A companion uses a power by themselves when a row of the note's table says so, one a turn and each once in a fight | enforced | `rules/combat/companion_powers.py` | `unit/rpg/test_companion_powers.py::test_each_row_of_the_table_alone_and_before_the_later_ones` |  |
+| `power.companion_ordered` | The hero orders a companion's power, and it is used on their next turn | enforced | `rules/party/orders.py` | `unit/rpg/test_companion_powers.py::test_an_order_has_her_use_it_on_her_next_turn_and_is_then_done` |  |
+| `power.companion_day` | Out of a fight each of a companion's powers is used once a day, and is back at dawn | enforced | `rules/party/powers.py` | `unit/rpg/test_companion_powers.py::test_a_mending_is_theirs_once_a_day_and_is_back_at_dawn` |  |
+| `power.companion_opens` | A lock a companion opens for the hero is on the hero's record, with who did it | enforced | `rules/crime/locks.py` | `unit/rpg/test_companion_powers.py::test_a_lock_a_companion_opens_is_on_the_heros_record_with_who_did_it` |  |
+| `power.needs` | What a power needs is carried and never used up, and what it takes is used up as it is used; what is wanting is named and nothing is spent | enforced | `rules/powers/things.py` | `unit/rpg/test_power_ways.py::test_what_is_wanting_is_named_and_nothing_is_spent` |  |
+| `power.devices` | A device holds so many uses a day, back at dawn, and two of one never stack | enforced | `rules/powers/things.py` | `unit/rpg/test_power_ways.py::test_a_devices_uses_come_back_at_dawn_and_never_stack` |  |
+| `power.uses` | A power counted by the day or the fight keeps its count over a load and a respec | enforced | `rules/powers/paying.py` | `unit/rpg/test_power_worlds.py::test_a_days_uses_are_the_same_after_a_load_and_a_respec_which_forgets_nothing_found` |  |
+| `power.beyond_pool` | A pool that is short is paid in health where the source lets it, never for what heals or gives a pool back | enforced | `rules/powers/paying.py` | `unit/rpg/test_power_ways.py::test_a_pool_that_is_short_is_paid_in_health_only_where_its_source_lets_it` |  |
+| `power.backlash` | A natural 1 with a source that risks backlash turns half of it on its user | enforced | `rules/powers/risk.py` | `unit/rpg/test_power_ways.py::test_a_natural_one_turns_half_of_it_on_the_hero_and_never_below_one` |  |
+| `power.trail` | Uses over an owner's places leave a trail, which says who it was at the third and goes cold after a week | enforced | `rules/powers/trail.py` | `unit/rpg/test_power_law.py::test_three_uses_over_an_owners_places_say_who_it_was` |  |
+| `power.dangers` | A campaign may turn the dangers of power off: no backlash, no trail, nothing beyond the pool | enforced | `rules/settings.py` | `unit/rpg/test_power_law.py::test_a_world_whose_dangers_are_off_keeps_no_trail` |  |
+| `power.shows` | An open power is noticed by whoever is there, a quiet one only by somebody who has that source | enforced | `rules/powers/noticed.py` | `unit/rpg/test_power_law.py::test_a_quiet_power_is_noticed_only_by_somebody_who_has_that_source` |  |
+| `power.forbidden` | A town may forbid a source: a stranger is warned once, and then a use somebody saw is an offence | enforced | `rules/crime/forbidden.py` | `unit/rpg/test_power_law.py::test_a_stranger_is_warned_once_and_then_charged_in_the_same_hour` |  |
+| `power.licence` | A licence lets the whole party use a forbidden source where its watch keeps the peace | enforced | `rules/crime/licences.py` | `unit/rpg/test_power_law.py::test_a_licence_is_good_where_its_row_counts_for_the_whole_party` |  |
+| `power.politics` | A polity forbids the source it distrusts by a law of its own, and allows it again | enforced | `rules/politics/issues.py` | `unit/rpg/test_power_politics.py::test_a_polity_forbids_the_source_it_distrusts_and_allows_it_again` |  |
+| `power.learned` | A power of tier 2 or more that is had by study is found before points buy it | enforced | `rules/powers/learning.py` | `unit/rpg/test_power_learning.py::test_a_power_not_yet_found_is_refused_however_many_points_there_are` |  |
+| `power.taught` | A teacher takes a price and hours; a writing takes an hour and is used up | enforced | `rules/powers/learning.py` | `unit/rpg/test_power_learning.py::test_a_teacher_takes_a_price_and_hours_by_the_tier_and_a_point_is_still_spent` |  |
+| `power.always_a_way` | A power whose last teacher or writing went is sold as a plain writing at the nearest stall from the next dawn | enforced | `rules/powers/learning.py` | `unit/rpg/test_power_learning.py::test_the_plain_writing_comes_the_dawn_after_the_last_way_went` |  |
+| `power.bond` | A power that is lent works while its user stands well with the creed or person it names, and a refusal never says why | enforced | `rules/powers/bond.py` | `unit/rpg/test_power_learning.py::test_a_lent_power_answers_while_its_bond_holds_and_never_says_why` |  |
+| `power.kit` | A path that lives by a thing sets out with it, and the first stall sells another | enforced | `genesis/worlds/power_kit.py` | `unit/rpg/test_power_learning.py::test_a_path_sets_out_with_its_tool_and_the_first_stall_always_sells_one` |  |
+| `power.world_has_it` | A tree that asks for a thing, creed or person its world hasn't got is refused by name | enforced | `genesis/worlds/power_checks.py` | `unit/rpg/test_power_worlds.py::test_a_tree_that_asks_for_what_the_world_has_not_got_is_refused` |  |
+| `working.bands` | A working is paid as its hours end and falls in one of four bands; one broken off costs only the hours | enforced | `rules/powers/workings.py` | `unit/rpg/test_power_workings.py::test_each_band_pays_and_does_what_it_does` |  |
+| `working.hours` | A working lives its hours, and looks at the end whether what it needs is still there | enforced | `rules/powers/workings.py` | `unit/rpg/test_power_workings.py::test_what_it_needs_is_looked_at_again_when_its_hours_are_over` |  |
+| `working.broken_off` | A band half way through, hunger that grows and a death each break a working off | enforced | `rules/powers/workings.py` | `unit/rpg/test_power_workings.py::test_a_band_halfway_breaks_it_off_and_finds_nobody_asleep` |  |
+| `working.camp_ward` | A ward around the hero's own camp halves the night's chance of a band until dawn | enforced | `rules/powers/workings.py` | `unit/rpg/test_power_workings.py::test_a_warded_camp_halves_the_nights_band_until_dawn` |  |
+| `working.seek` | A seeking names the settlement somebody is in, and one line answers every way it can fail | enforced | `rules/powers/workings.py` | `unit/rpg/test_power_workings.py::test_a_seeking_names_the_settlement_and_one_line_answers_every_failure` |  |
+| `ward.opens` | A place's ward gives way only to a power that names its source, by a working or by a tier that is enough | enforced | `rules/powers/opening.py` | `unit/rpg/test_power_wards.py::test_each_job_gives_way_to_its_own_source_only` |  |
+| `ward.bars` | A ward that bars keeps the hero from a place, or from it by one road, until it gives way | enforced | `rules/powers/wards.py` | `unit/rpg/test_power_wards.py::test_one_that_bars_a_road_keeps_the_hero_out_until_it_gives_way` |  |
+| `ward.sees` | A ward that sees tells its owner at once of an offence or a power, and the watch where its law holds | enforced | `rules/powers/wards.py` | `unit/rpg/test_power_wards.py::test_one_that_sees_reports_an_offence_at_once_where_there_is_a_law` |  |
+| `ward.holds` | What a ward holds is known for good from it, from somebody who knows, or from a copy | enforced | `rules/powers/wards.py` | `unit/rpg/test_power_wards.py::test_what_one_held_is_known_for_good_from_it_from_whoever_knows_and_from_a_copy` |  |
+| `ward.another_way` | A world whose main story needs what only a power gets at, or whose ward holds a person's secret, is refused | enforced | `genesis/worlds/ward_checks.py` | `unit/rpg/test_ward_checks.py::test_a_main_story_never_opens_on_what_only_a_power_gets_at` |  |
 
 ## What an ability does: one row for each operation, and for each parameter a bundled world uses
 
@@ -120,21 +181,22 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `op.modify_next_check:stealth` | An ability helps the hero's next sneaking or stealing | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_sneaking_help_covers_stealing_and_stealing_help_not_sneaking` | Readied for one check, or held |
 | `op.modify_next_check:pick_lock` | An ability helps the hero's next lock | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
 | `op.modify_next_check:search` | An ability helps the hero's next search | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
+| `op.modify_next_check:recall_lore` | An ability helps the hero's next recalling | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
 | `op.modify_next_check` | Any other check an ability names | partly | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_an_ability_is_readied_held_or_the_storys_by_its_effects` | Works: deceive, climb, recall_lore, notice, steal. Does not: a name outside the list, in a world installed with one, which is Story only |
 | `op.reveal_clue:weakness` | An ability reveals a foe's weakness | enforced | `rules/combat/fight.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | In a fight |
-| `op.reveal_clue:hidden_context` | An ability reveals what lies behind something | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:hidden_route` | An ability reveals a hidden way | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:hidden_threat` | An ability reveals a hidden danger | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:local_rumor` | An ability reveals what is said here | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:local_tracks` | An ability reveals tracks | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:social_leverage` | An ability reveals a hold on someone | not built |  |  | Story only (Q-631) |
+| `op.reveal_clue:hidden_context` | A power finds what is hidden here, without a roll, once a day in a place | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_what_is_hidden_is_found_without_a_roll_and_once_a_day_here` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:hidden_route` | A power finds what is hidden here, without a roll, once a day in a place | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_what_is_hidden_is_found_without_a_roll_and_once_a_day_here` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:hidden_threat` | A power names a site's next danger, which can't surprise the party then | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_a_danger_read_is_named_and_surprises_no_one` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:local_rumor` | A power brings one true piece of word the hero had not heard | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_word_brought_is_true_unheard_and_not_of_the_hero` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:local_tracks` | A power names what lives here and helps the next hunt | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_tracks_name_what_lives_here_and_help_one_hunt` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:social_leverage` | A power tells what someone openly wants and helps the next try with them | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_what_someone_openly_wants_helps_the_next_try_with_them_alone` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
 | `op.reveal_clue` | Any other clue an ability reveals | not built |  |  | Story only (Q-631) |
 | `op.modify_relationship` | An ability warms a relationship | not built |  |  | Story only (Q-631) |
-| `op.unlock_scene_affordance` | An ability opens something in the scene | not built |  |  | Story only (Q-631) |
-| `op.apply_status` | An ability puts a condition on someone | not built |  |  | No bundled world uses it. Story only (Q-631) |
-| `op.clear_status` | An ability takes a condition off | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.unlock_scene_affordance` | A power opens a lock its tier is enough for, and it is a break-in | enforced | `rules/crime/locks.py` | `unit/rpg/test_finding.py::test_a_lock_opens_to_a_power_of_its_tier_and_is_a_break_in` | Only a power's. An ordinary ability's, in a world installed with one, is Story only. A cell's lock is `cells.escape`'s own |
+| `op.apply_status` | A power leaves one condition on whoever it hits | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_a_power_leaves_what_is_written_on_it_and_a_strong_hit_what_its_kind_does_once` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.clear_status` | An ability ends a fight's condition on the hero or a companion, or, out of a fight, a wound or an illness of the hero's | enforced | `rules/ability_use.py` | `unit/rpg/test_health_treat.py::test_an_ability_closes_the_heros_wound_out_of_a_fight_alone` | Wounds and illnesses: [disease-and-medicine.md](design/disease-and-medicine.md), 8 |
 | `op.unlock_dialogue_option` | An ability opens something to say | not built |  |  | No bundled world uses it. Story only (Q-631) |
-| `op.unlock_travel_option` | An ability opens a way to go | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.unlock_travel_option` | A power opens a lock its tier is enough for, and it is a break-in | enforced | `rules/crime/locks.py` | `unit/rpg/test_finding.py::test_a_lock_opens_to_a_power_of_its_tier_and_is_a_break_in` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
 | `op.modify_reputation` | An ability changes a reputation | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `op.modify_faction_alert` | An ability changes a group's alarm | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `op.modify_price_modifier` | An ability changes prices | not built |  |  | No bundled world uses it. Story only (Q-631) |
@@ -156,10 +218,15 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 
 | Id | Rule | State | Where | Test | Note |
 |---|---|---|---|---|---|
-| `condition.stunned` | Someone stunned loses their turn | partly | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_stunned_heros_turn_is_lost_as_it_comes_up` | Works: the turn lost, the hero's too. Does not: nothing in play stuns anyone (edge-reactions-and-sustain.md, 2.4) |
-| `condition.bleeding` | Someone bleeding loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
-| `condition.burning` | Someone burning loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
-| `condition.poisoned` | Someone poisoned loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
+| `condition.stunned` | Someone stunned loses their next turn | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_stunned_heros_turn_is_lost_as_it_comes_up` |  |
+| `condition.bleeding` | Someone bleeding loses health each turn | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_harm_is_worked_out_once_as_it_lands` |  |
+| `condition.burning` | Someone burning loses health each turn, and may die of it | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_the_last_foe_may_burn_to_death_and_the_fight_is_over` |  |
+| `condition.poisoned` | Someone poisoned loses health each turn | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_harm_is_worked_out_once_as_it_lands` |  |
+| `condition.slowed` | Someone slowed has two points fewer, never less than one blow's price | enforced | `rules/combat/points.py` | `unit/rpg/test_afflictions.py::test_slowed_always_leaves_the_price_of_a_blow` |  |
+| `condition.dimmed` | Someone dimmed hits less often | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_a_number_is_counted_at_the_turns_end_and_not_at_the_end_of_the_turn_it_landed_in` |  |
+| `condition.off_guard` | Someone off guard is easier to hit; it alone lasts two turns on a boss | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_each_begins_at_its_length_once_and_one_on_a_boss` |  |
+| `condition.pinned` | Someone pinned can't move or flee | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_a_pinned_hero_goes_nowhere_and_a_silenced_one_uses_no_power` |  |
+| `condition.silenced` | Someone silenced can't use a power | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_a_pinned_hero_goes_nowhere_and_a_silenced_one_uses_no_power` |  |
 | `condition.prone` | Someone knocked down | not built |  |  | Creatures name it; no rule reads it |
 
 ## The two dice of advantage and disadvantage: one row for each cause
@@ -449,6 +516,128 @@ In [deep-quests.md](design/deep-quests.md), section 2.
 | `quest.written_known` | What the hero already knows becomes a clue word for word, and nothing new lies in a spot already searched | enforced | `rules/quest/written.py` | `unit/rpg/test_deep_quest_written.py::test_what_the_hero_knows_already_is_a_clue_word_for_word` |  |
 | `quest.written_tries` | Three tries a day at a question, and after three days of nothing the loose end leads nowhere | enforced | `rules/quest/deeper.py` | `playthrough/test_deep_quest_written.py::test_a_layer_that_cant_be_written_is_tried_on_three_days_and_then_let_go` |  |
 | `quest.written_lead` | With deeper questions written in play, a story from the hero's own talk is told as a question; a companion's own story keeps its steps | enforced | `rules/quest/writing.py` | `unit/rpg/test_deep_quest_layer_call.py::test_a_companions_own_story_keeps_its_steps_and_so_does_every_story_with_the_setting_off` |  |
+
+## Wounds, illness and care: disease-and-medicine.md
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `health.injury` | A broken arm or leg takes from the rolls it names until it mends; one injury from one event at most | enforced | `rules/health/injuries.py` | `unit/rpg/test_health_course.py::test_an_injury_takes_from_the_rolls_it_names_and_from_no_other` |  |
+| `health.mending` | A limb mends by when and how it was set, crooked only at Harsh | enforced | `rules/health/injuries.py` | `unit/rpg/test_health_course.py::test_a_limb_mends_by_when_and_how_it_was_set_and_crooked_only_at_harsh` |  |
+| `health.infection` | A wound left undressed for twelve hours may fester; a dressed one never does | enforced | `rules/health/injuries.py` | `unit/rpg/test_health_course.py::test_an_undressed_wound_makes_one_roll_at_twelve_hours_and_a_dressed_one_none` |  |
+| `health.course` | An illness is rolled whole when caught, and goes the same however the hours are cut | enforced | `rules/health/course.py` | `unit/rpg/test_health_course.py::test_a_segment_split_anywhere_comes_to_the_same` |  |
+| `health.toll` | A stage of illness takes from strength, needs and healing | enforced | `rules/health/effects.py` | `unit/rpg/test_health_course.py::test_stages_take_their_share_of_strength_needs_and_healing` |  |
+| `health.death_warned` | Nobody of the party dies of an illness without a warning half a day before | enforced | `rules/health/course.py` | `unit/rpg/test_health_course.py::test_no_death_is_rolled_that_was_not_warned_of_half_a_day_before_and_nursing_halves_the_days` |  |
+| `health.immunity` | Who had an illness does not take it again for a year | enforced | `rules/health/course.py` | `unit/rpg/test_health_course.py::test_an_illness_shows_passes_and_leaves_a_year_without_it` |  |
+| `health.off` | With sickness off nothing new begins and nobody dies of an illness | enforced | `rules/health/course.py` | `unit/rpg/test_health_course.py::test_with_sickness_off_nothing_new_kills` |  |
+| `health.hidden` | Care of someone well and of a hidden illness reads the same | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_health_and_a_hidden_illness_get_the_same_answer` |  |
+| `health.once_a_day` | One nursing and one dose a day count | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_one_nursing_and_one_dose_a_day_of_it` |  |
+| `health.healer_fee` | A healer looks first, tells a remedy is gone before the fee, and takes one fee | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_a_healers_dose_looks_first_and_costs_one_fee` |  |
+| `health.supplies` | A supply used from the pack is the same treatment, and waits in a fight | enforced | `rules/health/supplies.py` | `unit/rpg/test_health_treat.py::test_a_supply_used_from_the_pack_is_the_same_treatment_and_waits_in_a_fight` |  |
+| `health.abed` | Gravely ill, the hero does nothing that exerts; care, rest and a way to a healer stay open | enforced | `session/turn/bed.py` | `unit/rpg/test_health_abed.py::test_what_exerts_is_refused_and_care_is_not` |  |
+| `health.companion_abed` | A companion as ill holds the party in the wild, and waits in a settlement | enforced | `session/turn/bed.py` | `unit/rpg/test_health_abed.py::test_a_companion_as_ill_holds_the_party_in_the_wild_until_told_to_wait` |  |
+| `health.bite` | A carrier that struck one of the party rolls once a fight for its illness | enforced | `rules/combat/aftermath.py` | `unit/rpg/test_health_authoring.py::test_one_roll_a_fight_for_each_of_the_party_a_carrier_struck` |  |
+| `outbreak.course` | An outbreak climbs to its peak and ends with its number of cases, sized by the town and its severity | enforced | `rules/health/outbreaks.py` | `unit/rpg/test_health_outbreaks.py::test_an_outbreak_climbs_to_its_peak_and_ends_with_its_target_of_cases` |  |
+| `outbreak.begins` | A plague pressure, a season, the game master or a traveller begins one, never two of a kind in a town | enforced | `rules/health/outbreaks.py` | `unit/rpg/test_health_outbreaks.py::test_a_pressure_past_the_threshold_opens_one_in_its_region` |  |
+| `outbreak.exposure` | One roll an actor, an outbreak and a day for the hero and companions in the town | enforced | `rules/health/outbreaks.py` | `unit/rpg/test_health_outbreaks.py::test_one_exposure_an_actor_an_outbreak_and_a_day_however_the_turns_are_cut` |  |
+| `outbreak.carried` | An ill hero, companion or caravan can bring it to the next town | enforced | `rules/health/outbreaks.py` | `unit/rpg/test_health_outbreaks.py::test_an_ill_hero_brings_it_to_a_town_they_arrive_in` |  |
+| `outbreak.off_work` | Who is laid up is at home and off work, but a town keeps its only healer and innkeeper working until grave | enforced | `rules/health/sick.py` | `unit/rpg/test_health_outbreaks.py::test_the_only_innkeeper_and_the_only_healer_work_on_while_sick_and_stop_when_grave` |  |
+| `outbreak.word` | Word of an outbreak goes out from its town the day it begins | enforced | `rules/word/world.py` | `unit/rpg/test_health_outbreaks.py::test_word_of_an_outbreak_is_told_from_its_town_the_day_it_begins` |  |
+| `quarantine.decreed` | A polity may shut a town with a bad outbreak whose law it keeps, until the outbreak ends | enforced | `rules/crime/quarantine.py` | `unit/rpg/test_health_quarantine.py::test_the_decree_shuts_the_town_from_its_day_and_is_not_brought_again` |  |
+| `quarantine.trade` | Caravans and lines stop at the gates, and nobody plans a move through them | enforced | `rules/crime/quarantine.py` | `unit/rpg/test_health_quarantine.py::test_a_caravan_waits_at_the_gates_turns_back_and_one_going_home_waits_with_all_it_has` |  |
+| `quarantine.leaving` | The hero is asked before leaving, and leaving is an offence where law is kept | enforced | `rules/crime/quarantine.py` | `unit/rpg/test_health_quarantine.py::test_leaving_is_asked_first_and_is_an_offence_of_its_own` |  |
+| `health.told` | The story is told symptoms, never a waiting illness, and may not make or cure one | enforced | `rules/health/claims.py` | `unit/rpg/test_health_told.py::test_an_illness_nobody_has_is_refused` |  |
+| `health.small_talk` | Small talk speaks of sickness only as it is, and never of a cure | enforced | `narration/chatter_sickness.py` | `unit/rpg/test_chatter_sickness.py::test_a_cure_is_never_told` |  |
+
+## What the hero did, some days later
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `later.waits` | A `sets` row with `after_days` writes nothing that turn: it waits its days, then lands as the day begins | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_a_row_waits_its_days_then_lands_with_its_word_and_what_it_leads_to` | [delayed-consequences.md](design/delayed-consequences.md), section 3 |
+| `later.draw` | A range of days is drawn once, from the campaign's seed and the row's own name | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_the_draw_is_the_campaigns_and_each_rows_own` |  |
+| `later.once` | One row for each source and `id`, ever: the same deed again makes no second | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_a_second_go_of_the_same_deed_makes_no_second_row_even_after_it_landed` |  |
+| `later.unless` | `unless` met as a day begins stops the row, and every later one of its source about that fact | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_unless_stops_a_row_and_every_later_one_of_its_source_about_the_fact` | Judged only as the day begins |
+| `later.newest_deed` | Two deeds about one fact: the newest deed wins, whenever its row lands | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_the_newest_deed_wins_whenever_it_lands` |  |
+| `later.needs_alive` | `needs_alive` drops a row whose person has died | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_needs_alive_drops_a_row_whose_person_died` |  |
+| `later.told_hero` | One told to the hero is known on its day, with its cause | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_one_that_is_told_to_the_hero_is_known_on_its_day_with_its_cause` | The cause is the hero's alone: neither the story so far nor the scene as a person knows it holds it (`playthrough/test_later_facts.py::test_the_hero_is_told_why_and_nobody_they_speak_to_is`) |
+| `later.told_places` | One told at places is heard only there; until then the journal keeps what the hero knew | enforced | `rules/hero_knowledge.py` | `unit/rpg/test_later_facts.py::test_the_journal_keeps_what_the_hero_knew_until_word_of_the_change_comes` | Its word goes with the world's other word (`rules/word/records.py`) |
+| `later.silent` | A silent one lands with no line, word or chronicle entry | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_a_silent_row_lands_with_no_line_word_or_entry_and_leaves_what_the_hero_knew` |  |
+| `later.old_word` | Old word never replaces newer | enforced | `rules/hero_knowledge.py` | `unit/rpg/test_later_facts.py::test_an_old_word_never_replaces_a_newer_one_and_a_word_still_true_teaches` |  |
+| `later.leads_once` | What a fact leads to fires once a day's change, whoever wrote it: a landing, a beat or the hero | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_an_effect_with_one_condition_from_a_landing_and_one_from_a_beat_fires_once` | The order of a turn's passes is the plan's table in section 3 |
+| `later.chronicle` | A landing is one chronicle row under its own day, with its cause | enforced | `rules/chronicle.py` | `unit/rpg/test_later_facts.py::test_a_landing_is_a_row_under_its_day_with_its_cause_once_and_a_claim_makes_none` | Migration 0236 |
+| `later.unseen` | Nothing the player gets back shows what waits, or what landed unheard | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_a_report_holds_nothing_of_what_waits_or_of_what_landed_unheard` | Played whole in `playthrough/test_later_facts.py` |
+| `claim.unknown_change` | The narrator can't say a price, a seller or a person's whereabouts has changed when the hero has no way to know; refused in the same words whether or not it is true | enforced | `rules/fact_claims.py` | `unit/rpg/test_fact_claims.py::test_a_price_rise_nobody_told_the_hero_of_is_refused_in_the_same_words_whatever_is_true` | A doubtful sentence passes |
+| `claim.people_speak` | What a person says is theirs to say, right or wrong | enforced | `rules/fact_claims.py` | `unit/rpg/test_fact_claims.py::test_the_narrators_claim_is_refused_and_a_bakers_is_not` |  |
+| `deed.four` | Four deeds outside a quest can write a fact: a gift, help, mercy, a person killed | enforced | `rules/deeds.py` | `unit/rpg/test_deed_facts.py::test_the_four_deeds_and_what_is_none_of_them` | A world's `deed_facts`; section 5 of the plan |
+| `deed.names` | A deed names a person, or anyone, the first time only | enforced | `rules/deeds.py` | `unit/rpg/test_deed_facts.py::test_whom_it_names_and_anyone_the_first_time_only` |  |
+| `deed.not_asked` | What a quest or the person asked for is no gift | enforced | `rules/deeds.py` | `unit/rpg/test_deed_facts.py::test_what_a_quest_or_the_person_asked_for_is_no_gift` |  |
+| `deed.no_arrest` | An arrest is no mercy | enforced | `rules/deeds.py` | `unit/rpg/test_deed_facts.py::test_the_word_and_the_party_take_an_arrest_for_no_mercy` |  |
+| `gm_later.days` | The game master may leave a fact for 2 to 14 days on | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_it_waits_from_two_to_fourteen_days` | Section 6 of the plan |
+| `gm_later.cause` | Its cause is a fact the hero knows as it now is, or a quest that is over, in that thing's own words | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_its_cause_is_the_own_line_of_a_fact_the_hero_knows_or_of_a_quest_that_is_over` |  |
+| `gm_later.three` | Three of its wait at once at most; an author's don't count | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_three_wait_at_once_and_an_authors_do_not_count` |  |
+| `gm_later.one_a_day` | One of its lands a day, the first left first; three days late, it is dropped | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_one_lands_a_day_the_lowest_order_first_whatever_day_each_was_due` |  |
+| `gm_later.checked_again` | It is checked again on its day: a line that names a secret by then is dropped | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_a_line_that_names_a_secret_by_its_day_is_dropped` |  |
+| `gm_later.authors_own` | An outcome an author leaves waiting, or that stops one, is never the game master's to write | enforced | `rules/consequences.py` | `unit/rpg/test_later_facts.py::test_an_outcome_that_waits_or_that_stops_one_is_its_authors` |  |
+
+## What the hero's deeds say of them
+
+The reasons are in [conduct-and-character.md](design/conduct-and-character.md), sections 3 to 5.
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `conduct.scale` | An act moves a scale by its weight and by what is left between the scale and its end; four plain acts earn the first word | enforced | `foundation/state/conduct_book.py` | `unit/rpg/test_conduct_counting.py::test_four_plain_acts_earn_the_first_word_eleven_the_second_and_twenty_four_the_third` |  |
+| `conduct.repeat` | The same kind of act counts half the second time in a day, and then not until tomorrow | enforced | `foundation/state/conduct_book.py` | `unit/rpg/test_conduct_counting.py::test_the_same_kind_counts_half_the_second_time_and_then_not_until_tomorrow` |  |
+| `conduct.day` | Good and bad acts are limited apart in a day | enforced | `foundation/state/conduct_book.py` | `unit/rpg/test_conduct_counting.py::test_good_and_bad_acts_are_limited_apart_in_a_day` |  |
+| `conduct.word` | A word goes five below where it came | enforced | `foundation/state/conduct_book.py` | `unit/rpg/test_conduct_counting.py::test_a_word_goes_five_below_where_it_came` |  |
+| `conduct.harmless` | Striking someone harmless counts once; a danger, one wanted and one the world doesn't hold are not harmless | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_a_danger_a_wanted_one_and_a_stranger_to_the_world_are_not_harmless` |  |
+| `conduct.mercy` | Mercy is a yielded one let go by choice or walked on from, never one the hero struck first | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_mercy_is_chosen_or_walked_on_from_and_never_for_one_the_hero_struck_first` |  |
+| `conduct.finish` | Finishing the yielded is grave, whoever began it | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_finishing_the_yielded_is_grave_whoever_began_it` |  |
+| `conduct.theft` | A theft is one theft whoever saw it, and a failed one only tried | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_a_theft_is_one_theft_and_a_failed_one_only_tried` |  |
+| `conduct.give_back` | Giving back counts by the share of what was taken, and moves honesty only | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_giving_back_is_the_share_of_what_was_taken_and_moves_honesty_only` |  |
+| `conduct.gift` | A gift is measured in meals at that place's prices, and what was asked for is none | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_a_gift_is_measured_in_meals_and_what_is_asked_for_is_none` |  |
+| `conduct.promise` | A promise counts once a quest, and is broken only when the hero answers for it | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_a_promise_counts_once_a_quest_and_broken_only_when_the_hero_answers_for_it` |  |
+| `conduct.inform` | Informing is a betrayal only of those who let the hero in, and only the first time | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_informing_is_a_betrayal_only_of_those_who_let_the_hero_in_and_only_the_first_time` |  |
+| `conduct.off` | With the setting off nothing counts, and whom the hero struck is remembered all the same | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_off_counts_nothing_and_still_remembers_whom_the_hero_struck` |  |
+| `conduct.private` | The hero's conduct is shown to the player in a field of its own, and no prompt holds it | enforced | `rules/conduct/telling.py` | `playthrough/test_conduct.py::test_no_prompt_of_any_kind_holds_what_the_heros_deeds_say_of_them` |  |
+| `conduct.way` | A quest's marked way is open to its word or a stronger one on its side, and to nobody with the setting off | enforced | `rules/conduct/ways.py` | `unit/rpg/test_conduct_ways.py::test_a_marked_way_is_open_to_that_word_or_a_stronger_on_its_side` |  |
+| `conduct.way_closed` | A way that isn't open is offered to nobody, does nothing, and is never sent to the player | enforced | `rules/conduct/ways.py` | `unit/rpg/test_conduct_ways.py::test_no_marked_way_leaves_the_server_and_the_branches_taken_are_renumbered` |  |
+
+## Who noticed
+
+The reasons are in [conduct-and-character.md](design/conduct-and-character.md), section 4.
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `noticing.theft` | A theft nobody noticed is kept from everyone but the hero's companions | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_a_theft_nobody_noticed_is_kept_from_all_but_the_companions` |  |
+| `noticing.quiet` | A passed sneak or lock-picking was missed by those there, and a failed one was not | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_a_quiet_check_that_passed_was_missed_and_one_that_failed_was_not` |  |
+| `noticing.asleep` | A sleeper and a newcomer know nothing of what was done or said before | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_a_sleeper_and_a_newcomer_know_nothing_of_a_bribe_or_a_threat` |  |
+| `noticing.asleep_attack` | Someone asleep saw no attack and no killing: no regard, no memory | enforced | `rules/combat/fight.py` | `unit/rpg/test_noticing.py::test_a_sleeper_saw_no_attack_and_no_killing_of_someone_who_yielded` |  |
+| `noticing.blame` | Kin are told whose doing a killing was only when someone awake there saw it | enforced | `rules/family/news.py` | `unit/rpg/test_family_kin.py::test_kin_are_told_whose_doing_a_killing_was_only_by_someone_awake_to_see_it` |  |
+| `noticing.woken` | A killing under a law wakes whoever it is reported by, and they keep it as any witness does | enforced | `rules/noticing.py` | `unit/rpg/test_crime_bounties.py::test_a_killing_under_a_law_wakes_whoever_reports_it_and_they_keep_it_as_a_witness_does` |  |
+| `noticing.assault` | Opening a fight on a person of the world under a law is an assault, once a fight, however it is made; a guard who saw it makes the hero wanted | enforced | `rules/crime/acts.py` | `unit/rpg/test_crime_bounties.py::test_attacking_a_townsperson_is_an_assault_the_watch_knows_of_when_a_guard_saw_it` |  |
+| `noticing.no_assault` | A fight they started, a stranger of the road, someone a law wants, and a place with no law: no assault | enforced | `rules/crime/acts.py` | `unit/rpg/test_crime_bounties.py::test_no_assault_where_the_hero_did_not_open_the_fight_on_a_townsperson_under_a_law` |  |
+| `noticing.woken_attack` | An attack under a law wakes whoever slept there, and they think of it and keep it as anyone awake does | enforced | `rules/combat/fight.py` | `unit/rpg/test_crime_bounties.py::test_an_assault_wakes_whoever_slept_there_and_they_think_of_it_as_anyone_awake_does` |  |
+| `noticing.lie` | Nobody but a companion is told that a lie that worked was one | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_nobody_but_a_companion_is_told_that_a_lie_that_worked_was_one` |  |
+| `noticing.confided` | What was confided isn't heard by who walks in after | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_what_someone_confided_is_not_heard_by_who_walks_in_after` |  |
+
+## What events make of people
+
+The reasons are in [conduct-and-character.md](design/conduct-and-character.md), sections 6 and 7.
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `character.event` | A great event is noted once, as the turn that brought it commits, and never with the setting off | enforced | `rules/character/events.py` | `unit/rpg/test_character_changing.py::test_an_event_is_noted_once_and_a_second_with_its_id_is_refused` |  |
+| `character.never` | Children, whoever roams, and those an author fixed never change | enforced | `rules/character/events.py` | `unit/rpg/test_character_changing.py::test_some_never_change` |  |
+| `character.robbed` | A robbery counts when its victim comes to know of it, and only once | enforced | `rules/character/events.py` | `unit/rpg/test_character_changing.py::test_a_robbery_counts_when_its_victim_comes_to_know_of_it_and_only_once` |  |
+| `character.rate` | One event in four leaves a mark, one in two for a child's or a partner's death; Rare halves both | enforced | `rules/character/day.py` | `unit/rpg/test_character_changing.py::test_how_often_an_event_leaves_a_mark` |  |
+| `character.year` | A person changes once in a year of the world at most, and one event waits for them | enforced | `rules/character/day.py` | `unit/rpg/test_character_changing.py::test_a_person_changes_once_in_a_year_and_one_event_waits_for_them` |  |
+| `character.quarter` | A settlement sees one such change a quarter; the graver goes first and the rest wait | enforced | `rules/character/day.py` | `unit/rpg/test_character_changing.py::test_the_graver_goes_first_and_the_rest_of_the_settlement_waits` |  |
+| `character.step` | A leaning never turns over at once, and a trait keeps within 1 to 5 | enforced | `rules/character/now.py` | `unit/rpg/test_character_changing.py::test_a_leaning_never_turns_over_at_once_and_a_trait_keeps_within_its_bounds` |  |
+| `character.thefts` | Three thefts nobody answered for make one event, and are used up | enforced | `rules/character/events.py` | `unit/rpg/test_character_changing.py::test_three_thefts_nobody_answered_for_make_one_event_and_are_used_up` |  |
+| `character.author` | A fact's own effect moves someone once, while its condition holds | enforced | `rules/character/author.py` | `unit/rpg/test_character_changing.py::test_an_authors_effect_moves_them_once_while_its_condition_holds` |  |
+| `character.secret` | A change whose reason names a secret shows without its reason | enforced | `rules/character/telling.py` | `unit/rpg/test_character_changing.py::test_a_reason_that_names_a_secret_stays_out_and_the_change_shows` |  |
+| `character.shown` | It shows on their card once the hero has spoken with them again, and never of someone they never met | enforced | `rules/character/telling.py` | `unit/rpg/test_character_changing.py::test_the_card_says_so_once_the_hero_has_spoken_with_them_again` |  |
+| `character.company` | A companion is changed after sixty days, as a friend, by eight deeds they saw, three in four the same way | enforced | `rules/character/company.py` | `unit/rpg/test_character_company.py::test_it_takes_sixty_days_a_friend_and_eight_deeds_three_in_four_the_same_way` |  |
+| `character.company_says` | They say so once, at the next rest, and only of themselves | enforced | `rules/character/company.py` | `unit/rpg/test_character_company.py::test_they_say_so_once_at_the_next_rest_and_only_about_themselves` |  |
 
 ## Not our rules
 
