@@ -74,6 +74,20 @@ def _aimed(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], troubl
                             _s(trouble.get("who")), _s(trouble.get("about"))) if K.is_person(simulation, one)]
 
 
+def trouble_began(row: Mapping[str, Any], day: int = 0) -> dict[str, Any]:
+    cause = _d(row.get("cause"))
+    uid, earlier = _s(cause.get("undertaking")), _s(cause.get("trouble"))
+    why: dict[str, Any] = {}
+    if uid or earlier:
+        why = {"kind": causes.PLAN, "id": uid} if uid else {"kind": causes.TROUBLE, "id": earlier}
+    elif _s(cause.get("from")) == causes.ROAD:
+        why = {"kind": causes.ROAD, "id": _s(cause.get("place"))}
+    return event(NEW, _s(row.get("id")), _s(row.get("kind")), int(row.get("since") or day),
+                 [_s(row.get("who")), _s(row.get("about"))], [_s(row.get("id")), uid, earlier], why,
+                 what=_s(row.get("kind")), about=_s(row.get("about")), sum=int(row.get("sum") or 0),
+                 why=_s(cause.get("from")))
+
+
 class _Turn:
     def __init__(self, before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange]) -> None:
         from app.apps.rpg.rules.undertakings.troubles import troubles
@@ -139,19 +153,6 @@ class _Turn:
         return event(OVER, change.trouble_id, change.how, change.day, [_s(row.get("who")), _s(row.get("about"))],
                      [change.trouble_id, tying(cause)], cause, hero, what=_s(row.get("kind")),
                      about=_s(row.get("about")))
-
-    def began(self, change: TroubleBegan) -> dict[str, Any]:
-        row, cause = dict(change.trouble), _d(change.trouble.get("cause"))
-        uid, earlier = _s(cause.get("undertaking")), _s(cause.get("trouble"))
-        why: dict[str, Any] = {}
-        if uid or earlier:
-            why = {"kind": causes.PLAN, "id": uid} if uid else {"kind": causes.TROUBLE, "id": earlier}
-        elif _s(cause.get("from")) == causes.ROAD:
-            why = {"kind": causes.ROAD, "id": _s(cause.get("place"))}
-        return event(NEW, _s(row.get("id")), _s(row.get("kind")), int(row.get("since") or self.day),
-                     [_s(row.get("who")), _s(row.get("about"))], [_s(row.get("id")), uid, earlier], why,
-                     what=_s(row.get("kind")), about=_s(row.get("about")), sum=int(row.get("sum") or 0),
-                     why=_s(cause.get("from")))
 
     def wish(self, change: AspirationMoved) -> dict[str, Any]:
         plans = [one.undertaking_id for one in self.changes if isinstance(one, UndertakingSettled)
@@ -252,7 +253,7 @@ def made(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[
         elif isinstance(change, TroubleSettled):
             out.append(turn.settled(change))
         elif isinstance(change, TroubleBegan):
-            out.append(turn.began(change))
+            out.append(trouble_began(change.trouble, turn.day))
         elif isinstance(change, AspirationMoved) and change.turn in WISHES and not change.cause.get("died"):
             out.append(turn.wish(change))
         elif isinstance(change, HomeMoved):
@@ -269,4 +270,4 @@ def made(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[
 
 
 __all__ = ["CELL", "CHARACTER", "COIN", "DEATH", "FOLD", "HERO", "HOME", "LOAN", "NEW", "OVER", "PLAN", "WISH", "WORK",
-           "event", "held", "leader_of", "made", "tying", "undertaking_of", "why_ids"]
+           "event", "held", "leader_of", "made", "trouble_began", "tying", "undertaking_of", "why_ids"]

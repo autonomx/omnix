@@ -401,3 +401,45 @@ def test_groups_join_what_shares_a_cause_one_through_another() -> None:
 def test_what_a_chapter_keeps_says_no_cause_the_hero_has_not_learned() -> None:
     made = events.event("home", ELARA, "moved", 4, [ELARA], [], {"kind": "plan", "id": "undertaking:9:9"})
     assert chapters.told_of(made)["cause"] == {} and chapters.told_of({**made, "cause_known": True})["cause"]
+
+
+# -- a story about a wish (Q-1010) --------------------------------------------------------------------------------------------
+
+WISH = f"aspiration:{TOMAS}:1"
+
+
+def _wishing() -> Lives:
+    """The hero knows what Tomas wants, and follows him for it."""
+    lives = Lives(c.AspirationMoved(npc_id=TOMAS, id=WISH, wants="learn_trade", of={"trade": "smithing"},
+                                    because={"author": "goal:1"}, turn="taken", day=1),
+                  c.AspirationLearned(npc_id=TOMAS, aspiration_id=WISH, how="told", day=1))
+    lives.turn(follow=TOMAS)
+    assert lives.open["opened"]["kind"] == "wish"
+    return lives
+
+
+def test_a_wish_that_has_stood_still_for_a_month_takes_in_the_trouble_the_hero_hears_of() -> None:
+    lives = _wishing()
+    lives.turn(_trouble(since=10), on=10)
+    lives.turn(_heard(on=12), on=12)
+    lives.turn(on=30)
+    assert len(lives.open["chapters"]) == 1 and OWES not in lives.open["ids"]
+    lives.turn(on=31)
+    assert lives.told[1:] == [[("trouble_new", "owes")]] and OWES in lives.open["ids"]
+    assert [one["what"] for one in lives.open["chapters"][1]["open"]] == ["trouble", "wish"]
+    lives.turn(on=90)
+    assert len(lives.open["chapters"]) == 2  # taken in once
+    lives.turn(_begun(), _hears(on=91), _fails(on=91), on=91)
+    assert lives.told[2] == [("plan", "failed")]  # and what comes of it is the story's
+
+
+def test_it_takes_in_nothing_the_hero_has_not_heard_and_a_story_about_a_trouble_takes_in_nothing() -> None:
+    lives = _wishing()
+    lives.turn(_trouble(since=10), on=10)
+    lives.turn(on=80)
+    assert len(lives.open["chapters"]) == 1
+    lives = _following()
+    lives.turn(_trouble(of="trouble:5:t", kind="wronged", about=ORIK, since=5),
+               _heard("trouble:5:t", kind="wronged", on=5), on=5)
+    lives.turn(on=80)
+    assert len(lives.open["chapters"]) == 1

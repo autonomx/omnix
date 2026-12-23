@@ -2,13 +2,14 @@
 
 Status: **eleventh draft, 2026-12-23, revised after the owner's sixth review and five rounds with an agent, which is
 satisfied. The owner took the recommended answer to all thirty-four questions that day (section 11), and said to build
-it. Nothing is built yet.** Each review since the sixth draft is in [life-stories-reviews.md](life-stories-reviews.md).
+it. It is being built on the branch `rpg-life-stories`, document version 72;** section 10 says how far, and what was
+built differently. Each review since the sixth draft is in [life-stories-reviews.md](life-stories-reviews.md).
 Checked against `main` at document version 71 by reading the code and the bundles, and by listing who could have a story
 in the three shipped worlds as they stand at launch. Some faults of today's game were run (section 4, *Some plans never
 end*); nothing was played. Functions are named rather than lines. It was written on the branch `rpg-deep-quests`, which
 is older than `main`, so the links to [conduct-and-character.md](conduct-and-character.md) and
 [delayed-consequences.md](delayed-consequences.md) work only once the two are merged. The next free question number is
-Q-1010.
+Q-1011.
 
 The owner asked on 2026-12-21 for quests "to be like stories, with depth and scope that can grow as we dig deeper, and
 not do x and talk to y or retrieve z". [Deep quests](deep-quests.md) answered the digging: a question with another truth
@@ -351,8 +352,8 @@ When the story opens, it is given one sentence that says what it is about: for B
 when he is short of coin*. It promises only what the game can show (section 5).
 
 **It says only what the hero knows, like a chapter.** Code knows from the first day that the road is behind it. The hero
-may not, so neither the sentence nor the brief says so until they have learned it. Then the sentence may become *…while
-the road squeezes him for coin*, and learning it is the event that changed it.
+may not, so neither the sentence nor the brief says so until they have learned it. Then the sentence may become
+*…while the road squeezes him for coin*, and learning it is the event that changed it.
 
 **The sentence is for the reader. Code never reads it back.** What the story is about is kept beside it, as ids:
 
@@ -591,7 +592,8 @@ It reads the ones there are:
 | **A plan,** one fact at a time: who, what, where, when, why, how | `UndertakingLearned`: overheard, listened to, seen, told or by word | Those facts and no others. Knowing who and what isn't knowing why |
 | **A trouble** | The *why* of a plan, or overheard talk, which is kept in what the hero has heard | Whose it is and its kind. Never what lies behind it |
 | **How a plan came out** | The Journal's card of any plan the hero knows one fact of. It shows the end, and a line on why, as soon as it is over (`undertakings/card.py`) | What the card says, learned that day. When a leader gives up over doubts of the hero, the card says only *They called it off.* That they had been asking about the hero shows on the card only while the plan is under way, so the story writes down that it was seen |
-| **What lies behind a trouble** | **Nothing tells it today** | Nothing, until something does (Q-986 adds it for the road) |
+| **What lies behind a trouble** | **New, for the road alone** (Q-986): whoever tells the hero of a keeper who is short because of it says that the road is behind it, the keeper too. For any other cause nothing tells it | That the road is behind it, to a hero who has been told. Nothing otherwise |
+| **Their own trouble, or that it is over** | **New** (*What the runs changed*, below): somebody who likes the hero well enough tells them in a talk, one thing a day | That it is so, learned that day. With the road, that trade is back |
 | **A wish** | `AspirationLearned`: told by them, or heard | What they want |
 | **Their own doing** | The hero's move, gift or loan | What they did, and what they could see come of it there and then. Not what the other felt, what it led to later, or why the coin was needed |
 | **What changed while they were away** | Coming back after 14 days shows up to three things, one a person: a stall of their own, other work, a death, or lessons | That it is so. Never why |
@@ -618,6 +620,13 @@ fourth is a hole in the game. **If more than one in four falls into it, step 1 i
 each get a way to be heard of first, as the road does (Q-986), and the count is made again. Nothing today shows that a
 person *looks* troubled. It would be a good small sign, but the first version doesn't need it.
 
+**What the runs changed.** The first count found the hole this section feared: a third of the turning points had no way
+to be learned, most of them a trouble that was over. What a townsman settles by himself nobody spoke of, since people
+only pass on a trouble while it is open. So whoever the hero talks to may now tell them of their own trouble, or that
+one the hero knew of is behind them, by the same trust and the same limit of one a day as other private talk
+(`rules/undertakings/confiding.py`). It holds for everybody, followed or not. After that no turning point was without a
+way to be learned.
+
 ### What the next chapter is about
 
 **This is asked only once there is news.** Then code lists what is open for them now and tied to the concern, in this
@@ -643,17 +652,27 @@ asked for again with the reason. Plain lines made by code are used only when no 
 
 - **The card names its person under a key of its own** (`life.who`), which `protected` doesn't read. So they aren't
   frozen as a quest's people are.
-- **They get more chances, never better ones.** This is a rule about pacing, and is written down as one: while the
-  story is open, the person's rest between undertakings may be shorter, and they may come first when the settlement's
-  next undertaking is chosen. What a plan needs, what it costs and the odds that it works don't change, and the
-  settlement's own limits hold. **How much of this is needed is decided after step 1.**
-- **Coming first is the last resort of the two.** A settlement begins at most one plan a day, so whoever comes first
-  takes the day from a neighbour. Shorter rests do that far less. They are measured apart, and coming first is used only
-  if shorter rests aren't enough. If it is, the runs also say how often it may be used, and that number is a limit in
-  the rule.
+- **They get more chances, never better ones.** This is a rule about pacing, and is written down as one. What a plan
+  needs, what it costs and the odds that it works don't change, and the world's own limit holds. While the story is
+  open, **they have a chance of their own each day, after the town's** (`rules/undertakings/choose.py`). A town's next
+  plan falls to one person drawn from all who have a reason, so somebody followed could wait for months. If the town's
+  draw brought nothing about them that day, they are asked by themselves, at the same odds as their town has: a plan of
+  their own, a friend's help, or whoever they owe asking for it. It may stand one above the town's limit, so it takes
+  nobody's place.
+- **Shorter rests and coming first were tried and aren't used** (section 10, *What the runs said*). A followed person
+  rests as long as anyone.
+- **What an ended trouble leaves is for everybody.** Three in four troubles that end leave something behind within a few
+  days: a quarrel after a debt that was asked for, a favour owed to whoever helped, a purse left short by a sum that was
+  raised (`rules/undertakings/leaves.py`). At most two follow from one beginning, and none of it is chosen for the
+  followed. Nobody rests before they answer one, since it is the last thing going on. That is what makes a second
+  chapter come of the first instead of out of the air.
+- **Nobody begins to want out of their work without a way to it,** and a town doesn't lose its day to somebody who
+  can't act on it. Both were found by the runs, and hold for everybody.
 - **Wishes keep their own pace** (Q-997). One turns at most every 120 days, a town of sixty adults or more at most
   every five, and what happens to somebody turns them only one time in three. Nothing here changes that, so a story
   about an ambition moves mostly by the plans made for it, and seldom by the wish itself.
+- **When a story about a wish has stood still for 30 days,** the latest trouble of theirs that the hero knows of becomes
+  part of it (Q-1010). The runs showed that such a story waits for months while the rest of a life goes untold.
 - **They aren't taken away by chance.** The World lives setting, which marries people off and lets them die of age,
   leaves them alone until the story is over. What comes of a plan, theirs or the hero's, isn't chance in this sense.
 - **If a quest comes to need them** while the story is open, the story waits. The card says that nothing has changed.
@@ -829,7 +848,8 @@ in the sealed crates, stays out of it in the same way.
 | **A cause** on a settled trouble, a new home and new work | An optional field on three changes, and the closed table that says when it was the hero |
 | **A way tried again** (Q-1007) and **a gift of a named sum, with or without a plan** (Q-1009) | A day beside a way already tried; one move changed and one added |
 | **The brief, the job and the check** of the text | A new job beside the story job, sharing its queue |
-| **Its place in the day:** a followed person's shorter rests | A few conditions in rules that exist |
+| **Its place in the day:** a followed person's own chance, after the town's | A few conditions in a rule that exists |
+| **What an ended trouble leaves,** and **people who say what troubles them** (section 4) | Two small rules for every campaign, found by step 1 |
 | **The card,** with *Follow* and *Stop following* | One component in the Quests tab, and a button on the person's card |
 | **Later: the wish `somewhere_else`** and Tomas's lines | An eighth kind of wish |
 
@@ -1002,6 +1022,51 @@ the difference.
 
    **If fewer than half of the followed get two turning points in 30 days, stop and look at why** (Q-984). A run that
    passes isn't taken up for that alone: the least change that is enough is the one to build.
+
+   #### What the runs said (2026-12-23)
+
+   **Passed, but not by any of the four rules planned.** The first count found three holes: a third of the turning
+   points couldn't be learned, an answered trouble led to nothing, and a followed person waited months for the town's
+   draw to fall on them. Rests were not what kept them. So five rules were run, on the same seed for 100 days, in the
+   three worlds with the three heroes:
+
+   | Run | What it is | Followed with two turning points in 30 days | Turning points in 30 / 100 days | Plans of the others |
+   |---|---|---|---|---|
+   | **B** | The settled life alone | 0 % | 0.5 / 2.3 | 2.4 |
+   | **L** | B, and what an ended trouble leaves | 11 % | 0.6 / 3.2 | 2.7 |
+   | **E** | L, and people who say what troubles them | 28 % | 0.9 / 3.5 | 2.8 |
+   | **G** | E, and the followed come first in the draw | 28 % | 1.0 / 4.3 | 2.8 |
+   | **N** | E, and the followed have a chance of their own | **66 %** | **1.9 / 9.2** | 5.9 |
+
+   **N is what was built** (section 4, *Letting the person live*). In N:
+
+   - **By world:** Aurelia 100 %, The Market Road 83 %, Vesper-9 42 %. By hero (absent, helping, meddling) 66 % each:
+     what the hero does changes what happens, not how much.
+   - **Learned or not:** 51 % learned, 2 % waiting, 46 % could have been, **none without a way.**
+   - **What came next:** 77 % of those who began a plan began a second. The gap between two turning points was 4 days.
+   - **The neighbours** didn't pay for it. They began more plans than in B, not fewer, and waited 10 days for one
+     instead of 9.
+   - **How stories ended:** 26 went quiet, 25 reached the fifth chapter.
+
+   **Three things to know about these numbers:**
+
+   - **They are mostly about coin,** as section 9 feared: a plan that worked 159 times, a debt or sum paid 144, newly
+     short 60, newly owing 58, against 14 plans that failed, 7 stalls, 6 quarrels and 5 debts forgiven. More kinds of
+     trouble are the answer, not better wording. That is left for a later note.
+   - **Only one seed was run,** and 54 of the 63 campaigns in N finished: the machine ran out of memory, and the missing
+     ones are Aurelia's and Vesper-9's. The other rules were stopped at 138 of 252, once the order was clear.
+   - **The followed person trusts the hero from the start** in these runs, and the scripted hero pays half of a trouble
+     once. A player who is a stranger to them waits longer.
+
+   **Who is reached at all:** The Market Road 7 of 11 written people (6 before), Aurelia 3 of 12 (none before), Vesper-9
+   11 of 17 (10 before). In the Market Road, Bran joins them once *Rats in the Cellar* is done. Somebody whose whole day
+   is spent more than half an hour from their town can only do what needs no step in it.
+
+   **Stories about a wish are too slow.** Two people with a wish were followed for 250 days in Vesper-9, by a hero who
+   helped and by one who was away. Dell Lomax's story had two chapters, on day 0 and day 140. Brother Static's had its
+   first and nothing after it, though he had eight troubles of his own in that time: none of them was tied to the wish,
+   so none belonged to the story. Stories about a trouble or a debt move; one about a wish mostly waits. What to do
+   about it is Q-1010.
 2. **Bran, by the rules alone.** The rules of step 1 are turned on for every campaign, with what a finished thread lets
    go. This is where the document gets a new version: the mark on a lent place, a move's minute, *found* on a trouble,
    the trouble on a loan, the causes, and the day a wish was paused. For the road there are two more: the day trade came
@@ -1018,9 +1083,37 @@ the difference.
 5. **Played campaigns** with the three kinds of story, the owner's reading, then the setting's default.
 6. **Later:** the wish `somewhere_else` and Tomas; more than one story at a time.
 
+### Built differently
+
+Found while building, and decided by what the code or the runs showed:
+
+- **Three rules hold for every campaign, not only for the followed:** people say what troubles them (*How the hero
+  learns*), an ended trouble may leave another, and a day on which the town's draw picked somebody who couldn't act is
+  no longer lost. The third was a fault of today's game.
+- **The switch for the runs** was a flag in the module, not a value in the campaign, and step 2 took it out.
+- **The rules of the runs are B, L, E, G and N,** not the four planned.
+- **The record is the real code,** not a trial version of it: the runs measured what the game now does.
+- **A story with nothing open closes after 30 quiet days,** when the hero never heard how it came out.
+- **A story put aside to make room** is kept among those that are over, marked `closed`, and *Follow* takes it up.
+- **One story keeps at most 40 events the hero hasn't heard of,** whatever they are about.
+- **Trouble over a road begins with the week's other troubles.** Its cause is told with the trouble, by whoever's it is,
+  so there is no later event for learning the reason alone.
+- **An author's debt:** at most two a person, each worth 1 to 20 meals. It lapses once one of the two is dead.
+- **Bran is reached only once *Rats in the Cellar* is over,** since that quest needs him.
+- **People are known by the world's own list,** not by an id that begins with `npc:`. Vesper-9's ids begin otherwise,
+  and rules that looked at the id had passed over everybody in it. That was a fault of today's game too.
+- **Naia of the Open Hand,** Aurelia's twelfth written person, belongs to no town, so nothing reaches her.
+
 ## 11. What the owner decided
 
-All thirty-four on 2026-12-23, each as recommended. None is open.
+The first thirty-four on 2026-12-23, each as recommended. One has come up since. It is built as recommended, because the
+owner asked for the recommended answer to every question.
+
+| Id | Built, and open to the owner's change | As recommended |
+|---|---|---|
+| Q-1010 | **What should a story about a wish do when the wish stands still?** In the 250-day run it had one or two chapters, while its person had troubles of their own that it never told | **Let the next trouble of theirs that the hero learns of become part of it,** once 30 days have passed without a chapter. The other way, turning wishes faster, changes the lives of everybody (Q-997) |
+
+Decided:
 
 | Id | Question | Decided |
 |---|---|---|

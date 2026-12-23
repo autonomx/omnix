@@ -21,6 +21,9 @@ from app.apps.rpg.rules.life_stories import learning as L
 from app.apps.rpg.rules.life_stories import opening, ties
 
 
+WISH_DAYS = 30  # with no chapter for so long, a story about a wish takes in another trouble of theirs
+
+
 class _After:
     """What is asked of the campaign once a turn, however many stories and events ask it."""
 
@@ -147,6 +150,23 @@ def _followed_on(story: Mapping[str, Any], events: Sequence[Mapping[str, Any]], 
     return ties.bounded({**story, "events": kept}, _still(after.simulation) if kept else ())
 
 
+def _taken_in(story: Mapping[str, Any], after: _After) -> dict[str, Any]:
+    """A story about a wish that has stood still for ``WISH_DAYS``, with the latest trouble of theirs the hero knows of
+    as part of it (Q-1010): a wish turns a few times in a year, and the rest of their life would go untold."""
+    from app.apps.rpg.rules.life_stories.who import troubles_known
+
+    if _d(story.get("opened")).get("kind") != opening.WISH or any(map(C.news, story["events"])) \
+            or after.day - int(story["chapters"][-1].get("day") or 0) < WISH_DAYS:
+        return dict(story)
+    npc_id = _s(story.get("npc_id"))
+    theirs = [row for row in troubles_known(after.simulation, npc_id) if row["id"] not in _l(story.get("ids"))]
+    if not theirs:
+        return dict(story)
+    latest = max(theirs, key=lambda row: (int(row.get("since") or 0), _s(row.get("id"))))
+    event = after.looked_at(E.trouble_began(latest))
+    return ties.grow({**story, "events": [*story["events"], event]}, event)
+
+
 def _looked_back(row: Mapping[str, Any], events: Sequence[Mapping[str, Any]], after: _After) -> dict[str, Any]:
     """One that is over: only whether the hero has learned something new about it, and the latest they haven't."""
     out = _followed_on(row, events, after, waiting=True)
@@ -235,7 +255,7 @@ def kept_after(raw: Any, before: Mapping[str, Any], after: Mapping[str, Any], ch
         if rows or did or follow else []
     if book[B.OPEN]:
         waiting = C.waits(after, _s(book[B.OPEN]["npc_id"])) if book[B.OPEN]["events"] or events else False
-        book[B.OPEN] = _followed_on(book[B.OPEN], events, now, waiting=waiting)
+        book[B.OPEN] = _taken_in(_followed_on(book[B.OPEN], events, now, waiting=waiting), now)
     book[B.ASIDE] = [_followed_on(row, events, now, waiting=True) for row in book[B.ASIDE]]
     book[B.OVER] = [_looked_back(row, events, now) for row in book[B.OVER]]
     if did:

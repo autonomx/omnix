@@ -419,7 +419,7 @@ reader the bar is measured with.
 | Q-974 | If a player has only one model set up, may it read its own clues? | Yes, in a separate call that never sees the answer, but only if the trial shows that such a reader agrees with the outside one. Otherwise written layers need a second model | step 3 |
 | Q-975 | Is the second question of *The Missing Guards* changed now? | Yes, on its own, whatever is decided here. Ask something its whole answer replies to, then read its sets again | nothing waits for it |
 
-Q-976 to Q-1009 are [life stories'](life-stories.md); the next free number is Q-1010. Q-843, whether to turn written
+Q-976 to Q-1010 are [life stories'](life-stories.md); the next free number is Q-1011. Q-843, whether to turn written
 layers on, stays closed until step 7 has passed and the owner has read its results.
 
 ## 9. Order of work
