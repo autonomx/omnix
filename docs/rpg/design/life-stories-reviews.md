@@ -179,3 +179,14 @@ Found while mending, beyond the review:
 - The coin or plan that opens a closed story again could be told twice.
 - The note counted any promise as a meaningful part. A promise made in talk alone is tied to no trouble, so the note now
   says which one counts.
+
+**Agent review of the code, round 2.** Verdict: satisfied, with nothing blocking or major and five minor points. It
+confirmed the six fixes of round 1.
+
+| Review point | What was done |
+|---|---|
+| R2-1. A story taken up while an older chapter was unwritten, or closed for room with its newest one unwritten, still lost that news | Each chapter keeps its own events until its words are there, and a new story takes them all, the older ones folded |
+| R2-2. An event that two past stories had both noticed was told twice | Each is taken once |
+| R2-3. *Follow* on a story that had ended while it was aside put the open one aside without a word | The open one stays open |
+| R2-4. A change of character that had fallen out of the last three could count as noticed | It no longer does: nothing kept says whether there was anything to notice |
+| R2-5. The note said that all coin given on a day is one event, and not where *Follow* stands for a story closed for room | The note and the coverage row now say what holds |

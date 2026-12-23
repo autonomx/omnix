@@ -128,7 +128,8 @@ def told_of(event: Mapping[str, Any]) -> dict[str, Any]:
 
 def chapter(story: Mapping[str, Any], simulation: Mapping[str, Any], told: Sequence[Mapping[str, Any]], day: int,
             kind: str, end: str = "") -> dict[str, Any]:
-    """The story with one more chapter, which has used up ``told`` and nothing else."""
+    """The story with one more chapter, which has used up ``told`` and nothing else. Until it is written it keeps those
+    events as they were, for a story that takes this one up before then."""
     gone = {event["id"] for event in told}
     left = [dict(event) for event in _l(story.get("events")) if event["id"] not in gone]
     asked = {_s(_d(event.get("cause")).get("id")) for event in told if not event.get("cause_known")} - {""}
@@ -139,7 +140,7 @@ def chapter(story: Mapping[str, Any], simulation: Mapping[str, Any], told: Seque
     turns_on = [] if end in (MOVED, DIED) else _turns_on(story, simulation, told)
     row = {"n": len(_l(story.get("chapters"))) + 1, "day": day, "kind": kind,
            "told": [told_of(event) for event in told], "open": turns_on, "title": "", "text": "",
-           **({"end": end} if end else {})}
+           **({"events": [dict(event) for event in told]} if told else {}), **({"end": end} if end else {})}
     return {**grown, "chapters": [*_l(story.get("chapters")), row]}
 
 

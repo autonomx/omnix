@@ -272,7 +272,9 @@ def test_the_fifth_chapter_ends_it_and_only_new_news_of_it_lets_it_open_again(re
     assert lives.book[B.OVER][0]["again"]
     story = lives.turn(on=302, follow=TOMAS)[B.OPEN]
     # what the fifth chapter was to tell is told by this one if that was never written
-    assert story["opened"]["id"] == OWES and lives.told == [[("plan", "failed")] * (1 if read else 2)]
+    assert story["opened"]["id"] == OWES
+    told = [part["of"] for event in story["chapters"][0]["told"] for part in event.get("parts") or [event]]
+    assert told == ([] if read else [f"undertaking:{turn}:7" for turn in range(4)]) + ["undertaking:9:9"]
     assert lives.book[B.OVER] == []
 
 
@@ -359,8 +361,10 @@ def test_a_story_of_years_keeps_only_so_much_of_what_nobody_told_the_hero() -> N
     assert len(lives.open["ids"]) < 40 and len(json.dumps(lives.book)) < 40_000
 
 
-@pytest.mark.parametrize("people", [4, 12])
-def test_years_of_following_one_after_another_stay_under_the_limits_and_nothing_learned_is_lost(monkeypatch, people) -> None:
+@pytest.mark.parametrize(("people", "read", "most"), [(4, True, 200_000), (12, True, 200_000), (4, False, 400_000),
+                                                     (12, False, 400_000)])
+def test_years_of_following_one_after_another_stay_under_the_limits_and_nothing_learned_is_lost(
+        monkeypatch, people, read, most) -> None:
     met = [*sorted(ALL), *(f"npc:made-up-{one}" for one in range(people - len(ALL)))]
     monkeypatch.setattr(opening, "may", lambda simulation: set(met))
     lives = Lives()
@@ -372,6 +376,8 @@ def test_years_of_following_one_after_another_stay_under_the_limits_and_nothing_
         for story in [*B.stories(lives.book), *lives.book[B.OVER]]:
             for row in [*story.get("chapters", []), story.get("last") or {}]:
                 told.update(part["of"] for event in row.get("told", []) for part in event.get("parts") or [event])
+                if read and row and not row["text"]:
+                    B.tell(lives.book, c.LifeStoryTold(story_id=story["id"], n=row["n"], title="So", text="So it was.", day=1))
 
     for day in range(2, 1000, 3):
         npc = met[day // 3 % people]
@@ -393,7 +399,7 @@ def test_years_of_following_one_after_another_stay_under_the_limits_and_nothing_
     waiting = {part["of"] for story in B.stories(lives.book) for event in story["events"]
                for part in event.get("parts") or [event]}
     assert did and did <= told | waiting
-    assert len(json.dumps(lives.book)) < 200_000
+    assert len(json.dumps(lives.book)) < most, len(json.dumps(lives.book))
 
 
 def test_groups_join_what_shares_a_cause_one_through_another() -> None:
@@ -554,7 +560,7 @@ def test_one_that_made_room_and_was_read_doesnt_tell_it_again() -> None:
     lives = _following()
     closed = _makes_room(lives)
     B.tell(lives.book, c.LifeStoryTold(story_id=closed["id"], n=closed["last"]["n"], title="Left", text="It failed.", day=4))
-    assert "untold" not in lives.book[B.OVER][0] and "earlier" not in lives.book[B.OVER][0]
+    assert "events" not in lives.book[B.OVER][0]["last"] and "earlier" not in lives.book[B.OVER][0]
     lives.turn(follow=TOMAS, on=5)
     assert lives.told == [[]]
 
@@ -576,3 +582,50 @@ def test_a_change_of_character_is_known_by_talking_with_them_after_it_and_having
     # one that came after they last spoke, on the same day, isn't the one that was noticed
     again = {**event, "was": 3, "now": 2}
     assert not learning.learned(again, _sim(_apply(met, [_changes(5, 3)])))
+
+
+def test_one_that_made_room_with_a_chapter_nobody_has_read_yet_tells_it_when_taken_up() -> None:
+    lives = _following(_begun(), _hears(on=1))
+    lives.turn(_fails(on=4), on=4)
+    assert lives.told[1] == [("plan", "failed")]
+    lives.turn(stop=True, on=4)
+    aside = lives.book[B.ASIDE][0]
+    lives.book[B.ASIDE] += [{**copy.deepcopy(aside), "id": f"life:{n}", "npc_id": f"npc:{n}"} for n in range(B.ASIDE_MOST - 1)]
+    lives.turn(_trouble(ORIK, of="trouble:orik", about=MIRI), _heard("trouble:orik", ORIK), on=5)
+    lives.turn(follow=ORIK, on=5)
+    lives.turn(stop=True, on=5)
+    [closed] = lives.book[B.OVER]
+    assert closed["events"] == [] and closed["last"]["n"] == 2  # it had no news of its own
+    lives.turn(follow=TOMAS, on=6)
+    assert ("plan", "failed") in lives.told[0]
+
+
+def test_what_two_that_are_over_both_noticed_is_told_once() -> None:
+    lives = _following()
+    moved = {**events.event(events.HOME, TOMAS, "moved", 3, [TOMAS], [], {}), "learned": {"day": 3, "how": "told"}}
+    lives.book[B.OVER] = [{**lives.open, "id": f"life:{n}", "closed": True, "end": chapters.ROOM, "day": 1, "last": {},
+                           "events": [dict(moved)]} for n in range(2)]
+    lives.book[B.OPEN] = {}
+    lives.turn(follow=TOMAS, on=6)
+    assert lives.told[0].count(("home", "moved")) == 1
+
+
+def test_the_last_chapter_of_one_put_aside_leaves_the_open_one_open() -> None:
+    lives = _following()
+    lives.turn(_trouble(ORIK, of="trouble:orik", about=MIRI), _heard("trouble:orik", ORIK), on=2)
+    lives.turn(follow=ORIK, on=2)
+    lives.book[B.ASIDE][0]["events"].append({**events.event(events.DEATH, TOMAS, "died", 3, [TOMAS], [], {}),
+                                             "learned": {"day": 3, "how": "told"}})
+    lives.turn(follow=TOMAS, on=6)
+    assert lives.open["npc_id"] == ORIK and not lives.book[B.ASIDE]
+    assert [row["end"] for row in lives.book[B.OVER]] == [chapters.DIED]
+
+
+def test_a_change_of_character_that_the_game_no_longer_keeps_is_not_said_to_be_noticed() -> None:
+    from app.apps.rpg.rules.life_stories import learning
+
+    first = {**events.event(events.CHARACTER, TOMAS, "warmth", 2, [TOMAS], [], {}), "was": 5, "now": 4}
+    rows = [_changes(2, 5, spoken=False), _changes(7, 4), _changes(8, 3), _changes(9, 2)]
+    document = _apply(_document(), [*rows, c.CharacterNoted(day=9, noticed=[TOMAS])])
+    assert not learning.learned(first, _sim(document))
+    assert learning.learned({**first, "day": 9, "was": 2, "now": 1}, _sim(document))

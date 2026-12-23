@@ -14,10 +14,11 @@ are what ties an event to it, and ``base`` the part of them that stays when an e
 was put aside, ``quiet`` the day from which nothing of it was open. ``events`` are those no chapter has told, each as
 ``rules/life_stories/events.py`` makes it, with ``learned`` once the hero knows of it; a chapter keeps the ones it told.
 
-A chapter's ``title`` and ``text`` are empty until it is written (``LifeStoryTold``). Until then it keeps its ``tries``
+A chapter's ``title`` and ``text`` are empty until it is written (``LifeStoryTold``). Until then it keeps the
+``events`` it tells as they were (``told`` is what the hero knows of them), for a story that takes this one up, its ``tries``
 and the day of the last (``tried_day``), and how many of them in a row reached no model (``unreached``). ``wording`` are
 the sentences that said what the story is about, each with the chapter that brought it (``n``). A story that is over keeps
-the chapters before the ``last`` as ``earlier``, and the events that one tells as ``untold``, only until it is written.
+the chapters before the ``last`` as ``earlier``, only until that one is written.
 """
 from __future__ import annotations
 
@@ -79,7 +80,7 @@ def tell(part: dict[str, Any], change: LifeStoryTold) -> None:
         raise LifeStoriesRefused("a chapter has a title and a text")
     else:
         row |= {"title": change.title, "text": change.text}
-        for key in ("tries", "tried_day", "unreached"):
+        for key in ("events", "tries", "tried_day", "unreached"):
             row.pop(key, None)
         row["open"] = sorted(_l(row.get("open")), key=lambda one: _s(_d(one).get("id")) != change.lead)
         if change.wording:
@@ -88,7 +89,6 @@ def tell(part: dict[str, Any], change: LifeStoryTold) -> None:
         story["goal"] = _s(story.get("goal")) or change.goal
         if over:
             story.pop("earlier", None)
-            story.pop("untold", None)
     if over:
         story["last"] = row
     else:

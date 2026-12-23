@@ -224,22 +224,22 @@ def _looked_back(row: Mapping[str, Any], events: Sequence[Mapping[str, Any]], af
     return {**out, "events": [event for event in out["events"] if event["id"] not in unheard]}
 
 
-def _learned(story: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [dict(event) for event in _l(story.get("events")) if event.get("learned")]
-
-
-def _over(story: Mapping[str, Any], day: int, end: str, untold: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
+def _over(story: Mapping[str, Any], day: int, end: str) -> dict[str, Any]:
     """A story as it is kept once it is over. The chapters before the last go when the last is written, which may be a
-    turn or two later (``earlier``), and so does what the last tells as it was (``untold``), for a story that takes this
-    one up before then."""
+    turn or two later (``earlier``)."""
     chapters = _l(story.get("chapters"))
     waits = bool(chapters) and not _s(_d(chapters[-1]).get("text"))
     return {**{key: story[key] for key in ("id", "npc_id", "since", "opened", *ties.KEYS, "goal", "base", "events")},
             "wording": _l(story.get("wording"))[-1:], "day": day, "end": end, "chapters_told": len(chapters),
             "sides": part.sided(story),
             "last": dict(chapters[-1]) if chapters else {}, **({"closed": True} if end == C.ROOM else {}),
-            **({"earlier": [dict(row) for row in chapters[:-1]]} if waits and chapters[:-1] else {}),
-            **({"untold": list(untold)} if waits and untold else {})}
+            **({"earlier": [dict(row) for row in chapters[:-1]]} if waits and chapters[:-1] else {})}
+
+
+def _unread(story: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What one that is over knows and no text has told yet: the events of its unwritten chapters, then the rest."""
+    rows = [_d(row) for row in (*_l(story.get("earlier")), story.get("last"))]
+    return [dict(event) for row in (*rows, story) for event in _l(row.get("events"))]
 
 
 def _with_over(over: Sequence[Mapping[str, Any]], row: Mapping[str, Any], simulation: Mapping[str, Any]
@@ -265,8 +265,7 @@ def _put_aside(book: dict[str, Any], simulation: Mapping[str, Any], day: int) ->
     while len(book[B.ASIDE]) > B.ASIDE_MOST:
         oldest, *book[B.ASIDE] = book[B.ASIDE]
         news = any(C.news(event) for event in oldest["events"])
-        row = _over(C.closed(oldest, simulation, day, C.ROOM), day, C.ROOM, _learned(oldest)) if news \
-            else _over(oldest, day, C.ROOM)
+        row = _over(C.closed(oldest, simulation, day, C.ROOM) if news else oldest, day, C.ROOM)
         book[B.OVER] = _with_over(book[B.OVER], row, simulation)
 
 
@@ -276,6 +275,11 @@ def _begin(book: dict[str, Any], after: _After, npc_id: str, events: Sequence[Ma
     simulation, day = after.simulation, after.day
     left = next((row for row in book[B.ASIDE] if _s(row.get("npc_id")) == npc_id), None)
     if left is not None:
+        story, end = C.next_chapter(left, simulation, day)
+        if end:  # it came to its end meanwhile: this is its last chapter, and the open one stays
+            book[B.ASIDE] = [row for row in book[B.ASIDE] if row is not left]
+            book[B.OVER] = _with_over(book[B.OVER], _over(story, day, end), simulation)
+            return True
         _put_aside_but(book, simulation, day, left)
         return True
     if npc_id not in opening.may(simulation):
@@ -288,8 +292,13 @@ def _begin(book: dict[str, Any], after: _After, npc_id: str, events: Sequence[Ma
     past = [row for row in book[B.OVER] if _s(row.get("npc_id")) == npc_id and (
         row.get("closed") or about["id"] in _l(row.get("ids")))]
     book[B.OVER] = [row for row in book[B.OVER] if not any(row is one for one in past)]
-    # What those have noticed is the new one's, with this turn's own events, which they have taken in already.
-    story["events"] = [event for row in past for event in (*_l(row.get("untold")), *_l(row.get("events")))]
+    # What those have noticed is the new one's, each once and the older folded as in any that waited, with this turn's
+    # events, which they have taken in already.
+    noticed: dict[str, dict[str, Any]] = {}
+    for event in (one for row in past for one in _unread(row)):
+        if event["id"] not in noticed or event.get("learned") and not noticed[event["id"]].get("learned"):
+            noticed[event["id"]] = event
+    story["events"] = folded(list(noticed.values()), _s(story.get("id")), npc_id)
     if past:
         story["before"] = [_s(row.get("id")) for row in past]
     taken = {event["id"] for row in past for event in ties.belonging(row, events)}
@@ -334,11 +343,10 @@ def kept_after(raw: Any, before: Mapping[str, Any], after: Mapping[str, Any], ch
             if _begin(book, now, npc_id, events, by="deed", ids=set(row["ids"])):
                 break
     if book[B.OPEN] and int(book[B.OPEN]["chapters"][-1]["day"]) != day:
-        untold = _learned(book[B.OPEN])
         story, end = C.next_chapter(book[B.OPEN], after, day)
         book[B.OPEN] = {} if end else story
         if end:
-            book[B.OVER] = _with_over(book[B.OVER], _over(story, day, end, untold), after)
+            book[B.OVER] = _with_over(book[B.OVER], _over(story, day, end), after)
     return book
 
 

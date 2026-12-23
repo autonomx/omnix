@@ -113,7 +113,7 @@ def _shown(event: Mapping[str, Any], changes: Sequence[StateChange]) -> bool:
 
 def _noticed(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
     """Whether the hero has spoken with them since this very change, having known them before it. The game keeps the
-    last few; an older one was noticed with them, or is gone by the day alone."""
+    last few, and only those say whether there was anything to notice."""
     from app.apps.rpg.foundation.state import character_book as B
 
     part, of = _d(_sections.characters_of(after)), _s(event.get("of"))
@@ -125,7 +125,7 @@ def _noticed(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
         if (one.get("what"), one.get("day")) == (event.get("how"), event.get("day")) \
                 and all((one.get(key) or "") == (event.get(key) or "") for key in ("was", "now")):
             return place >= since and one.get("spoken") is True
-    return since <= len(_l(row.get("last")))
+    return False
 
 
 def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange] = (),

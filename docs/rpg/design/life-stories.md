@@ -1136,11 +1136,13 @@ Found while building, and decided by what the code or the runs showed:
 - **The record is the real code,** not a trial version of it: the runs measured what the game now does.
 - **A story with nothing open closes after 30 quiet days,** when the hero never heard how it came out.
 - **A story put aside to make room** is kept among those that are over, marked `closed`, and *Follow* takes it up. Its
-  closing chapter is written and shown with them.
-- **A story taken up again before its last chapter was written** tells that news itself, so nothing is lost.
-- **A story may come to its end while it is put aside.** *Follow* then gives its last chapter and what an ending pays.
-- **Coin given toward one thing on one day is one event** with all of it. What is given after a chapter told of that day
-  is another.
+  closing chapter is written and shown with them, and *Follow* is on the person's own card.
+- **A story opened anew before the chapters of the one it goes on from were written** tells their news itself, the older
+  folded, so nothing is lost. For that a chapter keeps its events as they were until its words are there.
+- **A story may come to its end while it is put aside.** *Follow* then gives its last chapter and what an ending pays,
+  and the one that is open stays open.
+- **Coin put into one step of a plan on one day is one event** with all of it; each gift is its own. What is put in after
+  a chapter told of that day is another.
 - **Being held ends a story only by the latest time in the cells,** and only if the hero knows of that one.
 - **One story keeps at most 40 events the hero hasn't heard of,** whatever they are about.
 - **Trouble over a road begins with the week's other troubles.** Its cause is told with the trouble, by whoever's it is,
