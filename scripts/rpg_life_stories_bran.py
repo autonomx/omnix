@@ -232,8 +232,8 @@ def faults(story: dict[str, Any]) -> list[str]:
         return ["no chapter tells it"]
     if way != "leave" and not story["acted"]:
         out.append("the hero never did it")
-    said = {"lend": "You lent Bran", "talk": "Because you turned one of them from it", "part": "You helped, and it wasn't "
-            "enough.", "road": "Trade is on the roads again"}.get(way, "had something in hand")
+    said = {"lend": "You lent Bran", "talk": "Because you turned them from it", "part": "You helped, and it wasn't "
+            "enough.", "road": "Trade is on the roads again"}.get(way, "had set about")
     if said not in row["text"]:
         out.append(f"it doesn't say: {said}")
     if way == "leave" and any(one["hero"].get("sides") for one in _events(row, "plan")):
