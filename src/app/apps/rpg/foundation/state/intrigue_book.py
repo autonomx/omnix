@@ -11,7 +11,11 @@ deceived. Written through the reducer alone; what a change does to the part is h
 - ``held``: how trust has moved with somebody who has seen through a look and hasn't shown it;
 - ``hidden``: where the hero is hidden now, at what ``band`` and ``since`` when (section 10), at a public place alone;
 - ``found``: who found the hero hidden, and on which day: the word they have for it is once a day;
-- ``overheard``: the pairs the hero listened to from hiding, and on which day (section 12): once a day each.
+- ``overheard``: the pairs the hero listened to from hiding, and on which day (section 12): once a day each;
+- ``hearing``: the hero's hearing, set or open (section 13): ``law_id``, ``place_id``, ``judge_id``, ``incidents``,
+  ``day``, ``minute``, ``asked``, ``bail``, ``tried`` (a failed escape), ``put_off``, ``moves``, and ``witnesses`` by
+  offence, there only once it is open;
+- ``sworn``: the offences the hero lied about at a hearing and was believed, and on which day.
 
 **None of it is sent to the player's screen as it stands** (section 18): it says who was fooled.
 """
@@ -34,6 +38,7 @@ TAKEN_MOST = 60
 HELD_MOST = 40
 TRUST_MOST = 20
 GUISES_KEPT = 5
+SWORN_DAYS = 90  # how long a lie told at a hearing can still come out
 
 
 class IntrigueRefused(ValueError):
@@ -197,6 +202,48 @@ def regarded(part: Mapping[str, Any], npc_id: str, delta: int, *, look: str = ""
     return out, int(row["trust"])
 
 
+def hearing(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
+    """The hearing set, moved on or closed (section 13). One at a time."""
+    out = dict(part)
+    row = _rows(part, "hearing")
+    if change.type == "hearing_set":
+        if row:
+            raise IntrigueRefused("a hearing is set already")
+        out["hearing"] = {"law_id": change.law_id, "place_id": change.place_id, "judge_id": change.judge_id,
+                          "incidents": list(change.incident_ids), "day": change.day, "minute": change.minute,
+                          "asked": change.asked, "bail": 0, "moves": []}
+        return out
+    if not row:
+        raise IntrigueRefused("no hearing is set")
+    if change.type == "hearing_closed":
+        if change.law_id != row["law_id"]:
+            raise IntrigueRefused("that hearing is another law's")
+        out.pop("hearing")
+        kept = {key: day for key, day in _rows(part, "sworn").items() if day + SWORN_DAYS > change.day}
+        _put(out, "sworn", {**kept, **{key: change.day for key in change.lied}})
+        return out
+    if change.move == "bail":
+        row.update(bail=change.coins, waited=change.waited, incidents=list(change.incident_ids) or row["incidents"])
+    elif change.move == "tried":
+        row["tried"] = True
+    elif change.move == "put_off":
+        row.update(day=change.day, minute=change.minute, put_off=True)
+    elif change.move == "opened":
+        row["witnesses"] = {key: list(who) for key, who in change.witnesses.items()}
+        row.update({key: value for key, value in (("judge_id", change.who), ("incidents", list(change.incident_ids))) if value})
+    else:
+        if "witnesses" not in row:
+            raise IntrigueRefused("the hearing isn't open")
+        if any(_d(one).get("move") == change.move for one in _l(row.get("moves"))):
+            raise IntrigueRefused("that was tried at this hearing already")
+        row["moves"] = [*_l(row.get("moves")), {
+            "move": change.move, "points": dict(change.points),
+            **{key: value for key, value in (("who", change.who), ("band", change.band), ("lie", change.lie),
+                                             ("incidents", list(change.incident_ids))) if value}}]
+    out["hearing"] = row
+    return out
+
+
 def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
     """The part after ``change``."""
     kind = _s(getattr(change, "type", ""))
@@ -234,6 +281,10 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
     elif kind == "overheard":
         today = {pair: day for pair, day in _rows(part, "overheard").items() if day == change.day}
         _put(out, "overheard", {**today, **({change.pair: change.day} if change.pair else {})})
+    elif kind.startswith("hearing_"):
+        return hearing(part, change)
+    elif kind == "lie_found":
+        _put(out, "sworn", {key: day for key, day in _rows(part, "sworn").items() if key != change.incident_id})
     else:  # pragma: no cover - the reducer sends only these
         raise IntrigueRefused(f"not a change of the intrigue part: {kind}")
     return out

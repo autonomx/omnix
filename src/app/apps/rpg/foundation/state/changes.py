@@ -2553,7 +2553,16 @@ class FineRemitted(_Change):
     incident_id: str = Field(min_length=1)
     coins: int = Field(ge=0)
     item_ids: list[str] = Field(default_factory=list)
-    why: Literal["returned", "warning"] = "returned"
+    why: Literal["returned", "warning", "court"] = "returned"  # ``court``: a lesser finding's half (Q-951)
+
+
+class FineRaised(_Change):
+    """An offence's fine raised by a court the hero asked for in vain (stealth-and-intrigue.md, section 13)."""
+
+    type: Literal["fine_raised"] = "fine_raised"
+    law_id: str = Field(min_length=1)
+    incident_id: str = Field(min_length=1)
+    coins: int = Field(ge=0)
 
 
 class OffenceSettled(_Change):
@@ -2657,6 +2666,8 @@ class Jailed(_Change):
     escorted_to: str = ""
     hours: int = Field(default=0, ge=0)
     tried_day: int = Field(default=-1, ge=-1)  # the day of the last escape try (one a day)
+    awaiting: bool = False  # until their hearing, not a sentence (stealth-and-intrigue.md, section 13)
+    heard: list[str] = Field(default_factory=list)  # a hearing's sentence: the offences it is for, and no others
 
 
 class Released(_Change):
@@ -4378,6 +4389,60 @@ class Overheard(_Change):
     won: bool = False
 
 
+class HearingSet(_Change):
+    """A hearing set by one law for the hero's offences it holds open (section 13): at the court's place, on ``day`` at
+    ``minute`` (campaign time). ``asked``: the hero asked for it, rather than pay or serve."""
+
+    type: Literal["hearing_set"] = "hearing_set"
+    law_id: str = Field(min_length=1, max_length=200)
+    place_id: str = Field(min_length=1, max_length=200)
+    judge_id: str = Field(min_length=1, max_length=200)
+    incident_ids: list[str] = Field(default_factory=list, max_length=200)
+    day: int = Field(default=0, ge=0)
+    minute: int = Field(default=0, ge=0)
+    asked: bool = False
+
+
+class HearingMoved(_Change):
+    """One thing done about a hearing (section 13): bail paid (``coins``, after ``waited`` minutes in the cells), put
+    off to another ``minute``, a failed escape counted, opened (``who`` judges it, of ``incident_ids``, with the
+    counting ``witnesses`` by offence), or one of the hero's moves at it, with what it added to or took from each
+    offence's ``points``."""
+
+    type: Literal["hearing_moved"] = "hearing_moved"
+    move: Literal["bail", "put_off", "tried", "opened", "plead", "speak", "call", "question", "pay"]
+    who: str = Field(default="", max_length=200)
+    band: str = Field(default="", max_length=20)
+    lie: bool = False  # a ``deceive`` that was believed: perjury, if it comes out
+    incident_ids: list[str] = Field(default_factory=list, max_length=200)
+    points: dict[str, int] = Field(default_factory=dict)
+    witnesses: dict[str, list[str]] = Field(default_factory=dict)
+    coins: int = Field(default=0, ge=0)
+    waited: int = Field(default=0, ge=0)
+    day: int = Field(default=0, ge=0)
+    minute: int = Field(default=0, ge=0)
+
+
+class HearingClosed(_Change):
+    """The hearing over (section 13): ``found`` for or against, ``dropped`` (no court, or the hero got away), or
+    ``missed`` by a hero on bail. ``lied``: the offences a lie believed there was told about."""
+
+    type: Literal["hearing_closed"] = "hearing_closed"
+    law_id: str = Field(min_length=1, max_length=200)
+    how: Literal["found", "dropped", "missed"] = "found"
+    findings: dict[str, Literal["acquitted", "lesser", "proved"]] = Field(default_factory=dict)
+    lied: list[str] = Field(default_factory=list, max_length=200)
+    day: int = Field(default=0, ge=0)
+
+
+class LieFound(_Change):
+    """What the hero swore about an offence at a hearing is shown to be a lie (section 13): forgotten here, once the
+    law has its ``perjury``."""
+
+    type: Literal["lie_found"] = "lie_found"
+    incident_id: str = Field(min_length=1, max_length=200)
+
+
 class GuiseTied(_Change):
     """A law or a settlement (``to``) knows the look for the hero's (section 8). Never sent to the player's screen."""
 
@@ -4523,7 +4588,7 @@ StateChange = Annotated[
     | CaravanSpared | CaravanRobbed | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | DecisionDelayed | IncidentKnown | OffenceIdentified | FinePaid
-    | FineRemitted | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened
+    | FineRemitted | FineRaised | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened
     | AlertClosed | StopMade | VisitChanged | WarnedOff | Jailed | Released | ItemsHeld | HeldReturned
     | ItemsReturned | BountyPosted | BountyPaid | BountyWithdrawn | PersonDelivered | EscortChanged | LockOpened
     | PocketTried | HushAsked | HushSettled | HuntersBribed | StandingRecovered | StandingLost | StrongboxRolled
@@ -4555,7 +4620,8 @@ StateChange = Annotated[
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared
        | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered)
-    | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard),
+    | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard
+       | HearingSet | HearingMoved | HearingClosed | LieFound),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

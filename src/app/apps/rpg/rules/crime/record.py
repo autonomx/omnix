@@ -164,14 +164,15 @@ def reported(simulation: Mapping[str, Any], act: Mapping[str, Any], *, how: str 
                                 sacred=sacred(simulation, act), tying=True)]
 
 
-ANONYMOUS_ENDS = frozenset({"cold", "returned"})  # how a case the law never identified closes
+# How a case that isn't counted against the hero closes: never identified, or nothing found by a court.
+ANONYMOUS_ENDS = frozenset({"cold", "returned", "acquitted"})
 
 
 def count_of(simulation: Mapping[str, Any], law_id: str, kind: str) -> int:
     """How many offences of ``kind`` the law has identified: its cases and its history's summaries and counts."""
     section = L.state(simulation)
     cases = sum(1 for row in L.cases(simulation, law_id).values()
-                if _s(row.get("kind")) == kind and row.get("identified"))
+                if _s(row.get("kind")) == kind and row.get("identified") and row.get("status") != "acquitted")
     history = _d(_d(section.get(LB.HISTORY)).get(law_id))
     summaries = sum(1 for row in _l(history.get("summaries")) if _s(_d(row).get("kind")) == kind
                     and _s(_d(row).get("status")) not in ANONYMOUS_ENDS and not _d(row).get("unnamed"))  # cold or returned: never identified
@@ -368,19 +369,17 @@ def report_due(simulation: Mapping[str, Any], act: Mapping[str, Any], *, owner: 
     if law_id and act_id and _d(LB.case(section, law_id, incident_of(act_id))).get("identified"):
         return True
     hushed = _d(section.get(LB.HUSHED))
-    for row in _l(act.get("decisions")):
-        row = _d(row)
-        npc, decision, done = _s(row.get("npc_id")), _s(row.get("decision")), _s(row.get("done"))
-        if owner and npc == owner:
-            continue
-        if done == "reported":
-            return True
-        if done or decision not in REPORTING:
-            continue
-        if decision == "hush" and _s(_d(hushed.get(f"{act_id}|{npc}")).get("status")) == "paid":
-            continue
-        return True
-    return False
+    return any(reports(hushed, act_id, _d(row)) for row in _l(act.get("decisions"))
+               if not owner or _s(_d(row).get("npc_id")) != owner)
+
+
+def reports(hushed: Mapping[str, Any], act_id: str, row: Mapping[str, Any]) -> bool:
+    """Whether one person's decision on an act is a report, made or due: the one question ``report_due`` and a
+    court's witnesses (stealth-and-intrigue.md, section 13) both ask."""
+    npc, decision, done = _s(row.get("npc_id")), _s(row.get("decision")), _s(row.get("done"))
+    if done or decision not in REPORTING:
+        return done == "reported"
+    return not (decision == "hush" and _s(_d(hushed.get(f"{act_id}|{npc}")).get("status")) == "paid")
 
 
 def answer_open(simulation: Mapping[str, Any], act: Mapping[str, Any]) -> bool:

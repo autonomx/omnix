@@ -201,7 +201,7 @@ CHANGE_WRITES = {
     # section), and every section in them
     # looks and false names (stealth-and-intrigue.md, section 16)
     "guise_made": {"intrigue"}, "guise_worn": {"intrigue"}, "guise_dropped": {"intrigue"}, "guise_tied": {"intrigue", "combat"},
-    "guise_looked": {"intrigue"}, "taken_for": {"intrigue"}, "hero_hid": {"intrigue"}, "hero_found": {"intrigue"}, "overheard": {"intrigue"},
+    "guise_looked": {"intrigue"}, "taken_for": {"intrigue"}, "hero_hid": {"intrigue"}, "hero_found": {"intrigue"}, "overheard": {"intrigue"}, **dict.fromkeys(("hearing_set", "hearing_moved", "hearing_closed", "lie_found"), {"intrigue"}),
     "revision_restored": {"player", "inventory", "location", "time", "party", "combat", "quests", "survival", "npcs",
                           "world", "economy", "narrative", "knowledge", "facts", "later_facts", "direction", "arc", "meta",
                           "(no section)"},
@@ -862,7 +862,7 @@ def _law_examples(doc: dict, npc: str, bread: str, holder: str) -> list:
         (committed, doc), (c.ActNoticed(act_id=act, npc_id="npc:c", decision="quiet"), acted),
         (c.ReportMade(act_id=act, npc_id=npc), acted), (c.DecisionSetAside(act_id=act, npc_id=npc, why="returned"), acted),
         (known, acted), (found, cased), (c.FinePaid(law_id=law, incident_id=incident, coins=10), identified),
-        (c.FineRemitted(law_id=law, incident_id=incident, coins=10), identified),
+        (c.FineRemitted(law_id=law, incident_id=incident, coins=10), identified), (c.FineRaised(law_id=law, incident_id=incident, coins=5), identified),
         (c.OffenceSettled(law_id=law, incident_ids=[incident], how="paid"), identified),
         (c.BribeTaken(law_id=law, incident_id=incident, npc_id="npc:g", coins=5), identified),
         (c.CasesCompacted(law_id=law, act_ids=[act], day=1), identified),
@@ -1086,7 +1086,7 @@ HARMLESS = frozenset({
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",
-    "guise_looked", "taken_for",  # what somebody makes of a look (stealth-and-intrigue.md): it is about the hero
+    "guise_looked", "taken_for", "hearing_set", "hearing_moved",  # what somebody makes of a look (stealth-and-intrigue.md): it is about the hero
 })
 # Types that act on a person but whose examples here name none of the example world's people: decided by hand.
 DECIDED_BY_HAND = frozenset({"escort_changed", "arrest_opened"})

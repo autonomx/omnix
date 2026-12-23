@@ -190,9 +190,16 @@ def fine_remitted(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
     room = max(0, _int(fine.get("assessed")) - _int(fine.get("base")) - _int(fine.get("remitted")))
     if not row.get("identified"):  # restitution before identification: what is assessed later starts remitted
         room = change.coins
-    elif change.why == "warning":  # talked down: at most what is outstanding
+    elif change.why in {"warning", "court"}:  # talked down, or a lesser finding: at most what is outstanding
         room = fine_outstanding(row)
     fine = {**fine, "remitted": _int(fine.get("remitted")) + min(room, change.coins)}
+    return _with_case(section, change.law_id, change.incident_id, {**row, "fine": fine})
+
+
+def fine_raised(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
+    row = _existing_case(section, change.law_id, change.incident_id)
+    fine = _d(row.get("fine"))
+    fine = {**fine, "assessed": _int(fine.get("assessed")) + change.coins, "base": _int(fine.get("base")) + change.coins}
     return _with_case(section, change.law_id, change.incident_id, {**row, "fine": fine})
 
 
@@ -229,7 +236,7 @@ def cases_compacted(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
         while len(summaries) > SUMMARIES_KEPT:
             oldest = summaries.pop(0)
             kind = str(oldest.get("kind") or "")
-            if oldest.get("status") not in {"cold", "returned"} and not oldest.get("unnamed"):  # the counts are of
+            if oldest.get("status") not in {"cold", "returned", "acquitted"} and not oldest.get("unnamed"):  # the counts are of
                 # identified offences
                 counts[kind] = counts.get(kind, 0) + 1
         for kind, count in change.folded.items():
@@ -331,6 +338,8 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:  # noqa: C
         return fine_paid(section, change)
     if kind == "fine_remitted":
         return fine_remitted(section, change)
+    if kind == "fine_raised":
+        return fine_raised(section, change)
     if kind == "offence_settled":
         return offence_settled(section, change)
     if kind == "bribe_taken":

@@ -215,7 +215,7 @@ from .changes import (
     RideAdded, RideFuelAdded, RideFuelUsed, RideHireExtended, RideMarked, RideMoved, RideNightsNoted, TripClosed,
     TripEventResolved, TripMoved, TripOpened,
     ActCommitted, ActNoticed, AlertClosed, ArrestOpened, BountyPaid, BountyPosted, BountyWithdrawn, BribeTaken,
-    CasesCompacted, DecisionDelayed, DecisionSetAside, EscortChanged, FinePaid, FineRemitted, HeldReturned, HuntersBribed, HushAsked,
+    CasesCompacted, DecisionDelayed, DecisionSetAside, EscortChanged, FinePaid, FineRaised, FineRemitted, HeldReturned, HuntersBribed, HushAsked,
     HushSettled, IncidentKnown, ItemsHeld, ItemsReturned, Jailed, LockOpened, OffenceIdentified, OffenceSettled,
     PersonDelivered, PocketTried, Released, ReportMade, StandingLost, StandingRecovered, StopMade, StrongboxRolled,
     StrongboxTaken, VisitChanged, WarnedOff, WatchAlerted, WatchArrived,
@@ -309,6 +309,10 @@ from .changes import (
     HeroFound,
     HeroHid,
     Overheard,
+    HearingClosed,
+    HearingMoved,
+    HearingSet,
+    LieFound,
     GuiseLooked,
     GuiseMade,
     GuiseTied,
@@ -2267,7 +2271,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, ConductMoved):
         _conduct(writer, change)
     elif isinstance(change, (GuiseMade, GuiseWorn, GuiseDropped, GuiseTied, GuiseLooked, TakenFor, HeroHid, HeroFound,
-                             Overheard)):
+                             Overheard, HearingSet, HearingMoved, HearingClosed, LieFound)):
         _intrigue(writer, change)
     elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):
         _characters(writer, change)
@@ -3807,7 +3811,7 @@ def _travel(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one b
 
 _LAW = ("simulation_state", "law")
 _LAW_ONLY = (ActCommitted, ActNoticed, ReportMade, DecisionSetAside, DecisionDelayed, IncidentKnown, OffenceIdentified, FinePaid,
-             FineRemitted, OffenceSettled, BribeTaken, CasesCompacted, WatchAlerted, WatchArrived, ArrestOpened,
+             FineRemitted, FineRaised, OffenceSettled, BribeTaken, CasesCompacted, WatchAlerted, WatchArrived, ArrestOpened,
              AlertClosed, StopMade, VisitChanged, WarnedOff, Released, EscortChanged, PersonDelivered, LockOpened,
              PocketTried, HushAsked, HushSettled, HuntersBribed, StandingLost, StandingRecovered, StrongboxTaken,
              OtherActCommitted, OtherActMoved, OtherDoerMoved)
@@ -3967,7 +3971,8 @@ def _law(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bran
     if isinstance(change, Jailed):
         if _law_section(writer).get(_law_book.JAIL):
             raise ChangeRejected("the hero is already in the cells")
-        _law_set(writer, lambda section: {**section, _law_book.JAIL: change.model_dump(exclude={"type"})})
+        _law_set(writer, lambda section: {**section, _law_book.JAIL: change.model_dump(
+            exclude={"type", *(name for name in ("awaiting", "heard") if not getattr(change, name))})})
     elif isinstance(change, ItemsHeld):  # into the evidence chest: whole stacks, unequipped
         items = _items(writer)
         held = [dict(row) for row in _law_section(writer).get(_law_book.HELD) or () if isinstance(row, dict)]
