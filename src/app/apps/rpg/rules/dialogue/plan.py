@@ -99,6 +99,7 @@ class DialoguePlan:
     changed: str = ""  # what has become of them since that was written (conduct-and-character.md, 6), in words
     asking: tuple[dict[str, str], ...] = ()  # what they want first, by subject, with the rules' terms (section 2)
     refusing: tuple[str, ...] = ()  # what they won't tell, by what it is about: trust would change it
+    untold: bool = False  # the hero speaks of something they never told anybody: overheard, and they don't know it
     withheld: tuple[str, ...] = ()  # the text of what they keep back: never in the prompt, matched like a secret
     granted: tuple[str, ...] = ()  # what they now give for an ask met, by what it is about
     ask_changes: tuple[StateChange, ...] = ()  # asks made, granted or closed on this line
@@ -141,6 +142,7 @@ class DialoguePlan:
             **({"between_them_and_the_hero": self.romance} if self.romance else {}),
             **({"has_heard_of_the_hero": dict(self.heard_of_hero)} if self.heard_of_hero else {}),
             "wants_first": [dict(row) for row in self.asking], "will_not_tell": list(self.refusing),
+            **({"hero_speaks_of_what_they_never_told": True} if self.untold else {}),
             "gives_for_what_was_met": list(self.granted),
             "personality": list(self.personality), "goals": list(self.goals), "background": self.background,
             **({"now": self.now} if self.now else {}),
@@ -466,8 +468,12 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
         found.append((WARES, "what they sell, and its prices"))
         found += [(offer_key(_d(offer)), f"the price of {_s(_d(offer).get('label'))}")
                   for offer in _l(_d(world.get("offers")).get(speaker_id)) if offer_key(_d(offer))]
+    from app.apps.rpg.rules.intrigue.overhearing import never_told
+
+    overheard = never_told(simulation, speaker_id)  # what they would never tell can be put to them once it was heard
     for fact in _facts(world, speaker_id):
-        if _s(fact.get("fact_id")) and (_s(fact.get("shares")) or "freely") != "never":
+        if _s(fact.get("fact_id")) and ((_s(fact.get("shares")) or "freely") != "never"
+                                        or _s(fact.get("fact_id")) in overheard):
             found.append((_s(fact.get("fact_id")), ", ".join(_s(topic) for topic in _l(fact.get("topics"))) or "news"))
     found += [(_goal_id(goal), _s(goal.get("summary"))) for goal in _goals(simulation, speaker_id, frozenset())
               if _goal_id(goal)]
@@ -539,7 +545,10 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         return None
     asked = frozenset(topics)
     stance = stance_toward_hero(simulation, speaker_id)
-    known = set(_l(_d(_d(simulation.get("dialogue")).get("known_facts")).get(speaker_id)))
+    from app.apps.rpg.rules.intrigue.overhearing import never_told
+
+    overheard, untold = never_told(simulation, speaker_id), False  # of theirs, and whether the hero speaks of it now
+    known = set(_l(_d(_d(simulation.get("dialogue")).get("known_facts")).get(speaker_id))) - overheard
     reveals, revealed_ids, priced, held = [], [], [], 0
     landed = _disposition.manner_landed(simulation, speaker_id, manner)  # the line's manner, counted once today
     terms = _Terms(simulation, speaker_id, revision, landing=landed.points if landed else 0)
@@ -564,6 +573,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
                 revealed_ids.append(fact_id)
         elif said == "held":
             held += 1
+        untold = untold or (said != "give" and fact_id in overheard)
     priced = [f"{row['about']} for {row['terms']}" for row in terms.asking]
     goals = _goals(simulation, speaker_id, asked)
     carried = terms.way(step)
@@ -653,7 +663,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         weather=_weather_ahead(simulation, speaker_id, npc) if WEATHER in asked and not terms.brushed else "",
         person=_profiles.told(simulation, speaker_id, secrets_kept),
         changed=by_another(simulation, speaker_id, _changed(simulation, speaker_id, secrets_kept)), asking=tuple(terms.asking),
-        refusing=tuple(terms.refusing), withheld=tuple(terms.withheld), granted=tuple(terms.granted),
+        refusing=tuple(terms.refusing), withheld=tuple(terms.withheld), untold=untold, granted=tuple(terms.granted),
         ask_changes=tuple(terms.changes), brushed=terms.brushed,
         landed=(landed,) if landed else (),
         came_across=f"{landed.manner}, and it {'pleased' if landed.points > 0 else 'put off'} them" if landed else "",

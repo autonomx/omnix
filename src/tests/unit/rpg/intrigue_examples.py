@@ -24,6 +24,7 @@ def intrigue_examples(doc: dict, npc: str) -> list:
         (c.GuiseDropped(look=look), worn),
         (c.HeroHid(place_id="location:x", band="success", minute=5), doc),
         (c.HeroFound(place_id="location:x", by=[npc], reason="seen", day=1), hidden),
+        (c.Overheard(pair=f"{npc}|npc:x", place_id="location:x", day=1, won=True), doc),
         (c.GuiseTied(look=look, to="region:aurelia", how="seen", day=1), worn),
         (c.GuiseLooked(npc_id=npc, look=look, seen="fooled", name="Tam", day=1), worn),
         (c.TakenFor(npc_id=npc, look="face", name="Tam", day=1, settlement="region:aurelia"), doc),

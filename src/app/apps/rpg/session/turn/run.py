@@ -1448,7 +1448,8 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
         simulation = _d(_sections.simulation_state_of(reduce(dict(session), out)[0])) if out else simulation
     if name == "listen":
         done = listen(simulation, conversation_id=_s(action.get("conversation_id")),
-                      speakers=[_s(npc) for npc in _l(action.get("speakers"))][:2], turn_key=f"turn:{count}")
+                      speakers=[_s(npc) for npc in _l(action.get("speakers"))][:2], turn_key=f"turn:{count}",
+                      turn=count, revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0))
     elif name in MOVES or name in DAY_MOVES:
         done = move(simulation, name, undertaking_id=_s(action.get("undertaking_id")), target=_s(action.get("target")),
                     step=_s(action.get("step")), choice=_s(action.get("choice")), price=action.get("price") is True,

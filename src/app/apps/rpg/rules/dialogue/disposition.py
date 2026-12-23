@@ -546,7 +546,11 @@ def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = ""
 
 
 def _told(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
-    return {_s(fact) for fact in _l(_d(_d(_sections.dialogue_of(simulation)).get("known_facts")).get(npc_id))}
+    """What they have told the hero: never what the hero overheard of theirs."""
+    from app.apps.rpg.rules.intrigue.overhearing import never_told
+
+    return {_s(fact) for fact in _l(_d(_d(_sections.dialogue_of(simulation)).get("known_facts")).get(npc_id))
+            } - never_told(simulation, npc_id)
 
 
 def _item_known(simulation: Mapping[str, Any], item_id: str) -> bool:

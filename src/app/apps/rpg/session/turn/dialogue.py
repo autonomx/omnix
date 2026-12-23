@@ -80,6 +80,8 @@ _LINE_PROMPT = prompt_template(
     "they ask that first, in their own words, at the price its terms give and no other (never another amount, item "
     "or task of their own as the price of helping), and do not give it yet. will_not_tell is what they will not "
     "tell the hero: they refuse it in their own way, and may let it show that trust would change it. "
+    "When hero_speaks_of_what_they_never_told is set, the hero speaks of something this person has never told "
+    "anybody: they ask where the hero has it from, and say nothing of whether it is so. "
     "gives_for_what_was_met is what they now tell or do, because the hero met what they asked: they give it "
     "gladly or grudgingly, as they are, in this line, and ask nothing more for it: it is paid. "
     "When brushes_the_hero_off is set, they will not talk to the hero today: "

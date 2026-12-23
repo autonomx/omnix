@@ -308,6 +308,7 @@ from .changes import (
     GuiseDropped,
     HeroFound,
     HeroHid,
+    Overheard,
     GuiseLooked,
     GuiseMade,
     GuiseTied,
@@ -2265,7 +2266,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _homes(writer, change)
     elif isinstance(change, ConductMoved):
         _conduct(writer, change)
-    elif isinstance(change, (GuiseMade, GuiseWorn, GuiseDropped, GuiseTied, GuiseLooked, TakenFor, HeroHid, HeroFound)):
+    elif isinstance(change, (GuiseMade, GuiseWorn, GuiseDropped, GuiseTied, GuiseLooked, TakenFor, HeroHid, HeroFound,
+                             Overheard)):
         _intrigue(writer, change)
     elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):
         _characters(writer, change)
@@ -2487,8 +2489,16 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                    [*knowing, *(npc_id for npc_id in dict.fromkeys(change.npc_ids) if npc_id not in knowing)])
     elif isinstance(change, KnowledgeShared):
         known = [str(fact) for fact in writer.get(("simulation_state", "dialogue", "known_facts", change.npc_id)) or ()]
+        kept = dict(writer.get(("simulation_state", "dialogue", "overheard")) or {})
+        heard = [str(fact) for fact in kept.pop(change.npc_id, None) or ()]
         if change.fact_id not in known:
             writer.set(("simulation_state", "dialogue", "known_facts", change.npc_id), [*known, change.fact_id])
+            if change.overheard:  # theirs, and never told: they would ask where it came from
+                writer.set(("simulation_state", "dialogue", "overheard"),
+                           {**kept, change.npc_id: [*heard, change.fact_id]})
+        elif not change.overheard and change.fact_id in heard:  # now they have told it themselves
+            left = [fact for fact in heard if fact != change.fact_id]
+            writer.set(("simulation_state", "dialogue", "overheard"), {**kept, **({change.npc_id: left} if left else {})})
     elif isinstance(change, EntryMet):
         held = writer.get(_KNOWN + (change.entry_id,))
         if not isinstance(held, dict) or KNOWING_RANK.get(str(held.get("kind") or ""), 0) < KNOWING_RANK[change.kind]:

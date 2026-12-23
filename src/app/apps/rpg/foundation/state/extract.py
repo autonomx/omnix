@@ -257,6 +257,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "guise_dropped": "intrigue",
     "hero_hid": "intrigue",
     "hero_found": "intrigue",
+    "overheard": "intrigue",
     "guise_tied": "intrigue",
     "guise_looked": "intrigue",
     "taken_for": "intrigue",

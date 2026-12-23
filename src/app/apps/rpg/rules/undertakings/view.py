@@ -63,6 +63,7 @@ from app.apps.rpg.foundation.state.changes import (
     OtherActMoved,
     OtherDoerMoved,
     OthersPetitioned,
+    Overheard,
     PlanChanged,
     PrivateHeard,
     RegardChanged,
@@ -152,7 +153,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     tick_at = -1
     for change in changes:
         if isinstance(change, HIDDEN) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
-                isinstance(change, PrivateHeard) and change.npc_id != "hero"):  # another's private thing
+                isinstance(change, PrivateHeard) and change.npc_id != "hero") or (  # another's private thing
+                isinstance(change, Overheard) and not change.won):  # nor that there was something to hear
             continue
         if isinstance(change, StandingChanged) and any(
                 fact in facts and not known_as_it_is(facts[fact]) for fact in change.source.split(",")):

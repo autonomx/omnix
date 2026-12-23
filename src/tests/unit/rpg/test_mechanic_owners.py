@@ -77,7 +77,7 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.party.upkeep",  # the party's day: hirelings' wages (party.md, 4)
                "app.apps.rpg.rules.economy.world",  # every market's day (world-economy.md, 8)
                "app.apps.rpg.rules.economy.carrying",  # the hero's animals' upkeep, hired ones going back (20)
-               "app.apps.rpg.rules.crime.tick", "app.apps.rpg.rules.intrigue.hiding",  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
+               "app.apps.rpg.rules.crime.tick", "app.apps.rpg.rules.intrigue.hiding", "app.apps.rpg.rules.intrigue.overhearing",  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
                "app.apps.rpg.rules.passage",  # an open trip gone stale closes (travel-modes.md, section 10)
                "app.apps.rpg.rules.brokers.board",  # boards refilled each day crossed (guilds-and-fixers.md, 7)
                "app.apps.rpg.rules.family.news",  # kin's news landing on its day, feuds ending (family.md, 5)
@@ -201,7 +201,7 @@ CHANGE_WRITES = {
     # section), and every section in them
     # looks and false names (stealth-and-intrigue.md, section 16)
     "guise_made": {"intrigue"}, "guise_worn": {"intrigue"}, "guise_dropped": {"intrigue"}, "guise_tied": {"intrigue", "combat"},
-    "guise_looked": {"intrigue"}, "taken_for": {"intrigue"}, "hero_hid": {"intrigue"}, "hero_found": {"intrigue"},
+    "guise_looked": {"intrigue"}, "taken_for": {"intrigue"}, "hero_hid": {"intrigue"}, "hero_found": {"intrigue"}, "overheard": {"intrigue"},
     "revision_restored": {"player", "inventory", "location", "time", "party", "combat", "quests", "survival", "npcs",
                           "world", "economy", "narrative", "knowledge", "facts", "later_facts", "direction", "arc", "meta",
                           "(no section)"},

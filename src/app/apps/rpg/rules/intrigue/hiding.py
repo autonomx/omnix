@@ -27,6 +27,7 @@ FOUND_TRUST = -2
 BACK_THERE = "“What are you doing back there?”"
 NOTHING_TO_HIDE_BEHIND = "There is nothing here to hide behind."
 COME_OUT = "You come out of hiding."
+HEARD_SOMETHING = "You make a sound, and lose your hiding place. Nobody sees who it was."
 HIDDEN = "You are hidden. They have not seen you."
 _ORDER = ("strong", "success", "cost", "failure")
 
@@ -206,6 +207,22 @@ def hide(simulation: Mapping[str, Any], *, turn_key: str, turn: int = 0, minute:
     return Tried(changes, [*lines, HIDDEN if awake else "You are hidden."], minutes, rolls, hidden=True)
 
 
+def given_away(simulation: Mapping[str, Any], *, turn_key: str, turn: int = 0
+               ) -> tuple[list[StateChange], list[str], list[str]]:
+    """The hero makes a sound where they listen (section 12): the hiding place is gone, and whoever is awake looks once
+    their way. What it changes and says, and who saw who it was; nobody, and they heard something and no more."""
+    held = concealed(simulation)
+    if held is None:
+        return [], [], []
+    saw = N.notices(simulation, N.Present(awake=tuple(N.present(simulation).awake)), band="cost", kind="heard",
+                    turn_key=turn_key, law_id="")
+    if saw:
+        return *_seen(simulation, saw, turn=turn), saw
+    gone = found(simulation, ()) if held.visit else [
+        HeroFound(place_id=held.place_id, reason="heard", day=L.today(simulation))]
+    return gone, [HEARD_SOMETHING], []
+
+
 def struck(simulation: Mapping[str, Any]) -> list[StateChange]:
     """The hero strikes from hiding: the fight's own changes end it, for one over at its first blow."""
     held = concealed(simulation)
@@ -271,4 +288,4 @@ def ends(simulation: Mapping[str, Any]) -> list[StateChange]:
 
 
 __all__ = ["BACK_THERE", "COME_OUT", "Concealed", "HIDDEN", "HIDE", "NOTHING_TO_HIDE_BEHIND", "OUT", "Tried", "arrivals",
-           "better", "come_out", "concealed", "difficulty", "ends", "found", "hide", "may_try", "struck", "worth_hiding"]
+           "better", "come_out", "concealed", "difficulty", "ends", "found", "given_away", "hide", "may_try", "struck", "worth_hiding"]

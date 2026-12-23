@@ -18,6 +18,7 @@ from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_rows
 from .world_play_sections import QuestCondition, WorldPlaySections, group_ids_of
 
 CONDITIONS = frozenset({"guise"})
+GUARDED = frozenset({"when_trusted", "never"})
 
 
 def ids(canon: Mapping[str, Any], section: str) -> dict[str, dict[str, Any]]:
@@ -77,10 +78,26 @@ def intrigue_findings(canon: Mapping[str, Any], sections: WorldPlaySections,
 
 def intrigue_notes(canon: Mapping[str, Any], sections: WorldPlaySections,
                    locations: Sequence[Mapping[str, Any]]) -> list[str]:
-    """What an author should know and may leave: a door only one group passes, whose dress there is none of."""
+    """What an author should know and may leave: a door only one group passes, whose dress there is none of; a thing that
+    nobody would ever tell and one person alone knows; a world where no two people keep a thing between them."""
     passes = set(_passes(canon).values())
-    return [f"play_section_no_dress_for:places:{_s(place.get('id'))}" for place in locations
-            if _s(place.get("access")) == "restricted" and _s(place.get("group_id")) and _s(place.get("group_id")) not in passes]
+    return [*(f"play_section_no_dress_for:places:{_s(place.get('id'))}" for place in locations
+              if _s(place.get("access")) == "restricted" and _s(place.get("group_id"))
+              and _s(place.get("group_id")) not in passes), *_unheard(sections)]
+
+
+def _unheard(sections: WorldPlaySections) -> list[str]:
+    """What of the world's guarded facts nobody will ever overhear (section 12): it takes two who know a thing."""
+    holders: dict[str, set[str]] = {}
+    never: set[str] = set()
+    for row in sections.knowledge:
+        for fact in row.facts:
+            if fact.shares in GUARDED:
+                holders.setdefault(fact.fact_id, set()).add(row.npc_id)
+            if fact.shares == "never":
+                never.add(fact.fact_id)
+    alone = [f"play_section_never_heard:knowledge:{fact}" for fact in sorted(never) if len(holders[fact]) < 2]
+    return alone + ([] if any(len(held) > 1 for held in holders.values()) else ["play_section_nothing_shared:knowledge:world"])
 
 
 # -- the version of a bundle -------------------------------------------------------------------------------------

@@ -1420,6 +1420,19 @@
         "trouble",
         "rumor"
        ]
+      },
+      {
+       "fact_id": "fact:aldric:missing-guards",
+       "text": "Two caravan guards went missing near the old mill last week; their horses came back without them.",
+       "shares": "when_trusted",
+       "trust_needed": 30,
+       "topics": [
+        "missing",
+        "guards",
+        "caravan",
+        "mill",
+        "horses"
+       ]
       }
      ]
     },
@@ -1481,6 +1494,18 @@
         "smuggling",
         "dusk",
         "night"
+       ]
+      },
+      {
+       "fact_id": "fact:mira:crates",
+       "text": "Tomas the porter carries sealed crates out along the northern road after dusk.",
+       "shares": "never",
+       "topics": [
+        "crates",
+        "tomas",
+        "smugglers",
+        "smuggling",
+        "porter"
        ]
       }
      ]

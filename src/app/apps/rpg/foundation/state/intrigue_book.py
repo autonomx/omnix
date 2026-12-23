@@ -10,7 +10,8 @@ deceived. Written through the reducer alone; what a change does to the part is h
 - ``taken``: by person, whom they take the hero for: ``look``, ``name``, ``trust``, ``day``, ``settlement``;
 - ``held``: how trust has moved with somebody who has seen through a look and hasn't shown it;
 - ``hidden``: where the hero is hidden now, at what ``band`` and ``since`` when (section 10), at a public place alone;
-- ``found``: who found the hero hidden, and on which day: the word they have for it is once a day.
+- ``found``: who found the hero hidden, and on which day: the word they have for it is once a day;
+- ``overheard``: the pairs the hero listened to from hiding, and on which day (section 12): once a day each.
 
 **None of it is sent to the player's screen as it stands** (section 18): it says who was fooled.
 """
@@ -230,6 +231,9 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         out.pop("hidden", None)
         today = {npc: day for npc, day in _rows(part, "found").items() if day == change.day}
         _put(out, "found", {**today, **{npc: change.day for npc in change.by}})
+    elif kind == "overheard":
+        today = {pair: day for pair, day in _rows(part, "overheard").items() if day == change.day}
+        _put(out, "overheard", {**today, **({change.pair: change.day} if change.pair else {})})
     else:  # pragma: no cover - the reducer sends only these
         raise IntrigueRefused(f"not a change of the intrigue part: {kind}")
     return out

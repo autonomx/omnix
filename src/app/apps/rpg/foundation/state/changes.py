@@ -944,6 +944,7 @@ class KnowledgeShared(_Change):
     type: Literal["knowledge_shared"] = "knowledge_shared"
     npc_id: str = Field(min_length=1)
     fact_id: str = Field(min_length=1)
+    overheard: bool = False  # heard from hiding: this person never told the hero (stealth-and-intrigue.md, 12)
 
 
 # A group's standing with the hero, in words: the band's lower bound, highest first (EV-1, question 2).
@@ -4365,6 +4366,18 @@ class HeroFound(_Change):
     day: int = Field(default=0, ge=0)
 
 
+class Overheard(_Change):
+    """The hero listened from hiding to two people speaking of what they keep between them (section 12): the ``pair``
+    ("a|b", by id) is marked for the ``day``, won or lost. No pair: a new day, those of days before forgotten. Sent to
+    the player's screen only when ``won``."""
+
+    type: Literal["overheard"] = "overheard"
+    pair: str = ""
+    place_id: str = ""
+    day: int = Field(default=0, ge=0)
+    won: bool = False
+
+
 class GuiseTied(_Change):
     """A law or a settlement (``to``) knows the look for the hero's (section 8). Never sent to the player's screen."""
 
@@ -4542,7 +4555,7 @@ StateChange = Annotated[
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared
        | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered)
-    | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound),
+    | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

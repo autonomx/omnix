@@ -34,6 +34,7 @@ WORN = {"look": LOOK, "name": ""}
 # Every field of a plan's context: whether it says anything of the hero that a look changes (section 18's table).
 ABOUT_THE_HERO = {
     "hero", "stance", "remembers_of_hero", "memory_subjects", "right_now", "asked_what_they_want_from_life",
+    "hero_speaks_of_what_they_never_told",
     "past_trades_with_hero", "heros_quests", "gives_for_what_was_met", "has_heard_of_the_hero",
     "between_them_and_the_hero", "knows_of_the_heros_powers", "expects_the_hero_sent_by",
     "how_they_take_your_word_on_what_they_want", "what_has_become_of_them", "news_to_tell", "common_knowledge",

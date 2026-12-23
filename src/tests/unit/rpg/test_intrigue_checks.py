@@ -17,6 +17,7 @@ from app.apps.rpg.genesis.worlds.world_play_sections import (
 
 ODA, WATCH, COAT = "npc:oda", "faction:watch", {"id": "item:coat", "name": "Watch Coat", "passes_for": "faction:watch"}
 ASK = {"guise": WATCH, "target": ODA}
+NOTHING_SHARED = "play_section_nothing_shared:knowledge:world"
 
 
 def _world(*items: dict[str, Any], ask: dict[str, Any] | None = None, **place: Any) -> tuple[dict, list[dict]]:
@@ -63,12 +64,29 @@ def test_a_quest_that_asks_for_a_guise_can_be_done(items: tuple, ask: dict[str, 
     assert _found(*items, ask=ask) == why
 
 
+def _notes(canon: dict[str, Any], places: list[dict]) -> list[str]:
+    """What an author is told, but for this small world having nothing two people share."""
+    return [note for note in intrigue_notes(canon, parse_play_sections(canon)[0], places) if note != NOTHING_SHARED]
+
+
+def test_an_author_is_told_what_nobody_will_ever_overhear() -> None:
+    def notes(*rows: tuple[str, str]) -> list[str]:
+        canon, places = _world()
+        canon["knowledge"] = [{"npc_id": npc, "facts": [{"fact_id": "roll", "text": "The roll is false.", "shares": how}]}
+                              for npc, how in rows]
+        return intrigue_notes(canon, parse_play_sections(canon)[0], places)
+
+    assert notes() == [NOTHING_SHARED] == notes((ODA, "when_trusted")) == notes((ODA, "freely"), ("npc:pell", "freely"))
+    assert notes((ODA, "never")) == ["play_section_never_heard:knowledge:roll", NOTHING_SHARED]
+    assert notes((ODA, "never"), ("npc:pell", "never")) == []
+
+
 def test_an_author_is_told_of_a_door_no_coat_opens() -> None:
     for items, told in (((), ["play_section_no_dress_for:places:loc:hall"]), ((COAT,), [])):
         canon, places = _world(*items, access="restricted", group_id=WATCH)
-        assert intrigue_notes(canon, parse_play_sections(canon)[0], places) == told
+        assert _notes(canon, places) == told
     canon, places = _world(access="restricted")  # nobody's in particular: its keepers are who works there
-    assert intrigue_notes(canon, parse_play_sections(canon)[0], places) == []
+    assert _notes(canon, places) == []
 
 
 def test_the_condition_goes_through_the_editor_whole() -> None:

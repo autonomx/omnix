@@ -294,13 +294,14 @@ def world_tick(
                                         summary={"minutes": segment_end - segment_start})])
         # the law carries out what its witnesses decided, and keeps its week (crime-and-law.md, 7, 8)
         from app.apps.rpg.rules.crime.tick import law_tick
-        from app.apps.rpg.rules.intrigue import hiding
+        from app.apps.rpg.rules.intrigue import hiding, overhearing
         from app.apps.rpg.rules.passage import lapse
 
         work.fold(*law_tick(work.simulation, before=segment_start, after=segment_end,
                             turn=_sections.turn_count_of(document), pending=people))
         # whoever came while the hero hid looks once (stealth-and-intrigue.md, 10)
         work.fold(*hiding.arrivals(work.simulation, before=segment_start, after=segment_end))
+        work.fold(overhearing.day_over(work.simulation, minute=segment_end))  # whom they listened to, for the day (12)
         from app.apps.rpg.rules.undertakings import day as undertakings
 
         work.fold(undertakings.wake(work.simulation, (segment_end - 1) // per_day))  # the hero's settlement (4)
