@@ -231,6 +231,7 @@ def _caught(simulation: Mapping[str, Any], faction: str, worth: int, left: int, 
     from app.apps.rpg.rules.crime import law as crime_law, record
     from app.apps.rpg.rules.economy.laws import treasury_of_faction
     from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.intrigue import marks, tie
 
     law_id = f"faction:{faction}"
     second = record.count_of(simulation, law_id, SMUGGLING) >= F.BOUNTY_AFTER_OFFENCES - 1
@@ -240,11 +241,15 @@ def _caught(simulation: Mapping[str, Any], faction: str, worth: int, left: int, 
     paid = min(left, half, assessed)
     act_id = f"act:{turn_key}:smuggling"
     incident_id = record.incident_of(act_id)
+    guise = marks.shown_now(simulation)
     changes: list[Any] = [
         ActCommitted(act_id=act_id, law_id=law_id, kind=SMUGGLING, place_id=entering, value=worth, band="failure",
-                     outcome="done", day=crime_law.today(simulation), minute=crime_law.now(simulation)),
+                     outcome="done", day=crime_law.today(simulation), minute=crime_law.now(simulation), guise=guise),
         record.known(law_id, incident_id, SMUGGLING, act_id=act_id, place_id=entering, value=worth,
-                     day=crime_law.today(simulation), simulation=simulation),
+                     day=crime_law.today(simulation), simulation=simulation, guise=guise)]
+    # they open the coat with the packs: the look is tied there and then (stealth-and-intrigue.md, 8)
+    changes += tie.tie(simulation, law_id, guise["look"], how="caught", pending=changes,
+                       own={incident_id: (assessed, paid)}) if guise else [
         *record.identify(simulation, law_id=law_id, incident_id=incident_id, kind=SMUGGLING, how="caught",
                          assessed=assessed, paid=paid)]
     if paid:
@@ -263,13 +268,14 @@ def collected_at_posts(simulation: Mapping[str, Any], entering: str) -> tuple[li
     the purse can't cover still owed (crime-and-law.md, 0b)."""
     from app.apps.rpg.rules.crime import law as crime_law, record
     from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.intrigue.tie import unknown_in
 
     changes: list[Any] = []
     lines: list[str] = []
     left = purse(simulation)  # one purse for every post: each faction takes from what the last one left
     for faction in _post_factions(simulation, entering):
         law_id = f"faction:{faction}"
-        if not crime_law.customs_only(simulation, faction):
+        if not crime_law.customs_only(simulation, faction) or unknown_in(simulation, law_id):
             continue
         offences = crime_law.open_offences(simulation, law_id)
         if not crime_law.fine_due(offences):

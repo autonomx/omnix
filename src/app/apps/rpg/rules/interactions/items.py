@@ -357,6 +357,9 @@ def _slot(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     return _s(_gear(simulation, item).get("slot"))
 
 
+wearing_slot = _slot  # where a thing is worn, for the guise it may be part of (stealth-and-intrigue.md, 4)
+
+
 def _two_handed(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
     return "two_handed" in _l(_gear(simulation, item).get("handling"))
 

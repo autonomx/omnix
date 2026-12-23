@@ -120,6 +120,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it", frozenset({"undertaking"})),
+    "stealth": ("cover who the hero is or show their own face again, aimed at one of its choices listed in SCENE: "
+                "pull up a hood, dress as somebody, make up one's face, or take the guise off", frozenset({"stealth"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.

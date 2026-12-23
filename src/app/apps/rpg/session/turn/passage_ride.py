@@ -119,7 +119,8 @@ def resolve_line(planned: PlannedAction, document: Mapping[str, Any]) -> Any:
     if act == "call":
         return _call(planned, document, counted)
     if act == "board":
-        return _board(planned, document, counted)
+        return _asks_at_its_door(planned, simulation, counted, planned.stop_id or planned.target_id) \
+            or _board(planned, document, counted)
     trip = passage.trip_of(simulation)
     if not trip:
         return _refused(counted, "You have no passage to go on with.")
@@ -143,10 +144,25 @@ def resolve_line(planned: PlannedAction, document: Mapping[str, Any]) -> Any:
     if act == "rejoin":
         if status != passage.INTERRUPTED:
             return _refused(counted, f"{name} is not waiting for you on the road.")
-        return _rejoin(document, counted, trip, line)
+        return _asks_at_its_door(planned, simulation, counted, _s(trip.get("to"))) or _rejoin(document, counted, trip, line)
     if status == passage.INTERRUPTED:
         return _refused(counted, f"Rejoin {name} where it stopped, or walk on.")
-    return _go_on(planned, document, counted, trip, line)
+    return _asks_at_its_door(planned, simulation, counted, _s(trip.get("to"))) \
+        or _go_on(planned, document, counted, trip, line)
+
+
+def _asks_at_its_door(planned: PlannedAction, simulation: Mapping[str, Any], counted: TurnCounted, destination: str) -> Any:
+    """What a line with stops of its own asks before it takes the hero to a place they may not be in: it takes nobody
+    back, so a coat that would pass on foot isn't counted (stealth-and-intrigue.md, 4). None to go on."""
+    from app.apps.rpg.rules.crime.trespass import entry
+    from app.apps.rpg.session.turn.travel_cards import entry_cards
+
+    door = entry(simulation, destination, entering=planned.entering, dressed=False)
+    if door is None:
+        return None
+    ride = {"means": "line", "line_id": planned.line_id, "stop_id": destination, "trip_act": planned.trip_act or "board"}
+    cards = tuple(one.model_copy(update={"action": {**one.action, **ride}}) for one in entry_cards(destination, door.name))
+    return replace(_refused(counted, " ".join(door.lines)), choices=cards if door.ask else ())
 
 
 # -- boarding -------------------------------------------------------------------------------------------------------
@@ -501,21 +517,37 @@ def _held_up(doc: dict[str, Any], changes: list[StateChange], told: list[str], s
 
 
 def _arrived(doc: dict[str, Any], changes: list[StateChange], told: list[str], start: int, at: int,
-             trip: Mapping[str, Any], line: Mapping[str, Any], passed: list[str], travelled: int, delay: int) -> Any:
+             trip: Mapping[str, Any], line: Mapping[str, Any], passed: list[str], travelled: int, delay: int,
+             door: tuple[str, str] | None = None) -> Any:
     """The arrival, as on foot (section 10, step 9): who is there, quests, a first visit's experience; the fellow
-    passenger, if the trip had one, met there; the trip closed."""
+    passenger, if the trip had one, met there; the trip closed. ``door``, for a cab: how the hero said they go in, and
+    where they end if whoever keeps the place turns their coat away (stealth-and-intrigue.md, 4)."""
+    from app.apps.rpg.rules.crime.trespass import entry
+    from app.apps.rpg.rules.intrigue.doors import at_the_door
     from app.apps.rpg.rules.player.progression import DISCOVERY_XP
     from app.apps.rpg.rules.quest.arrival import arrival_changes
     from app.apps.rpg.session.turn.travel import TravelResolution, _took
+    from app.apps.rpg.session.turn.travel_cards import entry_cards
 
     target = _s(trip.get("to"))
     simulation = _sim(doc)
     minutes = at - start
+    looked = at_the_door(simulation, target, entering=door[0], minute=at, since=start) if door is not None else None
+    asks = entry(simulation, target, arrives=at, dressed=False) if looked is not None and looked.empty else None
+    turned = looked is not None and not looked.opened
+    cards = entry_cards(target, asks.name) if asks is not None and asks.ask else ()
+    if looked is not None:
+        doc = reduce(doc, looked.changes)[0]
+        changes, told, simulation = [*changes, *looked.changes], [*told, *looked.lines], _sim(doc)
+    if turned and door is not None:
+        target = door[1]
     name = _place(simulation, target)
     present = routines.present_at(simulation, target, at, since=start)
-    first_visit = target not in routines.visited(simulation)
-    quests, quest_lines = arrival_changes(simulation, target, discovery_xp=DISCOVERY_XP if first_visit else 0)
-    moved: list[StateChange] = [LocationChanged(location_id=target, location_name=name),
+    back = turned and target == _here(simulation)  # they never left it: a cab writes only where it lets them out
+    first_visit = not back and target not in routines.visited(simulation)
+    quests, quest_lines = ([], []) if back else arrival_changes(simulation, target,
+                                                                discovery_xp=DISCOVERY_XP if first_visit else 0)
+    moved: list[StateChange] = [*([] if back else [LocationChanged(location_id=target, location_name=name)]),
                                 PresenceChanged(location_id=target, present_npc_ids=tuple(present))]
     there = reduce(doc, moved)[0]
     met: list[StateChange] = []
@@ -530,7 +562,7 @@ def _arrived(doc: dict[str, Any], changes: list[StateChange], told: list[str], s
             met, met_lines, _ = wayside.open_encounter(_sim(there), card, turn_key=_s(trip.get("trip_id")))
     closing = [TripMoved(trip_id=_s(trip.get("trip_id")), fields={"fare_minutes_travelled": travelled,
                                                                     "delay_minutes": max(0, delay)}),
-               TripClosed(trip_id=_s(trip.get("trip_id")), reason="arrived")]
+               TripClosed(trip_id=_s(trip.get("trip_id")), reason="turned_away" if turned else "arrived")]
     here = routines.described(simulation, present, at, since=start, hero_at=target)
     passing = TimeAdvanced(ticks=max(1, math.ceil(minutes / 10)), minutes=minutes)
     from app.apps.rpg.rules.population import crowd_line
@@ -539,7 +571,8 @@ def _arrived(doc: dict[str, Any], changes: list[StateChange], told: list[str], s
              *(f"On the way it passes {_joined(passed)}." for _ in [0] if passed), *told, *met_lines,
              *([f"Here: {', '.join(here)}."] if here else []), *crowd_line(simulation, target, at), *quest_lines]
     return TravelResolution([*changes, *moved, *quests, *closing, *met, passing], lines, minutes=minutes,
-                            destination=target, quest_lines=quest_lines, target=target, verb="travel")
+                            destination=target, quest_lines=quest_lines, target=target, verb="travel", turned_away=turned,
+                            choices=cards)
 
 
 # -- going on -------------------------------------------------------------------------------------------------------
@@ -711,7 +744,10 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
                 doc = reduce(doc, customs)[0]
                 changes += customs
             told += said
-    went = _arrived(doc, changes, told, now, at, trip, line, [], walking, 0)
+    from app.apps.rpg.rules.intrigue.doors import turned_back_to
+
+    back = turned_back_to(_sim(doc), [current, *(edge.to_location for edge in found.edges[:-1])])
+    went = _arrived(doc, changes, told, now, at, trip, line, [], walking, 0, door=(planned.entering, back))
     lines = [line_ for line_ in went.lines if not line_.startswith("You take ")]
     lines.insert(0, f"{name} takes you to {goal}; with its coming, that is {_took(at - now)}.")
     if left:

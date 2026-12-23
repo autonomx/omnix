@@ -201,7 +201,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
           seen_first: bool = False, quickens: bool = False, rearms: bool = False, harm: Mapping[str, int] | None = None,
           encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "",
-          settled: Sequence[str] = ()) -> FightTurn | None:
+          settled: Sequence[str] = (), guise: str = "") -> FightTurn | None:
     """One command of the hero's in a fight, or its opening; ``None`` when the target is neither a creature the world
     knows nor a person present (the older path's).
 
@@ -222,7 +222,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     confronting the hero (``started_by_them``: none of the cost of the hero attacking them, which is the hero's alone),
     and the place's watch, called as a band whose toll is a ``fine`` (paid as a fine, and said so). An arrest
     (crime-and-law.md, 9) is such a band of a ``law``: its fine is paid through the law, the watch is talked down only
-    from offences of severity 2 or less, and breaking away or fighting it is ``resisting``, one charge a fight.
+    from offences of severity 2 or less, and breaking away or fighting it is ``resisting``, one charge a fight. One of a
+    ``guise`` reads what the law has against whoever wears that look (stealth-and-intrigue.md, 8.1).
 
     An ``encounter`` a rule composed (a road's, a room's, a hunt's: enemies.md 15) starts the fight with its creature
     and what it is doing, or its people; a creature the hero names comes in the encounter composed for it. A party that
@@ -259,11 +260,16 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             combat["fine"] = True  # the watch's fine, not a band's toll (a talked-down arrest's half too)
         if law:
             combat["law"] = law  # an arrest: its fine is paid through the law (crime-and-law.md, 9)
+        if law and guise:
+            combat["guise"] = guise  # the look it is of: its law has no name for it
         if law and not hunters:  # whether the watch will hear the hero out (small offences), and take their coin
             from app.apps.rpg.rules.crime.arrest import can_pay, talkable
 
-            combat["talkable"] = talkable(simulation, law)
-            combat["payable"] = toll > 0 and can_pay(simulation, law, toll)
+            from app.apps.rpg.rules.intrigue.tie import reading
+
+            against = reading(simulation, law, guise) if guise else simulation
+            combat["talkable"] = talkable(against, law)
+            combat["payable"] = toll > 0 and can_pay(against, law, toll)
         if law and hunters:
             combat["hunters"] = hunters  # bounty hunters for the law's open record (crime-and-law.md, 11)
         if room_of:

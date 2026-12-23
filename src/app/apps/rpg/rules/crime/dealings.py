@@ -92,8 +92,11 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
             out.append((PREFIX + "bribe", HUNTER_CHOICES["bribe"]))
         return out
     if law_id:
-        out = [(PREFIX + "go_quietly", ARREST_CHOICES["go_quietly"])]
-        dropped = bribe.offence_to_drop(simulation, law_id)
+        from app.apps.rpg.rules.intrigue.tie import arrest_look, read_by
+
+        named = ". They will write down who you are" if arrest_look(simulation, law_id) else ""
+        out = [(PREFIX + "go_quietly", ARREST_CHOICES["go_quietly"] + named)]
+        dropped = bribe.offence_to_drop(read_by(simulation, law_id), law_id)
         if bribe.guard_to_bribe(simulation, law_id, guards) and dropped and purse(simulation) >= bribe.price(dropped):
             out.append((PREFIX + "bribe", ARREST_CHOICES["bribe"]))
         return out
@@ -193,8 +196,11 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
 def _pay(simulation: Mapping[str, Any]) -> Dealt:
     from app.apps.rpg.rules.crime.arrest import can_pay, paid
     from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.intrigue import tie
 
     law_id = L.law_at(simulation)
+    named = tie.names_worn(simulation, law_id, how="caught")  # they write down who pays
+    simulation = R.applied(simulation, named) if named else simulation
     # The one restitution order (section 4): what was stolen goes back first, its value part remitted; then the fines.
     restitution = R.settle_property(simulation, law_id=law_id)
     after = R.applied(simulation, restitution)
@@ -205,7 +211,7 @@ def _pay(simulation: Mapping[str, Any]) -> Dealt:
     back = ["The watch takes back what you stole, for its owners."] if restitution else []
     chest, told = chest_back(after, law_id, changes)  # nothing more against the hero: the evidence chest too
     changes, lines = [*changes, *chest], [*lines, *told]
-    return Dealt([*restitution, *changes], [*back, *(line.replace(", and the watch lets you go.", ".")
+    return Dealt([*named, *restitution, *changes], [*back, *(line.replace(", and the watch lets you go.", ".")
                                                      for line in lines)], MINUTES)
 
 
@@ -214,14 +220,24 @@ def _confess(simulation: Mapping[str, Any], *, turn_key: str) -> Dealt:
     the hero, with the same card as any arrest."""
     from app.apps.rpg.rules.crime import reach
     from app.apps.rpg.rules.crime.arrest import open_arrest
+    from app.apps.rpg.rules.intrigue import state as S
+    from app.apps.rpg.rules.intrigue import tie
 
     law_id = L.law_at(simulation)
     confessed: list[StateChange] = []
     standing = int(_d(_sections.group_standing_of(simulation)).get(L.group_of(law_id)) or 0)
+    worn = S.worn(simulation)
+    looks = dict.fromkeys([worn, *(_s(_d(R.guise_of(simulation, law_id, incident)).get("look"))
+                                   for incident in sorted(L.cases(simulation, law_id)))])
     for act in unconfessed(simulation, law_id):
+        if _d(act.get("guise")):  # what was done in a look, put to the hero with all else the law has against it
+            confessed += tie.at_once(simulation, act, how="confessed", pending=confessed)
+            continue
         identified = R.reported(simulation, act, how="confessed", standing_now=standing)
         standing += sum(getattr(change, "delta", 0) for change in identified if change.type == "standing_changed")
         confessed += identified
+    for look in looks:  # once a look, before the arrest opens (stealth-and-intrigue.md, section 8)
+        confessed += tie.tie(simulation, law_id, look, how="confessed", pending=confessed) if look else []
     lines = ["You tell the watch what you did."] if confessed else ["You give yourself up to the watch."]
     # the arrest on the state the confession leaves, so restitution finds the cases it opened and remits on them
     opened = open_arrest(R.applied(simulation, confessed), law_id, reach.here_now(simulation, law_id),

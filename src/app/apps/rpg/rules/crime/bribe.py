@@ -99,6 +99,9 @@ def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, t
                        place_id=routines.hero_location(simulation), victim_id=guard,
                        companions=routines.with_hero(simulation), outcome="done", day=L.today(simulation),
                        minute=L.now(simulation))
+    from app.apps.rpg.rules.intrigue.marks import before
+
+    act = before(simulation, act, guard)
     return Bribe([act, *R.reported(simulation, act.model_dump(), how="caught"),
                   RegardChanged(npc_id=guard, name=name, delta=REFUSED_REGARD, reason="crime:bribe_refused")],
                  [f"{name} refuses the coin, and adds bribery to the charges."], incident_id=R.incident_of(act.act_id))

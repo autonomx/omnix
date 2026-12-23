@@ -2437,6 +2437,9 @@ class ActCommitted(_Change):
     day: int = Field(default=0, ge=0)
     minute: int = Field(default=0, ge=0)
     doer: str = ""
+    # The look it was done in (stealth-and-intrigue.md, section 8): ``{"look", "name"}``; a decision of somebody who saw
+    # through it has ``"saw": "hero"``. Empty for a bare face, a false name on it included.
+    guise: dict[str, str] = Field(default_factory=dict)
 
 
 class ActNoticed(_Change):
@@ -2447,6 +2450,7 @@ class ActNoticed(_Change):
     npc_id: str = Field(min_length=1)
     decision: str = Field(min_length=1)
     due: int = Field(default=0, ge=0)
+    saw: str = ""  # "hero": they saw through the look the act was done in
 
 
 class ReportMade(_Change):
@@ -2483,6 +2487,8 @@ class IncidentKnown(_Change):
     # The law's notice (news-and-reputation.md, section 4): {settlement or place of the law: days}, relative to each
     # reader's base day, worked out once here by ``word.travel.arrival_days(..., messengers=True)``.
     notice: dict[str, int] = Field(default_factory=dict)
+    # The look it is known under (stealth-and-intrigue.md, section 8). On a case known without one, it is added.
+    guise: dict[str, str] = Field(default_factory=dict)
 
 
 class OffenceIdentified(_Change):
@@ -2492,7 +2498,8 @@ class OffenceIdentified(_Change):
     type: Literal["offence_identified"] = "offence_identified"
     law_id: str = Field(min_length=1)
     incident_id: str = Field(min_length=1)
-    how: Literal["witness", "recognized", "confessed", "caught"] = "witness"
+    # ``tied``: the look it is known under is the hero's; ``named``: by a ward, a trail or a siege's gate, no person
+    how: Literal["witness", "recognized", "confessed", "caught", "tied", "named"] = "witness"
     assessed: int = Field(default=0, ge=0)
     base: int = Field(default=0, ge=0)
     paid: int = Field(default=0, ge=0)
@@ -2523,12 +2530,13 @@ class FineRemitted(_Change):
 
 
 class OffenceSettled(_Change):
-    """Offences closed: ``paid``, ``served``, ``pardoned``, ``dropped`` (a bribe), ``returned`` or ``cold``."""
+    """Offences closed: ``paid``, ``served``, ``pardoned``, ``dropped`` (a bribe), ``returned``, ``cold`` or
+    ``acquitted`` (a court found nothing, stealth-and-intrigue.md, section 13)."""
 
     type: Literal["offence_settled"] = "offence_settled"
     law_id: str = Field(min_length=1)
     incident_ids: list[str] = Field(min_length=1)
-    how: Literal["paid", "served", "pardoned", "dropped", "returned", "cold"]
+    how: Literal["paid", "served", "pardoned", "dropped", "returned", "cold", "acquitted"]
 
 
 class BribeTaken(_Change):

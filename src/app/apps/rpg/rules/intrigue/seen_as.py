@@ -59,6 +59,16 @@ def knows_whom(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return npc_id in with_hero(simulation) or takes_part_with(simulation, npc_id)
 
 
+def coat_known(simulation: Mapping[str, Any], npc_id: str, look: str) -> bool:
+    """Whether ``npc_id`` is of a watch whose law has the hero's name for ``look`` (section 8)."""
+    tied = _d(S.guise(simulation, look).get("tied"))
+    if not tied:
+        return False
+    from app.apps.rpg.rules.crime.law import law_of_guard
+
+    return law_of_guard(_d(_sections.world_model_of(simulation)), npc_id) in tied
+
+
 def seen_as(simulation: Mapping[str, Any], npc_id: str) -> Seen:
     """Whom ``npc_id`` takes the hero for as the hero goes now."""
     part = S.part_of(simulation)
@@ -71,7 +81,7 @@ def seen_as(simulation: Mapping[str, Any], npc_id: str) -> Seen:
         return THE_HERO
     if not look:
         return Seen(GUISE, B.FACE, _s(row.get("name")))
-    if S.looked(simulation, npc_id, look).get("seen") == B.KNOWS:
+    if S.looked(simulation, npc_id, look).get("seen") == B.KNOWS or coat_known(simulation, npc_id, look):
         return THE_HERO
     name = _s(row.get("name")) if _s(row.get("look")) == look else ""
     kind = COVERED if S.guise(simulation, look).get("kind") == B.COVERED and not name else GUISE

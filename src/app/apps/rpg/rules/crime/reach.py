@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import (
     AlertClosed,
     ArrestOpened,
+    CombatAdvanced,
     PresenceChanged,
     StateChange,
     StopMade,
@@ -152,15 +153,24 @@ def stop_due(simulation: Mapping[str, Any]) -> tuple[str, list[str]]:
     law_id = L.law_at(simulation, here)
     if not law_id or _d(L.state(simulation).get(LB.STOPS)).get(here) == L.today(simulation):
         return "", []
-    if L.legal_status(simulation, law_id, known_at=here).warrant != "wanted":
+    from app.apps.rpg.rules.intrigue.tie import unknown_in
+
+    wanted = L.legal_status(simulation, law_id, known_at=here).warrant == "wanted"
+    disguised = unknown_in(simulation, law_id)
+    if not wanted and not disguised:
         return "", []
     guards = here_now(simulation, law_id)
+    if guards and disguised:  # each of them looks (stealth-and-intrigue.md, 8)
+        from app.apps.rpg.rules.intrigue.arrests import who_stops
+
+        guards = who_stops(simulation, law_id, here, guards, wanted=wanted)
     return (law_id, guards) if guards else ("", [])
 
 
 def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[str], *, turn_key: str,
-                   settled: Sequence[str] = ()) -> tuple[list[StateChange], list[str], int] | None:
-    """A hostile watch opens a fight it started, with no terms (section 9); the hero can still go quietly.
+                   settled: Sequence[str] = (), guise: str = "") -> tuple[list[StateChange], list[str], int] | None:
+    """A hostile watch opens a fight it started, with no terms (section 9); the hero can still go quietly. ``guise``:
+    the look it attacks, with no name for who wears it (stealth-and-intrigue.md, 8.1).
     ``settled``: who yielded and is settled already by the same answer (``fight``)."""
     from app.apps.rpg.rules.combat.fight import fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
@@ -173,10 +183,11 @@ def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[
     if not rows:
         return None
     met = fight(simulation, action="confront", turn_key=turn_key, band=rows, started_by_them=True, law=law_id,
-                settled=settled)
+                settled=settled, guise=guise)
     if met is None or met.refused:
         return None
-    return list(met.changes), ["The watch knows you, and draws steel.", *met.lines], met.minutes
+    known = "The watch knows you by your looks alone" if guise else "The watch knows you"
+    return list(met.changes), [f"{known}, and draws steel.", *met.lines], met.minutes
 
 
 def law_first(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str], int] | None:
@@ -207,14 +218,21 @@ def law_first(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[Sta
     if not law_id:
         return None
     stopped: list[StateChange] = [StopMade(place_id=here, day=L.today(simulation))]
-    if L.legal_status(simulation, law_id, known_at=here).watch == "hostile":
+    from app.apps.rpg.rules.intrigue.tie import unknown_in
+
+    masked = unknown_in(simulation, law_id)  # the arrest reads for itself whom it stops, and how
+    if not masked and L.legal_status(simulation, law_id, known_at=here).watch == "hostile":
         attacked = hostile_attack(simulation, law_id, guards, turn_key=turn_key)
         return ([*stopped, *attacked[0]], attacked[1], attacked[2]) if attacked else (stopped, [], 0)
     opened = open_arrest(simulation, law_id, guards, turn_key=turn_key)
     if opened is None:
         return stopped, [], 0
     changes, lines, minutes = opened
-    return [*stopped, *changes], ["The watch knows your face, and stops you.", *lines], minutes
+    if not minutes and not lines:
+        return [*stopped, *changes], [], 0
+    known = "The watch looks for somebody like you" if masked and any(
+        isinstance(change, CombatAdvanced) and change.combat_state.get("guise") for change in changes) else "The watch knows your face"
+    return [*stopped, *changes], [f"{known}, and stops you.", *lines], minutes
 
 
 __all__ = ["TICK", "alert", "alerts_due", "here_now", "hostile_attack", "law_first", "on_duty", "pending_here",

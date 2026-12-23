@@ -530,7 +530,8 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                            **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})},
                  # its description, and food's and drink's size and quality (needs.md)
                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
-                         **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses")
+                         **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses",
+                                                    "covers", "passes_for", "disguise_kit")
                             if item.get(key)}})
     return [added] if added is not None else []
 
@@ -803,7 +804,7 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         return TradeOutcome(lines=[f"No one here trades in goods to buy the {name}."], refused=True, kind="refused")
     shop = shops[0]
     buyer = _s(shop.get("provider_name"))
-    known = _known_stolen(simulation, item)  # the one who would buy it knows it for stolen (crime-and-law.md, 14)
+    known = _known_stolen(simulation, item, _s(shop.get("provider_id")))  # the one who would buy it knows it for stolen (crime-and-law.md, 14)
     if known is not None:
         return known
     from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
@@ -860,14 +861,14 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     ], lines=[f"You sell the {name} to {buyer} for {coins(paid, simulation)}.", *debt_lines], kind="sold")
 
 
-def _known_stolen(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> TradeOutcome | None:
+def _known_stolen(simulation: Mapping[str, Any], item: Mapping[str, Any], seller_id: str = "") -> TradeOutcome | None:
     """An honest buyer here, offered a thing the hero stole whose theft is known here: refused, and reported."""
     if not _s(item.get("act_id")):
         return None
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime import goods
 
-    reported = goods.refused_by_seller(simulation, item, routines.hero_location(simulation))
+    reported = goods.refused_by_seller(simulation, item, routines.hero_location(simulation), seller_id=seller_id)
     return TradeOutcome(changes=reported[0], lines=reported[1], kind="refused") if reported is not None else None
 
 
@@ -899,7 +900,7 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
             return TradeOutcome(lines=[f"{name} is banned here: no one will buy it in the open."], refused=True,
                                 kind="refused")
         return TradeOutcome(lines=[f"No one here deals in {name}."], refused=True, kind="refused")
-    known = _known_stolen(simulation, item)  # a holder who would buy it knows it for stolen (crime-and-law.md, 14)
+    known = _known_stolen(simulation, item, buyer_id)  # a holder who would buy it knows it for stolen (crime-and-law.md, 14)
     if known is not None:
         return known
     fee = market_trade.licence_due(simulation)

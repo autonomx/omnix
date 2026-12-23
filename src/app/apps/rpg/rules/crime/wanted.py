@@ -110,15 +110,19 @@ def board(simulation: Mapping[str, Any]) -> list[str]:
 
     law_id = L.law_at(simulation)
     names = wanted(simulation, law_id)
+    from app.apps.rpg.rules.intrigue.arrests import seen_names
+
+    looks = [f"The watch looks for {words}, wherever they are seen." for words in seen_names(simulation)]
     if not names:
-        return ["The board at the post lists no one wanted."]
+        return ["The board at the post lists no one wanted by name.", *looks] if looks else [
+            "The board at the post lists no one wanted."]
     meal = L.meal(simulation)
     rows = []
     for npc_id in names:
         found = terms(simulation, npc_id)
         rows.append(f"{_name(simulation, npc_id)}: {coins(found['reward_meals'] * meal, simulation)}, "
                     + ("alive." if found["alive_only"] else "dead or alive."))
-    return ["The board at the post lists those the law wants:", *rows]
+    return ["The board at the post lists those the law wants:", *rows, *looks]
 
 
 def takeable(simulation: Mapping[str, Any]) -> list[str]:

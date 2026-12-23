@@ -44,7 +44,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
                 "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
                 "broker": "broker", "politics": "politics", "kin": "kin", "word": "word", "rite": "rite",
-                "undertaking": "undertaking", "spare": "spare"}
+                "undertaking": "undertaking", "spare": "spare", "stealth": "stealth"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -56,7 +56,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
            "ride": "travel", "broker": "quest", "politics": "politics", "kin": "social", "word": "social",
-           "rite": "faith", "undertaking": "social", "spare": "combat"}
+           "rite": "faith", "undertaking": "social", "spare": "combat", "stealth": "stealth"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -194,6 +194,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.quest.story import story_turn
     from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
     from app.apps.rpg.rules.undertakings.kinds.revenge import warned as undertakings_warned
+    from app.apps.rpg.rules.intrigue.guise import ends as guise_ends
+    from app.apps.rpg.rules.intrigue.tie import due as guise_tied
     from app.apps.rpg.rules.wayside import settle as settle_wayside
     from app.apps.rpg.rules.word.deeds import deeds as word_deeds
 
@@ -251,6 +253,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: undertakings_warned(simulation, [*applied, *changes]),
                  # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)
                  lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
+                 # a look put to the hero by a law (stealth-and-intrigue.md, 8.2), once every report of the turn is in
+                 lambda simulation: guise_tied(simulation),
                  # a taboo broken by a committed act (belief-and-culture.md, 5.1), before anyone is said to see it
                  lambda simulation: taboos_broken(simulation, [*applied, *changes]),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision, seen=seen), []),
@@ -275,6 +279,9 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: broker_outcomes(simulation, [*applied, *changes]),
                  # the hero's deeds as word, after every step that makes one (news-and-reputation.md, 3)
                  lambda simulation: word_deeds(simulation, [*applied, *changes], seen=seen, revision=revision),
+                 # the guise worn ends where the turn took it off the hero (stealth-and-intrigue.md, 4); after every
+                 # step that reads whom the hero was taken for
+                 lambda simulation: guise_ends(simulation, [*applied, *changes]),
                  # the talk within the hero's earshot, after every other step, so a deed done this turn can be
                  # talked of and the turn's banter is a thread (ambient-talk.md, 8)
                  lambda simulation: conversations(simulation, [*applied, *changes], revision=revision,
@@ -358,6 +365,12 @@ def run_planned_turn(
     folded = take_folded()  # what the load folded in (EV-11): reported with the turn, settled at its commit
     facts = folded.facts_of(request.session_id, session)  # as the turn found them, and what was written since
     resolution = _paced(session, resolution)
+    from app.apps.rpg.rules.intrigue.marks import looks_of
+
+    # what those who noticed its acts made of the look they were done in, as the turn found the hero
+    looked = looks_of(_d(_sections.simulation_state_of(session)), resolution.changes)
+    if looked:
+        resolution = replace(resolution, changes=[*resolution.changes, *looked])
     # The one copy of the turn-start campaign: from here ``document`` is this turn's own, and later steps change it in
     # place (``owned``), as the world's tick and a journey do. ``session`` stays as the turn found it.
     document, _ = reduce(session, resolution.changes)
@@ -987,10 +1000,17 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 
 
+def _map_door(door: Any, coat: str) -> str:
+    """Why the map's journey stops at a door, and how to say what one means to do about it."""
+    ways = " Say so if you mean to go in anyway, or to sneak in." if door.ask else ""
+    return " ".join(door.lines) + (f" {coat}" if coat else "") + ways
+
+
 def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
     """A journey chosen on the world map: the travel rule's, its lines the game's own; a road that cannot be taken
     refuses the request, with no turn taken."""
-    from app.apps.rpg.session.turn.resolution import journey, law_around, trespassed
+    from app.apps.rpg.rules.intrigue.doors import map_line
+    from app.apps.rpg.session.turn.resolution import journey, law_around, trespassed, went_to
     from app.apps.rpg.session.turn.travel import resolve_travel
 
     from app.apps.rpg.session.turn.planning import means_fields
@@ -1004,9 +1024,12 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
         return {"ok": False, "error": "map_travel_refused", "status_code": 409,
                 "detail": "You are in the cells. Wait out the day, serve the rest, or try to get out."}
 
-    door = entry(_d(_sections.simulation_state_of(session)), planned.target_id)  # crime-and-law.md, 6
+    goal = went_to(planned)
+    # The map can't say how one goes in, so a coat is left out of it at every hour (stealth-and-intrigue.md, 4).
+    door = entry(_d(_sections.simulation_state_of(session)), goal, dressed=False)  # crime-and-law.md, 6
+    coat = map_line(_d(_sections.simulation_state_of(session)), goal)
     if door is not None:  # locked, or a place the hero may not be: said in words, not chosen on the map
-        detail = " ".join(door.lines) + (" Say so if you mean to go in anyway, or to sneak in." if door.ask else "")
+        detail = _map_door(door, coat)
         return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": detail}
     travel = resolve_travel(planned, session)
     if travel.refused and travel.choices:  # asked first (needs.md): the play screen asks, and sends it confirmed
@@ -1017,10 +1040,10 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
         return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
     from app.apps.rpg.session.turn.world_tick import clock_minute
 
-    door = entry(_d(_sections.simulation_state_of(session)), planned.target_id,
+    door = entry(_d(_sections.simulation_state_of(session)), goal, dressed=False,
                  arrives=clock_minute(session) + int(travel.minutes or 0))  # shut by the time the road gets there
     if door is not None:
-        detail = " ".join(door.lines) + (" Say so if you mean to go in anyway, or to sneak in." if door.ask else "")
+        detail = _map_door(door, coat)
         return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": detail}
     from dataclasses import replace
 

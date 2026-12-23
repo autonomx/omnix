@@ -27,7 +27,8 @@ from app.apps.rpg.rules.crime import record as R
 
 WEEK_DAYS = 7
 RECOVERY = 1  # standing back per week while a law has no open offence
-CLOSED = frozenset({"returned", "paid", "served", "pardoned", "dropped", "cold"})
+CLOSED = frozenset({"returned", "paid", "served", "pardoned", "dropped", "cold", "acquitted"})
+SOUGHT_DAYS = 28  # how long a look is looked for, from the day its case became known (stealth-and-intrigue.md, Q-953)
 PENDING_DECISIONS = frozenset({"report_later", "hush", "ask_back"})
 
 
@@ -103,7 +104,13 @@ def _act_live(simulation: Mapping[str, Any], act_id: str, act: Mapping[str, Any]
         return True
     law_id = str(act.get("law_id") or "")
     case = LB.case(L.state(simulation), law_id, R.incident_of(act_id)) if law_id else {}
-    return bool(case) and case.get("status") == LB.OPEN and bool(case.get("identified"))
+    return bool(case) and case.get("status") == LB.OPEN and (bool(case.get("identified")) or sought(simulation, case))
+
+
+def sought(simulation: Mapping[str, Any], case: Mapping[str, Any]) -> bool:
+    """Whether a case known under a look is still open and its look still looked for."""
+    return (case.get("status") == LB.OPEN and bool(case.get("guise")) and not case.get("identified")
+            and L.today(simulation) < _int(case.get("known_day")) + SOUGHT_DAYS)
 
 
 def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
@@ -130,12 +137,17 @@ def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
             if status == LB.OPEN and not case.get("identified") and act_id in dropped:
                 status = "cold"  # an anonymous case whose act is dropped: nothing more can come of it
                 cold.append(incident_id)
+            elif (status == LB.OPEN and case.get("guise") and not case.get("identified") and act_id not in acts
+                    and not sought(simulation, case)):
+                status = "cold"  # a look's case with no act of its own (a threat, resisting, a bribe)
+                cold.append(incident_id)
             if status not in CLOSED or (act_id and act_id in acts and act_id not in dropped):
                 continue  # a case kept while its act lives: a report still due finds it settled, not new
             fine = _d(case.get("fine"))
             incident_ids.append(incident_id)
             summaries.append({"kind": case.get("kind"), "day": _int(case.get("day")), "place_id": case.get("place_id"),
-                              "status": status, "fine": _int(fine.get("assessed"))})
+                              "status": status, "fine": _int(fine.get("assessed")),
+                              **({"unnamed": True} if case.get("guise") and not case.get("identified") else {})})
         if cold:
             changes.append(OffenceSettled(law_id=law_id, incident_ids=cold, how="cold"))
         if incident_ids or first:
@@ -173,6 +185,11 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     if not stay:  # owners who see their stolen things on the hero (section 14), with what this tick records
         known, said = goods.seen_worn(simulation, pending=changes)
         changes, told = [*changes, *known], [*told, *said]
+    from app.apps.rpg.rules.intrigue import marks, tie
+
+    changes += marks.looks_of(simulation, changes)
+    named, said = tie.due(simulation, pending=[*pending, *changes])  # looks put to the hero (stealth-and-intrigue.md, 8.2)
+    changes, told = [*changes, *named], [*told, *said]
     posted, said = bounties.postings(simulation)
     changes, told = [*changes, *posted], [*told, *said]
     from app.apps.rpg.rules.economy.market_trade import week

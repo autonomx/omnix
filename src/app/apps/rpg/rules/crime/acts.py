@@ -30,6 +30,7 @@ def seen_by_all(simulation: Mapping[str, Any], *, kind: str, victim_id: str, tur
     """An act done in the open (an attack, a finishing): everyone present noticed, and each decided (section 7). The
     victim, already in the fight or dead, decides nothing."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.intrigue.marks import marked
 
     here = routines.hero_location(simulation)
     law_id = L.law_at(simulation, here)
@@ -39,7 +40,8 @@ def seen_by_all(simulation: Mapping[str, Any], *, kind: str, victim_id: str, tur
     act = ActCommitted(act_id=f"act:{turn_key}:{n}", law_id=law_id, kind=kind, place_id=here, victim_id=victim_id,
                        present=noticed, companions=list(N.companions_at(simulation)), decisions=decisions,
                        band=SEEN_BY_ALL, outcome="done", day=L.today(simulation), minute=L.now(simulation))
-    return act, decisions
+    act = marked(simulation, act)
+    return act, [dict(row) for row in act.decisions]
 
 
 def assault(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tuple[list[StateChange], list[str]]:
@@ -90,7 +92,7 @@ def fight_offences(simulation: Mapping[str, Any], combat: dict[str, Any], *, act
     law_id = _s(combat.get("law"))
     if law_id and fighting and (action in STRIKES or report.get("reason") == "combat_fled"):
         combat["charged"] = True
-        return resisted(simulation, law_id, turn_key=turn_key), []
+        return resisted(simulation, law_id, turn_key=turn_key, look=_s(combat.get("guise"))), []
     person = _d(_d(L.world_of(simulation).get("npcs")).get(attacked))
     if fighting or law_id or action not in STRIKES or not person or person.get("stranger"):
         return [], []

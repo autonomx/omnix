@@ -67,6 +67,7 @@ MECHANIC_OWNERS = {
     "kin": "app.apps.rpg.rules.family.acts",  # weddings, a marriage's end, a home, children (family.md, 6 to 8)
     "word": "app.apps.rpg.rules.word.tales",  # claim, boast, deny, tales, carry, crier (news-and-reputation.md, 9)
     "rite": "app.apps.rpg.rules.belief.acts",  # acts of faith (belief-and-culture.md, 6)
+    "stealth": "app.apps.rpg.rules.intrigue.moves",  # guises, hiding, following, freeing (stealth-and-intrigue.md, 16)
     "spare": "app.apps.rpg.rules.combat.yielded",  # one who yielded, let go by choice (conduct-and-character.md, 3)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
@@ -85,6 +86,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
+                      "app.apps.rpg.rules.intrigue.guise",  # the guise a turn took off the hero (stealth-and-intrigue.md, 4)
+                      "app.apps.rpg.rules.intrigue.tie",  # a look put to the hero by a law (the same, 8)
                       "app.apps.rpg.rules.exploration",
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
@@ -195,7 +198,7 @@ CHANGE_WRITES = {
     # a rewind puts back the game of an earlier revision: the sheet and the simulation whole (paths above any one
     # section), and every section in them
     # looks and false names (stealth-and-intrigue.md, section 16)
-    "guise_made": {"intrigue"}, "guise_worn": {"intrigue"}, "guise_dropped": {"intrigue"}, "guise_tied": {"intrigue"},
+    "guise_made": {"intrigue"}, "guise_worn": {"intrigue"}, "guise_dropped": {"intrigue"}, "guise_tied": {"intrigue", "combat"},
     "guise_looked": {"intrigue"}, "taken_for": {"intrigue"},
     "revision_restored": {"player", "inventory", "location", "time", "party", "combat", "quests", "survival", "npcs",
                           "world", "economy", "narrative", "knowledge", "facts", "later_facts", "direction", "arc", "meta",
@@ -1042,7 +1045,8 @@ def test_each_section_has_the_writers_declared_and_no_others() -> None:
     assert writers["location"] == {"location_changed", "presence_changed", "revision_restored", "local_map_entered",
                                    "map_state_projected"}
     assert writers["combat"] == {"combat_started", "combatant_hp_changed", "combat_ended", "combat_advanced",
-                                 "phase_entered", "guard_set", "revision_restored", "yielded_settled"}
+                                 "phase_entered", "guard_set", "revision_restored", "yielded_settled",
+                                 "guise_tied"}  # an arrest's stranger given a name (stealth-and-intrigue.md, 8)
 
 
 def test_every_proposal_kind_has_one_owning_rule() -> None:

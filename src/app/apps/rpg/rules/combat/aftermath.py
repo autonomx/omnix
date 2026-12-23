@@ -133,8 +133,16 @@ def taken_in(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     combat["defeat"] = {"hardcore": False, "taken_in": True, "hp": hp, "max_hp": max_hp, "battered": ["player"]}
     combat["revived"] = {"actor_id": "player", "hp": hp, "max_hp": max_hp}
     hunters = bool(combat.get("hunters"))
-    changes, lines = jail(simulation, _s(combat.get("law")), went_quietly=False, pending=tuple(pending),
-                          hunters=hunters)
+    from app.apps.rpg.rules.intrigue.arrests import named
+    from app.apps.rpg.rules.intrigue.tie import rest
+
+    law = _s(combat.get("law"))
+    name = named(simulation, law, pending=pending)  # who the look was is written down before the sentence is worked out
+    changes, lines = jail(name.simulation if name else simulation, law, went_quietly=False,
+                          pending=tuple(rest(pending) if name else pending), hunters=hunters)
+    if name:
+        changes = [*name.changes, *changes]
+        combat.pop("guise", None)
     return changes, MINUTES_PER_TURN, [f"The {'hunters beat' if hunters else 'watch beats'} you down.", *lines]
 
 

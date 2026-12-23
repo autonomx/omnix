@@ -575,6 +575,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                in npcs else {}),
             # The wards on it (powers.md, 10): what each bars, sees or holds stays on the server until it gives way.
             **({"wards": wards} if (wards := [dict(ward) for ward in _rows(row.get("wards"))]) else {}),
+            # The trades that come and go here, whose dress opens its door (stealth-and-intrigue.md, 4).
+            **({"callers": callers} if (callers := [clean_text(trade) for trade in row.get("callers") or ()
+                                                    if clean_text(trade)]) else {}),
         }
     return {
         "schema_version": WORLD_MODEL_SCHEMA,
@@ -594,13 +597,16 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 if isinstance(item.get(key), (str, int, dict)) and not isinstance(item.get(key), bool) and item.get(key)},
              # what one blow, shot or use costs in a fight, and how often a turn holds it (action-points.md, 3); how
              # many uses a device holds (powers.md, section 3)
-             **{key: item[key] for key in ("points", "a_turn", "device_uses")
+             **{key: item[key] for key in ("points", "a_turn", "device_uses", "disguise_kit")
                 if isinstance(item.get(key), int) and not isinstance(item.get(key), bool) and item.get(key)},
              # how many shots a weapon is loaded with (0: it isn't), and what reloading it costs (ammunition.md, 3)
              **{key: item[key] for key in ("holds", "reload")
                 if isinstance(item.get(key), int) and not isinstance(item.get(key), bool)},
              # what a weapon shoots, and which type shots are (ammunition.md, 2)
              **({"ammunition": clean_text(item.get("ammunition"))} if clean_text(item.get("ammunition")) else {}),
+             # what hides who somebody is: a hood, or the dress of a group or a trade (stealth-and-intrigue.md, 4)
+             **({"covers": True} if item.get("covers") is True else {}),
+             **({"passes_for": clean_text(item.get("passes_for"))} if clean_text(item.get("passes_for")) else {}),
              # the powers a writing holds (powers.md, section 9)
              **({"teaches_powers": _teaches(item.get("teaches_powers"))} if _teaches(item.get("teaches_powers")) else {}),
              # what using it does, where its author says so (gear-and-items.md section 8)

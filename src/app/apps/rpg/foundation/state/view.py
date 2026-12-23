@@ -22,6 +22,7 @@ from .sections import (
     EconomySection,
     FactsSection,
     InteractionsSection,
+    IntrigueSection,
     InventorySection,
     JobsSection,
     SocialSection,
@@ -191,6 +192,10 @@ class CampaignStateView:
     @cached_property
     def conduct(self) -> ConductSection:
         return ConductSection.from_document(self.document)
+
+    @cached_property
+    def intrigue(self) -> IntrigueSection:
+        return IntrigueSection.from_document(self.document)
 
     @cached_property
     def characters(self) -> CharactersSection:

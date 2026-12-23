@@ -120,7 +120,12 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
         return ""
     amount, law_id = -hunting[0][0], hunting[0][1]
     roll = deterministic_roll(f"law:hunters|{here}|{turn_key}", 1, 100)
-    return law_id if roll <= chance(simulation, amount) else ""
+    from app.apps.rpg.rules.intrigue.tie import unknown_in
+
+    odds = chance(simulation, amount)
+    if unknown_in(simulation, law_id):  # they look for somebody else (stealth-and-intrigue.md, 8)
+        odds //= 2
+    return law_id if roll <= odds else ""
 
 
 def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[list[StateChange], list[str], int]:

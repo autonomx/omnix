@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 69
+CURRENT_SCHEMA_VERSION = 70
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -816,6 +816,14 @@ def _to_v69_later_facts(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_later_facts(document)
 
 
+def _to_v70_intrigue(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 70 (docs/rpg/design/stealth-and-intrigue.md, section 16): the plain hood on the stalls that may sell it
+    (``session/upgrades/intrigue.py``)."""
+    from app.apps.rpg.session.upgrades.intrigue import upgrade_intrigue
+
+    return upgrade_intrigue(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -884,6 +892,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (67, _to_v67_homes),
     (68, _to_v68_conduct),
     (69, _to_v69_later_facts),
+    (70, _to_v70_intrigue),
 )
 
 

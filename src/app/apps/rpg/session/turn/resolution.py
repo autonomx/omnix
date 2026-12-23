@@ -225,9 +225,10 @@ def journey(session: Mapping[str, Any], travel: Any, *, told: bool = True,
     if travel.died:
         return replace(_fell(session, travel.changes, travel.lines, travel.died, travel.minutes, told=told),
                        action_result=action_result)
-    if travel.stopped:  # stopped on the road, too far gone to go on: nothing bars the way there
+    if travel.stopped or travel.turned_away:  # too far gone to go on, or refused at a door: nothing bars the way there
         return Resolution(travel.changes, travel.lines, minutes=travel.minutes, needs="journey", told=told,
-                          stepped=travel.minutes, action_result=action_result)
+                          stepped=travel.minutes, action_result=action_result,
+                          choices=travel.choices if travel.turned_away else ())
     changes, lines, fought, rolls = met_on_the_road(session, travel)
     if fought:  # a fight met on arrival takes its own time, a lost one its hours unconscious: the body step runs them
         changes = [*changes, TimeAdvanced(ticks=-(-fought // MINUTES_PER_TICK), minutes=fought)]
@@ -236,33 +237,37 @@ def journey(session: Mapping[str, Any], travel: Any, *, told: bool = True,
                       stepped=travel.minutes, action_result=action_result, rolls=rolls)
 
 
-def _entry_cards(place_id: str, name: str) -> tuple[Any, ...]:
-    """Asked first at a door the hero may not go through (crime-and-law.md, 6): go in anyway, or sneak in."""
-    from app.apps.rpg.session.turn.suggestions import card
-
-    go = card("Go in anyway", f"go into {name} anyway", "move", place_id)
-    sneak = card("Sneak in", f"sneak into {name}", "move", place_id)
-    return (go.model_copy(update={"action": {**go.action, "enter": "open"}}),
-            sneak.model_copy(update={"action": {**sneak.action, "enter": "sneak"}}))
+def went_to(planned: PlannedAction) -> str:
+    """Where a journey goes: a hired passage to its stop, else the place chosen."""
+    return planned.stop_id or planned.target_id
 
 
 def trespassed(session: Mapping[str, Any], went: Resolution, planned: PlannedAction) -> Resolution:
     """A journey's resolution with what it does to a visit where the hero may not be (crime-and-law.md, 6): the one
     left ends; going in where they may not be is the act, noticed by whoever is there; a guard who saw it arrests."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime import trespass
+    from app.apps.rpg.rules.intrigue.doors import counts
 
     if went.refused:
         return went
     simulation = _d(_sections.simulation_state_of(session))
-    left = trespass.leaving(simulation, planned.target_id)
+    goal = went_to(planned)
+    # where the hero ends, not where they set out for: one turned away at an inner door is still on their visit
+    ends = routines.hero_location(_d(_sections.simulation_state_of(reduce(dict(session), went.changes)[0])))
+    left = trespass.leaving(simulation, ends if ends == routines.hero_location(simulation) else goal)
     changes = [*went.changes, *left]
     after, _ = reduce(dict(session), changes)
     arrived = _d(_sections.simulation_state_of(after))
     place = routines.hero_location(arrived)
-    if place != planned.target_id or not trespass.trespassing(arrived, place):
+    if place != goal or not trespass.trespassing(arrived, place):
         return replace(went, changes=changes) if left else went
     turn_key = str(next_turn(session).turn_count)
+    if not planned.entering and counts(arrived, place, minute=L.now(arrived) + went.minutes):
+        # their dress got them in: whoever keeps the place has looked, on the road's last step
+        dressed = trespass.guised(arrived, place, turn_key=turn_key)
+        return replace(went, changes=[*changes, *dressed.changes])
     entered = trespass.entered(arrived, place, entering=planned.entering or "open", turn_key=turn_key)
     changes, lines = [*changes, *entered.changes], [*went.lines, *entered.lines]
     reacted = _crime_reaction(session, changes, arrest=entered.arrest, attacker="", turn_key=turn_key)
@@ -553,20 +558,21 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
     if mechanic == "travel":
         from app.apps.rpg.rules.crime.trespass import entry
         from app.apps.rpg.session.turn.local_map import prepare_arrival
+        from app.apps.rpg.session.turn.travel_cards import entry_cards
         from app.apps.rpg.session.turn.world_tick import clock_minute
 
-        door = entry(_d(_sections.simulation_state_of(session)), planned.target_id,
-                     entering=planned.entering)  # crime-and-law.md, 6
+        goal = went_to(planned)
+        door = entry(_d(_sections.simulation_state_of(session)), goal, entering=planned.entering)  # crime-and-law.md, 6
         if door is not None:  # locked, or asked first where the hero may not be
             return Resolution([next_turn(session)], door.lines, refused=True, told=False,
-                              choices=_entry_cards(planned.target_id, door.name) if door.ask else ())
+                              choices=entry_cards(goal, door.name) if door.ask else ())
         travel = resolve_travel(planned, session)
         door = None if travel.refused else entry(  # a shop shut by the time the road gets there (crime-and-law.md, 6)
-            _d(_sections.simulation_state_of(session)), planned.target_id, entering=planned.entering,
+            _d(_sections.simulation_state_of(session)), goal, entering=planned.entering,
             arrives=clock_minute(session) + int(travel.minutes or 0))
         if door is not None:
             return Resolution([next_turn(session)], door.lines, refused=True, told=False,
-                              choices=_entry_cards(planned.target_id, door.name) if door.ask else ())
+                              choices=entry_cards(goal, door.name) if door.ask else ())
         prepare_arrival(_s(_d(session.get("manifest")).get("session_id")), session, planned.target_id)  # EV-7
         return trespassed(session, journey(session, travel), planned)
     if mechanic == "trade" and planned.for_journey:  # stocking up for the road, then asked about it again (needs.md)
@@ -654,6 +660,15 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         offered = tuple(card(label, command, "rite", target) for label, command, target in kept.cards)
         return Resolution(timed_changes(session, kept.changes, kept.minutes), kept.lines, minutes=kept.minutes,
                           choices=offered)
+    if mechanic == "stealth":  # a guise put on or taken off (stealth-and-intrigue.md, 4)
+        from app.apps.rpg.rules.intrigue.moves import act as stealth_act
+
+        done = stealth_act(_d(_sections.simulation_state_of(session)), planned.target_id,
+                           turn_key=f"turn:{next_turn(session).turn_count}")
+        if done.refused:
+            return Resolution([next_turn(session)], done.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
+                          rolls=done.rolls)
     if mechanic == "trade" and planned.reason == "pay":  # paying what a person asks (real-people.md, 2)
         from app.apps.rpg.rules.crime.hush import HUSH_PREFIX, pay_hush
         from app.apps.rpg.rules.economy.trade import pay_ask

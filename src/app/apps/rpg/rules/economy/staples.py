@@ -11,12 +11,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.economy.pricing import staple_price
 from app.apps.rpg.rules.survival import FORAGED_FOOD, LAND, SIZES_KCAL, SIZES_ML, WATERSKIN
 
 TENT = "item:tent"
+HOOD = "item:hood"
+WORN_SLOTS = ("head", "body", "cloak")  # what a seller of clothes sells something for
 STALL_PREFIX = "stall:"
 STALL_NAME = "Provisions stall"
 STAPLES_KIND = "staples"  # the stall's service kind: sold by the count, never bought back
@@ -33,6 +35,10 @@ STAPLES: dict[str, dict[str, Any]] = {
     # A tent pitched at camp keeps the wet out (weather-and-seasons.md, 2.3, Q-272: ``shelter``).
     "tent": {"label": "Tent", "service_kind": STAPLES_KIND, "item_id": TENT, "category": "gear",
              "protects": ["shelter"]},
+    # A hood hides the face (stealth-and-intrigue.md, 4, Q-913). ``where``: only the stall of a settlement where one of
+    # the world's own sellers sells clothes has it.
+    "hood": {"label": "Plain hood", "service_kind": STAPLES_KIND, "item_id": HOOD, "category": "clothing",
+             "slot": "head", "covers": True, "where": "clothes"},
 }
 
 
@@ -43,7 +49,7 @@ def staple_definitions() -> dict[str, dict[str, Any]]:
     for staple in STAPLES.values():
         if staple.get("item_id"):
             rows[staple["item_id"]] = {"name": staple["label"], "type": staple["category"], "origin": "staple",
-                                       **{name: staple[name] for name in ("kcal", "quality", "protects")
+                                       **{name: staple[name] for name in ("kcal", "quality", "protects", "slot", "covers")
                                           if name in staple}}
     rows[WATERSKIN] = {**rows[WATERSKIN], "kind": "drink", "refillable": True}
     rows[FORAGED_FOOD["item_id"]] = {"name": FORAGED_FOOD["name"], "type": FORAGED_FOOD["category"],
@@ -71,9 +77,33 @@ def settlements(world_model: Mapping[str, Any]) -> dict[str, str]:
     return found
 
 
-def stall_offers(world_model: Mapping[str, Any], provider_id: str) -> list[dict[str, Any]]:
+def _is_worn(world_model: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.rules.interactions import gear, gear_items
+
+    row = {**item, **gear_items.definition(world_model, _s(item.get("item_id")), fallback=item)}
+    kind = _s(_d(row.get("gear")).get("kind")) or _s(gear_items.derived(world_model, row).get("kind"))
+    return gear.slot_of(kind) in WORN_SLOTS
+
+
+def clothes_sold(world_model: Mapping[str, Any]) -> set[str]:
+    """The settlements where one of the world's own sellers offers something for the head, the body or the shoulders."""
+    locations, providers = _d(world_model.get("locations")), _d(world_model.get("providers"))
+    found: set[str] = set()
+    for provider_id, offers in _d(world_model.get("offers")).items():
+        place = _d(locations.get(_s(_d(providers.get(provider_id)).get("location_id"))))
+        settlement = _s(_d(place.get(LAND)).get("settlement"))
+        if settlement and settlement not in found and not is_stall(str(provider_id)) and any(
+                _is_worn(world_model, _d(item)) for offer in _l(offers)
+                for item in _l(_d(_d(offer).get("effects")).get("items_added"))):
+            found.add(settlement)
+    return found
+
+
+def stall_offers(world_model: Mapping[str, Any], provider_id: str, *, clothes: bool = False) -> list[dict[str, Any]]:
     offers = []
     for key, staple in STAPLES.items():
+        if staple.get("where") == "clothes" and not clothes:
+            continue
         offer: dict[str, Any] = {
             "offer_id": f"{provider_id}:{key}", "offer_key": key, "provider_id": provider_id,
             "label": staple["label"], "service_kind": staple["service_kind"], "staple": True,
@@ -82,7 +112,7 @@ def stall_offers(world_model: Mapping[str, Any], provider_id: str) -> list[dict[
             **({"kcal": staple["kcal"]} if "kcal" in staple else {}), **({"ml": staple["ml"]} if "ml" in staple else {}),
         }
         if staple.get("item_id"):
-            fields = {name: staple[name] for name in ("kcal", "quality") if name in staple}
+            fields = {name: staple[name] for name in ("kcal", "quality", "slot", "covers") if name in staple}
             offer["effects"] = {"items_added": [{"item_id": staple["item_id"], "name": staple["label"], "quantity": 1,
                                                  "type": staple["category"], **fields}]}
         offers.append(offer)
@@ -97,15 +127,16 @@ def with_stalls(world_model: Mapping[str, Any]) -> dict[str, Any]:
     model["providers"], model["offers"] = providers, offers  # the world's own meals price the staples
     stalls: dict[str, Any] = {}
     stall_offer_rows: dict[str, Any] = {}
+    dressed = clothes_sold(model)
     for settlement, location_id in settlements(model).items():
         provider_id = f"{STALL_PREFIX}{settlement}"
         stalls[provider_id] = {"provider_id": provider_id, "provider_name": STALL_NAME, "location_id": location_id,
                                "settlement": settlement, "always_present": True, "service_kinds": [STAPLES_KIND]}
-        stall_offer_rows[provider_id] = stall_offers(model, provider_id)
+        stall_offer_rows[provider_id] = stall_offers(model, provider_id, clothes=settlement in dressed)
     model["providers"] = {**providers, **stalls}
     model["offers"] = {**offers, **stall_offer_rows}
     return model
 
 
-__all__ = ["STALL_NAME", "STALL_PREFIX", "STAPLES", "STAPLES_KIND", "TENT", "is_stall", "settlements", "stall_offers",
-           "with_stalls"]
+__all__ = ["HOOD", "STALL_NAME", "STALL_PREFIX", "STAPLES", "STAPLES_KIND", "TENT", "clothes_sold", "is_stall", "settlements",
+           "stall_offers", "with_stalls"]

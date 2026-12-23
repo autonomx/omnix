@@ -521,7 +521,7 @@ def _put(items: list[dict[str, Any]], stack: dict[str, Any]) -> None:
     """``stack`` onto the stack with its id, else a new one; two different instances never merge (gear-and-items.md
     section 3: a merge of two fingerprints is refused, whoever built the id). A device never stacks: each is a row of its
     own, under an id of its own, and keeps its own count of uses (powers.md, 3)."""
-    if stack.get("device_uses"):
+    if stack.get("device_uses") or stack.get("disguise_kit"):
         for _one in range(_quantity(stack)):
             base, taken = _key(stack).split("#")[0], {_key(item) for item in items}
             item_id = next(name for name in (_key(stack), base, *(f"{base}#{number}" for number in range(2, len(items) + 3)))
@@ -1457,6 +1457,10 @@ def _intrigue(writer: _Writer, change: StateChange) -> None:
         writer.set(_INTRIGUE, _intrigue_book.apply(writer.get(_INTRIGUE) or {}, change))
     except _intrigue_book.IntrigueRefused as error:
         raise ChangeRejected(str(error)) from error
+    if change.type == "guise_tied":  # an arrest by that law under way is the hero's own now (section 8.1)
+        combat = _d(writer.get(("simulation_state", "combat_state")))
+        if combat.get("guise") and combat.get("guise") == change.look and combat.get("law") == change.to:
+            writer.set(("simulation_state", "combat_state"), {key: value for key, value in combat.items() if key != "guise"})
 
 
 _CHARACTERS = ("simulation_state", "characters")
@@ -1733,7 +1737,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
 
         def spent_one(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             row = next((row for row in rows if _key(row) == change.item_id), {})
-            if change.gone > int(row.get("device_uses") or 0):
+            if change.gone > int(row.get("device_uses") or row.get("disguise_kit") or 0):
                 raise ChangeRejected(f"{change.item_id} has no use of it left")
             return [{**row, "device": count} if _key(row) == change.item_id else row for row in rows]
 

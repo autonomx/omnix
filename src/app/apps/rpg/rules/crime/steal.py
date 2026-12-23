@@ -272,8 +272,11 @@ def _committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_
                        companions=list(saw.companions), decisions=[dict(row) for row in saw.decisions],
                        band=band, outcome="failed" if band == "failure" else "done",  # type: ignore[arg-type]
                        day=L.today(simulation), minute=L.now(simulation), doer=doer)
+    from app.apps.rpg.rules.intrigue.marks import marked as as_seen
+
+    act = act if doer else as_seen(simulation, act)
     out = [*changes, act]
-    reacted = react(simulation, act, saw.decisions, victim=victim)
+    reacted = react(simulation, act, list(act.decisions), victim=victim)
     out += reacted.changes
     return Stolen(changes=out, lines=[*lines, *reacted.lines], minutes=MINUTES, rolls=rolls, act_id=act_id,
                   arrest=reacted.arrest, attacker=reacted.attacker)

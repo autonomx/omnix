@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import GuiseLooked, StateChange, TakenFor
 from app.apps.rpg.rules.intrigue import state as S
-from app.apps.rpg.rules.intrigue.seen_as import Seen, knows_whom, seen_as
+from app.apps.rpg.rules.intrigue.seen_as import Seen, coat_known, knows_whom, seen_as
 
 CLOSELY, BY_NAME, BY_SIGHT, BY_DESCRIPTION, NOT_AT_ALL = "closely", "by_name", "by_sight", "by_description", "not_at_all"
 RECOGNISE = frozenset({CLOSELY, BY_NAME, BY_SIGHT})  # what seeing through gives them: they know it is the hero
@@ -133,7 +133,7 @@ def look(simulation: Mapping[str, Any], npc_id: str, *, name: str = "", at: str 
     if shown == B.FACE and not name:
         return Looked(npc_id, B.KNOWS)
     row, day = S.looked(simulation, npc_id, shown), today(simulation)
-    if row.get("seen") == B.KNOWS:
+    if row.get("seen") == B.KNOWS or coat_known(simulation, npc_id, shown):
         return Looked(npc_id, B.KNOWS, quiet=quiet(simulation, npc_id))
     kept = _s(_d(row.get("names")).get(name)) if name else _s(row.get("seen"))
     # a stored ``fooled`` is for its day alone; and a coat they are wary of vouches for no name
@@ -148,9 +148,18 @@ def look(simulation: Mapping[str, Any], npc_id: str, *, name: str = "", at: str 
         return Looked(npc_id, B.WARY, new=True)  # two names for one face: one of them is false
     if deterministic_roll(f"intrigue:look:{shown}:{name}:{npc_id}:{day}", 1, 100) > chance(simulation, npc_id, shown):
         return Looked(npc_id, B.FOOLED, new=True)
-    if acquaintance(simulation, npc_id) in RECOGNISE:
+    if acquaintance(simulation, npc_id) in RECOGNISE or _looks_at_the_face(simulation, npc_id):
         return Looked(npc_id, B.KNOWS, new=True, quiet=quiet(simulation, npc_id))
     return Looked(npc_id, B.WARY, new=True)
+
+
+def _looks_at_the_face(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """A guard who is wary, and whose law looks for the hero where they are: they stop them, and see who it is."""
+    from app.apps.rpg.rules.crime.law import law_of_guard, legal_status, world_of
+    from app.apps.rpg.rules.routines import hero_location
+
+    law_id = law_of_guard(world_of(simulation), npc_id)
+    return bool(law_id) and legal_status(simulation, law_id, known_at=hero_location(simulation)).warrant == "wanted"
 
 
 def written(simulation: Mapping[str, Any], found: Looked, *, name: str = "", at: str = "", told: bool = False
