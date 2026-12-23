@@ -46,9 +46,12 @@ class _After:
             out["learned"] = {"day": self.day, "how": how}
         if out.get("cause") and not out.get("cause_known") and L.cause_known(out, self.simulation):
             out["cause_known"] = True
+        if not out.get("named") and L.named(out, self.simulation, self.heard):
+            out["named"] = True
         if out.get("kind") == E.PLAN:  # what is known of a plan is kept: the game lets go of an ended one
             knows = sorted({*_l(out.get("knows")), *L.facts(self.simulation, _s(out.get("of")))})
-            out.update({"knows": knows} if knows else {})
+            people = {*_l(out.get("known_who")), *L.people_known(out, self.simulation, self.heard)}
+            out.update({**({"knows": knows} if knows else {}), **({"known_who": sorted(people)} if people else {})})
         return out
 
 
@@ -79,7 +82,9 @@ def _part(event: Mapping[str, Any]) -> list[dict[str, Any]]:
     if event.get("kind") == E.FOLD:
         return [dict(_d(one)) for one in _l(event.get("parts"))]
     hero = _d(event.get("hero"))
-    return [{**{key: event[key] for key in ("kind", "of", "how", "what", "ids", "knows") if event.get(key)},
+    return [{**{key: event[key] for key in (
+        "kind", "of", "how", "what", "about", "who", "sum", "by", "to", "ids", "knows", "known_who", "named")
+        if event.get(key)},
              **({"hero": dict(hero)} if hero else {}),
              **({"cause": dict(_d(event["cause"])), "cause_known": True} if hero.get("caused") and event.get("cause")
                 and event.get("cause_known") else {})}]

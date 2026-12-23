@@ -66,6 +66,8 @@ def says(event: Mapping[str, Any]) -> list[str]:
     nothing."""
     hero = _d(event.get("hero"))
     sided = [_s(one) for one in _l(hero.get("sides"))]
+    if hero.get("caused") == "doubt" and not hero.get("saw"):  # the hero never saw them ask: only that it was called off
+        return []
     if hero.get("caused"):
         return [*([word for word in _plain(event, sided) if word not in ("against", "not_needed")] if len(sided) > 1
                   else []), "because"]
@@ -79,7 +81,7 @@ def _plain(event: Mapping[str, Any], sided: Sequence[str]) -> list[str]:
         return ["not_needed"] if FOR in sided else []
     worked = _s(event.get("how")) in ("worked", "partly")
     words = {FOR: "with_help" if worked else "not_enough", AGAINST: "in_spite" if worked else "against"}
-    return [words[side] for side in sided]
+    return [words[side] for side in sided if side in words]
 
 
 __all__ = ["AGAINST", "FOR", "SIDES", "acts", "caused", "says", "side_of", "sides"]

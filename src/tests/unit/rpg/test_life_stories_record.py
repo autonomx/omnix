@@ -329,7 +329,7 @@ def test_moving_twice_while_the_hero_is_away_marks_only_what_they_were_shown() -
     for day, start, to in ((5, "loc:here", "loc:one"), (9, "loc:one", "loc:two"), ):
         lives.turn(c.HomeMoved(npc_id=ELARA, settlement=to, from_settlement=start, day=day, cause={}), on=day)
     lives.turn(c.ChangesSeen(settlement="loc:here", day=30, seen=[{"npc_id": ELARA, "what": "moved", "since": 5}]), on=30)
-    assert [(one["kind"], one["day"], one["to"]) for one in lives.open["chapters"][1]["told"]] == [("home", 5, "loc:one")]
+    assert [(one["kind"], one["day"], one.get("to")) for one in lives.open["chapters"][1]["told"]] == [("home", 5, None)]
     assert [(one["kind"], one["day"]) for one in lives.open["events"]] == [("home", 9)]
     assert not lives.open["events"][0].get("learned")
 

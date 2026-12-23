@@ -65,11 +65,16 @@ def _still_true(row: Mapping[str, Any]) -> list[dict[str, Any]]:
     return found
 
 
+def step_words(what: str, was: Any, now: Any) -> str:
+    """What one step made of them: "more careful" for a trait's number, a leaning's words for a stance."""
+    if isinstance(now, int):
+        lower, higher = _TRAIT_WORDS.get(what, ("", ""))
+        return higher if now > int(was or 0) else lower
+    return leaning_words(what, _s(was), _s(now))
+
+
 def _words(one: Mapping[str, Any]) -> str:
-    if isinstance(one.get("now"), int):
-        lower, higher = _TRAIT_WORDS.get(_s(one.get("what")), ("", ""))
-        return higher if int(one["now"]) > int(one.get("was") or 0) else lower
-    return leaning_words(_s(one.get("what")), _s(one.get("was")), _s(one.get("now")))
+    return step_words(_s(one.get("what")), one.get("was"), one.get("now"))
 
 
 def _as_ever(simulation: Mapping[str, Any], npc_id: str, one: Mapping[str, Any]) -> str:
@@ -140,4 +145,4 @@ def since(simulation: Mapping[str, Any], npc_id: str) -> str:
     return f"Changed since {season_label(season_on(int(last[back].get('day') or 0), calendar), calendar).lower()}"
 
 
-__all__ = ["leaning_words", "line", "since"]
+__all__ = ["leaning_words", "line", "since", "step_words"]

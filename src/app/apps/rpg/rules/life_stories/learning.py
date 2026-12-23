@@ -29,6 +29,42 @@ def facts(simulation: Mapping[str, Any], undertaking_id: str) -> list[str]:
     return sorted({_s(fact.get("fact")) for fact in known_facts(simulation, undertaking_id)})
 
 
+def named(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[str]) -> bool:
+    """Whether the hero knows which trouble or wish it is about, or what a plan was: how something ended doesn't say."""
+    kind, of = _s(event.get("kind")), _s(event.get("of"))
+    if kind in (E.NEW, E.OVER, E.COIN):
+        return of in heard or _d(event.get("hero")).get("caused") == "answered"
+    if kind == E.WISH:
+        from app.apps.rpg.rules.aspirations.view import told_row
+
+        return _s(told_row(after, _s((_l(event.get("who")) or [""])[0])).get("aspiration")) == of
+    return True
+
+
+def people_known(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[str]) -> list[str]:
+    """Of those a plan was about, whom the hero knows of: those they learned are in it, and whose trouble they know it
+    answers."""
+    from app.apps.rpg.rules.undertakings.finding import known_facts
+    from app.apps.rpg.rules.undertakings.troubles import troubles
+
+    uid = _s(event.get("of"))
+    found = {_s(row.get("value")) for row in known_facts(after, uid) if _s(row.get("fact")) == "who"}
+    if "why" in facts(after, uid):
+        found |= {_s(row.get("who")) for key, row in troubles(after).items() if key in _l(event.get("ids")) and key in heard}
+    return [one for one in _l(event.get("who")) if one in found]
+
+
+def _through(event: Mapping[str, Any], after: Mapping[str, Any], undertaking_id: str) -> bool:
+    """Whether the plan that ended somebody's trouble, or brought their wish, says so to the hero: they know what it was
+    for, or that it was theirs."""
+    from app.apps.rpg.rules.undertakings.finding import known_facts
+
+    rows = known_facts(after, undertaking_id)
+    whose = _s((_l(event.get("who")) or [""])[0])
+    return any(_s(row.get("fact")) == "why" or _s(row.get("fact")) == "who" and _s(row.get("value")) == whose
+               for row in rows)
+
+
 def _records(simulation: Mapping[str, Any]) -> Mapping[str, Any]:
     from app.apps.rpg.rules.word.state import records
 
@@ -87,7 +123,7 @@ def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequenc
     if kind == E.OVER and _said_over(after, of):
         return TOLD
     if kind in (E.OVER, E.WISH) and cause.get("kind") == causes.PLAN:
-        return CARD if facts(after, _s(cause.get("id"))) else ""
+        return CARD if _through(event, after, _s(cause.get("id"))) else ""
     if kind == E.NEW:
         if event.get("about") == E.HERO and _d(event.get("hero")).get("sides"):
             return DID
@@ -148,4 +184,4 @@ def cause_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
 
 
 __all__ = ["CARD", "COULD", "DID", "HEARD", "NONE", "NOTICED", "SAW", "TOLD", "WAITING", "cause_known", "facts",
-           "learned", "way"]
+           "learned", "named", "people_known", "way"]
