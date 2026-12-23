@@ -45,6 +45,8 @@ WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You were
              "hurt": "It went badly between them."}
 PART = {"invited": "They have asked you in.", "taking_part": "You are in it.", "excluded": "They have shut you out.",
         "left": "You left it."}
+IN_HAND = {"invited": "asked in, not in it yet", "taking_part": "in it with them", "excluded": "shut out of it",
+           "left": "left it"}  # the hero's part, as the reading of a typed line is told it
 
 
 def _ended(simulation: Mapping[str, Any], undertaking_id: str) -> dict[str, Any]:
@@ -103,4 +105,24 @@ def cards(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return sorted(made, key=lambda one: (bool(one["over"]), -one["since"], one["id"]))
 
 
-__all__ = ["cards"]
+def in_hand(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What is under way as the hero knows it, for the reading of a typed line: who, the facts the card has, and the
+    hero's own part in it. The moves of the scene speak of "it"; this is what "it" is (section 9)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.undertakings.finding import known, live, person_name, words
+
+    now, there, rows = routines.clock(simulation), live(simulation), []
+    for undertaking_id, row in sorted(known(simulation).items()):
+        if undertaking_id not in there or there[undertaking_id].get("end"):
+            continue
+        facts = [_d(fact) for fact in _l(row.get("facts")) if _s(_d(fact).get("state")) != "contradicted"]
+        part = _s(_d(there[undertaking_id].get("hero")).get("part"))
+        rows.append({"who": [person_name(simulation, _s(fact.get("value"))) for fact in facts
+                             if _s(fact.get("fact")) == "who"],
+                     **{_s(fact.get("fact")): words(simulation, _s(fact.get("fact")), _s(fact.get("value")), now=now)
+                        for fact in facts if _s(fact.get("fact")) in ("what", "where", "when")},
+                     "hero": IN_HAND.get(part, "not in it")})
+    return rows
+
+
+__all__ = ["cards", "in_hand"]

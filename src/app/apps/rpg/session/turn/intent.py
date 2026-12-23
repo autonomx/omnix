@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.contracts import CHECK_KINDS as _CHECK_KINDS
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, IntentCandidate, ReadingSlots, SceneView
+from app.apps.rpg.rules.undertakings.moves import is_asking
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -63,7 +64,7 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
              "install or remove an augment, to retrain the hero (respec) or to teach them a power (learn)", frozenset({""})),
     "explore": ("search the area around for what is hidden, explore the land, go deeper in; or hunt for a creature "
                 "to fight (hunt), aimed at it when the line names one; or read the sky for what the weather will do "
-                "(forecast)", frozenset({"", "creature"})),
+                "(forecast; glancing up with no thought of the weather is look)", frozenset({"", "creature"})),
     "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), fill a waterskin, boil "
                   "water clean, or gather materials at a mine or in a forest (dig ore, cut wood) to sell or craft with",
                   frozenset({""})),
@@ -115,13 +116,15 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
              "in the money slot), attend a service, be initiated into a faith, renounce one's faith, confess, accept "
              "the penance asked, set out on a pilgrimage, take sanctuary, or attend a funeral held here",
              frozenset({"rite"})),
-    "undertaking": ("a hand in what someone here is up to, aimed at one of its choices listed in SCENE: ask to be let "
+    "undertaking": ("a hand in what someone here is up to, aimed at one of its choices listed in SCENE (by the choice's "
+                    "own id, never the person's): ask to be let "
                     "in on it, lend a hand with a part of it or do that part so it fails, advise doing it a night "
                     "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it; or give or lend someone here coin toward a "
                     "trouble of theirs, when SCENE lists that very choice (the sum in the money slot; giving is never "
-                    "a loan to be paid back)",
+                    "a loan to be paid back). What HERO's plans hold is what those choices speak of: a line about the "
+                    "plan or the job that fits a choice is that choice, before talk, party, explore or act",
                     frozenset({"undertaking"})),
     "settle": ("close a matter the hero has found out about, aimed at one of its choices listed in SCENE: settle a "
                "quest one of those ways, let a question lie, or look into what never added up; only when the line "
@@ -134,8 +137,11 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
+# The line weighs asking somebody and asks nobody yet: "should I ask Orik about it?", "what would happen if I asked?"
+_WONDERS = re.compile(r"\b(?:should i (?:ask|join|get in)|whether to|if i (?:were to |just |simply )?(?:ask|asked)|"
+                      r"(?:would|will|might|could) happen if|what if i|suppose i)\b", re.IGNORECASE)
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "42",
+    "rpg.turn_intent.readings", "43",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -147,8 +153,10 @@ _PROMPT = prompt_template(
     "hero); for an ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
     "with a working in SCENE is hours of work: seek is for the person or thing the line would have found, here or "
     "not; open, for the ward; mend, for the companion or the hero's broken ride; ward guards the camp, for nothing. "
-    "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
-    "slots hold only what the line says: quantity (a number), bundles (true when that number counts bundles, boxes or "
+    "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does; false "
+    "when the family is undertaking and the choice is itself asking someone, unless the line only wonders about doing it. "
+    "slots hold only what the line says: quantity (a number; of a loan the hero makes, for lend or undertaking, the days "
+    "until it is paid back), bundles (true when that number counts bundles, boxes or "
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
     "until_hour (0-23) with tomorrow, rest (while, sleep or camp), status (of STATUS_TOPICS), order (of ORDERS, or the "
     "order HERO lists for a companion's power the line asks them to use: \"Ines, put them out\"), "
@@ -201,7 +209,9 @@ _PROMPT = prompt_template(
     "though SCENE may not list it, never supposed: the passage they hold on a line (going on with it, rejoining it or "
     "giving it up is move with trip, aimed at nothing, even with the coach or ship out of sight; stopped is true "
     "when it waits to be rejoined), their rides and where each stands (parking one, taking it back, having it mended "
-    "is ride with ride_act), and their close kin by id and tie (a spouse or partner a kin line is asked of). A "
+    "is ride with ride_act), their close kin by id and tie (a spouse or partner a kin line is asked of), and plans: "
+    "what the hero knows people here have in hand, and whether the hero is in it (\"it\", \"this\", \"the job\", \"us\", "
+    "being in or out, said of a plan, is said of these). A "
     "proposal of marriage (\"will you marry me?\") is never talk: it is party aimed at them, with romance ask, or "
     "kin wed when HERO names them the hero's partner. Idioms and figures of speech mean what they mean "
     "(\"give it a rest\" is no rest; \"break a leg\" is no attack). Give no reading for what none of FAMILIES does (a "
@@ -492,6 +502,10 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     simulation = _d(_sections.simulation_state_of(document))
     choices = _level_choices(simulation, document)
     held = _hero_rows(simulation)
+    if any(entity.kind == "undertaking" for entity in scene.entities):  # what its choices speak of (undertakings.md, 9)
+        from app.apps.rpg.rules.undertakings.card import in_hand
+
+        held.update({"plans": plans} if (plans := in_hand(simulation)) else {})
     context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()}, "SCENE": _scene_rows(scene),
                "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": dict(ORDERS),
                **({"LEVEL_CHOICES": choices} if choices else {}), **({"HERO": held} if held else {}),
@@ -518,7 +532,10 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     # The line asks when its best reading does: a lower one that would do the deed is not done either.
     line_asks = bool(readings) and readings[0].asks
     asked = [reading for reading in readings if reading.asks or line_asks]
-    readings = [reading for reading in readings if not (reading.asks or line_asks) or (
+    # Asking somebody to be let in on what they are up to, or about it, is done by asking, not by wondering about it.
+    done = readings[:1] if (
+        readings and is_asking(readings[0].target_id or "") and not _WONDERS.search(text)) else []
+    readings = done or [reading for reading in readings if not (reading.asks or line_asks) or (
         reading.family in _ASKING and (reading.family == "status" or not reading.target_id or reading.target_id in here))]
     decided = decide(readings)
     if decided.reading is None and decided.between is None:

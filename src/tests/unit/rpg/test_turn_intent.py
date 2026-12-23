@@ -74,6 +74,28 @@ def test_a_line_that_asks_or_supposes_is_never_done(monkeypatch) -> None:
     assert requested.reading is not None and requested.reading.family == "attack"
 
 
+def test_asking_to_be_let_in_or_about_a_plan_is_done_by_asking_and_not_by_wondering(monkeypatch) -> None:
+    """The undertaking set (2026-12-23): "can I get in on it?" was read rightly, said to ask, and dropped for asking.
+    The other moves that ask are only supposed ("what would happen if I told the captain?")."""
+    from app.apps.rpg.session.turn import intent
+
+    ask_in, about, tell = "um|ask_in|undertaking:1|npc:bran", "um|ask_about|undertaking:1|npc:bran", "um|inform|undertaking:1|npc:bran"
+    scene = SceneView((*SCENE.entities, *(SceneEntity(one, "undertaking", ("a choice",), here=True) for one in (ask_in, about, tell))))
+
+    def read(target: str, line: str):
+        _gateway(monkeypatch, '{"readings": [{"family": "undertaking", "target_id": "%s", "confidence": 0.9, "asks": true}]}' % target)
+        return intent.read_with_model({}, scene, line).reading
+
+    for target, line in ((ask_in, "Can I get in on it, Bran?"), (about, "What are you two up to, Bran?"),
+                         (about, "I wonder what you're up to, Bran."), (about, "What should I bring, Bran?")):
+        reading = read(target, line)
+        assert (reading.family, reading.target_id) == ("undertaking", target), line
+    for target, line in ((ask_in, "What would happen if I asked Bran to let me in?"), (about, "Should I ask Bran about it?"),
+                         (tell, "What if I told Bran about them?"), (tell, "Can I tell Bran?")):
+        reading = read(target, line)
+        assert reading is None or reading.family != "undertaking", line
+
+
 def test_a_reading_the_intent_call_chose_is_planned_at_the_models_own_confidence() -> None:
     """The route's intent eval: "examine my knife" read by the model as looking at the Iron Dagger (0.6) was dropped
     by the grammar's bar (0.8) and played as a free action. EV-9: there is no grammar's bar; every reading planned

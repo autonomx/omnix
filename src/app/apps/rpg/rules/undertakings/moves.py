@@ -721,6 +721,12 @@ def offers(simulation: Mapping[str, Any], undertaking_id: str) -> list[dict[str,
 # -- typed words: the same moves, as choices of the scene -------------------------------------------------------------
 
 PREFIX = "um|"  # a move's scene id: "um|<move>|<undertaking id>|<target, step or choice>"
+ASKING = frozenset({"ask_in", "ask_about"})  # the moves that are themselves a question put to somebody
+
+
+def is_asking(choice: str) -> bool:
+    """A scene choice that is asking somebody: a line that asks makes the move, it doesn't only suppose it."""
+    return choice.startswith(PREFIX) and choice.removeprefix(PREFIX).split("|")[0] in ASKING
 
 
 def choice_id(name: str, undertaking_id: str, offer: Mapping[str, Any]) -> str:
@@ -795,5 +801,5 @@ def told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple
     return out, lines
 
 
-__all__ = ["HELPED", "MOVES", "PREFIX", "Moved", "affected", "choice_id", "choices", "chosen", "move", "offers",
-           "told"]
+__all__ = ["ASKING", "HELPED", "MOVES", "PREFIX", "Moved", "affected", "choice_id", "choices", "chosen", "is_asking",
+           "move", "offers", "told"]

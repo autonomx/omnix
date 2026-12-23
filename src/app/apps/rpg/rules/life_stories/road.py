@@ -1,9 +1,9 @@
 """A keeper short of coin because the road is choked (docs/rpg/design/life-stories.md, section 5, Q-986 and Q-1008).
 Pure.
 
-While trade into a place (``trade_into``) is under what makes shops charge more (``economy/trade.CHOKED_TRADE``), one
-keeper of the town at a time may become short of coin, with the road as the recorded cause: on the week's turn, whoever a seeded roll
-picks of those who may have an ordinary trouble and have none, and never the same one within ``AGAIN_DAYS`` of the
+While trade into a place is choked, which is when its shops charge more (``economy/access.choked``), one keeper of the
+town at a time may become short of coin, with the road as the recorded cause: on the week's turn, whoever a seeded
+roll picks of those who may have an ordinary trouble and have none, and never the same one within ``AGAIN_DAYS`` of the
 last. **The road ends it too:** once trade has been back for ``OPEN_DAYS`` in a row the trouble is over, with the road
 as what answered it. A plan that was raising the coin, or a friend's help, stops the same day, and all the hero put in
 comes back (``undertakings/ending.given_back``). Until then coin, help or time may end it, as any other.
@@ -15,9 +15,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import RoadWatched, StateChange, TroubleBegan, TroubleSettled
+from app.apps.rpg.rules.economy.access import choked as is_choked
 from app.apps.rpg.rules.life_stories.causes import ROAD
 
 OPEN_DAYS = 7  # how long trade must have been back
@@ -29,46 +30,12 @@ def brought(trouble: Mapping[str, Any]) -> bool:
     return _s(_d(trouble.get("cause")).get("from")) == ROAD
 
 
-def _next_to(world: Mapping[str, Any], place: str) -> list[str]:
-    """The first place on each road out of the town ``place`` is in."""
-    from app.apps.rpg.rules.word.travel import settlement_of
-
-    town, out = settlement_of(world, place), set()
-    for row in map(_d, _l(world.get("routes"))):
-        ends = (_s(row.get("from")), _s(row.get("to")))
-        inside = [town and settlement_of(world, end) == town for end in ends]
-        if inside[0] != inside[1]:
-            out.add(ends[1] if inside[0] else ends[0])
-    return sorted(out)
-
-
-def trade_into(simulation: Mapping[str, Any], place: str) -> float | None:
-    """How well trade reaches ``place``: its own region's trade access, or where that keeps none, the worst of the
-    regions the roads out of its town lead into. ``None`` where nothing says."""
-    from app.apps.rpg.rules.economy.trade import trade_access
-
-    own = trade_access(simulation, place)
-    if own is not None:
-        return own
-    world = _d(_sections.world_model_of(simulation))
-    near = [access for one in _next_to(world, place) if (access := trade_access(simulation, one)) is not None]
-    return min(near, default=None)
-
-
-def _choked(simulation: Mapping[str, Any], place: str) -> bool | None:
-    """Whether trade into ``place`` is choked; ``None`` where nothing says."""
-    from app.apps.rpg.rules.economy.trade import CHOKED_TRADE
-
-    access = trade_into(simulation, place)
-    return None if access is None else access < CHOKED_TRADE
-
-
 def _ends(simulation: Mapping[str, Any], trouble: Mapping[str, Any], day: int) -> list[StateChange]:
     """Today's look at a trouble the road brought."""
     from app.apps.rpg.rules.undertakings import need
 
     trouble_id, since = _s(trouble.get("id")), trouble.get("road_open")
-    choked = _choked(simulation, _s(_d(trouble.get("cause")).get("place")))
+    choked = is_choked(simulation, _s(_d(trouble.get("cause")).get("place")))
     if choked is None:
         return []
     if choked:  # the days are counted anew
@@ -109,7 +76,7 @@ def _begins(simulation: Mapping[str, Any], day: int, town: str, kept: Mapping[st
     if any(brought(row) and _s(row.get("who")) in kept for row in T.open_of(simulation)):
         return []  # one of them at a time
     fit = [npc for npc, place in sorted(kept.items()) if npc in may and npc not in burdened
-           and (npc not in rested or day - int(rested[npc] or 0) >= AGAIN_DAYS) and _choked(simulation, place)]
+           and (npc not in rested or day - int(rested[npc] or 0) >= AGAIN_DAYS) and is_choked(simulation, place)]
     if not fit:
         return []
     rng = rng_for(int(_sections.rng_seed_of(simulation) or 0) % 2**64, day, "life_stories:road", stable_sub_index(town))
@@ -142,4 +109,4 @@ def day_of(simulation: Mapping[str, Any], day: int, *, may: set[str], over: froz
     return out
 
 
-__all__ = ["AGAIN_DAYS", "OPEN_DAYS", "brought", "day_of", "keepers", "trade_into"]
+__all__ = ["AGAIN_DAYS", "OPEN_DAYS", "brought", "day_of", "keepers"]

@@ -453,8 +453,11 @@ The four strict xfails in the playthrough suite:
   different stories, a quarrel two and a wish hardly more than one; most chapters are about coin. The
   [nine stories](../measurements/rpg-life-stories-three-ways-2026-12-23.md) wait for the owner's reading. Later steps:
   moves about a quarrel (Q-1011), and the wish to live somewhere else.
-  Open: the intent gate's undertaking set scores 15 of 23 for the family on `main` today, against 19 on 2026-12-20; the
-  branch scores 23 of its 30 lines. The drop came before this work, and nobody has looked for its cause.
+  The reading of typed lines about people's plans, which had fallen to 15 of 23 on `main` (19 on 2026-12-20), is mended
+  on the branch (intent prompt 43): 45 of 47 lines, 31 of 45 before
+  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt43.json)). *Ask in* and *ask about* were dropped as
+  mere questions, and nothing told the model what "this" or "the job" was. Shops whose region keeps no trade, as every
+  shop of the Market Road, now charge more when the roads to them are choked (`rules/economy/access.py`).
   Four agent review rounds of the code, satisfied from the second on; one line changed after the last
   ([record](design/life-stories-reviews.md)).
   Owed: the full suites (the owner's to run), and the merge to `main`.

@@ -9,4 +9,7 @@ what the coin is for and having coin: a gift or a loan toward the debt, and two 
 In `village_need_stranger` they don't know the hero well enough to borrow, so lending must not be read as the gift
 (code sees to it: `rules/undertakings/giving.py`, `meant`).
 `{a}`, `{b}` and `{guard}` are filled with the names the scene was given. A `no_move` item is talk with the same people
-that is no move. Warning is left out: the strongbox's owner is not in the square at the hour the scene is played.
+that is no move. The lines tagged `fresh` were written on 2026-12-23: 0031 to 0045 before the reading was changed for
+the misses among the first thirty, 0046 and 0047 with the change. The two are also tagged `supposed`: they only wonder
+about asking, and nobody is asked. The change was then mended by what the first runs over all 47 still missed, so its
+score of 45 is no blind one. Never put a line of this set in the prompt. Warning is left out: the strongbox's owner is not in the square at the hour the scene is played.

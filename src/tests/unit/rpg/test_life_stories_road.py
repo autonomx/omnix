@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.rules.economy import access as roads
 from app.apps.rpg.rules.economy import trade
 from app.apps.rpg.rules.economy.trade import purse
 from app.apps.rpg.rules.life_stories import road
@@ -23,7 +24,7 @@ MAY = {ELARA, TOMAS, MIRI}
 def access(monkeypatch) -> dict:
     """How open the trade into the town is, for a test to move."""
     now = {"value": 20.0}
-    monkeypatch.setattr(trade, "trade_access", lambda simulation, place: now["value"])
+    monkeypatch.setattr(roads, "trade_access", lambda simulation, place: now["value"])
     monkeypatch.setattr(road, "keepers", lambda simulation: KEEPERS)
     monkeypatch.setattr(F, "ORDINARY_IN", 0)
     from app.apps.rpg.rules.undertakings import choose
@@ -64,9 +65,19 @@ def _town(own: float | None) -> dict:
 
 
 def test_a_town_that_keeps_no_trade_of_its_own_is_judged_by_the_worst_road_out_of_it() -> None:
-    assert road.trade_into(_town(None), "place:inn") == 30
-    assert road.trade_into(_town(55.0), "place:inn") == 55
-    assert road.trade_into(_town(None), "place:hamlet") is None
+    assert roads.trade_into(_town(None), "place:inn") == 30
+    assert roads.trade_into(_town(55.0), "place:inn") == 55
+    assert roads.trade_into(_town(None), "place:hamlet") is None
+
+
+def test_what_its_shops_charge_follows_the_same_roads() -> None:
+    """The shop's own region kept no trade, so its prices never moved while its keeper ran short because of the road."""
+    offer = {"offer_id": "offer:inn:rope", "price": {"copper": 100}}
+    asked = {own: trade.price_of(_town(own), {"provider_id": "provider:inn", "location_id": "place:inn"}, offer)
+             for own in (None, 55.0, 39.0)}
+    assert asked == {None: (120, ["the roads choke trade"]), 55.0: (100, []), 39.0: (120, ["the roads choke trade"])}
+    far = {"provider_id": "provider:hamlet", "location_id": "place:hamlet"}
+    assert trade.price_of(_town(None), far, offer) == (100, [])
 
 
 # -- how it begins -------------------------------------------------------------------------------------------------------
@@ -81,7 +92,7 @@ def test_a_choked_road_leaves_one_keeper_short_on_the_week_s_turn_with_the_road_
 
 def test_only_where_the_road_is_choked_and_only_who_may_have_a_trouble(access) -> None:
     assert road.day_of(_sim(_document()), 7, may=set()) == []
-    for value in (trade.CHOKED_TRADE, None):
+    for value in (roads.CHOKED_TRADE, None):
         access["value"] = value
         assert road.day_of(_sim(_document()), 7, may=MAY) == []
 

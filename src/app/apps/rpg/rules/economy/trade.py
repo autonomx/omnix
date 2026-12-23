@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy import currency, market_trade
+from app.apps.rpg.rules.economy.access import choked
 from app.apps.rpg.rules.economy import figures as _figures
 from app.apps.rpg.rules.economy import markets as _markets
 from app.apps.rpg.rules.consequences import closed_providers, price_factor, waived
@@ -41,7 +42,7 @@ COPPER = COIN_WORTH
 # What moves a price (economy.md): an offer nearly gone, a region whose trade the roads choke, a seller who trusts the
 # hero, and a haggle won with them today.
 SCARCE_SHARE, SCARCE_MARKUP = 0.2, 1.25
-CHOKED_TRADE, CHOKED_MARKUP = 40.0, 1.20
+CHOKED_MARKUP = 1.20  # where trade is choked (access.py)
 TRUSTED, TRUSTED_DISCOUNT = 50, 0.90
 HAGGLE_DISCOUNT = 0.90
 MOST_AT_ONCE = 10  # goods bought in one go (the playtest: "two Healing Potions" bought one)
@@ -168,14 +169,6 @@ def stock_left(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> int |
     return min(full, int(sale.get("remaining") or 0) + rate * days)
 
 
-def trade_access(simulation: Mapping[str, Any], location_id: str) -> float | None:
-    """The causal runtime's trade access of the region a place is in; ``None`` where it keeps none."""
-    region = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(location_id)).get("region_id"))
-    cell = _d(_d(_d(_d(simulation.get("causal_world_runtime")).get("state")).get("cells")).get(region))
-    value = _d(cell.get("values")).get("trade_access")
-    return float(value) if isinstance(value, (int, float)) else None
-
-
 def haggled(simulation: Mapping[str, Any], provider_id: str) -> bool:
     """Whether a haggle with this seller was won today."""
     today = _today(simulation)
@@ -204,8 +197,7 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
     left, full = stock_left(simulation, offer), int(offer.get("stock") or 0)
     if left is not None and full and left <= full * SCARCE_SHARE:
         factor, why = factor * SCARCE_MARKUP, [*why, "it is nearly gone"]
-    access = trade_access(simulation, _s(provider.get("location_id")))
-    if access is not None and access < CHOKED_TRADE:
+    if choked(simulation, _s(provider.get("location_id"))):
         factor, why = factor * CHOKED_MARKUP, [*why, "the roads choke trade"]
     if int(_d(_d(simulation.get("relationship_state")).get(provider_id)).get("trust") or 0) >= TRUSTED:
         factor, why = factor * TRUSTED_DISCOUNT, [*why, "you are trusted"]
@@ -984,6 +976,6 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
                    [f"You pay {name} {coins(amount, simulation)}."])
 
 
-__all__ = ["CHOKED_TRADE", "DEALINGS_TOLD", "MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
+__all__ = ["DEALINGS_TOLD", "MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
            "dealings_with", "discount_of", "full_skins", "haggled", "offers_of", "pay_ask", "price_of", "purse", "sell",
            "sellers_here", "stock_left"]
