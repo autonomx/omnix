@@ -5,10 +5,10 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import intrigue_book as B
-from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.changes import DialogueExchanged, StateChange
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.reading import Reading, went, whom_of
 from app.apps.rpg.rules.intrigue.seen_as import disguised, knows_whom
@@ -62,6 +62,16 @@ def taken_in(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
     return {"look": B.HERO} if knows_whom(simulation, npc_id) else went(simulation, npc_id) or {"look": B.HERO}
 
 
+def spoken_to_as(simulation: Mapping[str, Any], applied: Sequence[StateChange], passes: str, npc_id: str,
+                 whom: Reading | None = None) -> bool:
+    """Whether ``npc_id`` was spoken to this turn while they took the hero for one of ``passes`` (a group or a trade): a
+    quest's ``guise``. Somebody who knows whose the coat is, said or not, was spoken to by the hero."""
+    if not passes or not any(isinstance(change, DialogueExchanged) and change.npc_id == npc_id for change in applied):
+        return False
+    taken = whom_of(simulation, npc_id) if whom is None else whom.of(simulation, npc_id)
+    return not taken.openly and not taken.knew and passes in map(_s, _l(S.guise(simulation, taken.look).get("passes_for")))
+
+
 def killed_by_the_hero(simulation: Mapping[str, Any], people: set[str], seen: Sequence[StateChange]) -> bool:
     """Whether one of ``people`` was killed and it is known for the hero's doing (section 7): at once with a bare face,
     as ever; in a look, only once a law puts the killing to the hero, or once one of the others who remembers it knows
@@ -113,4 +123,4 @@ def _remembered(simulation: Mapping[str, Any], people: set[str], dead: set[str])
     return False
 
 
-__all__ = ["held_off", "killed_by_the_hero", "stays", "taken_in", "takes_for_another", "there", "won_t_come"]
+__all__ = ["held_off", "killed_by_the_hero", "spoken_to_as", "stays", "taken_in", "takes_for_another", "there", "won_t_come"]

@@ -4,7 +4,8 @@
  * asked to join the party, their leanings, their own story and whether they're open to a romance (party.md, 1, 2,
  * 7 and 10). The form edits the entity's
  * structured draft; "Save Canonical Entity" saves it, as an edit of the JSON would. A quest way's ``joins`` (a story
- * recruit) is written in the quest's JSON, with its other marks.
+ * recruit) is written in the quest's JSON, with its other marks. A thing's part in a disguise, the trades that call at a
+ * place and whether somebody is held captive are here too (stealth-and-intrigue.md, section 17).
  */
 import { useState } from 'react';
 
@@ -28,15 +29,30 @@ const ROMANCE: Array<[string, string]> = [['', 'Written in play'], ['open', 'Ope
 const EXCLUSIVE: Array<[string, string]> = [['', 'Yes (the default)'], ['no', 'No']];
 const ITEM_KINDS = new Set(['item', 'equipment', 'weapon', 'armor', 'gear']);
 const CHARACTER_KINDS = new Set(['npc', 'character', 'person', 'actor']);
+const PLACE_KINDS = new Set(['location', 'place', 'settlement', 'site']);
+// The fields that say how an entity plays, as the server names them (genesis/worlds/entity_play_fields.py, which a
+// test holds to this list).
+export const PLAY_FIELDS = [
+  'equipment', 'points', 'covers', 'passes_for', 'disguise_kit', 'callers', 'wards', 'location_id', 'aliases', 'group_id',
+  'recruitable', 'personal_story', 'age_band', 'kin', 'profile', 'captive', 'wanted_by', 'power_user', 'harm', 'teaches_powers',
+];
+
+/** What a save sends: the draft, with ``null`` for a play field the opened entity had and the draft no longer has. The
+ * server lays the form over the stored entity, so a field merely left out would stay. */
+export function withClearedFields(opened: Entity, draft: Entity): Entity {
+  const cleared = PLAY_FIELDS.filter((key) => opened[key] !== undefined && opened[key] !== null && draft[key] === undefined);
+  return cleared.length ? { ...draft, ...Object.fromEntries(cleared.map((key) => [key, null])) } : draft;
+}
 
 function record(value: unknown): Entity {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Entity : {};
 }
 
-export function entityPlayKind(entity: Entity): 'item' | 'character' | '' {
+export function entityPlayKind(entity: Entity): 'item' | 'character' | 'place' | '' {
   const kind = String(entity.kind ?? '').toLowerCase();
   if (ITEM_KINDS.has(kind) || entity.equipment) return 'item';
   if (CHARACTER_KINDS.has(kind)) return 'character';
+  if (PLACE_KINDS.has(kind)) return 'place';
   return '';
 }
 
@@ -91,10 +107,115 @@ export function RpgEntityPlayFields({ entity, title, onChange }: { entity: Entit
             </label>
           </>
         ) : null}
+        <label>
+          <input type="checkbox" checked={entity.covers === true} onChange={(event) => {
+            const next = { ...entity };
+            if (event.currentTarget.checked) next.covers = true;
+            else delete next.covers;
+            onChange(next);
+          }} />
+          <span>Covers the face</span>
+        </label>
+        <label>
+          <span>Passes its wearer off as (a group id, or a trade)</span>
+          <input value={String(entity.passes_for ?? '')} onChange={(event) => onChange(without(entity, 'passes_for', event.currentTarget.value))} />
+        </label>
+        <label>
+          <span>Make-up and false hair: how many uses</span>
+          <input min={1} max={20} type="number" value={entity.disguise_kit === undefined ? '' : Number(entity.disguise_kit)}
+            onChange={(event) => onChange(numbered(entity, 'disguise_kit', event.currentTarget.value))} />
+        </label>
       </fieldset>
     );
   }
+  if (kind === 'place') return <PlaceFields entity={entity} title={title} onChange={onChange} />;
   return <CharacterFields entity={entity} title={title} onChange={onChange} />;
+}
+
+function PlaceFields({ entity, title, onChange }: { entity: Entity; title: string; onChange: (next: Entity) => void }) {
+  const callers = Array.isArray(entity.callers) ? entity.callers.map(String) : [];
+  const [typed, setTyped] = useState(callers.join(', '));  // as typed; read into a list when the field is left
+  return (
+    <fieldset className="rpg-entity-play-fields" aria-label={`How ${title} plays`}>
+      <legend>Place</legend>
+      <label>
+        <span>Trades that come and go here (comma separated)</span>
+        <input value={typed} onChange={(event) => setTyped(event.currentTarget.value)} onBlur={() => {
+          const next = { ...entity };
+          const trades = typed.split(',').map((part) => part.trim()).filter(Boolean);
+          if (trades.length) next.callers = trades;
+          else delete next.callers;
+          onChange(next);
+        }} />
+      </label>
+    </fieldset>
+  );
+}
+
+/** Who holds a person when the story begins (stealth-and-intrigue.md, section 15): by whom, where, for what price, and
+ * what becomes of them on the day it ends. */
+function Captive({ entity, onChange }: { entity: Entity; onChange: (next: Entity) => void }) {
+  const held = entity.captive && typeof entity.captive === 'object' ? record(entity.captive) : null;
+  const put = (next: Entity) => onChange({ ...entity, captive: next });
+  const then = held?.then;
+  const movedTo = record(then).moved;
+  return (
+    <fieldset className="rpg-entity-captive" aria-label="Captive">
+      <legend>Captive</legend>
+      <label>
+        <input type="checkbox" checked={held !== null} onChange={(event) => {
+          const next = { ...entity };
+          if (event.currentTarget.checked) next.captive = { by: '', at: '' };
+          else delete next.captive;
+          onChange(next);
+        }} />
+        <span>Is held when the story begins</span>
+      </label>
+      {held ? (
+        <>
+          <label>
+            <span>Held by (a group id; empty for people of no group)</span>
+            <input value={String(held.by ?? '')} onChange={(event) => put({ ...held, by: event.currentTarget.value })} />
+          </label>
+          <label>
+            <span>Held at (a place id)</span>
+            <input value={String(held.at ?? '')} onChange={(event) => put({ ...held, at: event.currentTarget.value })} />
+          </label>
+          <label>
+            <span>The price of letting them go (empty: none is asked)</span>
+            <input min={0} type="number" value={held.ransom === undefined ? '' : Number(held.ransom)}
+              onChange={(event) => put(numbered(held, 'ransom', event.currentTarget.value))} />
+          </label>
+          <label>
+            <span>Until day (empty: for as long as it takes)</span>
+            <input min={1} type="number" value={held.until_day === undefined ? '' : Number(held.until_day)}
+              onChange={(event) => {
+                const next = numbered(held, 'until_day', event.currentTarget.value);
+                if (next.until_day === undefined) delete next.then;
+                put(next);
+              }} />
+          </label>
+          {held.until_day !== undefined ? (
+            <label>
+              <span>And on that day</span>
+              <select value={then === 'dead' ? 'dead' : 'moved'} onChange={(event) => put({
+                ...held, then: event.currentTarget.value === 'dead' ? 'dead' : { moved: '' },
+              })}>
+                <option value="moved">They are moved</option>
+                <option value="dead">They are killed</option>
+              </select>
+            </label>
+          ) : null}
+          {held.until_day !== undefined && then !== 'dead' ? (
+            <label>
+              <span>Moved to (a place id)</span>
+              <input value={String(movedTo ?? '')} onChange={(event) => put({ ...held, then: { moved: event.currentTarget.value } })} />
+            </label>
+          ) : null}
+        </>
+      ) : null}
+    </fieldset>
+  );
 }
 
 function CharacterFields({ entity, title, onChange }: { entity: Entity; title: string; onChange: (next: Entity) => void }) {
@@ -129,6 +250,7 @@ function CharacterFields({ entity, title, onChange }: { entity: Entity; title: s
       </label>
       <Leanings entity={entity} onChange={onChange} />
       <Kin entity={entity} onChange={onChange} />
+      <Captive entity={entity} onChange={onChange} />
     </fieldset>
   );
 }
@@ -192,6 +314,13 @@ function without(entity: Entity, key: string, value: string): Entity {
   const next = { ...entity };
   if (value.trim()) next[key] = value;
   else delete next[key];
+  return next;
+}
+
+function numbered(entity: Entity, key: string, raw: string): Entity {
+  const next = { ...entity };
+  if (raw === '') delete next[key];
+  else next[key] = Number(raw);
   return next;
 }
 

@@ -178,10 +178,12 @@ def marks_problem(step: Mapping[str, Any], index: int, conditions: list[Mapping[
 
 
 def people_named(conditions: list[Mapping[str, Any]]) -> set[str]:
-    """The people a way's conditions name: whom to talk to, give to, have along or be thought well of by."""
+    """The people a way's conditions name: whom to talk to (as oneself or in a guise), give to, have along or be
+    thought well of by."""
     return {_s(condition.get(key)) for condition in conditions for key in ("talk", "companion", "regard")
             if _s(condition.get(key))} | {_s(condition.get("target")) for condition in conditions
-                                          if condition.get("give") and _s(condition.get("target"))}
+                                          if (condition.get("give") or condition.get("guise"))
+                                          and _s(condition.get("target"))}
 
 
 def _price_copper(price: Any) -> int:

@@ -13,6 +13,7 @@ from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.conduct import ways as conduct_ways
 from app.apps.rpg.rules.contracts import hero_ways, step_address
+from app.apps.rpg.rules.intrigue.guise import passes_for
 from app.apps.rpg.rules.quest.marks import way_marks
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -277,6 +278,12 @@ class _QuestCards:
             if name:  # the step answered by what is said to them (EV-3): the card names it
                 self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk",
                                          _s(condition["talk"]), group="story", quest=title, reason=why, step=address))
+        elif condition.get("guise"):  # to be said while taken for one of them: the road there, and the words once dressed
+            target = _s(condition.get("target"))
+            name = self.seek(target, title, quest_places, why)
+            if name and _s(condition["guise"]) in passes_for(self.simulation):
+                self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk", target,
+                                         group="story", quest=title, reason=why, step=address))
         elif condition.get("give") and _s(condition["give"]) in self.held:
             target, item = _s(condition.get("target")), self.held[_s(condition["give"])] or "it"
             name = self.seek(target, title, quest_places, why) if target else ""

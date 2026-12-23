@@ -325,7 +325,7 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
                 found.extend(_s(place) for place in _l(quest.get("locations")))
             elif condition.get("companion") and _s(condition["companion"]) != ANYONE:
                 found.append(_s(_d(people.get(_s(condition["companion"]))).get("location_id")))
-            elif condition.get("give") and condition.get("target"):  # where to find whom it goes to
+            elif (condition.get("give") or condition.get("guise")) and condition.get("target"):  # where to find them
                 where = now.get(_s(condition["target"]))
                 found.append(where.location_id if where else _s(_d(people.get(_s(condition["target"]))).get("location_id")))
     return list(dict.fromkeys("here" if place == hero else _s(_d(places.get(place)).get("name")) or place

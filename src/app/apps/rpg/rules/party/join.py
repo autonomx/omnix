@@ -122,11 +122,11 @@ def recruit_points(simulation: Mapping[str, Any], npc_id: str) -> int:
 
 def _needed_here(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether the current step of one of the hero's running quests needs them where they are: a way through talking
-    to them or giving to them. Giving a quest alone doesn't tie them: the hero who took it up can take them along."""
+    to them, in a guise or not, or giving to them. Giving a quest alone doesn't tie them: the hero who took it up can take them along."""
     from app.apps.rpg.rules.quest.marks import open_ways
 
     return any(_s(condition.get("talk")) == npc_id
-               or (bool(condition.get("give")) and _s(condition.get("target")) == npc_id)
+               or (bool(condition.get("give") or condition.get("guise")) and _s(condition.get("target")) == npc_id)
                for way in open_ways(simulation) for condition in way.conditions)
 
 

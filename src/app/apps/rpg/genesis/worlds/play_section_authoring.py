@@ -20,6 +20,7 @@ from app.security.tenant_context import current_tenant
 
 from .contracts import WorldRevisionDocument
 from .generation_jobs import canonical_hash
+from .intrigue_checks import intrigue_notes
 from .lifecycle_service import require_world_writable
 from .lore_sections import lore_rows
 from .play_section_checks import ammunition_notes, power_notes
@@ -155,7 +156,8 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
          *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
          *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world)),
          *ward_notes(_places(revision), sources(_tree(world))),
-         *later_notes(parse_play_sections(drafted_canon)[0])]
+         *later_notes(parse_play_sections(drafted_canon)[0]),
+         *intrigue_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _places(revision))]
         if revision is not None else []
     )
     return {

@@ -55,7 +55,7 @@ def quest_play_of(row: Mapping[str, Any]) -> dict[str, Any]:
 def _condition_canon(condition: QuestCondition) -> dict[str, Any]:
     return {condition.kind: condition.subject, **({"about": list(condition.about)} if condition.about else {}),
             **({"count": condition.count} if condition.kind == "defeat" and condition.count > 1 else {}),
-            **({"target": condition.target} if condition.kind in {"check", "give"} and condition.target else {}),
+            **({"target": condition.target} if condition.kind in {"check", "give", "guise"} and condition.target else {}),
             **({"value": condition.value} if condition.kind == "fact" else {}),
             **({"at_least": condition.at_least} if condition.kind == "regard" else {}),
             **({"grade": condition.grade} if condition.kind == "member" and condition.grade else {})}

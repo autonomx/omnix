@@ -13,6 +13,8 @@ from typing import Any, Iterable, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .intrigue_checks import uses_intrigue
+
 WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # Version 2 (evolution roadmap EV-2): a world's play sections may hold its level budgets; a version 1 bundle, made
 # before, imports as it is and plays from the derived budgets.
@@ -237,12 +239,13 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 def bundle_version(data: Any) -> int:
     """The oldest bundle version that holds the world (its exported data, as JSON): 5 when a quest's way or the world
     itself has a conduct, or a fact changes who someone is (conduct-and-character.md), or it uses powers anywhere
-    (powers.md); 4 when it names a price in points,
+    (powers.md), or its things, places, watch, people or quests use what stealth and intrigue reads
+    (stealth-and-intrigue.md, 17); 4 when it names a price in points,
     a creature's attacks, a limit a turn, or has the mark that it names them (action-points.md, 3), or names or sells
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
-    if _has_conduct(data) or _uses_powers(data):
+    if _has_conduct(data) or _uses_powers(data) or uses_intrigue(data):
         return 5
     return 4 if _names_points(data) else 3 if _uses_real_people(data) else 2
 
