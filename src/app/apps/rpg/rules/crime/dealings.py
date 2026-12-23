@@ -3,14 +3,16 @@ mechanic. Pure.
 
 Its choices are scene entities of kind ``law`` (``law:<choice>``), offered only where they apply:
 
-- **in the cells:** wait out the day, serve the rest, pick the cell's lock, slip past the turnkey; where the law has a
+- **in the cells:** wait out the day, serve the rest, pick the cell's lock, slip past the turnkey, and the ways of
+  ``cells_ways`` (the turnkey's price or ear, a companion's help); where the law has a
   court, bail, asking for a hearing, and paying what it set (stealth-and-intrigue.md, section 13);
 - **before the court:** the moves of ``court_moves``; on bail there on its day, giving oneself up; at somebody else's
   hearing, the hero's word about what they saw (``others_court``);
 - **at an arrest** (a fight with the watch): go quietly, and bribe a guard when one would take it;
 - **where a guard of the law is on duty here:** pay the fines due (coin first, then the hero's own goods where there
   is a market), and turn yourself in (every act of the hero's under the law that its record hasn't identified is
-  confessed, and the watch arrests the hero).
+  confessed, and the watch arrests the hero);
+- **at a jail where the law holds the hero's things:** its evidence chest (``cells_ways``).
 """
 from __future__ import annotations
 
@@ -46,6 +48,8 @@ class Dealt:
     minutes: int = 0
     refused: bool = False
     rolls: tuple[dict[str, Any], ...] = ()
+    arrest: dict[str, Any] = field(default_factory=dict)  # what it set off (``steal.react``)
+    attacker: str = ""
 
 
 def choice_of(target_id: str) -> str:
@@ -80,7 +84,7 @@ def unconfessed(simulation: Mapping[str, Any], law_id: str) -> list[dict[str, An
 
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The ``law`` entities on offer now: (id, name)."""
-    from app.apps.rpg.rules.crime import bribe, cells, others_court, perjury, reach
+    from app.apps.rpg.rules.crime import bribe, cells, cells_ways, others_court, perjury, reach
     from app.apps.rpg.rules.crime.arrest import can_pay
     from app.apps.rpg.rules.economy.trade import purse
 
@@ -113,7 +117,11 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         out.append((PREFIX + "appear", COURT_CHOICES["appear"]))
     out += [(PREFIX + key, name) for key, name in others_court.choices(simulation)]
     law_id = L.law_at(simulation)
-    if not law_id or not reach.here_now(simulation, law_id):
+    guard = bool(law_id) and bool(reach.here_now(simulation, law_id))
+    back = guard and reclaimable(simulation, law_id)  # asked for, there is nothing to break into
+    out += [(PREFIX + key, name) for key, name in cells_ways.evidence(simulation)
+            if not (back and key == f"{cells_ways.EVIDENCE}:{law_id}")]
+    if not guard:
         return out
     settled = R.applied(simulation, R.settle_property(simulation, law_id=law_id))  # what paying would come to
     due = L.legal_status(settled, law_id).fine_due
@@ -121,7 +129,7 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         out.append((PREFIX + "pay", POST_CHOICES["pay"]))
     if unconfessed(simulation, law_id) or perjury.lies(simulation, law_id) or L.legal_status(simulation, law_id).warrant == "wanted":
         out.append((PREFIX + "confess", POST_CHOICES["confess"]))
-    if reclaimable(simulation, law_id):
+    if back:
         out.append((PREFIX + "reclaim", POST_CHOICES["reclaim"]))
     return out
 
@@ -129,7 +137,7 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 def _held_choices(simulation: Mapping[str, Any], stay: Mapping[str, Any]) -> list[tuple[str, str]]:
     """In the cells, or before the court: one escape try a day, and once tried only waiting; bail or a hearing where
     there is one to be had."""
-    from app.apps.rpg.rules.crime import cells, court, court_moves
+    from app.apps.rpg.rules.crime import cells, cells_ways, court, court_moves
     from app.apps.rpg.rules.economy.trade import coins, purse
 
     if court.standing_for(simulation):
@@ -137,6 +145,7 @@ def _held_choices(simulation: Mapping[str, Any], stay: Mapping[str, Any]) -> lis
     tried = int(stay.get("tried_day", -1)) == L.today(simulation)
     names = {**CELL_CHOICES, **({"serve": COURT_CHOICES["serve"]} if stay.get("awaiting") else {})}
     out = [(PREFIX + key, name) for key, name in names.items() if not (tried and key in {"pick_lock", "slip_out"})]
+    out += [(PREFIX + key, name) for key, name in cells_ways.choices(simulation)]
     bail = court.can_bail(simulation)
     if bail and purse(simulation) >= bail:
         out.append((PREFIX + "bail", f"{COURT_CHOICES['bail']}: {coins(bail, simulation)}"))
@@ -221,7 +230,7 @@ def _wanted_deal(simulation: Mapping[str, Any], choice: str) -> Dealt:
 
 def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dealt:
     """The ``law`` mechanic's turn, out of a fight: the cells' choices, paying, turning oneself in."""
-    from app.apps.rpg.rules.crime import cells, court, court_moves, others_court
+    from app.apps.rpg.rules.crime import cells, cells_ways, court, court_moves, others_court
 
     choice = choice_of(target_id)
     offered = {key for key, _ in choices(simulation)}
@@ -241,8 +250,11 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
     if choice in {"wait_day", "serve"}:
         served = cells.serve(simulation, all_of_it=choice == "serve")
         return Dealt(served.changes, served.lines, served.minutes, served.refused)
-    if choice in {"pick_lock", "slip_out"}:
-        tried = cells.escape(simulation, "pick_lock" if choice == "pick_lock" else "sneak", turn_key=turn_key)
+    if choice.startswith(f"{cells_ways.EVIDENCE}:"):
+        opened = cells_ways.break_in(simulation, choice.partition(":")[2], turn_key=turn_key)
+        return Dealt(opened.changes, opened.lines, opened.minutes, opened.refused, opened.rolls, opened.arrest, opened.attacker)
+    tried = cells_ways.act(simulation, choice, turn_key=turn_key) if cells.held(simulation) else None
+    if tried is not None:
         return Dealt(tried.changes, tried.lines, tried.minutes, tried.refused, tried.rolls)
     if choice == "pay":
         return _pay(simulation)

@@ -17,12 +17,12 @@ from .test_intrigue_law import LOOK, _hooded
 ROOT = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg"
 # "as they see it" goes by ``trust_met``; "the hero's own" by what stands between them and the hero, whatever is worn.
 AS_THEY_SEE_IT = {
-    "rules/aspirations/turns.py", "rules/aspirations/view.py", "rules/checks.py", "rules/crime/notice.py",
+    "rules/aspirations/turns.py", "rules/aspirations/view.py", "rules/checks.py", "rules/crime/cells_ways.py", "rules/crime/notice.py",
     "rules/dialogue/disposition.py", "rules/dialogue/plan.py", "rules/economy/trade.py", "rules/interactions/items.py",
     "rules/undertakings/moves.py"}
 THE_HERO_S_OWN = {
     "edge/api/payloads/player_view.py", "narration/lore_links.py", "narration/presentation/dialogue_quality.py",
-    "rules/aspirations/back.py", "rules/brokers/members.py", "rules/character/company.py", "rules/crime/court_moves.py", "rules/economy/credit.py",
+    "rules/aspirations/back.py", "rules/brokers/members.py", "rules/character/company.py", "rules/crime/cells_ways.py", "rules/crime/court_moves.py", "rules/economy/credit.py",
     "rules/family/acts.py", "rules/family/card.py", "rules/family/home.py", "rules/family/news.py",
     "rules/family/outcomes.py", "rules/intrigue/captives_day.py", "rules/intrigue/esteem.py", "rules/intrigue/looks.py", "rules/party/callings.py",
     "rules/party/deeds.py", "rules/party/join.py", "rules/party/members.py", "rules/party/pairs.py",

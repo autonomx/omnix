@@ -609,11 +609,13 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
     if mechanic == "law":  # paying, turning oneself in, the cells' choices (crime-and-law.md, 9, 10)
         from app.apps.rpg.rules.crime.dealings import deal
 
-        dealt = deal(_d(_sections.simulation_state_of(session)), planned.target_id,
-                     turn_key=str(next_turn(session).turn_count))
+        turn_key = str(next_turn(session).turn_count)
+        dealt = deal(_d(_sections.simulation_state_of(session)), planned.target_id, turn_key=turn_key)
         if dealt.refused:
             return Resolution([next_turn(session)], dealt.lines, refused=True, told=False)
-        return Resolution(timed_changes(session, dealt.changes, dealt.minutes), dealt.lines, minutes=dealt.minutes,
+        came = _crime_reaction(session, dealt.changes, arrest=dealt.arrest, attacker=dealt.attacker, turn_key=turn_key) or ([], [], 0)
+        minutes = dealt.minutes + came[2]
+        return Resolution(timed_changes(session, [*dealt.changes, *came[0]], minutes), [*dealt.lines, *came[1]], minutes=minutes,
                           needs=None if planned.reason in {"wait_day", "serve", "appear"} else "standard_turn",
                           rolls=dealt.rolls)
     if mechanic == "broker":  # a broker of paid work: its board, joining, taking, reporting (guilds-and-fixers.md, 8)

@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from app.apps.rpg.session.turn.suggestions import Suggestion
 
 MOST = 4  # of the looks one could put on
-ROLLED = ("pick_lock", "slip_out", "speak:", "question:", "speak_for:")  # the law's choices that need a roll
+ROLLED = ("pick_lock", "slip_out", "persuade_turnkey", "deceive_turnkey", "pay_turnkey", "evidence:", "speak:", "question:", "speak_for:")  # the law's choices that need a roll
 STRIKES = 3  # of the people a hidden hero could strike first
 
 
@@ -32,7 +32,8 @@ def asked_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
 
 def law_cards(simulation: Mapping[str, Any], *, held: bool) -> list[Suggestion]:
     """What the hero can do in the cells and before the court (``held``); or, free, on the day of a hearing: give
-    themself up, or say what they saw."""
+    themself up, or say what they saw; at a jail, the evidence chest."""
+    from app.apps.rpg.rules.crime.cells_ways import EVIDENCE
     from app.apps.rpg.rules.crime.dealings import PREFIX, choices as law_choices
     from app.apps.rpg.rules.crime.others_court import SPEAK_AGAINST, SPEAK_FOR
     from app.apps.rpg.session.turn.suggestions import card
@@ -40,8 +41,8 @@ def law_cards(simulation: Mapping[str, Any], *, held: bool) -> list[Suggestion]:
     def words(choice: str, name: str) -> str:
         return f"{name} (a roll)" if choice.removeprefix(PREFIX).startswith(ROLLED) else name
 
-    now = (PREFIX + "appear", f"{PREFIX}{SPEAK_AGAINST}:", f"{PREFIX}{SPEAK_FOR}:")
-    return [card(name, f"I {name[:1].lower()}{name[1:]}.".replace("yourself", "myself").replace("for you.", "for me."), "law", choice)
+    now = (PREFIX + "appear", f"{PREFIX}{SPEAK_AGAINST}:", f"{PREFIX}{SPEAK_FOR}:", f"{PREFIX}{EVIDENCE}:")
+    return [card(name, f"I {name[:1].lower()}{name[1:]}.".replace("yourself", "myself").replace("for you.", "for me.").replace("let you", "let me").replace("your way", "my way"), "law", choice)
             for choice, name in law_choices(simulation) if held or choice.startswith(now)]
 
 

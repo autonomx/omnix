@@ -7,7 +7,7 @@
 - **The hero's things:** stolen things go back to their owners (``settle_property``), everything else into the
   evidence chest (``ItemsHeld``), given back on release.
 - **The card:** wait out the day, serve the rest, try to escape (one try a day: a very hard lock, or slipping past the
-  turnkey). An escape is an ``escape`` offence identified at once; the things stay in the chest. It writes
+  turnkey; ``cells_ways`` has the others). An escape is an ``escape`` offence identified at once; the things stay in the chest. It writes
   ``Released`` with ``served`` false, which settles nothing.
 - **Before a court** (stealth-and-intrigue.md, section 13; ``crime/court.py``): where the law has one, the stay may be
   a wait for the hero's hearing (``awaiting``); its end opens the hearing and settles nothing. What the court finds is
@@ -275,7 +275,7 @@ def pay(simulation: Mapping[str, Any]) -> Cells:
     if not can_pay(simulation):
         return Cells(lines=["That can't be paid off."], refused=True)
     law_id = _s(held(simulation).get("law_id"))
-    changes, lines = paid(simulation, law_id, only=_heard(simulation))
+    changes, lines = paid(simulation, law_id, only=serving(simulation))
     return Cells([*changes, *_out(simulation)], [*lines, "Your things are given back to you."], 10)
 
 
@@ -283,12 +283,13 @@ def can_pay(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero can pay what they were found to owe: no killing, and the coin for it."""
     from app.apps.rpg.rules.economy.trade import purse
 
-    offences = _heard(simulation)
+    offences = serving(simulation)
     return (bool(offences) and all(_s(row.get("kind")) in R.SETTLES_WITH_COIN for row in offences)
             and 0 < L.fine_due(offences) <= purse(simulation))
 
 
-def _heard(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+def serving(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The open offences a court's finding put the hero here for."""
     stay = held(simulation)
     heard = {_s(one) for one in stay.get("heard") or ()}
     return [row for row in L.open_offences(simulation, _s(stay.get("law_id"))) if _s(row.get("incident_id")) in heard]
@@ -303,7 +304,7 @@ def released(simulation: Mapping[str, Any], *, now: int | None = None) -> tuple[
         return [], []
     if stay.get("awaiting"):
         return _heard_now(simulation, now=int(stay.get("until") or 0) if now is None else now)
-    offences = _heard(simulation) if stay.get("heard") else L.open_offences(simulation, law_id)
+    offences = serving(simulation) if stay.get("heard") else L.open_offences(simulation, law_id)
     settled = [_s(row.get("incident_id")) for row in offences]
     changes: list[StateChange] = []
     if settled:
@@ -350,51 +351,79 @@ def serve(simulation: Mapping[str, Any], *, all_of_it: bool) -> Cells:
                       + ("go until your hearing." if held(simulation).get("awaiting") else "serve.")], minutes)
 
 
-def escape(simulation: Mapping[str, Any], kind: str, *, turn_key: str) -> Cells:
-    """One try a day, at a very hard lock or slipping past the turnkey: out, an ``escape`` offence identified at
-    once, the things left in the evidence chest; failed, a day added to the stay."""
-    from app.apps.rpg.rules import routines
+def escape(simulation: Mapping[str, Any], kind: str, *, turn_key: str, difficulty: int = ESCAPE_DIFFICULTY) -> Cells:
+    """One try a day, at a very hard lock or slipping past the turnkey (easier with help from outside, ``difficulty``:
+    ``cells_ways``)."""
     from app.apps.rpg.rules.checks import check
 
     stay = held(simulation)
-    law_id = _s(stay.get("law_id"))
-    if not law_id:
+    if not _s(stay.get("law_id")):
         return Cells(lines=["You are not in the cells."], refused=True)
-    day = L.today(simulation)
-    if int(stay.get("tried_day", -1)) == day:
+    if int(stay.get("tried_day", -1)) == L.today(simulation):
         return Cells(lines=["You have tried once today; the turnkey watches you closer now. Wait for another day."],
                      refused=True)
     kind = kind if kind in ESCAPE_KINDS else "pick_lock"
-    tried = check(simulation, kind, "", turn_key=turn_key, difficulty=ESCAPE_DIFFICULTY)
-    here = routines.hero_location(simulation)
+    tried = check(simulation, kind, "", turn_key=turn_key, difficulty=difficulty)
     if tried.band == "failure":
-        waiting = bool(stay.get("awaiting"))  # it adds no day before a hearing: it counts there, once
-        later = Jailed(law_id=law_id, place_id=_s(stay.get("place_id")) or here,
-                       until=int(stay.get("until") or 0) + (0 if waiting else DAY),
-                       went_quietly=bool(stay.get("went_quietly")), escorted_to=_s(stay.get("escorted_to")),
-                       hours=int(stay.get("hours") or 0) + (0 if waiting else 24), tried_day=day, awaiting=waiting,
-                       heard=[_s(one) for one in stay.get("heard") or ()])
-        return Cells([*tried.changes, Released(law_id=law_id, served=False), later,
-                      *([HearingMoved(move="tried")] if waiting else [])],
-                     [*tried.lines, "The turnkey catches you at it: " + (
-                         "it will be held against you at your hearing." if waiting else "a day is added to your stay.")],
-                     10, rolls=tried.rolls)
-    act = ActCommitted(act_id=f"act:{turn_key}:escape", law_id=law_id, kind="escape", place_id=here,
-                       companions=routines.with_hero(simulation), band=tried.band, outcome="done", day=day,
-                       minute=L.now(simulation))
-    escaped = [act, *R.reported(simulation, act.model_dump(), how="caught")]
-    from app.apps.rpg.rules.crime.bounties import after_escape
+        return caught(simulation, changes=tried.changes, lines=tried.lines, rolls=tried.rolls)
+    return away(simulation, turn_key=turn_key, changes=tried.changes, lines=tried.lines, band=tried.band,
+                rolls=tried.rolls)
 
-    posted, told = after_escape(simulation, law_id, escaped, place_id=here)  # the pursuit renewed (section 11)
+
+def caught(simulation: Mapping[str, Any], *, changes: Sequence[StateChange], lines: Sequence[str],
+           rolls: tuple[dict[str, Any], ...] = ()) -> Cells:
+    """A try at getting out that failed, whatever the way: a day added to the stay; before a hearing it counts there
+    instead, once."""
+    from app.apps.rpg.rules import routines
+
+    stay, day = held(simulation), L.today(simulation)
+    law_id, waiting = _s(stay.get("law_id")), bool(stay.get("awaiting"))
+    later = Jailed(law_id=law_id, place_id=_s(stay.get("place_id")) or routines.hero_location(simulation),
+                   until=int(stay.get("until") or 0) + (0 if waiting else DAY),
+                   went_quietly=bool(stay.get("went_quietly")), escorted_to=_s(stay.get("escorted_to")),
+                   hours=int(stay.get("hours") or 0) + (0 if waiting else 24), tried_day=day, awaiting=waiting,
+                   heard=[_s(one) for one in stay.get("heard") or ()])
+    return Cells([*changes, Released(law_id=law_id, served=False), later,
+                  *([HearingMoved(move="tried")] if waiting else [])],
+                 [*lines, "The turnkey catches you at it: " + (
+                     "it will be held against you at your hearing." if waiting else "a day is added to your stay.")],
+                 10, rolls=rolls)
+
+
+def still_held(tried: Cells) -> bool:
+    """Whether a try came to ``caught``."""
+    return any(isinstance(change, Jailed) for change in tried.changes)
+
+
+def away(simulation: Mapping[str, Any], *, turn_key: str, changes: Sequence[StateChange], lines: Sequence[str],
+         band: str = "success", rolls: tuple[dict[str, Any], ...] = (), quiet: str = "") -> Cells:
+    """Out, whatever the way: an ``escape`` offence identified at once, the things left in the evidence chest.
+    ``quiet``: the turnkey who let the hero out, and tells of it when the empty cell is found, the next morning."""
+    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime import court
+    from app.apps.rpg.rules.crime.bounties import after_escape
+    from app.apps.rpg.rules.intrigue.captives_taken import morning
 
+    stay, day, now = held(simulation), L.today(simulation), L.now(simulation)
+    law_id, here = _s(stay.get("law_id")), routines.hero_location(simulation)
+    act = ActCommitted(act_id=f"act:{turn_key}:escape", law_id=law_id, kind="escape", place_id=here,
+                       companions=routines.with_hero(simulation), band=band, outcome="done", day=day,  # type: ignore[arg-type]
+                       minute=now, decisions=[{"npc_id": quiet, "decision": "report_later", "due": morning(now),
+                                               "saw": True}] if quiet else [])
+    escaped: list[StateChange] = [act]
+    posted: list[StateChange] = []
+    told = ["You are out of the cells and away. Your things stay in the evidence chest, and "
+            + ("in the morning they will find the cell empty." if quiet else "the watch will want you for this.")]
+    if not quiet:
+        escaped += R.reported(simulation, act.model_dump(), how="caught")
+        posted, said = after_escape(simulation, law_id, escaped, place_id=here)  # the pursuit renewed (section 11)
+        told += said
     over = court.closed(simulation) if stay.get("awaiting") else []  # no hearing for one who isn't there
-    away = StopMade(place_id=here, day=day)  # out and away: the watch at the jail doesn't stop them again today
-    return Cells([*tried.changes, Released(law_id=law_id, served=False), *over, *escaped, away, *posted],
-                 [*tried.lines, "You are out of the cells and away. Your things stay in the evidence chest, and the "
-                  "watch will want you for this.", *told], 10, rolls=tried.rolls)
+    gone = StopMade(place_id=here, day=day)  # out and away: the watch at the jail doesn't stop them again today
+    return Cells([*changes, Released(law_id=law_id, served=False), *over, *escaped, gone, *posted], [*lines, *told], 10,
+                 rolls=rolls)
 
 
-__all__ = ["Cells", "ESCAPE_DIFFICULTY", "KILLING_DAYS", "MAX_DAYS", "MIN_HOURS", "ask_hearing", "bail", "can_pay",
-           "custody", "escape", "freed", "held", "hours_for", "jail", "left_to_serve", "let_go", "may_ask", "pay",
-           "released", "sentence_hours", "sentenced", "serve", "span"]
+__all__ = ["Cells", "ESCAPE_DIFFICULTY", "KILLING_DAYS", "MAX_DAYS", "MIN_HOURS", "ask_hearing", "away", "bail", "can_pay",
+           "caught", "custody", "escape", "freed", "held", "hours_for", "jail", "left_to_serve", "let_go", "may_ask", "pay",
+           "released", "sentence_hours", "sentenced", "serve", "serving", "span", "still_held"]
