@@ -759,7 +759,12 @@ def _grid_standing(session: dict[str, Any], map_id: str, ground: Any = None) -> 
     from app.apps.rpg.session.turn.tactical import map_for_turn
     from app.apps.rpg.world.map_interior_grid import drawn_grid_map_id
     from app.apps.rpg.world.map_people import GridStanding
-    from app.apps.rpg.world.tactical_spatial import foes_on_grid, hero_on_map, people_on_grid
+    from app.apps.rpg.world.tactical_spatial import (
+        fighters_on_grid,
+        hero_on_map,
+        in_the_fight_on_grid,
+        people_on_grid,
+    )
 
     campaign_id = MetaSection.from_document(session).campaign_id
     current = str(dict(session.get("state") or {}).get("current_map_instance_id") or "")
@@ -776,16 +781,21 @@ def _grid_standing(session: dict[str, Any], map_id: str, ground: Any = None) -> 
     combat = combat if isinstance(combat, dict) else {}
     participants = combat.get("participants") if isinstance(combat.get("participants"), dict) else {}
     hero_id = hero_on_map(campaign_id)
-    seen = foes_on_grid(snapshot, combat)
+    seen = fighters_on_grid(snapshot, combat)
     hero = next((actor.cell for actor in seen.actors if actor.actor_id == hero_id), None)
-    foes = tuple((actor.actor_id, str(dict(participants.get(actor.actor_id) or {}).get("name") or "Foe"), actor.cell)
-                 for actor in seen.actors if actor.actor_id in participants)
+    rows = {actor.actor_id: dict(participants.get(actor.actor_id) or {}) for actor in seen.actors
+            if actor.actor_id in participants}
+    foes = tuple((actor.actor_id, str(rows[actor.actor_id].get("name") or "Foe"), actor.cell)
+                 for actor in seen.actors if rows.get(actor.actor_id, {}).get("side") == "enemy")
+    friends = tuple((actor.actor_id, str(rows[actor.actor_id].get("name") or "Friend"), actor.cell)
+                    for actor in seen.actors if rows.get(actor.actor_id, {}).get("side") not in {None, "enemy"})
     people: tuple[tuple[str, tuple[int, int]], ...] = ()
     if ground is not None:  # the grid's own rule places the people present (as the play screen's grid shows them)
         placed = people_on_grid(definition, seen, simulation, sections.runtime_state_of(session) or {})
         people = tuple((actor.actor_id, actor.cell) for actor in placed.actors
                        if actor.actor_id != hero_id and actor.actor_id not in participants)
-    return GridStanding(hero=hero, foes=foes, fight=combat.get("active") is True, people=people)
+    return GridStanding(hero=hero, foes=foes, fight=combat.get("active") is True, friends=friends,
+                        away=frozenset(in_the_fight_on_grid(simulation)), people=people)
 
 
 def _map_action_request(raw: object) -> MapActionRequest:

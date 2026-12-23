@@ -441,6 +441,7 @@
       "paths": [
         "src/app/apps/rpg/edge/api/web_contracts*",
         "src/app/apps/rpg/edge/api/route_contracts.py",
+        "src/app/apps/rpg/edge/api/grid_contracts.py",
         "src/app/apps/rpg/edge/api/hermes_web_contracts.py"
       ],
       "key_files": [
@@ -1054,11 +1055,10 @@
       "id": "maps",
       "label": "Maps & grids",
       "layer": "world",
-      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: ways and their price, reach, cover and foes' walks (tactical_field.py).",
+      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: who has which square and who comes on (tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), everyone else's walks (tactical_walks.py) and the hero's own (tactical_field.py).",
       "paths": [
         "src/app/apps/rpg/world/map_*",
-        "src/app/apps/rpg/world/tactical_spatial.py",
-        "src/app/apps/rpg/world/tactical_field.py",
+        "src/app/apps/rpg/world/tactical_*",
         "src/app/apps/rpg/world/grid_runtime_performance*",
         "src/app/apps/rpg/world/persistence/"
       ],
@@ -1072,10 +1072,13 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_drawn_maps.py",
-        "src/tests/unit/rpg/test_interior_grid.py"
+        "src/tests/unit/rpg/test_interior_grid.py",
+        "src/tests/unit/rpg/test_fight_on_the_grid.py",
+        "src/tests/unit/rpg/test_fight_squares.py"
       ],
       "docs": [
-        "docs/rpg/design/maps.md"
+        "docs/rpg/design/maps.md",
+        "docs/rpg/design/fight-tactics.md"
       ]
     },
     {
@@ -4805,6 +4808,7 @@
     "src/app/apps/rpg/edge/api/feature_routes/rpg_progressive_map_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_tactical_spatial_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_world_*": "world_routes",
+    "src/app/apps/rpg/edge/api/grid_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/hermes_web_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/payloads/": "play_routes",
     "src/app/apps/rpg/edge/api/payloads/health_view.py": "health",
@@ -5033,8 +5037,7 @@
     "src/app/apps/rpg/world/persistence/": "maps",
     "src/app/apps/rpg/world/population_unit.py": "social",
     "src/app/apps/rpg/world/social/": "social",
-    "src/app/apps/rpg/world/tactical_field.py": "maps",
-    "src/app/apps/rpg/world/tactical_spatial.py": "maps",
+    "src/app/apps/rpg/world/tactical_*": "maps",
     "src/app/composition/gateway/": "gateway",
     "src/app/composition/worker/": "job_worker",
     "src/app/jobs/": "job_worker",

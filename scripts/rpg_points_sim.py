@@ -453,7 +453,7 @@ def _walk_away(play: GridFight, keep: int = 0) -> bool:
     at = [tuple(play.who(foe)["cell"]) for foe in _standing(play) if play.who(foe).get("cell")]
     found = play.field.heros_ways(play.combat, most=play.left - keep)
     best = max((cell for cell in found if cell != play.field.hero), default=None,
-               key=lambda cell: (min(max(abs(cell[0] - x), abs(cell[1] - y)) for x, y in at), -found[cell][0], cell)) if at else None
+               key=lambda cell: (min(max(abs(cell[0] - x), abs(cell[1] - y)) for x, y in at), -found.cost(cell), cell)) if at else None
     return best is not None and not play.do("step", to=best, confirmed=tuple(_standing(play))).refused
 
 

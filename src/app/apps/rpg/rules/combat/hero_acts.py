@@ -20,8 +20,9 @@ from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, 
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE, strike, weakness_of
 from app.apps.rpg.rules.combat.exchange_lines import fighter_name
 from app.apps.rpg.rules.combat.fighters import blow_price, power_dice, power_terms, rearmed, weapon_skill
-from app.apps.rpg.rules.combat.others import settle, strikes_early
+from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.tactics import guard_of
+from app.apps.rpg.rules.combat.walking import strikes_early
 from app.apps.rpg.rules.interactions.gear import kind_of
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.powers import harm, risk
@@ -564,7 +565,8 @@ def step(scene: Scene, to: tuple[int, int] | None) -> str:
         return PINNED
     way = scene.ground.way_to(scene.combat, to)
     if way is None:
-        return "There is no way there."
+        there = next((actor for actor, cell in scene.ground.standing(scene.combat).items() if cell == to), None)
+        return f"{participant(scene.combat, there).get('name') or 'Somebody'} stands there." if there else "There is no way there."
     refusal = hero_turn.refusal(scene.combat, way.cost) or _walks(scene, way.path)
     if refusal:
         return refusal
@@ -613,7 +615,7 @@ def close_in(scene: Scene, target_ref: str) -> str:
         way = scene.ground.approach(combat, target, reach=_reach(scene))
         if way is None:
             return f"There is no way to {called(combat, target)}."
-        part = scene.ground.as_far_as(way, hero_turn.left(combat))
+        part = scene.ground.as_far_as(combat, way, hero_turn.left(combat))
         if len(part.path) < 2:
             return hero_turn.refusal(combat, way.cost) or "You can't get any nearer this turn."
         refusal = _walks(scene, part.path)
@@ -678,8 +680,9 @@ def get_clear(scene: Scene, *, to: tuple[int, int] | None = None, party: bool = 
     beside one strikes as they go (combat.md, part 3). Whoever a coming power named is clear of it so."""
     combat = scene.combat
     together = party or not scene.on_map
+    near = [foe for foe in living_enemy_ids(combat) if "player" in distance.in_hand(combat, foe)]  # whose reach the hero is in
     # With a power coming they may fall back with nobody beside them, to be clear of it (powers.md, 7).
-    if not (distance.parted(combat) or foe_powers.any_prepared(combat)) if together else not distance.engaged_with(combat, "player"):
+    if not (distance.parted(combat) or foe_powers.any_prepared(combat)) if together else not near:
         return ("No foe stands beside any of you: there is nothing to fall back from." if together
                 else "No foe stands beside you: there is nothing to step clear of.")
     if held_fast(scene) and (scene.on_map or not party):  # in text the party falls back together, and takes them along
@@ -687,14 +690,14 @@ def get_clear(scene: Scene, *, to: tuple[int, int] | None = None, party: bool = 
     if hero_turn.acted(combat):
         return WHOLE_TURN
     if scene.on_map:
-        if distance.engaged_with(combat, "player"):
+        if near:
             way = scene.ground.clear(combat, hero_turn.left(combat) - points.STEP_CLEAR, to=to)
             if way is None:
                 return "You can't get clear of them this turn."
             _walks(scene, way.path, clear=True)
             scene.did(distance.walked(combat, scene.ground.walked, clear=True))
         for foe in living_enemy_ids(combat) if party else ():
-            members = [member for member in distance.engaged_with(combat, foe) if member != "player"]
+            members = [member for member in distance.in_hand(combat, foe) if member != "player" and member in living_party_ids(combat)]
             if members:
                 _parting(scene, foe, members[0])
         if party:

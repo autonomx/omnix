@@ -39,6 +39,7 @@ class GridFight:
 
     def __init__(self, document: dict[str, Any], rows: Sequence[str], hero: tuple[int, int],
                  foes: Mapping[str, tuple[int, int] | None], *, key: str = "g") -> None:
+        """``foes``: where each stands, the companions who have a square of their own too; ``None``: they have none yet."""
         self.document, self.field, self.count, self.key = document, ground(rows, hero), 0, key
         for foe, cell in foes.items():
             row = self.combat["participants"][foe]
@@ -46,6 +47,9 @@ class GridFight:
             row.pop("cell", None)
             if cell is not None:
                 row["cell"] = list(cell)
+        if any(cell is not None for cell in foes.values()):
+            self.combat["on_grid"] = True
+        self.field.read(self.combat)
 
     @property
     def combat(self) -> dict[str, Any]:

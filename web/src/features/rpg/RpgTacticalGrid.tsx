@@ -6,7 +6,6 @@ import { pointsWords, pricePointer, RpgActionPoints, RpgShotsLeft } from './RpgA
 import { RpgGridKey, RpgGridRoster, RpgGridTurn, drawsWords, initials, titleCase, toneOf, type RpgGridAsk } from './RpgGridTurn';
 import {
   actorLabel,
-  adjacentActors,
   cellKey,
   gridCells,
   terrainFamily,
@@ -88,12 +87,12 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   // The squares a foe's gathered power will strike, by what it is called (powers.md, 7).
   const threatened = new Map<string, string>((tactical.gathering ?? []).flatMap((power) => power.cells.map((cell): [string, string] => [cellKey(cell), power.name])));
   const hostile = new Set(tactical.hostile_actor_ids ?? []);
+  const allies = new Set(tactical.ally_actor_ids ?? []);
   const actors = view?.projection.actors.filter((actor) => !actor.hidden) ?? [];
   const actorAt = new Map<string, RpgGridActor>();
   for (const actor of actors) actorAt.set(cellKey(actor.cell), actor);
   const nameOf = (actorId: string) => actorLabel(actorId, playerActorId, heroName, tactical.actor_names);
   const player = actors.find((actor) => actor.actor_id === playerActorId);
-  const beside = Boolean(view && yourTurn && adjacentActors(view.projection, playerActorId).some((actor) => hostile.has(actor.actor_id)));
   const [asked, setAsked] = useState<RpgGridAsk | null>(null);
 
   const settle = (text: string, done?: RpgTacticalResult) => {
@@ -230,7 +229,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
       })}
       {actors.map((actor) => {
         const label = nameOf(actor.actor_id);
-        const tone = toneOf(actor.actor_id, playerActorId, hostile);
+        const tone = toneOf(actor.actor_id, playerActorId, hostile, allies);
         const sizeX = (actor.footprint_width ?? 1) * CELL;
         const sizeY = (actor.footprint_height ?? 1) * CELL;
         return (
@@ -307,7 +306,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
               </>
             ) : <p className="rpg-grid-hint">Select a cell to see its terrain, area and exits.</p>}
             {yourTurn ? (
-              <RpgGridTurn asked={asked} beside={beside} busy={busy} nameOf={nameOf} onAsked={setAsked} onCommand={onCommand}
+              <RpgGridTurn asked={asked} busy={busy} nameOf={nameOf} onAsked={setAsked} onCommand={onCommand}
                 onAttack={(target, keep) => attack.mutate({ target, rollFirst: !keep && diceSettings.clickToRoll, keep })}
                 onMove={(destination, leaving) => move.mutate({ destination, leaving })}
                 tactical={tactical} targets={actors.filter((actor) => tactical.targets?.includes(actor.actor_id))} />
@@ -319,7 +318,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
             {rolled ? <RpgDiceTray key={rolled.id} id={rolled.id} dice={rolled.dice} animate={diceSettings.animation} /> : null}
             {message ? <p className="rpg-grid-message" role="status">{message}</p> : null}
           </section>
-          <RpgGridRoster actors={actors} hostile={hostile} nameOf={nameOf} onChoose={choose} playerActorId={playerActorId} />
+          <RpgGridRoster actors={actors} allies={allies} hostile={hostile} nameOf={nameOf} onChoose={choose} playerActorId={playerActorId} />
           <RpgGridKey palette={view.projection.grid.terrain_palette} tactical={tactical} />
         </aside>
       </div>

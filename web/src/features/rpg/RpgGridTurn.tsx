@@ -18,10 +18,14 @@ export function initials(label: string): string {
   return label.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('') || '?';
 }
 
-/** Whose token it is: the hero's, a foe's, or anyone else's. */
-export function toneOf(actorId: string, playerActorId: string, hostile: ReadonlySet<string>): 'player' | 'hostile' | 'other' {
-  return actorId === playerActorId ? 'player' : hostile.has(actorId) ? 'hostile' : 'other';
+/** Whose token it is: the hero's, a foe's, one who fights on the hero's side, or anyone else's. */
+export function toneOf(actorId: string, playerActorId: string, hostile: ReadonlySet<string>, allies: ReadonlySet<string>): 'player' | 'hostile' | 'ally' | 'other' {
+  if (actorId === playerActorId) return 'player';
+  if (hostile.has(actorId)) return 'hostile';
+  return allies.has(actorId) ? 'ally' : 'other';
 }
+
+const TONE_WORDS = { player: ' (you)', hostile: ' · hostile', ally: ' · with you', other: '' };
 
 export function drawsWords(blows: number): string {
   return blows === 1 ? 'One foe would strike as you go' : `${blows} foes would strike as you go`;
@@ -31,8 +35,6 @@ interface RpgGridTurnProps {
   tactical: RpgGridTactical;
   /** The foes a blow gets to from here. */
   targets: RpgGridActor[];
-  /** A foe stands beside the hero. */
-  beside: boolean;
   busy: boolean;
   asked: RpgGridAsk | null;
   nameOf: (actorId: string) => string;
@@ -42,7 +44,7 @@ interface RpgGridTurnProps {
   onCommand?: (command: string, card: Record<string, unknown>) => void;
 }
 
-export function RpgGridTurn({ tactical, targets, beside, busy, asked, nameOf, onAsked, onMove, onAttack, onCommand }: RpgGridTurnProps) {
+export function RpgGridTurn({ tactical, targets, busy, asked, nameOf, onAsked, onMove, onAttack, onCommand }: RpgGridTurnProps) {
   const left = tactical.points_left ?? 0;
   const blow = tactical.prices?.blow ?? 0;
   const word = tactical.shoots ? 'shot' : 'blow';
@@ -101,7 +103,7 @@ export function RpgGridTurn({ tactical, targets, beside, busy, asked, nameOf, on
       {targets.length && affordable < 1 ? <small>A {word} takes {pointsWords(blow)}, and you have {left}.</small> : null}
       {onCommand && !asked ? (
         <div className="rpg-grid-acts">
-          {beside ? stepClear : null}
+          {tactical.beside?.length ? stepClear : null}
           <button type="button" className="rpg-grid-action" disabled={busy}
             onClick={() => onCommand(first ? 'I defend myself.' : 'I end my turn.', { family: first ? 'defend' : 'wait' })}>
             {endTurnLabel(first, tactical.end_defence ?? 0)}
@@ -115,25 +117,26 @@ export function RpgGridTurn({ tactical, targets, beside, busy, asked, nameOf, on
 interface RpgGridRosterProps {
   actors: RpgGridActor[];
   hostile: ReadonlySet<string>;
+  allies: ReadonlySet<string>;
   playerActorId: string;
   nameOf: (actorId: string) => string;
   onChoose: (cell: RpgGridPoint) => void;
 }
 
 /** Everyone on the map; choosing one selects their square. */
-export function RpgGridRoster({ actors, hostile, playerActorId, nameOf, onChoose }: RpgGridRosterProps) {
+export function RpgGridRoster({ actors, hostile, allies, playerActorId, nameOf, onChoose }: RpgGridRosterProps) {
   return (
     <section className="rpg-grid-card" aria-label="Who is here">
       <h4>Who is here</h4>
       <ul className="rpg-grid-roster">
         {actors.map((actor) => {
           const label = nameOf(actor.actor_id);
-          const tone = toneOf(actor.actor_id, playerActorId, hostile);
+          const tone = toneOf(actor.actor_id, playerActorId, hostile, allies);
           return (
             <li key={actor.actor_id}>
               <button type="button" onClick={() => onChoose(actor.cell)}>
                 <span className={`rpg-grid-roster-dot rpg-grid-token-${tone}`} aria-hidden="true">{initials(label)}</span>
-                <span>{label}{tone === 'player' ? ' (you)' : tone === 'hostile' ? ' · hostile' : ''}</span>
+                <span>{label}{TONE_WORDS[tone]}</span>
               </button>
             </li>
           );

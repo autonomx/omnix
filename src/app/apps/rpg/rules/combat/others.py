@@ -31,6 +31,7 @@ from app.apps.rpg.rules.combat import (
     nerve,
     points,
     quickened,
+    walking,
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.blows import phase_entered, strike
@@ -119,11 +120,10 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     if (share is not None and hp < most * share and not actor.get("tried_to_flee")
             and not afflictions.has(actor, "pinned")):  # one that can't move tries once it can
         actor["tried_to_flee"] = True
-        struck = hero_reacts(simulation, combat, conditions, actor_id)
-        if struck:
-            blows.append(struck)
-            if not distance.in_the_fight(actor):  # brought down: it has not fled
-                return struck
+        struck = walking.as_it_flees(simulation, combat, conditions, actor_id)
+        blows.extend(struck)
+        if not distance.in_the_fight(actor):  # brought down: it has not fled
+            return struck[-1]
         roll = rolls.d20(combat_seed(combat, "flee", actor_id)).natural
         bar = 10 + 2 * max([int(participant(combat, ally).get("initiative_bonus") or 0)
                             for ally in living_party_ids(combat)] or [0])
@@ -171,15 +171,13 @@ def settle(combat: dict[str, Any]) -> str:
 
 
 def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]], *,
-               walks: Mapping[str, Any] | None = None, ground: Any = None) -> tuple[list[dict[str, Any]], str]:
+               ground: Any = None) -> tuple[list[dict[str, Any]], str]:
     """Everyone whose turn comes before the hero's acts, each with the points of their own turn (action-points.md, 6).
     A turn the hero has lost (stunned) is lost here, as it comes up: the pass goes on to the hero's turn to act, however
     many join on the way, so the player is never asked for an action that would be thrown away. A hero who is down has
-    no turns: the rest of the party fights on to its end (party.md, 4). ``walks``: where each
-    foe would go on the hero's map (``TacticalField.walks``), made as the hero's turn ended; each is used once.
-    ``ground``: that map, by whose squares a foe's power reaches the hero (powers.md, 7)."""
+    no turns: the rest of the party fights on to its end (party.md, 4). ``ground``: the hero's map (``TacticalField``),
+    over which each walks as their own turn comes, from the squares as they are then (fight-tactics.md, 4)."""
     blows: list[dict[str, Any]] = []
-    going = dict(walks or {})
     down = 0
     while True:  # it ends: the hero's turn comes round, no one loses two turns running, and over a fallen hero so many rounds
         actor_id = current_actor_id(combat)
@@ -187,6 +185,10 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
             return blows, ""
         actor = participant(combat, actor_id)
         actor.pop("unspent", None)  # what their last turn left them is over, whether this one is taken or lost
+        if ground is not None and distance.on_the_grid(combat):
+            if distance.waiting(combat, actor_id) and distance.in_the_fight(actor):  # with a square, they have this turn
+                ground.enter(combat, role_of=lambda npc_id: member_role_of(simulation, npc_id))
+            ground.read(combat)
         if actor_id == "player" and not distance.in_the_fight(actor):
             ended = settle(combat)
             if not ended and down >= DOWN_ROUNDS:
@@ -214,7 +216,7 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
             if ended:
                 return blows, ended
             continue
-        ended = _turn_of(simulation, combat, conditions, actor_id, missed, going, blows, ground)
+        ended = _turn_of(simulation, combat, conditions, actor_id, missed, blows, ground)
         if ended:
             return blows, ended
         foe_powers.turn_over(actor)
@@ -240,13 +242,13 @@ def _nothing_to_do(simulation: Mapping[str, Any], combat: dict[str, Any], actor_
         return False
     if actor.get("breaking"):
         return True
-    foe = _s(actor.get("side")) == "enemy"
-    role = "" if foe else _role(simulation, actor_id)
-    if role == "keeps_back" or (distance.ranged_foe(actor) if foe else role == "ranged"):
+    foe, party = _s(actor.get("side")) == "enemy", _s(actor.get("side")) == "party"
+    role = member_role_of(simulation, actor_id) if party else ""
+    if role == "keeps_back" or _shoots(combat, actor_id, role):
         return False
-    if distance.engaged_with(combat, actor_id):
+    if distance.in_hand(combat, actor_id):
         return False
-    if _s(actor.get("side")) == "party":
+    if party:
         return companion_powers.chosen(simulation, combat, actor_id, role, member_target(combat, actor_id, role),
                                        points.foes(actor, least=blow_price(simulation, actor_id))) is None
     return not foe or not foe_powers.preparing(actor) and not _within_its_powers(combat, ground, actor_id, points.foes(actor))
@@ -262,12 +264,29 @@ def _powered(combat: dict[str, Any], ground: Any, foe_id: str, target_id: str, l
 
 def _within_its_powers(combat: dict[str, Any], ground: Any, foe_id: str, left: int) -> str:
     """The first, in the party's order, whom a foe's rested powers reach; "" for nobody."""
-    return next((one for one in foe_powers.fighting_for_the_hero(combat) if _powered(combat, ground, foe_id, one, left)), "")
+    return next((one for one in distance.for_the_hero(combat) if _powered(combat, ground, foe_id, one, left)), "")
+
+
+def _shoots(combat: Mapping[str, Any], actor_id: str, role: str) -> bool:
+    """Whether they strike from afar: a member by their role, a foe by its attacks, and on the map a guard of the road
+    by theirs (fight-tactics.md, 3)."""
+    if role:
+        return role == "ranged"
+    row = participant(dict(combat), actor_id)
+    side = _s(row.get("side"))
+    return (side == "enemy" or side == ALLY and distance.on_the_grid(combat)) and distance.ranged_foe(row)
+
+
+def _by_their_own(combat: Mapping[str, Any], actor_id: str) -> bool:
+    """Whether they strike with the attacks and prices written on them: a foe, and on the map a guard who has some.
+    Everyone else strikes with their weapon."""
+    row = participant(dict(combat), actor_id)
+    side = _s(row.get("side"))
+    return side == "enemy" or side == ALLY and distance.on_the_grid(combat) and bool(points.attacks_of(row))
 
 
 def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
-             actor_id: str, missed: dict[str, Any] | None, going: dict[str, Any], blows: list[dict[str, Any]],
-             ground: Any = None) -> str:
+             actor_id: str, missed: dict[str, Any] | None, blows: list[dict[str, Any]], ground: Any = None) -> str:
     """One turn of someone other than the hero: a power that was prepared comes (powers.md, 7); else what their
     behaviour asks (fleeing, calling an ally) or a power to prepare, each the whole turn; else a quick power, a
     companion's own first of all (section 8), and they get to their target and strike while they can pay. How the fight
@@ -277,8 +296,8 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     if not distance.in_the_fight(actor):
         return ""
     foe = _s(actor.get("side")) == "enemy"
-    role = _role(simulation, actor_id) if _s(actor.get("side")) == "party" else ""
-    target_id = _aimed(combat, actor_id, role, quiet=missed is not None, blows=blows)
+    role = member_role_of(simulation, actor_id) if _s(actor.get("side")) == "party" else ""
+    target_id = _aimed(combat, actor_id, role, ground, quiet=missed is not None, blows=blows)
     pinned = afflictions.has(actor, "pinned")
     if missed is not None:
         blows.append(missed)
@@ -287,9 +306,7 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     if distance.waiting(combat, actor_id):  # the field has no square for it yet
         return ""
     if actor.get("breaking") and not pinned:  # its nerve broke: it tries to flee (combat.md, 2)
-        struck = hero_reacts(simulation, combat, conditions, actor_id)
-        if struck:
-            blows.append(struck)
+        blows.extend(walking.as_it_flees(simulation, combat, conditions, actor_id))
         if distance.in_the_fight(actor):
             blows.append(nerve.flee(combat, actor_id, unengaged=not distance.engaged_with(combat, actor_id)))
         blows.extend(nerve.tested(combat))
@@ -299,7 +316,7 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
         blows.extend(nerve.tested(combat))
         return settle(combat)
 
-    most = left = points.foes(actor, least=None if foe else blow_price(simulation, actor_id))
+    most = left = points.foes(actor, least=None if _by_their_own(combat, actor_id) else blow_price(simulation, actor_id))
     used = stays = False  # whether it has used a power, and whether that felled the one it went for: it walks no more
     if foe and foe_powers.preparing(actor):
         left, ended = foe_casting.comes(simulation, combat, conditions, ground, actor_id, left, blows, after)
@@ -307,13 +324,13 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
         if ended or not distance.in_the_fight(actor):
             return ended
         if not distance.in_the_fight(participant(combat, target_id)):
-            target_id, stays = target_of(combat, actor_id), True
+            target_id, stays = _another(combat, actor_id, role, ground), True
     if role:
         left, used, ended = companion_powers.act(simulation, combat, conditions, actor_id, role, target_id, left, blows, after)
         if ended:
             return ended
         if target_id and not distance.in_the_fight(participant(combat, target_id)):
-            target_id, stays = _aimed(combat, actor_id, role, quiet=True, blows=blows), True
+            target_id, stays = _another(combat, actor_id, role, ground), True
     if not target_id:
         actor["unspent"] = points.unspent(left, most)  # every point held back
         return ""
@@ -322,12 +339,12 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
         if acted is not None:
             blows.extend(nerve.tested(combat))
             return settle(combat)
-    shoots = role == "ranged" if role else foe and distance.ranged_foe(actor)
+    shoots = _shoots(combat, actor_id, role)
     casts = foe and not used and not early and bool(foe_powers.powers_of(actor))
-    if pinned and not shoots and not distance.engaged(combat, actor_id, target_id) and not (
+    if pinned and not shoots and not distance.gets_to(combat, actor_id, target_id) and not (
             casts and _powered(combat, ground, actor_id, target_id, left)):  # whoever is in reach, or no one
-        reached = distance.engaged_with(combat, actor_id)
-        target_id = next((one for one in foe_powers.fighting_for_the_hero(combat) if one in reached or casts and
+        reached = distance.in_hand(combat, actor_id)
+        target_id = next((one for one in distance.for_the_hero(combat) if one in reached or casts and
                           _powered(combat, ground, actor_id, one, left)), "") if foe else next(iter(reached), "")
         if not target_id:
             return ""
@@ -337,12 +354,13 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
             foe_powers.begin(combat, ground, actor_id, target_id, begun)
             return ""  # the whole of its turn: nothing is paid, and nothing counts as held back
     for walked in (False, True):
-        if walked and not (shoots or pinned or stays or distance.engaged(combat, actor_id, target_id)):
-            left, ended = _closes(simulation, combat, conditions, actor_id, target_id, left, going, blows, ground=ground,
-                                  used=used)
+        if walked and not (shoots or pinned or stays or distance.gets_to(combat, actor_id, target_id)):
+            left, ended = _closes(simulation, combat, conditions, actor_id, target_id, left, blows, ground=ground, used=used)
             if ended:
                 return ended
-            if not distance.engaged(combat, actor_id, target_id):
+            if not distance.in_the_fight(participant(combat, target_id)):  # it went down or fled as they came
+                target_id = _another(combat, actor_id, role, ground)
+            if not distance.gets_to(combat, actor_id, target_id):
                 break
         if not casts or used:
             continue
@@ -353,11 +371,11 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
         if ended or not distance.in_the_fight(actor):
             return ended
         if not distance.in_the_fight(participant(combat, target_id)):
-            target_id, stays = target_of(combat, actor_id), True
+            target_id, stays = _another(combat, actor_id, role, ground), True
             if not target_id:
                 return ""
-    if not early and left > 0 and (shoots or distance.engaged(combat, actor_id, target_id)):
-        left, ended = _strikes(simulation, combat, conditions, actor_id, target_id, role, left, shoots, blows)
+    if not early and left > 0 and (shoots or distance.gets_to(combat, actor_id, target_id)):
+        left, ended = _strikes(simulation, combat, conditions, actor_id, target_id, role, left, shoots, blows, ground)
         if ended:
             return ended
     if distance.in_the_fight(actor) and points.unspent(left, most):
@@ -365,15 +383,15 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     return ""
 
 
-def _aimed(combat: dict[str, Any], actor_id: str, role: str, *, quiet: bool, blows: list[dict[str, Any]]) -> str:
+def _aimed(combat: dict[str, Any], actor_id: str, role: str, ground: Any, *, quiet: bool, blows: list[dict[str, Any]]) -> str:
     """Whom they go for this turn: a member by their role, after their orders (combat.md, part 1), a foe by its
     tactics, which may turn it on someone new."""
     actor = participant(combat, actor_id)
     if _s(actor.get("side")) == "party":
         target_id = member_target(combat, actor_id, role)
         # One who keeps back strikes only a foe beside them (combat.md, part 3).
-        return "" if role == "keeps_back" and target_id and not distance.engaged(combat, actor_id, target_id) else target_id
-    target_id = target_of(combat, actor_id)
+        return "" if role == "keeps_back" and target_id and not distance.gets_to(combat, actor_id, target_id) else target_id
+    target_id = target_of(combat, actor_id, ground)
     if target_id and _s(actor.get("aim")) != target_id:
         if _s(actor.get("side")) == "enemy" and (actor.get("aim") or target_id != "player"):
             turned = {"kind": "target", "round": int(combat.get("round") or 1), "actor_id": actor_id,
@@ -385,33 +403,65 @@ def _aimed(combat: dict[str, Any], actor_id: str, role: str, *, quiet: bool, blo
     return target_id
 
 
+def _another(combat: dict[str, Any], actor_id: str, role: str, ground: Any = None) -> str:
+    """Whom they turn on when the one they went for is out of the fight, without another walk (fight-tactics.md, 4): on
+    the map somebody in their reach, or anybody for one who shoots; "" for nobody."""
+    if not distance.on_the_grid(combat):
+        if not role:
+            return target_of(combat, actor_id)
+        chosen = member_target(combat, actor_id, role)
+        return "" if role == "keeps_back" and not distance.gets_to(combat, actor_id, chosen) else chosen
+    shoots, reached = _shoots(combat, actor_id, role), distance.in_hand(combat, actor_id)
+    if role:
+        chosen = member_target(combat, actor_id, role)
+        return chosen if shoots or chosen in reached else "" if role == "keeps_back" else next(iter(reached), "")
+    return foe_target(combat, actor_id, ground=ground) if shoots else foe_target(combat, actor_id, among=reached)
+
+
+def _least(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str, target_id: str, used: bool) -> int:
+    """The fewest points somebody does anything with once they are beside their target: a blow's, or a power's."""
+    actor = participant(combat, actor_id)
+    if not _by_their_own(combat, actor_id):
+        return blow_price(simulation, actor_id)
+    blow = points.least_blow(actor)
+    power = 0 if used or actor.get("struck_early") or not distance.is_foe(combat, actor_id) else (
+        foe_powers.cheapest_beside(combat, actor_id, target_id))
+    return min(blow, power) if power else blow
+
+
+def _walks(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
+           actor_id: str, target_id: str, left: int, blows: list[dict[str, Any]], ground: Any, used: bool) -> tuple[int, str]:
+    """Getting to their target over the map (fight-tactics.md, 4), whoever they are: they strike with the points left,
+    or run. One who finds no way holds, with nothing to show for it."""
+    actor = participant(combat, actor_id)
+    walk = None if ground is None else ground.walk(combat, actor_id, target_id, left, used=used,
+                                                   least=_least(simulation, combat, actor_id, target_id, used))
+    if walk is None:
+        return 0, ""
+    path = walking.goes(simulation, combat, conditions, ground, actor_id, walk.path, blows)
+    ended = settle(combat)
+    if ended or not distance.in_the_fight(actor):
+        return 0, ended
+    if walk.arrives:
+        blows.append({**distance.engage(combat, actor_id, target_id, path=path),
+                      **({"after": True} if actor.get("owed_a_turn") else {})})
+    else:
+        blows.append(distance.comes_nearer(combat, actor_id, path, toward=target_id))
+    return (left - walk.cost if walk.strikes else 0), ""
+
+
 def _closes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
-            actor_id: str, target_id: str, left: int, going: dict[str, Any], blows: list[dict[str, Any]], *,
+            actor_id: str, target_id: str, left: int, blows: list[dict[str, Any]], *,
             ground: Any = None, used: bool = False) -> tuple[int, str]:
-    """Getting to their target (action-points.md, 6): on the hero's map a foe goes by the walk worked out for it, and
-    strikes with the points left, or runs; else closing costs its points. One that makes up for a lost turn pays
-    nothing for the way. After a power (``used``) it closes only as far as what is left pays for, and a walk that
-    counted on another turn than it has is worked out again (powers.md, 7). The points left, and how the fight ended."""
+    """Getting to their target (action-points.md, 6): by a walk over the hero's map, and in a text fight for the points
+    closing costs. A foe that makes up for a lost turn pays nothing for the way. After a power (``used``) they close
+    only as far as what is left pays for. The points left, and how the fight ended."""
+    if distance.on_the_grid(combat):
+        return _walks(simulation, combat, conditions, actor_id, target_id, left, blows, ground, used)
     actor = participant(combat, actor_id)
     foe = _s(actor.get("side")) == "enemy"
-    if foe and target_id == "player" and distance.on_the_grid(combat):
-        walk = going.pop(actor_id, None)
-        if walk is None or distance.cut_off(combat, actor_id):
-            return 0, ""  # no way to them, or a second turn in one pass: it holds, with nothing to show for it
-        if ground is not None and foe_powers.powers_of(actor):
-            walk = ground.walk_again(combat, actor_id, walk, left, used=used,
-                                     promised=[one.cell for one in going.values()])
-            if walk is None:
-                return 0, ""
-        actor["cell"] = [walk.cell[0], walk.cell[1]]
-        if walk.arrives:
-            blows.append({**distance.engage(combat, actor_id, "player", only=True, path=walk.path),
-                          **({"after": True} if actor.get("owed_a_turn") else {})})
-        else:
-            blows.append(distance.comes_nearer(combat, actor_id, walk.path))
-        return (left - walk.cost if walk.strikes else 0), ""
-    if foe and not distance.on_the_grid(combat) and "player" in distance.engaged_with(combat, actor_id):
-        struck = hero_reacts(simulation, combat, conditions, actor_id)  # it leaves the hero to turn on someone else
+    if foe and "player" in distance.engaged_with(combat, actor_id):
+        struck = walking.reacts(simulation, combat, conditions, "player", actor_id)  # it leaves the hero for another
         if struck:
             blows.append(struck)
             blows.extend(nerve.tested(combat))
@@ -427,22 +477,21 @@ def _closes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
 
 def _strikes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
              actor_id: str, target_id: str, role: str, left: int, shoots: bool,
-             blows: list[dict[str, Any]]) -> tuple[int, str]:
+             blows: list[dict[str, Any]], ground: Any = None) -> tuple[int, str]:
     """As many blows as their points pay for: a creature's attacks in its author's order (one that names none has one
     blow, which uses up all it has left), a companion's with their weapon. One whose target falls turns on another
     within reach; no one walks again after striking. The points left, and how the fight ended."""
-    actor = participant(combat, actor_id)
-    foe = _s(actor.get("side")) == "enemy"
+    actor, own = participant(combat, actor_id), _by_their_own(combat, actor_id)
     named = points.attacks_of(actor)
-    cost = 0 if foe else blow_price(simulation, actor_id)
-    planned: list[dict[str, Any]] = points.attacks_used(actor, left) if foe else [{} for _ in range(left // cost)]
+    cost = 0 if own else blow_price(simulation, actor_id)
+    planned: list[dict[str, Any]] = points.attacks_used(actor, left) if own else [{} for _ in range(left // cost)]
     once = int(actor.get("once_a_turn") or 0)
     for number, attack in enumerate(planned, 1):
         if not distance.in_the_fight(participant(combat, target_id)):
-            target_id = target_of(combat, actor_id) if foe or not role else member_target(combat, actor_id, role)
-            if not target_id or not (shoots or distance.engaged(combat, actor_id, target_id)):
+            target_id = _another(combat, actor_id, role, ground)
+            if not target_id or not (shoots or distance.gets_to(combat, actor_id, target_id)):
                 break
-        left = (left - points.attack_price(attack) if named else 0) if foe else left - cost
+        left = (left - points.attack_price(attack) if named else 0) if own else left - cost
         struck = strike(simulation, combat, conditions, actor_id, target_id, ranged=shoots, attack=attack, number=number,
                         once=once if named else 0)
         once = 0 if struck["hit"] else once
@@ -456,42 +505,12 @@ def _strikes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     return left, ""
 
 
-def strikes_early(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
-                  actor_id: str) -> list[dict[str, Any]]:
-    """A foe the hero walks away from makes the blows of its next turn at once (action-points.md, 6): each its whole
-    points would pay for, at full strength, and a shot without the disadvantage of shooting someone so close. It
-    makes none when that turn comes. They stop if the hero falls."""
-    if not distance.can_react(combat, actor_id) or distance.waiting(combat, actor_id):
-        return []
-    actor = participant(combat, actor_id)
-    actor["reacted"] = actor["struck_early"] = True
-    named, once = points.attacks_of(actor), int(actor.get("once_a_turn") or 0)
-    made: list[dict[str, Any]] = []
-    for number, attack in enumerate(points.attacks_used(actor, points.foes(actor)), 1):
-        struck = strike(simulation, combat, conditions, actor_id, "player", kind="early_blow", attack=attack, number=number,
-                        ranged=distance.ranged_foe(actor), once=once if named else 0)
-        once = 0 if struck["hit"] else once
-        made.append({**struck, "early": True})
-        if int(participant(combat, "player").get("hp") or 0) <= 0:
-            break
-    return made
-
-
-def hero_reacts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
-                foe_id: str) -> dict[str, Any] | None:
-    """The hero's free blow at a foe in reach of what they hold as it goes (edge-reactions-and-sustain.md, 3.1), once
-    between their turns; ``None`` when they have none to give."""
-    if not distance.in_reach(combat, foe_id) or not distance.can_react(combat, "player"):
-        return None
-    if not distance.strikes_by_hand(simulation):
-        return None
-    participant(combat, "player")["reacted"] = True
-    return strike(simulation, combat, conditions, "player", foe_id, kind="reaction")
-
-
-def target_of(combat: dict[str, Any], actor_id: str) -> str:
-    """Whom an actor strikes: the first foe standing; a foe beside others turns every other one of them on those
-    fighting beside the hero (a caravan's guards are struck too, not the hero alone)."""
+def target_of(combat: dict[str, Any], actor_id: str, ground: Any = None) -> str:
+    """Whom an actor strikes. On the map a foe and a guard of the road alike choose by their tactics from the squares
+    (fight-tactics.md, 3). In a text fight: the first foe standing; a foe beside others turns every other one of them on
+    those fighting beside the hero (a caravan's guards are struck too, not the hero alone)."""
+    if distance.on_the_grid(combat) and _s(participant(combat, actor_id).get("side")) in {"enemy", ALLY}:
+        return foe_target(combat, actor_id, ground=ground)
     if _s(participant(combat, actor_id).get("side")) == "enemy":
         allies = living_actor_ids(combat, ALLY)
         foes = living_actor_ids(combat, "enemy")
@@ -504,7 +523,7 @@ def target_of(combat: dict[str, Any], actor_id: str) -> str:
     return default_target_for_actor(combat, actor_id)
 
 
-def _role(simulation: Mapping[str, Any], npc_id: str) -> str:
+def member_role_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """A member's role this turn (combat.md, part 1): from their calling and the weapon they hold. One with a power that
     mends uses it before their role is asked (``companion_powers``), and acts by their weapon's role otherwise."""
     from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
@@ -522,4 +541,4 @@ def _role(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 __all__ = ["CALL_CHANCE", "CALL_SHARE", "DOWN_ROUNDS", "FLEE_SHARE", "SCAVENGER_FLEE_SHARE", "advance", "flee_below",
-           "hero_reacts", "settle", "strikes_early", "target_of", "until_hero"]
+           "member_role_of", "settle", "target_of", "until_hero"]

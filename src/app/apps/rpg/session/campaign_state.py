@@ -20,8 +20,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.upgrades.fight_squares import upgrade_fight_squares
 
-CURRENT_SCHEMA_VERSION = 72
+CURRENT_SCHEMA_VERSION = 73
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -910,6 +911,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (70, _to_v70_health),
     (71, _to_v71_deep_quests),
     (72, _to_v72_intrigue),
+    (73, upgrade_fight_squares),
 )
 
 

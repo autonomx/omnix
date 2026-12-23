@@ -8,7 +8,7 @@ from app.persistence.unit_of_work import unit_of_work
 
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
-from app.apps.rpg.world.tactical_spatial import foes_on_grid, grid_turn_summary, people_on_grid
+from app.apps.rpg.world.tactical_spatial import fighters_on_grid, grid_turn_summary, people_on_grid
 from app.apps.rpg.world.map_observer_runtime import (
     ObserverMapKnowledge,
     ObserverPerceptionPolicy,
@@ -92,7 +92,7 @@ def _with_foes(projection: dict[str, Any], definition: GridMapDefinition, snapsh
     visible = {tuple(cell) for cell in projection.get("visible_cells") or ()}
     shown = {str(actor.get("actor_id")) for actor in projection.get("actors") or ()}
     on_map = {actor.actor_id for actor in snapshot.actors}
-    standing = people_on_grid(definition, foes_on_grid(snapshot, combat), simulation, runtime)
+    standing = people_on_grid(definition, fighters_on_grid(snapshot, combat), simulation, runtime)
     cells = {actor.actor_id: list(actor.cell) for actor in standing.actors if actor.actor_id in on_map}
     own = [{**actor, "cell": cells.get(str(actor.get("actor_id")), actor.get("cell"))} if isinstance(actor, dict)
            else actor for actor in projection.get("actors") or ()]
@@ -110,11 +110,16 @@ def _shown(turn: dict[str, Any], projection: dict[str, Any], definition: GridMap
 
     shown = _with_foes(projection, definition, snapshot, simulation, runtime)
     tactical = turn["tactical"]
+    visible = {tuple(cell) for cell in projection.get("visible_cells") or ()}
+    if tactical.get("gathering"):  # of what somebody gathers, the squares the hero sees
+        seen = [{**power, "cells": [cell for cell in power["cells"] if tuple(cell) in visible]}
+                for power in tactical["gathering"]]
+        tactical = {**tactical, "gathering": [power for power in seen if power["cells"]]}
+        turn = {**turn, "tactical": tactical}
     if tactical.get("your_turn") and not tactical["off_grid"]:
         combat = simulation["combat_state"]
         ground = field_of(definition, snapshot, simulation, combat, runtime)
         if ground is not None:
-            visible = {tuple(cell) for cell in projection.get("visible_cells") or ()}
             known = visible | {tuple(cell) for cell in projection.get("known_cells") or ()}
             choices = ground.choices(combat, most=tactical["points_left"], blow=tactical["prices"]["blow"],
                                      reach=tactical["reach"], shoots=tactical["shoots"], seen=visible, known=known)

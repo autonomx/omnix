@@ -12,9 +12,10 @@ import { getRpgTurnUiEntries, resetRpgTurnUiStoreForTests } from './rpgTurnUiSto
 
 const PLAYER = 'player:rpg_fixture';
 const MAP = 'rpg_fixture:map:map:aurelia:arrival-grove:1';
+const PRICES = { blow: 4, square: 1, hard_square: 2, open_ground: 10, step_clear: 4, close_in: 4 };
 const YOUR_TURN: RpgGridView['tactical'] = {
   combat_active: true, round: 1, current_actor_id: PLAYER, your_turn: true, points_left: 8, max_points: 9, first: true,
-  end_defence: 2, prices: { blow: 4 }, shoots: false, hostile_actor_ids: ['npc:liora-fen'], targets: ['npc:liora-fen'],
+  end_defence: 2, prices: PRICES, shoots: false, hostile_actor_ids: ['npc:liora-fen'], targets: ['npc:liora-fen'], beside: ['npc:liora-fen'],
   squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0 }, { cell: [4, 1], cost: 3, strikes: false, blows: 1 }],
 };
 
@@ -41,6 +42,23 @@ describe('RpgTacticalGrid', () => {
     const selected = screen.getByRole('region', { name: 'Selected cell' });
     expect(within(selected).getByText('To Starfall Village')).toBeInTheDocument();
     expect(within(selected).queryByRole('button', { name: 'Move here' })).toBeNull();
+  });
+
+  it("shows who fights on the hero's side apart from the foes, and offers to step clear by the server's word", async () => {
+    const fight = { ...(fixture.observe as unknown as RpgGridView), projection: { ...(fixture.observe as unknown as RpgGridView).projection, actors: fixture.fight.actors as RpgGridView['projection']['actors'] }, tactical: fixture.fight.tactical as unknown as RpgGridView['tactical'] };
+    const observe = vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(fight);
+    const { container, unmount } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={vi.fn()} playerActorId={PLAYER} />);
+    await screen.findByText('Your turn');
+    expect([...container.querySelectorAll('[data-actor].rpg-grid-token-ally')].map((token) => token.getAttribute('data-actor'))).toEqual(['npc:liora-fen', 'way:guard:1']);
+    const roster = screen.getByRole('region', { name: 'Who is here' });
+    expect(within(roster).getByText('Caravan Guard · with you')).toBeInTheDocument();
+    expect(within(roster).getByText('Echo Wolf · hostile')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Step clear/ })).toBeInTheDocument();
+    unmount();
+    observe.mockResolvedValue({ ...fight, tactical: { ...fight.tactical, beside: [] } });  // it is close, and its hand doesn't get to them
+    renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={vi.fn()} playerActorId={PLAYER} />);
+    await screen.findByText('Your turn');
+    expect(screen.queryByRole('button', { name: /^Step clear/ })).toBeNull();
   });
 
   it("marks the squares a foe's gathered power will strike", async () => {
@@ -93,7 +111,7 @@ describe('RpgTacticalGrid', () => {
   });
 
   it('counts the shots: what one uses, no more offered than are left, and reloading', async () => {
-    const shooting = { ...YOUR_TURN, shoots: true, prices: { blow: 2 },
+    const shooting = { ...YOUR_TURN, shoots: true, prices: { ...PRICES, blow: 2 },
       ammunition: { text: 'Pistol rounds · 3 · 2 of 6 loaded', ready: 2, low: true, uses: 'Uses 1 pistol round (2 loaded, 3 left)', reload: 4, can_reload: true } };
     vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(shooting));
     const play = vi.fn();

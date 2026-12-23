@@ -69829,6 +69829,74 @@
         "title": "RpgGitHubTokenRequestBody",
         "type": "object"
       },
+      "RpgGridAmmunition": {
+        "description": "What the weapon in hand has left to shoot (ammunition.md, 9); empty for one that uses nothing up.",
+        "properties": {
+          "can_reload": {
+            "title": "Can Reload",
+            "type": "boolean"
+          },
+          "low": {
+            "title": "Low",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "integer"
+          },
+          "reload": {
+            "title": "Reload",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "uses": {
+            "title": "Uses",
+            "type": "string"
+          }
+        },
+        "title": "RpgGridAmmunition",
+        "type": "object"
+      },
+      "RpgGridGathering": {
+        "description": "What somebody gathers, and the squares of it that the hero sees.",
+        "properties": {
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "cells": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor_id",
+          "name",
+          "cells"
+        ],
+        "title": "RpgGridGathering",
+        "type": "object"
+      },
       "RpgGridPerformanceProfileRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -69870,6 +69938,196 @@
           "profile"
         ],
         "title": "RpgGridPerformanceProfileResponse",
+        "type": "object"
+      },
+      "RpgGridPrices": {
+        "properties": {
+          "blow": {
+            "title": "Blow",
+            "type": "integer"
+          },
+          "close_in": {
+            "title": "Close In",
+            "type": "integer"
+          },
+          "hard_square": {
+            "title": "Hard Square",
+            "type": "integer"
+          },
+          "open_ground": {
+            "title": "Open Ground",
+            "type": "integer"
+          },
+          "square": {
+            "title": "Square",
+            "type": "integer"
+          },
+          "step_clear": {
+            "title": "Step Clear",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "blow",
+          "square",
+          "hard_square",
+          "open_ground",
+          "step_clear",
+          "close_in"
+        ],
+        "title": "RpgGridPrices",
+        "type": "object"
+      },
+      "RpgGridSquareBody": {
+        "description": "A square the hero's points walk to: its price, whether they could still strike from it, and how many foes would\nstrike them as they go.",
+        "properties": {
+          "blows": {
+            "title": "Blows",
+            "type": "integer"
+          },
+          "cell": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Cell",
+            "type": "array"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "strikes": {
+            "title": "Strikes",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cell",
+          "cost",
+          "strikes",
+          "blows"
+        ],
+        "title": "RpgGridSquareBody",
+        "type": "object"
+      },
+      "RpgGridTacticalBody": {
+        "description": "The hero's turn in the fight on this map; with no fight on, ``combat_active`` and the names of whoever is about.",
+        "properties": {
+          "actor_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Actor Names",
+            "type": "object"
+          },
+          "ally_actor_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ally Actor Ids",
+            "type": "array"
+          },
+          "ammunition": {
+            "$ref": "#/components/schemas/RpgGridAmmunition"
+          },
+          "beside": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Beside",
+            "type": "array"
+          },
+          "combat_active": {
+            "title": "Combat Active",
+            "type": "boolean"
+          },
+          "current_actor_id": {
+            "title": "Current Actor Id",
+            "type": "string"
+          },
+          "end_defence": {
+            "title": "End Defence",
+            "type": "integer"
+          },
+          "first": {
+            "title": "First",
+            "type": "boolean"
+          },
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "gathering": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridGathering"
+            },
+            "title": "Gathering",
+            "type": "array"
+          },
+          "hostile_actor_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hostile Actor Ids",
+            "type": "array"
+          },
+          "max_points": {
+            "title": "Max Points",
+            "type": "integer"
+          },
+          "off_grid": {
+            "title": "Off Grid",
+            "type": "boolean"
+          },
+          "points_left": {
+            "title": "Points Left",
+            "type": "integer"
+          },
+          "prices": {
+            "$ref": "#/components/schemas/RpgGridPrices"
+          },
+          "reach": {
+            "title": "Reach",
+            "type": "integer"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "shoots": {
+            "title": "Shoots",
+            "type": "boolean"
+          },
+          "squares": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridSquareBody"
+            },
+            "title": "Squares",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "your_turn": {
+            "title": "Your Turn",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "combat_active"
+        ],
+        "title": "RpgGridTacticalBody",
         "type": "object"
       },
       "RpgHeroFamilyProposalRequest": {
@@ -73211,9 +73469,7 @@
             "type": "string"
           },
           "tactical": {
-            "additionalProperties": true,
-            "title": "Tactical",
-            "type": "object"
+            "$ref": "#/components/schemas/RpgGridTacticalBody"
           }
         },
         "required": [
@@ -73270,9 +73526,7 @@
             "type": "boolean"
           },
           "tactical": {
-            "additionalProperties": true,
-            "title": "Tactical",
-            "type": "object"
+            "$ref": "#/components/schemas/RpgGridTacticalBody"
           }
         },
         "required": [

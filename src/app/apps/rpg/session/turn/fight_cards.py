@@ -63,7 +63,7 @@ def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Ma
         if not ways:
             return []
         way, foe = min(ways, key=lambda found: found[0].cost)
-        part = field.as_far_as(way, hero_turn.left(combat))
+        part = field.as_far_as(combat, way, hero_turn.left(combat))
         if len(part.path) < 2:
             return []
         price, charges = part.cost, charges and way.cost <= points.CHARGE_SQUARES
@@ -127,7 +127,7 @@ def _moves(document: Mapping[str, Any], simulation: Mapping[str, Any],
     combat, foes = _d(_sections.combat_state_of(simulation)), standing_foes(simulation)
     whole, first = hero_turn.most(combat), not hero_turn.acted(combat)
     offered = [*_strikes(document, simulation, combat, foes, written), _turn_over(combat)]
-    if first and distance.engaged_with(combat, "player"):
+    if first and any(distance.gets_to(combat, _s(foe.get("actor_id")), "player") for foe in foes):
         offered.append(_going(whole, combat, "Step clear", "I step clear of them.", "attack", fight_move="step_clear"))
     if first and not any(foe.get("no_escape") for foe in foes):
         offered.append(_going(whole, combat, "Break away", "I break away and flee.", "flee"))

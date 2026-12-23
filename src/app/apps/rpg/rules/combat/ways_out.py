@@ -263,7 +263,7 @@ def break_away(scene: Scene) -> str:
     foe that has no way to the hero."""
     combat = scene.combat
     foe_ids = living_enemy_ids(combat)
-    barring = [foe for foe in foe_ids if participant(combat, foe).get("no_escape") and not distance.cut_off(combat, foe)]
+    barring = [foe for foe in foe_ids if participant(combat, foe).get("no_escape") and not distance.walled_off(combat, foe)]
     if barring:  # EV-2, a finale: breaking away is refused, and no time passes
         return (f"There is no breaking away from the {_s(participant(combat, barring[0]).get('name')) or 'foe'}: this fight "
                 "ends with one of you. Strike, guard, or use something you carry.")

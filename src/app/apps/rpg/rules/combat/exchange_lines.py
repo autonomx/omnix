@@ -37,7 +37,9 @@ def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
         actor = f"As {target} goes, {actor[:1].lower()}{actor[1:]}"
         target = "them" if safe_str(participant(combat_state, target_id).get("kind")) == "person" else "it"
     elif attack.get("early"):
-        actor = f"As you go, {actor[:1].lower()}{actor[1:]}"
+        goes = "you go" if target_id == "player" else f"{target} goes"
+        actor = f"As {goes}, {actor[:1].lower()}{actor[1:]}"
+        target = target if target_id == "player" else "them"
     if not attack.get("hit"):
         return f"{actor} {'miss' if actor_id == 'player' else 'misses'} {target}."
     left = safe_int(attack.get("target_hp_after"), 0)
@@ -138,9 +140,12 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
             return f"{who} {'charge' if who == 'You' else 'charges'} {target}."
         if entry.get("after"):  # it makes up for the turn it lost (action-points.md, 6)
             return f"{who} comes after {target}{', ' + _squares(entry) if entry.get('path') else ''}, and closes."
+        if entry.get("path"):  # over the map (fight-tactics.md, 4)
+            return f"{who} closes on {target}, {_squares(entry)}."
         return f"{who} {'close' if who == 'You' else 'closes'} on {target}."
     if kind == "approach":
-        return f"{who} runs at you, {_squares(entry)} nearer."
+        target = fighter_name(combat_state, safe_str(entry.get("target_id")) or "player", subject=False)
+        return f"{who} runs at {target}, {_squares(entry)} nearer."
     if kind == "step":  # the hero over the map
         if entry.get("clear"):
             return f"You step clear of them, {_squares(entry)}, out of reach."

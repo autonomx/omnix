@@ -69,7 +69,7 @@ from app.apps.rpg.rules.combat.fighters import (
 )
 from app.apps.rpg.rules.combat.hero_acts import Scene
 from app.apps.rpg.rules.combat.meetings import encounter_foe, named_encounter, not_met_here
-from app.apps.rpg.rules.combat.others import advance, until_hero
+from app.apps.rpg.rules.combat.others import advance, member_role_of, until_hero
 from app.apps.rpg.rules.crime.notice import present
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -356,7 +356,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                       **({"reason": reason} if reason else {})},
                   # The hero's rolls, as their dice show them (dice.md): initiative as the fight begins, then the action's.
                   rolls=[] if fighting else _initiative_dice(simulation, combat))
-    scene.read()
+    _joined(scene)
     held_abilities.enter(simulation, combat, used=ability_name if action == "ability" else "")
     quickened.enter(simulation, combat, taken=quickens)
     hero = participant(combat, "player")
@@ -374,19 +374,20 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     if not scene.ended and action != "confront" and not scene.over:  # brought down as they walked, the hero's turn is over
         scene.over = not distance.in_the_fight(participant(combat, "player")) or _ends_by_itself(scene, costs)
     still_open = not scene.ended and not scene.over
+    if not still_open and not scene.ended:
+        _joined(scene, leaving=True)
     kept = _l(hero_turn.record(combat).get("told"))
     turn = {} if still_open else hero_turn.end(combat)
     if not still_open and not scene.ended:  # everyone else, each with a turn of their own
-        walks = scene.ground.walks(combat) if scene.on_map else None
         begun: list[dict[str, Any]] = []
         scene.ended = advance(scene.simulation, combat, begun)
         if not scene.ended:
-            others, scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks,
+            others, scene.ended = until_hero(scene.simulation, combat, conditions,
                                              ground=scene.ground if scene.on_map else None)
             begun += others
         _settled(scene)
         scene.report["other_turns"] = begun
-        scene.read()
+    scene.read()  # whoever fell gives up their square
     if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
         ways_out.left_behind(combat, living_enemy_ids(combat))
     told = _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
@@ -517,6 +518,16 @@ def _ends_by_itself(scene: Scene, costs: Callable[[Mapping[str, Any]], Sequence[
     if asked == "after_a_blow" or (asked == "no_more_blows" and hero_turn.left(scene.combat) < blow_price(scene.simulation)):
         return True
     return not hero_acts.could_still(scene, costs({**scene.simulation, "combat_state": scene.combat}) if costs else ())
+
+
+def _joined(scene: Scene, *, leaving: bool = False) -> None:
+    """Whoever of the fight has no square yet given one, as a command of the hero's begins and as their turn ends
+    (fight-tactics.md, 3), and what the squares say read. ``leaving``: with no foe on the map and room for none, the
+    fight leaves it for good."""
+    if not scene.on_map:
+        return
+    scene.ground.enter(scene.combat, role_of=lambda npc_id: member_role_of(scene.simulation, npc_id), leaving=leaving)
+    scene.read()
 
 
 def _settled(scene: Scene) -> None:

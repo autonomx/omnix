@@ -76,12 +76,14 @@ def settled(combat: dict[str, Any]) -> list[StateChange]:
 
 
 def can_strike(combat: Mapping[str, Any], actor_id: str, target_id: str, use: Use) -> bool:
-    """Whether a power reaches a foe and can do something to it: one by hand, and one all around, only a foe engaged
-    with them; a longer one any that the field has a square for."""
+    """Whether a power reaches a foe and can do something to it: one by hand only a foe their hand gets to, one all
+    around only a foe beside them; a longer one any that the field has a square for."""
     power, foe = use.effect.power, participant(dict(combat), target_id)
     if power is None or not distance.in_the_fight(foe) or distance.waiting(combat, target_id):
         return False
-    if (power.by_hand or power.shape == "around") and not distance.engaged(combat, actor_id, target_id):
+    if power.shape == "around" and not distance.engaged(combat, actor_id, target_id):
+        return False
+    if power.by_hand and not distance.gets_to(combat, actor_id, target_id):
         return False
     return not power.harm or harm.stance(foe, power.harm) != "untouched"
 

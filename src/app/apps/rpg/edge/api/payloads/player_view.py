@@ -74,11 +74,14 @@ def player_session_view(session: Any) -> Any:
     view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
                                                    simulation, style)
     view["simulation_state"] = with_shown_bodies(simulation, view["simulation_state"])
+    from app.apps.rpg.rules.combat.told import fight_told
     from app.apps.rpg.rules.undertakings.view import FIGHT_PRIVATE
 
     fight = view["simulation_state"].get("combat_state")
     if isinstance(fight, Mapping):  # which look the watch wants, and the one a foe was let go by, stay the law's own
-        view["simulation_state"]["combat_state"] = {key: value for key, value in fight.items() if key not in FIGHT_PRIVATE}
+        # And nobody's square: those go with the map's answer, cut to what the hero sees (fight-tactics.md, 15).
+        view["simulation_state"]["combat_state"] = {key: value for key, value in fight_told(fight).items()
+                                                    if key not in FIGHT_PRIVATE}
     _redact_quests(view, simulation, session)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):

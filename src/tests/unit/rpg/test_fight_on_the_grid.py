@@ -92,7 +92,7 @@ def test_a_square_costs_a_point_and_difficult_ground_two_and_a_diagonal_no_more(
     rows = ["......", "..~~..", "......"]
     drawn = ground(rows, (0, 1))
     assert drawn.way_to({"participants": {}}, (1, 2)).cost == 1
-    assert drawn.ways((1, 1), most=8)[(2, 1)][0] == 2
+    assert drawn.ways((1, 1), most=8).cost((2, 1)) == 2
     assert drawn.way_to({"participants": {}}, (4, 1)).cost == 4  # round the mud by the corners, not through it
 
 
@@ -292,7 +292,8 @@ def test_one_that_finds_no_square_waits_and_with_no_room_at_all_the_fight_leaves
     shut = ["###", "#.#", "###"]
     play = _grid((1, 1), None, rows=shut)
     combat = deepcopy(play.combat)
-    assert play.field.enter(combat) and combat["off_grid"] is True
+    assert not play.field.enter(combat) and "off_grid" not in combat  # it stays on the map till the hero's turn is done
+    assert play.field.enter(combat, leaving=True) and combat["off_grid"] is True
     narrow = _grid((0, 0), (1, 0), None, rows=[".."])
     combat = deepcopy(narrow.combat)
     assert not narrow.field.enter(combat) and "cell" not in combat["participants"][T2]

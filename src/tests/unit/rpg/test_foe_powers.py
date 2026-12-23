@@ -355,7 +355,7 @@ def test_what_was_begun_in_text_is_put_on_the_squares_or_taken_back() -> None:
         foe_powers.begin(combat, None, ONE, target, 0)
         combat["participants"][ONE]["cell"] = list(cell)
         field = ground(OPEN, hero)
-        combat["grid"] = {"map": "drawn"}
+        combat.update(grid={"map": "drawn"}, on_grid=True)
         if not distance.on_the_grid(combat):
             pytest.fail("the fight has no squares")
         foe_powers.laid(combat, field)

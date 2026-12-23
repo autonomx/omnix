@@ -41,7 +41,7 @@ def caught(combat: Mapping[str, Any], ground: Any, power: Power, target: str, *,
     if ground is None:
         inside = _in_text(combat, power, target, user)
         return _settled(combat, power, target if target in inside else "", inside, {})
-    here = ground.standing(combat)
+    here = ground.foes(combat)
     middle = to or here.get(target)
     if power.shape == "around":
         cells = ground.about()

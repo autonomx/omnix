@@ -17,7 +17,7 @@ from app.apps.rpg.world.map_grid_contracts import (
 from app.apps.rpg.world.map_instance_runtime import create_map_instance_snapshot
 from app.apps.rpg.world.tactical_spatial import (
     evaluate_cover,
-    foes_on_grid,
+    fighters_on_grid,
     grid_turn_summary,
     people_on_grid,
 )
@@ -65,6 +65,7 @@ def test_the_grid_shows_whose_turn_it_is_and_who_can_be_attacked() -> None:
         "points_left": 5, "max_points": 8, "from": "8 points", "first": False, "end_defence": 1,
         "prices": {"blow": 3, "square": 1, "hard_square": 2, "open_ground": 10, "step_clear": 4, "close_in": 4},
         "reach": 1, "shoots": False, "ammunition": {}, "off_grid": False, "hostile_actor_ids": ["enemy:wolf:1"], "gathering": [],
+        "ally_actor_ids": ["npc:liora"], "beside": [],
         "actor_names": {"enemy:wolf:1": "Echo Wolf", "enemy:wolf:2": "Echo Wolf"}}  # the foes by name, not id
     assert grid_turn_summary(simulation, "s1", "enemy:wolf:1")["your_turn"] is False
     simulation["combat_state"]["participants"]["enemy:wolf:1"]["preparing"] = {"name": "Howl", "squares": [[2, 3], [2, 4]]}
@@ -133,10 +134,10 @@ def test_the_fights_foes_stand_on_the_map_the_player_sees_and_not_on_the_maps_ow
     hero_only = create_map_instance_snapshot(
         map_instance_id="campaign:a:map:tactical", campaign_id="campaign:a", location_id="location:tactical",
         definition=definition, actors=(GridActorPlacement(actor_id="player:a", cell=(3, 2)),))
-    seen = foes_on_grid(hero_only, _fight(cell=[4, 3]))
+    seen = fighters_on_grid(hero_only, _fight(cell=[4, 3]))
     assert [actor.actor_id for actor in seen.actors] == ["player:a", "enemy:wolf:1"]
     assert [actor.actor_id for actor in hero_only.actors] == ["player:a"]
-    assert foes_on_grid(hero_only, _fight(cell=[4, 3], hp=0)).actors == hero_only.actors  # a fallen foe leaves the grid
+    assert fighters_on_grid(hero_only, _fight(cell=[4, 3], hp=0)).actors == hero_only.actors  # a fallen foe leaves the grid
 
 
 def test_the_people_here_stand_on_the_map_where_they_keep_standing() -> None:

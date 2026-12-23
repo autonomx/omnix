@@ -12,7 +12,6 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat import afflictions, distance, points
-from app.apps.rpg.rules.combat.fighters import ALLY
 from app.apps.rpg.rules.combat.runtime_core import current_actor_id, deterministic_roll, living_actor_ids, participant
 from app.apps.rpg.rules.powers import harm as harms, world
 from app.apps.rpg.rules.powers.contract import AREA_REACH, BY_HAND, ITSELF, OWN_PRICE, REACH, Power
@@ -119,12 +118,12 @@ def lands(target: Mapping[str, Any], power: Mapping[str, Any], *, quick: bool = 
 
 
 def reaches(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, power: Mapping[str, Any]) -> bool:
-    """Whether they are in a power's range from where its user stands: by squares and sight for the hero on the map;
-    anywhere else, beside its user for one by hand and one around them, and any longer one reaches anybody."""
+    """Whether they are in a power's range from where its user stands: by squares and sight on the map, whoever they are;
+    in a text fight, beside its user for one by hand and one around them, and any longer one reaches anybody."""
     shape = _s(power.get("shape")) or "one"
     squares = AREA_REACH.get(shape) or int(power.get("range") or REACH)
-    if target_id == "player" and distance.on_the_grid(combat):
-        return ground is not None and ground.foe_reaches(combat, foe_id, shape, squares)
+    if distance.on_the_grid(combat):
+        return ground is not None and ground.foe_reaches(combat, foe_id, shape, squares, target=target_id)
     if shape == "around" or shape == "one" and squares <= BY_HAND:
         return distance.engaged(combat, foe_id, target_id)
     return True
@@ -178,9 +177,7 @@ def any_prepared(combat: Mapping[str, Any]) -> bool:
 
 def fighting_for_the_hero(combat: Mapping[str, Any]) -> list[str]:
     """The hero, the companions, and those who fight beside them for a turn (a caravan's guards), still standing."""
-    party = living_actor_ids(dict(combat), "party")
-    return [*(["player"] if "player" in party else []), *(one for one in party if one != "player"),
-            *living_actor_ids(dict(combat), ALLY)]
+    return distance.for_the_hero(combat)
 
 
 def _named(combat: Mapping[str, Any], foe_id: str, target_id: str, shape: str) -> list[str]:

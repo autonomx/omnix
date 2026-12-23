@@ -5,7 +5,7 @@ first; and one guard rule for both sides. Pure: it reads and returns; the fight 
 from __future__ import annotations
 
 import re
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, living_party_ids, participant
@@ -18,6 +18,7 @@ _TACTIC_WORDS = (
     ("protect", frozenset({"guardian", "sentinel", "warden", "bodyguard"})),
     ("weakest", frozenset({"assassin", "stalker", "lurker", "spider", "ambusher"})),
 )
+_FOR_THE_HERO = frozenset({"party", "ally"})  # ``fighters.ALLY``: a guard of the road, beside the hero for a turn
 ROLES = ("front", "ranged", "support", "protector", "keeps_back")
 _PROTECTOR_WORDS = frozenset({"guard", "bodyguard", "knight", "warden", "sentry", "watchman", "sentinel", "paladin"})
 HURT_SHARE = 0.5  # below half health a member is the one a protector guards (combat.md, part 1)
@@ -71,66 +72,79 @@ def _blows(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [_d(entry) for entry in _l(combat.get("combat_log")) if _s(_d(entry).get("kind")) in _BLOWS]
 
 
-def last_striker(combat: Mapping[str, Any], *, at: set[str], side: str) -> str:
-    """Who of ``side``, still standing, last struck one of ``at``."""
-    rows = _rows(combat)
+def last_striker(combat: Mapping[str, Any], *, at: set[str], side: str | frozenset[str]) -> str:
+    """Who of ``side`` (or of several), still standing, last struck one of ``at``."""
+    rows, sides = _rows(combat), {side} if isinstance(side, str) else side
     for blow in reversed(_blows(combat)):
         actor = _s(blow.get("actor_id"))
-        if _s(blow.get("target_id")) in at and _s(rows.get(actor, {}).get("side")) == side and not _out(rows[actor]):
+        if _s(blow.get("target_id")) in at and _s(rows.get(actor, {}).get("side")) in sides and not _out(rows[actor]):
             return actor
     return ""
 
 
-def _caster(combat: Mapping[str, Any], actor_id: str) -> str:
-    """The party member who used an ability or a heal since ``actor_id``'s last turn, the latest of them."""
+def _caster(combat: Mapping[str, Any], actor_id: str, others: Sequence[str]) -> str:
+    """The one of ``others`` who used an ability or a heal since ``actor_id``'s last turn, the latest of them."""
     log = [_d(entry) for entry in _l(combat.get("combat_log"))]
     since = max((index for index, entry in enumerate(log) if _s(entry.get("actor_id")) == actor_id), default=-1)
-    party = set(living_party_ids(dict(combat)))
     return next((_s(entry.get("actor_id")) for entry in reversed(log[since + 1:])
-                 if _s(entry.get("kind")) in {"ability", "heal"} and _s(entry.get("actor_id")) in party), "")
+                 if _s(entry.get("kind")) in {"ability", "heal"} and _s(entry.get("actor_id")) in others), "")
 
 
-def foe_target(combat: Mapping[str, Any], actor_id: str, *, _seen: frozenset[str] = frozenset()) -> str:
-    """Whom a foe strikes this turn, by its tactics (combat.md, part 1)."""
-    party = living_party_ids(dict(combat))
+def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, among: Sequence[str] | None = None,
+               _seen: frozenset[str] = frozenset()) -> str:
+    """Whom a foe strikes this turn, by its tactics (combat.md, part 1). On the hero's map (``ground``) it chooses among
+    everyone who fights for the hero and has a square, and a guard of the road, whose leader is the hero, among the foes
+    (fight-tactics.md, 3). ``among``: only these."""
+    from app.apps.rpg.rules.combat import distance
+
+    grid = distance.on_the_grid(combat)
+    party = [other for other in distance.against(combat, actor_id) if not distance.waiting(combat, other)] if grid else (
+        living_party_ids(dict(combat)))
+    party = [other for other in party if among is None or other in among]
     if not party:
         return ""
     rows, actor = _rows(combat), participant(dict(combat), actor_id)
+    foe = _s(actor.get("side")) == "enemy"
+    ours = frozenset({"enemy"}) if foe else _FOR_THE_HERO
+    theirs = frozenset({"party"}) if not grid else _FOR_THE_HERO if foe else frozenset({"enemy"})
     tactics = tactics_of(actor)
     chosen = ""
     if tactics == "weakest":
         chosen = min(party, key=lambda member: (_share(rows[member]), member))
     elif tactics == "caster":
-        chosen = _caster(combat, actor_id)
+        chosen = _caster(combat, actor_id, party)
     elif tactics == "protect":
-        ward = leader(combat, "enemy")
-        chosen = last_striker(combat, at={ward}, side="party") if ward and ward != actor_id else ""
+        ward = leader(combat, "enemy") if foe else "player"
+        chosen = last_striker(combat, at={ward}, side=theirs) if ward and ward != actor_id else ""
     elif tactics == "avenge":
-        chosen = last_striker(combat, at={foe for foe, row in rows.items() if _s(row.get("side")) == "enemy"},
-                              side="party")
+        chosen = last_striker(combat, at={one for one, row in rows.items() if _s(row.get("side")) in ours}, side=theirs)
     elif tactics == "pack":
         kind = _s(actor.get("definition_id"))
-        first = next((foe for foe in living_enemy_ids(dict(combat)) if _s(rows[foe].get("definition_id")) == kind), "")
+        side = living_enemy_ids(dict(combat)) if foe else distance.for_the_hero(combat)
+        first = next((one for one in side if _s(rows[one].get("definition_id")) == kind), "")
         if first and first != actor_id and first not in _seen:
-            chosen = foe_target(combat, first, _seen=_seen | {actor_id})
+            chosen = foe_target(combat, first, ground=ground, among=among, _seen=_seen | {actor_id})
     if chosen in party:
         return chosen
-    from app.apps.rpg.rules.combat.distance import engaged_with
-
-    beside = [member for member in engaged_with(combat, actor_id) if member in party]
-    return beside[0] if beside else party[0]  # nearest: one beside it (combat.md, part 3), else the first standing
+    # nearest: one beside it (combat.md, part 3), on the map whoever it gets to for the fewest points; else the first standing
+    beside = [member for member in distance.engaged_with(combat, actor_id) if member in party]
+    return ground.nearest(combat, actor_id, party) if grid and ground is not None else beside[0] if beside else party[0]
 
 
 def guard_of(combat: Mapping[str, Any], target_id: str) -> str:
     """The one guard rule (combat.md, part 1): someone on the target's own side who guards it takes the blow, the
     first in initiative order; a companion by their ``guards``, a foe whose tactics are ``protect`` for its leader.
     No one down, fled or yielded guards; the caller redirects at most once."""
-    rows = _rows(combat)
+    from app.apps.rpg.rules.combat.distance import beside_own, on_the_grid
+
+    rows, grid = _rows(combat), on_the_grid(combat)
     side = _s(rows.get(target_id, {}).get("side"))
     ward_of_foes = leader(combat, "enemy") if side == "enemy" else ""
     for actor in _initiative(combat):
         row = rows.get(actor, {})
         if actor == target_id or not row or _s(row.get("side")) != side or _out(row):
+            continue
+        if grid and target_id not in beside_own(combat, actor):  # only one who stands beside them (fight-tactics.md, 7)
             continue
         if side == "party" and _s(row.get("guards")) == target_id:
             return actor

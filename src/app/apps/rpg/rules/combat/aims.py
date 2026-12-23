@@ -39,7 +39,7 @@ def ways_to_aim(simulation: Mapping[str, Any], effect: FightEffect, ground: Any 
         return good[:FOES_SHOWN] or tried[:1]
     best = sorted(good, key=lambda aim: -_worth(aim.caught))[:1]
     if power.shape == "burst" and scene.on_map:
-        squares = sorted({cell for foe in ground.standing(combat).values() for cell in ground.burst(foe)})
+        squares = sorted({cell for foe in ground.foes(combat).values() for cell in ground.burst(foe)})
         apart = [Aim(to=cell, caught=found) for cell in squares
                  if not (found := hero_acts.aimed(scene, "", effect, to=cell)).refused]
         wider = max(apart, key=lambda aim: _worth(aim.caught), default=None)

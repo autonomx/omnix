@@ -17808,6 +17808,39 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * RpgGridAmmunition
+         * @description What the weapon in hand has left to shoot (ammunition.md, 9); empty for one that uses nothing up.
+         */
+        RpgGridAmmunition: {
+            /** Can Reload */
+            can_reload?: boolean;
+            /** Low */
+            low?: boolean;
+            /** Ready */
+            ready?: number;
+            /** Reload */
+            reload?: number;
+            /** Text */
+            text?: string;
+            /** Uses */
+            uses?: string;
+        };
+        /**
+         * RpgGridGathering
+         * @description What somebody gathers, and the squares of it that the hero sees.
+         */
+        RpgGridGathering: {
+            /** Actor Id */
+            actor_id: string;
+            /** Cells */
+            cells: [
+                number,
+                number
+            ][];
+            /** Name */
+            name: string;
+        };
         /** RpgGridPerformanceProfileRequestBody */
         RpgGridPerformanceProfileRequestBody: {
             /** Budget */
@@ -17831,6 +17864,87 @@ export interface components {
             profile: {
                 [key: string]: unknown;
             };
+        };
+        /** RpgGridPrices */
+        RpgGridPrices: {
+            /** Blow */
+            blow: number;
+            /** Close In */
+            close_in: number;
+            /** Hard Square */
+            hard_square: number;
+            /** Open Ground */
+            open_ground: number;
+            /** Square */
+            square: number;
+            /** Step Clear */
+            step_clear: number;
+        };
+        /**
+         * RpgGridSquareBody
+         * @description A square the hero's points walk to: its price, whether they could still strike from it, and how many foes would
+         *     strike them as they go.
+         */
+        RpgGridSquareBody: {
+            /** Blows */
+            blows: number;
+            /** Cell */
+            cell: [
+                number,
+                number
+            ];
+            /** Cost */
+            cost: number;
+            /** Strikes */
+            strikes: boolean;
+        };
+        /**
+         * RpgGridTacticalBody
+         * @description The hero's turn in the fight on this map; with no fight on, ``combat_active`` and the names of whoever is about.
+         */
+        RpgGridTacticalBody: {
+            /** Actor Names */
+            actor_names?: {
+                [key: string]: string;
+            };
+            /** Ally Actor Ids */
+            ally_actor_ids?: string[];
+            ammunition?: components["schemas"]["RpgGridAmmunition"];
+            /** Beside */
+            beside?: string[];
+            /** Combat Active */
+            combat_active: boolean;
+            /** Current Actor Id */
+            current_actor_id?: string;
+            /** End Defence */
+            end_defence?: number;
+            /** First */
+            first?: boolean;
+            /** From */
+            from?: string;
+            /** Gathering */
+            gathering?: components["schemas"]["RpgGridGathering"][];
+            /** Hostile Actor Ids */
+            hostile_actor_ids?: string[];
+            /** Max Points */
+            max_points?: number;
+            /** Off Grid */
+            off_grid?: boolean;
+            /** Points Left */
+            points_left?: number;
+            prices?: components["schemas"]["RpgGridPrices"];
+            /** Reach */
+            reach?: number;
+            /** Round */
+            round?: number;
+            /** Shoots */
+            shoots?: boolean;
+            /** Squares */
+            squares?: components["schemas"]["RpgGridSquareBody"][];
+            /** Targets */
+            targets?: string[];
+            /** Your Turn */
+            your_turn?: boolean;
         };
         /**
          * RpgHeroFamilyProposalRequest
@@ -19212,10 +19326,7 @@ export interface components {
              * @enum {string}
              */
             status: "observed" | "current";
-            /** Tactical */
-            tactical: {
-                [key: string]: unknown;
-            };
+            tactical: components["schemas"]["RpgGridTacticalBody"];
         };
         /**
          * RpgObserverProjectionResponse
@@ -19240,10 +19351,7 @@ export interface components {
             }[];
             /** Stale */
             stale: boolean;
-            /** Tactical */
-            tactical: {
-                [key: string]: unknown;
-            };
+            tactical: components["schemas"]["RpgGridTacticalBody"];
         };
         /**
          * RpgOperationsDay
