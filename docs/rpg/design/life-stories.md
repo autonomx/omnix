@@ -1135,6 +1135,7 @@ Found while building, and decided by what the code or the runs showed:
 - **The rules of the runs are B, L, E, G and N,** not the four planned.
 - **The record is the real code,** not a trial version of it: the runs measured what the game now does.
 - **A story with nothing open closes after 30 quiet days,** when the hero never heard how it came out.
+  Days it lay aside don't count.
 - **A story put aside to make room** is kept among those that are over, marked `closed`, and *Follow* takes it up. Its
   closing chapter is written and shown with them, and *Follow* is on the person's own card.
 - **A story opened anew before the chapters of the one it goes on from were written** tells their news itself, the older

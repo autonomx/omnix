@@ -190,3 +190,24 @@ confirmed the six fixes of round 1.
 | R2-3. *Follow* on a story that had ended while it was aside put the open one aside without a word | The open one stays open |
 | R2-4. A change of character that had fallen out of the last three could count as noticed | It no longer does: nothing kept says whether there was anything to notice |
 | R2-5. The note said that all coin given on a day is one event, and not where *Follow* stands for a story closed for room | The note and the coverage row now say what holds |
+
+**Agent review of the code, round 3.** Verdict: satisfied, with two minor points, both brought in by the mends of
+round 2. It confirmed all five of those, and that a chapter's own events reach neither the player, the brief nor the
+prompt.
+
+| Review point | What was done |
+|---|---|
+| R3-1. A story that had folded its older news twice lost the second fold when it was taken up again | Several folds become one with all their parts |
+| R3-2. A story put aside after its last trouble was settled unheard ended the moment it was followed again | The days it lay aside don't count, so it has a fresh month |
+
+One effect is left as it is: when what the hero does for somebody brings that person's story to its end, no other story
+opens in the same turn, even if they also did something for somebody else.
+
+**Agent review of the code, round 4.** Verdict: satisfied, with nothing blocking or major. It confirmed both mends of
+round 3 by running its own cases again.
+
+| Review point | What was done |
+|---|---|
+| R4-1. Two folds joined to one could tell later news before earlier, and give the wrong day | The parts are in the order of their days |
+
+This last change is one line and wasn't reviewed again.

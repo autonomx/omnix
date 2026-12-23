@@ -629,3 +629,30 @@ def test_a_change_of_character_that_the_game_no_longer_keeps_is_not_said_to_be_n
     document = _apply(_document(), [*rows, c.CharacterNoted(day=9, noticed=[TOMAS])])
     assert not learning.learned(first, _sim(document))
     assert learning.learned({**first, "day": 9, "was": 2, "now": 1}, _sim(document))
+
+
+def test_two_folds_of_one_story_are_both_told_when_it_is_taken_up() -> None:
+    lives = _following()
+    plans = [{**_event(n, events.PLAN, "failed", f"undertaking:{n}:1", n), "hero": {"part": "put_in"}} for n in range(1, 11)]
+    earlier, later = (record.folded(rows, "life:x", TOMAS) for rows in (plans[:5], plans[5:]))
+    assert earlier[0]["id"] == later[0]["id"] and earlier[0]["kind"] == later[0]["kind"] == events.FOLD
+    lives.book[B.OVER] = [{**lives.open, "id": "life:x", "closed": True, "end": chapters.ROOM, "day": 11, "events": later,
+                           "last": {**lives.open["chapters"][0], "events": earlier}}]
+    lives.book[B.OPEN] = {}
+    lives.turn(follow=TOMAS, on=12)
+    first = lives.open["chapters"][0]["told"]
+    told = [part["of"] for event in first for part in event.get("parts") or [event]]
+    assert told == [plan["of"] for plan in plans]  # each of them, and in the order of their days
+    assert sum(event["kind"] == events.FOLD for event in first) == 1
+
+
+def test_the_days_one_lay_aside_are_not_quiet_days() -> None:
+    lives = _following()
+    lives.turn(c.TroubleSettled(trouble_id=OWES, how="paid", day=5), on=5)
+    lives.turn(stop=True, on=6)
+    lives.turn(follow=TOMAS, on=40)
+    assert lives.open["npc_id"] == TOMAS and not lives.book[B.OVER]
+    lives.turn(on=69)
+    assert lives.open
+    lives.turn(on=70)
+    assert [row["end"] for row in lives.book[B.OVER]] == [chapters.QUIET]

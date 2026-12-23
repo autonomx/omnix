@@ -455,6 +455,8 @@ The four strict xfails in the playthrough suite:
   moves about a quarrel (Q-1011), and the wish to live somewhere else.
   Open: the intent gate's undertaking set scores 15 of 23 for the family on `main` today, against 19 on 2026-12-20; the
   branch scores 23 of its 30 lines. The drop came before this work, and nobody has looked for its cause.
+  Four agent review rounds of the code, satisfied from the second on; one line changed after the last
+  ([record](design/life-stories-reviews.md)).
   Owed: the full suites (the owner's to run), and the merge to `main`.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).

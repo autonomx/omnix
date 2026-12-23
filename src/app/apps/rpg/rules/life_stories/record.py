@@ -105,15 +105,15 @@ def folded(events: Sequence[Mapping[str, Any]], story_id: str, npc_id: str = "")
     single = [event for event in learned if event.get("kind") != E.FOLD]
     whole = _where_they_are(single, npc_id)
     old = [event for event in single[:-B.UNTOLD_ASIDE] if event["id"] not in whole]
-    if not old:
+    if not old and len(fold) < 2:
         return [dict(event) for event in events]
-    rows = [*fold, *old]
+    rows = sorted([*fold, *old], key=lambda row: int(row.get("day") or 0))
     last = rows[-1]
     entry = {"id": f"{E.FOLD}:{story_id}", "kind": E.FOLD, "how": "", "of": story_id, "day": last.get("day"),
              "who": list(dict.fromkeys(one for row in rows for one in _l(row.get("who")))),
              "ids": list(dict.fromkeys(one for row in rows for one in _l(row.get("ids")))), "cause": {}, "hero": {},
              "parts": [one for row in rows for one in _part(row)], "learned": dict(last["learned"])}
-    gone = {row["id"] for row in rows}
+    gone = {row["id"] for row in rows}  # several folds become one: those of one story share an id, not their parts
     return [entry, *(dict(event) for event in events if event["id"] not in gone)]
 
 
@@ -275,7 +275,8 @@ def _begin(book: dict[str, Any], after: _After, npc_id: str, events: Sequence[Ma
     simulation, day = after.simulation, after.day
     left = next((row for row in book[B.ASIDE] if _s(row.get("npc_id")) == npc_id), None)
     if left is not None:
-        story, end = C.next_chapter(left, simulation, day)
+        # The quiet days it lay aside don't count: taken up again, it has a month to hear how things came out.
+        story, end = C.next_chapter({key: value for key, value in left.items() if key != "quiet"}, simulation, day)
         if end:  # it came to its end meanwhile: this is its last chapter, and the open one stays
             book[B.ASIDE] = [row for row in book[B.ASIDE] if row is not left]
             book[B.OVER] = _with_over(book[B.OVER], _over(story, day, end), simulation)
@@ -295,10 +296,12 @@ def _begin(book: dict[str, Any], after: _After, npc_id: str, events: Sequence[Ma
     # What those have noticed is the new one's, each once and the older folded as in any that waited, with this turn's
     # events, which they have taken in already.
     noticed: dict[str, dict[str, Any]] = {}
-    for event in (one for row in past for one in _unread(row)):
+    unread = sorted((one for row in past for one in _unread(row)), key=lambda one: int(one.get("day") or 0))
+    folds = [event for event in unread if event.get("kind") == E.FOLD]
+    for event in (one for one in unread if one.get("kind") != E.FOLD):
         if event["id"] not in noticed or event.get("learned") and not noticed[event["id"]].get("learned"):
             noticed[event["id"]] = event
-    story["events"] = folded(list(noticed.values()), _s(story.get("id")), npc_id)
+    story["events"] = folded([*folds, *noticed.values()], _s(story.get("id")), npc_id)
     if past:
         story["before"] = [_s(row.get("id")) for row in past]
     taken = {event["id"] for row in past for event in ties.belonging(row, events)}
