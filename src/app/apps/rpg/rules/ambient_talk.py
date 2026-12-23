@@ -387,6 +387,7 @@ def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
     that has heard of them, held by its first local, hearsay in its telling (``heard_here``); after the speakers' own
     memories. Its key moves with the reading, so a changed reputation is talked of again. Whoever its words are about
     is its subjects: never talked of in their hearing (section 3), named in the hearsay or not."""
+    from app.apps.rpg.rules.intrigue.fame import met
     from app.apps.rpg.rules.word import state as W
     from app.apps.rpg.rules.word.records import day_of
     from app.apps.rpg.rules.word.reputation import heard_here, person_settlement, reputation
@@ -398,7 +399,8 @@ def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
         settlement = person_settlement(simulation, npc_id)
         if not settlement or settlement in done:
             continue
-        read = heard_here(simulation, npc_id)
+        whose = met(simulation, npc_id)  # somebody who takes the hero for another talks of that other (stealth, 9)
+        read = heard_here(simulation, npc_id, whose=whose)
         if not read:
             continue
         done.add(settlement)
@@ -406,7 +408,7 @@ def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
         standing = f"the stranger is {_s(read.get('level'))}" + (f", known as {known}" if known else "")
         hearsay = [_s(line) for line in _l(read.get("hearsay")) if _s(line)]
         must_say = hearsay[0] if hearsay else standing
-        told = reputation(simulation, settlement, day_of(simulation))["words"][:2]
+        told = reputation(simulation, settlement, day_of(simulation), whose)["words"][:2]
         about = {_s(person) for item in told for person in _l(_d(W.word(simulation, item["word_id"])).get("subjects"))}
         traits = ",".join(sorted(_s(trait) for trait in _l(read.get("known_for"))))  # its set: a reorder is no news
         out.append(_Topic(kind="the_hero", key=f"reputation:{settlement}:{_s(read.get('level'))}:{traits}",

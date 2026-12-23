@@ -51,11 +51,9 @@ def relation(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def bond(simulation: Mapping[str, Any], npc_id: str) -> int:
     """A member's bond: their trust with the hero, the relation row's one number (party.md, 2)."""
-    row = relation(simulation, npc_id)
-    try:
-        return int(row.get("trust") or row.get("score") or 0)
-    except (TypeError, ValueError):
-        return 0
+    from app.apps.rpg.rules.intrigue.esteem import own_trust
+
+    return own_trust(simulation, npc_id)
 
 
 def limit(simulation: Mapping[str, Any]) -> int:

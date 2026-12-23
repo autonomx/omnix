@@ -84,9 +84,34 @@ def today(simulation: Mapping[str, Any]) -> int:
     return routines.clock(simulation) // MINUTES_PER_DAY + 1
 
 
-def memories_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
-    """What ``npc_id`` remembers of the hero, oldest first."""
+def memories_kept(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """Everything ``npc_id`` keeps, oldest first: of the hero, and of anybody they took the hero for."""
     return [_d(row) for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id)) if _d(row)]
+
+
+def memories_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """What ``npc_id`` remembers of the hero, oldest first: only what they know to be the hero's
+    (stealth-and-intrigue.md, 7), so Tam's gift is never the hero's."""
+    from app.apps.rpg.rules.intrigue.esteem import of_the_hero
+
+    return [row for row in memories_kept(simulation, npc_id)
+            if "guise" not in row or of_the_hero(simulation, npc_id, row)]
+
+
+def memories_met(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """What ``npc_id`` remembers of whoever they take the hero for now (the line writer's): a guise's own, or the
+    hero's."""
+    from app.apps.rpg.rules.intrigue.esteem import of_the_guise, seen
+
+    whom = seen(simulation, npc_id)
+    if not whom.fooled:
+        return memories_of(simulation, npc_id)
+    return [row for row in memories_kept(simulation, npc_id) if of_the_guise(whom, row)]
+
+
+def memories_shown(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """What they remember of the hero as the hero could know it: never one of a guise, whoever it is known to be."""
+    return [row for row in memories_kept(simulation, npc_id) if not row.get("guise")]
 
 
 def _when(day: int, now: int) -> str:
@@ -108,7 +133,7 @@ def recall(simulation: Mapping[str, Any], npc_id: str, topics: Iterable[str]) ->
     hero themself, each ranked by importance and then the newest; and up to 2 open promises not among them. A memory
     on another topic waits for the talk to turn to it. By day, oldest first, each with its day (a promise with its
     subject, which the writer names to settle it)."""
-    rows = memories_of(simulation, npc_id)
+    rows = memories_met(simulation, npc_id)
     asked = set(topics)
 
     def ranked(indexes: list[int]) -> list[int]:
@@ -148,7 +173,7 @@ def subjects(simulation: Mapping[str, Any], speaker_id: str, topics: Iterable[st
     found.update({_s(row.get("quest_id") or row.get("id")): _s(row.get("title")) for row in quests
                   if _s(row.get("giver_id") or row.get("offered_by")) == speaker_id
                   and _s(row.get("status")) in {"active", "inactive"}})
-    for row in memories_of(simulation, speaker_id):  # a promise still open, which the hero's words may settle
+    for row in memories_met(simulation, speaker_id):  # a promise still open, which the hero's words may settle
         if _s(row.get("kind")) == "promised" and _s(row.get("status")) in {"", "open"} and _s(row.get("subject")):
             found.setdefault(_s(row.get("subject")), names.get(_s(row.get("subject")), ""))
     found = {key: (label if label and not names_a_secret(label, secrets) else key) for key, label in found.items() if key}
@@ -191,7 +216,7 @@ def remembered(simulation: Mapping[str, Any], speaker_id: str, proposals: Sequen
     secrets = tuple(secrets)
     spoken = meaning_words(said)
     keep = memory_per_person(simulation)
-    promises = {_s(row.get("subject")): row for row in memories_of(simulation, speaker_id)
+    promises = {_s(row.get("subject")): row for row in memories_met(simulation, speaker_id)
                 if _s(row.get("kind")) == "promised" and _s(row.get("status")) in {"", "open"}}
     changes: list[StateChange] = []
     for row in proposals[:MAX_PROPOSED]:
@@ -319,7 +344,7 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
         if change.status == "completed":
             note(giver, QUEST_DONE, change.quest_id, f"The hero did {_s(quest.get('title')) or 'what I asked'} for me.")
         on = {change.quest_id, _s(quest.get("lead_topic"))} - {""}
-        for row in memories_of(simulation, giver):
+        for row in memories_kept(simulation, giver):  # whomever it was made to
             if (_s(row.get("kind")) == "promised" and _s(row.get("subject")) in on
                     and _s(row.get("status")) in {"", "open"}):
                 noted.append(MemoryNoted(
@@ -413,5 +438,6 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
                  tag=f"{DEED}:{deed.kind}")
 
 
-__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEED", "SAW_PROFANED", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
+__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEED", "SAW_PROFANED", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED",
+           "memories_kept", "memories_met", "memories_of", "memories_shown",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

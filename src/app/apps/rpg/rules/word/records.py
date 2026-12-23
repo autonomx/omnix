@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     WordMade,
     WordTransmitted,
 )
+from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
@@ -151,6 +152,17 @@ def hero_known_at(simulation: Mapping[str, Any], settlement: str, day: int) -> b
     return level(simulation, settlement, day) in {"known", "famous"}
 
 
+def doer_known_at(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str, day: int) -> bool:
+    """Whether whoever ``settlement`` says did ``row`` is known there: the hero, or a guise of theirs taken for
+    somebody else (stealth-and-intrigue.md, 9). Nobody else has a fame."""
+    from app.apps.rpg.rules.word.reputation import reputation
+
+    if not S.about_hero(row):
+        return False
+    whose = F.seen_from(F.guise_of(row)) if F.hers_since(simulation, row, settlement, day) is None else None
+    return reputation(simulation, settlement, day, whose)["level"] in {"known", "famous"}
+
+
 def releases(simulation: Mapping[str, Any], row: Mapping[str, Any], origins: Iterable[str], *, day: int,
              weight: int, named: bool, minute: int | None = None, kind: str = "release", start_band: str = "here",
              teller: str = "world", always: bool = False) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -192,7 +204,7 @@ def hear(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement: s
     ``telling``: a telling worked out by the caller (a traveller's, living-world.md section 3), not the settlement's."""
     word_id = _s(row.get("id"))
     told = dict(telling) if telling is not None else Tl.telling(
-        row, settlement, day, known=hero_known_at(simulation, settlement, day) if S.about_hero(row) else False)
+        row, settlement, day, known=doer_known_at(simulation, row, settlement, day))
     if not told:
         return [], ""
     before = _d((heard or {}).get(word_id)) or S.heard(simulation, word_id)
@@ -318,7 +330,9 @@ def expose(simulation: Mapping[str, Any], lie_id: str, settlement: str, day: int
         row = word_row(word_id=lied_id, act="lied", day=day, minute=minute if minute is not None else day * 1440,
                        source="hero", actor=S.HERO, subjects=_l(lie.get("subjects")), place=settlement,
                        settlement=T.settlement_of(world, settlement) or settlement, base_weight=weight,
-                       described="a stranger")
+                       described=_s(lie.get("described")) or "a stranger")
+        if F.guise_of(lie):  # the lie of somebody the hero passed for is that somebody's
+            row["guise"] = dict(F.guise_of(lie))
         sent = T.transmission(simulation, kind="release", origin=settlement, day=day, weight=weight, named=True,
                               start_band="here", minute=minute)
         return [*changes, made(row, [sent])]
@@ -329,6 +343,6 @@ def expose(simulation: Mapping[str, Any], lie_id: str, settlement: str, day: int
     return [*changes, transmit(simulation, lied_id, kind="exposed", origin=settlement, day=day, weight=weight,
                                named=True, minute=minute)]
 
-__all__ = ["BASE_WEIGHT", "BOSS_RANKS", "CROWD", "DEATH_CHANGES", "HERO_ACTS", "LETHAL", "TRAITS", "base_weight", "beaten_count", "creature_rank", "day_of",
+__all__ = ["BASE_WEIGHT", "BOSS_RANKS", "CROWD", "DEATH_CHANGES", "HERO_ACTS", "LETHAL", "TRAITS", "base_weight", "beaten_count", "creature_rank", "day_of", "doer_known_at",
            "exists", "expose", "found", "hear", "hear_there", "lie_weight", "hero_known_at", "made", "master", "minute_of", "notable", "release_weight", "releases",
            "told", "transmit", "word_row"]

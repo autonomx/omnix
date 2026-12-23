@@ -445,11 +445,11 @@ def _remembers(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """What a person here remembers of the hero, by day, newest first, for their card (Q-75): each memory's day and
     words, and a promise's standing. None when they remember nothing. A memory never names a secret of theirs
     (memory.md)."""
-    from app.apps.rpg.rules.contracts import memories_of
+    from app.apps.rpg.rules.contracts import memories_shown
 
     rows = [{"id": str(row.get("memory_id") or ""), "day": int(row.get("day") or 1), "text": str(row.get("text") or ""),
              **({"promise": str(row.get("status") or "open")} if row.get("kind") == "promised" else {})}
-            for _, row in sorted(enumerate(memories_of(simulation, npc_id)), reverse=True,
+            for _, row in sorted(enumerate(memories_shown(simulation, npc_id)), reverse=True,
                                  key=lambda item: (int(item[1].get("day") or 1), item[0])) if row.get("text")]
     return {"remembers": rows} if rows else {}
 

@@ -394,7 +394,9 @@ def warn(at: _At, target: str) -> Moved:
     name = _name(at.simulation, target)
     if aim.get("warned"):
         return _no(f"{name} has been warned already.")
-    if _trust(at, target) < F.WARN_TRUST and not _believed(at):
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
+
+    if trust_met(at.simulation, target) < F.WARN_TRUST and not _believed(at):
         return Moved([at.hero("warn", with_=target, believed=False)], [f"{name} doesn't believe you."])
     watching = sorted(set(at.members) & at.here)
     return Moved([PlanChanged(undertaking_id=at.undertaking_id, aim={**aim, "warned": {"day": at.day, "by": target}},

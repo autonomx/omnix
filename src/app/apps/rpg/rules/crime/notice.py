@@ -203,10 +203,10 @@ def _trait(simulation: Mapping[str, Any], npc_id: str, name: str) -> int:
 
 
 def _regard(simulation: Mapping[str, Any], scene: Scene, npc_id: str) -> int:
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
 
     if scene.regard is None:
-        return trust_of(simulation, npc_id)
+        return trust_met(simulation, npc_id)
     return int(scene.regard.get(npc_id, 0))
 
 

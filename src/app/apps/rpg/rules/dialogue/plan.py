@@ -36,7 +36,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.consequences import quest_open, standing_band, standing_with
+from app.apps.rpg.rules.consequences import quest_open, standing_band
 from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.dialogue import asks as _asks, disposition as _disposition, profiles as _profiles
 from app.apps.rpg.rules.dialogue.names import hero_as_known, names_the_hero
@@ -197,10 +197,9 @@ def _stem(word: str) -> str:
 
 
 def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    """Their trust with the hero: a member's is their bond, the same one number (party.md, 2)."""
-    from app.apps.rpg.rules.party.members import bond
-
-    return bond(simulation, npc_id)
+    """Their trust in whoever they take the hero for (stealth-and-intrigue.md, 7): a member's is their bond, the same
+    one number (party.md, 2)."""
+    return _disposition.trust_met(simulation, npc_id)
 
 
 def _facts(world: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
@@ -507,11 +506,17 @@ def _weather_ahead(simulation: Mapping[str, Any], speaker_id: str, npc: Mapping[
 
 
 def stance_toward_hero(simulation: Mapping[str, Any], npc_id: str) -> str:
-    """How ``npc_id`` takes the hero: "friendly", "neutral" or "wary", from their own trust and the standing of the
-    group they answer for (EV-1). Their line's writer is told it, and their card shows it."""
-    trust = _trust(simulation, npc_id)
+    """How ``npc_id`` takes whoever they take the hero for: "friendly", "neutral" or "wary", from their own trust and
+    the standing of the group they answer for (EV-1). Their line's writer is told it; their card shows the hero's own
+    (``intrigue/esteem.shown_to_hero``)."""
+    from app.apps.rpg.rules.intrigue.esteem import standing_met
+
+    return stance_of(_trust(simulation, npc_id), standing_met(simulation, npc_id))
+
+
+def stance_of(trust: int, group: tuple[str, int] | None) -> str:
+    """The stance of ``trust`` and of the group they answer for with its standing (EV-1)."""
     stance = "friendly" if trust >= FRIENDLY_TRUST else "wary" if trust < 0 else "neutral"
-    group = standing_with(simulation, npc_id)  # the group they answer for, and its standing with the hero (EV-1)
     if group is not None and standing_band(group[1]) in {"wary", "hostile"} and stance != "wary":
         return "wary"
     if group is not None and standing_band(group[1]) in {"respected", "trusted"} and stance == "neutral":
@@ -694,9 +699,10 @@ def _word(simulation: Mapping[str, Any], speaker_id: str, asked: frozenset[str],
 
 def _heard_of_hero(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, Any]:
     """What the speaker's place has heard of the hero (news-and-reputation.md, 6 and 7), as hearsay."""
+    from app.apps.rpg.rules.intrigue.fame import met
     from app.apps.rpg.rules.word.reputation import heard_here
 
-    return heard_here(simulation, speaker_id)
+    return heard_here(simulation, speaker_id, whose=met(simulation, speaker_id))
 
 
 def _romance_told(simulation: Mapping[str, Any], speaker_id: str) -> str:

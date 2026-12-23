@@ -147,7 +147,7 @@ def _after_that(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The party's own refusal, before any willingness (party.md, 1), or "": the first that holds."""
-    from app.apps.rpg.rules.dialogue.disposition import _trust
+    from app.apps.rpg.rules.dialogue.disposition import trust_of
 
     if _needed_here(simulation, npc_id):
         return "after_this_is_done"
@@ -155,7 +155,7 @@ def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
         return "not_after_that"
     if _s(person(simulation, npc_id).get("recruitable")).casefold() in {"never", "story"}:
         return "not_their_road"
-    if _trust(simulation, npc_id) < NOT_YOU_BELOW:
+    if trust_of(simulation, npc_id) < NOT_YOU_BELOW:
         return "not_you"
     return ""
 
@@ -376,7 +376,7 @@ def join_consequences(simulation: Mapping[str, Any],
     """What the turn's quests mean for the party (``simulation`` as the turn leaves it): a step done through a way
     that ``joins`` someone brings them as a story recruit; a quest ended sends home its story recruits who aren't
     friends by now (``story_done``)."""
-    from app.apps.rpg.rules.dialogue.disposition import _trust
+    from app.apps.rpg.rules.dialogue.disposition import trust_of
 
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -393,7 +393,7 @@ def join_consequences(simulation: Mapping[str, Any],
     ended = {change.quest_id for change in applied if isinstance(change, QuestStatusChanged) and change.status in _ENDED}
     for row in all_members(simulation):
         npc_id = _s(row.get("npc_id"))
-        if ended and _s(row.get("joined_for")) in ended and _trust(simulation, npc_id) < FRIEND:
+        if ended and _s(row.get("joined_for")) in ended and trust_of(simulation, npc_id) < FRIEND:
             changes.append(CompanionLeft(npc_id=npc_id, reason="story_done", home_id=home(simulation, npc_id)))
             lines.append(f"{_s(row.get('name')) or npc_id} says goodbye: what they came for is done.")
     return changes, lines

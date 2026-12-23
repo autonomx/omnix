@@ -121,9 +121,12 @@ def trust_points(trust: int) -> int:
     return -2 if trust < 0 else 0 if trust < 25 else 1 if trust < 50 else 2 if trust < 75 else 3
 
 
-def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    relation = _d(_d(simulation.get("relationship_state")).get(npc_id))
-    return int(relation.get("trust") or relation.get("score") or 0)
+def trust_met(simulation: Mapping[str, Any], npc_id: str) -> int:
+    """How far a person trusts whoever they take the hero for (stealth-and-intrigue.md, 7): what is done for the hero to
+    their face goes by it; what is done for the hero alone (a lender's terms, romance) by ``trust_of``."""
+    from app.apps.rpg.rules.intrigue.esteem import trust_met as met
+
+    return met(simulation, npc_id)
 
 
 def relation_known(simulation: Mapping[str, Any], npc_id: str) -> bool:
@@ -134,13 +137,16 @@ def relation_known(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def trust_of(simulation: Mapping[str, Any], npc_id: str) -> int:
     """How far a person trusts the hero (-100 to 100): a lender's terms read it (world-economy.md, 18)."""
-    return _trust(simulation, npc_id)
+    from app.apps.rpg.rules.intrigue.esteem import own_trust
+
+    return own_trust(simulation, npc_id)
 
 
 def _standing_points(simulation: Mapping[str, Any], npc_id: str) -> int:
-    from app.apps.rpg.rules.consequences import standing_band, standing_with
+    from app.apps.rpg.rules.consequences import standing_band
+    from app.apps.rpg.rules.intrigue.esteem import standing_met
 
-    group = standing_with(simulation, npc_id)
+    group = standing_met(simulation, npc_id)
     if group is None:
         return 0
     band = standing_band(group[1])
@@ -255,7 +261,7 @@ def willingness(simulation: Mapping[str, Any], npc_id: str, subject: Subject, pr
     manner lands, already counted."""
     profile = profile or profile_of(simulation, npc_id)
     score = profile.trait("warmth") - profile.trait("caution")
-    score += trust_points(_trust(simulation, npc_id)) + _standing_points(simulation, npc_id)
+    score += trust_points(trust_met(simulation, npc_id)) + _standing_points(simulation, npc_id)
     score += GOAL_POINTS if _goal_match(simulation, npc_id, subject) else 0
     score += INTEREST_POINTS if _interest_match(profile, subject) else 0
     score += SHIELD_POINTS if set(shields_of(simulation, npc_id, profile.shields)) & set(subject.concerns) else 0
@@ -410,7 +416,7 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
     if subject.kind == "fact":
         if subject.shares == "never":
             return Decision("refuse", "never")
-        if subject.shares == "when_trusted" and _trust(simulation, npc_id) < subject.trust_needed:
+        if subject.shares == "when_trusted" and trust_met(simulation, npc_id) < subject.trust_needed:
             return Decision("refuse", "not_trusted_yet")
     if _companion(simulation, npc_id):
         return Decision("give", "companion")
@@ -533,5 +539,5 @@ def _item_known(simulation: Mapping[str, Any], item_id: str) -> bool:
 
 
 __all__ = ["LADDER", "TALK_CHECKS", "Aim", "Decision", "Subject", "aim", "answer", "check_difficulty", "coin_amount",
-           "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points", "manner_today", "sells", "state_of_mind", "terms", "trust_points", "way_subject",
+           "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points", "manner_today", "sells", "state_of_mind", "terms", "trust_met", "trust_of", "trust_points", "way_subject",
            "weighed", "willingness"]

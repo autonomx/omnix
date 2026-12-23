@@ -72,6 +72,13 @@ def tie(simulation: Mapping[str, Any], law_id: str, look: str, *, how: str = "ti
     return out
 
 
+def known_in(simulation: Mapping[str, Any], look: str, settlement: str, *, how: str) -> list[StateChange]:
+    """The look put to the hero in a settlement by what is said there: a claim, or a witness who knows who wore it."""
+    if not settlement or not S.guise(simulation, look) or settlement in tied_to(simulation, look):
+        return []
+    return [GuiseTied(look=look, to=settlement, how=how, day=L.today(simulation))]
+
+
 def unknown_in(simulation: Mapping[str, Any], law_id: str) -> bool:
     """Whether the hero goes in a look ``law_id`` has no name for."""
     look = S.worn(simulation)
@@ -184,5 +191,5 @@ def read_by(simulation: Mapping[str, Any], law_id: str) -> Mapping[str, Any]:
     return reading(simulation, law_id, look) if look else simulation
 
 
-__all__ = ["arrest_look", "as_stranger", "as_tied", "at_once", "cases_of", "due", "is_law", "lawful", "line", "names_worn", "owed",
+__all__ = ["arrest_look", "as_stranger", "as_tied", "at_once", "cases_of", "due", "is_law", "known_in", "lawful", "line", "names_worn", "owed",
            "read_by", "reading", "rest", "tie", "tied_to", "unknown_in"]

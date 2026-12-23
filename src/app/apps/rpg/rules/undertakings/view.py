@@ -174,7 +174,11 @@ def _of_words_known(change: WordMade | WordTransmitted | WordDropped | WordCarav
     """A change of the world's word without the words of a fact the hero hasn't heard: such a word is its fact's line,
     and its id names the deed that waited (delayed-consequences.md, section 3). None when nothing is left of it."""
     if isinstance(change, WordMade):
-        return None if _s(change.word.get("id")) in unheard else change
+        if _s(change.word.get("id")) in unheard:
+            return None
+        # whom its witnesses took the hero for is theirs to know (stealth-and-intrigue.md, 16)
+        return change if "guise" not in change.word else change.model_copy(
+            update={"word": {key: value for key, value in change.word.items() if key != "guise"}})
     if isinstance(change, WordTransmitted):
         return None if change.word_id in unheard else change
     if isinstance(change, WordDropped):

@@ -88,6 +88,19 @@ def seen_as(simulation: Mapping[str, Any], npc_id: str) -> Seen:
     return Seen(kind, look, name)
 
 
+def seen_in(simulation: Mapping[str, Any], npc_id: str, look: str, name: str = "") -> Seen:
+    """Whom ``npc_id`` took the hero for in ``look``, by ``name``, whatever is worn now: a quest's giver, of the one
+    they gave it to (section 7, "A quest's end"). The hero for a quest given to the hero, or once they have found that
+    look out."""
+    if not look or knows_whom(simulation, npc_id):
+        return THE_HERO
+    row = S.looked(simulation, npc_id, look)
+    if row.get("seen") == B.KNOWS or _d(row.get("names")).get(name) == B.KNOWS or coat_known(simulation, npc_id, look):
+        return THE_HERO
+    kind = COVERED if S.guise(simulation, look).get("kind") == B.COVERED and not name else GUISE
+    return Seen(kind, look, name)
+
+
 def fooled(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return seen_as(simulation, npc_id).fooled
 
