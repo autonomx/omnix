@@ -12,6 +12,7 @@ from app.apps.rpg.rules.crime.record import applied
 from app.apps.rpg.rules.dialogue.names import hears_hero_name, hero_as_known, tells_who_they_are
 from app.apps.rpg.rules.intrigue import names as N, state as S
 from app.apps.rpg.rules.intrigue.looks import believers, look
+from app.apps.rpg.rules.intrigue.reading import went
 from app.apps.rpg.rules.intrigue.seen_as import disguised, seen_as
 from app.apps.rpg.rules.intrigue.talk import approach
 from app.apps.rpg.rules.intrigue.view import guise_card, told_name
@@ -146,3 +147,36 @@ def test_who_was_given_another_name_isn_t_told_the_hero_s_by_an_introduction() -
     assert "name" not in hero_as_known(sim, PELL, HERO, "I introduce myself.")
     assert hero_as_known(simulation(), PELL, HERO, "I introduce myself.")["name"] == "Aria Vell"
     assert hero_as_known(sim, PELL, HERO, "I am Aria Vell.")["name"] == "Aria Vell"
+
+
+def test_a_name_no_longer_believed_isn_t_how_the_hero_goes_now() -> None:
+    sim = told(simulation(), "Call me Tam.", "Tam").simulation  # everybody believes Tam
+    sim = {**sim, "present_npc_state": {"present_npc_ids": [PELL]}}
+    sim = told(sim, "Call me Jory.", "Jory").simulation  # Pell alone, wary now
+    sim["intrigue"]["looks"][B.FACE][PELL]["names"].pop("Tam")  # the next day
+    assert S.looked(sim, PELL, B.FACE)["names"] == {"Jory": B.WARY} and went(sim, PELL) == {}
+    sim["dialogue"] = {"knows_hero_name": [PELL]}
+    assert "goes_as" not in hero_as_known(sim, PELL, HERO, "Any work?")
+
+
+@pytest.mark.parametrize("said", ["I introduce myself politely as we walk to the gate.",
+                                  "Let me introduce myself, I come as a friend.",
+                                  "I introduce myself to the keeper, as Bram Oake told me to."])
+def test_an_introduction_with_a_later_as_still_gives_the_hero_s_name(said: str) -> None:
+    assert hears_hero_name(simulation(), PELL, "Aria Vell", said, "Well met.") is not None
+
+
+@pytest.mark.parametrize("said", ["I introduce myself to the keeper as Bram Oake.", "Let me introduce myself to you as Tam."])
+def test_an_introduction_as_somebody_doesn_t(said: str) -> None:
+    assert hears_hero_name(simulation(), PELL, "Aria Vell", said, "Well met.") is None
+
+
+def test_owning_up_to_somebody_grown_wary_finds_out_whom_they_had_believed() -> None:
+    sim = told(simulation(), "Call me Tam.", "Tam").simulation
+    sim["people_memory"] = {PELL: [{"memory_id": "m:1", "kind": "saw", "subject": B.FACE, "event": "gift", "day": 1,
+                                    "text": "Tam gave me bread.", "guise": {"look": B.FACE, "name": "Tam"}}]}
+    sim = told(sim, "Call me Jory.", "Jory").simulation
+    after = told(sim, "My name is Aria Vell.")
+    learnt = [change for change in after.changes if isinstance(change, GuiseLooked) and change.npc_id == PELL]
+    assert [(change.name, change.seen, change.owned) for change in learnt] == [("Tam", B.KNOWS, True)]
+    assert not told(after.simulation, "My name is Aria Vell.").changes  # nobody is told twice

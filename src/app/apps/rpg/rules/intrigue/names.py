@@ -114,22 +114,48 @@ def give(simulation: Mapping[str, Any], spoken_to: str, said: str, proposed: str
 
 
 def owned_up(simulation: Mapping[str, Any], spoken_to: str) -> list[StateChange]:
-    """The hero says who they are: whoever hears it and took them for somebody else knows, and nobody is told twice."""
-    from app.apps.rpg.rules.intrigue.seen_as import disguised, seen_as
+    """The hero says who they are: whoever hears it and took them for somebody else knows, and nobody is told twice. One
+    who had grown wary since learns whom they had believed before."""
+    from app.apps.rpg.rules.intrigue.seen_as import seen_as
     from app.apps.rpg.rules.people_memory import today
 
-    if not disguised(simulation):
+    if not S.part_of(simulation):
         return []
     out: list[StateChange] = []
     for npc in hearers(simulation, spoken_to):
         seen = seen_as(simulation, npc)
         if not seen.fooled:
+            before = _believed_before(simulation, npc)
+            if before is not None:
+                out.append(GuiseLooked(npc_id=npc, look=S.look_now(simulation), seen=B.KNOWS, day=today(simulation),
+                                       told=True, owned=True, name=before))
             continue
         out.append(GuiseLooked(npc_id=npc, look=seen.look, seen=B.KNOWS, day=today(simulation), told=True, owned=True,
                                name=seen.name if seen.look == B.FACE else ""))
         if S.taken(simulation, npc):
             out.append(TakenFor(npc_id=npc, gone=True))
     return out
+
+
+def _believed_before(simulation: Mapping[str, Any], npc_id: str) -> str | None:
+    """The name ("" for a coat's) under which somebody who no longer believes the hero remembers them as they go now;
+    ``None`` where there is nothing to find out."""
+    from app.apps.rpg.rules.dialogue.names import knows_hero_name
+    from app.apps.rpg.rules.intrigue.seen_as import coat_known
+    from app.apps.rpg.rules.people_memory import memories_kept
+
+    look = S.look_now(simulation)
+    row = S.looked(simulation, npc_id, look)
+    names = _d(row.get("names"))
+    if row.get("seen") == B.KNOWS or coat_known(simulation, npc_id, look) \
+            or look == B.FACE and knows_hero_name(simulation, npc_id):
+        return None
+    for memory in reversed(memories_kept(simulation, npc_id)):
+        guise = _d(memory.get("guise"))
+        name = _s(guise.get("name")) if look == B.FACE else ""
+        if guise.get("look") == look and memory.get("knew") is not True and names.get(name) != B.KNOWS:
+            return name
+    return None
 
 
 def in_use(simulation: Mapping[str, Any], npc_id: str = "") -> str:

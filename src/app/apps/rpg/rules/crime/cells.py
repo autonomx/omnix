@@ -327,7 +327,10 @@ def released(simulation: Mapping[str, Any], *, now: int | None = None) -> tuple[
     if settled:
         changes.append(OffenceSettled(law_id=law_id, incident_ids=settled, how="served"))  # type: ignore[arg-type]
     changes += [Released(law_id=law_id, served=True), HeldReturned(law_id=law_id)]  # this law's things only
-    return changes, ["Your time is served. The turnkey gives you back your things and lets you out."]
+    from app.apps.rpg.rules.crime import court
+
+    moved, said = court.served_through(simulation, law_id=law_id, until=max(now or 0, int(stay.get("until") or 0)))
+    return [*changes, *moved], ["Your time is served. The turnkey gives you back your things and lets you out.", *said]
 
 
 def _heard_now(simulation: Mapping[str, Any], *, now: int) -> tuple[list[StateChange], list[str]]:

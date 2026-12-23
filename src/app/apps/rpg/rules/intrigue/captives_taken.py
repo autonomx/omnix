@@ -84,7 +84,7 @@ def cleared(simulation: Mapping[str, Any], npc_id: str, by: Iterable[str] = ()) 
     row = _d(kept.get(npc_id))
     if not row.get("over"):
         return []
-    busy = {npc for other, one in kept.items() if other != npc_id for npc in captives.captors(simulation, one)}
+    busy = {npc for one in kept.values() if not one.get("over") for npc in captives.captors(simulation, one)}
     return [CaptorsGone(npc_id=npc_id, gone=[npc for npc in captives.captors(simulation, row)
                                              if npc not in busy and npc not in set(by)])]
 

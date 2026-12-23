@@ -120,3 +120,15 @@ def test_what_becomes_of_somebody_held_out_of_sight_isn_t_reported() -> None:
     # and what the hero stands before is told whole
     there = _here(_launched(ransom=300), MILL, KAEL)
     assert reported([ends[1]], before=there, after=reduce(there, [ends[1]])[0]) == [ends[1]]
+
+
+def test_two_freed_from_the_same_captors_and_taken_again_at_once_leave_none_behind() -> None:
+    doc = _here(_caught(), CAVE, MIRA, *WAYS)
+    doc = reduce(doc, freeing.freed(_sim(doc), MIRA, "paid")[0])[0]
+    rows = _sim(doc)["intrigue"]["captives"]
+    rows[KAEL] = {**rows[MIRA]}
+    _sim(doc)["world_model"]["npcs"] |= {KAEL: {"name": "Kael"}, "way:9": {"name": "Robber 9", "stranger": True}}
+    made = [change for npc in (MIRA, KAEL)
+            for change in captives_taken.taken(_sim(doc), _fled(("way:9",)), {"npc_id": npc, "name": npc, "level": 1})[0]]
+    after = _sim(reduce(doc, made)[0])
+    assert [npc for npc in after["world_model"]["npcs"] if npc.startswith("way:")] == ["way:9"]

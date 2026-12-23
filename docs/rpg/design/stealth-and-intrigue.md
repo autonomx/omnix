@@ -894,7 +894,7 @@ open cases.
 What another law has against the hero stays open there, and has a hearing of its own, if that law has a court, when that
 law arrests the hero. There is never a second hearing while one is set: the hero is in the cells, or free on bail with a
 day to keep. If another law arrests a hero who is on bail, and holds them past the hour, the hearing is put off to the
-first morning after they are free, once, and the bail stands. A tie or a report that arrives before the hearing opens
+first morning at least a full day after they are free, once, and the bail stands. A tie or a report that arrives before the hearing opens
 adds its offence to it; one that arrives later waits for the next arrest.
 
 **When.** The hero can ask for a hearing instead of paying or serving, for any offence. When they are taken to the cells
@@ -1776,6 +1776,11 @@ they never saw a reason for, it has failed.
 
 Where the sections above left a choice, or the code asked for one. Each is what the branch does, and each can be changed.
 
+**False names (sections 6, 7)**
+
+- The false names of a bare face are found out one by one: learning that "Tam" was the hero says nothing of "Jory". A name that
+  nobody believed was still given, so introducing oneself doesn't also tell that person the hero's own.
+
 **Hiding, following (sections 10, 11)**
 
 - "Hide" is a choice of its own among the scene's stealth cards, also in an empty room. A bare sneak check with somebody awake
@@ -1802,12 +1807,20 @@ Where the sections above left a choice, or the code asked for one. Each is what 
 - A second put-off is a missed hearing. Bribery refused by a judge waits for the next arrest. Pleading, offence by offence, uses one
   of the four moves each.
 - In the cells the play screen offers only the law's choices.
+- A hearing put off because another law held the hero leaves a full day to come to it: those cells may be a day's walk away.
+  It is put off too when they let the hero out less than twelve hours before it.
+- A wait or a rest stops when the hearing is due. The road excuses nobody: a journey that ends after the court has risen is a
+  missed hearing. A hero arrested again gets a paid bail back; one who runs from the cells has lost it.
 - A judge who is held or sought can't judge, and a court without a judge counts as none. Aurelia's judge is Orik.
 - Other people's hearings are read by the day's tick after the hearing's day. Speaking against somebody is the truth, for +2 and
   without a roll; speaking for them is `deceive` at 13. Nobody is heard who wears a look.
 
 **The cells and those held (sections 14, 15)**
 
+- Nobody held can be recruited or sells anything, and no opening scene places them away from where they are held.
+- Whoever the hero is leading out slips away if the hero is jailed on the way. A law's own prisoner stays wanted.
+- When somebody is taken a second time, the first captors leave where they stood, unless they are busy or are the new ones.
+- Somebody unseen who dies in captivity or gets free by other means isn't reported to the player.
 - A failed talk or a refused coin adds a day, as a failed escape does. Ways that need a turnkey aren't offered with none on duty.
 - Speaking to a law's prisoner is the visit itself; no visit is stored.
 - A masked rescue's word is never the hero's, even when the look is later tied to them.

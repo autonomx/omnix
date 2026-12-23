@@ -18,8 +18,9 @@ from app.apps.rpg.foundation.state.changes import HeroNameHeard
 # The hero gives their name without spelling it out: "I introduce myself", "I tell her my name".
 _INTRODUCES = re.compile(r"\bintroduc\w*\b|\bmy name\b", re.IGNORECASE)
 # A line that goes on to say a name: whose it says is the name given ("my name is Tam"), whoever the hero is.
-_NAMED = re.compile(r"\b(?:my name(?:\s+is|['\u2019]s)|introduc\w*\s+myself\b[^.!?]*?\bas|call me|(?:i am|i['\u2019]m) called)"
-                    r"\s+\w", re.IGNORECASE)
+_NAMED = re.compile(r"\b(?:my name(?:\s+is|['\u2019]s)|call me|(?:i am|i['\u2019]m) called)\s+\w"
+                    r"|\bintroduc\w*\s+myself\b(?:\s+to\s[^.!?,]*?|\s+\w+ly)?\s+as\s+"
+                    r"(?!(?:i|we|you|he|she|it|they|is|was|a|an|the|if|though|before|usual|well|best)\b)\w", re.IGNORECASE)
 
 
 def _companions(simulation: Mapping[str, Any]) -> set[str]:
@@ -87,11 +88,13 @@ def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[
 
 
 def _given_another(simulation: Mapping[str, Any], speaker_id: str) -> bool:
-    """Whether they were given another name for the hero as the hero goes now, believed or not."""
+    """Whether they were given another name for the hero as the hero goes now, believed or not: with a bare face any
+    they still keep, though nobody here goes by it."""
     from app.apps.rpg.rules.intrigue.reading import heard
-    from app.apps.rpg.rules.intrigue.state import look_now
+    from app.apps.rpg.rules.intrigue.state import look_now, looked, worn
 
-    return bool(heard(simulation, speaker_id, look_now(simulation)))
+    return bool(heard(simulation, speaker_id, look_now(simulation))
+                or not worn(simulation) and looked(simulation, speaker_id, look_now(simulation)).get("names"))
 
 
 def _under_it(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, str]:

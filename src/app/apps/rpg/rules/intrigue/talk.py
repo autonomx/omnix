@@ -41,10 +41,10 @@ def _line(simulation: Mapping[str, Any], found: Looked, name: str) -> str:
 
 def approach(simulation: Mapping[str, Any], npc_id: str, said: str, given_name: str, true_name: str) -> Approach:
     """The looks of a talk turn: at the look worn, then at a name given in the line. With nothing worn, no name given
-    and nobody deceived it returns at once, as before."""
+    and none ever given to them it returns at once, as before."""
     from app.apps.rpg.rules.crime.record import applied
 
-    if not npc_id or not (given_name or S.worn(simulation) or disguised(simulation)):
+    if not npc_id or not (given_name or disguised(simulation) or S.looked(simulation, npc_id, B.FACE)):
         return Approach(simulation)
     _, found, changes = meet(simulation, npc_id, told=True)
     after = applied(simulation, changes) if changes else simulation
