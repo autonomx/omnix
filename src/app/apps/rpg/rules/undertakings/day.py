@@ -34,18 +34,27 @@ def troubles_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The troubles time settles today, then ordinary life's, a settlement at a time."""
     from app.apps.rpg.rules.settings import undertakings as setting
     from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.settled_life import may_live
 
     out = T.lapses(simulation, day)
     if setting(simulation) == "off":
         return out
     people = residents(simulation)
     fit = set().union(*people.values()) - never_picked(simulation, lawless=False) if people else set()
+    settled = may_live(simulation)
     for settlement in C.active(simulation):
-        out += T.ordinary(simulation, day, settlement, list(people.get(settlement) or ()), fit=fit)
+        out += T.ordinary(simulation, day, settlement, list(people.get(settlement) or ()), fit=fit, settled=settled)
     from app.apps.rpg.foundation.state.changes import TroubleBegan
     from app.apps.rpg.rules.undertakings.kinds.search import lost
 
     return [*out, *lost(simulation, day, pending=sum(isinstance(change, TroubleBegan) for change in out))]
+
+
+def begun_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """What those who have come to lead a settled life were in the middle of (``settled_life.begun_day``)."""
+    from app.apps.rpg.rules.undertakings.settled_life import begun_day as begun
+
+    return begun(simulation, day)
 
 
 def raise_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -138,5 +147,5 @@ def doubts_acted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return acted_day(simulation, day)
 
 
-__all__ = ["choose_day", "doubts_acted", "doubts_told", "law_day", "others_due", "raise_day", "settle_day", "steps_due", "troubles_day", "wake",
+__all__ = ["begun_day", "choose_day", "doubts_acted", "doubts_told", "law_day", "others_due", "raise_day", "settle_day", "steps_due", "troubles_day", "wake",
            "window_due"]

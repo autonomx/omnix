@@ -1,7 +1,8 @@
 """The ``aspirations`` part of the simulation (docs/rpg/design/npc-lives.md, section 10): written by its changes alone.
 
 - ``people``: one row a person, only once their aspiration was acted on or told, ``{"id", "wants", "of", "because",
-  "since", "state", "until", "tried", "worked", "past"}``. A new aspiration takes the row under a new id and the old
+  "since", "state", "until", "tried", "worked", "past"}``, and ``paused`` while its person leads a settled life: the
+  day its clocks stopped. A new aspiration takes the row under a new id and the old
   one goes into ``past`` (``PAST_MOST``, or one for someone the hero hasn't met). At most ``PEOPLE_MOST``; a change
   that needs room names the dead person's row it ``replaces``.
 - ``trades``: what someone can do now that changed, ``{npc: {trade: {"level", "since", "why"}}}``, at most
@@ -29,7 +30,8 @@ KNOWN = "known"
 KINDS = ("learn_trade", "better_work", "own_place", "pass_it_on", "make_peace", "be_forgiven", "mastery")
 STATES = ("pursued", "set_aside", "reached", "given_up", "unfulfilled")
 ENDED = ("reached", "given_up", "unfulfilled")
-TURNS = ("taken", "acting", "changed", "set_aside", "resumed", "reached", "given_up", "unfulfilled", "tried", "worked")
+TURNS = ("taken", "acting", "changed", "set_aside", "resumed", "reached", "given_up", "unfulfilled", "tried", "worked",
+         "paused", "unpaused")
 TRADE_LIST = ("shopkeeping", "smithing", "weaving", "carpentry", "masonry", "husbandry", "cooking", "healing",
               "fine_work", "guarding")
 LEVELS = ("learning", "able", "master")
@@ -64,10 +66,29 @@ def part_of(raw: Any) -> dict[str, Any]:
             LESSONS: {_s(key): dict(_d(row)) for key, row in _d(raw.get(LESSONS)).items()}}
 
 
+def _paused(row: dict[str, Any], change: Any) -> dict[str, Any]:
+    """The row with its clocks stopped today, or set going again: the three that count in days are moved on by the days
+    between, so it stands where it stood (life-stories.md, Q-1002)."""
+    if not row or _s(row.get("id")) != change.id or ("paused" in row) == (change.turn == "paused"):
+        raise AspirationsRefused("a wish is paused once, and goes on from there")
+    if change.turn == "paused":
+        return {**row, "paused": change.day}
+    row = dict(row)
+    days = max(0, change.day - int(row.pop("paused") or 0))
+    row["since"] = int(row.get("since") or 0) + days
+    if row.get("until") is not None:
+        row["until"] = int(row["until"]) + days
+    row["tried"] = [{**dict(_d(one)), "day": int(_d(one).get("day") or 0) + days} for one in _l(row.get("tried"))]
+    return row
+
+
 def _moved(out: dict[str, Any], change: Any) -> None:
     people = out[PEOPLE]
     if change.wants not in KINDS or change.state not in STATES or change.turn not in TURNS:
         raise AspirationsRefused("an aspiration of the closed list, in a known state")
+    if change.turn in ("paused", "unpaused"):
+        people[change.npc_id] = _paused(dict(_d(people.get(change.npc_id))), change)
+        return
     if change.replaces:
         people.pop(change.replaces, None)
     row = people.get(change.npc_id)

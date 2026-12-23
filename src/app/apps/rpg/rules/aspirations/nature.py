@@ -101,6 +101,15 @@ def excluded(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return not K.alive(simulation, npc_id) or npc_id in never_picked(simulation, lawless=False)
 
 
+def paused(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether what they want waits: they lead a settled life, or did until today (life-stories.md, Q-996). It starts
+    no plan, is neither reached nor given up, and leads to nothing new; everyone who acts on a wish asks this."""
+    from app.apps.rpg.rules.life_stories.switch import on
+    from app.apps.rpg.rules.undertakings.settled_life import settled_lives
+
+    return on() and ("paused" in row_of(simulation, npc_id) or npc_id in settled_lives(simulation))
+
+
 def nature(simulation: Mapping[str, Any], npc_id: str) -> str:
     """What their nature wants, or '' (content): two draws that never change; which kinds are open is read now."""
     from app.apps.rpg.foundation.state import kinship as K
@@ -199,4 +208,4 @@ def of_for(simulation: Mapping[str, Any], npc_id: str, wants: str, given: Mappin
 
 
 __all__ = ["WANTS_IN", "WEIGHTS", "aspiration_of", "excluded", "keeps_counter", "mark_of", "nature", "of_for",
-           "open_kinds", "roll", "row_of", "settlement_of"]
+           "open_kinds", "paused", "roll", "row_of", "settlement_of"]

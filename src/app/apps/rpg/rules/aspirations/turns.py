@@ -199,7 +199,7 @@ def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     for npc_id, what, key, to in _happened(simulation, day):
         if npc_id in turned or not npc_id.startswith("npc:") or not K.alive(simulation, npc_id):
             continue
-        if N.excluded(simulation, npc_id) or K.is_minor(simulation, npc_id):
+        if N.excluded(simulation, npc_id) or K.is_minor(simulation, npc_id) or N.paused(simulation, npc_id):
             continue
         row = N.row_of(simulation, npc_id)
         if _s(_d(row.get("because")).get("key")) == key:
@@ -281,6 +281,8 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
     last = _d(told.get("word")).get("day")
     if last is not None and day - int(last) < SEASON_DAYS:
         return "they have heard what you think of it already", []
+    if N.paused(simulation, npc_id):  # nothing in it changes, and it isn't counted as said
+        return "their place in things leaves no room for it just now, and what you say changes nothing", []
     trust = bond(simulation, npc_id)
     if trust < view.TRUSTED:
         return "they don't see that it is any of your business", []

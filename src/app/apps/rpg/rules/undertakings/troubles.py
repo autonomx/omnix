@@ -53,16 +53,21 @@ def _week(simulation: Mapping[str, Any]) -> int:
 
 
 def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: list[str], *,
-             fit: set[str]) -> list[StateChange]:
+             fit: set[str], settled: set[str] = frozenset()) -> list[StateChange]:
     """Ordinary life's trouble for ``settlement`` on ``day``: at most one a week, on the week's turn, by a roll seeded by
-    the campaign, the settlement and the week. ``fit`` are the adults it may fall to; a debt names another of them."""
-    if day % _week(simulation) or not fit:
+    the campaign, the settlement and the week. ``fit`` are the adults it may fall to; a debt names another of them.
+    ``settled`` lead a settled life: a debt or a sum short may be theirs, and a debt owed to them, and nothing else."""
+    from app.apps.rpg.rules.undertakings.settled_life import ORDINARY
+
+    if day % _week(simulation) or not (fit or settled):
         return []
     rng = rng_for(_seed(simulation), day, "undertakings:trouble", stable_sub_index(settlement))
     if rng.randrange(100) >= F.ORDINARY_IN:
         return []
     kinds, weights = zip(*F.ORDINARY_KINDS)
     kind = rng.choices(kinds, weights=weights)[0]
+    if kind in ORDINARY:  # the kind first, then the person: if nobody may have it, none falls this week
+        fit = fit | settled
     busy = {_s(row.get("who")) for row in open_of(simulation)}
     candidates = sorted(npc for npc in people if npc in fit and npc not in busy)
     if not candidates:

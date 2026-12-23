@@ -255,7 +255,8 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         trouble = _s(_d(row.get("why")).get("trouble"))
         if trouble in out[TROUBLES] and out[TROUBLES][trouble].get("state") == "open":
             kept = out[TROUBLES][trouble]
-            tried = sorted({*_l(kept.get("tried")), _s(row.get("kind"))})
+            dropped = "settled_life" in _d(_d(row.get("end")).get("cause"))  # not a way that failed: it wasn't let run
+            tried = sorted({*_l(kept.get("tried")), *([] if dropped else [_s(row.get("kind"))])})
             # its days begin again, so it isn't gone before its person can try another way (section 4)
             out[TROUBLES][trouble] = {**{key: value for key, value in kept.items() if key != "answering"},
                                       "tried": tried, "counted_from": change.day}

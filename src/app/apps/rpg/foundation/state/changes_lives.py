@@ -218,7 +218,8 @@ class AspirationMoved(_Change):
     """Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left
     unfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2
     and 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a
-    turn in that settlement's life (section 5); ``replaces`` names a dead person's row dropped for room; ``keep_past``
+    turn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled
+    life and move them on by the days between (life-stories.md, Q-996, Q-1002); ``replaces`` names a dead person's row dropped for room; ``keep_past``
     is 6 for someone the hero has met, else 1. Never sent."""
 
     type: Literal["aspiration_moved"] = "aspiration_moved"

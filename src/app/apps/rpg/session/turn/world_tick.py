@@ -190,6 +190,7 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(social.ended(work.simulation, day))  # what came of the day that ends (social-life.md, section 11)
     from app.apps.rpg.rules.aspirations import day as aspirations
 
+    work.fold(undertakings.begun_day(work.simulation, day))  # first, plans a settled life leaves no place for
     work.fold(aspirations.lessons_day(work.simulation, day))  # then lessons and levels (npc-lives.md, section 10)
     work.fold(aspirations.lives_day(work.simulation, day))  # what is reached, ended or settled by time
     work.fold(undertakings.law_day(work.simulation, day))

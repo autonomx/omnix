@@ -31,6 +31,7 @@ WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You were
              "seized": "The customs men found the goods and took them.", "no_way": "There was no way through.", "stayed": "They stayed after all.",
              "waiting": "Others had already taken it to those who govern.", "lapsed": "Time passed it by.", "paid": "The debt was paid.",
              "forgiven": "The debt was let go.", "quarrel": "Asking for it ended in a quarrel.",
+             "settled_life": "Their place in things didn't allow it.",
              "more_time": "They were given more time.", "mended": "The quarrel was made up.",
              "worse": "It only made things worse between them.", "raised": "The sum was raised.",
              "taken_on": "They were taken on.", "turned_away": "They were turned away.",

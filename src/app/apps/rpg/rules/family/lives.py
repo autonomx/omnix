@@ -123,8 +123,7 @@ def excluded(simulation: Mapping[str, Any]) -> set[str]:
     from app.apps.rpg.rules.politics import state as politics
 
     found = set(protected(simulation)) | K.minors(simulation)
-    for row in threads.threads(simulation):
-        found |= threads.cast_of(row)
+    found |= threads.kept_people(simulation)
     for row in brokers.brokers(simulation):
         found |= set(brokers.keepers(row))
     for polity in politics.polities(simulation).values():
