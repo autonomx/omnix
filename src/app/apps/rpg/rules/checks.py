@@ -38,7 +38,9 @@ _RESTS_ON = {
     "climb": "strength", "pick_lock": "dexterity", "recall_lore": "intelligence", "search": "wisdom", "notice": "wisdom",
     "steal": "dexterity",  # theft and pockets (crime-and-law.md, 7, Q-257)
     "medicine": "wisdom",  # care of wounds, limbs and the sick (disease-and-medicine.md, 5)
+    "burn": "dexterity",  # setting fire to a building (building-and-places.md, 4.2): only its own rule asks for it
 }
+_AS = {"burn": "pick_lock"}  # a check made as another is: its difficulty, its skill and what helps it, but for the tools
 # What a quest's step may ask a check of (world_play_sections.QuestCondition), and a world's check skills cover.
 CHECK_KINDS = growth_tree.CHECK_KINDS
 _XP_SCALE = {5: 0.2, 10: 0.5, 13: 1.0, 16: 1.5, 19: 2.0, 22: 3.0}
@@ -151,7 +153,7 @@ def _gear_help(simulation: Mapping[str, Any], kind: str) -> tuple[int, list[str]
     costs a sneak is the roll's own term (``rolls.stealth_terms``), not counted here too."""
     from app.apps.rpg.rules.interactions.equipment_runtime import check_bonus, tool_help
 
-    worn, pieces = check_bonus(simulation, kind)
+    worn, pieces = check_bonus(simulation, _AS.get(kind, kind))
     tool, tool_name = tool_help(simulation, kind)
     return worn + tool, [*([tool_name] if tool_name else []), *pieces]
 
@@ -282,16 +284,17 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     ending's check: only the ending's outcome does or says anything; deep-quests.md, 2)."""
     from app.apps.rpg.rules.settings import check_shift
 
+    like = _AS.get(kind, kind)
     target_kind, record = _target(simulation, target_id)
     here = routines.hero_location(simulation)
-    worth = _difficulty(record, kind) if difficulty is None else int(difficulty)  # what a success pays by
+    worth = _difficulty(record, like) if difficulty is None else int(difficulty)  # what a success pays by
     difficulty = worth + check_shift(simulation)  # the campaign's check difficulty (settings.md)
     again = worked.again if worked else retried(simulation, kind, target_id, here, treatment=treatment)
     causes = ("tried_again",) if again else ()
-    terms, skill = _terms(simulation, kind, target_kind, target_id, worked)
+    terms, skill = _terms(simulation, like, target_kind, target_id, worked)
     helped, pieces = _gear_help(simulation, kind)  # the tool used and what is worn (gear-and-items.md)
-    running = survival.check_help(simulation, kind)  # a boost or a rite kept, the larger
-    held = held_abilities.check_help(simulation, kind, running=running)  # or an ability readied or held, if larger still
+    running = survival.check_help(simulation, like)  # a boost or a rite kept, the larger
+    held = held_abilities.check_help(simulation, like, running=running)  # or an ability readied or held, if larger still
     geared = helped + (0 if held.amount else running)
     terms = [*terms, *([rolls.term("Gear", geared)] if geared else []),
              *([rolls.term(held.name, held.amount)] if held.amount else [])]
@@ -317,7 +320,7 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
     on = worked.on if worked else _name(record, target_id) if target_id and not treatment else ""
     tried = (_care(treatment, record, target_id) if treatment else "use what you know of medicine" if kind == "medicine"
-             else kind.replace("_", " "))
+             else "start a fire" if kind == "burn" else kind.replace("_", " "))
     roll_line = ((f"You work {worked.name}" if worked else f"You try to {tried}")
                  + (f" ({on})" if on else "")
                  + (f", with your {' and '.join(pieces)}" if pieces else "")

@@ -37,6 +37,30 @@ def building(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
                       needs="standard_turn", rolls=done.rolls)
 
 
+def burning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
+    """The turn of a ``burn`` plan (section 4.2): the act, then what becomes at once of whoever is in a building that
+    can't be used any more, the hero first, so that an arrest or a fight it brings on finds them outside."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.crime.arson import burn
+    from app.apps.rpg.rules.places.aftermath import aftermath
+    from app.apps.rpg.session.turn.resolution_acts import _crime_reaction
+
+    turn_key = str(next_turn(session).turn_count)
+    done = burn(_d(_sections.simulation_state_of(session)), planned.target_id, turn_key=turn_key)
+    if done.refused:
+        return Resolution([next_turn(session)], done.lines, refused=True, told=False)
+    changes, lines, minutes = list(done.changes), list(done.lines), done.minutes
+    after, _ = reduce(dict(session), changes)
+    burnt = _d(_sections.simulation_state_of(after))
+    out, said = aftermath(burnt, changes, clock(burnt))
+    changes, lines = [*changes, *out], [*lines, *said]
+    reacted = _crime_reaction(session, changes, arrest=done.arrest, attacker=done.attacker, turn_key=turn_key)
+    if reacted is not None:
+        changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
+    return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
+                      action_result={"kind": "check", **done.record}, paced=True, rolls=done.rolls)
+
+
 def owning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
     """The turn of an ``own`` plan: a holding bought, sold or run (rules/economy/property.py). One that is bought may be
     a building with a place of its own, for which the town's free lots are handed in."""

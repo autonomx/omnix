@@ -1261,7 +1261,7 @@ Earlier reviewers' views follow each recommendation.
 
 | Q | Question | Claude's recommendation |
 |---|----------|-------------------------|
-| Q-248 | **Scope of v1.** | Theft (stall, floor, strongbox), pickpocketing (coin), trespass, break-ins, assault, killing (finishing, Q-182), threats (Q-137), bribery, resisting, escape; smuggling taken over from the economy. Not in v1: fraud, forgery, arson, crimes against the hero (Q-261). *Reviews: keep.* |
+| Q-248 | **Scope of v1.** | Theft (stall, floor, strongbox), pickpocketing (coin), trespass, break-ins, assault, killing (finishing, Q-182), threats (Q-137), bribery, resisting, escape; smuggling taken over from the economy. Not in v1: fraud, forgery, arson (since built: building-and-places.md, 4.2), crimes against the hero (Q-261). *Reviews: keep.* |
 | Q-249 | **Who reports?** | By temperament and trust before the act, decided once and stored (section 7); discoveries anonymous. *Reviews: keep.* |
 | Q-250 | **Jurisdiction.** | A watch law is a watch row's group (`faction:<group>`), one record for its towns, word travelling by route days; a row with no group makes no law. A faction with customs and no watch is a customs-only law: a record, standing and payment at its posts, nothing else. *Reviews: keep.* |
 | Q-251 | **The arrest's choices.** | Pay (never a killing), go quietly, talk down (severity ≤ 2), bribe (one offence), break away, fight. *Reviews: keep.* |

@@ -5,8 +5,8 @@ anyone to know it. So each turn keeps two lists (``kept``): who was there, and w
 there are the people awake and present when it was resolved (``rules/word/deeds.presence``), whoever was spoken to and
 the companions with the hero. To miss something is to be there without noticing what a rule committed as unnoticed:
 
-- a theft, a picked pocket, a break-in or a trespass whose ``ActCommitted`` leaves them out of its ``decisions``;
-- a passed ``sneak`` or ``pick_lock``, by anyone who noticed no act of the turn's;
+- a theft, a picked pocket, a break-in, a trespass or a fire set whose ``ActCommitted`` leaves them out of its ``decisions``;
+- a passed ``sneak``, ``pick_lock`` or ``burn``, by anyone who noticed no act of the turn's;
 - a step of somebody's plan the hero spoiled unseen;
 - another person's crime where the hero is, by whoever isn't in its ``seen``, but its ``doers``;
 - a lie that worked: they heard it, and don't know that it was one (``fooled``).
@@ -40,10 +40,10 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.witnesses import WITNESSED
 
-UNNOTICED_KINDS = frozenset({"theft", "pickpocket", "break_in", "trespass"})  # an act of these says who noticed it
+UNNOTICED_KINDS = frozenset({"theft", "pickpocket", "break_in", "trespass", "burn"})  # an act of these says who noticed it
 PASSED = frozenset({"strong", "success", "cost"})
 DEED, LIE = "deed", "lie"  # what a turn may hold that someone there can miss
-_QUIET_CHECKS = frozenset({"sneak", "pick_lock"})
+_QUIET_CHECKS = frozenset({"sneak", "pick_lock", "burn"})
 
 
 def _ids(rows: Iterable[Any]) -> set[str]:

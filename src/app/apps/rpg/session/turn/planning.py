@@ -18,13 +18,13 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare", "treat", "settle", "build"]
+                           "undertaking", "spare", "treat", "settle", "build", "burn"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
-                             "party", "talk", "ask", "look", "inspect", "broker", "treat"})
+                             "party", "talk", "ask", "look", "inspect", "broker", "treat", "burn"})
 
 
 class PlannedAction(BaseModel):
@@ -217,6 +217,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="clarify", ticks=0, reason="steal_without_target",
                                  question="What do you want to take, or from whom?")
         return PlannedAction(mechanic="steal", target_id=reading.target_id, ticks=0, reason="steal")
+    if not fighting and reading.family == "burn":  # a building set on fire (building-and-places.md, 4.2)
+        return PlannedAction(mechanic="burn", target_id=reading.target_id or "", ticks=0, reason="burn")
     if not fighting and reading.family == "check" and reading.reason == "check:medicine" and not reading.slots.step:
         return PlannedAction(mechanic="treat", target_id=reading.target_id or "", ticks=0, reason="examine")
     if not fighting and reading.family == "check" and reading.reason.startswith("check:"):

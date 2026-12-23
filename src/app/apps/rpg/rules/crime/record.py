@@ -33,11 +33,11 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.crime import law as L
 
 SEVERITY = {"trespass": 1, "curfew": 1, "quarantine": 1, "break_in": 2, "theft": 2, "pickpocket": 2, "bribery": 2, "threat": 2, "smuggling": 2,
-            "forbidden_power": 2, "assault": 3, "resisting": 3, "escape": 3, "sabotage": 3, "killing": 5,
+            "forbidden_power": 2, "assault": 3, "resisting": 3, "escape": 3, "sabotage": 3, "burn": 4, "killing": 5,
             "accomplice": 1}  # helping another's theft: one step less than the theft (undertakings.md, 11; Q-692)
 BASE_MEALS = {"trespass": 2, "curfew": 1, "quarantine": 2, "break_in": 5, "theft": 5, "pickpocket": 5, "bribery": 10, "threat": 10, "smuggling": 0,
-              "forbidden_power": 5, "assault": 20, "resisting": 10, "escape": 20, "sabotage": 20, "killing": 0, "accomplice": 3}
-VALUE_TIMES = {"theft": 2, "pickpocket": 2}  # the value part: twice the value taken
+              "forbidden_power": 5, "assault": 20, "resisting": 10, "escape": 20, "sabotage": 20, "burn": 40, "killing": 0, "accomplice": 3}
+VALUE_TIMES = {"theft": 2, "pickpocket": 2, "burn": 1}  # the value part: twice the value taken; a fire's damage once
 STANDING_PER_SEVERITY = -5
 KINDS = tuple(SEVERITY)
 SETTLES_WITH_COIN = frozenset(KINDS) - {"killing"}

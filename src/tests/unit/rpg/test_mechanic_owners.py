@@ -43,6 +43,7 @@ MECHANIC_OWNERS = {
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
     "let_go": "app.apps.rpg.rules.held_abilities",
     "check": "app.apps.rpg.rules.checks",
+    "burn": "app.apps.rpg.rules.crime.arson",
     "build": "app.apps.rpg.rules.places.dealings",  # a hand in a building's repair (building-and-places.md, 6.6)
     "settle": "app.apps.rpg.rules.quest.matters",  # a deep quest's ending, let lie, looked into (deep-quests.md)
     "grow": "app.apps.rpg.rules.player.progression", "rewind": "app.apps.rpg.session.turn.rewind",

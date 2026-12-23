@@ -229,8 +229,9 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
             # (conduct-and-character.md, step 1b)
             noticers = sorted({*(() if act.kind in UNNOTICED_KINDS else act.present), *deciders(act)})
             word_id = f"crime:{incident}"
-            subjects = [act.victim_id] if act.victim_id else []
-            kind = "robbed" if act.kind in ROBBING else "offence"
+            burned = act.kind == "burn" and act.outcome == "done"  # word names what was burned, not whose it was
+            subjects = [act.place_id] if burned else [act.victim_id] if act.victim_id else []
+            kind = "robbed" if act.kind in ROBBING else "burned" if burned else "offence"
             weight = max(1, min(3, CR.SEVERITY.get(act.kind, 1)))
             held = _held(simulation, act)
             if held == "struck" or not noticers:

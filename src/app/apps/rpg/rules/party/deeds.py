@@ -51,6 +51,7 @@ DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "theft": (("gain", "daring"), ("law", "honesty")),  # theft or pickpocketing
     "theft_poor": ((), ("mercy",)),  # the same, from someone of a poor settlement
     "trespass": (("freedom", "daring"), ("law",)),  # trespass or a break-in
+    "arson": (("daring",), ("law", "mercy")),  # a building set on fire (building-and-places.md, 4.2), or tried
     "went_quietly": (("law",), ("freedom",)),
     "served": (("law", "caution"), ()),
     "bribe": (("gain",), ("law", "honesty")),  # a hush, a guard's or hunters' bribe paid
@@ -413,6 +414,7 @@ def deed_memory_text(simulation: Mapping[str, Any], deed: Deed, witness: str) ->
         "theft": f"I saw the hero steal from {whom}.",
         "theft_poor": f"I saw the hero steal from {whom}, who has little enough.",
         "trespass": "I saw the hero go where they had no right to be.",
+        "arson": "I saw the hero set about burning a building.",
         "went_quietly": "I saw the hero go quietly with the watch.",
         "served": "I saw the hero serve their time.",
         "bribe": "I saw the hero buy someone's silence.",

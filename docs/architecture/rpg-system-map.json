@@ -1305,7 +1305,7 @@
       "id": "crime",
       "label": "Crime & law",
       "layer": "rules",
-      "summary": "Stealing, locks and strongboxes, trespass, who notices, the law's record and reach, arrest, bribes, cells, bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's roll and haul, what those who saw it do, the box found robbed, the watch's one piece a day, a charge, the cells for their days or a run to a hideout and a place on the board, and bringing them in. They live in law.others (foundation/state/others_book.py), apart from the hero's record.",
+      "summary": "Stealing, locks and strongboxes, trespass, setting a building on fire (arson.py), who notices, the law's record and reach, arrest, bribes, cells, bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's roll and haul, what those who saw it do, the box found robbed, the watch's one piece a day, a charge, the cells for their days or a run to a hideout and a place on the board, and bringing them in. They live in law.others (foundation/state/others_book.py), apart from the hero's record.",
       "paths": [
         "src/app/apps/rpg/rules/crime/",
         "src/app/apps/rpg/foundation/state/others_book.py"

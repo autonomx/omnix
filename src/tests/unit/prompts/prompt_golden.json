@@ -677,7 +677,7 @@
   },
   "rpg.turn_intent.readings": {
     "sha256": "a88736b14d8af8401fa259f1d3d85a7b6cbf8d995067fd26f08d2eb186642103",
-    "version": "45"
+    "version": "46"
   },
   "rpg.worlds_creature_portrait.system": {
     "sha256": "c3775fd71819169693e895b785ffcaf3a5c857a424786c42f000c3efa3e42e48",

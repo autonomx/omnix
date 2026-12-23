@@ -64,6 +64,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.law` | Fines, bribes, turning oneself in and the cells | enforced | `rules/crime/dealings.py` | `unit/rpg/test_crime_reach.py::test_a_bribe_drops_one_offence_or_adds_bribery` |  |
 | `mechanic.broker` | Paid work taken and reported through a broker | enforced | `rules/brokers/dealings.py` | `unit/rpg/test_brokers.py::test_a_workers_wage_rises_with_their_grade` |  |
 | `mechanic.build` | A house, workshop or stall ordered on a plot, a building ordered down, a repair ordered and paid for, coin or goods given to a work, and one given up; the hours are `mechanic.work` | enforced | `rules/places/dealings.py` | `unit/rpg/test_building_dealings.py::test_an_order_without_a_sum_is_answered_with_the_price` |  |
+| `mechanic.burn` | Setting fire to the building the hero is in: a serious act, its owner the victim, the mending its value | enforced | `rules/crime/arson.py` | `unit/rpg/test_building_arson.py::test_the_harm_goes_by_the_band_and_never_ruins_a_sound_building` |  |
 | `mechanic.politics` | Petitions, favours, backing and government | enforced | `rules/politics/acts.py` | none yet |  |
 | `mechanic.kin` | Weddings, homes and children | enforced | `rules/family/acts.py` | `unit/rpg/test_family_home.py::test_a_couple_weds_and_the_marriage_can_end` |  |
 | `mechanic.word` | Deeds are told, and reach a town with their witnesses | enforced | `rules/word/tales.py` | `playthrough/test_word.py::test_a_fight_won_in_the_wild_is_the_heros_word_released_when_its_witnesses_reach_a_town` |  |
@@ -591,6 +592,9 @@ In [deep-quests.md](design/deep-quests.md), section 2.
 | `place.works_matter` | Under a polity a public work is announced, lobbied for and voted on once a season, and asked again at the sitting | enforced | `rules/politics/works_matter.py` | `unit/rpg/test_public_works.py::test_a_quiet_council_puts_a_work_to_the_vote_and_opens_it` |  |
 | `place.walls` | What holding a place is worth goes by its walls: a town's own, a raised one, or broken ones | enforced | `rules/politics/war.py` | `unit/rpg/test_public_works.py::test_walls_by_the_place_and_the_day` |  |
 | `place.gift` | A public work the hero gives needs a third of its price, belongs to nobody and serves everybody | enforced | `rules/places/gifts.py` | `unit/rpg/test_public_works.py::test_a_gift_finished_stands_for_everybody_and_belongs_to_nobody` |  |
+| `place.arson` | A fire set succeeds by the check a break-in uses: one step worse, two on a strong success, never a sound building ruined, a spared one damaged at worst; the sleepers get out | enforced | `rules/crime/arson.py` | `unit/rpg/test_building_arson.py::test_whoever_sleeps_there_wakes_and_gets_out` | Needs something to burn it with; not the hero's own building |
+| `place.arson_out` | A building shut by a fire is left at once, by the hero first, before an arrest or a fight over it | enforced | `session/turn/building.py` | `unit/rpg/test_building_arson.py::test_the_turn_puts_the_hero_and_everybody_out_of_a_building_that_is_shut` |  |
+| `place.arson_found` | A fire nobody saw set is found by anyone awake in the settlement, with nobody named | enforced | `rules/crime/discover.py` | `unit/rpg/test_building_arson.py::test_those_who_saw_it_hold_it_against_the_hero_and_those_who_did_not_find_it` |  |
 
 ## What the hero did, some days later
 

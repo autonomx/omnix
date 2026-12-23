@@ -58,7 +58,7 @@ from app.apps.rpg.foundation.state.changes import (
 
 _WON = frozenset({"strong", "success"})
 CRIMES = {"theft": "theft", "pickpocket": "theft", "trespass": "trespass", "break_in": "trespass",
-          "bribery": "bribe_refused", "escape": "escape"}
+          "burn": "arson", "bribery": "bribe_refused", "escape": "escape"}
 # What only conduct counts, by the hero's move in someone's undertaking.
 PART_DEEDS = {"threaten": "threatened_plan", "inform": "informed", "answer_need": "need_answered",
               "take_share": "shared_theft", "take_bag": "shared_theft"}

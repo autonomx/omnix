@@ -612,6 +612,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
                           paced=True, rolls=tried.rolls)
+    if mechanic == "burn":  # a building set on fire (building-and-places.md, 4.2)
+        from app.apps.rpg.session.turn.building import burning
+
+        return burning(session, planned)
     if mechanic == "give":
         given = give_item(simulation, planned.target_id, planned.second_target_id, quantity=slots.quantity,
                           everything=slots.everything)

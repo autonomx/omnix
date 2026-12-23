@@ -69,7 +69,7 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_trade_rule.py", "src/tests/unit/rpg/test_world_economy.py"],
          docs=["docs/rpg/design/economy.md", "docs/rpg/design/world-economy.md"]),
     node("crime", "Crime & law", "rules",
-         "Stealing, locks and strongboxes, trespass, who notices, the law's record and reach, arrest, bribes, cells, "
+         "Stealing, locks and strongboxes, trespass, setting a building on fire (arson.py), who notices, the law's record and reach, arrest, bribes, cells, "
          "bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: "
          "the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the "
          "market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's "

@@ -1,8 +1,9 @@
-"""A theft nobody saw, and a killing nobody saw (docs/rpg/design/crime-and-law.md, section 12). Pure.
+"""A theft, a fire and a killing nobody saw (docs/rpg/design/crime-and-law.md, section 12). Pure.
 
 What the hero did unseen is found later, in the law's tick: a short count, an empty strongbox or a missing floor thing
 when the one robbed (or the place's household) is next there awake; a forced lock when its owner next comes; a
-finished person when anyone's day next brings them there. Each is ``IncidentKnown``, discovered and anonymous: the law
+finished person when anyone's day next brings them there; a building set on fire (building-and-places.md, 4.2) by
+anyone awake in its settlement. Each is ``IncidentKnown``, discovered and anonymous: the law
 knows it happened, not who did it, so no warrant and no fine. It keeps the act's own incident id, so a later report or
 recognition identifies the same case. Word of it goes about the place and its settlement, with no name.
 """
@@ -19,12 +20,14 @@ from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.crime import record as R
 
-FOUND = frozenset({"theft", "break_in", "killing"})
+FOUND = frozenset({"theft", "break_in", "burn", "killing"})
 WORD = {"theft": "Someone robbed {victim} at {place}, and nobody saw who.",
         "break_in": "Someone forced a lock at {place}, and nobody saw who.",
+        "burn": "Someone set fire to {place}, and nobody saw who.",
         "killing": "{victim} was found dead at {place}, and nobody saw who did it."}
 FOUND_LINE = {"theft": "{finder} finds something missing, and looks around.",
               "break_in": "{finder} finds the lock forced.",
+              "burn": "{finder} finds that the fire was set.",
               "killing": "{finder} finds the body."}
 
 
@@ -33,9 +36,9 @@ def _int(value: Any) -> int:
 
 
 def _finders(world: Mapping[str, Any], act: Mapping[str, Any]) -> list[str]:
-    """Who would find it: for a theft or a forced lock, the one robbed and the place's household; for a killing,
-    anyone (``[]``)."""
-    if _s(act.get("kind")) == "killing":
+    """Who would find it: for a theft or a forced lock, the one robbed and the place's household; for a killing
+    or a fire, anyone (``[]``)."""
+    if _s(act.get("kind")) in {"killing", "burn"}:
         return []
     victim = _s(act.get("victim_id"))
     return list(dict.fromkeys([*([victim] if victim else []), *P.household(world, _s(act.get("place_id")))]))
@@ -83,7 +86,8 @@ def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pendi
             where = routines.whereabouts(simulation, after, since=before)
         wanted = _finders(world, act)
         dead = _s(act.get("victim_id")) if kind == "killing" else ""
-        finder = next((npc for npc, at in sorted(where.items()) if at.location_id == place and npc in people
+        seen_from = set(_settlement_places(world, place)) if kind == "burn" else {place}  # a fire shows across a town
+        finder = next((npc for npc, at in sorted(where.items()) if at.location_id in seen_from and npc in people
                        and npc not in party and npc != dead and (not wanted or npc in wanted)
                        and not N.asleep(world, npc, after)), "")
         if not finder:
@@ -110,11 +114,13 @@ def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pendi
                                          _settlement_places(world, place), source="crime", day=day, minute=after,
                                          named=False, hero_hears=False, pending=changes)[0]
         elif not word_records.exists(simulation, word_id, changes):
-            deed = "finished" if kind == "killing" else "robbed" if kind in {"theft", "pickpocket"} else "offence"
+            deed = "finished" if kind == "killing" else "robbed" if kind in {"theft", "pickpocket"} else (
+                "burned" if kind == "burn" else "offence")
+            about = [place] if kind == "burn" else [victim] if victim else []
             changes.append(word_records.made(word_records.word_row(
                 word_id=word_id, act=deed, day=_int(act.get("day")), minute=_int(act.get("minute")), source="crime",
-                actor="hero", subjects=[victim] if victim else [], place=place, settlement=settlement,
-                base_weight=word_records.base_weight(simulation, deed, [victim] if victim else []),
+                actor="hero", subjects=about, place=place, settlement=settlement,
+                base_weight=word_records.base_weight(simulation, deed, about),
                 described="", incident=incident)))  # nobody saw who: told as "someone"
         if not before_word:
             changes += word_records.found(simulation, word_id, settlement=settlement, day=day, minute=after,
