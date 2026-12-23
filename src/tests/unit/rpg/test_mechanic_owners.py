@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import SECTION_PATHS
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.planning import PipelineMechanic
+from .intrigue_examples import intrigue_examples
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 A_POWER = {"ability_id": "a:sting", "name": "Sting", "power": "spark", "told": {"harm": "sparks"}}
@@ -87,6 +88,7 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.intrigue.guise",  # the guise a turn took off the hero (stealth-and-intrigue.md, 4)
+                      "app.apps.rpg.rules.intrigue.uncover",  # a guard who won't have a covered face (the same, 5)
                       "app.apps.rpg.rules.intrigue.tie",  # a look put to the hero by a law (the same, 8)
                       "app.apps.rpg.rules.exploration",
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
@@ -567,22 +569,7 @@ def _examples(doc: dict) -> list:
         (c.WorkChanged(npc_id=npc, row=None), reduce(doc, [c.WorkChanged(
             npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
         *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
-        *_intrigue_examples(doc, npc),
-    ]
-
-
-def _intrigue_examples(doc: dict, npc: str) -> list:
-    """Looks and false names (stealth-and-intrigue.md, section 16): each writes the ``intrigue`` part."""
-    look = "covered:item:hood"
-    made = c.GuiseMade(look=look, kind="covered", words="a hooded stranger", items=["item:hood"], hold="success", day=1)
-    worn = reduce(doc, [made])[0]
-    return [
-        (made, doc),
-        (c.GuiseWorn(look=look, name="Tam", minute=5), worn),
-        (c.GuiseDropped(look=look), worn),
-        (c.GuiseTied(look=look, to="region:aurelia", how="seen", day=1), worn),
-        (c.GuiseLooked(npc_id=npc, look=look, seen="fooled", name="Tam", day=1), worn),
-        (c.TakenFor(npc_id=npc, look="face", name="Tam", day=1, settlement="region:aurelia"), doc),
+        *intrigue_examples(doc, npc),
     ]
 
 

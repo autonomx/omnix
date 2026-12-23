@@ -196,6 +196,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.undertakings.kinds.revenge import warned as undertakings_warned
     from app.apps.rpg.rules.intrigue.guise import ends as guise_ends
     from app.apps.rpg.rules.intrigue.tie import due as guise_tied
+    from app.apps.rpg.rules.intrigue.uncover import asked as asked_to_uncover
     from app.apps.rpg.rules.wayside import settle as settle_wayside
     from app.apps.rpg.rules.word.deeds import deeds as word_deeds
 
@@ -279,6 +280,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: broker_outcomes(simulation, [*applied, *changes]),
                  # the hero's deeds as word, after every step that makes one (news-and-reputation.md, 3)
                  lambda simulation: word_deeds(simulation, [*applied, *changes], seen=seen, revision=revision),
+                 # a guard on duty who doesn't take a covered face (the same, 5)
+                 lambda simulation: asked_to_uncover(simulation, [*applied, *changes]),
                  # the guise worn ends where the turn took it off the hero (stealth-and-intrigue.md, 4); after every
                  # step that reads whom the hero was taken for
                  lambda simulation: guise_ends(simulation, [*applied, *changes]),

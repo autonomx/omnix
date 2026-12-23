@@ -524,4 +524,4 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
 
 
 __all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "equip_item", "in_a_fight", "inventory_items", "is_worn", "pack_actions", "pick_up", "pools_after_leaving",
-           "unequip_item", "use_item", "use_of"]
+           "unequip_item", "use_item", "use_of", "wearing_slot"]

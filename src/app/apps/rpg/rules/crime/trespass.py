@@ -148,7 +148,7 @@ def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import check
     from app.apps.rpg.rules.crime import steal as S
-    from app.apps.rpg.rules.intrigue import marks
+    from app.apps.rpg.rules.intrigue import marks, uncover
 
     world = L.world_of(simulation)
     law_id = L.law_at(simulation, place_id)
@@ -190,7 +190,7 @@ def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn
     if warners:
         current = _warned_visit(current, int(turn_key) if turn_key.isdigit() else 0)
         changes.append(WarnedOff(place_id=place_id, day=L.today(simulation)))
-        lines.append(f"{_name(world, warners[0])} sees you: \"You've no business in here. Out.\"")
+        lines.append(f"{_name(world, warners[0])} sees you: {uncover.words(simulation)}")
     changes.append(VisitChanged(visit=current))
     reacted = S.react(simulation, act, [row for row in decisions if row["decision"] != WARN], victim=owner)
     return Entered(changes=[*changes, *reacted.changes], lines=[*lines, *reacted.lines], rolls=rolls,
@@ -232,7 +232,7 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
     leave."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.reach import alert
-    from app.apps.rpg.rules.intrigue import looks, marks
+    from app.apps.rpg.rules.intrigue import looks, marks, uncover
 
     current = visit(simulation)
     place_id = _s(current.get("place_id"))
@@ -279,7 +279,7 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
             warned_now = True
             changes += [WarnedOff(place_id=place_id, day=after // L.MINUTES_PER_DAY),
                         VisitChanged(visit=_warned_visit(current, turn))]
-            lines.append(f"{name} comes in and finds you: \"You've no business in here. Out.\"")
+            lines.append(f"{name} comes in and finds you: {uncover.words(simulation)}")
         elif decision in {"arrest", "call"} and law_id:
             changes += R.reported(simulation, act, how="witness", pending=[*pending, *changes])  # once a tick
             guards = [npc] if decision == "arrest" else []

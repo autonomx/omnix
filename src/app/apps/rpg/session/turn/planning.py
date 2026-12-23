@@ -24,7 +24,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
-                             "party", "talk", "ask", "look", "inspect", "broker"})
+                             "party", "talk", "ask", "look", "inspect", "broker", "stealth"})
 
 
 class PlannedAction(BaseModel):
