@@ -112,6 +112,8 @@ const ONE: Record<string, string> = {
 const TWO: Record<string, (first: string, second: string) => string> = {
   play_section_work_too_small: (town, work) =>
     `${town} is too small for a public work of this kind: ${(WORK_KINDS.find(([kind]) => kind === work)?.[1] ?? work).toLowerCase()}`,
+  play_section_work_twice: (town, work) =>
+    `${town} has the same public work twice: ${(WORK_KINDS.find(([kind]) => kind === work)?.[1] ?? work).toLowerCase()}`,
   play_section_work_elsewhere: (town, place) => `${town} has a public work at a place that is not in it: ${place}`,
   play_section_ruins_a_quest: (place, quest) =>
     `${place} would fall out of use while the quest “${quest}” needs it; forbid the quest by the same fact`,

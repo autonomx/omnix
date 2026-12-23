@@ -254,6 +254,20 @@ def test_the_hero_is_paid_by_the_hour_what_they_are_paid_for_the_day(monkeypatch
     assert ends[0] == ends[1] and ends[0][0] > 0
 
 
+def test_what_a_work_cannot_pay_of_a_good_day_waits_for_its_next_coin(monkeypatch) -> None:
+    monkeypatch.setattr(livelihood, "went", lambda *_: (F.WORK_WELL_K, "well", {}))
+    doc, key = _begun(TREASURY, 0)
+    doc = _funded(doc, key)
+    row = w.works(doc)[key]
+    monkeypatch.setattr(D, "_free_cash", lambda _row: 3)
+    after, done = _played(doc, f"{D.WORK}{key}", quantity=4)
+    now = w.works(after)[key]
+    paid = row["cash"] - now["cash"]
+    unit = W.HOURS * F.K
+    assert not done.refused and paid == 3 and now["rest"] > unit
+    assert paid * unit + now["rest"] == W.HOURS * (row["wage"] // W.HOURS) * 4 * F.WORK_WELL_K // F.K
+
+
 def test_what_was_given_while_it_was_being_fetched_is_not_paid_for() -> None:
     class Account(Works):
         def __init__(self) -> None:
@@ -375,6 +389,18 @@ def test_a_public_work_that_is_wrong_twice_takes_no_other_with_it() -> None:
     section = {"settlements": {"loc:v": {"public_works": [wrong, {"kind": "granary"}, {"kind": "watch_house"}]}}}
     kept = authored.held(section, world)["settlements"]["loc:v"]["public_works"]
     assert [row["kind"] for row in kept] == ["granary", "watch_house"]
+
+
+def test_a_public_work_written_twice_or_put_at_the_town_itself_is_found_but_not_two_bridges() -> None:
+    town = {"kind": "town", "size": "town", "setting": "plain", "settlement": "loc:v"}
+    world = {"locations": {"loc:v": {"name": "V", "land": town}}}
+    works = [{"kind": "granary"}, {"kind": "granary"}, {"kind": "watch_house", "place_id": "loc:v"},
+             {"kind": "bridge", "road": "route:a"}, {"kind": "bridge", "road": "route:b"}]
+    section = {"settlements": {"loc:v": {"public_works": works}}}
+    found = authored.findings(section, world)
+    assert found.count("play_section_work_twice:place_works:loc:v:granary") == 1
+    assert "play_section_not_a_building:place_works:loc:v" in found and not any("twice" in one and "bridge" in one for one in found)
+    assert [row["kind"] for row in authored.held(section, world)["settlements"]["loc:v"]["public_works"]] == ["granary"]
 
 
 # -- names (scenario 30) ------------------------------------------------------------------------------------------------

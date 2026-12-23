@@ -215,14 +215,21 @@ def _wrong(section: Mapping[str, Any], world: Mapping[str, Any]) -> list[tuple[s
         size = size_of(world, settlement)
         if int(row.get("plots") or 0) > PLOTS[size] * 2:
             found.append((f"play_section_too_many_plots:place_works:{settlement}", ("settlements", settlement, "plots")))
+        seen: set[tuple[str, str]] = set()  # one of a kind, but a bridge on every road
         for index, work in enumerate(_l(row.get("public_works"))):
             kind, at = _s(work.get("kind")), ("settlements", settlement, "public_works", index)
+            one = (kind, _s(work.get("road")) if kind == BRIDGE else "")
+            if one in seen:
+                found.append((f"play_section_work_twice:place_works:{settlement}:{kind}", at))
+            seen.add(one)
             if not big_enough(size, kind):
                 found.append((f"play_section_work_too_small:place_works:{settlement}:{kind}", at))
             if _s(work.get("place_id")) and _s(work.get("place_id")) not in places:
                 found.append((f"play_section_unknown_place:place_works:{_s(work.get('place_id'))}", at))
             elif _s(work.get("place_id")) and C.settlement_of(simulation, _s(work.get("place_id"))) != settlement:
                 found.append((f"play_section_work_elsewhere:place_works:{settlement}:{_s(work.get('place_id'))}", at))
+            elif _s(work.get("place_id")) == settlement:
+                found.append((f"play_section_not_a_building:place_works:{settlement}", at))
             if kind == BRIDGE and _s(work.get("road")) not in roads_out(world, settlement):
                 found.append((f"play_section_work_no_road:place_works:{settlement}", at))
     named = [(place, ("places", place)) for place in _d(section.get("places"))]

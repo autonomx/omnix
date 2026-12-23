@@ -401,3 +401,12 @@ Verdict: not satisfied, for two major points. Round 1's fixes held. Each fix has
 
 One lead was left open: whether two repairs ordered on one midnight could count the same shopkeeper's coin twice. They can't: a
 seller has one place, and only the seller at a place adds to its repair.
+
+## Round 3, 2026-12-23
+
+Verdict: **satisfied**. Round 2's fixes held, also in about 5,900 days of random play. Two trivial points, both fixed:
+
+| Review point | What was done |
+|---|---|
+| R1, trivial. When a work's coin ran out in a stretch that went well, what the hero had earned past it was gone | Fixed: it waits in the work's row for its next coin, with a test |
+| R2, trivial. The check of a world's file let the same public work stand twice in a settlement, or at the settlement itself | Both are found now, with a test. Two bridges on two roads are right, and so are two kinds in one building |

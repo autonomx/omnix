@@ -106,10 +106,12 @@ describe('RpgWorldPlaceWorksPanel', () => {
       'work_elsewhere:place_works:loc:town:loc:inn', 'work_no_road:place_works:loc:town',
       'ruins_a_quest:place_works:loc:inn:quest:grain', 'outcome_no_line:place_works:loc:inn', 'no_buildings:place_works:loc:town',
       'last_lodging_falls:place_works:loc:inn', 'last_healing_falls:place_works:loc:inn', 'too_many_kept:place_works:loc:town',
+      'work_twice:place_works:loc:town:granary',
     ].map((code) => describeFinding(`play_section_${code}`, name));
     for (const words of codes) expect(words).toMatch(/^Buildings and works: /);
     for (const words of codes) expect(words).not.toMatch(/play_section|place_works/);
     expect(codes[7]).toBe('Buildings and works: Hollow is too small for a public work of this kind: market hall');
+    expect(codes[16]).toBe('Buildings and works: Hollow has the same public work twice: granary');
     expect(codes[10]).toBe('Buildings and works: The Inn would fall out of use while the quest “The grain” needs it; forbid the quest by the same fact');
   });
 });

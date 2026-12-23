@@ -3,7 +3,7 @@
 Status: **built 2026-12-22 and 2026-12-23, all eight steps, on branch `rpg-building` (worktree `omnix-building`, from `main`
 0dfee94cd9). The campaign's document is version 72 there. The text below is the nineteenth draft; where the build differs, the section has
 an "As built" note. Owed: the model gates (narration for steps 1 and 4, the intent set for steps 3 to 7), the full suites and the owner's play. The
-plan's reviews and the code's: [building-and-places-reviews.md](building-and-places-reviews.md). The owner's questions Q-915 to Q-928, Q-956, Q-957 and Q-971
+code's review ended satisfied in its third round. The plan's reviews and the code's: [building-and-places-reviews.md](building-and-places-reviews.md). The owner's questions Q-915 to Q-928, Q-956, Q-957 and Q-971
 (section 17) were decided on 2026-12-22, all as recommended.**
 
 The owner asked for it on 2026-12-22: "Building and changing places: the hero can buy a house, stall or workshop, but
