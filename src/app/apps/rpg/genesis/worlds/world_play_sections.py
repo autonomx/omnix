@@ -822,7 +822,8 @@ class Watch(_Section):
     """Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for
     the guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):
     ``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``
-    whether its guards take bribes. ``forbids``: the sources of power its law bars (powers.md, 9), and ``licence`` the
+    whether its guards take bribes, ``court_id`` where it hears a case and who judges there (stealth-and-intrigue.md, 13:
+    ``judge_id``, or an office of its government), ``court_name`` what the court is called. ``forbids``: the sources of power its law bars (powers.md, 9), and ``licence`` the
     leave it sells for them, or "none" where nobody may."""
 
     location_id: str = Field(min_length=1)
@@ -833,6 +834,10 @@ class Watch(_Section):
     corrupt: bool = False
     forbids: tuple[Literal[*SOURCES], ...] = Field(default=(), max_length=4)
     licence: Licence | Literal["none"] | None = None
+    court_id: str = ""
+    judge_id: str = ""
+    judge_office: str = ""
+    court_name: str = Field(default="", max_length=80)
 
 
 # Brokers of paid work (docs/rpg/design/guilds-and-fixers.md, sections 4 and 5): a world's guild, fixer, sheriff's office.
@@ -1306,8 +1311,8 @@ def play_section_findings(
         unknown += [f"play_section_unknown_person:group_members:{npc}" for npc in members.members if npc not in npc_ids]
     for watch in sections.watch:
         place("watch", watch.location_id)
-        if watch.jail_id:
-            place("watch", watch.jail_id)
+        for named in filter(None, (watch.jail_id, watch.court_id)):
+            place("watch", named)
         unknown += [f"play_section_unknown_person:watch:{npc}" for npc in watch.npc_ids if npc not in npc_ids]
         if watch.group_id and watch.group_id not in group_ids:
             unknown.append(f"play_section_unknown_group:watch:{watch.group_id}")

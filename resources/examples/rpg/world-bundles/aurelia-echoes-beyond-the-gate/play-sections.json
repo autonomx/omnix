@@ -2722,7 +2722,10 @@
         "npc:captain-rhea-sunward"
       ],
       "group_id": "faction:meridian-crown",
-      "jail_id": "location:aurelia:starfall-village"
+      "jail_id": "location:aurelia:starfall-village",
+      "court_id": "location:aurelia:starfall-village",
+      "judge_id": "npc:orik-stonewake",
+      "court_name": "the village bench"
     }
   ],
   "brokers": [

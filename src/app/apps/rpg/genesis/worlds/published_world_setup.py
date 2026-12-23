@@ -56,6 +56,8 @@ def _label_from_id(entity_id: str) -> str:
     return " ".join(part.capitalize() for part in re.split(r"[-_]+", tail) if part) or entity_id
 
 
+# A watch's row keeps these only when the world says them.
+_SAID_ONLY = frozenset({"forbids", "licence", "court_id", "judge_id", "judge_office", "court_name"})
 _STARTER_REGION = re.compile(r"^region:.+:starter$")
 
 
@@ -665,7 +667,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"conduct_label": sections.conduct.model_dump(mode="json")} if sections.conduct else {}),
         # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
         **({"watch": [{key: value for key, value in row.model_dump(mode="json", exclude_none=True).items()
-                       if value or key not in {"forbids", "licence"}} for row in sections.watch]} if sections.watch else {}),
+                       if value or key not in _SAID_ONLY} for row in sections.watch]} if sections.watch else {}),
         # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.
         **({"brokers": [row.model_dump(mode="json") for row in sections.brokers]} if sections.brokers else {}),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.

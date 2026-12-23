@@ -14,11 +14,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.world.looks.people import work_words
 
-from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_rows
+from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_rows, polity_rows
 from .world_play_sections import QuestCondition, WorldPlaySections, group_ids_of
 
 CONDITIONS = frozenset({"guise"})
 GUARDED = frozenset({"when_trusted", "never"})
+COURT = ("court_id", "judge_id", "judge_office", "court_name")
 
 
 def ids(canon: Mapping[str, Any], section: str) -> dict[str, dict[str, Any]]:
@@ -41,6 +42,11 @@ def is_a_trade(canon: Mapping[str, Any], trade: str, others: Iterable[str] = ())
         return True
     whole = re.compile(rf"\b{re.escape(word)}\b")
     return any(whole.search(_s(row.get("role")).replace("_", " ").casefold()) for row in ids(canon, "characters").values())
+
+
+def trades(canon: Mapping[str, Any]) -> list[str]:
+    """The trades an author can choose from: those of the engine, and those the world's coats already name."""
+    return sorted({*work_words(), *(named for named in _passes(canon).values() if ":" not in named)})
 
 
 def _asked(sections: WorldPlaySections) -> list[QuestCondition]:
@@ -73,7 +79,35 @@ def intrigue_findings(canon: Mapping[str, Any], sections: WorldPlaySections,
                 found.append(f"play_section_no_guise_for:quests:{condition.subject}")
             if condition.target not in people:
                 found.append(f"play_section_unknown_person:quests:{condition.target or condition.subject}")
-    return tuple(sorted(set(found)))
+    return tuple(sorted({*found, *_courts(canon, sections, people)}))
+
+
+def _courts(canon: Mapping[str, Any], sections: WorldPlaySections, people: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """What is wrong with the watch's courts: a law that could hold nobody until the hearing, and a judge there can't
+    be. Where a court stands is no question for a release, which doesn't know the ground (``watch_notes``)."""
+    from app.apps.rpg.rules.politics.polities import from_factions
+
+    jailed = {row.group_id for row in sections.watch if row.jail_id}
+    guards = {(row.group_id, npc) for row in sections.watch for npc in row.npc_ids}
+    governments = from_factions(polity_rows(canon)) if any(row.judge_office for row in sections.watch) else {}
+    found = []
+    for row in sections.watch:
+        if row.court_id and row.group_id not in jailed:
+            found.append(f"court_without_jail:watch:{row.court_id}")
+        judge = row.judge_id
+        if judge and judge not in people:
+            found.append(f"unknown_person:watch:{judge}")
+        if row.judge_office:  # of its own group where that governs, else of whoever holds the ground
+            held = [governments[row.group_id]] if row.group_id in governments else list(governments.values())
+            offices = [_d(_d(one.get("offices")).get(row.judge_office)) for one in held if row.judge_office in _d(one.get("offices"))]
+            if not offices:
+                found.append(f"unknown_office:watch:{row.judge_office}")
+            judge = judge or next((_s(office.get("holder")) for office in offices), "")
+        if (row.group_id, judge) in guards:
+            found.append(f"judge_is_a_guard:watch:{judge}")
+        if _d(people.get(judge)).get("dead") is True:
+            found.append(f"judge_is_dead:watch:{judge}")
+    return [f"play_section_{row}" for row in found]
 
 
 def intrigue_notes(canon: Mapping[str, Any], sections: WorldPlaySections,
@@ -83,7 +117,45 @@ def intrigue_notes(canon: Mapping[str, Any], sections: WorldPlaySections,
     passes = set(_passes(canon).values())
     return [*(f"play_section_no_dress_for:places:{_s(place.get('id'))}" for place in locations
               if _s(place.get("access")) == "restricted" and _s(place.get("group_id"))
-              and _s(place.get("group_id")) not in passes), *_unheard(sections)]
+              and _s(place.get("group_id")) not in passes), *_unheard(sections), *_no_court(sections)]
+
+
+def _no_court(sections: WorldPlaySections) -> list[str]:
+    """The laws that have cells and never hear a case: a choice, but one to know of (section 13)."""
+    hears = {row.group_id for row in sections.watch if row.court_id and (row.judge_id or row.judge_office)}
+    return [f"play_section_no_court:watch:{group}"
+            for group in sorted({row.group_id for row in sections.watch if row.jail_id and row.group_id} - hears)]
+
+
+def watch_notes(world: Mapping[str, Any], revision: Any, canon: Mapping[str, Any]) -> list[str]:
+    """The watch's courts and cells that stand outside the settlement their row keeps (section 17), which play counts
+    for nothing. Only the editor can say it: the ground comes from the atlas the world's author adopted, and a world
+    whose roads can't be drawn is asked nothing."""
+    from app.apps.rpg.rules.crime import law as L
+
+    sections = [row for row in _l(canon.get("watch")) if _s(_d(row).get("court_id")) or _s(_d(row).get("jail_id"))]
+    model = grounded_model(revision.model_copy(update={"canon": dict(canon)}), world) if sections else None
+    return [] if model is None else sorted({
+        f"play_section_{what}_outside_its_law:watch:{_s(_d(row).get(key))}" for row in _l(model.get("watch"))
+        for what, key in (("court", "court_id"), ("jail", "jail_id"))
+        if _s(_d(row).get(key)) and not L.stands_in(model, _d(row), key)})
+
+
+def grounded_model(revision: Any, world: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The world as a launch reads it, its places on their ground; None when its roads can't be drawn."""
+    from types import SimpleNamespace
+
+    from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
+
+    from .published_launch import ground_places
+    from .published_world_setup import session_world_model
+
+    model = session_world_model(revision, SimpleNamespace(starting_location_id=""))
+    try:
+        ground_places(model, revision, world)
+    except MapWorldIntegrationError:
+        return None
+    return model
 
 
 def _unheard(sections: WorldPlaySections) -> list[str]:
@@ -132,9 +204,12 @@ def uses_intrigue(data: Any) -> bool:
             return True
         if _l(row.get("callers")) and (section == "locations" or _of_kind(kind, _PLACE_KINDS)):
             return True
+        if section == "watch" and any(_s(row.get(key)) for key in COURT):
+            return True
         if any(_asks(_d(step)) for step in _l(row.get("steps"))):
             return True
     return False
 
 
-__all__ = ["CONDITIONS", "ids", "intrigue_findings", "intrigue_notes", "is_a_trade", "uses_intrigue"]
+__all__ = ["CONDITIONS", "grounded_model", "ids", "intrigue_findings", "intrigue_notes", "is_a_trade", "trades",
+           "uses_intrigue", "watch_notes"]

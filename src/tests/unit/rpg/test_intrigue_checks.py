@@ -8,7 +8,8 @@ from typing import Any
 import pytest
 
 from app.apps.rpg.genesis.worlds.contracts import WorldRevisionDocument
-from app.apps.rpg.genesis.worlds.intrigue_checks import intrigue_findings, intrigue_notes, is_a_trade, uses_intrigue
+from app.apps.rpg.genesis.worlds.intrigue_checks import (
+    intrigue_findings, intrigue_notes, is_a_trade, uses_intrigue, watch_notes)
 from app.apps.rpg.genesis.worlds.published_canon_projection import _without_guised_ways
 from app.apps.rpg.genesis.worlds.semantic_validation import play_section_release_findings
 from app.apps.rpg.genesis.worlds.world_bundle import bundle_version
@@ -69,6 +70,52 @@ def _notes(canon: dict[str, Any], places: list[dict]) -> list[str]:
     return [note for note in intrigue_notes(canon, parse_play_sections(canon)[0], places) if note != NOTHING_SHARED]
 
 
+def _court(**row: Any) -> tuple[dict[str, Any], list[dict]]:
+    """A world whose watch hears cases, with a judge who is no guard of it."""
+    canon, places = _world()
+    canon["characters"] += [{"id": "npc:ives", "name": "Ives", "role": "Judge", "location_id": "loc:hall"},
+                            {"id": "npc:gone", "name": "Gone", "role": "Judge", "location_id": "loc:hall", "dead": True}]
+    canon["factions"][0]["polity"] = {"kit": "civic", "form": "council", "offices": {
+        "office:bench": {"kind": "officer", "title": "the bench", "holder": "npc:ives"},
+        "office:porter": {"kind": "officer", "title": "the porter", "holder": ODA}}}
+    canon["watch"] = [{"location_id": "loc:hall", "npc_ids": [ODA], "group_id": WATCH, "jail_id": "loc:hall",
+                       "court_id": "loc:hall", **row}]
+    return canon, places
+
+
+@pytest.mark.parametrize(("row", "why"), [
+    ({"judge_id": "npc:ives"}, []), ({"judge_office": "office:bench"}, []),
+    ({"judge_id": "npc:ives", "jail_id": ""}, ["court_without_jail:watch:loc:hall"]),
+    ({"judge_id": "npc:none"}, ["unknown_person:watch:npc:none"]),
+    ({"judge_office": "office:none"}, ["unknown_office:watch:office:none"]),
+    ({"judge_id": ODA}, [f"judge_is_a_guard:watch:{ODA}"]),
+    ({"judge_office": "office:porter"}, [f"judge_is_a_guard:watch:{ODA}"]),
+    ({"judge_id": "npc:gone"}, ["judge_is_dead:watch:npc:gone"]),
+    ({"judge_id": "npc:ives", "court_id": "loc:none"}, ["unknown_place:watch:loc:none"]),
+])
+def test_a_court_has_cells_and_a_judge_who_can_sit(row: dict[str, Any], why: list[str]) -> None:
+    canon, places = _court(**row)
+    document = WorldRevisionDocument(world_id="world:x", revision=1, title="X", canon=canon, entity_manifest={},
+                                     topology={"locations": places, "routes": []})
+    found = [one.removeprefix("play_section_") for one in play_section_release_findings(document) if ":watch:" in one]
+    assert found == why
+
+
+def test_an_author_is_told_of_cells_with_no_court_and_of_a_court_elsewhere() -> None:
+    assert _notes(*_court(judge_id="npc:ives")) == []
+    for row in ({"court_id": ""}, {}):  # a court nobody judges in is none
+        assert _notes(*_court(**row)) == [f"play_section_no_court:watch:{WATCH}"]
+    canon, places = _court(judge_id="npc:ives")
+    places.append({"id": "loc:far", "name": "The Far Court", "region_id": "region:far"})
+    document = WorldRevisionDocument(world_id="world:x", revision=1, title="X", canon=canon, entity_manifest={},
+                                     topology={"locations": places, "routes": [
+                                         {"id": "r", "from": "loc:hall", "to": "loc:far", "travel_time": "2 days"}]})
+    assert watch_notes({}, document, canon) == []
+    canon["watch"][0].update(court_id="loc:far", jail_id="loc:far")
+    assert watch_notes({}, document, canon) == ["play_section_court_outside_its_law:watch:loc:far",
+                                                "play_section_jail_outside_its_law:watch:loc:far"]
+
+
 def test_an_author_is_told_what_nobody_will_ever_overhear() -> None:
     def notes(*rows: tuple[str, str]) -> list[str]:
         canon, places = _world()
@@ -102,7 +149,7 @@ def test_the_condition_goes_through_the_editor_whole() -> None:
 
 def test_only_a_world_with_any_of_it_needs_the_newest_install() -> None:
     for canon in (_world(COAT)[0], _world({"id": "item:hood", "kind": "item", "covers": True})[0],
-                  _world({"id": "item:kit", "disguise_kit": 3})[0], _world(ask=ASK)[0]):
+                  _world({"id": "item:kit", "disguise_kit": 3})[0], _world(ask=ASK)[0], _court()[0]):
         assert bundle_version({"canon": canon}) == 5
     assert bundle_version({"topology": {"locations": [{"id": "loc:hall", "callers": ["porter"]}]}}) == 5
     plain, places = _world({"id": "item:rug", "description": "It covers the floor."},

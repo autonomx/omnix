@@ -130,6 +130,11 @@ def row_settlement(world: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     return settlement_of(world, place) or place
 
 
+def stands_in(world: Mapping[str, Any], row: Mapping[str, Any], key: str) -> bool:
+    """Whether the jail or the court that a watch's row names is one play counts (stealth-and-intrigue.md, 17)."""
+    return bool(_valid_place(world, row, key))
+
+
 def _valid_place(world: Mapping[str, Any], row: Mapping[str, Any], key: str) -> str:
     """A row's jail or court (``key``), when it names a place of the row's settlement (or the row's own place)."""
     named = _s(row.get(key))
