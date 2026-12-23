@@ -97,7 +97,7 @@ def player_session_view(session: Any) -> Any:
         view["undertakings"] = known
     from app.apps.rpg.edge.api.payloads.places_view import with_places
 
-    return _without_marks(with_places(simulation, view), simulation)
+    return _without_marks(with_places(session, simulation, view), simulation)
 
 
 def _without_marks(view: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:

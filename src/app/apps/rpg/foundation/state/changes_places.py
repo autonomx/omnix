@@ -78,3 +78,23 @@ class BuildingClosed(_Change):
     row: dict[str, Any]
     sold: tuple[dict[str, Any], ...] = ()
     back: int = Field(default=0, ge=0)
+
+
+class PlaceRaised(_Change):
+    """A building put up in play stands (section 8.3): ``row`` as ``places/raising.row_of`` makes it, with its ground, its
+    owner and ``built``; ``beside`` the place its road leads to; ``lot`` its number on the town's map, if it has one."""
+
+    type: Literal["place_raised"] = "place_raised"
+    place_id: str = Field(min_length=1)
+    row: dict[str, Any]
+    beside: str = Field(min_length=1)
+    lot: int | None = Field(default=None, ge=0)
+    work_id: str = ""
+
+
+class PlaceCleared(_Change):
+    """A raised building was taken down, and its lot is free again (section 6.1)."""
+
+    type: Literal["place_cleared"] = "place_cleared"
+    place_id: str = Field(min_length=1)
+    day: int = Field(ge=0)

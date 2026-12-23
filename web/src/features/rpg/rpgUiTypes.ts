@@ -1,7 +1,7 @@
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
 import type { PersonLook } from './figures/PersonFigure';
 import type { ItemLook } from './figures/ItemIcon';
-import type { RpgWorkHerePreview } from './rpgPlaces';
+import type { RpgOwnedPreview, RpgPlotsPreview, RpgWorkHerePreview } from './rpgPlaces';
 
 export interface RpgHeroSummaryPreview {
   avatar: string;
@@ -26,6 +26,8 @@ export interface RpgHeroSummaryPreview {
   conditions?: RpgConditionPreview[];
   /** What the hero's own deeds say of them (conduct-and-character.md, 4); absent where the setting is Off. */
   yourCharacter?: RpgYourCharacterPreview;
+  /** What the hero holds and the works they pay for (building-and-places.md, 14); absent when neither. */
+  owned?: RpgOwnedPreview;
 }
 
 /** A word that holds of the hero, and the deeds that did most for it: what was done, and where and when. */
@@ -214,6 +216,8 @@ export interface RpgHerePreview {
   saidOfYou?: RpgSaidOfYouPreview[];
   /** The building work at hand (docs/rpg/design/building-and-places.md, 14). */
   works?: RpgWorkHerePreview[];
+  /** The plots to be had here (8). */
+  plots?: RpgPlotsPreview;
 }
 
 export interface RpgSaidOfYouPreview {

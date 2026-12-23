@@ -10,7 +10,7 @@ reads the player's words.
 from __future__ import annotations
 
 import re
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, SceneEntity, SceneView
@@ -180,9 +180,10 @@ def _fought(state: Mapping[str, Any]) -> set[str] | None:
 
 
 def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, Any] | None = None,
-               abilities: tuple[tuple[str, ...], ...] = ()) -> SceneView:
+               abilities: tuple[tuple[str, ...], ...] = (), lots: Sequence[tuple[int, str]] | None = None) -> SceneView:
     """The scene the player stands in, as the intent call is told it (with whom they are talking to, and the hero's
-    abilities, as ``(ability_id, name)`` and, for a working, its kind: ``hero_abilities``)."""
+    abilities, as ``(ability_id, name)`` and, for a working, its kind: ``hero_abilities``; ``lots``: the town's free
+    ones, ``plots_here``). A turn asks ``scene_of``."""
     state = _d(simulation_state)
     world = _d(_sections.world_model_of(state))
     location_id = _s(_d(_sections.player_state_of(state)).get("location_id") or state.get("location_id"))
@@ -231,6 +232,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
     from app.apps.rpg.rules.places.dealings import choices as building_choices
 
     for act_id, name in building_choices(state):  # the hero's hand in a building (building-and-places.md, 6.6)
+        add(act_id, "build", (name,), True)
+    from app.apps.rpg.rules.places.orders import choices as order_choices
+
+    for act_id, name in order_choices(state, lots):  # what can be built for them, and where (section 8)
         add(act_id, "build", (name,), True)
     from app.apps.rpg.rules.word.tales import choices as word_choices, tale_choices
 
@@ -327,6 +332,14 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
     return SceneView(tuple(entities), focus_id=focus if focus in present else "")
 
 
+def scene_of(session: Mapping[str, Any]) -> SceneView:
+    """A turn's own scene, with the hero's abilities and the lots a building can be put on."""
+    from app.apps.rpg.session.turn.plots import plots_here
+
+    return scene_view(_d(_sections.simulation_state_of(session)), _d(_sections.runtime_state_of(session)),
+                      hero_abilities(session), plots_here(session))
+
+
 def hero_abilities(document: Mapping[str, Any]) -> tuple[tuple[str, ...], ...]:
     """The abilities the hero has, as ``scene_view`` takes them: id, name, and the kind of working each is, if one."""
     from app.apps.rpg.rules.ability_use import known
@@ -351,4 +364,4 @@ def reading_record(reading: IntentCandidate) -> dict[str, Any]:
     }
 
 
-__all__ = ["hero_abilities", "reading_record", "scene_view"]
+__all__ = ["hero_abilities", "reading_record", "scene_of", "scene_view"]

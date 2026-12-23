@@ -1,4 +1,5 @@
-import type { RpgBuildOfferPreview, RpgWorkHerePreview } from './rpgPlaces';
+import { RpgBuildOffers } from './RpgBuildOffers';
+import type { RpgWorkHerePreview } from './rpgPlaces';
 
 /** The work to be done where the hero is, beside the people here (building-and-places.md, 14): who pays for each, what
  * it still lacks, and its buttons, which play their reading as a turn. */
@@ -8,8 +9,6 @@ export function RpgWorksHere({ onCardAction, onSelectCommand, works }: {
   works?: RpgWorkHerePreview[];
 }) {
   if (!works?.length) return null;
-  const play = ({ card, command }: RpgBuildOfferPreview) => (
-    card && onCardAction ? onCardAction(command, card) : onSelectCommand(command));
   return (
     <section className="rpg-here-asks" aria-label="Work to be done here">
       <p className="eyebrow">Work to be done here</p>
@@ -20,13 +19,7 @@ export function RpgWorksHere({ onCardAction, onSelectCommand, works }: {
           {work.coin || work.goods ? (
             <p className="rpg-here-ask-note">Still lacks {[work.coin, work.goods].filter(Boolean).join(', ')}.</p>
           ) : null}
-          {work.offers.length ? (
-            <div role="group" className="rpg-here-list" aria-label={`What you can do for ${work.name}`}>
-              {work.offers.map((offer) => (
-                <button key={offer.label} onClick={() => play(offer)} title={offer.command} type="button">{offer.label}</button>
-              ))}
-            </div>
-          ) : null}
+          <RpgBuildOffers label={`What you can do for ${work.name}`} offers={work.offers} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
         </div>
       ))}
     </section>

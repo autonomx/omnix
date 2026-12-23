@@ -188,6 +188,9 @@ CHANGE_WRITES = {
     # the quest it was a clue of, and a thing looked at closely is marked where it is (deep-quests.md, section 8)
     "clue_found": {"quests", "world", "inventory"}, "item_removed": {"inventory", "quests"},
     "sight_seen": {"inventory", "world"},
+    # a building put up or taken down is a place of the world, and a holding on one says whose it is (section 8.3)
+    "place_raised": {"place_works", "world"}, "place_cleared": {"place_works", "world"},
+    "holding_changed": {"economy", "world"},
     # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
     "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
     # what the hero lent comes back to the pack; a companion's illness and hurts go with them and come back

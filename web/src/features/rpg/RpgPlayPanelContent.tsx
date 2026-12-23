@@ -13,6 +13,7 @@ import type { RpgTableThemeId } from './rpgTableThemes';
 import type { RpgHeroSummaryPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import { RpgVoicesPanel } from './RpgVoicesPanel';
 import { RpgWorldPanel } from './RpgWorldPanel';
+import { RpgOwnedCard } from './RpgOwned';
 import { RpgYourCharacterCard } from './RpgYourCharacter';
 
 interface RpgPlayPanelContentProps {
@@ -25,6 +26,8 @@ interface RpgPlayPanelContentProps {
   journalTab: RpgNarrativeTab;
   loadout: Omit<ComponentProps<typeof RpgLoadoutTabs>, 'section' | 'statusPanel' | 'statsPanel' | 'initialTab'>;
   loadoutFeedback: Pick<ComponentProps<typeof FeatureSubmitFeedback>, 'error' | 'isError' | 'isPending'>;
+  /** Plays a button's reading as a turn; absent while one runs. */
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
   onSelectCommand: (command: string) => void;
   /** After a turn the panel itself ran (the settings changed): the story and the sheet as it left them. */
   onTurnApplied?: () => void;
@@ -39,7 +42,7 @@ interface RpgPlayPanelContentProps {
 
 /** What each of the play bar's panels holds. */
 export function RpgPlayPanelContent({
-  characterTab = 'status', gameMasterTab, heroSummary, journal, journalTab, loadout, loadoutFeedback, onSelectCommand, onTurnApplied, panel,
+  characterTab = 'status', gameMasterTab, heroSummary, journal, journalTab, loadout, loadoutFeedback, onCardAction, onSelectCommand, onTurnApplied, panel,
   survival, tableThemeFollows, world, worldHere,
 }: RpgPlayPanelContentProps) {
   return (
@@ -58,6 +61,7 @@ export function RpgPlayPanelContent({
             <div className="rpg-character-status">
               <p>{heroSummary.subtitle} · {heroSummary.origin}</p>
               {heroSummary.yourCharacter ? <RpgYourCharacterCard card={heroSummary.yourCharacter} /> : null}
+              {heroSummary.owned ? <RpgOwnedCard onCardAction={onCardAction} onSelectCommand={onSelectCommand} owned={heroSummary.owned} /> : null}
               <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} />
             </div>
           )}

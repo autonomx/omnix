@@ -27,16 +27,15 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
     from dataclasses import replace
 
     from app.apps.rpg.session.turn.intent import read_with_model
-    from app.apps.rpg.session.turn.scene import hero_abilities, scene_view
+    from app.apps.rpg.session.turn.scene import scene_of
 
     simulation = _d(_sections.simulation_state_of(session))
     holding = held_abilities.sustained(simulation)
     dropped = lets_go(text, _s(holding.get("ability_id")), _s(holding.get("name")))
     if dropped is not None:
         return dropped, IntentCandidate(family="status", confidence=1.0, reason="let_go")
-    runtime = _d(_sections.runtime_state_of(session))
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
-    scene = scene_view(simulation, runtime, hero_abilities(session))
+    scene = scene_of(session)
     if addressee and scene.entity(addressee) is not None:
         scene = replace(scene, focus_id=addressee)
     model = read_with_model(session, scene, text)

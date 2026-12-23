@@ -132,6 +132,9 @@ class ReadingSlots(BaseModel):
     money: str = Field(default="", max_length=60)
     # Work on a building, or goods brought to one, for nothing (building-and-places.md, 6.6).
     unpaid: bool = False
+    # What the player calls a building they have built, and says of it (section 8.3): shown and drawn from, never obeyed.
+    place_name: str = Field(default="", max_length=60)
+    place_words: str = Field(default="", max_length=200)
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",

@@ -28,12 +28,42 @@ def works_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             for row in to_be_done(simulation)]
 
 
-def with_places(simulation: Mapping[str, Any], view: dict[str, Any]) -> dict[str, Any]:
+def _pressed(label: str, command: str, target: str) -> dict[str, Any]:
+    return {"label": label, "command": command, "card": {"family": "build", "target_id": target}}
+
+
+def plots(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The plots to be had where somebody answers for them: each free one and where it is, and what a building of each
+    kind costs, with the reading that asks for it; {} anywhere else."""
+    from app.apps.rpg.rules.places import orders
+    from app.apps.rpg.session.turn.plots import plots_here
+
+    if not orders.asker(simulation)[0]:
+        return {}
+    offered = orders.on_offer(simulation, plots_here(session))
+    return {**offered, "plots": [
+        {**plot, "offers": [_pressed(f"Build a {kind['kind']}", f"I ask what it costs to have a {kind['kind']} built "
+                                     f"{plot['where'] if plot['where'].startswith('by ') else 'on ' + plot['where']}.",
+                                     f"{orders.OF_KIND[kind['kind']]}{plot['id']}") for kind in offered["kinds"]]}
+        for plot in offered["plots"]]}
+
+
+def my_works(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The works the hero pays for, each with the reading that gives it up where that can be said."""
+    from app.apps.rpg.rules.places.owned import works
+
+    return [{**{key: said for key, said in row.items() if key != "stop"},
+             **({"offers": [_pressed("Give it up", f"I give up {row['name']}.", row["stop"])]} if "stop" in row else {})}
+            for row in works(simulation)]
+
+
+def with_places(session: Mapping[str, Any], simulation: Mapping[str, Any], view: dict[str, Any]) -> dict[str, Any]:
     """The player's view with the rows here that have something to say."""
-    return {**view, **{key: said for key, row in _ROWS if (said := row(simulation))}}
+    from app.apps.rpg.rules.places.owned import holdings
+
+    rows = {"place_state": place_state(simulation), "works_here": works_here(simulation),
+            "plots": plots(session, simulation), "holdings": holdings(simulation), "my_works": my_works(simulation)}
+    return {**view, **{key: said for key, said in rows.items() if said}}
 
 
-_ROWS = (("place_state", place_state), ("works_here", works_here))
-
-
-__all__ = ["place_state", "with_places", "works_here"]
+__all__ = ["my_works", "place_state", "plots", "with_places", "works_here"]

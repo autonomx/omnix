@@ -334,7 +334,7 @@ def places_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], e
     asked on the campaign the changes are in: each that burned or fell, each whole again and who paid for it, and the
     hero's part in a work that ended (``ended``) when they gave a tenth of it or more. Heard at once by a hero in the
     settlement."""
-    from app.apps.rpg.foundation.state.changes import PlaceConditionChanged
+    from app.apps.rpg.foundation.state.changes import PlaceConditionChanged, PlaceRaised
     from app.apps.rpg.rules.economy import works
     from app.apps.rpg.rules.routines import hero_location
 
@@ -364,6 +364,9 @@ def places_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], e
         lines += heard
     for work_id, row in sorted(ended.items()):
         made += _heros_part(simulation, work_id, row, day)
+    for change in changes:
+        if isinstance(change, PlaceRaised) and _s(change.row.get("owner_id")) == "player":
+            made += _heros_deed(simulation, "built", f"built:{change.place_id}", change.place_id, day)
     return made, lines
 
 
@@ -373,17 +376,22 @@ def _heros_part(simulation: Mapping[str, Any], work_id: str, row: Mapping[str, A
 
     place = _s(row.get("place_id"))
     gave, cost = _d(row.get("given")).get(S.HERO), row.get("cost")
-    word_id = f"repaired:{work_id}"
     if (row.get("state") != works.DONE or row.get("kind") not in works.MENDS or not place
             or _s(row.get("for")) == S.HERO or not isinstance(gave, int)
-            or not isinstance(cost, int) or gave * 1000 < cost * DEED_K or R.exists(simulation, word_id)):
+            or not isinstance(cost, int) or gave * 1000 < cost * DEED_K):
         return []
-    world = T.world_of(simulation)
-    settlement = T.settlement_of(world, place)
-    weight = R.release_weight(simulation, "repaired", [place], onlookers=R.CROWD, witnesses=R.CROWD)
-    word = R.word_row(word_id=word_id, act="repaired", day=day, minute=day * T.MINUTES_PER_DAY, source="places",
+    return _heros_deed(simulation, "repaired", f"repaired:{work_id}", place, day)
+
+
+def _heros_deed(simulation: Mapping[str, Any], act: str, word_id: str, place: str, day: int) -> list[StateChange]:
+    """What the hero had done to a place, once it stands there for all to see."""
+    if R.exists(simulation, word_id):
+        return []
+    settlement = T.settlement_of(T.world_of(simulation), place)
+    weight = R.release_weight(simulation, act, [place], onlookers=R.CROWD, witnesses=R.CROWD)
+    word = R.word_row(word_id=word_id, act=act, day=day, minute=day * T.MINUTES_PER_DAY, source="places",
                       actor=S.HERO, subjects=[place], place=place, settlement=settlement,
-                      base_weight=R.BASE_WEIGHT["repaired"], witnesses=["the townspeople"], described="a stranger",
+                      base_weight=R.BASE_WEIGHT[act], witnesses=["the townspeople"], described="a stranger",
                       place_told={"place_id": place, "condition": "sound"})
     sent, due = R.releases(simulation, word, [place], day=day, weight=weight,
                            named=R.hero_known_at(simulation, settlement, day))

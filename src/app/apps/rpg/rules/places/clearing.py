@@ -1,0 +1,105 @@
+"""A building of the hero's taken down (docs/rpg/design/building-and-places.md, sections 3 and 6.1): what is in the way of
+it, and what goes with it. Pure.
+
+It is asked when the clearing is ordered, and again at the midnight before the building goes: nobody and nothing that is
+in it or needs it is lost with it.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import LocationChanged, PlaceCleared, PresenceChanged, StateChange
+from app.apps.rpg.rules.places import condition as C, spared
+
+
+def rooms_of(simulation: Mapping[str, Any], place_id: str) -> set[str]:
+    """A building and the places that are rooms of it."""
+    return {place_id} | {place for place in _d(C.world_of(simulation).get("locations"))
+                         if C.building_of(simulation, place) == place_id}
+
+
+def _somebody(simulation: Mapping[str, Any], rooms: set[str], minute: int) -> str:
+    """The first of the people who are in it and don't go with the hero, by name."""
+    from app.apps.rpg.rules import routines
+
+    party = set(routines.with_hero(simulation))
+    found = routines.whereabouts(simulation, minute, hero_at=routines.hero_location(simulation))
+    inside = sorted({npc for npc, where in found.items() if where.location_id in rooms}
+                    | {npc for npc, place in routines.waiting(simulation).items() if place in rooms})
+    people = _d(C.world_of(simulation).get("npcs"))
+    return next((_s(_d(people.get(npc)).get("name")) or "Somebody" for npc in inside if npc not in party), "")
+
+
+def _kept_things(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
+    """Whether anything lies in it, or is kept there by a holding of it, whoever has it now."""
+    from app.apps.rpg.rules.economy.property import holdings
+
+    floors = _d(_d(simulation.get("world_items")).get("by_location"))
+    kept = rooms | {key for key, row in holdings(simulation).items() if _s(row.get("place_id")) in rooms}
+    return any(_l(floors.get(place)) for place in kept)
+
+
+def _lived_in(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
+    family = _d(_sections.family_of(simulation))
+    homes = [_d(family.get("home")).get("place"), *(_d(care).get("home") for care in _d(family.get("care")).values())]
+    people = _d(C.world_of(simulation).get("npcs")).values()
+    homes += [_d(person).get("home_id") or _d(person).get("home") for person in people]
+    living = _d(_d(_sections.homes_of(simulation)).get("living"))
+    return any(_s(home) in rooms for home in homes) or any(name in rooms for name in spared.strings(living))
+
+
+def _planned(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
+    """Whether an undertaking under way, a lesson or a meeting that is set names it."""
+    from app.apps.rpg.rules.aspirations.lessons import lessons
+    from app.apps.rpg.rules.social.meetings import planned
+
+    under_way = _d(_d(_sections.undertakings_of(simulation)).get("live"))
+    return any(name in rooms for name in spared.strings([under_way, lessons(simulation), planned(simulation)]))
+
+
+def in_the_way(simulation: Mapping[str, Any], place_id: str, minute: int, *, own_work: str = "") -> str:
+    """Why a building can't be taken down now, "" when it can. ``own_work``: the clearing itself."""
+    from app.apps.rpg.rules.economy import market_trade, works as W
+    from app.apps.rpg.rules.rides import place_of, ride_rows
+
+    rooms = rooms_of(simulation, place_id)
+    somebody = _somebody(simulation, rooms, minute)
+    if somebody:
+        return f"{somebody} is inside."
+    if _kept_things(simulation, rooms):
+        return "There are things in it still."
+    if any(place_of(row)[1] in rooms for row in ride_rows(simulation)):
+        return "An animal or a vehicle is kept there."
+    if _lived_in(simulation, rooms):
+        return "It is somebody's home."
+    if place_id in spared.needed(simulation) or _planned(simulation, rooms):
+        return "Something that isn't over yet has to do with it."
+    book = market_trade.book_of(simulation)
+    if any(key != own_work and _s(row.get("place_id")) in rooms for key, row in W.open_rows(book).items()):
+        return "Another work on it isn't finished."
+    return ""
+
+
+def taken_down(simulation: Mapping[str, Any], place_id: str, day: int) -> list[StateChange]:
+    """The building goes: whoever of the hero's party is in it is put outside, the holding the hero has of it ends, and
+    then the place."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.economy import property as own
+
+    changes: list[StateChange] = []
+    if routines.hero_location(simulation) in rooms_of(simulation, place_id):
+        ground = C.open_ground(simulation, C.settlement_of(simulation, place_id))
+        minute = day * C.DAY
+        changes += [LocationChanged(location_id=ground, location_name=C.place_name(simulation, ground)),
+                    PresenceChanged(location_id=ground, present_npc_ids=tuple(
+                        routines.present_at(simulation, ground, minute, since=minute - C.DAY)))]
+    for key, row in sorted(own.holdings(simulation).items()):
+        if _s(row.get("place_id")) == place_id and _s(row.get("state")) == own.HELD:
+            changes += own.ended(simulation, key, row, own.ENDED)
+    return [*changes, PlaceCleared(place_id=place_id, day=day)]
+
+
+__all__ = ["in_the_way", "rooms_of", "taken_down"]

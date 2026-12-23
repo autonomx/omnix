@@ -2,22 +2,35 @@
 the hero knows of it, what was put up and taken down since. Pure: a change in, the part it leaves out.
 
 ``{"conditions": {place: {condition, cause, by, since, was, line}}, "hero_knows": {place: {condition, minute}},
-"left": {settlement or place: minute}, "raised": {place: row}, "cleared": {place: {name, kind, settlement, day}},
-"count": the last number given to a place, "outcomes": {an author's outcome: the
-day it came about}}``. A place with no row is ``sound``.
+"left": {settlement or place: minute}, "raised": {place: {settlement, lot, work, day}}, "cleared": {place: {name, kind,
+settlement, day}}, "count": the last number given to a place, "outcomes": {an author's outcome: the day it came
+about}}``. A place with no row is ``sound``.
 """
 from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
 
-from .changes_places import PlaceConditionChanged, PlaceConditionKnown
+from .changes_places import PlaceCleared, PlaceConditionChanged, PlaceConditionKnown, PlaceRaised
 
 CONDITIONS, HERO_KNOWS, LEFT = "conditions", "hero_knows", "left"
 RAISED, CLEARED, COUNT, OUTCOMES = "raised", "cleared", "count", "outcomes"
 SOUND, DAMAGED, SHUT, RUINED, GONE = "sound", "damaged", "shut", "ruined", "cleared"
 STEPS = (SOUND, DAMAGED, SHUT, RUINED)
 OUT_OF_USE = frozenset({SHUT, RUINED})
+BUILT_PREFIX = "built:"  # the id of every place raised in play: ``built:<settlement>:<n>``
+
+
+def number_of(place_id: str) -> int:
+    """The counter's number in a raised place's id, 0 for any other."""
+    last = place_id.rsplit(":", 1)[-1]
+    return int(last) if place_id.startswith(BUILT_PREFIX) and last.isdigit() else 0
+
+
+def next_id(part: Any, settlement: str, ahead: int = 0) -> str:
+    """The id of the next place raised in ``settlement``, ``ahead`` others being raised before it."""
+    count = part.get(COUNT) if isinstance(part, Mapping) else 0
+    return f"{BUILT_PREFIX}{settlement}:{(count if isinstance(count, int) else 0) + 1 + ahead}"
 
 
 class PlacesRefused(ValueError):
@@ -83,6 +96,29 @@ def _known(held: dict[str, Any], change: PlaceConditionKnown) -> dict[str, Any]:
     return {**held, HERO_KNOWS: known, LEFT: {**rows(held, LEFT), **change.left}}
 
 
-__all__ = ["CLEARED", "CONDITIONS", "COUNT", "DAMAGED", "GONE", "HERO_KNOWS", "LEFT", "OUTCOMES", "OUT_OF_USE", "PlacesRefused",
-           "RAISED", "RUINED", "SHUT", "SOUND", "STEPS", "apply", "condition_in", "empty", "rows", "stepped",
-           "worse"]
+def raised(part: Mapping[str, Any], change: PlaceRaised) -> dict[str, Any]:
+    """The part with one more place: its id carries the counter's next number, and it was never given before."""
+    held = {**empty(), **part}
+    settlement = str((change.row.get("land") or {}).get("settlement") or "")
+    if not settlement or change.place_id != next_id(held, settlement):
+        raise PlacesRefused(f"{change.place_id} is not the next place of {settlement or 'nowhere'}")
+    built = change.row.get("built") or {}
+    row = {"settlement": settlement, "lot": change.lot, "work": change.work_id, "day": int(built.get("day") or 0)}
+    return {**held, COUNT: number_of(change.place_id), RAISED: {**rows(held, RAISED), change.place_id: row}}
+
+
+def taken_down(part: Mapping[str, Any], change: PlaceCleared, name: str, kind: str) -> dict[str, Any]:
+    """The part without a raised place: what is kept is that it stood, so its id is never given again."""
+    held = {**empty(), **part}
+    row = rows(held, RAISED).get(change.place_id)
+    if not isinstance(row, Mapping):
+        raise PlacesRefused(f"{change.place_id} was not raised in play")
+    out = {key: {place: kept for place, kept in rows(held, key).items() if place != change.place_id}
+           for key in (CONDITIONS, HERO_KNOWS, LEFT, RAISED)}
+    gone = {"name": name, "kind": kind, "settlement": str(row.get("settlement") or ""), "day": change.day}
+    return {**held, **out, CLEARED: {**rows(held, CLEARED), change.place_id: gone}}
+
+
+__all__ = ["BUILT_PREFIX", "CLEARED", "CONDITIONS", "COUNT", "DAMAGED", "GONE", "HERO_KNOWS", "LEFT", "OUTCOMES",
+           "OUT_OF_USE", "PlacesRefused", "RAISED", "RUINED", "SHUT", "SOUND", "STEPS", "apply", "condition_in", "empty",
+           "next_id", "number_of", "raised", "rows", "stepped", "taken_down", "worse"]

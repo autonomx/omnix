@@ -235,13 +235,13 @@ def test_the_work_at_hand_is_listed_with_what_it_lacks_and_its_buttons() -> None
     from app.apps.rpg.edge.api.payloads.places_view import with_places
 
     doc = _hurt()
-    (asked,) = with_places(w.sim(doc), {})["works_here"]
+    (asked,) = with_places(doc, w.sim(doc), {})["works_here"]
     assert asked["far"] == "nobody is mending it" and asked["offers"][0]["card"]["target_id"] == f"{D.MEND}{w.BARN}"
     doc, key = _bare()
-    (row,) = with_places(w.sim(doc), {})["works_here"]
+    (row,) = with_places(doc, w.sim(doc), {})["works_here"]
     assert row["pays"] == "the council" and row["coin"] and "timber" in row["goods"]
     assert [one["card"]["target_id"] for one in row["offers"]] == [f"{D.WORK}{key}", f"{D.GIVE}{key}"]
-    assert "works_here" not in with_places(w.sim(_there(doc, w.GROVE)), {})
+    assert "works_here" not in with_places(doc, w.sim(_there(doc, w.GROVE)), {})
 
 
 def test_a_repair_the_hero_paid_for_is_told_as_their_deed_once() -> None:

@@ -138,4 +138,18 @@ def _paid_for(simulation: Mapping[str, Any]) -> dict[str, str]:
     return {place: C.condition_of(simulation, place) for place in paid_by_hero(simulation)}
 
 
-__all__ = ["TOLD", "described", "known_condition", "learned", "spot_of"]
+def known_unseen(simulation: Mapping[str, Any]) -> list[str]:
+    """The places the hero knows whether or not they were ever inside (section 8.4): their own buildings, and those of
+    the works they pay for, gave to or worked on."""
+    from app.apps.rpg.foundation.state import coin_book
+    from app.apps.rpg.rules.economy import market_trade, works as W
+    from app.apps.rpg.rules.places.raising import is_heros
+
+    part = _sections.place_works_of(simulation)
+    own = [place for place in B.rows(part, B.RAISED) if is_heros(simulation, place)] if part else []
+    works = W.rows(market_trade.book_of(simulation)).values() if market_trade.active(simulation) else ()
+    return sorted({*own, *(_s(row.get("place_id")) for row in works if _s(row.get("place_id")) and (
+        _s(row.get("payer")) == coin_book.HERO or row.get("helped") or _d(row.get("given")).get(coin_book.HERO)))})
+
+
+__all__ = ["TOLD", "described", "known_condition", "known_unseen", "learned", "spot_of"]

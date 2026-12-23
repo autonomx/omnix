@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import LocationSection
+from app.apps.rpg.rules.places.plots import held_lots
 from app.apps.rpg.world.map_atlas import AtlasLore, AtlasPlace, MapAtlas, atlas_document, stored_atlas, venue_of_part
 from app.apps.rpg.world.map_atlas_assembler import (
     INTERIOR_PREFIX,
@@ -44,6 +45,16 @@ from app.apps.rpg.world.map_interior_assembler import interior_map_definition
 from app.apps.rpg.world.map_site_plans import WAYSIDE, site_plan, wayside_plan
 from app.apps.rpg.world.map_wayside import WaysidePlace, wayside_place, wayside_spot
 from app.apps.rpg.world.map_people import GridStanding, people_at_home, people_in_room, people_on_ground
+from app.apps.rpg.world.map_raised import (
+    RAISED_TAG,
+    base_graph,
+    free_lots,
+    listed,
+    lot_role as _role_of,
+    lots_of,
+    told_of,
+    with_raised,
+)
 from app.apps.rpg.world.map_repository import MapDefinitionNotFound, MapDefinitionRepository
 from app.apps.rpg.world.map_serialization import with_definition_revision
 from app.apps.rpg.world.world_graph import RpgRegionGraph
@@ -113,6 +124,7 @@ class DrawnMaps:
     own_grids: frozenset[str] = frozenset()  # places the world gives a grid of their own (authored, or EV-10 rooms)
     authored: Mapping[str, GridMapDefinition] = field(default_factory=dict)  # place -> its authored grid (Q-77)
     ruins: frozenset[str] = frozenset()  # drawn as ruins: known to be, or where the hero is
+    held: Mapping[str, tuple[int, ...]] = field(default_factory=dict)  # a town's lots that open works hold
     _grounds: frozenset[str] | None = field(default=None, init=False, repr=False)
     _waysides: dict[str, WaysidePlace | None] = field(default_factory=dict, init=False, repr=False)
 
@@ -347,31 +359,36 @@ class DrawnMaps:
         return None
 
     def _town(self, town_id: str) -> MapDefinition:
-        """The settlement assembler's town, with the world's own buildings on its lots and every building's inside."""
+        """The settlement assembler's town, with its named buildings on its lots and every building's inside."""
         base = settlement_definition(self.model, self.model.graph.locations[town_id])
-        lots = sorted((item for item in base.objects if item.id.startswith("building:")), key=lambda item: item.id)
-        named: dict[str, str] = {}  # lot object id -> place id
-        for place in sorted(self.atlas.buildings_in(town_id), key=lambda item: item.location_id):
-            free = [item for item in lots if item.id not in named]
-            same = [item for item in free if _role_of(item) == place.role]
-            if free:
-                named[(same or free)[0].id] = place.location_id
+        lots = lots_of(base.objects, self.atlas, self.model.graph, town_id, self.held.get(town_id, ()))
         objects = []
         for item in base.objects:
-            if item.id in named:
-                place_id = named[item.id]
+            if item.id in lots.named:
+                place_id = lots.named[item.id]
                 role = self.atlas.place(place_id).role  # type: ignore[union-attr]
-                tags = ("named", role, *[tag for tag in item.tags if tag.startswith("zone:")])
+                tags = ("named", role, *[tag for tag in item.tags if tag.startswith("zone:")],
+                        *([RAISED_TAG] if item.id in lots.raised else []))
                 # The lot keeps its object id: a turn's stored map state names objects by it.
                 item = replace(item, location_id=place_id,
                                label=self.names.place(place_id), description=self.names.place(place_id),
                                child_map_id=INTERIOR_PREFIX + place_id, tags=tags)
             elif item.id.startswith("building:"):
-                item = replace(item, child_map_id=f"{INTERIOR_PREFIX}{town_id}:{_lot_index(item)}")
+                item = replace(item, child_map_id=f"{INTERIOR_PREFIX}{town_id}:{item.id.split(':')[-2]}")
             elif item.kind == "gate" and item.location_id:
                 item = replace(item, label=f"Road to {self.names.place(item.location_id)}")
             objects.append(item)
+        objects += [listed(town_id, place_id, number, name=self.names.place(place_id),
+                           child_map_id=INTERIOR_PREFIX + place_id, role=self.atlas.place(place_id).role)  # type: ignore[union-attr]
+                    for number, place_id in enumerate(lots.unplaced)]
         return with_definition_revision(replace(base, objects=tuple(objects), art_style=self.atlas.art_style))
+
+    def free_lots(self, town_id: str) -> list[tuple[int, str]] | None:
+        """The lots of a town with nothing on them, each with what it is by, as the hero knows the town; ``None`` for
+        a place with no town's map."""
+        if town_id not in self._towns():
+            return None
+        return free_lots(self.repository.get(settlement_map_id(town_id)).objects, self.held.get(town_id, ()), self._known())
 
     def designable(self, map_id: str) -> str:
         """The place a drawn interior is the inside of, when it is one that may be designed from its description (a
@@ -480,7 +497,8 @@ def campaign_lore(session: Mapping[str, Any], base: AtlasLore | None = None) -> 
     place_text, region_names = {}, {}
     for location_id, row in places.items():
         if isinstance(row, Mapping):
-            place_text[str(location_id)] = " ".join(str(row.get(key) or "") for key in ("name", "description")).strip()
+            place_text[str(location_id)] = " ".join(
+                (str(row.get("name") or ""), *told_of(row), str(row.get("description") or ""))).strip()
             if row.get("region_id") and row.get("region_name"):
                 region_names[str(row["region_id"])] = str(row["region_name"])
     routes = world.get("routes") if isinstance(world.get("routes"), (list, tuple)) else ()
@@ -534,9 +552,10 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
     maps_of = authored_map_ids(rows)
     grids = {location_id: grid for location_id, grid in (authored or {}).items() if location_id in maps_of}
     ruins = drawn_ruins(_sections.simulation_state_of(session) or {}, model.current_location_id)
+    held = {town: tuple(lots) for town, lots in held_lots(_sections.simulation_state_of(session) or {}).items()}
     key = hashlib.sha256(json.dumps({"graph": graph, "atlas": atlas, "lore": lore.__dict__, "designs": design_key,
                                      "can_design": can_design, "own_grids": sorted(own_grids),
-                                     **({"ruins": sorted(ruins)} if ruins else {}),
+                                     **({"ruins": sorted(ruins)} if ruins else {}), **({"held": held} if held else {}),
                                      "authored": sorted((place, grid.definition_hash) for place, grid in grids.items())},
                                     sort_keys=True, default=str).encode()).hexdigest()
     with _CACHE_LOCK:
@@ -547,14 +566,14 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
                          visited=visited, repository=drawing.repository, designs=drawing.designs,
                          designing=drawing.designing, settled=drawing.settled, place_text=drawing.place_text,
                          undoable=drawing.undoable, can_design=drawing.can_design, own_grids=drawing.own_grids,
-                         authored=drawing.authored, ruins=drawing.ruins)
-    atlas_value = stored_atlas(atlas, model.graph, lore)
+                         authored=drawing.authored, ruins=drawing.ruins, held=drawing.held)
+    atlas_value = with_raised(stored_atlas(atlas, base_graph(model.graph), lore), model.graph)
     names = AtlasNames(regions=dict(lore.region_names),
                        places={location_id: node.name for location_id, node in model.graph.locations.items()})
     maps = DrawnMaps(model=model, atlas=atlas_value, geography=WorldGeography(model.seed, atlas_value, model.graph),
                      names=names, visited=visited, designs=dict(designs or {}), designing=designing,
                      settled=settled, place_text=dict(lore.place_text), undoable=undoable,
-                     can_design=can_design, own_grids=own_grids, authored=grids, ruins=ruins)
+                     can_design=can_design, own_grids=own_grids, authored=grids, ruins=ruins, held=held)
     with _CACHE_LOCK:
         _CACHE[key] = (time.monotonic(), maps)
         while len(_CACHE) > _CACHE_SIZE:
@@ -620,13 +639,6 @@ def forget_drawn_maps() -> None:
     with _CACHE_LOCK:
         _CACHE.clear()
 
-
-def _role_of(item: MapObjectDefinition) -> str:
-    return item.tags[1] if len(item.tags) > 1 else "house"
-
-
-def _lot_index(item: MapObjectDefinition) -> str:
-    return item.id.split(":")[-2]
 
 
 __all__ = ["INTERIOR_PREFIX", "DrawnMaps", "LazyMapRepository", "atlas_document", "authored_map_ids", "campaign_lore", "drawn_maps",

@@ -43,7 +43,7 @@ def kinds_in(simulation: Mapping[str, Any], settlement: str) -> dict[str, list[s
     found: dict[str, list[str]] = {kind: [] for kind in KINDS}
     for place in buildings:
         row = _d(locations.get(place))
-        name = _s(row.get("name"))
+        name = "" if row.get("built") else _s(row.get("name"))  # a name the player gave says nothing of what it is
         if _lodges(simulation, place, row):
             found[LODGING].append(place)
         if place in healing:

@@ -275,6 +275,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "local_map_entered": "location", "map_state_projected": "location",
     "entry_met": "knowledge", "fact_set": "facts", "fact_learned": "facts", "fact_claimed": "facts",
     "place_condition_changed": "place_works", "place_condition_known": "place_works",
+    "place_raised": "place_works", "place_cleared": "place_works",
     "building_opened": "economy", "building_given": "economy", "building_revised": "economy", "building_closed": "economy",
     "later_fact_set": "later_facts", "later_fact_settled": "later_facts",
     "deed_counted": "later_facts", "standing_changed": "facts",

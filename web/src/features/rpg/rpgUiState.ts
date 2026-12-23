@@ -15,7 +15,7 @@ import { abilityPowerLines, growthPower } from './rpgGrowthModel';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
 import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
-import { buildPlaceState, buildWorksHere, type RpgPlaceStatePreview } from './rpgPlaces';
+import { buildOwned, buildPlaceState, buildPlots, buildWorksHere, type RpgPlaceStatePreview } from './rpgPlaces';
 import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
 import { yourCharacterOf } from './RpgYourCharacter';
 
@@ -284,6 +284,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const gearSheet = buildGearSheet(session);
   const ails = conditionsOf(player.conditions);
   const yourCharacter = yourCharacterOf(session);
+  const owned = buildOwned(session as Record<string, unknown> | undefined);
   const carried = recordValue(recordValue(session?.purse)?.load);
   const bulk = firstNumber(carried?.bulk);
   const capacity = firstNumber(carried?.capacity);
@@ -292,7 +293,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
     origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
-    ...(ails.length ? { conditions: ails } : {}), ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
+    ...(ails.length ? { conditions: ails } : {}), ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(owned ? { owned } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
   };
 }
 
@@ -514,7 +515,8 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
       knownFor: names(record?.known_for), said: names(record?.said), ...(record?.here === true ? { here: true } : {}) }] : [];
   });
   return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith,
-    ...(saidOfYou.length ? { saidOfYou } : {}), works: buildWorksHere(session as Record<string, unknown>) };
+    ...(saidOfYou.length ? { saidOfYou } : {}), works: buildWorksHere(session as Record<string, unknown>),
+    plots: buildPlots(session as Record<string, unknown>) };
 }
 
 /** A member's needs in words ("Hungry, weary"), as the party card shows them (party.md, 4). */

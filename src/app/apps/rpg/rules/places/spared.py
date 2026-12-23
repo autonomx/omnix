@@ -16,15 +16,15 @@ _OPEN_QUESTS = frozenset({"active", "inactive", "awaiting_chapter", "held", "ava
 _SIEGE_WORD = "war:besieged:"
 
 
-def _strings(value: Any) -> Iterable[str]:
+def strings(value: Any) -> Iterable[str]:
     if isinstance(value, str):
         yield value
     elif isinstance(value, Mapping):
         for item in value.values():
-            yield from _strings(item)
+            yield from strings(item)
     elif isinstance(value, (list, tuple)):
         for item in value:
-            yield from _strings(item)
+            yield from strings(item)
 
 
 def _building(simulation: Mapping[str, Any], place_id: str) -> str:
@@ -46,7 +46,7 @@ def needed(simulation: Mapping[str, Any]) -> set[str]:
                        if _s(_d(row).get("status")) in _OPEN_QUESTS]
     told += [threads.current_act(row) for row in threads.unresolved(simulation)]
     told += [row for _, row in rows_waiting(simulation)]
-    named = set(_strings(told))
+    named = set(strings(told))
     places = {name for name in named if name in locations}
     places |= {_work_place(simulation, npc) for npc in named if npc in people}
     places.add(_s(_d(cells.held(simulation)).get("place_id")))
@@ -106,4 +106,4 @@ def spared(simulation: Mapping[str, Any], place_id: str, day: int) -> str:
     return QUEST if place_id in needed(simulation) else ""
 
 
-__all__ = ["HERO", "KEPT", "LAST", "QUEST", "WARNED_DAYS", "heros", "last_of_kind", "needed", "spared", "warned"]
+__all__ = ["HERO", "KEPT", "LAST", "QUEST", "WARNED_DAYS", "heros", "last_of_kind", "needed", "spared", "strings", "warned"]

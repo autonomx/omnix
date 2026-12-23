@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import causes, condition as C, serving
-from app.apps.rpg.rules.places.authored import place_row, size_of
+from app.apps.rpg.rules.places.authored import PUBLIC_WORKS, place_row, size_of
 from app.apps.rpg.rules.places.grounds import councils, market_of
 
 AT_ONCE = {"town": 2, "district": 2, "city": 3}  # the settlement's own mends open at a time; 1 anywhere smaller
@@ -106,6 +106,9 @@ def holder_at(simulation: Mapping[str, Any], place_id: str) -> str:
 
 
 def _public(simulation: Mapping[str, Any], place_id: str, town: _Town) -> bool:
+    built = _d(_d(_d(C.world_of(simulation).get("locations")).get(place_id)).get("built"))
+    if built:  # what was put up in play is what it was ordered as, whatever it is called
+        return _s(built.get("kind")) in PUBLIC_WORKS
     name = C.place_name(simulation, place_id)
     return (place_id in town.kinds[serving.COUNCIL] or place_id in town.kinds[serving.WORSHIP]
             or bool(_WALLS.search(name) or _MARKET.search(name)) and not holder_at(simulation, place_id))
@@ -283,13 +286,14 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
                ) -> tuple[list[StateChange], list[str]]:
     """What becomes of the world's buildings at the midnight ``day`` begins with, right after the economy's day: the
     works that ended, then war, sieges and fire, then what is ordered this week, and the word of it all."""
+    from app.apps.rpg.rules.places.midnight import put_up, take_down
     from app.apps.rpg.rules.word.world import places_word
 
     ended = {key: row for key, row in W.rows(market_trade.book_of(simulation)).items()
              if row.get("state") != W.OPEN and row.get("closed") == day}
-    changes: list[StateChange] = []
-    lines: list[str] = []
-    after = simulation
+    after, changes, lines = put_up(simulation, ended, day)
+    after, gone, told = take_down(after, day, hero_at=hero_at)
+    changes, lines = [*changes, *gone], [*lines, *told]
     whole = []
     for key, row in ended.items():
         place = _s(row.get("place_id"))
@@ -301,7 +305,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
         back = _number(row.get(_book.CASH)) if _s(row.get("payer")) == _book.HERO else 0
         if back:
             changes.append(PurseChanged(delta_copper=back, reason="building", counterparty=key))
-        if row["state"] == W.DONE or not place or C.condition_of(simulation, place) in W.CONDITION_K:
+        if row["state"] == W.DONE or row.get("kind") not in W.MENDS or C.condition_of(simulation, place) in W.CONDITION_K:
             lines += said(simulation, row, back, hero_at=hero_at)  # one the place no longer needed was told of then
     for change in causes.damage(after, day, mended=whole):
         changes.append(change)
@@ -324,10 +328,12 @@ def said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, he
     name = C.place_name(simulation, _s(row.get("place_id"))) or _s(row.get("what")) or "the building"
     town = C.settlement_of(simulation, _s(row.get("place_id")))
     rest = f" {coins(back)} of what you put in comes back to you." if back else ""
+    if row["state"] == W.DONE and row.get("kind") in (W.BUILD, W.CLEAR):  # what became of it is told in midnight.py
+        return [f"{coins(back)} of what you put into {name} comes back to you."] if back else []
     if row["state"] == W.DONE:
         near = bool(town) and bool(here) and C.settlement_of(simulation, here) == town
         return [f"The work on {name} is done.{rest}"] if not near or back else []
-    whole = C.condition_of(simulation, _s(row.get("place_id"))) == B.SOUND
+    whole = row.get("kind") in W.MENDS and C.condition_of(simulation, _s(row.get("place_id"))) == B.SOUND
     return [f"There is no more work to do on {name}.{rest}" if whole else f"The work on {name} has been given up.{rest}"]
 
 

@@ -70,7 +70,8 @@ from .changes_party import (
     UltimatumOpened, YieldedSettled,
 )
 from .changes_places import (
-    BuildingClosed, BuildingGiven, BuildingOpened, BuildingRevised, PlaceConditionChanged, PlaceConditionKnown,
+    BuildingClosed, BuildingGiven, BuildingOpened, BuildingRevised, PlaceCleared, PlaceConditionChanged,
+    PlaceConditionKnown, PlaceRaised,
 )
 from .changes_play import (
     AreaDetailed, BeatAdvanced, BoastTried, ChallengerMet, CombatAdvanced, CombatantHpChanged, CombatEnded,
@@ -188,7 +189,8 @@ StateChange = Annotated[
     | (PersonFellSick | PersonCourseChanged | PersonRecovered | HealthNoted | TreatmentGiven | OutbreakBegan
        | OutbreakSpread | OutbreakExposed | OutbreakPeopled | OutbreakEnded | HealthDayKept)
     # the world's buildings (building-and-places.md, section 14)
-    | (PlaceConditionChanged | PlaceConditionKnown | BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed),
+    | (PlaceConditionChanged | PlaceConditionKnown | PlaceRaised | PlaceCleared)
+    | (BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

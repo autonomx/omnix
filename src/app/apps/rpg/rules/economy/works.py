@@ -282,7 +282,7 @@ def passed_to(row: Mapping[str, Any], payer: str, day: int, *, bee: bool = False
 
 # -- when it ends (section 6.3) ---------------------------------------------------------------------------------------
 _SHORT = ("kind", "place_id", "lot", "settlement", "for", "state", "closed", "opened", "payer", "given", "cost", "what",
-          "task", "outside", "bee", "landed")
+          "task", "outside", "bee", "landed", "plan")
 
 
 def left_over(row: Mapping[str, Any]) -> dict[str, int]:

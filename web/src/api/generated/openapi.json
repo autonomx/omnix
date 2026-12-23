@@ -54965,6 +54965,35 @@
         "title": "PilgrimageEnded",
         "type": "object"
       },
+      "PlaceCleared": {
+        "additionalProperties": false,
+        "description": "A raised building was taken down, and its lot is free again (section 6.1).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "place_cleared",
+            "default": "place_cleared",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "day",
+          "type"
+        ],
+        "title": "PlaceCleared",
+        "type": "object"
+      },
       "PlaceConditionChanged": {
         "additionalProperties": false,
         "description": "A building was damaged, shut, ruined or made whole (building-and-places.md, 3). ``by`` who did it, when somebody\ndid; ``line`` an author's own sentence; ``outcome`` which of the author's outcomes it was (``authored.outcome_key``).",
@@ -55107,6 +55136,59 @@
           "line"
         ],
         "title": "PlaceEffect",
+        "type": "object"
+      },
+      "PlaceRaised": {
+        "additionalProperties": false,
+        "description": "A building put up in play stands (section 8.3): ``row`` as ``places/raising.row_of`` makes it, with its ground, its\nowner and ``built``; ``beside`` the place its road leads to; ``lot`` its number on the town's map, if it has one.",
+        "properties": {
+          "beside": {
+            "minLength": 1,
+            "title": "Beside",
+            "type": "string"
+          },
+          "lot": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "type": {
+            "const": "place_raised",
+            "default": "place_raised",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "default": "",
+            "title": "Work Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "row",
+          "beside",
+          "type",
+          "work_id"
+        ],
+        "title": "PlaceRaised",
         "type": "object"
       },
       "PlaceRead": {
@@ -96787,8 +96869,10 @@
                   "phase_entered": "#/components/schemas/PhaseEntered",
                   "pilgrimage_begun": "#/components/schemas/PilgrimageBegun",
                   "pilgrimage_ended": "#/components/schemas/PilgrimageEnded",
+                  "place_cleared": "#/components/schemas/PlaceCleared",
                   "place_condition_changed": "#/components/schemas/PlaceConditionChanged",
                   "place_condition_known": "#/components/schemas/PlaceConditionKnown",
+                  "place_raised": "#/components/schemas/PlaceRaised",
                   "place_read": "#/components/schemas/PlaceRead",
                   "plan_changed": "#/components/schemas/PlanChanged",
                   "pocket_tried": "#/components/schemas/PocketTried",
@@ -98244,6 +98328,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/PlaceConditionKnown"
+                },
+                {
+                  "$ref": "#/components/schemas/PlaceRaised"
+                },
+                {
+                  "$ref": "#/components/schemas/PlaceCleared"
                 },
                 {
                   "$ref": "#/components/schemas/BuildingOpened"

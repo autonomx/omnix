@@ -67,6 +67,8 @@ from app.apps.rpg.foundation.state.changes import (
     OtherDoerMoved,
     PlaceConditionChanged,
     PlaceConditionKnown,
+    PlaceCleared,
+    PlaceRaised,
     PlanChanged,
     SettlementWoke,
     StandingChanged,
@@ -161,6 +163,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
             continue
         if isinstance(change, BUILDING) and not _work_known(change, before, after):
             continue
+        if isinstance(change, (PlaceRaised, PlaceCleared)) and not _place_known(change, before, after):
+            continue
         if isinstance(change, StandingChanged) and any(
                 fact in facts and not known_as_it_is(facts[fact]) for fact in change.source.split(",")):
             out.append(change.model_copy(update={"source": ""}))  # the number moves on the day, the reason waits
@@ -204,6 +208,25 @@ def _work_known(change: BuildingOpened | BuildingGiven | BuildingRevised | Build
     told = [_d(_sections.simulation_state_of(_d(document))) for document in (after, before) if document]
     row = next((found for simulation in told if (found := works.rows(book_of(simulation)).get(change.work_id))), {})
     return is_heros(row) or bool(row) and any(market_here(simulation) == _s(row.get("settlement")) for simulation in told)
+
+
+def _place_known(change: PlaceRaised | PlaceCleared, before: Mapping[str, Any] | None,
+                 after: Mapping[str, Any] | None) -> bool:
+    """Whether the report tells that a building went up or came down: the hero's own, or in the settlement they are in."""
+    from app.apps.rpg.foundation.state import places_book
+    from app.apps.rpg.rules.economy.market_trade import market_here
+    from app.apps.rpg.rules.economy.property import holdings
+
+    told = [_d(_sections.simulation_state_of(_d(document))) for document in (before, after) if document]
+    if isinstance(change, PlaceRaised):
+        mine, settlement = change.row.get("owner_id") == "player", _s(_d(change.row.get("land")).get("settlement"))
+    else:
+        parts = [_d(_sections.place_works_of(simulation)) for simulation in told]
+        gone = next((row for part in parts if (row := places_book.rows(part, places_book.CLEARED).get(change.place_id))),
+                    {})
+        mine = any(row.get("place_id") == change.place_id for simulation in told for row in holdings(simulation).values())
+        settlement = _s(gone.get("settlement"))
+    return mine or bool(settlement) and any(market_here(simulation) == settlement for simulation in told)
 
 
 def _holds_news(word: Mapping[str, Any]) -> bool:

@@ -56,7 +56,7 @@ class Outcome:
     cards: tuple[Card, ...] = ()
 
 
-def _refused(line: str, cards: tuple[Card, ...] = ()) -> Outcome:
+def refused_with(line: str, cards: tuple[Card, ...] = ()) -> Outcome:
     return Outcome(lines=[line], refused=True, cards=cards)
 
 
@@ -70,6 +70,19 @@ def _is_at(simulation: Mapping[str, Any], place_id: str) -> bool:
 
     here = hero_location(simulation)
     return bool(place_id) and bool(here) and place_id in (here, C.building_of(simulation, here))
+
+
+def building_here(simulation: Mapping[str, Any]) -> str:
+    """The building the hero is in, or in a room of; "" outside."""
+    from app.apps.rpg.rules.routines import hero_location
+
+    here = hero_location(simulation)
+    return (C.building_of(simulation, here) or (here if C.is_building(simulation, here) else "")) if here else ""
+
+
+def next_work(simulation: Mapping[str, Any], market: str) -> str:
+    """The id of the next work opened in a settlement."""
+    return f"{_book.WORK_PREFIX}{market}:{_int(market_trade.book_of(simulation).get(_book.WORKS_OPENED)) + 1}"
 
 
 def at_hand(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
@@ -164,7 +177,7 @@ def to_be_done(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         out.append({"id": key, "name": f"{name[0].upper()}{name[1:]}", "far": works_told.how_far(row),
                     "pays": works_told.who_pays(simulation, row),
                     **({"waits": waits} if (waits := works_told.waits(row)) else {}),
-                    **({"coin": _said(simulation, lacks)} if lacks else {}),
+                    **({"coin": said(simulation, lacks)} if lacks else {}),
                     **({"goods": goods} if (goods := _wanting(row)) else {}),
                     "offers": offers(simulation, key, row)})
     for place in mendable(simulation):
@@ -181,7 +194,7 @@ def act(simulation: Mapping[str, Any], target_id: str, *, money: str = "", quant
         item_id: str = "", unpaid: bool = False) -> Outcome:
     """The choice ``target_id``, or its refusal. ``build:work:`` is ``labour``'s."""
     if not market_trade.active(simulation):
-        return _refused("Nobody here builds for coin.")
+        return refused_with("Nobody here builds for coin.")
     if target_id.startswith(MEND):
         return _mend(simulation, target_id.removeprefix(MEND), money)
     for prefix in (GIVE, STOP):
@@ -189,15 +202,15 @@ def act(simulation: Mapping[str, Any], target_id: str, *, money: str = "", quant
             key = target_id.removeprefix(prefix)
             row = W.open_rows(market_trade.book_of(simulation)).get(key)
             if not row:
-                return _refused("There is no such work under way.")
+                return refused_with("There is no such work under way.")
             if not at_hand(simulation, row):
-                return _refused(_too_far(simulation, row))
+                return refused_with(_too_far(simulation, row))
             if prefix == STOP:
                 return _stop(simulation, key, row)
             if item_id:
                 return _goods(simulation, key, row, item_id, quantity, unpaid)
             return _coin(simulation, key, row, money)
-    return _refused("There is no such work under way.")
+    return refused_with("There is no such work under way.")
 
 
 def _too_far(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
@@ -206,21 +219,21 @@ def _too_far(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     return f"You would have to be at {where} for that." if row.get("outside") else f"You are too far from {where} for that."
 
 
-def _amount(simulation: Mapping[str, Any], money: str) -> int:
+def amount_of(simulation: Mapping[str, Any], money: str) -> int:
     return sum(read(_sections.world_model_of(simulation), money)) if money else 0
 
 
-def _said(simulation: Mapping[str, Any], coin: int) -> str:
+def said(simulation: Mapping[str, Any], coin: int) -> str:
     return say(_sections.world_model_of(simulation), coin)
 
 
-def _purse(simulation: Mapping[str, Any]) -> int:
+def purse_of(simulation: Mapping[str, Any]) -> int:
     from app.apps.rpg.rules.economy.trade import purse
 
     return purse(simulation)
 
 
-def _paid_in(work_id: str, coin: int) -> list[StateChange]:
+def paid_in(work_id: str, coin: int) -> list[StateChange]:
     return [BuildingGiven(work_id=work_id, by=_book.HERO, coin=coin),
             PurseChanged(delta_copper=-coin, reason="building", counterparty=work_id)]
 
@@ -228,23 +241,23 @@ def _paid_in(work_id: str, coin: int) -> list[StateChange]:
 def _coin(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], money: str) -> Outcome:
     name, lacks = name_of(simulation, row), W.lacks(row)
     if row.get("bee"):
-        return _refused(f"The neighbours do {name} for nothing and buy nothing: what helps them is another pair of hands, "
+        return refused_with(f"The neighbours do {name} for nothing and buy nothing: what helps them is another pair of hands, "
                         "or goods.")
     if not lacks:
-        return _refused(f"There is coin enough in {name}.")
-    purse, amount = _purse(simulation), _amount(simulation, money)
+        return refused_with(f"There is coin enough in {name}.")
+    purse, amount = purse_of(simulation), amount_of(simulation, money)
     if amount < 1:
         sums = [coin for coin in dict.fromkeys((lacks, -(-lacks // 4))) if coin <= purse]
-        cards = [Card(f"Give {_said(simulation, coin)}", f"I give {_said(simulation, coin)} to {name}.", f"{GIVE}{key}",
-                      slots=(("money", _said(simulation, coin)),)) for coin in sums]
-        return _refused(f"{name[0].upper()}{name[1:]} still lacks {_said(simulation, lacks)}. How much do you give?",
+        cards = [Card(f"Give {said(simulation, coin)}", f"I give {said(simulation, coin)} to {name}.", f"{GIVE}{key}",
+                      slots=(("money", said(simulation, coin)),)) for coin in sums]
+        return refused_with(f"{name[0].upper()}{name[1:]} still lacks {said(simulation, lacks)}. How much do you give?",
                         (*cards, *_goods_cards(simulation, key, row)))
     amount = min(amount, lacks)
     if amount > purse:
-        return _refused(f"You have not {_said(simulation, amount)} to give.")
+        return refused_with(f"You have not {said(simulation, amount)} to give.")
     left = lacks - amount
-    return Outcome(_paid_in(key, amount), [f"You put {_said(simulation, amount)} into {name}. "
-                                           + (f"It still lacks {_said(simulation, left)}." if left else
+    return Outcome(paid_in(key, amount), [f"You put {said(simulation, amount)} into {name}. "
+                                           + (f"It still lacks {said(simulation, left)}." if left else
                                               "That is all the coin it needs.")], MINUTES)
 
 
@@ -315,13 +328,13 @@ def _goods(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], item
 
     item = next((one for one in inventory_items(simulation) if _s(one.get("item_id") or one.get("id")) == item_id), None)
     if item is None:
-        return _refused("You carry nothing like that.")
+        return refused_with("You carry nothing like that.")
     work, name = name_of(simulation, row), _s(item.get("name")) or "that"
     good, group, base = _good(simulation, row, item)
     lacking = W.missing(row, group) if group else 0
     if not lacking:
         wanting = _wanting(row)
-        return _refused(f"There is no use for the {name} in {work}: "
+        return refused_with(f"There is no use for the {name} in {work}: "
                         + (f"what it lacks is {wanting}." if wanting else "it has all the goods it needs."))
     if _s(item.get("act_id")):
         reported = stolen.refused_by_seller(simulation, item, hero_location(simulation))
@@ -336,12 +349,12 @@ def _goods(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], item
         cash = _free_cash(row)
         fits = min(held, lacking // base)
         if not fits:
-            return _refused(f"What {work} still lacks is worth less than one {name}; you could give it for nothing.",
+            return refused_with(f"What {work} still lacks is worth less than one {name}; you could give it for nothing.",
                             (Card(f"Give the {name}", f"I give the {name} to {work} for nothing.", f"{GIVE}{key}", item_id,
                                   (("unpaid", True), ("quantity", 1))),))
         units = quotes.most_within(lambda count: _price(simulation, row, good, base, count), fits, cash)
         if not units:
-            return _refused(f"There isn't the coin in {work} to pay for the {name}; you could give it for nothing.",
+            return refused_with(f"There isn't the coin in {work} to pay for the {name}; you could give it for nothing.",
                             (Card(f"Give the {name}", f"I give the {name} to {work} for nothing.", f"{GIVE}{key}", item_id,
                                   (("unpaid", True),)),))
         paid = _price(simulation, row, good, base, units)
@@ -353,7 +366,7 @@ def _goods(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], item
         BuildingGiven(work_id=key, by=_book.HERO, goods={group: worth}, stock={good: units}, worth=worth if gift else 0)]
     if paid:
         changes.append(PurseChanged(delta_copper=paid, reason=f"sold {what} to {work}", counterparty=key))
-    lines = [f"You give {what} to {work}." if gift else f"You sell {what} to {work} for {_said(simulation, paid)}."]
+    lines = [f"You give {what} to {work}." if gift else f"You sell {what} to {work} for {said(simulation, paid)}."]
     if units < (quantity or 1):
         lines.append("That is all it has a use for." if units * base >= lacking or gift else "That is all it can pay for now.")
     return Outcome(changes, lines, MINUTES)
@@ -387,24 +400,24 @@ def _market_for(simulation: Mapping[str, Any], place_id: str) -> tuple[str, bool
 def _mend(simulation: Mapping[str, Any], place_id: str, money: str) -> Outcome:
     name = C.place_name(simulation, place_id)
     if not name or not C.is_building(simulation, place_id):
-        return _refused("There is no such building.")
+        return refused_with("There is no such building.")
     if not _place_at_hand(simulation, place_id):
-        return _refused(f"You are too far from {name} for that.")
+        return refused_with(f"You are too far from {name} for that.")
     book = market_trade.book_of(simulation)
     key = W.open_on(book, place_id)
     if key:
         return _coin(simulation, key, W.open_rows(book)[key], money)
     condition = C.condition_of(simulation, place_id)
     if condition not in W.CONDITION_K:
-        return _refused(f"{name} needs no mending.")
+        return refused_with(f"{name} needs no mending.")
     if place_row(simulation, place_id).get("no_repair"):
-        return _refused(f"{name} is beyond mending.")
+        return refused_with(f"{name} is beyond mending.")
     dead = _nobody_to_ask(simulation, place_id)
     if dead:
-        return _refused(f"{dead} is dead, and nobody else can say yes to it.")
+        return refused_with(f"{dead} is dead, and nobody else can say yes to it.")
     market, outside = _market_for(simulation, place_id)
     if not market:
-        return _refused(f"There is no town in reach of {name} to send hands and goods.")
+        return refused_with(f"There is no town in reach of {name} to send hands and goods.")
     kind, needs, scale_k, crew = works.needs_at(simulation, place_id, condition)
     task = works.task_of(simulation, place_id)
     row = W.new_row(market_trade.model_of(simulation), kind=kind, settlement=market, payer=_book.HERO, needs=needs,
@@ -412,30 +425,30 @@ def _mend(simulation: Mapping[str, Any], place_id: str, money: str) -> Outcome:
                     owner=_book.HERO if works.heros_place(simulation, place_id) else "", task=task.payer if task else "")
     cost = W.lacks(row)
     least = -(-cost // FIRST_SHARE)
-    purse, amount = _purse(simulation), _amount(simulation, money)
-    asked = (f"To {'rebuild' if kind == W.REBUILD else 'mend'} {name} would cost {_said(simulation, cost)} at the most, "
-             f"and at least {_said(simulation, least)} of it is wanted before anyone begins.")
-    cards = tuple(Card(f"Put in {_said(simulation, coin)}", f"I put {_said(simulation, coin)} into mending {name}.",
-                       f"{MEND}{place_id}", slots=(("money", _said(simulation, coin)),))
+    purse, amount = purse_of(simulation), amount_of(simulation, money)
+    asked = (f"To {'rebuild' if kind == W.REBUILD else 'mend'} {name} would cost {said(simulation, cost)} at the most, "
+             f"and at least {said(simulation, least)} of it is wanted before anyone begins.")
+    cards = tuple(Card(f"Put in {said(simulation, coin)}", f"I put {said(simulation, coin)} into mending {name}.",
+                       f"{MEND}{place_id}", slots=(("money", said(simulation, coin)),))
                   for coin in dict.fromkeys((cost, least)) if coin <= purse)
     if amount < 1:
-        return _refused(asked + ("" if cards else f" You have {_said(simulation, purse)}."), cards)
+        return refused_with(asked + ("" if cards else f" You have {said(simulation, purse)}."), cards)
     amount = min(amount, cost)
     if amount < least:
-        return _refused(asked, cards)
+        return refused_with(asked, cards)
     if amount > purse:
-        return _refused(f"You have not {_said(simulation, amount)} to put into it.", cards)
-    work_id = f"{_book.WORK_PREFIX}{market}:{_int(book.get(_book.WORKS_OPENED)) + 1}"
+        return refused_with(f"You have not {said(simulation, amount)} to put into it.", cards)
+    work_id = next_work(simulation, market)
     left = cost - amount
-    rest = f" It will want {_said(simulation, left)} more at the most." if left else ""
-    return Outcome([BuildingOpened(work_id=work_id, row=row), *_paid_in(work_id, amount)],
+    rest = f" It will want {said(simulation, left)} more at the most." if left else ""
+    return Outcome([BuildingOpened(work_id=work_id, row=row), *paid_in(work_id, amount)],
                    [f"You order {name} {'rebuilt' if kind == W.REBUILD else 'mended'} and put "
-                    f"{_said(simulation, amount)} into it.{rest}"], MINUTES)
+                    f"{said(simulation, amount)} into it.{rest}"], MINUTES)
 
 
 def _stop(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any]) -> Outcome:
     if _s(row.get("payer")) != _book.HERO:
-        return _refused("It isn't yours to give up: somebody else pays for it.")
+        return refused_with("It isn't yours to give up: somebody else pays for it.")
     day = market_trade.today(simulation)
     if row.get("kind") == W.RAISE:
         council = _book.treasury_of(_s(row.get("settlement")))
@@ -444,7 +457,7 @@ def _stop(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any]) -> Ou
     changes = works.given_up(simulation, key, day)
     back = sum(change.delta_copper for change in changes if isinstance(change, PurseChanged))
     return Outcome(changes, [f"You give up {name_of(simulation, row)}."
-                             + (f" {_said(simulation, back)} of what you put in comes back to you." if back else "")], MINUTES)
+                             + (f" {said(simulation, back)} of what you put in comes back to you." if back else "")], MINUTES)
 
 
 # -- hours of work ----------------------------------------------------------------------------------------------------
@@ -458,27 +471,27 @@ def labour(simulation: Mapping[str, Any], work_id: str, hours: int | None, *, un
     """A stretch of work on a building (the ``work`` mechanic with the work it is aimed at)."""
     row = W.open_rows(market_trade.book_of(simulation)).get(work_id)
     if not row or not market_trade.active(simulation):
-        return _refused("There is no such work under way.")
+        return refused_with("There is no such work under way.")
     if not at_hand(simulation, row):
-        return _refused(_too_far(simulation, row))
+        return refused_with(_too_far(simulation, row))
     name = name_of(simulation, row)
     if held := _held_up(simulation, row):
-        return _refused(held)
+        return refused_with(held)
     left_today = livelihood.hours_left_today(simulation)
     if left_today <= 0:
         worn = livelihood.worn_out()
         return Outcome(lines=worn.lines, refused=True)
     if not W.hours_left(row):
-        return _refused(f"No more hands are needed for {name}: it waits for {_wanting(row)}.")
+        return refused_with(f"No more hands are needed for {name}: it waits for {_wanting(row)}.")
     room = labour_room(row)
     if room <= 0:
-        return _refused(f"There is nothing to work with yet: {name} waits for {_wanting(row)}. You could bring some.")
+        return refused_with(f"There is nothing to work with yet: {name} waits for {_wanting(row)}. You could bring some.")
     wage, free = livelihood.within_band(simulation, _int(row.get("wage"))), unpaid or _for_nothing(row)
     most = min(room, left_today)
     if not free:
         most = min(most, _free_cash(row) * F.K // wage)
         if most <= 0:
-            return _refused(f"There isn't the coin in {name} to pay a hand today; you could work for nothing.",
+            return refused_with(f"There isn't the coin in {name} to pay a hand today; you could work for nothing.",
                             (Card("Work for nothing", f"I work on {name} for nothing.", f"{WORK}{work_id}",
                                   slots=(("unpaid", True),)),))
     span = max(1, min(hours or F.OPENING_HOURS, most))
@@ -488,7 +501,7 @@ def labour(simulation: Mapping[str, Any], work_id: str, hours: int | None, *, un
     how = {F.WORK_WELL_K: f"; the work goes well: you do as much as {done} hours of it" if done > span else
            "; the work goes well", F.WORK_POORLY_K: "" if free else "; the work goes badly, and you are paid less"}.get(rate, "")
     lines = [f"You work {span} hour{'s' if span != 1 else ''} on {name} ({roll}){how}."
-             + ("" if free else f" You earn {_said(simulation, paid)}.")]
+             + ("" if free else f" You earn {said(simulation, paid)}.")]
     if span < (hours or 0):
         lines.append("That is all there is to do on it for now." if span == room else
                      "That is all it can pay for today." if not free and span < left_today else
@@ -502,5 +515,6 @@ def labour(simulation: Mapping[str, Any], work_id: str, hours: int | None, *, un
     return Outcome(changes, lines, span * 60, rolls=(rolled,))
 
 
-__all__ = ["Card", "GIVE", "MEND", "Outcome", "PREFIX", "STOP", "WORK", "act", "at_hand", "choices", "here", "labour",
-           "labour_room", "mendable", "name_of", "offers", "to_be_done"]
+__all__ = ["Card", "GIVE", "MEND", "Outcome", "PREFIX", "STOP", "WORK", "act", "amount_of", "at_hand", "building_here",
+           "choices", "here", "labour", "labour_room", "mendable", "name_of", "next_work", "offers", "paid_in", "purse_of",
+           "refused_with", "said", "to_be_done"]

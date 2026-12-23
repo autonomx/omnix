@@ -656,6 +656,9 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           journalTab={journalTab}
           loadout={loadoutProps}
           loadoutFeedback={{ error: loadoutActionMutation.error, isError: loadoutActionMutation.isError, isPending: loadoutActionMutation.isPending }}
+          onCardAction={selectedLiveSessionId && !createJobMutation.isPending
+            ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
+            : undefined}
           onSelectCommand={selectCommand}
           onTurnApplied={refreshAfterTurn}
           panel={openPanel} tableThemeFollows={tableTheme.worldTheme}

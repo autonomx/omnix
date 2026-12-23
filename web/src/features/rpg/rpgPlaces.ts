@@ -81,6 +81,83 @@ export function buildWorksHere(session: Record<string, unknown> | undefined): Rp
   });
 }
 
+/** The plots to be had where somebody answers for them (building-and-places.md, 8 and 14). */
+export interface RpgPlotsPreview {
+  /** Who is asked, by name; "" where it is the town itself. */
+  asked: string;
+  /** Why there is none to be had. */
+  whyNot?: string;
+  plots: { id: string; where: string; offers: RpgBuildOfferPreview[] }[];
+  /** What a building of each kind costs: its plot, the most the building takes, and the least paid at the start. */
+  kinds: { kind: string; plot: string; building: string; least: string }[];
+}
+
+/** The campaign view's ``plots``; undefined where nobody answers for any. */
+export function buildPlots(session: Record<string, unknown> | undefined): RpgPlotsPreview | undefined {
+  const row = recordValue(session?.plots);
+  if (!row) return undefined;
+  const plots = records(row.plots).flatMap((plot) => {
+    const id = firstString(plot.id);
+    const where = firstString(plot.where);
+    return id && where ? [{ id, where, offers: buildOffers(plot.offers) }] : [];
+  });
+  const kinds = records(row.kinds).flatMap((kind) => {
+    const name = firstString(kind.kind);
+    return name ? [{ kind: name, plot: firstString(kind.plot) ?? '', building: firstString(kind.building) ?? '',
+      least: firstString(kind.least) ?? '' }] : [];
+  });
+  const whyNot = firstString(row.why_not) || undefined;
+  return plots.length || whyNot ? { asked: firstString(row.asked) ?? '', whyNot, plots, kinds } : undefined;
+}
+
+/** Something the hero holds, with its building's condition as they last knew it. */
+export interface RpgHoldingPreview {
+  id: string;
+  kind: string;
+  tenure: string;
+  name: string;
+  town: string;
+  label?: string;
+  costs?: string;
+  owed?: string;
+}
+
+/** A work the hero pays for: how far it is, what they put in and the most it can still ask. */
+export interface RpgOwnWorkPreview {
+  id: string;
+  name: string;
+  town: string;
+  far: string;
+  paid: string;
+  more?: string;
+  waits?: string;
+  offers: RpgBuildOfferPreview[];
+}
+
+export interface RpgOwnedPreview {
+  holdings: RpgHoldingPreview[];
+  works: RpgOwnWorkPreview[];
+}
+
+/** The campaign view's ``holdings`` and ``my_works``; undefined for a hero with neither. */
+export function buildOwned(session: Record<string, unknown> | undefined): RpgOwnedPreview | undefined {
+  const holdings = records(session?.holdings).flatMap((row) => {
+    const id = firstString(row.id);
+    const kind = firstString(row.kind);
+    return id && kind ? [{ id, kind, tenure: firstString(row.tenure) ?? '', name: firstString(row.name) ?? '',
+      town: firstString(row.town) ?? '', label: firstString(row.label) || undefined,
+      costs: firstString(row.costs) || undefined, owed: firstString(row.owed) || undefined }] : [];
+  });
+  const works = records(session?.my_works).flatMap((row) => {
+    const id = firstString(row.id);
+    const name = firstString(row.name);
+    return id && name ? [{ id, name, town: firstString(row.town) ?? '', far: firstString(row.far) ?? '',
+      paid: firstString(row.paid) ?? '', more: firstString(row.more) || undefined,
+      waits: firstString(row.waits) || undefined, offers: buildOffers(row.offers) }] : [];
+  });
+  return holdings.length || works.length ? { holdings, works } : undefined;
+}
+
 export function buildOffers(value: unknown): RpgBuildOfferPreview[] {
   return records(value).flatMap((row) => {
     const label = firstString(row.label);

@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.core.determinism import stable_sub_index
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.world.map_contracts import MapDefinition, MapMarker, MapObjectDefinition
 from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition
+from app.apps.rpg.world.map_raised import RAISED_TAG, base_role
 from app.apps.rpg.world.map_interior_grid import interior_cells
 
 DRIFT = 2  # how many squares a person moves about their spot from turn to turn
@@ -190,8 +191,12 @@ def people_at_home(definition: MapDefinition, simulation: Mapping[str, Any], tow
     from app.apps.rpg.rules.population import population_of
     from app.apps.rpg.rules.routines import clock, whereabouts
 
-    houses = sorted((item for item in definition.objects if item.kind == "building"
-                     and (item.tags[1] if len(item.tags) > 1 else "house") == "house"), key=lambda item: item.id)
+    # The town's houses as they are with nothing raised in play: a house built or bought moves nobody else's home.
+    houses = sorted((item for item in definition.objects if item.kind == "building" and base_role(item) == "house"),
+                    key=lambda item: item.id)
+    others = [item for item in houses if RAISED_TAG not in item.tags] or sorted(
+        (item for item in definition.objects if item.kind == "building" and "named" not in item.tags),
+        key=lambda item: item.id)
     people = [npc for row in population_of(simulation).values() if town_id in (row.get("places") or ())
               for npc in row.get("people") or ()]
     if not houses or not people:
@@ -204,6 +209,10 @@ def people_at_home(definition: MapDefinition, simulation: Mapping[str, Any], tow
         if npc_id not in found or found[npc_id].location_id:
             continue  # out and about: in the place their day has them
         house = houses[stable_sub_index(f"{seed}:{npc_id}") % len(houses)]
+        if RAISED_TAG in house.tags:  # somebody else's now: the next house by its number, else any unnamed building
+            if not others:
+                continue
+            house = next((item for item in others if item.id > house.id), others[0])
         offset = stable_sub_index(f"{seed}:{npc_id}:spot") % 9
         markers.append(MapMarker(id=f"marker:npc:{npc_id}", kind="npc", object_id=house.id,
                                  x=house.x + (offset % 3 - 1) * HOME_SPREAD, y=house.y + (offset // 3 - 1) * HOME_SPREAD,
