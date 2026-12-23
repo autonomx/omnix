@@ -7,9 +7,9 @@ Two steps, so that the same chapters can be asked for again after a prompt chang
 
 ``play`` uses no model. It plays the stories by the rules' own runs (``rpg_life_stories_runs``, and Bran's five ways from
 ``rpg_life_stories_bran``) and keeps the campaign as it stood when each chapter came. A line of ``--stories`` is
-``world person hero seed`` or ``world bran WAY seed``. ``ask`` has each chapter written by the game's own call, in
-order, folds it into the campaign as a turn would, and reports what the rules and the second call refused, with every
-chapter beside its brief: whether one tells more than its brief is for a reader to say.
+``world person hero seed`` or ``world bran WAY seed``, and may end with the days to play (100). ``ask`` has each chapter
+written by the game's own call, in order, folds it into the campaign as a turn would, and reports what the rules and the
+second call refused, with every chapter beside its brief: whether one tells more than its brief is for a reader to say.
 """
 from __future__ import annotations
 
@@ -69,15 +69,15 @@ class KeptBran(_Kept, Bran):
     pass
 
 
-def play(path: str, person: str, hero: str, seed: int, out: str) -> str:
+def play(path: str, person: str, hero: str, seed: int, out: str, days: int = DAYS) -> str:
     session = json.loads(Path(path).read_text(encoding="utf-8"))
     run: Any
     if person == "bran" and hero in WAYS:
-        run = KeptBran(session, way=hero, seed=seed).lived(DAYS)
+        run = KeptBran(session, way=hero, seed=seed).lived(days)
     else:
         named = next(one for one in sorted(session["simulation_state"]["world_model"]["npcs"]) if one.endswith(person))
         run = KeptRun(session, person=named, hero=hero, seed=seed)
-        while run.day - run.first_day < DAYS and not (run.story and run.over):
+        while run.day - run.first_day < days and not (run.story and run.over):
             run.a_day()
     row = {"world": Path(path).stem, "person": run.person, "hero": hero, "seed": seed, "story": run.story,
            "did": getattr(run, "notes", None) or dict(run.done), "chapters": run.kept}
@@ -217,8 +217,8 @@ def _play_all(args: argparse.Namespace) -> None:
     paths = {Path(path).stem: path for path in args.campaigns}
     todo = [line.split() for line in args.stories.read_text(encoding="utf-8").splitlines() if line.strip()]
     with ProcessPoolExecutor(args.jobs) as pool:
-        for one in as_completed([pool.submit(play, paths[world], person, hero, int(seed), str(args.kept))
-                                 for world, person, hero, seed in todo]):
+        for one in as_completed([pool.submit(play, paths[world], person, hero, int(seed), str(args.kept),
+                                             *map(int, days)) for world, person, hero, seed, *days in todo]):
             print(one.result(), flush=True)
 
 

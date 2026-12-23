@@ -322,13 +322,13 @@ class Worlds:
         self.ran: list[dict[str, Any]] = []
         planned_turn = run.run_planned_turn
 
-        def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any) -> Any:
+        def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any, **more: Any) -> Any:
             # The reading the turn ran on: the grammar's, or the intent call's when the grammar left it to the model.
             self.ran.append({"mechanic": planned.mechanic, "family": reading.family, "target_ref": reading.target_id,
                              "reason": planned.reason,  # "storyteller_unavailable": the intent call failed
                              "topics": list(reading.slots.topics),
                              "forecast": bool(reading.slots.forecast)})  # reading the sky (weather-and-seasons.md, 2.8)
-            return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+            return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution, **more)
 
         setattr(run, "run_planned_turn", recorded)
         self.client = harness.turn_client()

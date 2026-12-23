@@ -493,10 +493,10 @@ def main(argv: list[str] | None = None) -> int:
 
     planned_turn = run.run_planned_turn
 
-    def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any) -> Any:
+    def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any, **more: Any) -> Any:
         seen.append({"mechanic": planned.mechanic, "reason": planned.reason, "family": reading.family,
                      "target_ref": reading.target_id, "slots": reading.slots.model_dump(exclude_defaults=True)})
-        return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+        return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution, **more)
 
     setattr(run, "run_planned_turn", recorded)
     names: dict[str, str] = {}
