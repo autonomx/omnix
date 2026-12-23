@@ -248,7 +248,7 @@ def draft_play_sections_from_lore(world_id: str, *, database: Any | None = None)
         raise ValueError(f"world_play_sections_need_a_published_revision:{world_id}")
     start = clean_text(dict(world.get("metadata") or {}).get("starting_location"))
     drafted = PlaySectionsDraft.model_validate(generate_play_sections(
-        revision, start_location_id=start, genre=clean_text(world.get("genre"))))
+        revision, start_location_id=start, genre=clean_text(world.get("genre")), world=world))
     return {"ok": True, "world_id": world_id, "document": drafted.model_dump(mode="json")}
 
 

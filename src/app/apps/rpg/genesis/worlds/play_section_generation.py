@@ -284,9 +284,23 @@ def _brokers(canon: Mapping[str, Any], model: Mapping[str, Any], genre: str) -> 
             [{"group_id": broker.group_id, "members": list(broker.keeper_ids)}])
 
 
-def generate_play_sections(revision: Any, *, start_location_id: str = "", genre: str = "") -> dict[str, Any]:
+def _watch(canon: Mapping[str, Any], model: Mapping[str, Any], revision: Any,
+           world: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Who keeps the peace, for a world whose lore has guards (stealth-and-intrigue.md, 17); none where its roads can't
+    be drawn, since a watch keeps a settlement and only the ground says which places are one."""
+    from .intrigue_checks import grounded_model
+    from .play_section_watch import draft_watch, guards
+
+    held = _groups_held(canon, model)
+    grounded = grounded_model(revision, world) if guards(canon, model, held) else None
+    return [] if grounded is None else draft_watch(canon, grounded, held)
+
+
+def generate_play_sections(revision: Any, *, start_location_id: str = "", genre: str = "",
+                           world: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """A draft of every section from the revision's lore; a section the world already wrote is kept as written. A
-    world that wrote no broker is drafted its genre's (``genre``, the world's), when a group of its can keep it."""
+    world that wrote no broker is drafted its genre's (``genre``, the world's), when a group of its can keep it.
+    ``world``: the world's own row, whose adopted map its places' ground is read from."""
     canon = dict(getattr(revision, "canon", None) or {})
     written = play_sections_document(canon)
     authored = set(parse_play_sections(canon)[0].authored)
@@ -310,6 +324,7 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
     # the world's brokers of paid work as written; none written, World Forge drafts its genre's (Q-310)
     brokers, members = (written["brokers"], []) if written["brokers"] else _brokers(canon, model, genre)
     draft["brokers"] = brokers
+    draft["watch"] = written["watch"] if "watch" in authored else _watch(canon, model, revision, world or {"genre": genre})
     # who answers for which group as written (a broker's people among them), and the drafted broker's keeper
     draft["group_members"] = [*written["group_members"], *members]
     # its words for word as written; none written, World Forge drafts its era's (news-and-reputation.md, 12)
