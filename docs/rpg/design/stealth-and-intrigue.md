@@ -1,7 +1,8 @@
 # Stealth and intrigue: you can be somebody else, stay unseen, and be judged for it
 
-Status: **twenty-second draft, 2026-12-22. Checked against `main` at document version 69 by reading the code; nothing here was
-run and nothing is built. Reviews: [stealth-and-intrigue-reviews.md](stealth-and-intrigue-reviews.md);
+Status: **all seven steps built on branch `rpg-stealth` by 2026-12-23** (document version 70 there; not on `main`). What the
+build settled where this note left room is in section 24. **Twenty-second draft, 2026-12-22, checked against `main` at document
+version 69 by reading the code. Reviews: [stealth-and-intrigue-reviews.md](stealth-and-intrigue-reviews.md);
 the Claude agent was satisfied with the tenth draft. The owner then had the web side, World Forge and the world bundles
 reviewed, and it was satisfied with the twenty-first. This one takes that round's four minor points. The owner's
 questions Q-901 to Q-914, Q-950 to Q-955 and Q-970 (section 22) were decided on 2026-12-22, all as recommended.**
@@ -1770,3 +1771,60 @@ others were decided.
 A player who robs a place in a mask, is asked by the innkeeper whether they have heard of it, and later loses it all
 because they sold the wrong ring, should be able to say afterwards what gave them away. If the answer is a dice roll
 they never saw a reason for, it has failed.
+
+## 24. What the build settled
+
+Where the sections above left a choice, or the code asked for one. Each is what the branch does, and each can be changed.
+
+**Hiding, following (sections 10, 11)**
+
+- "Hide" is a choice of its own among the scene's stealth cards, also in an empty room. A bare sneak check with somebody awake
+  there is the same rule.
+- The hero comes out before an act that can't be done from hiding. If the act is then refused they stay hidden. Leaving without
+  sneaking comes out first.
+- `notice.cover` is 0 by day, so by day nobody hides while somebody looks on.
+- In a private or restricted place, coming out or failing to hide makes the visit open (or guised), and those awake notice by
+  crime's own rule. No `HeroHid` row is kept in a trespass.
+- Being found hiding in public costs 2 trust once a day a person (`found_hiding`), kept in `intrigue.found`, which section 16
+  doesn't list.
+- Following "again" is another follow.
+
+**Listening, and what two people keep back (section 12)**
+
+- A lost roll on a guarded talk leaves the hiding place and the talk as they were. At band cost, everybody awake looks once.
+- With an undertaking and a guarded talk between the same two, the undertaking is heard first. A guarded talk can't be joined.
+- The roll for talk that is about and the explicit "listen" share the day's mark.
+- World Forge lets one confidant (kin or the same group, the same place, grown) in on at most four kept facts.
+
+**The court (section 13)**
+
+- The finding's points are summed with a floor of 0. The day in court is a window of three hours, and the court rises after eight.
+- A second put-off is a missed hearing. Bribery refused by a judge waits for the next arrest. Pleading, offence by offence, uses one
+  of the four moves each.
+- In the cells the play screen offers only the law's choices.
+- A judge who is held or sought can't judge, and a court without a judge counts as none. Aurelia's judge is Orik.
+- Other people's hearings are read by the day's tick after the hearing's day. Speaking against somebody is the truth, for +2 and
+  without a roll; speaking for them is `deceive` at 13. Nobody is heard who wears a look.
+
+**The cells and those held (sections 14, 15)**
+
+- A failed talk or a refused coin adds a day, as a failed escape does. Ways that need a turnkey aren't offered with none on duty.
+- Speaking to a law's prisoner is the visit itself; no visit is stored.
+- A masked rescue's word is never the hero's, even when the look is later tied to them.
+- A fact-made captive comes from a one-time `captive` effect of a world fact, which section 15 names without a shape. It is
+  refused if anybody holds them already.
+- `intrigue.freed` keeps who was freed, so that a quest's `freed` step stays met if they die later. The key is an addition.
+- A quest whose step asks only for the freedom of somebody who died fails.
+- A chosen person who is led home can't be joined by a second: that one goes their own way.
+- An unseen jailbreak is found by the law's guards or the household there. A guard who believes a "to be moved" claim reports the
+  coat next morning at eight.
+
+**The editor and World Forge (section 17)**
+
+- A guard's work place is the `work` step of their written routine, and otherwise where the lore has them. Children are never guards.
+- `licence` on a watch has no field in the form.
+
+**Old campaigns (section 16)**
+
+- The upgrade adds only the hood to a stall beside a clothes seller. Rebuilding the stalls would have cost them the shots that an
+  inventor's or a world's own weapon put there.
