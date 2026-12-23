@@ -71,11 +71,16 @@ def open_things(story: Mapping[str, Any], simulation: Mapping[str, Any]) -> list
 def _turns_on(story: Mapping[str, Any], simulation: Mapping[str, Any], told: Sequence[Mapping[str, Any]]
               ) -> list[dict[str, Any]]:
     """What the chapter may turn on, of what the hero knows: what has just come of it, then the trouble it began with
-    and those like it, then what they want next."""
+    and those like it, then what they want next. That the road is behind one is there only where somebody has told the
+    hero of it."""
+    from app.apps.rpg.rules.life_stories.learning import said_of
+    from app.apps.rpg.rules.social.telling import OVER, roads as telling_roads
+
     fresh = {one for event in told if event.get("kind") in (E.NEW, E.LOAN) for one in [_s(event.get("of"))]}
     began = _s(_d(story.get("opened")).get("id"))
     order = {opening.TROUBLE: 2, opening.DEBT: 3, opening.WISH: 4}
     found = [one for one in open_things(story, simulation) if one["known"]]
+    roads = telling_roads(simulation)
     cell = _s(E.held(simulation).get(_s(story.get("npc_id"))))
     if cell and any(event.get("kind") == E.CELL for event in told):
         found.append({"what": E.CELL, "id": cell, "known": True})
@@ -84,7 +89,8 @@ def _turns_on(story: Mapping[str, Any], simulation: Mapping[str, Any], told: Seq
     seen = {_s(event.get("what")) for source in (told, *(_l(row.get("told")) for row in _l(story.get("chapters"))))
             for event in source if event.get("kind") == E.PLAN and "what" in _l(event.get("knows"))}
     return [{**{key: value for key, value in one.items() if key != "known"}, **({
-        "about": _whom(one.get("kind"), one.get("about")), "tried": [way for way in one["tried"] if way in seen]}
+        "about": _whom(one.get("kind"), one.get("about")), "tried": [way for way in one["tried"] if way in seen],
+        **({"road": True} if one["id"] in roads and said_of(simulation, one["id"]) - {OVER} else {})}
         if one["what"] == opening.TROUBLE else {})} for one in found][:OPEN_MOST]
 
 
@@ -98,7 +104,7 @@ def told_of(event: Mapping[str, Any]) -> dict[str, Any]:
     cause they haven't learned is only ``untold``; a plan has the people they know are in it and the facts they have."""
     out = {key: value for key, value in event.items() if key not in KEPT_BACK}
     kind = event.get("kind")
-    if event.get("cause") and not event.get("cause_known"):
+    if kind != E.COIN and event.get("cause") and not event.get("cause_known"):  # their own coin they know of
         out.update(cause={}, untold=True)
     if kind == E.PLAN:
         knows = _l(event.get("knows"))

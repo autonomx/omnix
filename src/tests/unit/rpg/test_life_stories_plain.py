@@ -130,3 +130,50 @@ def test_an_end_the_hero_knows_only_the_plan_of_is_not_known() -> None:
                                                                                       "id": "undertaking:1:1"})
     lives.turn(settled, on=5)
     assert all(not one.get("learned") for one in lives.open["events"] if one["kind"] == E.OVER)
+
+
+def test_the_hero_s_own_coin_is_theirs_to_know_and_a_gift_is_not_a_stake() -> None:
+    gift = _event(E.COIN, "gift:1", cause={"kind": "gift", "id": "gift:1"}, sum=40)
+    assert not chapters.told_of(gift).get("untold")
+    assert "You gave" in _lines(chapters.told_of(gift)) and "toward what they needed." in _lines(chapters.told_of(gift))
+    assert "had in hand." in _lines(chapters.told_of(_event(E.COIN, "pot", of=U, sum=40)))
+
+
+def test_what_an_earlier_chapter_had_is_still_so_and_what_this_one_says_began_is_not_said_twice() -> None:
+    lives = _following()
+    trouble = {"what": "trouble", "id": "trouble:2:s", "kind": "short", "who": TOMAS, "about": "", "sum": 40, "road": True}
+    first, still, said = (plain.open_line(lives.sim, trouble, TOMAS, 4, **more) for more in ({}, {"still": True}, {"said": True}))
+    assert "is short of coin. It is the roads that choke trade. It would take" in first
+    assert "is still short of coin. It would take" in still and "roads" not in still
+    assert said.startswith("It would take")
+    began = _event(E.NEW, "short", of="trouble:2:s", what="short")
+    row = {**lives.open["chapters"][0], "n": 2, "kind": "news", "told": [began], "open": [trouble]}
+    text = plain.chapter_text(lives.sim, lives.open, row)["text"]
+    assert text.count("short of coin") == 1 and "It would take" in text
+
+
+def test_the_roads_are_said_only_once_somebody_has_told_the_hero_of_them(monkeypatch) -> None:
+    from app.apps.rpg.rules.life_stories import learning
+
+    trouble = _trouble(of="trouble:1:s", kind="short", about="", **{"from": "road", "place": "nowhere"})
+    lives = _following(trouble, _heard("trouble:1:s", kind="short"))
+
+    def row() -> dict:
+        return next(one for one in chapters._turns_on({**lives.open, "ids": ["trouble:1:s"]}, lives.sim, [])
+                    if one["id"] == "trouble:1:s")
+
+    assert row().get("road")
+    monkeypatch.setattr(learning, "said_of", lambda simulation, trouble_id: set())
+    assert not row().get("road")
+
+
+def test_the_first_chapter_ends_with_what_they_care_about_in_the_world_s_words(monkeypatch) -> None:
+    from app.apps.rpg.rules.aspirations import view
+
+    goals = [{"goal_id": "g:1", "summary": "Keep the forge lit.", "priority": 1},
+             {"goal_id": "g:2", "summary": "See the bridge mended.", "priority": 3}]
+    monkeypatch.setattr(view, "goals_told", lambda simulation, npc: goals)
+    lives = _following()
+    assert _text(lives, 0).endswith(": see the bridge mended.")
+    assert plain.goal_of(lives.sim, {**lives.open, "goal": "g:1"}) == "Keep the forge lit."
+    assert plain.goal_of(lives.sim, {**lives.open, "goal": "g:gone"}) == "See the bridge mended."

@@ -1140,6 +1140,20 @@
       },
       {
        "from_hour": 6,
+       "to_hour": 14,
+       "location_id": "location:market-road:market-square",
+       "activity": "hauling crates",
+       "kind": "work"
+      },
+      {
+       "from_hour": 14,
+       "to_hour": 16,
+       "location_id": "location:market-road:market-square",
+       "activity": "eating his dinner on an upturned crate",
+       "kind": "leisure"
+      },
+      {
+       "from_hour": 16,
        "to_hour": 18,
        "location_id": "location:market-road:market-square",
        "activity": "hauling crates",

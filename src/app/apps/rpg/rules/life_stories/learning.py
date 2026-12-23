@@ -86,10 +86,10 @@ def _said_over(simulation: Mapping[str, Any], trouble_id: str) -> bool:
     """Whether whose trouble it was has told the hero that it is behind them (``undertakings/confiding``)."""
     from app.apps.rpg.rules.social import telling
 
-    return telling.OVER in _said_of(simulation, trouble_id)
+    return telling.OVER in said_of(simulation, trouble_id)
 
 
-def _said_of(simulation: Mapping[str, Any], trouble_id: str) -> set[str]:
+def said_of(simulation: Mapping[str, Any], trouble_id: str) -> set[str]:
     """What the hero has heard said of a trouble: that they have it, that it is over."""
     from app.apps.rpg.foundation.state import social_book as B
     from app.apps.rpg.rules.social import telling
@@ -174,7 +174,7 @@ def cause_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
     if cause.get("kind") == causes.ROAD:
         from app.apps.rpg.rules.social.telling import OVER
 
-        said = _said_of(after, _s(event.get("of")))
+        said = said_of(after, _s(event.get("of")))
         return OVER in said if event.get("kind") == E.OVER else bool(said - {OVER})
     if cause.get("kind") == causes.TROUBLE:
         from app.apps.rpg.rules.undertakings.need import known
@@ -184,4 +184,4 @@ def cause_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
 
 
 __all__ = ["CARD", "COULD", "DID", "HEARD", "NONE", "NOTICED", "SAW", "TOLD", "WAITING", "cause_known", "facts",
-           "learned", "named", "people_known", "way"]
+           "learned", "named", "people_known", "said_of", "way"]

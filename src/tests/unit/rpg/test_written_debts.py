@@ -77,3 +77,14 @@ def test_the_page_of_a_person_does_not_tell_what_they_owe() -> None:
     from app.apps.rpg.genesis.worlds.published_canon_projection import _NOT_ON_THE_PAGE
 
     assert "owes" in _NOT_ON_THE_PAGE
+
+
+def test_there_is_an_hour_in_which_bran_can_ask_tomas_for_it() -> None:
+    """Both stand and work all day in the bundle, so that the debt could be asked for at all needs a break in Tomas's."""
+    from app.apps.rpg.rules import occupation
+
+    canon = json.loads(ROAD.read_text(encoding="utf-8"))["revision"]["canon"]
+    people = {row["id"]: row for row in lore_rows(canon, "characters")}
+    simulation = {"world_model": {"npcs": people}}
+    free = [set(occupation.free_hours(simulation, npc)) for npc in ("npc:tomas", "npc:bran")]
+    assert free[0] & free[1]

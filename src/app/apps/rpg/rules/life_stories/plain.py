@@ -45,6 +45,10 @@ SETTLED = {("owes", "forgiven"): "What {name} owed has been forgiven.", ("owes",
 BEGAN = {"short": "{name} is short of coin.", "owes": "{name} owes {other} money.",
          "wants_out": "{name} wants out of their work.", "wronged": "Someone has done {name} wrong.",
          "missing": "{name} doesn't know where {other} is.", "quarrel": "{name} and {other} have fallen out."}
+STILL = {"short": "{name} is still short of coin.", "owes": "{name} still owes {other} money.",
+         "wants_out": "{name} still wants out of their work.", "wronged": "The wrong done to {name} is still unanswered.",
+         "missing": "{name} still doesn't know where {other} is.",
+         "quarrel": "{name} and {other} still haven't made it up."}
 WISHES = {"reached": "{name} has what they wanted: {what}.", "changed": "What {name} wants now is {what}.",
           "set_aside": "{name} has set aside what they wanted: {what}.",
           "given_up": "{name} has given up what they wanted: {what}.",
@@ -62,6 +66,8 @@ ENDS = {C.MOVED: "That is as far as you can follow it.", C.DIED: "That is where 
 BACK = {(True, False): "Looking back, you helped.", (False, True): "Looking back, you stood against it.",
         (True, True): "Looking back, you helped, and you stood against it too.",
         (False, False): "Looking back, it went its way without you."}
+ROADS = "It is the roads that choke trade."
+CARES = "What matters to {name}: {goal}"
 UNTOLD = "Nobody has told you what brought it about."
 
 
@@ -135,7 +141,7 @@ def _over(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str) ->
 def _began(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str) -> list[str]:
     text = BEGAN.get(_s(event.get("what")), "Something new weighs on {name}.")
     line = _said(text.format(name=name, other=named(simulation, event.get("about"))))
-    return [line, "It is the roads that choke trade." if _d(event.get("cause")).get("kind") == causes.ROAD else ""]
+    return [line, ROADS if _d(event.get("cause")).get("kind") == causes.ROAD else ""]
 
 
 def _death(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str, npc_id: str) -> list[str]:
@@ -163,7 +169,9 @@ def told_lines(simulation: Mapping[str, Any], event: Mapping[str, Any], npc_id: 
     elif kind == E.NEW:
         lines = _began(simulation, event, name)
     elif kind == E.COIN:
-        lines = [_said(f"You put {_sum(simulation, event.get('sum'))} toward what {name} had in hand.")]
+        gift, total = _d(event.get("cause")).get("kind") == causes.GIFT, _sum(simulation, event.get("sum"))
+        lines = [_said(f"You gave {name} {total} toward what they needed." if gift else
+                       f"You put {total} toward what {name} had in hand.")]
     elif kind == E.LOAN:
         text = LOANS.get((how, event.get("by") == E.HERO), "")
         lines = [_said(text.format(name=name, sum=_sum(simulation, event.get("sum"))))]
@@ -193,15 +201,19 @@ def _due(days: int) -> str:
     return f"due in {days} days" if days > 1 else "due tomorrow" if days else "due today"
 
 
-def open_line(simulation: Mapping[str, Any], one: Mapping[str, Any], npc_id: str, day: int) -> str:
-    """One thing that is open now, with what is still needed for it."""
+def open_line(simulation: Mapping[str, Any], one: Mapping[str, Any], npc_id: str, day: int, *, still: bool = False,
+              said: bool = False) -> str:
+    """One thing that is open now, with what is still needed for it: ``still`` where an earlier chapter had it, and
+    only what is needed where this one has just ``said`` that it began."""
     from app.apps.rpg.rules.aspirations.nature import aspiration_of
 
     what, name = _s(one.get("what")), named(simulation, npc_id)
     if what == opening.TROUBLE:
-        line = _said(BEGAN.get(_s(one.get("kind")), "Something weighs on {name}.").format(
+        line = _said((STILL if still else BEGAN).get(_s(one.get("kind")), "Something weighs on {name}.").format(
             name=named(simulation, one.get("who")), other=named(simulation, one.get("about"))))
-        return f"{line} It would take {_sum(simulation, one['sum'])}." if one.get("sum") else line
+        road = ROADS if one.get("road") and not still else ""
+        needs = f"It would take {_sum(simulation, one['sum'])}." if one.get("sum") else ""
+        return " ".join(text for text in ("" if said else line, "" if said else road, needs) if text)
     if what == opening.DEBT:
         owes, due = _sum(simulation, one.get("sum")), _due(int(one.get("due") or 0) - day)
         return _said(f"{name} owes you {owes}, {due}." if one.get("by") == E.HERO else f"You owe {name} {owes}, {due}.")
@@ -233,12 +245,32 @@ def look_back(story: Mapping[str, Any]) -> str:
     return BACK[(part.FOR in sides, part.AGAINST in sides)]
 
 
+def goal_of(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> str:
+    """What they care about in the world's own words: the goal chosen for the story, or the first they have that may
+    be told."""
+    from app.apps.rpg.rules.aspirations.view import goals_told
+
+    told = {_s(row.get("goal_id")): _s(row.get("summary")) for row in sorted(
+        goals_told(simulation, _s(story.get("npc_id"))),
+        key=lambda row: (-int(row.get("priority") or 0), _s(row.get("goal_id"))))}
+    return told.get(_s(story.get("goal"))) or next(iter(told.values()), "")
+
+
+def _new(told: list[Any]) -> set[str]:
+    """The troubles a chapter has just said began, and can name."""
+    rows = [row for event in told for row in (_l(_d(event).get("parts")) or [event])]
+    return {_s(_d(row).get("of")) for row in rows if _d(row).get("kind") == E.NEW and _d(row).get("what")}
+
+
 def chapter_text(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, str]:
     """``{"title", "text"}`` of a chapter of ``story`` in code's words."""
-    npc_id, day = _s(story.get("npc_id")), int(row.get("day") or 0)
+    npc_id, day, new = _s(story.get("npc_id")), int(row.get("day") or 0), _new(_l(row.get("told")))
     lines = [line for event in _l(row.get("told")) for line in told_lines(simulation, _d(event), npc_id)]
-    turns_on = [open_line(simulation, _d(one), npc_id, day) for one in _l(row.get("open"))]
+    turns_on = [open_line(simulation, _d(one), npc_id, day, still=int(row.get("n") or 1) > 1, said=one.get("id") in new)
+                for one in _l(row.get("open"))]
     if row.get("kind") == C.FIRST:
+        if goal := goal_of(simulation, story):
+            turns_on.append(CARES.format(name=named(simulation, npc_id), goal=goal[:1].lower() + goal[1:]))
         sides = {_s(_d(one).get("side")) for one in _l(_d(story.get("opened")).get("deeds"))}
         turns_on += [DEEDS[side] for side in (part.FOR, part.AGAINST) if side in sides and not lines]
     lines += [line for line in turns_on if line and line not in lines]
@@ -247,4 +279,4 @@ def chapter_text(simulation: Mapping[str, Any], story: Mapping[str, Any], row: M
     return {"title": _title(simulation, story, row), "text": " ".join(dict.fromkeys(line for line in lines if line))}
 
 
-__all__ = ["chapter_text", "look_back", "named", "open_line", "told_lines"]
+__all__ = ["chapter_text", "goal_of", "look_back", "named", "open_line", "told_lines"]
