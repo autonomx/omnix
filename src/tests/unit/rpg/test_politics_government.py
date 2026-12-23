@@ -165,8 +165,8 @@ def test_a_commanded_host_flanks_only_after_scouting_and_a_charge_costs_double()
     document = reduce(document, acted.changes)[0]
     assert W.tactic_of(_sim(document)["politics"]["forces"][fid], day) == "flank"
     force = _sim(document)["politics"]["forces"][fid]
-    plain = W._power(_sim(document), {**force, "tactic": ""}, town, walled_bonus=False, day=day)
-    assert W._power(_sim(document), force, town, walled_bonus=False, day=day) == plain * 1250 // 1000
+    plain = W._power(_sim(document), {**force, "tactic": ""}, town, day=day)
+    assert W._power(_sim(document), force, town, day=day) == plain * 1250 // 1000
     assert W.tactic_of(force, day + 2) == ""  # an order counts for that night's close only
 
 

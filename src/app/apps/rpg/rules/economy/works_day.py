@@ -21,6 +21,24 @@ def _int(value: Any) -> int:
 class Works:
     """Mixed into the economy's day, which has the accounts, ``pay``, ``sell`` and the holders by market."""
 
+    def tally_surplus(self) -> None:
+        """What each council had over today, into its running sum of about thirty days (10.2): what it can afford."""
+        if self.grounds.develop_k <= 0:
+            return
+        kept = _d(self.book.get(_book.SURPLUS))
+        for market in sorted(self.grounds.councils & set(self.places)):
+            treasury = _book.treasury_of(market)
+            if not self._row(treasury):
+                continue
+            over = self.treasury_surplus(market) + sum(
+                max(0, self.surplus(holder)) for holder in self.by_market.get(market, [])
+                if _s(self.profiles[holder].get("owner")) == treasury and not self.profiles[holder].get("shut"))
+            had = _int(kept.get(market))
+            if now := had - had // W.SURPLUS_DAYS + max(0, over):
+                kept[market] = now
+        if kept:
+            self.book[_book.SURPLUS] = kept
+
     def works_day(self, day: int, notable: list[dict[str, Any]]) -> None:
         if not self.book.get(_book.WORKS):
             return

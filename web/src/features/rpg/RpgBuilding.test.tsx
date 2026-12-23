@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { RpgOwnedCard } from './RpgOwned';
 import { RpgPlotsHere } from './RpgPlotsHere';
-import { buildOwned, buildPlots } from './rpgPlaces';
+import { RpgSettlementWorks } from './RpgSettlementWorks';
+import { buildOwned, buildPlots, buildSettlementWorks } from './rpgPlaces';
 
 const card = { family: 'build', target_id: 'build:house:lot:3' };
 const offer = { label: 'Build a house', command: 'I ask what a house costs.', card };
@@ -21,11 +22,34 @@ describe('the plots to build on', () => {
     expect(onCardAction).toHaveBeenCalledWith(offer.command, card);
   });
 
+  it('offers the public works the hero could give, with or without a plot to be had', () => {
+    const onCardAction = vi.fn();
+    const gift = { family: 'build', target_id: 'build:raise:haven:granary' };
+    const { container } = renderWithProviders(
+      <RpgPlotsHere onCardAction={onCardAction} onSelectCommand={vi.fn()} plots={buildPlots({ plots: { asked: 'Orik', gifts: [
+        { kind: 'granary', name: 'a granary', cost: '12 gold', least: '4 gold', offers: [{ label: 'Give a granary', command: 'I ask about a granary.', card: gift }] }] } })} />);
+    expect(container).toHaveTextContent('a granary: at most 12 gold, at least 4 gold at once');
+    fireEvent.click(screen.getByText('Give a granary'));
+    expect(onCardAction).toHaveBeenCalledWith('I ask about a granary.', gift);
+  });
+
   it('says why there is none, and shows nothing where nobody answers', () => {
     const { container } = renderWithProviders(
       <RpgPlotsHere onSelectCommand={vi.fn()} plots={buildPlots({ plots: { asked: 'Orik', why_not: 'There is no plot left.', plots: [], kinds: [] } })} />);
     expect(container).toHaveTextContent('There is no plot left.');
     expect(buildPlots({})).toBeUndefined();
+  });
+});
+
+describe('the public works of a settlement', () => {
+  it('says which stand and which is being built', () => {
+    const works = buildSettlementWorks({ settlement_works: { town: 'Haven', stands: [{ name: 'granary' }, { name: 'school', out_of_use: true }],
+      open: { name: 'the wall', far: 'half done', waits: 'waiting for coin', pays: 'the council' } } })!;
+    const { container } = renderWithProviders(<RpgSettlementWorks works={works} />);
+    expect(container).toHaveTextContent('Public works of Haven');
+    expect(container).toHaveTextContent('Standing: granary, school (out of use).');
+    expect(container).toHaveTextContent('Being built: the wall, half done, waiting for coin. Paid by the council.');
+    expect(buildSettlementWorks({ settlement_works: {} })).toBeUndefined();
   });
 });
 

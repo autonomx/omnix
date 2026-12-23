@@ -17,7 +17,13 @@ from app.apps.rpg.rules.places import condition as C
 
 NAME_MOST, WORDS_MOST = 60, 200
 PLAYER = "player"  # ``owner_id`` of the hero's own places
-_PLAIN = {"house": "A house, newly built.", "workshop": "A workshop, newly built.", "stall": "A stall, newly built."}
+_PLAIN = {"house": "A house, newly built.", "workshop": "A workshop, newly built.", "stall": "A stall, newly built.",
+          "granary": "A long store on thick footings, its bins raised off the ground.",
+          "wall": "The gatehouse of a new wall, with the wall running off on either side of it.",
+          "watch_house": "The watch's house: a room, a rack and a door that is never shut.",
+          "market_hall": "A roof on tall posts over a paved floor, with room for a whole fair.",
+          "school": "One tall room with benches, and a yard before it.",
+          "infirmary": "A long, light room with beds along both walls."}
 _GROUND = ("size", "setting", "terrain")
 
 
@@ -104,5 +110,26 @@ def finished(simulation: Mapping[str, Any], work_id: str, row: Mapping[str, Any]
     return place, [place, *own.opened(simulation, kind, market, price, today=day, place_id=place.place_id, rooms=rooms)]
 
 
-__all__ = ["NAME_MOST", "PLAYER", "WORDS_MOST", "built_of", "finished", "is_heros", "name_for", "raised", "taken_names",
-           "words_of"]
+def public_name(simulation: Mapping[str, Any], settlement: str, kind: str) -> str:
+    """What a public work's place is called when nobody named it: "Aldermoor Granary"; a wall's is its gatehouse."""
+    from app.apps.rpg.rules.places.standing import WALL, name_of
+
+    what = "gatehouse" if kind == WALL else name_of(simulation, kind)
+    town = C.place_name(simulation, settlement)
+    return words_of(f"{town} {what[:1].upper()}{what[1:]}" if town else f"The {what}", NAME_MOST)
+
+
+def public(simulation: Mapping[str, Any], work_id: str, row: Mapping[str, Any], day: int, *, ahead: int = 0,
+           also_taken: Iterable[str] = ()) -> PlaceRaised | None:
+    """The place of a public work that is done (section 10.1): open to all and nobody's; None for one with no lot."""
+    plan, lot = _d(row.get("plan")), row.get("lot")
+    if not isinstance(lot, int) or isinstance(lot, bool):
+        return None
+    kind, market = _s(plan.get("building")), _s(row.get("settlement"))
+    return raised(simulation, kind=kind, settlement=market, words=_s(plan.get("words")), day=day, lot=lot, hero=False,
+                  name=_s(plan.get("name")) or public_name(simulation, market, kind), work_id=work_id, ahead=ahead,
+                  also_taken=also_taken)
+
+
+__all__ = ["NAME_MOST", "PLAYER", "WORDS_MOST", "built_of", "finished", "is_heros", "name_for", "public", "public_name",
+           "raised", "taken_names", "words_of"]

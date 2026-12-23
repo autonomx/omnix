@@ -28,6 +28,7 @@ HOURS = F.WORK_DAY_HOURS
 CEILING_K = 1250  # the most any good is paid for, its tax included, in thousandths of its base
 FLOOR_K = 300  # of a good's target stock stays for the town
 SHARE_K = 600  # of a day's surplus a holder or a council puts into works
+SURPLUS_DAYS = 30  # the days a council's running surplus looks back over (10.2)
 HOUSEHOLDS_K = 100  # of the households' account, at most, in one work
 BEE_CREW = 2
 CREW, CREW_BIG, CREW_PUBLIC = 4, 6, 10

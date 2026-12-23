@@ -1898,7 +1898,7 @@ the scheduler's own cost is known before politics adds to it.
 ## 28. Out of scope
 
 - A tactical battle map, formations, or soldiers simulated one by one.
-- Places erased or rebuilt, or new places on the map (founding takes an existing ungoverned place).
+- Places that fall, are rebuilt or are raised: building-and-places.md has them, and a council's public works among them (its section 10.2). Founding still takes an existing ungoverned place.
 - Diplomacy as dialogue trees between polities: relations move by decisions only.
 - Marriage, until the party plan's romance is built (Q-360).
 - Polities invented by the game master (Q-87). Runtime polities are politics' own, made by rules.

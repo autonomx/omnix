@@ -130,8 +130,22 @@ def asked_of(simulation: Mapping[str, Any], market: str) -> str:
     return next((name for person in held if (name := _s(_d(people.get(person)).get("name")))), "")
 
 
-def _barred(simulation: Mapping[str, Any], market: str) -> str:
-    """Why nobody would sell the hero a plot there at all."""
+_BARRED = {  # why nobody would sell the hero a plot, and why no council would take a public work from them
+    "wanted": ("You are wanted here, and nobody sells a plot to one the watch is looking for.",
+               "You are wanted here, and nobody takes a gift from one the watch is looking for."),
+    "wary": ("The council thinks too little of you to sell you a plot.",
+             "The council thinks too little of you to take such a gift from you."),
+    "besieged": ("No plot is sold while the town is under siege.", "Nobody builds while the town is under siege."),
+    "law": ("The law here forbids it.", "The law here forbids it.")}
+
+
+def barred(simulation: Mapping[str, Any], market: str, *, gift: bool = False) -> str:
+    """Why the hero is refused there whatever they would build, "" when they aren't."""
+    why = _why_barred(simulation, market)
+    return _BARRED[why][1 if gift else 0] if why else ""
+
+
+def _why_barred(simulation: Mapping[str, Any], market: str) -> str:
     from app.apps.rpg.foundation.state.changes import standing_band
     from app.apps.rpg.rules.crime import law
     from app.apps.rpg.rules.politics import state as S
@@ -139,23 +153,22 @@ def _barred(simulation: Mapping[str, Any], market: str) -> str:
 
     law_id = law.law_at(simulation, market)
     if law.legal_status(simulation, law_id).warrant == "wanted":
-        return "You are wanted here, and nobody sells a plot to one the watch is looking for."
+        return "wanted"
     standing = _d(_sections.group_standing_of(simulation))
     for group in dict.fromkeys((law.group_of(law_id), sovereign_of(simulation, market))):
         if group and standing_band(int(standing.get(group) or 0)) in WARY:
-            return "The council thinks too little of you to sell you a plot."
+            return "wary"
     if market in grounds.besieged(simulation, market_trade.model_of(simulation)):
-        return "No plot is sold while the town is under siege."
+        return "besieged"
     if _d(S.policies(simulation).get(market)).get(MARKET_LAW):
-        return "The law here forbids it."
+        return "law"
     return ""
 
 
 def refusal(simulation: Mapping[str, Any], market: str, lots: Lots) -> str:
     """Why there is no plot to be had there, "" when there is one."""
-    barred = _barred(simulation, market)
-    if barred:
-        return barred
+    if no := barred(simulation, market):
+        return no
     if not left(simulation, market):
         return "There is no plot left to build on here."
     return "" if free(simulation, market, lots) else "There is no free lot left in town."
@@ -170,5 +183,5 @@ def kind_refusal(simulation: Mapping[str, Any], market: str, kind: str) -> str:
     return f"You are having {own.NAMES[kind]} built here already." if being_built(simulation, kind, market) else ""
 
 
-__all__ = ["BUILDS", "Lots", "NUMBERED", "Plot", "asked_of", "being_built", "free", "held_lots", "kind_refusal", "left",
+__all__ = ["BUILDS", "Lots", "NUMBERED", "Plot", "asked_of", "barred", "being_built", "free", "held_lots", "kind_refusal", "left",
            "lots_matter", "paid_to", "price_of", "refusal"]

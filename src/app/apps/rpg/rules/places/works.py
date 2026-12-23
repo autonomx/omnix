@@ -130,9 +130,15 @@ def task_of(simulation: Mapping[str, Any], place_id: str, *, town: _Town | None 
         return Task(holder)
     if not holder and not public:
         return Task(_book.households_of(market))
-    if market not in (councils(simulation, model) if governed is None else governed):
+    if market not in (councils(simulation, model) if governed is None else governed) or _penniless(simulation, model, market):
         return Task(_book.households_of(market), bee=True)
     return Task(_book.treasury_of(market), adds="" if public else holder)
+
+
+def _penniless(simulation: Mapping[str, Any], model: Mapping[str, Any], market: str) -> bool:
+    """A council that takes no tax and has had nothing over its reserve lately: it could never pay for a repair."""
+    return not _d(_d(model.get("settlements")).get(market)).get("tax_k") \
+        and not _d(market_trade.book_of(simulation).get(_book.SURPLUS)).get(market)
 
 
 def _nobodys(simulation: Mapping[str, Any], place_id: str, town: _Town) -> bool:
@@ -286,7 +292,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
                ) -> tuple[list[StateChange], list[str]]:
     """What becomes of the world's buildings at the midnight ``day`` begins with, right after the economy's day: the
     works that ended, then war, sieges and fire, then what is ordered this week, and the word of it all."""
-    from app.apps.rpg.rules.places import lying, rooms
+    from app.apps.rpg.rules.places import lying, public_works, rooms
     from app.apps.rpg.rules.places.midnight import put_up, take_down
     from app.apps.rpg.rules.word.world import places_word
 
@@ -315,6 +321,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
     changes += ordered(after, day)
     late, warnings = lying.ruins_day(after, day, sum(isinstance(change, BuildingOpened) for change in changes))
     changes, lines = [*changes, *late], [*lines, *warnings]
+    changes += public_works.councils_choose(after, day, ahead=sum(isinstance(change, BuildingOpened) for change in changes))
     words, heard = places_word(after, changes, ended, day=day, hero_at=hero_at)
     return [*changes, *words], [*lines, *heard]
 
@@ -330,13 +337,16 @@ def said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, he
         return []
     here = hero_location(simulation) if hero_at is None else hero_at
     name = C.place_name(simulation, _s(row.get("place_id"))) or _s(row.get("what")) or "the building"
-    town = C.settlement_of(simulation, _s(row.get("place_id")))
+    town = C.settlement_of(simulation, _s(row.get("place_id"))) if row.get("place_id") else _s(row.get("settlement"))
     rest = f" {coins(back)} of what you put in comes back to you." if back else ""
     if row["state"] == W.DONE and row.get("kind") in (W.BUILD, W.CLEAR, W.EXTEND):  # told in midnight.py, rooms.py
         return [f"{coins(back)} of what you put into {name} comes back to you."] if back else []
     if row["state"] == W.DONE:
         near = bool(town) and bool(here) and C.settlement_of(simulation, here) == town
-        return [f"The work on {name} is done.{rest}"] if not near or back else []
+        raised = row.get("kind") == W.RAISE
+        done = f"{name[:1].upper()}{name[1:]} is finished" if raised else f"The work on {name} is done"
+        where = C.place_name(simulation, town) if raised and not near else ""
+        return [f"{done}{f' in {where}' if where else ''}.{rest}"] if not near or back else []
     whole = row.get("kind") in W.MENDS and C.condition_of(simulation, _s(row.get("place_id"))) == B.SOUND
     return [f"There is no more work to do on {name}.{rest}" if whole else f"The work on {name} has been given up.{rest}"]
 

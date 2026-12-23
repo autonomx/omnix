@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import LessonsCounted, LessonsEnded, 
 from app.apps.rpg.rules.aspirations import trades as T
 
 DAY = 1440
+SCHOOLED_K = 800  # of those days, where there is a school
 TO_ABLE = 30
 TO_MASTER = 60  # more days of practice, with a master, take one already able to master (npc-lives.md, step 5)
 LAPSE_DAYS = 90
@@ -142,6 +143,17 @@ def _together_at_work(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> 
     return hours[:WORK_TOGETHER_HOURS] if len(hours) >= WORK_TOGETHER_HOURS else []
 
 
+def days_to(simulation: Mapping[str, Any], teacher: str, level: str) -> int:
+    """The days of practice to a level: a fifth fewer with a teacher of a settlement that has a school
+    (building-and-places.md, 10.1)."""
+    from app.apps.rpg.rules.places import standing
+    from app.apps.rpg.rules.word.reputation import person_settlement
+
+    days = TO_MASTER if level == "master" else TO_ABLE
+    schooled = standing.stands(simulation, person_settlement(simulation, teacher), standing.SCHOOL)
+    return -(-days * SCHOOLED_K // 1000) if schooled else days
+
+
 def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The day that ended (``day - 1``): its days of practice, as one change, then who became able, and the
     arrangements that end."""
@@ -177,7 +189,7 @@ def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         last = ended_day if lesson_id in practised else int(row.get("last") or 0)
         if not K.alive(simulation, teacher) or not K.alive(simulation, pupil):
             out.append(LessonsEnded(lesson_id=lesson_id, why="gone", day=day))
-        elif days >= (TO_MASTER if _s(row.get("to")) == "master" else TO_ABLE):
+        elif days >= days_to(simulation, teacher, _s(row.get("to"))):
             level = "master" if _s(row.get("to")) == "master" else "able"
             out += [TradeLevelMoved(npc_id=pupil, trade=trade, level=level, why={"teacher": teacher, "days": days},
                                     day=day),

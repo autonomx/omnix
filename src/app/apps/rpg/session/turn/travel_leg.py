@@ -348,10 +348,11 @@ def _walking_way(route: Mapping[str, Any]) -> str:
 
 def _calm_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], means_k: int) -> int:
     """A road's minutes by the one formula with no weather: what the weather's line compares against."""
+    from app.apps.rpg.rules.places.standing import road_minutes
     from app.apps.rpg.rules.settings import amount
     from app.apps.rpg.rules.ways import K, half_up, minutes_of
 
-    base = minutes_of(route)
+    base = road_minutes(simulation, _route_id(route), minutes_of(route)) if minutes_of(route) > 0 else 0
     return max(1, half_up(base * amount(simulation, "time_pace") * means_k, 100 * K)) if base else 0
 
 

@@ -41,7 +41,10 @@ def plots(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str
     if not orders.asker(simulation)[0]:
         return {}
     offered = orders.on_offer(simulation, plots_here(session))
-    return {**offered, "plots": [
+    return {**offered, "gifts": [
+        {**{key: said for key, said in gift.items() if key != "target"},
+         "offers": [_pressed(f"Give {gift['name']}", f"I ask what it would cost to give this place {gift['name']}.",
+                             gift["target"])]} for gift in offered["gifts"]], "plots": [
         {**plot, "offers": [_pressed(f"Build a {kind['kind']}", f"I ask what it costs to have a {kind['kind']} built "
                                      f"{plot['where'] if plot['where'].startswith('by ') else 'on ' + plot['where']}.",
                                      f"{orders.OF_KIND[kind['kind']]}{plot['id']}") for kind in offered["kinds"]]}
@@ -66,10 +69,18 @@ def my_holdings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
                 if "cards" in row else {})} for row in holdings(simulation)]
 
 
+def settlement_works(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The public works of the settlement the hero is in, for the scene's heading."""
+    from app.apps.rpg.rules.places.works_told import of_settlement
+
+    return of_settlement(simulation)
+
+
 def with_places(session: Mapping[str, Any], simulation: Mapping[str, Any], view: dict[str, Any]) -> dict[str, Any]:
     """The player's view with the rows here that have something to say."""
     rows = {"place_state": place_state(simulation), "works_here": works_here(simulation),
-            "plots": plots(session, simulation), "holdings": my_holdings(simulation), "my_works": my_works(simulation)}
+            "plots": plots(session, simulation), "holdings": my_holdings(simulation), "my_works": my_works(simulation),
+            "settlement_works": settlement_works(simulation)}
     return {**view, **{key: said for key, said in rows.items() if said}}
 
 

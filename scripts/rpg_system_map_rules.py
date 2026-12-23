@@ -493,7 +493,9 @@ RULE_NODES = [
          "work for the hours): session/turn/building.py makes the turn and the cards of it. orders.py is a building ordered "
          "on a plot (plots.py says which are free, session/turn/plots.py finds the free lots on the town's map) or "
          "ordered down (clearing.py); raising.py makes the place it becomes, midnight.py puts it up or takes it down, "
-         "and world/map_raised.py draws it after the world's own places, so that nothing else moves.",
+         "and world/map_raised.py draws it after the world's own places, so that nothing else moves. standing.py says "
+         "which public works a settlement has and lays them over the economy's model; public_works.py says what a council "
+         "can bear and raises (politics/works_matter.py is its vote), gifts.py is one the hero gives.",
          [A + "rules/places/", A + "foundation/state/places_book.py", A + "foundation/state/works_book.py",
           A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "rules/economy/obligations_day.py",
           A + "session/turn/building.py", A + "session/turn/plots.py", A + "world/map_raised.py",
@@ -502,6 +504,7 @@ RULE_NODES = [
          key_files=[A + "rules/places/condition.py", A + "rules/places/known.py", A + "rules/places/authored.py",
                     A + "rules/places/aftermath.py", A + "rules/places/works.py", A + "rules/places/causes.py",
                     A + "rules/places/dealings.py", A + "rules/places/orders.py", A + "rules/places/raising.py",
+                    A + "rules/places/standing.py", A + "rules/places/public_works.py", A + "rules/politics/works_matter.py",
                     A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "foundation/state/places_book.py",
                     A + "world/map_condition.py"],
          invariants=["A place with no row is sound; a settlement itself, a gate and a road's end never have one.",
@@ -517,7 +520,7 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_building_works.py", "src/tests/unit/rpg/test_building_causes.py",
                 "src/tests/unit/rpg/test_building_told.py", "src/tests/unit/rpg/test_building_dealings.py",
                 "src/tests/unit/rpg/test_building_orders.py", "src/tests/unit/rpg/test_building_map.py",
-                "src/tests/unit/rpg/test_building_turn.py",
+                "src/tests/unit/rpg/test_building_turn.py", "src/tests/unit/rpg/test_public_works.py",
                 "src/tests/persistence/test_rpg_world_place_works_integration.py"],
          docs=["docs/rpg/design/building-and-places.md"]),
     node("conduct", "The hero's conduct, and who noticed", "rules",

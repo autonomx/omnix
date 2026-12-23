@@ -196,12 +196,15 @@ def _with_closed(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[s
     return {**model, "holders": holders}
 
 
-def effective_model(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
-    """The economy's model with today's laws over it (section 8), and the holders whose place can't be used closed;
-    ``model`` itself where nothing overlays it."""
+def effective_model(simulation: Mapping[str, Any], model: dict[str, Any], day: int | None = None) -> dict[str, Any]:
+    """The economy's model with today's laws over it (section 8), what the public works standing on ``day`` do to it
+    (building-and-places.md, 10.1), and the holders whose place can't be used closed; ``model`` itself where nothing
+    overlays it."""
+    from app.apps.rpg.rules.places.standing import with_public_works
+
     if not model:
         return model
-    model = _with_closed(simulation, model)
+    model = with_public_works(simulation, _with_closed(simulation, model), day)
     if not _touched(simulation):
         return model
     laws = effective_laws(simulation, model)

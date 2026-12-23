@@ -146,6 +146,13 @@ def facts_lead_on(facts: FactPass, simulation: Mapping[str, Any]) -> tuple[list[
     return facts.run(simulation, pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls, cause=cause))
 
 
+def _public_lots(work: _Working, made: list[StateChange]) -> None:
+    """A lot of the town's map for each public work a council has just opened (building-and-places.md, 10.1)."""
+    from app.apps.rpg.session.turn.plots import public_lots
+
+    work.fold(public_lots(work.document, made))
+
+
 def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: the facts left for this
     day, what they lead to, then people's goals a beat at a time, each with what it led to (delayed-consequences.md, 3;
@@ -169,6 +176,7 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
 
     made, said = places_day(work.simulation, day, hero_at=hero_at)  # building-and-places.md, 6.5
     work.fold(made, said)
+    _public_lots(work, made)
     work.fold(*aftermath(work.simulation, made, day * routines.MINUTES_PER_DAY, hero_at=hero_at))
     _undertakings_day(work, day)
     from app.apps.rpg.rules.brokers.board import brokers_day
@@ -345,7 +353,9 @@ def world_tick(
             from app.apps.rpg.rules.politics.day import close
 
             hero_at = "" if segment_end < before + max(0, on_road) else None
-            work.fold(*close(work.simulation, day=turned - 1, hero_at=hero_at))
+            sat, told = close(work.simulation, day=turned - 1, hero_at=hero_at)
+            work.fold(sat, told)
+            _public_lots(work, sat)
             from app.apps.rpg.rules.belief.day import prune as belief_prune
 
             work.fold(belief_prune(work.simulation, day=turned))  # the belief section's bounds (belief, 15)

@@ -2,13 +2,15 @@
 the town the hero asks in, off its drawn map. The rules draw no maps, so whoever asks them hands these in."""
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections, coin_book
+from app.apps.rpg.foundation.state.changes import BuildingOpened, BuildingRevised, StateChange
+from app.apps.rpg.rules.economy import market_trade, works
 from app.apps.rpg.rules.places import orders, plots
+from app.apps.rpg.rules.places.authored import BRIDGE
 
 
 def plots_here(session: Mapping[str, Any]) -> plots.Lots:
@@ -32,4 +34,27 @@ def _lots(session: Mapping[str, Any], market: str, *, homes_last: bool = False) 
     return free_town_lots(session, market, homes_last=homes_last)
 
 
-__all__ = ["lots_to_buy", "plots_here"]
+def public_lots(session: Mapping[str, Any], changes: Sequence[StateChange]) -> list[StateChange]:
+    """A lot for each public work ``changes`` opened, asked on the campaign they are in (section 10.1): the lowest that
+    is free, and only where more are free than the hero has plots left, so that a council never builds on their last.
+    A bridge has none, and a work without one is no place."""
+    simulation = _d(_sections.simulation_state_of(session))
+    opened = [change.work_id for change in changes if isinstance(change, BuildingOpened)
+              and change.row.get("kind") == works.RAISE and change.row.get("lot") is None]
+    if not opened:
+        return []
+    rows = works.open_rows(market_trade.book_of(simulation))
+    made: list[StateChange] = []
+    for work_id in opened:
+        row = _d(rows.get(work_id))
+        settlement = _s(row.get("settlement"))
+        if not row or _d(row.get("plan")).get("building") == BRIDGE:
+            continue
+        lots = sorted(_lots(session, settlement) or ())
+        if len(lots) > plots.left(simulation, settlement):
+            made.append(BuildingRevised(work_id=work_id, row={
+                **{key: value for key, value in row.items() if key != coin_book.CASH}, "lot": lots[0][0]}))
+    return made
+
+
+__all__ = ["lots_to_buy", "plots_here", "public_lots"]

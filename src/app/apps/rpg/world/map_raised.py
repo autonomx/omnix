@@ -20,7 +20,13 @@ ROLE_OF = {"house": "house", "workshop": "smithy", "stall": "market", "granary":
            "infirmary": "healer"}  # what a kind is drawn as; any other is a hall
 _TOLD = {"house": "A small new house of one room, with a hearth, a bed and a table.",
          "workshop": "A small new workshop of one room, with a bench and a clear work floor.",
-         "stall": "A small new market stall with a counter and shelves for goods."}
+         "stall": "A small new market stall with a counter and shelves for goods.",
+         "granary": "A new granary: one long raised floor with grain bins along the walls and a loading door.",
+         "wall": "The gatehouse of a new wall: a guards' room beside the gate, with a stair up to the walk.",
+         "watch_house": "A new watch house of one room, with a desk, a rack of arms and a barred corner.",
+         "market_hall": "A new market hall: a wide open floor between posts, with room for many stalls.",
+         "school": "A new school of one tall room, with benches, a master's desk and shelves.",
+         "infirmary": "A new infirmary of one long room, with beds along the walls and a table for remedies."}
 _LOT = "building:"
 _EDGE = (4300, 3650)  # by the market, where a building with no lot is listed
 _STEPS = ((1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1))

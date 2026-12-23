@@ -575,7 +575,7 @@ Damage must not be a slow way to empty the world. So there is always somebody wh
 - **A holder's repair** that is overdue after 60 days (6.4) becomes the council's.
 - **A floor.** If a repair of the council's is overdue after 60 days or one of the households' after 30, or if it would be the council's and the settlement **has no council**, the settlement does it as a **bee**: the households give the hands for
   nothing, at a crew of 2, and fetch the materials for nothing as well. Every settlement has a treasury in the book, so that says nothing about a council: it has none where no polity
-  rules it (`authority.sovereign_of` is empty) and no market tax is taken. The households become the payer (6.3) and `bee` is set. Where a bee begins on the day the work is opened, the holder of the place adds no coin, since a bee would never spend it.
+  rules it (`authority.sovereign_of` is empty) and no market tax is taken. As built, one that a polity rules but that takes no tax and has had nothing over its reserve lately (10.2's running sum is 0) is treated the same: its council could never pay, and the balance run had a village's smithy shut for the 60 days for nothing. The households become the payer (6.3) and `bee` is set. Where a bee begins on the day the work is opened, the holder of the place adds no coin, since a bee would never spend it.
   `bee` ends when anybody but the households becomes the payer, as when the hero buys the house back (9.2). A bee needs no coin at all, so it always ends. It takes long, but a place can't stay shut for ever because
   a hamlet has no treasury. A ruin that nobody needs (no service, no worker, no sleeper) is let stand: ruins are good places.
 - With these numbers and the coin there, a shut shop in a town is open again two to three weeks after the fire, a ruined inn in about
@@ -827,7 +827,7 @@ what stands: `raised_here(simulation, settlement, day)`, from the finished rows 
 | Market hall | town | 250 + 250 | A stall's day costs a third less; a fair brings half as much again | `economy/ventures.pitch_day`; the room a fair fills in `world.fair` |
 | Bridge or made road | village | 200 + 250 | One road out of the settlement, named when it is chosen, takes × 0.8 of its time, and weather lengthens it half as much. A road out is one that leads to a place of another settlement or of none; a settlement all of whose roads stay inside it can't have this work, and it is never among those a council or the hero may choose | One helper, `road_minutes(simulation, road_id, day)`, read by the hero's travel (`rules/ways.py`), by word's edges (`word/travel._edges`) and by the overlay, which works out the `days` of each caravan route over that road again as `economy/routes.derive` does; the weather's part in `rules/weather.road` |
 | School | town | 180 + 150 | The people who learn there need a fifth fewer days | `TO_ABLE` and `TO_MASTER` as `aspirations/lessons.py` counts them for a teacher of that settlement. The hero's own paid lessons cost 800‰ there (below) |
-| Infirmary | town | 200 + 200 | Better care, less spread | Only when the disease plan is on `main`: its care and its spread are named there. Until then it isn't in the list |
+| Infirmary | town | 200 + 200 | Better care, less spread | As built, the disease plan being on `main`: half the chance that an outbreak arrives there, with a season, a caravan or the hero, and half the chance to catch one in a day (`health/outbreaks._cared_for`); every rolled treatment, the hero's and a healer's, is 2 easier (`health/treat.INFIRMARY`) |
 
 - **The overlay.** What is a figure of the settlement's profile (`capacity`, `spoils_k`, `guards`, and `households` with
   growth, and the `days` of a caravan route) goes through `politics/effective.effective_model`, which already hands the economy's day, the markets and the caravans one
@@ -923,7 +923,7 @@ It is announced, lobbied for, voted on and vetoed by what stands: `SittingAnnoun
 - On a yes, `_sit` gives `BuildingOpened` beside its `PolicyDecided`. The polity's row keeps `works_asked`, the day this matter was last decided, yes or no, which is how the next close knows that the season has had it. `PolicyDecided` writes it.
 - **What has pressed** is the issue of its latest decision of the past 60 days whose issue is one of `ISSUES`, so neither a sitting on works nor one at which nothing pressed; else nothing. A vetoed matter needs no rule: `PolicyVetoed` leaves
   it in the row, it comes up again at the next sitting, and what is decided then is on record.
-- **Which settlement** of its ground: of those that can afford the work (below) and had nothing raised in the last two seasons, the one where this issue is highest by `settlement_signals`; equal
+- **Which settlement** of its ground: of those that can afford the work (below) and had nothing raised in the last year (as built: with two seasons the balance run gave eight works a year in ten settlements), the one where this issue is highest by `settlement_signals`; equal
   ones by more households, then by id. With no such settlement there is no such matter.
 
 **Without a polity**, a settlement with a treasury decides in the places' day of a season's first day (a year's, when slow), by the highest of its own signals if that is at
@@ -1186,7 +1186,7 @@ broken, `learned` also walks the rows of `conditions` and `hero_knows`, which ar
 | 3 | The hero and works: working on it, giving, ordering a repair; the deeds; `works_here` and its cards | intent |
 | 4 | The hero builds: plots, the order, `PlaceRaised`, the stored lot, the holding with a place, clearing; `plots`, `holdings`, `my_works` and their cards | intent, narration |
 | 5 | Rooms; bought houses get a place; the hero's damage and upkeep | intent |
-| 6 | Public works, the matter of public works, a public work given by the hero | intent |
+| 6 | Public works, the matter of public works, a public work given by the hero (the balance run holds, 2026-12-23: about four a year in ten settlements) | intent |
 | 7 | Arson (Q-917) | intent |
 | 8 | Growth (Q-924), only if the balance run is steady | none |
 

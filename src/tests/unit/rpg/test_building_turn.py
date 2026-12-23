@@ -7,7 +7,7 @@ import pytest
 from app.apps.rpg.edge.api.payloads.places_view import with_places
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.rules.economy import works as W
-from app.apps.rpg.rules.places import grounds, orders as O
+from app.apps.rpg.rules.places import gifts, grounds, orders as O
 from app.apps.rpg.session.turn.building import building, building_cards
 from app.apps.rpg.session.turn.intent import valid_readings
 from app.apps.rpg.session.turn.planning import plan_action
@@ -79,3 +79,14 @@ def test_the_screen_shows_the_plots_the_open_work_and_then_the_house() -> None:
     assert "my_works" not in view
     (house,) = view["holdings"]
     assert (house["kind"], house["name"]) == ("house", "Ash House") and house["town"] and "a week to keep" in house["costs"]
+
+
+def test_a_work_for_everybody_goes_through_the_same_turn_and_opens_in_their_name() -> None:
+    doc = _asking()
+    target = next(row.entity_id for row in scene_of(doc).entities if row.entity_id.startswith(gifts.RAISE))
+    doc, priced = _turn(doc, target)
+    assert priced.refused and not w.works(doc) and "belong to nobody" in priced.lines[0]
+    _, least = gifts.costs(w.sim(doc), w.TOWN, target.rsplit(":", 1)[-1])
+    doc, _ = _turn(doc, target, money=f"{least} copper", place_name="Starfall Store")
+    [row] = w.works(doc).values()
+    assert (row["what"], row["payer"]) == ("Starfall Store", B.HERO)

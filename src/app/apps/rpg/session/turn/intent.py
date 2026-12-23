@@ -125,7 +125,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
               "money slot when a sum is named), give up one the hero pays for, ask about plots to build on, or have a "
               "house, workshop or stall built, a room added to a building of the hero's or the building taken down, "
               "found on the map or left alone (the plot or building it names; the "
-              "first of its kind when it names none); other work for wages is work",
+              "first of its kind when it names none), or give the settlement a granary, wall, watch house, market hall, "
+              "bridge, school or infirmary of its own; other work for wages is work",
               frozenset({"build"})),
     "settle": ("close a matter the hero has found out about, aimed at one of its choices listed in SCENE: settle a "
                "quest one of those ways, let a question lie, or look into what never added up; only when the line "
@@ -139,7 +140,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "44",
+    "rpg.turn_intent.readings", "45",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "

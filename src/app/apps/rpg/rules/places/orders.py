@@ -1,6 +1,7 @@
 """What the hero has built, and taken down (docs/rpg/design/building-and-places.md, sections 8.1, 8.2 and 9): asking about
 plots, ordering a house, a workshop or a stall on one, rooms added to it, and having a building of their own cleared; the
-rest of what is asked about a building of theirs is handed on (``rooms.py``, ``bought.py``, ``lying.py``). Pure.
+rest of what is asked about a building of theirs is handed on (``rooms.py``, ``bought.py``, ``lying.py``), and so is a
+public work they give the settlement (``gifts.py``). Pure.
 
 An order that names no sum is answered with the price and changes nothing, and the choice stays in the scene: yes or no
 is the player's next line or a click, and no question waits in the state.
@@ -13,7 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BuildingOpened, PurseChanged
 from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import bought, clearing, condition as C, lying, plots, raising, rooms
+from app.apps.rpg.rules.places import bought, clearing, condition as C, gifts, lying, plots, raising, rooms
 from app.apps.rpg.rules.places.dealings import (
     FIRST_SHARE,
     MINUTES,
@@ -97,7 +98,7 @@ def choices(simulation: Mapping[str, Any], lots: plots.Lots) -> list[tuple[str, 
         kinds = [kind for kind in plots.BUILDS if not plots.kind_refusal(simulation, market, kind)]
         out += [(f"{OF_KIND[kind]}{plot.id}", f"have a {kind} built{_where(plot)}")
                 for plot in plots.free(simulation, market, lots) for kind in kinds]
-    return out
+    return out + gifts.choices(simulation, market)
 
 
 def _where(plot: plots.Plot) -> str:
@@ -206,7 +207,7 @@ def _clear(simulation: Mapping[str, Any], place_id: str, money: str, minute: int
 
 def is_order(target_id: str) -> bool:
     """Whether a choice is one of this file's."""
-    return target_id.startswith((ASK, CLEAR, rooms.ROOM, bought.FIND, lying.KEEP, *OF_KIND.values()))
+    return target_id.startswith((ASK, CLEAR, rooms.ROOM, bought.FIND, lying.KEEP, gifts.RAISE, *OF_KIND.values()))
 
 
 def act(simulation: Mapping[str, Any], target_id: str, *, lots: plots.Lots, money: str = "", named: Named = ("", ""),
@@ -224,6 +225,8 @@ def act(simulation: Mapping[str, Any], target_id: str, *, lots: plots.Lots, mone
         return bought.find(simulation, target_id.removeprefix(bought.FIND), lots)
     if target_id.startswith(lying.KEEP):
         return lying.keep(simulation, target_id.removeprefix(lying.KEEP))
+    if target_id.startswith(gifts.RAISE):
+        return gifts.act(simulation, target_id, asker(simulation)[0], lots=lots, money=money, named=named)
     kind = next((kind for kind, prefix in OF_KIND.items() if target_id.startswith(prefix)), "")
     if not kind:
         return refused_with("There is no such building to order.")
@@ -239,7 +242,7 @@ def on_offer(simulation: Mapping[str, Any], lots: plots.Lots) -> dict[str, Any]:
     no = plots.refusal(simulation, market, lots)
     kinds = [] if no else [kind for kind in plots.BUILDS if not plots.kind_refusal(simulation, market, kind)]
     priced = {kind: costs(simulation, kind, market) for kind in kinds}
-    return {"asked": who, "why_not": no,
+    return {"asked": who, "why_not": no, "gifts": gifts.on_offer(simulation, market),
             "plots": [] if no else [
                 {"id": plot.id, "where": plot.where or f"plot {plot.id.removeprefix(plots.NUMBERED)}"}
                 for plot in plots.free(simulation, market, lots)],

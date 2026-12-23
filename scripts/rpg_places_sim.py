@@ -1,15 +1,18 @@
 """The balance run of buildings and works (docs/rpg/design/building-and-places.md, section 16): worlds run two years with
-no hero, day by day as the world's tick has it (the economy's day, then the places'), once with their works and once
-with the same fires and nobody mending anything.
+no hero, day by day as the world's tick has it (the economy's day, the political close, then the places'), once with
+their works, those the councils choose included, and once with the same fires and nobody mending or raising anything.
 
 The worlds are the campaign fixtures that have an economy and a test world of ten settlements with six buildings each or
 more. A world with few buildings passes without having been tried, so each says how many it has and how many were hit;
-the test world decides, and is run with several seeds. The bands:
+the test world decides, and is run with several seeds. Its city, a town and three smaller places of the north are ruled by
+a council, and the towns of the south have a treasury and no polity. The bands:
 
 - conservation, exact: every day the coin book balances;
 - no settlement (none is at war here) has more than a tenth of its buildings shut or ruined on more than 100 days in
   1,000;
-- no settlement's staples are short on more days than without the works, but for one day in a hundred, and its wages are within 5% of that run's.
+- no settlement's staples are short on more days than without the works, but for one day in a hundred, and its wages
+  are within 5% of that run's;
+- in the test world, between two and six public works are opened a year.
 
 Run: ``python scripts/rpg_places_sim.py`` from the repository root, ``--days N`` to shorten, ``--world NAME`` for one.
 Exit 1 when a band is broken.
@@ -31,16 +34,19 @@ sys.path.insert(0, str(ROOT / "src"))
 from app.apps.rpg.foundation.state import changes as c, coin_book  # noqa: E402
 from app.apps.rpg.foundation.state.reducer import reduce  # noqa: E402
 from app.apps.rpg.foundation.state.sections import copper_in  # noqa: E402
+from app.apps.rpg.genesis.worlds.published_opening_state import _politics  # noqa: E402
 from app.apps.rpg.rules.economy import figures as F, market_trade, markets, works as W  # noqa: E402
 from app.apps.rpg.rules.economy.world import economy_day  # noqa: E402
 from app.apps.rpg.rules.places import condition as C  # noqa: E402
-from app.apps.rpg.rules.places import works as places  # noqa: E402
+from app.apps.rpg.rules.places import public_works, works as places  # noqa: E402
+from app.apps.rpg.rules.politics.day import close  # noqa: E402
 
 FIXTURES = ROOT / "src" / "tests" / "rpg" / "fixtures" / "campaign_documents_v5"
-DAY = 1440
+DAY, YEAR = 1440, 360
 SEEDS = (977, 1954, 2931, 3908)
 OUT_SHARE_K, OUT_DAYS_K = 100, 100
 WAGES_WITHIN_K = 50
+PUBLIC_A_YEAR = (2, 6)
 SIZES = {"hamlet": 2, "village": 4, "town": 3, "city": 1}
 # What stands in every settlement of the test world, and in the towns besides: a name and what is given there.
 STANDING = (("Inn", ("lodging", "meal")), ("Smithy", ("repair",)), ("Moot Hall", ()), ("Mill", ("shop_goods",)),
@@ -94,6 +100,8 @@ def ten_settlements() -> dict[str, Any]:
     day = int(simulation["environment"]["absolute_minutes"]) // DAY
     simulation["world_model"], simulation["world_economy"] = markets.founded(
         world, simulation, day=day, purse=copper_in(simulation["player_state"]["currency"]))
+    _politics(simulation, {"factions": [{"id": "faction:north", "name": "the Northern Council", "polity": {
+        "kit": "civic", "form": "council", "ground": ["region:north"], "seat": towns[0]}}]}, day=day)
     simulation["location_id"] = simulation["current_location_id"] = towns[-1]
     simulation["player_state"]["location_id"] = towns[-1]
     simulation["quest_state"] = {}
@@ -115,7 +123,9 @@ def worlds() -> dict[str, dict[str, Any]]:
 def run(document: dict[str, Any], days: int, *, works: bool) -> dict[str, Any]:
     """One world run ``days``: what was hit and mended, and how each settlement did."""
     if not works:
-        with mock.patch.object(places, "ordered", lambda simulation, day: []):
+        with (mock.patch.object(places, "ordered", lambda simulation, day: []),
+              mock.patch.object(public_works, "councils_choose", lambda simulation, day, ahead=0: []),
+              mock.patch.object(public_works, "pick", lambda *_: ("", "", ""))):
             return run(document, days, works=True)
     document = deepcopy(document)
     simulation = document["simulation_state"]
@@ -125,14 +135,18 @@ def run(document: dict[str, Any], days: int, *, works: bool) -> dict[str, Any]:
     short: dict[str, int] = dict.fromkeys(towns, 0)
     wages: dict[str, int] = dict.fromkeys(towns, 0)
     hits: dict[str, int] = {}
+    public: dict[str, int] = {}
     took: list[int] = []
     opened = unbalanced = 0
     for day in range(first, first + days):
         moved, _ = economy_day(document["simulation_state"], before=(day - 1) * DAY, after=day * DAY)
         environment = {**document["simulation_state"]["environment"], "absolute_minutes": day * DAY}
         document, _ = reduce(document, [*moved, c.WorldTicked(simulation={"environment": environment})], owned=True)
-        changes, _ = places.places_day(document["simulation_state"], day)
-        document, _ = reduce(document, changes, owned=True)
+        sat, _ = close(document["simulation_state"], day=day - 1)
+        document, _ = reduce(document, sat, owned=True)
+        made, _ = places.places_day(document["simulation_state"], day)
+        document, _ = reduce(document, made, owned=True)
+        changes = [*sat, *made]
         simulation = document["simulation_state"]
         book, model = market_trade.book_of(simulation), market_trade.model_of(simulation)
         unbalanced += not coin_book.balanced(book, copper_in(simulation["player_state"]["currency"]))
@@ -140,6 +154,9 @@ def run(document: dict[str, Any], days: int, *, works: bool) -> dict[str, Any]:
             if isinstance(change, c.PlaceConditionChanged) and change.condition != "sound":
                 hits[change.condition] = hits.get(change.condition, 0) + 1
             opened += isinstance(change, c.BuildingOpened)
+            if isinstance(change, c.BuildingOpened) and change.row["kind"] == W.RAISE:
+                kind = change.row["plan"]["building"]
+                public[kind] = public.get(kind, 0) + 1
         took += [int(row["closed"]) - int(row["opened"]) for row in W.rows(book).values()
                  if row.get("closed") == day and row.get("state") == W.DONE]
         for market, stands in towns.items():
@@ -148,7 +165,7 @@ def run(document: dict[str, Any], days: int, *, works: bool) -> dict[str, Any]:
             shortage = (book.get("counters") or {}).get(market, {}).get("shortage") or {}
             short[market] += any(shortage.get(group) for group in F.STAPLES)
             wages[market] += int(model["settlements"][market].get("wage_k") or 0)
-    return {"buildings": sum(map(len, towns.values())), "hits": hits, "opened": opened, "done": len(took),
+    return {"buildings": sum(map(len, towns.values())), "hits": hits, "opened": opened, "public": public, "done": len(took),
             "days_each": round(sum(took) / len(took), 1) if took else 0, "unbalanced": unbalanced,
             "left": len(C.conditions(document["simulation_state"])), "waiting": len(W.open_rows(book)),
             "out_k": {market: count * F.K // days for market, count in out.items() if count},
@@ -167,6 +184,10 @@ def judged(name: str, document: dict[str, Any], days: int) -> dict[str, Any]:
             broken.append(f"{market}: staples short on {short} days, {without['short'][market]} without")
         if abs(with_works["wages"][market] - without["wages"][market]) * F.K > without["wages"][market] * WAGES_WITHIN_K:
             broken.append(f"{market}: wages more than 5% from the run without")
+    if name.startswith("ten") and days >= YEAR:
+        raised = sum(with_works["public"].values())
+        if not PUBLIC_A_YEAR[0] * days <= raised * YEAR <= PUBLIC_A_YEAR[1] * days:
+            broken.append(f"{raised} public works in {days} days: outside {PUBLIC_A_YEAR} a year")
     shown = {key: value for key, value in with_works.items() if key not in {"short", "wages", "unbalanced"}}
     return {"name": name, "days": days, "settlements": len(with_works["short"]), **shown,
             "short_days": [sum(with_works["short"].values()), sum(without["short"].values())], "broken": broken}

@@ -204,7 +204,7 @@ def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
     out = dict(book)
     for part, rows in ((_book.HOLDERS, change.holders), (_book.HOUSEHOLDS, change.households),
                        (_book.TREASURIES, change.treasuries), (_book.CONTRACTS, change.contracts),
-                       (_book.WORKS, change.works)):
+                       (_book.WORKS, change.works), (_book.SURPLUS, change.surplus)):
         if rows:
             out[part] = {**(book.get(part) if isinstance(book.get(part), dict) else {}), **copy_state(rows)}
     if change.works_dropped:

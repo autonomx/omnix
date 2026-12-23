@@ -8533,6 +8533,10 @@ export interface components {
             notable?: {
                 [key: string]: unknown;
             }[];
+            /** Surplus */
+            surplus?: {
+                [key: string]: number;
+            };
             /** To Day */
             to_day: number;
             /** Treasuries */

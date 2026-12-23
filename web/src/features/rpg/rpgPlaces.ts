@@ -90,6 +90,8 @@ export interface RpgPlotsPreview {
   plots: { id: string; where: string; offers: RpgBuildOfferPreview[] }[];
   /** What a building of each kind costs: its plot, the most the building takes, and the least paid at the start. */
   kinds: { kind: string; plot: string; building: string; least: string }[];
+  /** The public works the hero could give the settlement: the name with its article, the most it costs, the least at once. */
+  gifts: { kind: string; name: string; cost: string; least: string; offers: RpgBuildOfferPreview[] }[];
 }
 
 /** The campaign view's ``plots``; undefined where nobody answers for any. */
@@ -106,8 +108,36 @@ export function buildPlots(session: Record<string, unknown> | undefined): RpgPlo
     return name ? [{ kind: name, plot: firstString(kind.plot) ?? '', building: firstString(kind.building) ?? '',
       least: firstString(kind.least) ?? '' }] : [];
   });
+  const gifts = records(row.gifts).flatMap((gift) => {
+    const kind = firstString(gift.kind);
+    const name = firstString(gift.name);
+    return kind && name ? [{ kind, name, cost: firstString(gift.cost) ?? '', least: firstString(gift.least) ?? '',
+      offers: buildOffers(gift.offers) }] : [];
+  });
   const whyNot = firstString(row.why_not) || undefined;
-  return plots.length || whyNot ? { asked: firstString(row.asked) ?? '', whyNot, plots, kinds } : undefined;
+  return plots.length || whyNot || gifts.length
+    ? { asked: firstString(row.asked) ?? '', whyNot, plots, kinds, gifts } : undefined;
+}
+
+/** The public works of the settlement the hero is in: those that stand, and the one being raised. */
+export interface RpgSettlementWorksPreview {
+  town: string;
+  stands: { name: string; outOfUse: boolean }[];
+  open?: { name: string; far: string; pays: string; waits?: string };
+}
+
+/** The campaign view's ``settlement_works``; undefined where there is none. */
+export function buildSettlementWorks(session: Record<string, unknown> | undefined): RpgSettlementWorksPreview | undefined {
+  const row = recordValue(session?.settlement_works);
+  const stands = records(row?.stands).flatMap((work) => {
+    const name = firstString(work.name);
+    return name ? [{ name, outOfUse: work.out_of_use === true }] : [];
+  });
+  const raising = recordValue(row?.open);
+  const name = firstString(raising?.name);
+  const open = raising && name ? { name, far: firstString(raising.far) ?? '', pays: firstString(raising.pays) ?? '',
+    waits: firstString(raising.waits) || undefined } : undefined;
+  return stands.length || open ? { town: firstString(row?.town) ?? '', stands, open } : undefined;
 }
 
 /** Something the hero holds, with its building's condition as they last knew it. */

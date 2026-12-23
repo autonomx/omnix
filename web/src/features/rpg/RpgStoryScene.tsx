@@ -11,7 +11,8 @@ import {
 import { storyMessageIdentity, useRpgTurnUiMessages } from './rpgTurnUiStore';
 import { RpgAnnouncer } from './RpgAnnouncer';
 import { RpgPlaceState } from './RpgPlaceState';
-import type { RpgPlaceStatePreview } from './rpgPlaces';
+import type { RpgPlaceStatePreview, RpgSettlementWorksPreview } from './rpgPlaces';
+import { RpgSettlementWorks } from './RpgSettlementWorks';
 import { useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgSceneText } from './RpgSceneText';
 import { speakerLabel } from './rpgUiRecords';
@@ -34,6 +35,7 @@ interface RpgStorySceneProps {
   heroSummary: RpgHeroSummaryPreview;
   /** How the place stands when it is damaged, closed or in ruins. */
   placeState?: RpgPlaceStatePreview;
+  settlementWorks?: RpgSettlementWorksPreview;
   recentEvents: string[];
   selectedSessionSummary: RpgSessionSummaryPreview;
   /** Rolls a roll the game showed first (dice.md): its line and card, played as the turn. None while a turn is on
@@ -48,7 +50,7 @@ interface RpgStorySceneProps {
   timeLabel?: string;
 }
 
-export function RpgStoryScene({ children, developerTools = false, heroSummary, onRoll, placeState, recentEvents, selectedSessionSummary, stage, storyLoaded = true, storyMessages = [], timeLabel }: RpgStorySceneProps) {
+export function RpgStoryScene({ children, developerTools = false, heroSummary, onRoll, placeState, recentEvents, selectedSessionSummary, settlementWorks, stage, storyLoaded = true, storyMessages = [], timeLabel }: RpgStorySceneProps) {
   const isPreview = selectedSessionSummary.source === 'preview';
   const loreLinks = useRpgLoreLinks();
   const dice = useRpgDiceSettings();
@@ -122,6 +124,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
         {timeLabel ? <p className="rpg-story-time">{timeLabel}</p> : null}
         {isPreview ? null : <RpgAutoplaySwitch />}
         {placeState ? <RpgPlaceState state={placeState} /> : null}
+        {settlementWorks ? <RpgSettlementWorks works={settlementWorks} /> : null}
         {/* Live sessions have no scene art yet: no empty placeholder box. */}
         {isPreview ? (
           <div role="img" className="rpg-scene-art rpg-scene-art-has-image" aria-label={`${selectedSessionSummary.location} scene preview`}>

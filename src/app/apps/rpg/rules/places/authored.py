@@ -184,14 +184,15 @@ def big_enough(size: str, kind: str) -> bool:
 
 
 def roads_out(world: Mapping[str, Any], settlement: str) -> list[str]:
-    """The routes that leave a settlement, by id."""
+    """The roads and tracks that leave a settlement, by id: what a bridge or paving could mend."""
     from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+    from app.apps.rpg.rules.ways import walkable
     from app.apps.rpg.rules.word.travel import settlement_of
 
     found = set()
     for route in (_d(row) for row in _l(world.get("routes"))):
         ends = {settlement_of(world, _s(route.get(name))) or _s(route.get(name)) for name in ("from", "to")}
-        if settlement in ends and len(ends) == 2:
+        if settlement in ends and len(ends) == 2 and walkable(route):
             found.add(route_id_of(route))
     return sorted(found)
 

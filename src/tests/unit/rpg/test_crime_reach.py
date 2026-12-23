@@ -54,6 +54,13 @@ def _key(attempt, wanted) -> tuple[str, object]:
     raise AssertionError("no such roll in 200 keys")
 
 
+def test_from_a_watch_house_they_are_there_in_seven_tenths_of_the_time(monkeypatch) -> None:
+    from app.apps.rpg.rules.places import standing
+
+    monkeypatch.setattr(standing, "stands_at", lambda _sim, place, kind, day=None: (place, kind) == (FLAGON, "watch_house"))
+    assert reach.on_duty(_sim(_wanted(_at(FLAGON, present=(TOMAS,)))), TOWN, FLAGON) == [(4, ALDRIC)]
+
+
 def test_a_call_with_no_guard_here_raises_an_alert_and_the_watch_arrives_on_the_tick() -> None:
     doc = _wanted(_at(FLAGON, present=(TOMAS,)))
     sim = _sim(doc)

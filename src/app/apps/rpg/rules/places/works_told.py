@@ -97,6 +97,25 @@ def stands(simulation: Mapping[str, Any], place_id: str) -> str:
     return f"and the work on it is {far}"
 
 
+def of_settlement(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The public works of the settlement the hero is in: ``stands`` (each by ``name``, with ``out_of_use`` for one whose
+    place can't be used) and the one ``open``; {} where there is none. Nothing of the council's book."""
+    from app.apps.rpg.rules.places import public_works, standing
+    from app.apps.rpg.rules.routines import hero_location
+
+    town = C.settlement_of(simulation, hero_location(simulation))
+    if not town:
+        return {}
+    stands_there = [{"name": work.name, **({} if work.in_use else {"out_of_use": True})}
+                    for work in standing.all_here(simulation, town)]
+    row = W.open_rows(market_trade.book_of(simulation)).get(public_works.under_way(simulation, town))
+    held = waits(row) if row else ""
+    return {**({"town": C.place_name(simulation, town)} if stands_there or row else {}),
+            **({"stands": stands_there} if stands_there else {}),
+            **({"open": {"name": _s(row.get("what")), "far": how_far(row), "pays": who_pays(simulation, row),
+                         **({"waits": held} if held else {})}} if row else {})}
+
+
 def paid_by_hero(simulation: Mapping[str, Any]) -> list[str]:
     """The places of the works the hero pays for: the open ones, and those closed this day."""
     from app.apps.rpg.rules.routines import clock

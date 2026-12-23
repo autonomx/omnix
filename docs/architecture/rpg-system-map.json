@@ -1779,7 +1779,7 @@
       "id": "places",
       "label": "Buildings and works",
       "layer": "rules",
-      "summary": "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and authored.py checks an author's section place_works (plots, public works, ruins, names). At each midnight works.py's places_day runs after the economy's day: causes.py lets fire, a storming and a siege harm buildings (spared.py holds some back), and each week whose task a repair is, is opened as a work with its own account in the coin book (economy/works.py its sums, economy/works_day.py its day, state/works_book.py its steps). works_told.py puts a work into words. dealings.py is the hero's own hand in it (mechanic build, and work for the hours): session/turn/building.py makes the turn and the cards of it. orders.py is a building ordered on a plot (plots.py says which are free, session/turn/plots.py finds the free lots on the town's map) or ordered down (clearing.py); raising.py makes the place it becomes, midnight.py puts it up or takes it down, and world/map_raised.py draws it after the world's own places, so that nothing else moves.",
+      "summary": "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and authored.py checks an author's section place_works (plots, public works, ruins, names). At each midnight works.py's places_day runs after the economy's day: causes.py lets fire, a storming and a siege harm buildings (spared.py holds some back), and each week whose task a repair is, is opened as a work with its own account in the coin book (economy/works.py its sums, economy/works_day.py its day, state/works_book.py its steps). works_told.py puts a work into words. dealings.py is the hero's own hand in it (mechanic build, and work for the hours): session/turn/building.py makes the turn and the cards of it. orders.py is a building ordered on a plot (plots.py says which are free, session/turn/plots.py finds the free lots on the town's map) or ordered down (clearing.py); raising.py makes the place it becomes, midnight.py puts it up or takes it down, and world/map_raised.py draws it after the world's own places, so that nothing else moves. standing.py says which public works a settlement has and lays them over the economy's model; public_works.py says what a council can bear and raises (politics/works_matter.py is its vote), gifts.py is one the hero gives.",
       "paths": [
         "src/app/apps/rpg/rules/places/",
         "src/app/apps/rpg/foundation/state/places_book.py",
@@ -1805,6 +1805,9 @@
         "src/app/apps/rpg/rules/places/dealings.py",
         "src/app/apps/rpg/rules/places/orders.py",
         "src/app/apps/rpg/rules/places/raising.py",
+        "src/app/apps/rpg/rules/places/standing.py",
+        "src/app/apps/rpg/rules/places/public_works.py",
+        "src/app/apps/rpg/rules/politics/works_matter.py",
         "src/app/apps/rpg/rules/economy/works.py",
         "src/app/apps/rpg/rules/economy/works_day.py",
         "src/app/apps/rpg/foundation/state/places_book.py",
@@ -1830,6 +1833,7 @@
         "src/tests/unit/rpg/test_building_orders.py",
         "src/tests/unit/rpg/test_building_map.py",
         "src/tests/unit/rpg/test_building_turn.py",
+        "src/tests/unit/rpg/test_public_works.py",
         "src/tests/persistence/test_rpg_world_place_works_integration.py"
       ],
       "docs": [

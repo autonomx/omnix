@@ -1,5 +1,5 @@
-"""What the hero's own works leave behind at a midnight (docs/rpg/design/building-and-places.md, section 6.5): the
-buildings they ordered put up, and those they had cleared taken down. Pure.
+"""What the works leave behind at a midnight (docs/rpg/design/building-and-places.md, section 6.5): the buildings the
+hero ordered and the public works with a lot put up, and those that were cleared taken down. Pure.
 
 Places are raised in the order of their works' keys, so two raised on one midnight always get the same numbers.
 """
@@ -36,18 +36,24 @@ def put_up(simulation: Mapping[str, Any], ended: Mapping[str, Mapping[str, Any]]
     names: dict[str, list[str]] = {}
     ahead = 0
     for work_id, row in sorted(ended.items()):
-        if row.get("state") != W.DONE or row.get("kind") != W.BUILD or _s(row.get("for")) != _book.HERO:
+        heros = row.get("kind") == W.BUILD and _s(row.get("for")) == _book.HERO
+        if row.get("state") != W.DONE or not (heros or row.get("kind") == W.RAISE):
             continue
         market = _s(row.get("settlement"))
-        place, made = raising.finished(after, work_id, row, day, ahead=ahead, also_taken=names.get(market, ()))
+        if heros:
+            place, made = raising.finished(after, work_id, row, day, ahead=ahead, also_taken=names.get(market, ()))
+        else:
+            place = raising.public(after, work_id, row, day, ahead=ahead, also_taken=names.get(market, ()))
+            made = [place]
         if place is None:
             continue
         ahead += 1
         names.setdefault(market, []).append(_s(place.row.get("name")))
         after = with_place(after, place.place_id, place.row)
         changes += made
-        lines.append(f"{place.row['name']} is finished, in {C.place_name(simulation, market) or 'the settlement'}. "
-                     f"It is yours.")
+        if heros:
+            lines.append(f"{place.row['name']} is finished, in {C.place_name(simulation, market) or 'the settlement'}. "
+                         f"It is yours.")
     return after, changes, lines
 
 

@@ -24066,6 +24066,13 @@
             "title": "Notable",
             "type": "array"
           },
+          "surplus": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Surplus",
+            "type": "object"
+          },
           "to_day": {
             "minimum": 0,
             "title": "To Day",

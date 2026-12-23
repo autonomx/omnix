@@ -3,7 +3,7 @@ import type { RpgPlotsPreview } from './rpgPlaces';
 import './RpgYourCharacter.css';
 
 /** The plots to build on, where somebody here answers for them (building-and-places.md, 8 and 14): what a building of
- * each kind costs, and each free plot with the buttons that ask for it. */
+ * each kind costs, each free plot with the buttons that ask for it, and the public works the hero could give. */
 export function RpgPlotsHere({ onCardAction, onSelectCommand, plots }: {
   onCardAction?: (command: string, card: Record<string, unknown>) => void;
   onSelectCommand: (command: string) => void;
@@ -30,6 +30,19 @@ export function RpgPlotsHere({ onCardAction, onSelectCommand, plots }: {
           <RpgBuildOffers label={`What you can have built: ${plot.where}`} offers={plot.offers} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
         </div>
       ))}
+      {plots.gifts.length ? (
+        <div className="rpg-here-ask">
+          <p>What you could give the settlement</p>
+          <ul className="rpg-character-words" aria-label="What a public work costs">
+            {plots.gifts.map((gift) => (
+              <li key={gift.kind}>
+                {gift.name}: at most {gift.cost}, at least {gift.least} at once
+                <RpgBuildOffers label={`Give ${gift.name}`} offers={gift.offers} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </details>
   );
 }

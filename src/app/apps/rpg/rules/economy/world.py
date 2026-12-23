@@ -52,7 +52,7 @@ from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy.markets import MAKER, RETAIL
 from app.apps.rpg.rules.economy.obligations_day import Obligations
-from app.apps.rpg.rules.economy.works import Grounds
+from app.apps.rpg.rules.economy.works import RAISE, Grounds, open_rows
 from app.apps.rpg.rules.economy.works_day import Works
 from app.apps.rpg.rules.politics import state as _politics
 
@@ -311,6 +311,8 @@ class _Day(Obligations, Works):
     def spoil_and_store(self, market: str) -> list[str]:
         """Spoilage, then storage over capacity (section 7). The groups that overflowed."""
         holders = [*self.by_market.get(market, []), *self.abroad.get(market, [])]
+        place = _d(self.places.get(market))
+        kept_k = _int(place.get("spoils_k")) or F.K  # a granary's keeping (building-and-places.md, 10.1)
         for holder in holders:
             counts = self.counts(holder, market)
             spoiling = self.remainders(holder, _book.SPOILING)
@@ -318,11 +320,11 @@ class _Day(Obligations, Works):
                 rate = _int(_d(self.goods.get(definition)).get("spoils_k"))
                 if not rate or counts[definition] <= 0:
                     continue
+                rate = max(1, rate * kept_k // F.K)
                 accrued = _int(spoiling.get(definition)) + counts[definition] * rate
                 counts[definition] -= min(counts[definition], accrued // F.K)
                 spoiling[definition] = accrued % F.K
         over: list[str] = []
-        place = _d(self.places.get(market))
         for group, cap in sorted(_d(place.get("capacity")).items()):
             members = [key for key in sorted(self.goods) if _s(_d(self.goods[key]).get("group")) == group]
             stored = {holder: sum(_int(self.counts(holder, market).get(key)) for key in members) for holder in holders}
@@ -671,12 +673,13 @@ class _Day(Obligations, Works):
                     for holder in self.by_market.get(sid, []) if _s(self.profiles[holder].get("kind")) == MAKER}
             refs = self.references(market)
             brought = 0
+            fair_k = _int(_d(self.places[market]).get("fair_k")) or F.K  # a market hall's room (10.1)
             for group, keys in sorted(_d(_d(self.places[market]).get("accept")).items()):
                 if group in near:
                     continue
                 for definition in sorted(_s(key) for key in _l(keys)):
                     for holder in self.local_retail(market, definition):
-                        room = (_int(_d(self.profiles[holder].get("share")).get(definition))
+                        room = (_int(_d(self.profiles[holder].get("share")).get(definition)) * fair_k // F.K
                                 - _int(self.counts(holder, market).get(definition)))
                         if room <= 0 or definition not in refs:
                             continue
@@ -737,6 +740,7 @@ class _Day(Obligations, Works):
         self.pay_dues(day, markets)
         self.settle(day)
         caravans.depart(self, day, notable)
+        self.tally_surplus()
         self.works_day(day, notable)
         for market in markets:
             self.draws(market)
@@ -824,10 +828,13 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
 
     from app.apps.rpg.rules.economy.market_trade import model_of
 
-    model = model_of(simulation)  # the profile with today's laws over it (politics.md, section 8)
     last = book.get(_book.LAST_DAY)
     today = after // MINUTES_PER_DAY
-    if not book or not model or not isinstance(last, int) or today <= last:
+    if not book or not isinstance(last, int) or today <= last:
+        return [], []
+    # the profile with today's laws over it (politics.md, section 8), and the public works the first of these days has
+    model = model_of(simulation, last + 1)
+    if not model:
         return [], []
     world_model = _d(_sections.world_model_of(simulation))
     from app.apps.rpg.rules.health.outbreaks import open_ones
@@ -835,14 +842,26 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
 
     from app.apps.rpg.rules.places.grounds import grounds
 
-    festivals = _festivals(simulation, model, last + 1, today)
-    moved = advance(model, book, last + 1, today, _routes.conditions(simulation, world_model, model),
-                    pressures=[row for row in _events.pressures_of(simulation)
-                               if row["kind"] != "plague" or amount(simulation, "sickness") <= 0],  # health raises it
-                    outbreaks=[{**row, "market": row.get("settlement")} for row in open_ones(simulation).values()],
-                    activity_k=amount(simulation, "economy_activity"),
-                    obligations=_politics.part(simulation, _politics.OBLIGATIONS),
-                    festivals=festivals, grounds=grounds(simulation, model, book, last + 1, today, festivals))
+    pressures = [row for row in _events.pressures_of(simulation)
+                 if row["kind"] != "plague" or amount(simulation, "sickness") <= 0]  # health raises it
+    outbreaks = [{**row, "market": row.get("settlement")} for row in open_ones(simulation).values()]
+
+    def days(at: Mapping[str, Any], held: Mapping[str, Any], from_book: Mapping[str, Any], first: int, to: int
+             ) -> dict[str, Any]:
+        festivals = _festivals(at, held, first, to)
+        return advance(held, from_book, first, to, _routes.conditions(at, world_model, held), pressures=pressures,
+                       outbreaks=outbreaks, activity_k=amount(simulation, "economy_activity"),
+                       obligations=_politics.part(simulation, _politics.OBLIGATIONS), festivals=festivals,
+                       grounds=grounds(at, held, from_book, first, to, festivals))
+
+    moved: dict[str, Any] = book
+    if any(row.get("kind") == RAISE for row in open_rows(book).values()):
+        # a public work finished on one of these days changes the days after it (building-and-places.md, 10.1)
+        for day in range(last + 1, today + 1):
+            at = {**simulation, "world_economy": moved}
+            moved = days(at, model_of(at, day), moved, day, day)
+    else:
+        moved = days(simulation, model, book, last + 1, today)
     convoys = _d(moved.get(_book.CARAVANS))
     kept = _d(moved.get(_book.EVENTS))
     return [EconomyAdvanced(from_day=last + 1, to_day=today, holders=_changed(book, moved, _book.HOLDERS),
@@ -853,6 +872,7 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
                             contracts=_changed(book, moved, _book.CONTRACTS),
                             works=_changed(book, moved, _book.WORKS),
                             works_dropped=sorted(set(_d(book.get(_book.WORKS))) - set(_d(moved.get(_book.WORKS)))),
+                            surplus=_changed(book, moved, _book.SURPLUS),
                             counters=_d(moved.get(_book.COUNTERS)), ledger=_d(moved.get(_book.LEDGER)),
                             notable=[_d(row) for row in _l(moved.get(_book.NOTABLE))])], []
 

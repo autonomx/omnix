@@ -228,6 +228,8 @@ def test_a_damaged_shop_is_its_keepers_a_house_its_peoples_and_a_shut_shop_the_t
     assert P.task_of(w.sim(doc), w.BARN) == P.Task(f"households:{w.TOWN}")
     shut = w.sim(_hurt("shut", w.INN))
     assert P.task_of(shut, w.INN) == P.Task(f"households:{w.TOWN}", bee=True)  # a village with no council
+    assert P.task_of(shut, w.INN, governed={w.TOWN}) == P.Task(f"households:{w.TOWN}", bee=True)  # one with no coin
+    shut["world_economy"] = {**shut["world_economy"], "surplus": {w.TOWN: 5}}
     assert P.task_of(shut, w.INN, governed={w.TOWN}) == P.Task(f"treasury:{w.TOWN}", adds=keeper)
 
 

@@ -15,7 +15,7 @@ import { abilityPowerLines, growthPower } from './rpgGrowthModel';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
 import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
-import { buildOwned, buildPlaceState, buildPlots, buildWorksHere, type RpgPlaceStatePreview } from './rpgPlaces';
+import { buildOwned, buildPlaceState, buildPlots, buildSettlementWorks, buildWorksHere, type RpgPlaceStatePreview, type RpgSettlementWorksPreview } from './rpgPlaces';
 import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
 import { yourCharacterOf } from './RpgYourCharacter';
 
@@ -46,6 +46,7 @@ export interface RpgWorkspaceState {
   family?: RpgFamilyCardPreview;
   /** How the place the hero is in stands (building-and-places.md, section 14); undefined when it is sound. */
   placeState?: RpgPlaceStatePreview;
+  settlementWorks?: RpgSettlementWorksPreview;
   npcRelationships: RpgNpcRelationshipPreview[];
   sessionSummaries: RpgSessionSummaryPreview[];
   selectedSessionSummary: RpgSessionSummaryPreview;
@@ -138,6 +139,7 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     politics: buildPolitics(selectedSession),
     family: buildFamilyCard(selectedSession),
     placeState: buildPlaceState(selectedSession),
+    settlementWorks: buildSettlementWorks(selectedSession),
     npcRelationships: buildNpcRelationships(selectedSession),
     sessionSummaries,
     selectedSessionSummary,

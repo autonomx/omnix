@@ -515,16 +515,19 @@ def camp(simulation: Mapping[str, Any], reading: Weather, protects: frozenset[st
 
 
 def road(simulation: Mapping[str, Any], reading: Weather, protects: frozenset[str] = frozenset(), *,
-         ground_counts: bool = True, going_counts: bool = True) -> Effect:
+         ground_counts: bool = True, going_counts: bool = True, eased: bool = False) -> Effect:
     """A road's minutes (2.3): the ground (mud ×1.25, snow ×1.5, deep snow ×2; ``footing`` a band lighter) and the
     going (×1.25 in a storm or blizzard), read as the hero sets out on it. A way that the ground does not touch
-    (water, rail, air) or the going does not slow (rail) leaves that one out (travel-modes.md, section 5)."""
+    (water, rail, air) or the going does not slow (rail) leaves that one out (travel-modes.md, section 5). A road
+    bridged or mended (``eased``) is lengthened half as much by each (building-and-places.md, 10.1)."""
     ground = reading.ground
     if "footing" in protects and ground != "dry":
         ground = _GROUND_ORDER[_GROUND_ORDER.index(ground) - 1]
     conditions = [("ground", ground, GROUND_TIMES.get(ground, 100))] if ground_counts else []
     if going_counts and reading.sky in {"storm", "blizzard"}:
         conditions.append(("going", reading.sky, 125))
+    if eased:
+        conditions = [(kind, value, 100 + (times - 100) // 2) for kind, value, times in conditions]
     return effect(simulation, "road", conditions)
 
 
@@ -532,8 +535,11 @@ def road_out(simulation: Mapping[str, Any], route: Mapping[str, Any], destinatio
              protects: frozenset[str] = frozenset()) -> tuple[Weather, Effect]:
     """A road set out on toward ``destination`` at ``minute`` (2.3, Q-296): its sky (its own region's, else its
     destination's), and the going that lengthens it. Travel and the play screen's hover both read it here."""
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+    from app.apps.rpg.rules.places.standing import eased_roads
+
     reading = at(simulation, Under(place=destination, region=road_region(simulation, route, destination)), minute)
-    return reading, road(simulation, reading, protects)
+    return reading, road(simulation, reading, protects, eased=route_id_of(route) in eased_roads(simulation, minute // (24 * 60)))
 
 
 def forage(simulation: Mapping[str, Any], reading: Weather) -> Effect:
