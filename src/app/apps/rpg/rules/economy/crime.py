@@ -335,6 +335,11 @@ def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str
     owed = owed_here(simulation)
     if not owed:
         return [], []
+    from app.apps.rpg.rules.intrigue import debts
+
+    known, looks = debts.collects(simulation)
+    if not known:
+        return looks, []
     market = market_trade.market_here(simulation)
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
     today = market_trade.today(simulation)
@@ -374,10 +379,10 @@ def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str
         changes.append(LoanChanged(loan_id=key, record={**row, **interest, "owed": rest,
                                                         "state": credit.REPAID if rest <= 0 else credit.DEFAULTED}))
     if not taken_coin and not taken_goods:
-        return [], []
+        return looks, []
     took = ", ".join([*([coins(taken_coin, simulation)] if taken_coin else []), *taken_goods])
     cleared = not any(isinstance(change, LoanChanged) and _int(change.record.get("owed")) > 0 for change in changes)
-    return changes, [f"The watch knows you here: they take {took} for what you owe"
+    return [*looks, *debts.named(simulation, looks), *changes], [f"The watch knows you here: they take {took} for what you owe"
                      + ("; your account is settled." if cleared else ", and you still owe more.")]
 
 
