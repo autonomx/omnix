@@ -236,6 +236,8 @@ def follows(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
             if share:
                 transfers.append({"from": pot, "to": market_trade.household_of_person(
                     simulation, npc, _book.households_of(settlement)), "amount": share, "why": "a haul shared"})
+        if rest and not takers:  # nobody is left in it to share with
+            transfers.append({"from": pot, "to": _book.households_of(settlement), "amount": rest, "why": "a haul shared"})
         out.append(MarketGoodsMoved(transfers=transfers))
         if trouble.get("state") == "open" and (owed >= int(trouble.get("sum") or 0) or _s(trouble.get("kind")) == "short"):
             out.append(TroubleSettled(trouble_id=_s(trouble.get("id")), how="paid" if owed else "answered", day=today))

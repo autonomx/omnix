@@ -67,7 +67,7 @@ ENDED_KEPT = 20
 BENTS_MOST = 200  # whose character is kept; then only the known or kept begin one (rules/undertakings/choose.py)
 KNOWN_MOST = 20  # undertakings the hero knows of, kept; the oldest ended go first
 FACTS_MOST = 12  # facts kept of one
-HERO_DID_MOST = 16  # what the hero did in one, kept
+HERO_DID_MOST = 16  # what the hero did in one, kept (coin they put in it besides)
 HELD_MOST = 12  # doubts kept of one member
 REST_KEPT_DAYS = 30  # a rest older than this is over (``rules/undertakings/figures.REST_DAYS``)
 ENDED_FIELDS = ("id", "kind", "settlement", "members", "why", "end", "chain", "hero")
@@ -322,7 +322,7 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         moved = _s(hero.get("part")) != change.part
         did = [dict(_d(one)) for one in _l(hero.get("did"))]
         if change.did:
-            did = [*did, {**dict(change.did), "day": change.day}][-HERO_DID_MOST:]
+            did = _did(did, {**dict(change.did), "day": change.day})
         row["hero"] = _set({"part": change.part, "by": change.by or _s(hero.get("by")),
                             "since": change.day if moved else int(hero.get("since") or change.day), "did": did},
                            "part", "since")
@@ -332,6 +332,30 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
     else:  # pragma: no cover - the reducer sends only these
         raise UndertakingsRefused(f"not an undertaking's change: {getattr(change, 'type', change)}")
     return out
+
+
+def _gift(one: Mapping[str, Any]) -> bool:
+    return _s(one.get("move")) == "help" and int(one.get("coins") or 0) > 0
+
+
+def _did(did: list[dict[str, Any]], one: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the hero did in one, with ``one`` more. Coin they put toward its sum is never dropped, since it is theirs
+    again if the sum isn't raised: a day's gifts are one entry, where the first of them stood. Of the rest the last
+    ``HERO_DID_MOST`` stay (life-stories.md, section 4)."""
+    if _gift(one):
+        first = next((n for n, old in enumerate(did) if _gift(old) and old.get("day") == one["day"]), None)
+        if first is not None:
+            merged = {**did[first], "coins": int(did[first]["coins"]) + int(one["coins"])}
+            return [*did[:first], merged, *did[first + 1:]]
+    did = [*did, one]
+    spare = sum(not _gift(old) for old in did) - HERO_DID_MOST
+    kept = []
+    for old in did:
+        if spare > 0 and not _gift(old):
+            spare -= 1
+            continue
+        kept.append(old)
+    return kept
 
 
 def _learned(part: Mapping[str, Any], change: UndertakingLearned) -> dict[str, dict[str, Any]]:

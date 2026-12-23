@@ -17,6 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import SettlementWoke, StateChange
 from app.apps.rpg.rules.undertakings import choose as C
+from app.apps.rpg.rules.undertakings import ending
 from app.apps.rpg.rules.undertakings import steps as S
 from app.apps.rpg.rules.undertakings import troubles as T
 
@@ -57,7 +58,8 @@ def raise_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 
 def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
-    """What has everything opens, what failed ends; and what follows one already done runs its days (a haul kept).
+    """What has everything opens, what failed ends; what follows one already done runs its days (a haul kept), and any
+    other settled one ends (``ending.over``), so nobody is kept busy by a plan that is over.
     Each is read on the world as the ones before it left it (a trial fold): two settles never both take a teacher's
     last place or settle one trouble."""
     from app.apps.rpg.foundation.state.trial import Trial
@@ -77,8 +79,10 @@ def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
                 from app.apps.rpg.rules.aspirations.day import after_undertaking
 
                 made = [*made, *after_undertaking(now, row, made, day)]
-        elif hasattr(module, "follows"):
-            made = module.follows(now, row, day)
+        else:
+            made = ending.over(now, row, day)
+            if not made and hasattr(module, "follows"):
+                made = module.follows(now, row, day)
         trial.fold(made)
         out += made
     return out
