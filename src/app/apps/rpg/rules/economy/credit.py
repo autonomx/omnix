@@ -184,6 +184,10 @@ def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outco
     if not lender:
         who = _name(simulation, target_id) if target_id else ""
         return Outcome(lines=[f"{who} does not lend coin." if who else "No one here lends coin."], refused=True)
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    if stranger := only_knows(simulation, lender):
+        return Outcome(lines=[stranger], refused=True)
     name = _name(simulation, lender)
     if any(_s(row.get("lender_id")) == lender and _s(row.get("borrower")) == HERO and _s(row.get("state")) == DEFAULTED
            for row in loans(simulation).values()):
@@ -231,6 +235,11 @@ def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcom
                            refused=True)
         owing = here or sorted(owing, key=lambda item: (_int(item[1].get("due")), item[0]))
     key, row = owing[0]
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    stranger = only_knows(simulation, _s(row.get("lender_id")))
+    if stranger and _s(row.get("lender_id")) in _present(simulation):  # one who is elsewhere is paid through their books
+        return Outcome(lines=[stranger], refused=True)
     today = market_trade.today(simulation)
     owed, remainder, weeks = owed_now(row, today, market_trade.week(simulation))
     have = purse(simulation)
@@ -253,6 +262,10 @@ def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int 
 
     if not target_id or target_id not in _present(simulation):
         return Outcome(lines=["Lend to whom? Name someone here."], refused=True)
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    if stranger := only_knows(simulation, target_id):
+        return Outcome(lines=[stranger], refused=True)
     name = _name(simulation, target_id)
     if amount <= 0:
         return Outcome(lines=[f"How much would you lend {name}?"], refused=True)

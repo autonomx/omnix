@@ -336,7 +336,11 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         return TradeOutcome(lines=["No one here sells that."], refused=True, kind="refused")
     # Several here sell it (a town's made stallholders, population.md; the provisions stall): the author's own seller
     # first, then a made one, the stall last; the reading names a seller when the hero speaks to one.
-    provider, offer = min(matches, key=lambda pair: (_s(pair[0].get("provider_id")).startswith("stall:"),
+    # One who takes the hero for somebody else comes after the rest (stealth-and-intrigue.md, 7).
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
+    provider, offer = min(matches, key=lambda pair: (fooled(simulation, _s(pair[0].get("provider_id"))),
+                                                     _s(pair[0].get("provider_id")).startswith("stall:"),
                                                      _s(pair[0].get("provider_id")).startswith("pop:")))
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
     price, why = price_of(simulation, provider, offer)
@@ -422,6 +426,7 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     for, each unit priced at the margin."""
     from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
     from app.apps.rpg.rules.economy import carrying
+    from app.apps.rpg.rules.intrigue.gate import fooled
 
     market = market_trade.market_here(simulation)
     priced = []
@@ -438,7 +443,8 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     fee = market_trade.licence_due(simulation)
     if fee and _purse(simulation) < fee:
         return _unlicensed(simulation, fee)
-    _, holder, provider, offer, discount, why, free = min(priced, key=lambda row: (row[0], row[1]))
+    _, holder, provider, offer, discount, why, free = min(
+        priced, key=lambda row: (fooled(simulation, row[1]), row[0], row[1]))
     definition, name, label = _s(offer.get("market_good")), _s(provider.get("provider_name")), _s(offer.get("label"))
     asked = 1 if free else max(1, min(_figures.MOST_GOODS_AT_ONCE, quantity or 1))  # a gift is given once
 
@@ -977,6 +983,10 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     if _s(row.get("npc_id")) not in present:
         return Payment(lines=[f"{name} isn't here to pay."], refused=True)
+    from app.apps.rpg.rules.intrigue.gate import joins, only_knows
+
+    if joins(simulation, _s(row.get("subject"))) and (stranger := only_knows(simulation, _s(row.get("npc_id")))):
+        return Payment(lines=[stranger], refused=True)
     if _purse(simulation) < amount:
         return Payment(lines=[f"You don't have {coins(amount, simulation)} for {name}."], refused=True)
     return Payment([PurseChanged(delta_copper=-amount, reason=f"{asks.PAY_REASON}{ask_id}",

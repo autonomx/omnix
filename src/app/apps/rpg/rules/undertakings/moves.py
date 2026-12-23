@@ -185,6 +185,13 @@ def _member_here(at: _At, target: str) -> str:
     return target if target in at.members and target in at.here else ""
 
 
+def _only_knows(at: _At, target: str) -> str:
+    """Why they won't do it with whoever they take the hero for (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    return only_knows(at.simulation, target)
+
+
 def _ended(at: _At, result: str, cause: Mapping[str, Any]) -> list[StateChange]:
     """It ends now, by the hero's hand: its kind gives back what its pot raised, else it ends when its pot is empty."""
     from app.apps.rpg.foundation.state import coin_book as _book
@@ -220,6 +227,8 @@ def ask_in(at: _At, target: str) -> Moved:
         return _no("They want nothing more to do with you.")
     if not npc:
         return _no("None of them is here to ask.")
+    if stranger := _only_knows(at, npc):
+        return _no(stranger)
     if not (_has(at, "what") or _has(at, "who")):
         return _no("You know too little of it to ask to be let in.")
     name = _name(at.simulation, npc)
@@ -316,6 +325,8 @@ def advise(at: _At, choice: str) -> Moved:
         return _no("Say whether it should be later or earlier.")
     if head not in at.here:
         return _no("The one who leads it isn't here.")
+    if stranger := _only_knows(at, head):
+        return _no(stranger)
     shift = DAY if choice == "later" else -DAY
     start, end = int(window.get("from") or 0) + shift, int(window.get("to") or 0) + shift
     last = max((int(_d(step).get("to") or 0) for step in _l(at.row.get("steps"))
@@ -463,6 +474,8 @@ def turn(at: _At, target: str) -> Moved:
     npc = _member_here(at, target)
     if not npc:
         return _no("None of them is here.")
+    if stranger := _only_knows(at, npc):
+        return _no(stranger)
     if (set(at.members) & at.here) - {npc}:
         return _no("Not with the others there.")
     name = _name(at.simulation, npc)
@@ -496,6 +509,8 @@ def answer_need(at: _At, target: str) -> Moved:
     who = _s(trouble.get("who"))
     if target != who or who not in at.here:
         return _no("The one it is for isn't here.")
+    if stranger := _only_knows(at, who):
+        return _no(stranger)
     cost = int(trouble.get("sum") or 0)
     if purse(at.simulation) < cost:
         return _no(f"It would take {coins(cost, at.simulation)}, more than you carry.")

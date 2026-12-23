@@ -38,6 +38,18 @@ def _quest_id(quest: Mapping[str, Any]) -> str:
     return _s(quest.get("quest_id") or quest.get("id"))
 
 
+def _for_the_hero_alone(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
+    """Why the giver of a main story's act or a deep quest, here and taking the hero for somebody else, won't have them
+    take it on (stealth-and-intrigue.md, 7): it is meant for the hero. "" for an ordinary one, or a giver elsewhere."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+    from app.apps.rpg.rules.routines import present_now
+
+    giver = _s(quest.get("giver_id"))
+    if not (isinstance(quest.get("arc"), Mapping) or quest.get("deep")) or giver not in present_now(simulation)[1]:
+        return ""
+    return only_knows(simulation, giver)
+
+
 def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome:
     quests = _quests(simulation)
     quest = next((row for row in quests if _quest_id(row) == quest_id), None)
@@ -72,6 +84,8 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
                               refused=True, minutes=0)
     if status != "available":
         return RequestOutcome(lines=[f"{title} is already under way."], refused=True, minutes=0)
+    if stranger := _for_the_hero_alone(simulation, quest):
+        return RequestOutcome(lines=[stranger], refused=True, minutes=0)
     if _limited(quest) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
         return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
     objective = _s(quest.get("objective"))

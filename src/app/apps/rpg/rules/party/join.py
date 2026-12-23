@@ -265,6 +265,10 @@ def join(simulation: Mapping[str, Any], npc_id: str, *, revision: int = 0) -> Re
         return RequestOutcome(lines=[f"{name} already travels with you."], refused=True, minutes=0)
     if npc_id not in present:
         return RequestOutcome(lines=[f"{name} is not here to ask."], refused=True, minutes=0)
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    if stranger := only_knows(simulation, npc_id):  # nobody joins somebody who isn't there (stealth-and-intrigue.md, 7)
+        return RequestOutcome(lines=[stranger], refused=True, minutes=0)
     if len(active_members(simulation)) >= limit(simulation):  # party_full: no turn; waiting members don't count
         return RequestOutcome(lines=[f"Your party is full; {name} cannot join it."], refused=True, minutes=0)
     held = asks.unresolved_ask(simulation, npc_id, RECRUIT_SUBJECT)

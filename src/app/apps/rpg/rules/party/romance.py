@@ -198,6 +198,10 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     active = {_s(row.get("npc_id")) for row in active_members(simulation)}
     if npc_id not in present and npc_id not in active:
         return RequestOutcome(lines=[f"{name} is not here to ask."], refused=True, minutes=0)
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    if stranger := only_knows(simulation, npc_id):
+        return RequestOutcome(lines=[stranger], refused=True, minutes=0)
     if not open_to_romance(profile_of(simulation, npc_id)):
         return RequestOutcome(lines=[f"{name} turns you down: they are not open to that, with you or anyone."])
     stage, affection, trust, day = stage_of(simulation, npc_id), _affection(simulation, npc_id), bond(
@@ -268,6 +272,10 @@ def part(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     present = set(_s(row) for row in _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids") or ())
     if npc_id not in present and npc_id not in {_s(row.get("npc_id")) for row in active_members(simulation)}:
         return RequestOutcome(lines=[f"{name} is not here to tell."], refused=True, minutes=0)
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    if stranger := only_knows(simulation, npc_id):
+        return RequestOutcome(lines=[stranger], refused=True, minutes=0)
     if stage_of(simulation, npc_id) not in PAST:
         return RequestOutcome(lines=[f"There is no romance between you and {name} to end."], refused=True, minutes=0)
     made, lines = _ending(simulation, npc_id, by="hero", reason="parted")

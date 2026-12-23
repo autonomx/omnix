@@ -784,6 +784,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         aimed = aim(simulation, planned.reason, target, step=slots.step, topics=slots.topics)
         if aimed.question:  # two subjects named: the hero is asked which, and nothing is resolved
             return Resolution([next_turn(session)], [aimed.question], refused=True, told=False)
+        from app.apps.rpg.rules.intrigue.gate import joins, only_knows
+
+        if joins(simulation, aimed.subject) and (stranger := only_knows(simulation, target)):
+            return Resolution([next_turn(session)], [stranger], refused=True, told=False)  # stealth-and-intrigue.md, 7
         turn_key = str(next_turn(session).turn_count)
         tried = check(simulation, planned.reason, target, turn_key=turn_key,
                       difficulty=aimed.difficulty, ask_id=aimed.ask_id, subject=aimed.subject)

@@ -277,14 +277,18 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
     if not opportunity or opportunity.get("state") != B.OPEN or job.get("taken"):
         return M.refused(f"That {word} has been taken.")
     index = job_grade(row, opportunity)
-    member = S.is_member(simulation, broker_id)
+    stranger = W.stranger_to(simulation, row)  # open work is a stranger's to take, whoever they are under the hood
+    member = S.is_member(simulation, broker_id) and not stranger
+    if stranger and not (row.get("open_jobs") is not False and index == 0):
+        return M.refused(stranger)
     if not member and not (row.get("open_jobs") is not False and index == 0):
         return M.refused(f"Only those {W.word(row, 'member')} with {title} may take that {word}.")
     if member and not L.may_take(simulation, row, index):
         return M.refused(f"That {word} is beyond your {W.word(row, 'grade')}.")
-    if not member and M.rival_holding(simulation, row):
+    if not member and not stranger and M.rival_holding(simulation, row):
         return M.refused(f"{title} won't give work to one of its rivals.")
-    if S.expelled(simulation, broker_id, M.today(simulation)) or S.record(simulation, broker_id).get(B.FOR_GOOD):
+    if not stranger and (S.expelled(simulation, broker_id, M.today(simulation))
+                         or S.record(simulation, broker_id).get(B.FOR_GOOD)):
         return M.refused(f"{title} won't deal with you.")
     if not W.at_post(simulation, row):
         return M.refused(f"You need to be at the {W.word(row, 'board')} of {title} to take that.")

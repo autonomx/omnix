@@ -141,7 +141,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
             if _s(office.get("kind")) in ("officer", "seat") and ruler in present and \
                     _trust(simulation, ruler) >= SERVE_TRUST:
                 out.append((f"politics:serve:{pid}:{office_id}", f"Take the office of {title} in {names[pid]}",
-                            {"kind": "serve", "polity": pid, "office": office_id}))
+                            {"kind": "serve", "polity": pid, "office": office_id, "ruler": ruler}))
             if _s(office.get("succession")) in ("chosen", "elected") and A.sovereign_of(simulation, here) == pid \
                     and backing_blocs(simulation, pid):
                 out.append((f"politics:stand:{pid}:{office_id}", f"Stand for {title} in {names[pid]}",
