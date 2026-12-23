@@ -98,7 +98,9 @@ def test_what_the_turn_tells_bears_a_claim_out() -> None:
 def test_people_have_their_own_building_on_their_mind() -> None:
     doc = at_minute(hurt(hurt(document(), BARN, "ruined"), SMITHY, "shut"), 12 * 1440)
     place, said = talk.on_mind(sim(doc), BRINDLE)
-    assert place == SMITHY and said == "their home, Gearwing's Smithy, was left unusable in a fire 9 days ago"
+    assert place == SMITHY
+    assert said == ("their home, Gearwing's Smithy, was left unusable in a fire 9 days ago, "
+                    "and nobody has begun to mend it")
     assert talk.on_mind(sim(document()), BRINDLE) == ("", "")
     assert talk.on_mind(sim(hurt(document(), HALL, "ruined")), BRINDLE) == ("", "")
     assert INN not in sim(doc)["place_works"][CONDITIONS] and C.condition_of(sim(doc), LOFT) == "shut"

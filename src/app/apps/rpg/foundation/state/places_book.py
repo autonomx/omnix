@@ -3,7 +3,7 @@ the hero knows of it, what was put up and taken down since. Pure: a change in, t
 
 ``{"conditions": {place: {condition, cause, by, since, was, line}}, "hero_knows": {place: {condition, minute}},
 "left": {settlement or place: minute}, "raised": {place: row}, "cleared": {place: {name, kind, settlement, day}},
-"count": the last number given to a place, "queue": [ids of works that wait], "outcomes": {an author's outcome: the
+"count": the last number given to a place, "outcomes": {an author's outcome: the
 day it came about}}``. A place with no row is ``sound``.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from typing import Any
 from .changes_places import PlaceConditionChanged, PlaceConditionKnown
 
 CONDITIONS, HERO_KNOWS, LEFT = "conditions", "hero_knows", "left"
-RAISED, CLEARED, COUNT, QUEUE, OUTCOMES = "raised", "cleared", "count", "queue", "outcomes"
+RAISED, CLEARED, COUNT, OUTCOMES = "raised", "cleared", "count", "outcomes"
 SOUND, DAMAGED, SHUT, RUINED, GONE = "sound", "damaged", "shut", "ruined", "cleared"
 STEPS = (SOUND, DAMAGED, SHUT, RUINED)
 OUT_OF_USE = frozenset({SHUT, RUINED})
@@ -25,7 +25,7 @@ class PlacesRefused(ValueError):
 
 
 def empty() -> dict[str, Any]:
-    return {CONDITIONS: {}, HERO_KNOWS: {}, LEFT: {}, RAISED: {}, CLEARED: {}, COUNT: 0, QUEUE: [], OUTCOMES: {}}
+    return {CONDITIONS: {}, HERO_KNOWS: {}, LEFT: {}, RAISED: {}, CLEARED: {}, COUNT: 0, OUTCOMES: {}}
 
 
 def rows(part: Any, key: str) -> dict[str, Any]:
@@ -84,5 +84,5 @@ def _known(held: dict[str, Any], change: PlaceConditionKnown) -> dict[str, Any]:
 
 
 __all__ = ["CLEARED", "CONDITIONS", "COUNT", "DAMAGED", "GONE", "HERO_KNOWS", "LEFT", "OUTCOMES", "OUT_OF_USE", "PlacesRefused",
-           "QUEUE", "RAISED", "RUINED", "SHUT", "SOUND", "STEPS", "apply", "condition_in", "empty", "rows", "stepped",
+           "RAISED", "RUINED", "SHUT", "SOUND", "STEPS", "apply", "condition_in", "empty", "rows", "stepped",
            "worse"]

@@ -27,8 +27,12 @@ _MAY = {B.SOUND: {OPEN, WHOLE}, B.DAMAGED: {OPEN, HURT}, B.SHUT: {BOARDED, HURT}
 
 
 def _works(simulation: Mapping[str, Any]) -> dict[str, set[str]]:
-    """What may be said of the work on a place, for each with a work the hero can know of."""
-    return {}
+    """What may be said of the work on each place that has one open or lately ended: nothing of one the hero can't
+    know of."""
+    from app.apps.rpg.rules.places.works_told import spoken_of
+
+    return {place: ({DONE, WHOLE} if done else {UNDONE}) if knows else set()
+            for place, (done, knows) in spoken_of(simulation).items()}
 
 
 def facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -36,11 +40,11 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     there is a work to speak of. Two places of one name: either may be meant."""
     works = _works(simulation)
     part = _sections.place_works_of(simulation)
-    ids = {*C.conditions(simulation), *B.rows(part, B.HERO_KNOWS), *works}
+    hurt = {*C.conditions(simulation), *B.rows(part, B.HERO_KNOWS)}
+    ids = hurt | set(works)
     if not ids:
         return {}
     locations = _d(C.world_of(simulation).get("locations"))
-    hurt = {place for place in ids if place not in works}
     ids |= {place for place, row in locations.items() if _s(_d(row).get("site_id")) in hurt}  # the rooms in them
     names: dict[str, list[str]] = {}
     for place, row in sorted(locations.items()):
@@ -62,6 +66,7 @@ _IS = r"(?:is|was|are|were|stands?|stood|lies|lay|sits?|sat|remains?|looks?|look
 _HAS = r"(?:has|had|has\s+been|had\s+been|was|is)"
 _HOW = r"(?:\s+(?:now|still|all|just|already|finally|at\s+last|once\s+more|again|badly|half|partly|mostly|quite|completely|" \
        r"entirely|little\s+more\s+than|nothing\s+but|only))*"
+_WHOLLY = _HOW.replace("badly|half|partly|mostly|", "")  # half built isn't built
 _WHOLE_WORD = r"(?=\s*(?:[.,;:!?)\u2014]|$)|\s+(?:now|again|and|at\s+last|once\s+more|since|after|with|by|from|in|on|" \
               r"at|for\s+good|to)\b)"
 _AFTER: dict[str, str] = {  # what follows the name
@@ -72,9 +77,9 @@ _AFTER: dict[str, str] = {  # what follows the name
     BOARDED: rf"{_IS}{_HOW}\s+(?:boarded(?:\s+up)?|out\s+of\s+use|abandoned|(?:closed|shut)\s+(?:for\s+good|up\s+since))",
     HURT: rf"(?:{_IS}{_HOW}\s+(?:damaged|scorched|charred|burn(?:ed|t)|missing\s+(?:half\s+)?(?:its|the)\s+roof))",
     OPEN: rf"{_IS}{_HOW}\s+(?:open(?:\s+(?:for\s+(?:business|trade|custom)|again))?|back\s+in\s+(?:use|business))",
-    WHOLE: rf"{_IS}{_HOW}\s+(?:whole|intact|undamaged|unharmed|unscathed|untouched|(?:as\s+)?good\s+as\s+new|repaired|"
-           rf"rebuilt|mended|restored|standing\s+again)|{_HAS}{_HOW}\s+(?:been\s+)?(?:repaired|rebuilt|mended|restored)",
-    DONE: rf"{_IS}{_HOW}\s+(?:finished|complete|completed|built)|{_HAS}{_HOW}\s+been\s+(?:finished|completed)",
+    WHOLE: rf"{_IS}{_WHOLLY}\s+(?:whole|intact|undamaged|unharmed|unscathed|untouched|(?:as\s+)?good\s+as\s+new|repaired|"
+           rf"rebuilt|mended|restored|standing\s+again)|{_HAS}{_WHOLLY}\s+(?:been\s+)?(?:repaired|rebuilt|mended|restored)",
+    DONE: rf"{_IS}{_WHOLLY}\s+(?:finished|complete|completed|built)|{_HAS}{_WHOLLY}\s+been\s+(?:finished|completed)",
     UNDONE: rf"{_IS}{_HOW}\s+(?:unfinished|half[-\s]built|half[-\s]finished|half[-\s]done|not\s+yet\s+(?:finished|done))",
 }
 _BEFORE: dict[str, str] = {  # what comes before it

@@ -150,7 +150,8 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: the facts left for this
     day, what they lead to, then people's goals a beat at a time, each with what it led to (delayed-consequences.md, 3;
     ``hero_at``: ``""`` while the hero is on the road, at no place); the story
-    threads' clocks, the party's wages, every market's day with its inputs as they stand today, the brokers' boards
+    threads' clocks, the party's wages, every market's day with its inputs as they stand today, what became of the
+    world's buildings (building-and-places.md, 6.5), the brokers' boards
     (guilds-and-fixers.md, 7), then the animals; last, the day's word (news-and-reputation.md, section 13)."""
     before, after = (day - 1) * routines.MINUTES_PER_DAY, day * routines.MINUTES_PER_DAY
     for made, said in landings(lambda: work.simulation, day, hero_at=hero_at):
@@ -164,6 +165,11 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
     market_days, told = economy_day(work.simulation, before=before, after=after)
     work.fold(market_days, told)
+    from app.apps.rpg.rules.places.works import places_day
+
+    made, said = places_day(work.simulation, day, hero_at=hero_at)  # building-and-places.md, 6.5
+    work.fold(made, said)
+    work.fold(*aftermath(work.simulation, made, day * routines.MINUTES_PER_DAY, hero_at=hero_at))
     _undertakings_day(work, day)
     from app.apps.rpg.rules.brokers.board import brokers_day
 

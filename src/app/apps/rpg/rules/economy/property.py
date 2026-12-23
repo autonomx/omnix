@@ -51,6 +51,14 @@ def holdings(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return {key: _d(row) for key, row in _d(market_trade.book_of(simulation).get(_book.HOLDINGS)).items()}
 
 
+def holding_at(simulation: Mapping[str, Any], place_id: str) -> tuple[str, dict[str, Any]]:
+    """The holding by which the hero owns a building (building-and-places.md, section 9): one held there and not
+    rented; ``("", {})`` for none."""
+    return next(((key, row) for key, row in sorted(holdings(simulation).items())
+                 if place_id and _s(row.get("place_id")) == place_id and _s(row.get("state")) == HELD
+                 and _s(row.get("kind")) not in {ROOM, STAKE} and _s(row.get("tenure")) != RENT), ("", {}))
+
+
 def _place_name(simulation: Mapping[str, Any], market: str) -> str:
     anchor = _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(market)).get("anchor"))
     return _s(_d(_d(_world(simulation).get("locations")).get(anchor)).get("name")) or market
@@ -753,5 +761,5 @@ def holdings_told(simulation: Mapping[str, Any]) -> list[str]:
 
 __all__ = ["ACTIONS", "BUSINESS_PREFIX", "ENDED", "HELD", "HOUSE", "OWN", "RENT", "ROOM", "SEIZED", "SOLD", "STAKE",
            "STALL", "WORKSHOP", "act", "business_profile", "closed_profile", "day_wage", "holdings", "holdings_told",
-           "home_here", "home_place", "keeps_here", "own_profile", "own_stations", "price_of", "property_turn", "sold_since", "stake_value", "title",
+           "holding_at", "home_here", "home_place", "keeps_here", "own_profile", "own_stations", "price_of", "property_turn", "sold_since", "stake_value", "title",
            "usable", "worth_of"]

@@ -30,8 +30,10 @@ def _theirs(simulation: Mapping[str, Any], npc_id: str, place_id: str) -> str:
 
 
 def on_mind(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, str]:
-    """The one place on a person's mind and what they would say of it; ``("", "")`` for none. The worst first."""
+    """The one place on a person's mind and what they would say of it, with how its mending stands; ``("", "")`` for
+    none. The worst first."""
     from app.apps.rpg.foundation.state.places_book import STEPS
+    from app.apps.rpg.rules.places.works_told import stands
 
     hurt = C.conditions(simulation)
     for place_id in sorted(hurt, key=lambda place: (-STEPS.index(_s(hurt[place].get("condition"))), place)):
@@ -44,7 +46,8 @@ def on_mind(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, str]:
                  "worship": f"{name}, where they worship,"}[what]
         days = held["days"]
         when = "today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago"
-        return place_id, f"{whose} was {_BECAME[held['condition']]}{_BY.get(held['cause'], '')} {when}"
+        return place_id, (f"{whose} was {_BECAME[held['condition']]}{_BY.get(held['cause'], '')} {when}, "
+                          f"{stands(simulation, C.building_of(simulation, place_id) or place_id)}")
     return "", ""
 
 

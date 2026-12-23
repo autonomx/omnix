@@ -189,7 +189,7 @@ def test_an_opened_gate_gives_the_place_that_night_and_is_sabotage() -> None:
         or not A.law_authority_of(_sim(document), town)
     document = reduce(document, acted.changes)[0]
     _, events = W.day(_sim(document), day=day + 1, week=WEEK, week_end=False)
-    assert {"kind": "occupied", "place": town, "by": HAVEN} in events
+    assert {"kind": "occupied", "place": town, "by": HAVEN, "how": "gate"} in events
 
 
 def test_founding_needs_the_hold_the_sworn_the_support_and_the_capital() -> None:

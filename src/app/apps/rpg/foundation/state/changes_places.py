@@ -1,7 +1,8 @@
-"""Changes in the world's buildings: their condition, and what the hero knows of it (building-and-places.md, 14)."""
+"""Changes in the world's buildings: their condition, what the hero knows of it, and the works on them
+(building-and-places.md, 14)."""
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -33,3 +34,47 @@ class PlaceConditionKnown(_Change):
     places: dict[str, dict[str, str | int]] = Field(default_factory=dict)
     seen_sound: tuple[str, ...] = ()
     left: dict[str, int] = Field(default_factory=dict)
+
+
+class BuildingOpened(_Change):
+    """A building work begins, with nothing in its account yet (section 6.3): ``row`` as ``economy/works.new_row``
+    makes it, ``work_id`` the next number of its settlement."""
+
+    type: Literal["building_opened"] = "building_opened"
+    work_id: str = Field(min_length=1)
+    row: dict[str, Any]
+
+
+class BuildingGiven(_Change):
+    """Somebody puts coin, goods or hours into a work. ``coin`` leaves the account of ``by``; the hero's leaves the
+    purse by a ``PurseChanged`` of its own. ``goods`` their worth by group, ``stock`` the units; ``worth`` what the
+    goods and the unpaid hours are remembered as."""
+
+    type: Literal["building_given"] = "building_given"
+    work_id: str = Field(min_length=1)
+    by: str = Field(min_length=1)
+    coin: int = Field(default=0, ge=0)
+    goods: dict[str, int] = Field(default_factory=dict)
+    stock: dict[str, int] = Field(default_factory=dict)
+    hours: int = Field(default=0, ge=0)
+    worth: int = Field(default=0, ge=0)
+
+
+class BuildingRevised(_Change):
+    """A work's row as it stands from now on, its account as it was: its place got worse, or somebody else has it."""
+
+    type: Literal["building_revised"] = "building_revised"
+    work_id: str = Field(min_length=1)
+    row: dict[str, Any]
+
+
+class BuildingClosed(_Change):
+    """A work given up outside the economy's day (section 6.3): ``sold`` what was over, ``{good, holder, units,
+    coin}``; ``back`` what its payer has again, the hero by a ``PurseChanged`` after it; the rest is the households'.
+    ``row`` is what stays of it."""
+
+    type: Literal["building_closed"] = "building_closed"
+    work_id: str = Field(min_length=1)
+    row: dict[str, Any]
+    sold: tuple[dict[str, Any], ...] = ()
+    back: int = Field(default=0, ge=0)

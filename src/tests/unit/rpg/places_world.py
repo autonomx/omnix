@@ -74,3 +74,29 @@ def at_minute(doc: dict, minute: int) -> dict:
     """The campaign with its clock at ``minute``, and nothing else moved on."""
     environment = {**doc["simulation_state"].get("environment", {}), "absolute_minutes": minute}
     return made(doc, c.WorldTicked(simulation={"environment": environment}))
+
+
+def day_passed(doc: dict, day: int) -> tuple[dict, list, list[str]]:
+    """The campaign a midnight later, as the world's tick has it: the economy's day, then the places'."""
+    from app.apps.rpg.rules.economy.world import economy_day
+    from app.apps.rpg.rules.places.works import places_day
+
+    moved, lines = economy_day(sim(doc), before=(day - 1) * DAY, after=day * DAY)
+    doc = at_minute(made(doc, *moved), day * DAY)
+    changes, said = places_day(sim(doc), day)
+    return made(doc, *changes), changes, [*lines, *said]
+
+
+def book(doc: dict) -> dict:
+    return sim(doc)["world_economy"]
+
+
+def works(doc: dict) -> dict:
+    return book(doc).get("works", {})
+
+
+def balanced(doc: dict) -> bool:
+    from app.apps.rpg.foundation.state import coin_book
+    from app.apps.rpg.foundation.state.sections import copper_in
+
+    return coin_book.balanced(book(doc), copper_in(sim(doc)["player_state"]["currency"]))

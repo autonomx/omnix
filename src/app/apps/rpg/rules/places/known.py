@@ -133,7 +133,9 @@ def _told(simulation: Mapping[str, Any], changes: Sequence[StateChange], heard: 
 
 def _paid_for(simulation: Mapping[str, Any]) -> dict[str, str]:
     """The buildings of the works the hero pays for, with how they are: word of those reaches them the same day."""
-    return {}
+    from app.apps.rpg.rules.places.works_told import paid_by_hero
+
+    return {place: C.condition_of(simulation, place) for place in paid_by_hero(simulation)}
 
 
 __all__ = ["TOLD", "described", "known_condition", "learned", "spot_of"]

@@ -800,7 +800,16 @@ def _health_examples(doc: dict, npc: str) -> list:
 def _places_examples(doc: dict, here: str) -> list:
     """The condition of the world's buildings, and what the hero knows of it (building-and-places.md, section 3)."""
     burnt = c.PlaceConditionChanged(place_id=here, condition="damaged", cause="fire", day=3)
+    row = {"kind": "repair", "place_id": here, "settlement": "t", "payer": "treasury:t", "for": "", "state": "open",
+           "cost": 40, "needs": {"hands": 20, "goods": {}}, "done": 0, "brought": {}, "paid": 0, "given": {}, "crew": 4,
+           "opened": 3, "bee": False, "adds": "", "outside": 0, "what": "", "lot": -1}
+    opened = c.BuildingOpened(work_id="work:t:1", row=row)
+    under_way = reduce(doc, [opened])[0]
     return [
+        (opened, doc),
+        (c.BuildingGiven(work_id="work:t:1", by="hero", hours=2, worth=5), under_way),
+        (c.BuildingRevised(work_id="work:t:1", row={**row, "payer": "households:t"}), under_way),
+        (c.BuildingClosed(work_id="work:t:1", row={**row, "state": "abandoned", "closed": 4}), under_way),
         (burnt, doc),
         (c.PlaceConditionChanged(place_id=here, condition="sound", cause="repair", day=9), reduce(doc, [burnt])[0]),
         (c.PlaceConditionKnown(places={here: {"condition": "damaged", "minute": 4400}}, left={"x": 4300}), doc),

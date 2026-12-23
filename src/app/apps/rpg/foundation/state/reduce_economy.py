@@ -192,9 +192,12 @@ def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
         raise ChangeRejected(f"the economy stands at day {last}: day {change.from_day} is not the next")
     out = dict(book)
     for part, rows in ((_book.HOLDERS, change.holders), (_book.HOUSEHOLDS, change.households),
-                       (_book.TREASURIES, change.treasuries), (_book.CONTRACTS, change.contracts)):
+                       (_book.TREASURIES, change.treasuries), (_book.CONTRACTS, change.contracts),
+                       (_book.WORKS, change.works)):
         if rows:
             out[part] = {**(book.get(part) if isinstance(book.get(part), dict) else {}), **copy_state(rows)}
+    if change.works_dropped:
+        out[_book.WORKS] = {key: row for key, row in out[_book.WORKS].items() if key not in change.works_dropped}
     if change.caravans is not None:
         out[_book.CARAVANS] = copy_state(change.caravans)
     if change.events is not None:

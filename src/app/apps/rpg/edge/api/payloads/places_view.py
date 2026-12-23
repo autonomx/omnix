@@ -7,16 +7,16 @@ from typing import Any
 
 
 def place_state(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The condition of the place the hero is in, for the scene's heading: its mark, its line and since when; {} for a
-    sound one."""
+    """The condition of the place the hero is in, for the scene's heading: its mark, its line and since when, with the
+    open work there and how far it is in words; {} for a sound one nobody is at work on."""
     from app.apps.rpg.rules.places.condition import MARKS
     from app.apps.rpg.rules.places.telling import telling
 
-    held = telling(simulation).get("condition")
-    if not held:
-        return {}
-    return {"condition": held["is"], "label": MARKS[held["is"]], "line": held["looks"], "since": held["since"],
-            **({"why": held["why"]} if held.get("why") else {})}
+    told = telling(simulation)
+    held, work = told.get("condition") or {}, told.get("work") or {}
+    return {**({"condition": held["is"], "label": MARKS[held["is"]], "line": held["looks"], "since": held["since"],
+                **({"why": held["why"]} if held.get("why") else {})} if held else {}),
+            **({"work": {key: work[key] for key in ("what", "far", "waits", "pays") if key in work}} if work else {})}
 
 
 def with_places(simulation: Mapping[str, Any], view: dict[str, Any]) -> dict[str, Any]:

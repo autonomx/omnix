@@ -1,6 +1,7 @@
-"""What follows at once when a building can't be used any more (docs/rpg/design/building-and-places.md, section 4.1):
-the hero and their companions get out into the open, and the days of everyone else who was in it are turned. Pure:
-asked on the campaign the change is in already.
+"""What follows at once when a building's condition changes (docs/rpg/design/building-and-places.md, sections 4.1 and
+6.3): the work open on it is given up or needs more, and of one that can't be used any more the hero and their
+companions get out into the open, and the days of everyone else who was in it are turned. Pure: asked on the campaign
+the change is in already.
 """
 from __future__ import annotations
 
@@ -21,12 +22,16 @@ from app.apps.rpg.rules.places import condition as C
 def aftermath(simulation: Mapping[str, Any], applied: Iterable[Any], minute: int,
               *, hero_at: str | None = None) -> tuple[list[StateChange], list[str]]:
     """``hero_at``: where the hero is, ``""`` on the road; ``None`` for where the campaign has them."""
-    hit = {change.place_id for change in applied if isinstance(change, PlaceConditionChanged)
-           and change.condition in OUT_OF_USE and C.out_of_use(simulation, change.place_id)}
-    if not hit:
+    changed = [change for change in applied if isinstance(change, PlaceConditionChanged)]
+    if not changed:
         return [], []
-    changes: list[StateChange] = []
-    lines: list[str] = []
+    from app.apps.rpg.rules.places.works import answered
+
+    changes, lines = answered(simulation, changed, minute // C.DAY)
+    hit = {change.place_id for change in changed
+           if change.condition in OUT_OF_USE and C.out_of_use(simulation, change.place_id)}
+    if not hit:
+        return changes, lines
     at = routines.hero_location(simulation) if hero_at is None else hero_at
     burnt = at if at in hit else C.building_of(simulation, at) if at else ""
     ground = C.open_ground(simulation, C.settlement_of(simulation, at)) if burnt in hit else ""

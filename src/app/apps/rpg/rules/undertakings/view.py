@@ -22,6 +22,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
+    BuildingClosed,
+    BuildingGiven,
+    BuildingOpened,
+    BuildingRevised,
     ArcJobWanted,
     AspirationLearned,
     AspirationMoved,
@@ -115,6 +119,7 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
 DEEPER = (QuestionHeard, PushedBack, LayerAdded, LayerWriting, SpotAdded, QuestBottomReached, ClueLost, LooseEndCold, SightSeen,
           KnowledgeForgotten, ArcJobWanted)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
+BUILDING = (BuildingOpened, BuildingGiven, BuildingRevised, BuildingClosed)  # sent as ``_work_known`` says
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
 
@@ -154,6 +159,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
             if change.places or change.seen_sound:
                 out.append(change.model_copy(update={"left": {}}))
             continue
+        if isinstance(change, BUILDING) and not _work_known(change, before, after):
+            continue
         if isinstance(change, StandingChanged) and any(
                 fact in facts and not known_as_it_is(facts[fact]) for fact in change.source.split(",")):
             out.append(change.model_copy(update={"source": ""}))  # the number moves on the day, the reason waits
@@ -184,6 +191,19 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     if ticked:
         out.insert(tick_at, _one_tick(ticked))
     return out
+
+
+def _work_known(change: BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed,
+                before: Mapping[str, Any] | None, after: Mapping[str, Any] | None) -> bool:
+    """Whether the report tells of a building work: the hero's own, or one in the settlement they are in
+    (building-and-places.md, section 14)."""
+    from app.apps.rpg.rules.economy import works
+    from app.apps.rpg.rules.economy.market_trade import book_of, market_here
+    from app.apps.rpg.rules.places.works_told import is_heros
+
+    told = [_d(_sections.simulation_state_of(_d(document))) for document in (after, before) if document]
+    row = next((found for simulation in told if (found := works.rows(book_of(simulation)).get(change.work_id))), {})
+    return is_heros(row) or bool(row) and any(market_here(simulation) == _s(row.get("settlement")) for simulation in told)
 
 
 def _holds_news(word: Mapping[str, Any]) -> bool:

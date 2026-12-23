@@ -419,7 +419,7 @@ Labour (`needs.hands`, `done`, `helped`) is kept in hours, eight to a day (`WORK
    work's settlement.
 
 **An author's outcome that makes the place sound** gives the work up, by the same function. It lands before the
-economy's day (6.5), and `WorkClosed` or `WorkRevised` is given with the landing, so that day's work already
+economy's day (6.5), and `BuildingClosed` or `BuildingRevised` is given with the landing, so that day's work already
 goes by it.
 - Finished rows are kept as one short record (`place_id`, kind, day, who paid) for the place's history. The last 40 a
   campaign are kept, and those of the hero's buildings and public works always. The works' step of the day drops the older ones, after the day's
@@ -478,13 +478,14 @@ each open work, by key:
    | A repair the hero ordered of a place that isn't theirs | 30 days | It passes to whoever's task the place is (section 7), with all that was put in (6.3). It is still the hero's gift by what they gave |
    | The same outside any settlement | 90 days | Nobody's task: it is `abandoned`, and the place keeps the condition it had |
    | A repair by a holder | 60 days | The council's |
-   | A repair by the council or the households | 60 days | A bee (section 7) |
+   | A repair by the council | 60 days | A bee (section 7) |
+   | A repair by the households | 30 days, since it is the same people who would do it as a bee | A bee |
    | A clearing by the council (9.4) | 90 days | `abandoned`, and ordered again later |
    | A bee | none | It needs no coin, so it always ends |
    | A public work the hero ordered (10.4) | 30 days | The council's |
    | A public work of the council's | half a year of the calendar, for **a tenth** of its cost | `abandoned`. It may take three years to pay for (10.2), so it is measured by a smaller step. A day on which the council's repairs took all of its share (10.3) moves the mark on by a day |
 
-   There are four quarters in a cost, and each passing on begins one more wait, so in the very worst case a repair is a year late before the bee begins; with a treasury that can pay next to nothing it is 60 days, or 120 if a holder had it first.
+   There are four quarters in a cost, and each passing on begins one more wait, so in the very worst case a repair is a year late before the bee begins; with a treasury that can pay next to nothing it is 60 days, or 120 if a holder had it first; households that can pay next to nothing begin after 30.
 6. When the hands are all in and the materials too, it is `done`, that day, and its account is closed.
 
 **No work is done**, and nothing is bought or fetched, on a day the settlement is under siege or keeps a festival, or when bad weather takes the day: a storm or a blizzard
@@ -572,13 +573,13 @@ Damage must not be a slow way to empty the world. So there is always somebody wh
   queue is the last healer, the last lodging and the council house, then shops and services, then the rest; equal ones by day
   damaged, then by id. One repair is opened at a time in a hamlet or a village, two in a town, three in a city.
 - **A holder's repair** that is overdue after 60 days (6.4) becomes the council's.
-- **A floor.** If a repair of the council's or the households' is overdue after 60 days, or if it would be the council's and the settlement **has no council**, the settlement does it as a **bee**: the households give the hands for
+- **A floor.** If a repair of the council's is overdue after 60 days or one of the households' after 30, or if it would be the council's and the settlement **has no council**, the settlement does it as a **bee**: the households give the hands for
   nothing, at a crew of 2, and fetch the materials for nothing as well. Every settlement has a treasury in the book, so that says nothing about a council: it has none where no polity
   rules it (`authority.sovereign_of` is empty) and no market tax is taken. The households become the payer (6.3) and `bee` is set. Where a bee begins on the day the work is opened, the holder of the place adds no coin, since a bee would never spend it.
   `bee` ends when anybody but the households becomes the payer, as when the hero buys the house back (9.2). A bee needs no coin at all, so it always ends. It takes long, but a place can't stay shut for ever because
   a hamlet has no treasury. A ruin that nobody needs (no service, no worker, no sleeper) is let stand: ruins are good places.
 - With these numbers and the coin there, a shut shop in a town is open again two to three weeks after the fire, a ruined inn in about
-  six weeks. By a bee the shop takes two to three weeks and the inn about three months, after the 60 days. That is the pace to judge by (section 16).
+  six weeks. By a bee the shop takes two to three weeks and the inn about three months, after the 60 days (30 for a house). That is the pace to judge by (section 16).
 
 ## 8. The hero builds
 
@@ -775,7 +776,7 @@ households (section 7). Its `access` stays `private` and it has no household, so
 sells there. A work of the hero's that is open there is closed by 6.3 if it is an `extend` or a `clear`, and they get back what 6.3 gives them. **An open repair goes on, and changes its payer** (6.3): the settlement's households take it over, as for any
 place nobody owns, with its account and materials. What the hero had paid moves to `given`: it was part of what the buyer took over, they have no claim on it, and it counts as other gifts do when the repair is done (6.6). Its `for` is empty, as the place's owner is.
 One who wants the coin back gives the repair up before selling, and the sale says so before it is confirmed. There are always such households, since a holding is always in a settlement (`property._rent` and `_buy` write it, and Q-921 keeps it so). When the hero buys the place again while the repair is open, the payer changes back by the same rule: what the
-households paid is in `given`, and what the hero pays from then on is `paid`. If it had become a bee, it is one no longer. Both changes are a `WorkRevised` in the turn or the tick that ends or begins the holding, after its `HoldingChanged`. A family home there is lost by the rule that exists (`family/home.home_lost`, which looks at the
+households paid is in `given`, and what the hero pays from then on is `paid`. If it had become a bee, it is one no longer. Both changes are a `BuildingRevised` in the turn or the tick that ends or begins the holding, after its `HoldingChanged`. A family home there is lost by the rule that exists (`family/home.home_lost`, which looks at the
 holding's own record). When the hero buys that kind of holding there again, they get the empty one, the lowest id first, before a new place is raised. So buying and selling can't fill a town with
 houses.
 
@@ -915,7 +916,7 @@ It is announced, lobbied for, voted on and vetoed by what stands: `SittingAnnoun
   the announcement in `rules/word/world.py`, `politics/card.py`, the labels of a favour and a bribe in `politics/acts.py`, `tellings.moments` and `tellings.wrong_claims`, and `government.offers`, where the hero rules or is the steward
   ("Decide on … at court"). A standing order the hero leaves there for `works` is a yes or a no to public works of any kind in any town. A decision keeps its `target` today only when it passed; for `works` it keeps it with every outcome, or "the granary was voted down" couldn't be said. "No longer possible" gets a line of its own there ("the treasury can't bear it now"): today every outcome those lines don't know is told as
   "has no means to answer". A veto keeps only the proposal's name in its change, so its line is made from the row's `matter`, which is still there.
-- On a yes, `_sit` gives `WorkOpened` beside its `PolicyDecided`. The polity's row keeps `works_asked`, the day this matter was last decided, yes or no, which is how the next close knows that the season has had it. `PolicyDecided` writes it.
+- On a yes, `_sit` gives `BuildingOpened` beside its `PolicyDecided`. The polity's row keeps `works_asked`, the day this matter was last decided, yes or no, which is how the next close knows that the season has had it. `PolicyDecided` writes it.
 - **What has pressed** is the issue of its latest decision of the past 60 days whose issue is one of `ISSUES`, so neither a sitting on works nor one at which nothing pressed; else nothing. A vetoed matter needs no rule: `PolicyVetoed` leaves
   it in the row, it comes up again at the next sitting, and what is decided then is on record.
 - **Which settlement** of its ground: of those that can afford the work (below) and had nothing raised in the last two seasons, the one where this issue is highest by `settlement_signals`; equal
@@ -1087,7 +1088,7 @@ replace a work's name in its section (`names`), nothing else.
 
 ## 14. State, changes and owners
 
-New section `simulation_state.place_works`: `{conditions, hero_knows, left, raised, cleared, count, queue}`. In the coin book: `works` and its counter, `growth` and `surplus`. In a polity's row: `works_asked`.
+New section `simulation_state.place_works`: `{conditions, hero_knows, left, raised, cleared, count, outcomes}`. In the coin book: `works` and its counter, `growth` and `surplus`. In a polity's row: `works_asked`.
 Keys named once, in `foundation/state/sections.py`.
 
 | Change | What it does | Owner |
@@ -1096,10 +1097,10 @@ Keys named once, in `foundation/state/sections.py`.
 | `PlaceConditionKnown{places: {place_id: {condition, minute}}, seen_sound: [place_id], left: {id: minute}}` | What the hero now knows of these places (3.5), which rows go because they saw the place whole, and what they left | `rules/places/known.py` |
 | `PlaceRaised{place_id, row, lot, work_id}` | One new `locations` row, its roads, its entry in `raised`, and the counter: a building of the hero's, whose holding follows in a `HoldingChanged` of its own, or a public work with a lot (no holding, no owner). `work_id` is empty for a place bought or found. Refused for an id in use, one that was cleared, or a number that isn't the counter's next | `rules/places/raise_place.py` |
 | `PlaceCleared{place_id, day}` | Moves the row out of `locations` to `cleared`, with its roads, its condition, what the hero knew of it (`hero_knows`, `left`), its entry in `raised` and its stored grid (section 3). Refused for a place that isn't in `raised`, and for one that a `held` holding still names: whoever clears it ends that holding first, in the same turn | the same |
-| `WorkOpened{work_id, row}`, with a `PurseChanged` to it | A work and its account | `rules/places/works.py` |
-| `WorkGiven{work_id, by, goods, coin, hours}` | What the hero put in: to `paid` if they are its payer, else to `given` | the same |
-| `WorkRevised{work_id, kind, needs, payer}` | New needs for a worse condition, or a new payer (6.3) | the same |
-| `WorkClosed{work_id, state}` | Given up by its payer, or by an author's outcome. Closes the account (6.3) | the same |
+| `BuildingOpened{work_id, row}`, with a `PurseChanged` to it | A work and its account | `rules/places/works.py` |
+| `BuildingGiven{work_id, by, goods, coin, hours, worth}` | What the hero put in: to `paid` if they are its payer, else to `given` | the same |
+| `BuildingRevised{work_id, row}` | New needs for a worse condition, or a new payer (6.3) | the same |
+| `BuildingClosed{work_id, row, sold, back}` | Given up by its payer, or by an author's outcome. Closes the account (6.3) | the same |
 | `EconomyAdvanced.works`, `.works_dropped`, `.growth`, `.surplus` | The day's progress, the accounts closed that day, the old finished rows that go (6.3), the towns' growth and their running surplus, with the rest of the book. The reducer merges the change's parts by key, so each row is given whole, with all its fields | `rules/economy/world.py`, as for its other parts |
 
 The works' changes need names that don't read like `WorkDone` and `WorkChanged`, which are about employment. The
@@ -1127,7 +1128,7 @@ prompt, so its golden and the intent gate are run at steps 3, 4 and 7.
 
 | Sent | Sent in part | Left out (`HIDDEN`) |
 |---|---|---|
-| `PlaceConditionKnown`; `PlaceRaised`, `PlaceCleared`, `WorkOpened`, `WorkGiven`, `WorkRevised` and `WorkClosed` when they are of the hero's own place or work, or in the settlement they are in | `WordMade`, `WordTransmitted`, `WordDropped` and `WordCaravansRead`: a word with a `place_told` that the hero hasn't heard is left off. `reported` does that for a word of an unheard fact (`unheard`), and looks only for `facts`, in the stored words and in `WordMade`: both ask for either from now on. `place_told` is a new field of a word's row (`word_row`). `PlaceConditionKnown` without `left` | `PlaceConditionChanged`: it names a place the hero may not have heard of and `by`, who did it. What the hero may know of it comes as `PlaceConditionKnown`. The rest of those in the first column |
+| `PlaceConditionKnown`; `PlaceRaised`, `PlaceCleared`, `BuildingOpened`, `BuildingGiven`, `BuildingRevised` and `BuildingClosed` when they are of the hero's own place or work, or in the settlement they are in | `WordMade`, `WordTransmitted`, `WordDropped` and `WordCaravansRead`: a word with a `place_told` that the hero hasn't heard is left off. `reported` does that for a word of an unheard fact (`unheard`), and looks only for `facts`, in the stored words and in `WordMade`: both ask for either from now on. `place_told` is a new field of a word's row (`word_row`). `PlaceConditionKnown` without `left` | `PlaceConditionChanged`: it names a place the hero may not have heard of and `by`, who did it. What the hero may know of it comes as `PlaceConditionKnown`. The rest of those in the first column |
 
 `EconomyAdvanced` needs nothing: its own `reported()` sends the days and how many records moved, never the records. The test holds that for the works too.
 
@@ -1188,10 +1189,10 @@ broken, `learned` also walks the rows of `conditions` and `hero_knows`, which ar
 Steps 1 and 2 go together to `main`: without repair, damage only piles up. The web's part of a step is made in that step and not after it, with the contract generated again and the web's tests and build run (section 14).
 
 **Before step 6 merges**: the economy's balance run over 720 days, on the published worlds, with works on and off. It must show
-the coin conserved every day, no settlement's staples met on fewer days than without, wages within 50‰, and between two and six
+the coin conserved every day, no settlement's staples met on fewer days than without (but for one day in a hundred: buying stone moves a caravan's day), wages within 50‰, and between two and six
 public works a year in a world of ten settlements. **After step 2**: over the same run no settlement has more than a tenth of its
 buildings shut or ruined on more than 100‰ of the days, but one at war. A world with no building passes that without having been tried. So the run says for each world how many buildings it has and how many were hit, and is also made on a test world of ten settlements with at
-least six buildings each; that one decides.
+least six buildings each; that one decides, with four seeds (`scripts/rpg_places_sim.py`).
 
 **Scenarios** for the playthrough suite:
 
@@ -1244,7 +1245,7 @@ least six buildings each; that one decides.
 37. A work at a wage of 5 goes on by three hours a day for a month, in one go and day by day: the same coin is paid, and never more than was named for the hands.
 38. The hero's house stands, and the game master adds a place elsewhere in the world. The house is on the same lot. Whatever the world's buildings do, each has one lot and no two share one.
     The house is cleared afterwards: the maps are those of a campaign that never had it.
-39. The hero sells a damaged house in a hamlet without a council. The households take over its repair, and when it has waited their 60 days for coin they go on with it as a bee. The hero buys it back half way: the hands are paid again, nothing done is lost, it is done for no more than what
+39. The hero sells a damaged house in a hamlet without a council. The households take over its repair, and when it has waited their 30 days for coin they go on with it as a bee. The hero buys it back half way: the hands are paid again, nothing done is lost, it is done for no more than what
     the work still lacked that day at the wage and prices of its row, and the households are named among those who gave.
 40. An inn burns down in a town three days away. The hero's map shows it as they last saw it, and the turn's report says nothing. A traveller tells them: the map has the mark "In ruins", and a look inside, where they have been before, shows the ruin. They go there when it has been rebuilt without their hearing of it: it is sound from
     the moment they enter the town. They leave, and in the next town hear of the old fire for the first time: the map still shows it whole. In another run they hear first that it was rebuilt and then, from somebody else, that it burned: whole again.

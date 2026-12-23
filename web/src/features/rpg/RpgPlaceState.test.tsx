@@ -15,6 +15,13 @@ describe('how the place the hero is in stands', () => {
     expect(note).toHaveTextContent('The door is nailed over with planks.');
   });
 
+  it('says how far the work on it is, also in a sound place', () => {
+    const work = { what: 'building on', far: 'half done', waits: 'waiting for coin', pays: 'you' };
+    renderWithProviders(<RpgPlaceState state={buildPlaceState({ place_state: { work } })!} />);
+    const note = screen.getByRole('note', { name: 'How this place stands' });
+    expect(note).toHaveTextContent('Work here: building on, half done, waiting for coin. Paid by you.');
+  });
+
   it('says nothing of a sound place', () => {
     expect(buildPlaceState({})).toBeUndefined();
     expect(buildPlaceState(undefined)).toBeUndefined();

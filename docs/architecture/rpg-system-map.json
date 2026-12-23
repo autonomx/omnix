@@ -1779,10 +1779,15 @@
       "id": "places",
       "label": "Buildings and works",
       "layer": "rules",
-      "summary": "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and authored.py checks an author's section place_works (plots, public works, ruins, names).",
+      "summary": "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and authored.py checks an author's section place_works (plots, public works, ruins, names). At each midnight works.py's places_day runs after the economy's day: causes.py lets fire, a storming and a siege harm buildings (spared.py holds some back), and each week whose task a repair is, is opened as a work with its own account in the coin book (economy/works.py its sums, economy/works_day.py its day, state/works_book.py its steps). works_told.py puts a work into words.",
       "paths": [
         "src/app/apps/rpg/rules/places/",
         "src/app/apps/rpg/foundation/state/places_book.py",
+        "src/app/apps/rpg/foundation/state/works_book.py",
+        "src/app/apps/rpg/rules/economy/works.py",
+        "src/app/apps/rpg/rules/economy/works_day.py",
+        "src/app/apps/rpg/rules/economy/obligations_day.py",
+        "scripts/rpg_places_sim.py",
         "src/app/apps/rpg/session/upgrades/place_works.py",
         "src/app/apps/rpg/world/map_condition.py",
         "src/app/apps/rpg/edge/api/payloads/places_view.py"
@@ -1792,19 +1797,28 @@
         "src/app/apps/rpg/rules/places/known.py",
         "src/app/apps/rpg/rules/places/authored.py",
         "src/app/apps/rpg/rules/places/aftermath.py",
+        "src/app/apps/rpg/rules/places/works.py",
+        "src/app/apps/rpg/rules/places/causes.py",
+        "src/app/apps/rpg/rules/economy/works.py",
+        "src/app/apps/rpg/rules/economy/works_day.py",
         "src/app/apps/rpg/foundation/state/places_book.py",
         "src/app/apps/rpg/world/map_condition.py"
       ],
       "invariants": [
         "A place with no row is sound; a settlement itself, a gate and a road's end never have one.",
         "What the hero does not know is not on a map, a card, a prompt that speaks for them, or a turn's report.",
-        "A place that shuts or falls while the hero is in it puts them, and whoever is with them, out on the open ground."
+        "A place that shuts or falls while the hero is in it puts them, and whoever is with them, out on the open ground.",
+        "A work's coin is in the coin book: what goes in or out of its account is conserved.",
+        "n days in one turn mend and break exactly what the same days one by one do."
       ],
       "tests": [
         "src/tests/unit/rpg/test_places_condition.py",
         "src/tests/unit/rpg/test_places_authored.py",
         "src/tests/unit/rpg/test_places_map.py",
         "src/tests/unit/rpg/test_places_telling.py",
+        "src/tests/unit/rpg/test_building_works.py",
+        "src/tests/unit/rpg/test_building_causes.py",
+        "src/tests/unit/rpg/test_building_told.py",
         "src/tests/persistence/test_rpg_world_place_works_integration.py"
       ],
       "docs": [
@@ -4763,6 +4777,7 @@
   ],
   "path_index": {
     "resources/examples/rpg/world-bundles/": "world_bundles",
+    "scripts/rpg_places_sim.py": "places",
     "src/app/apps/rpg/__init__.py": "feature",
     "src/app/apps/rpg/declarations.py": "feature",
     "src/app/apps/rpg/edge/": "release_gates",
@@ -4825,6 +4840,7 @@
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
     "src/app/apps/rpg/foundation/state/witnesses.py": "conduct",
+    "src/app/apps/rpg/foundation/state/works_book.py": "places",
     "src/app/apps/rpg/foundation/stoppable_call.py": "chatter",
     "src/app/apps/rpg/foundation/turn_stream.py": "tracing",
     "src/app/apps/rpg/genesis/": "creator",
@@ -4900,7 +4916,10 @@
     "src/app/apps/rpg/rules/direction.py": "quests",
     "src/app/apps/rpg/rules/ecology.py": "combat",
     "src/app/apps/rpg/rules/economy/": "economy",
+    "src/app/apps/rpg/rules/economy/obligations_day.py": "places",
     "src/app/apps/rpg/rules/economy/ventures.py": "undertakings",
+    "src/app/apps/rpg/rules/economy/works.py": "places",
+    "src/app/apps/rpg/rules/economy/works_day.py": "places",
     "src/app/apps/rpg/rules/environment/": "environment",
     "src/app/apps/rpg/rules/family/": "family",
     "src/app/apps/rpg/rules/groups.py": "combat",

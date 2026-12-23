@@ -302,6 +302,94 @@ def outbreak_word(simulation: Mapping[str, Any], outbreak: Mapping[str, Any], *,
     return [*made, WordMade(word={**row, "transmissions": sent}, due=due)], heard
 
 
+_BECAME = {  # what became of a building, by how it is now and what did it (building-and-places.md, section 13)
+    ("damaged", "fire"): "There was a fire at {name}. It still stands.",
+    ("shut", "fire"): "There was a fire at {name}. It is boarded up.",
+    ("ruined", "fire"): "{name} has burned to the ground.",
+    ("damaged", "war"): "{name} was damaged in the fighting.",
+    ("shut", "war"): "{name} was left unusable by the fighting.",
+    ("ruined", "war"): "{name} was destroyed in the fighting."}
+_WEIGHT_OF = {"damaged": 1, "shut": 2, "ruined": 3}
+DEED_K = 100  # the hero's part of a work's cost, in thousandths, from which its word names them
+
+
+def _mended(name: str, work: Mapping[str, Any]) -> str:
+    from app.apps.rpg.foundation.state import coin_book
+    from app.apps.rpg.rules.economy import works
+
+    payer = _s(work.get("payer"))
+    how = " has been rebuilt" if work.get("kind") == works.REBUILD else " is whole again"
+    if payer.startswith(coin_book.HOUSEHOLDS_PREFIX):
+        by = "The neighbours did the work with their own hands." if work.get("bee") is True else "The people there paid for it."
+    elif payer.startswith(coin_book.TREASURY_PREFIX):
+        by = "The town paid for it."
+    else:
+        by = "Its owner paid for it."
+    return f"{name}{how}. {by}"
+
+
+def places_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], ended: Mapping[str, Mapping[str, Any]], *,
+                day: int, hero_at: str | None = None) -> tuple[list[StateChange], list[str]]:
+    """What became of the world's buildings at the midnight ``day`` begins with (building-and-places.md, section 13),
+    asked on the campaign the changes are in: each that burned or fell, each whole again and who paid for it, and the
+    hero's part in a work that ended (``ended``) when they gave a tenth of it or more. Heard at once by a hero in the
+    settlement."""
+    from app.apps.rpg.foundation.state.changes import PlaceConditionChanged
+    from app.apps.rpg.rules.economy import works
+    from app.apps.rpg.rules.routines import hero_location
+
+    world = T.world_of(simulation)
+    here = hero_location(simulation) if hero_at is None else hero_at
+    near = T.settlement_of(world, here) if here else ""
+    done = {_s(row.get("place_id")): row for row in ended.values() if row.get("state") == works.DONE}
+    made: list[StateChange] = []
+    lines: list[str] = []
+    for change in changes:
+        if not isinstance(change, PlaceConditionChanged):
+            continue
+        place, name = change.place_id, Tl.name_of(simulation, change.place_id)
+        name = name[:1].upper() + name[1:]
+        if change.cause == "repair" and place in done:
+            word_id, weight, text = f"place:whole:{place}:{day}", 1, _mended(name, done[place])
+        elif (change.condition, change.cause) in _BECAME:
+            word_id, weight = f"place:{change.condition}:{place}:{day}", _WEIGHT_OF[change.condition]
+            text = _BECAME[change.condition, change.cause].format(name=name)
+        else:
+            continue
+        word, heard = R.told(simulation, word_id, text, [place], source="places", weight=weight, subjects=[place],
+                             day=day, minute=day * T.MINUTES_PER_DAY, pending=made,
+                             hero_at=place if near and T.settlement_of(world, place) == near else here,
+                             place_told={"place_id": place, "condition": change.condition})
+        made += word
+        lines += heard
+    for work_id, row in sorted(ended.items()):
+        made += _heros_part(simulation, work_id, row, day)
+    return made, lines
+
+
+def _heros_part(simulation: Mapping[str, Any], work_id: str, row: Mapping[str, Any], day: int) -> list[StateChange]:
+    """The hero's deed when a work on another's building is done and they gave a tenth of it or more, told once, here."""
+    from app.apps.rpg.rules.economy import works
+
+    place = _s(row.get("place_id"))
+    gave, cost = _d(row.get("given")).get(S.HERO), row.get("cost")
+    word_id = f"repaired:{work_id}"
+    if (row.get("state") != works.DONE or row.get("kind") not in works.MENDS or not place
+            or S.HERO in (_s(row.get("for")), _s(row.get("payer"))) or not isinstance(gave, int)
+            or not isinstance(cost, int) or gave * 1000 < cost * DEED_K or R.exists(simulation, word_id)):
+        return []
+    world = T.world_of(simulation)
+    settlement = T.settlement_of(world, place)
+    weight = R.release_weight(simulation, "repaired", [place], onlookers=R.CROWD, witnesses=R.CROWD)
+    word = R.word_row(word_id=word_id, act="repaired", day=day, minute=day * T.MINUTES_PER_DAY, source="places",
+                      actor=S.HERO, subjects=[place], place=place, settlement=settlement,
+                      base_weight=R.BASE_WEIGHT["repaired"], witnesses=["the townspeople"], described="a stranger",
+                      place_told={"place_id": place, "condition": "sound"})
+    sent, due = R.releases(simulation, word, [place], day=day, weight=weight,
+                           named=R.hero_known_at(simulation, settlement, day))
+    return [WordMade(word={**word, "transmissions": sent}, due=due)]
+
+
 def _robbed(simulation: Mapping[str, Any], act: Mapping[str, Any]) -> str:
     from app.apps.rpg.rules.crime import chest
 
@@ -353,7 +441,7 @@ def crime_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
     return made
 
 
-__all__ = ["WAR_ACTS", "crime_word", "family_word", "outbreak_word", "politics_word", "stall_word"]
+__all__ = ["DEED_K", "WAR_ACTS", "crime_word", "family_word", "outbreak_word", "places_word", "politics_word", "stall_word"]
 
 
 # --- family's events (section 10: "family's events, when built"; family.md, sections 6 and 8) ---------------------------

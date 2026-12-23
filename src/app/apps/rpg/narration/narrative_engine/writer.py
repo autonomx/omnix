@@ -241,7 +241,9 @@ def writer_payload(
         payload["forbidden_rules"].append(
             "place_state is how this place is now, and goes before anything its description says: a place in ruins has "
             "no walls, roof or trade left to speak of as standing, and what the description tells of it is past. Never "
-            "say who did it, and never say it is mended, open or finished beyond what place_state holds.")
+            "say who did it, and never say it is mended, open or finished beyond what place_state holds. Its work is "
+            "what is being done to this place, how far, and who is at it; nearby is another building of the town, seen "
+            "in passing: a word of it at most.")
     # The scene so far and the moment (scene-prose.md, 1): presentation context for continuity and ambient detail,
     # never a claim; scene_so_far is kept out of the request's identity (idempotent_service).
     if not dialogue_contract:

@@ -1,13 +1,15 @@
 """What the narrator is told of the world's buildings, for the place the hero is in (building-and-places.md, 13). Pure.
 
-The condition with since when and why; never who set a fire, which only the crime record tells."""
+The condition with since when and why, the open work and how far it is, and the last thing to have changed in the
+settlement; never who set a fire, which only the crime record tells."""
 from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.foundation.state import access as _sections, places_book as B
+from app.apps.rpg.rules.places import condition as C, works_told
 
 _WHY = {"fire": "a fire", "arson": "a fire", "war": "the fighting", "author": "", "repair": "",
         "pulled_down": "it was pulled down"}
@@ -18,15 +20,35 @@ def _since(days: int) -> str:
 
 
 def telling(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """``condition`` (what it is, the line, since when, why) of the place the hero is in; {} when it is sound."""
+    """Of the place the hero is in, ``condition`` (what it is, the line, since when, why) when it isn't sound and
+    ``work`` when one is open there; and ``nearby``, what they have just seen of the settlement. {} for nothing."""
     from app.apps.rpg.rules.routines import hero_location
 
-    held = C.told(simulation, hero_location(simulation))
-    if not held:
-        return {}
-    why = _WHY.get(held["cause"], "")
-    return {"condition": {"is": held["condition"], "looks": held["line"], "since": _since(held["days"]),
-                          **({"why": why} if why else {})}}
+    here = hero_location(simulation)
+    held, work, near = C.told(simulation, here), works_told.told(simulation, here), _nearby(simulation, here)
+    why = _WHY.get(held["cause"], "") if held else ""
+    return {**({"condition": {"is": held["condition"], "looks": held["line"], "since": _since(held["days"]),
+                              **({"why": why} if why else {})}} if held else {}),
+            **({"work": work} if work else {}), **({"nearby": near} if near else {})}
+
+
+def _nearby(simulation: Mapping[str, Any], here: str) -> str:
+    """The most recent change to another building of the settlement that the hero saw for the first time this turn."""
+    from app.apps.rpg.rules.routines import clock
+
+    known = B.rows(_sections.place_works_of(simulation), B.HERO_KNOWS)
+    town = C.settlement_of(simulation, here) if known else ""
+    now = clock(simulation) if town else 0
+    hurt = C.conditions(simulation)
+    new = [(hurt[place].get("since") or 0, place) for place, row in known.items()
+           if town and place in hurt and place not in (here, C.building_of(simulation, here))
+           and _d(row).get("minute") == now and _d(row).get("condition") == hurt[place].get("condition")
+           and C.settlement_of(simulation, place) == town]
+    if not new:
+        return ""
+    place = max(new)[1]
+    name = C.place_name(simulation, place) or "a building here"
+    return f"{name}: {C.line_of(simulation, place)} ({_since(C.told(simulation, place)['days'])})"
 
 
 def place_read(simulation: Mapping[str, Any], place_id: str, row: Any, keys: tuple[str, ...] = ("name", "description")

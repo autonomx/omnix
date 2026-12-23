@@ -452,7 +452,9 @@ def _battles(run: _Day) -> None:
         fought += 1
 
 
-def _occupy(run: _Day, place: str, by: str, force_id: str) -> None:
+def _occupy(run: _Day, place: str, by: str, force_id: str, how: str) -> None:
+    """``how`` the town fell: ``gate``, ``held``, ``starved`` or ``stormed``, the only one that breaks its buildings
+    (building-and-places.md, 4)."""
     sovereign = A.sovereign_of(run.simulation, place)
     rows = [row for row in A.watch_rows(run.simulation) if A.settlement_of(_world(run.simulation),
                                                                           _s(_d(row).get("location_id"))) == place
@@ -467,11 +469,11 @@ def _occupy(run: _Day, place: str, by: str, force_id: str) -> None:
     if war_id:
         war = dict(run.wars[war_id])
         held = {**_d(war.get("occupied")), place: {"by": by, "since": run.day, "took": _int(force.get("strength")),
-                                                    "resistance": legitimacy, "garrison": force_id}}
+                                                    "resistance": legitimacy, "garrison": force_id, "how": how}}
         run.set("wars", war_id, {**war, "occupied": held})
     if force:
         run.set("forces", force_id, {**force, "orders": {"kind": "garrison", "target": place, "objective": "defend"}})
-    run.events.append({"kind": "occupied", "place": place, "by": by})
+    run.events.append({"kind": "occupied", "place": place, "by": by, "how": how})
 
 
 def _watch_bands(simulation: Mapping[str, Any], place: str) -> int:
@@ -512,19 +514,19 @@ def _sieges(run: _Day) -> None:
             run.events.append({"kind": "besieged", "place": place, "by": polity})
         if _s(hero_at(run.simulation, "gate", place, run.day).get("for")) == polity:  # the hero opened a gate
             run.set("sieges", siege_id, None)
-            _occupy(run, place, polity, fid)
+            _occupy(run, place, polity, fid, "gate")
             continue
         days = run.day - _int(siege.get("since"))
         if _s(orders.get("kind")) == "hold":  # a corporation holds a district until it's theirs
             if days >= HOLD_DAYS:
                 run.set("sieges", siege_id, None)
-                _occupy(run, place, polity, fid)
+                _occupy(run, place, polity, fid, "held")
             continue
         short = max(G.short_staples(run.simulation, place).values(), default=0)
         watch = _watch_bands(run.simulation, place) * 2 * 1000 * MORALE // 50 * 1500 // 1000
         if short >= SURRENDER_DAYS or _power(run.simulation, force, place, walled_bonus=False) >= 2 * watch:
             run.set("sieges", siege_id, None)
-            _occupy(run, place, polity, fid)
+            _occupy(run, place, polity, fid, "starved" if short >= SURRENDER_DAYS else "stormed")
 
 
 def _liberated(run: _Day, war_id: str, place: str) -> None:

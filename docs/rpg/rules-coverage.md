@@ -562,6 +562,16 @@ In [deep-quests.md](design/deep-quests.md), section 2.
 | `place.told` | The story may not say of a building what the hero has not learnt or what is not so | enforced | `rules/places/claims.py` | `unit/rpg/test_places_telling.py::test_the_narrators_claims_are_held_to_what_the_hero_knows` |  |
 | `place.outcome` | An author's fact breaks or mends a place once, when it comes to hold | enforced | `rules/places/outcomes.py` | `unit/rpg/test_places_authored.py::test_an_outcome_comes_about_once_when_its_facts_come_to_hold` |  |
 | `place.falls` | A place that shuts or falls with people in it puts them out, the hero and party first | enforced | `rules/places/aftermath.py` | `unit/rpg/test_places_authored.py::test_the_hero_and_everyone_else_get_out_of_a_place_that_falls` |  |
+| `place.fire` | A settlement burns by its size and the campaign's setting, and a burnt building goes down a step or more | enforced | `rules/places/causes.py` | `unit/rpg/test_building_causes.py::test_a_fire_begins_where_the_game_master_said_and_harms_one_building_of_a_village` |  |
+| `place.war` | A town taken by force loses buildings the day after, a besieged one a step every ten days | enforced | `rules/places/causes.py` | `unit/rpg/test_building_causes.py::test_a_stormed_town_loses_buildings_the_day_after_and_one_that_opened_its_gate_none` |  |
+| `place.spared` | A quest's place, the last of its kind and the hero's own go no further than damaged | enforced | `rules/places/spared.py` | `unit/rpg/test_building_causes.py::test_a_spared_place_can_be_hit_and_goes_no_further_than_damaged` |  |
+| `place.repair` | A repair takes the hands and goods of its building's kind, and never gets ahead of its materials | enforced | `rules/economy/works.py` | `unit/rpg/test_building_works.py::test_a_repair_takes_its_share_of_what_the_building_takes_whole` |  |
+| `place.day_of_work` | A day of work buys, builds and pays out of the work's own account, and coin is conserved | enforced | `rules/economy/works_day.py` | `unit/rpg/test_building_works.py::test_a_councils_repair_is_done_with_the_coin_and_goods_of_the_town` |  |
+| `place.idle` | No work is done under siege, at a festival or in a storm | enforced | `rules/places/grounds.py` | `unit/rpg/test_building_works.py::test_no_work_is_done_on_an_idle_day_and_a_siege_stops_the_clock_too` |  |
+| `place.who_mends` | A holder mends its own, the households their homes, the council the rest, one after another | enforced | `rules/places/works.py` | `unit/rpg/test_building_works.py::test_a_damaged_shop_is_its_keepers_a_house_its_peoples_and_a_shut_shop_the_towns` |  |
+| `place.bee` | A repair nobody can pay for is done by the neighbours, for no coin | enforced | `rules/economy/works.py` | `unit/rpg/test_building_works.py::test_a_bee_takes_no_coin_and_no_goods_from_anyone` |  |
+| `place.work_told` | A work is told by how far it is and what it waits for, never by a sum | enforced | `rules/places/works_told.py` | `unit/rpg/test_building_told.py::test_the_screen_shows_the_work_where_the_hero_stands_and_no_sum` |  |
+| `place.turn` | A turn over many midnights breaks and mends a town as the same days one by one do | enforced | `session/turn/world_tick.py` | `unit/rpg/test_building_told.py::test_ten_days_in_one_turn_are_ten_days_one_by_one` |  |
 
 ## What the hero did, some days later
 

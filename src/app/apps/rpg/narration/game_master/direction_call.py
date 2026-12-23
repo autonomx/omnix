@@ -56,7 +56,7 @@ _PROMPT = prompt_template(
     "\"seller_id\" and \"price_copper\", \"points\"}} (" + POINTS_RULE + "), a creature (a kind that lives where the hero is) {{\"kind\", "
     "\"archetype\", \"group\", \"traits\", \"weakness\", \"terrains\"}} with no number (code makes them), a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. Propose nothing when nothing "
     "should happen. gm_economic_event, only when CONTEXT has ECONOMY, starts one of its event_kinds at one of its places or regions "
-    "(an id): {{\"kind\", \"place\", \"told\"}}; code sets how long it runs and what it does. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
+    "(an id): {{\"kind\", \"place\", \"told\"}}; code sets how long it runs and what it does; a fire may name \"building_id\", a place id of that town where it starts. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
     "rule. Answer one when the world allows, only through KINDS and only with what the hero knows, and mark each "
     "proposal that answers one with \"answers\": its id and \"fulfils\": true when that proposal completes it. For a "
     "direction you cannot answer now, add {{\"direction\": its id, \"could_not\": why, in a short plain sentence "

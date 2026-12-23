@@ -485,19 +485,30 @@ RULE_NODES = [
          "lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all "
          "that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets "
          "an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and "
-         "authored.py checks an author's section place_works (plots, public works, ruins, names).",
-         [A + "rules/places/", A + "foundation/state/places_book.py", A + "session/upgrades/place_works.py",
+         "authored.py checks an author's section place_works (plots, public works, ruins, names). At each midnight "
+         "works.py's places_day runs after the economy's day: causes.py lets fire, a storming and a siege harm "
+         "buildings (spared.py holds some back), and each week whose task a repair is, is opened as a work with its own "
+         "account in the coin book (economy/works.py its sums, economy/works_day.py its day, state/works_book.py its "
+         "steps). works_told.py puts a work into words.",
+         [A + "rules/places/", A + "foundation/state/places_book.py", A + "foundation/state/works_book.py",
+          A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "rules/economy/obligations_day.py",
+          "scripts/rpg_places_sim.py", A + "session/upgrades/place_works.py",
           A + "world/map_condition.py", A + "edge/api/payloads/places_view.py"],
          key_files=[A + "rules/places/condition.py", A + "rules/places/known.py", A + "rules/places/authored.py",
-                    A + "rules/places/aftermath.py", A + "foundation/state/places_book.py",
+                    A + "rules/places/aftermath.py", A + "rules/places/works.py", A + "rules/places/causes.py",
+                    A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "foundation/state/places_book.py",
                     A + "world/map_condition.py"],
          invariants=["A place with no row is sound; a settlement itself, a gate and a road's end never have one.",
                      "What the hero does not know is not on a map, a card, a prompt that speaks for them, or a turn's "
                      "report.",
                      "A place that shuts or falls while the hero is in it puts them, and whoever is with them, out on "
-                     "the open ground."],
+                     "the open ground.",
+                     "A work's coin is in the coin book: what goes in or out of its account is conserved.",
+                     "n days in one turn mend and break exactly what the same days one by one do."],
          tests=["src/tests/unit/rpg/test_places_condition.py", "src/tests/unit/rpg/test_places_authored.py",
                 "src/tests/unit/rpg/test_places_map.py", "src/tests/unit/rpg/test_places_telling.py",
+                "src/tests/unit/rpg/test_building_works.py", "src/tests/unit/rpg/test_building_causes.py",
+                "src/tests/unit/rpg/test_building_told.py",
                 "src/tests/persistence/test_rpg_world_place_works_integration.py"],
          docs=["docs/rpg/design/building-and-places.md"]),
     node("conduct", "The hero's conduct, and who noticed", "rules",

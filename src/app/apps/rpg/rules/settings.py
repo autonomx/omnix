@@ -157,6 +157,12 @@ SETTINGS: tuple[Setting, ...] = (
             "Turbulent, more of them, and rulers' standing rests lower.",
             (Option("calm", "Calm", 0), Option("usual", "Normal", 100), Option("turbulent", "Turbulent", 150)),
             default="usual", harder=0),
+    # Building-and-places.md, 10.2 (Q-956): how much settlements change by themselves. Not a difficulty.
+    Setting("settlements_develop", "world", "Settlements develop",
+            "How much towns and villages change by themselves: how often a fire breaks out. Whatever burns or falls is "
+            "repaired either way. Off: no fire begins but the game master's.",
+            (Option("off", "Off", 0), Option("slow", "Slow", 50), Option("normal", "Normal", 100)),
+            default="normal", harder=0),
     # Weather-and-seasons.md, 2.6 (Q-270, Q-282): how much the weather does. Off: described, changing no figure; the
     # calendar's rules (daylight, seasons) stay on either way. A campaign without it reads Off; a new game takes the
     # wizard's difficulty (``preset``).
