@@ -30,7 +30,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import active_members, all_members, bond, person
+from app.apps.rpg.rules.party.members import active_members, all_members, bond, held_members, person
 
 # deed: (the leanings it favours, the leanings it opposes)
 DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
@@ -248,9 +248,10 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
         if gone:
             made.append(CompanionLeft(npc_id=npc_id, reason="bond", home_id=_home(simulation, npc_id)))
         lines += said
+    held = held_members(simulation)  # who is held waits for nobody, and leaves nobody
     for row in all_members(simulation):  # one left waiting sees no deeds, but minds the wait (party.md, 2 and 3)
         npc_id = _s(row.get("npc_id"))
-        if not _s(row.get("waiting_at")) or npc_id in bonds:
+        if not _s(row.get("waiting_at")) or npc_id in bonds or npc_id in held:
             continue
         name = _s(row.get("name")) or npc_id
         now = bond(simulation, npc_id)

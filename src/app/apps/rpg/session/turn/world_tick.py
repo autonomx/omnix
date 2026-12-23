@@ -336,7 +336,10 @@ def world_tick(
     final = work.simulation
     at, present = routines.present_now(final)
     if here_at_start and at == here_at_start == last_at and present != present_at_start:
-        seen = routines.comings_and_goings(_d(_sections.world_model_of(final)), present_at_start, present, moved)
+        from app.apps.rpg.rules.intrigue.captives import unknown_place
+
+        seen = routines.comings_and_goings(_d(_sections.world_model_of(final)), present_at_start, present, moved,
+                                          unknown_place(final))
     seen = [*seen, *work.lines]
     if events:
         place = _d(_d(_d(_sections.world_model_of(final)).get("locations")).get(routines.hero_location(final)))

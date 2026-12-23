@@ -881,10 +881,13 @@ def holdup_left(simulation: Mapping[str, Any], *, turn_key: str = "", now: int |
 
 def kept(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> list[str]:
     """The strangers something notable passed between with the hero (Q-86): helped, traded with, spared, one who
-    gave the hero a quest or was offered one by them, or one who joined the party; the rest leave the world."""
+    gave the hero a quest or was offered one by them, one who joined the party or holds one of it; the rest leave the
+    world."""
+    from app.apps.rpg.rules.intrigue.captives import keeping
+
     strangers = [_s(npc) for npc in _l(encounter.get("strangers"))]
     notable = {*map(_s, _l(encounter.get("helped"))), *map(_s, _l(encounter.get("traded"))),
-               *_spared(simulation, encounter), *routines.companions(simulation)}
+               *_spared(simulation, encounter), *routines.companions(simulation), *keeping(simulation)}
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         notable |= {_s(quest.get(key)) for key in ("giver_id", "offered_by", "npc_id") if _s(quest.get(key))}
     return [npc_id for npc_id in strangers if npc_id in notable]

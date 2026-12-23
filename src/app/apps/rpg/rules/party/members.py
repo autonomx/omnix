@@ -35,8 +35,16 @@ def active_members(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def waiting_members(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The members told to wait, each at their ``waiting_at``."""
-    return [row for row in all_members(simulation) if _s(row.get("waiting_at"))]
+    """The members told to wait, each at their ``waiting_at``; one who is held somewhere waits for nobody."""
+    held = held_members(simulation)
+    return [row for row in all_members(simulation) if _s(row.get("waiting_at")) and row.get("npc_id") not in held]
+
+
+def held_members(simulation: Mapping[str, Any]) -> frozenset[str]:
+    """The members held by somebody (stealth-and-intrigue.md, 15): neither with the hero nor waiting."""
+    from app.apps.rpg.foundation.state.captives_book import held
+
+    return frozenset(held(_sections.intrigue_of(simulation)))
 
 
 def member(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any] | None:
@@ -69,5 +77,5 @@ def person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return {**_d(_d(world.get("npcs")).get(npc_id)), **_d(_d(_sections.npc_index_of(simulation)).get(npc_id))}
 
 
-__all__ = ["DEFAULT_SIZE", "FRIEND", "WAITING_BOND_AFTER", "active_members", "all_members", "bond", "limit", "member", "relation",
+__all__ = ["DEFAULT_SIZE", "FRIEND", "WAITING_BOND_AFTER", "active_members", "all_members", "bond", "held_members", "limit", "member", "relation",
            "person", "waiting_members"]

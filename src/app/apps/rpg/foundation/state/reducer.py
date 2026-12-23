@@ -12,7 +12,7 @@ quest it does not know) raises ``ChangeRejected``; resolvers check before they p
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
@@ -309,6 +309,14 @@ from .changes import (
     HeroFound,
     HeroHid,
     Overheard,
+    CaptiveFreed,
+    CaptiveLed,
+    CaptiveTaken,
+    CaptiveTold,
+    CaptorsGone,
+    HelpAsked,
+    HelpBrought,
+    HelpSpent,
     HearingClosed,
     HearingMoved,
     HearingSet,
@@ -1247,13 +1255,14 @@ HARMS = ("combat_advanced", "combat_started", "combatant_hp_changed", "person_fi
          "companion_joined", "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene",
          "feud_sworn",  # no child swears a feud: an avenger meets the hero in a fight
          "escort_changed",  # and no child is walked to the law as a wanted person (crime-and-law.md, 14)
+         "captive_taken",  # nor carried off in play (stealth-and-intrigue.md, 15)
          "person_died",  # nor dies of age (living-world.md, 4)
          # nothing of the world's people's crimes has a child as doer or victim (undertakings.md, section 7), and no
          # child is in anyone's undertaking (section 4)
          "other_act_committed", "other_doer_moved", "member_changed")
 _NAMED_BY_ID = ("person_finished", "person_delivered", "threat_answered", "pocket_tried", "companion_joined",
                 "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene", "escort_changed",
-                "person_died", "other_doer_moved", "member_changed")
+                "captive_taken", "person_died", "other_doer_moved", "member_changed")
 
 
 def harmed(change: StateChange) -> list[str]:
@@ -1468,6 +1477,44 @@ def _intrigue(writer: _Writer, change: StateChange) -> None:
         combat = _d(writer.get(("simulation_state", "combat_state")))
         if combat.get("guise") and combat.get("guise") == change.look and combat.get("law") == change.to:
             writer.set(("simulation_state", "combat_state"), {key: value for key, value in combat.items() if key != "guise"})
+    elif isinstance(change, (CaptiveTaken, CaptiveTold, CaptiveFreed, CaptorsGone)):
+        _captives(writer, change)
+
+
+def _captives(writer: _Writer, change: CaptiveTaken | CaptiveTold | CaptiveFreed | CaptorsGone) -> None:
+    """Somebody held or free, in the party and the world (stealth-and-intrigue.md, section 15): a member held has a
+    place and isn't with the hero, one freed comes back while there is room, those taken off are present no longer, and
+    the road's captors leave the world when they go."""
+    if isinstance(change, CaptorsGone):
+        _leave_world(writer, change.gone)
+        return
+    if isinstance(change, CaptiveTaken):
+        person = writer.get(_WORLD + ("npcs", change.npc_id))
+        if not isinstance(person, dict) or person.get("dead") is True:
+            raise ChangeRejected(f"{change.npc_id} is no living person of the world")
+        presence = _d(writer.get(("simulation_state", "present_npc_state")))
+        gone = {change.npc_id, *((change.by, *change.others) if change.others is not None else ())}
+        present = [npc for npc in presence.get("present_npc_ids") or ()]
+        if presence.get("location_id") != change.place_id and gone & set(present):
+            writer.set(("simulation_state", "present_npc_state"),
+                       {**presence, "present_npc_ids": [npc for npc in present if npc not in gone]})
+            writer.set(("runtime_state", "current_scene", "present_npc_ids"), [npc for npc in present if npc not in gone])
+    party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+    companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+    row = next((row for row in companions if row.get("npc_id") == change.npc_id), None)
+    if row is None:
+        return
+    if isinstance(change, CaptiveTaken):
+        row.update(waiting_at=change.place_id, waiting_since=change.since)
+    elif isinstance(change, CaptiveFreed):
+        for key in ("waiting_at", "waiting_since"):
+            row.pop(key, None)
+        room = sum(1 for other in companions if other is not row and not other.get("waiting_at")) < change.limit
+        row.update({"orders": "follow", "stance": "follow"} if change.rejoin and room else
+                   {"orders": "stay here", "stance": "stay", "waiting_at": change.place_id, "waiting_since": change.since})
+    if not isinstance(change, CaptiveTold):
+        writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
+    _show_party(writer)
 
 
 def _went(row: dict[str, Any], look: Mapping[str, str]) -> None:
@@ -2271,7 +2318,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, ConductMoved):
         _conduct(writer, change)
     elif isinstance(change, (GuiseMade, GuiseWorn, GuiseDropped, GuiseTied, GuiseLooked, TakenFor, HeroHid, HeroFound,
-                             Overheard, HearingSet, HearingMoved, HearingClosed, LieFound)):
+                             Overheard, HearingSet, HearingMoved, HearingClosed, LieFound, CaptiveTaken, CaptiveTold,
+                             CaptiveFreed, CaptiveLed, CaptorsGone, HelpAsked, HelpBrought, HelpSpent)):
         _intrigue(writer, change)
     elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):
         _characters(writer, change)
@@ -3268,33 +3316,38 @@ def _end_encounter(writer: _Writer, change: EncounterEnded) -> None:
     held = writer.get(_WAYSIDE + ("encounter",))
     if not isinstance(held, dict) or held.get("encounter_id") != change.encounter_id:
         raise ChangeRejected(f"the wayside encounter {change.encounter_id} is not under way")
+    _leave_world(writer, change.gone, change.kept)
+    met = [dict(row) for row in writer.get(_WAYSIDE + ("met",)) or () if isinstance(row, dict)]
+    met.append({"encounter_id": change.encounter_id, "card_id": str(held.get("card_id") or ""),
+                "kind": str(held.get("kind") or ""), "outcome": change.outcome, "kept": list(change.kept)})
+    writer.set(_WAYSIDE + ("met",), met[-WAYSIDE_MET_KEPT:])
+    writer.set(_WAYSIDE + ("encounter",), {})
+
+
+def _leave_world(writer: _Writer, gone: Sequence[str], kept: Sequence[str] = ()) -> None:
+    """People met on the road gone from the world, with what the campaign kept of them; those ``kept`` roam."""
     people = writer.get(_WORLD + ("npcs",))
     people = dict(people) if isinstance(people, dict) else {}
     names = []
-    for npc_id in change.gone:
+    for npc_id in gone:
         names.append(str((people.pop(npc_id, None) or {}).get("name") or ""))
-    for npc_id in change.kept:
+    for npc_id in kept:
         if isinstance(people.get(npc_id), dict):
             people[npc_id] = {**{key: value for key, value in people[npc_id].items() if key != "stranger"},
                               "roams": True}
     writer.set(_WORLD + ("npcs",), people)
     for key in ("providers", "offers"):
         rows = writer.get(_WORLD + (key,))
-        if isinstance(rows, dict) and any(npc_id in rows for npc_id in change.gone):
-            writer.set(_WORLD + (key,), {npc_id: row for npc_id, row in rows.items() if npc_id not in change.gone})
+        if isinstance(rows, dict) and any(npc_id in rows for npc_id in gone):
+            writer.set(_WORLD + (key,), {npc_id: row for npc_id, row in rows.items() if npc_id not in gone})
     for key in ("relationship_state", "people_memory", "npc_index"):
         rows = writer.get(("simulation_state", key))
-        if isinstance(rows, dict) and any(npc_id in rows for npc_id in change.gone):
-            writer.set(("simulation_state", key), {npc_id: row for npc_id, row in rows.items() if npc_id not in change.gone})
+        if isinstance(rows, dict) and any(npc_id in rows for npc_id in gone):
+            writer.set(("simulation_state", key), {npc_id: row for npc_id, row in rows.items() if npc_id not in gone})
     sheet = writer.get(("state", "relationships"))
     if isinstance(sheet, list) and any(isinstance(row, dict) and row.get("name") in names for row in sheet):
         writer.set(("state", "relationships"), [row for row in sheet
                                                 if not (isinstance(row, dict) and _name_gone(row, names))])
-    met = [dict(row) for row in writer.get(_WAYSIDE + ("met",)) or () if isinstance(row, dict)]
-    met.append({"encounter_id": change.encounter_id, "card_id": str(held.get("card_id") or ""),
-                "kind": str(held.get("kind") or ""), "outcome": change.outcome, "kept": list(change.kept)})
-    writer.set(_WAYSIDE + ("met",), met[-WAYSIDE_MET_KEPT:])
-    writer.set(_WAYSIDE + ("encounter",), {})
 
 
 def _name_gone(row: dict[str, Any], names: list[str]) -> bool:
@@ -3383,6 +3436,20 @@ def _show_party(writer: _Writer) -> None:
         row = places.get(location_id)
         return str((row.get("name") if isinstance(row, dict) else "") or location_id)
 
+    from app.apps.rpg.foundation.state import captives_book as _captives_book
+
+    captives = _captives_book.held(writer.get(_INTRIGUE))
+
+    def away(row: dict[str, Any]) -> dict[str, Any]:
+        """Where a member who isn't with the hero is: waiting, or held, and that only as far as the hero knows."""
+        if not row.get("waiting_at"):
+            return {}
+        held = captives.get(str(row.get("npc_id") or ""))
+        if held is None:
+            return {"waiting": place(str(row["waiting_at"]))}
+        where = place(str(held.get("place_id") or "")) if held.get("known") else str(held.get("told_as") or "")
+        return {"held": True, **({"held_at": where} if where else {})}
+
     now = int(writer.get(("simulation_state", "environment", "absolute_minutes")) or 0)
     # A member's bond in words, never the number (party.md, 2, Q-164), a hireling's offer to stay unpaid, and where
     # one told to wait is waiting (party.md, 3).
@@ -3393,7 +3460,7 @@ def _show_party(writer: _Writer) -> None:
          **({"level": int(row["level"])} if row.get("level") else {}),
          "wage": int(row.get("wage") or 0), "bond": tier(trust(str(row.get("npc_id") or ""))),
          "offer": row.get("offer_made") is True,
-         **({"waiting": place(str(row["waiting_at"]))} if row.get("waiting_at") else {}),
+         **away(row),
          **({"body": words} if (words := member_need_words(row)) else {}),
          **({"path": taken} if (taken := [pick["pick"] for pick in picks_taken(row) if pick["pick"] in PICKS]) else {}),
          **({"powers": [_power_shown(row, power, now) for power in held]} if (held := powers_held(row)) else {}),

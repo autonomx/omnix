@@ -201,7 +201,7 @@ CHANGE_WRITES = {
     # section), and every section in them
     # looks and false names (stealth-and-intrigue.md, section 16)
     "guise_made": {"intrigue"}, "guise_worn": {"intrigue"}, "guise_dropped": {"intrigue"}, "guise_tied": {"intrigue", "combat"},
-    "guise_looked": {"intrigue"}, "taken_for": {"intrigue"}, "hero_hid": {"intrigue"}, "hero_found": {"intrigue"}, "overheard": {"intrigue"}, **dict.fromkeys(("hearing_set", "hearing_moved", "hearing_closed", "lie_found"), {"intrigue"}),
+    "guise_looked": {"intrigue"}, "taken_for": {"intrigue"}, "hero_hid": {"intrigue"}, "hero_found": {"intrigue"}, "overheard": {"intrigue"}, **dict.fromkeys(("hearing_set", "hearing_moved", "hearing_closed", "lie_found", "captive_led", "help_asked", "help_brought", "help_spent"), {"intrigue"}), **dict.fromkeys(("captive_told", "captive_freed"), {"intrigue", "party"}), "captive_taken": {"intrigue", "party", "location"}, "captors_gone": {"intrigue", "world", "npcs"},
     "revision_restored": {"player", "inventory", "location", "time", "party", "combat", "quests", "survival", "npcs",
                           "world", "economy", "narrative", "knowledge", "facts", "later_facts", "direction", "arc", "meta",
                           "(no section)"},
@@ -1030,7 +1030,7 @@ def test_each_section_has_the_writers_declared_and_no_others() -> None:
             writers.setdefault(section, set()).add(kind)
     assert set(writers) - {"(no section)"} <= set(SECTION_PATHS)
     assert writers["location"] == {"location_changed", "presence_changed", "revision_restored", "local_map_entered",
-                                   "map_state_projected"}
+                                   "map_state_projected", "captive_taken"}
     assert writers["combat"] == {"combat_started", "combatant_hp_changed", "combat_ended", "combat_advanced",
                                  "phase_entered", "guard_set", "revision_restored", "yielded_settled",
                                  "guise_tied"}  # an arrest's stranger given a name (stealth-and-intrigue.md, 8)
@@ -1086,7 +1086,7 @@ HARMLESS = frozenset({
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",
-    "guise_looked", "taken_for", "hearing_set", "hearing_moved",  # what somebody makes of a look (stealth-and-intrigue.md): it is about the hero
+    "guise_looked", "taken_for", "hearing_set", "hearing_moved", "captive_told", "captive_freed", "captive_led", "captors_gone", "help_asked", "help_brought",  # what somebody makes of a look (stealth-and-intrigue.md): it is about the hero
 })
 # Types that act on a person but whose examples here name none of the example world's people: decided by hand.
 DECIDED_BY_HAND = frozenset({"escort_changed", "arrest_opened"})

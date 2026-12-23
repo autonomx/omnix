@@ -109,7 +109,13 @@ def leads(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def pending_lead(simulation: Mapping[str, Any]) -> tuple[str, dict[str, Any]] | None:
-    return next(((lead_id, row) for lead_id, row in leads(simulation).items() if row.get("status") == "pending"), None)
+    """The lead a story is to be written from. One of a companion's own waits while they are held
+    (stealth-and-intrigue.md, 15)."""
+    from app.apps.rpg.rules.party.members import held_members
+
+    held = held_members(simulation)
+    return next(((lead_id, row) for lead_id, row in leads(simulation).items() if row.get("status") == "pending"
+                 and not (row.get("kind") == "personal" and row.get("npc_id") in held)), None)
 
 
 def stories_today(simulation: Mapping[str, Any]) -> int:

@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.changes import (
     AskClosed,
     AskGranted,
     AskMet,
+    CaptiveFreed,
     CheckResolved,
     CompanionJoined,
     CompanionKindChanged,
@@ -33,7 +34,7 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStepCompleted,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import FRIEND, active_members, all_members, limit, member, person
+from app.apps.rpg.rules.party.members import FRIEND, active_members, all_members, held_members, limit, member, person
 from app.apps.rpg.rules.player.requests import RequestOutcome
 
 RECRUIT_SUBJECT = "recruit"  # the one recruit subject a person has: joining the hero (party.md, 1)
@@ -325,6 +326,8 @@ def leave(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     name = _name(simulation, npc_id)
     if companion is None:
         return RequestOutcome(lines=[f"{name} is not in your party."], refused=True, minutes=0)
+    if npc_id in held_members(simulation):  # nobody leaves while held (stealth-and-intrigue.md, 15)
+        return RequestOutcome(lines=[f"{name} is held."], refused=True, minutes=0)
     return RequestOutcome([CompanionLeft(npc_id=npc_id, reason="dismissed", home_id=home(simulation, npc_id))],
                           [f"{_s(companion.get('name')) or name} leaves your party."])
 
@@ -403,9 +406,16 @@ def join_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChan
             coming.add(npc_id)
             room -= 1
     ended = {change.quest_id for change in applied if isinstance(change, QuestStatusChanged) and change.status in _ENDED}
+    held = held_members(simulation)  # asked when they are free again (stealth-and-intrigue.md, 15)
+    freed = {change.npc_id for change in applied if isinstance(change, CaptiveFreed)}
+    over = {_s(row.get("quest_id") or row.get("id")) for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+            if _s(row.get("status")) in _ENDED} if freed else set()
     for row in all_members(simulation):
         npc_id = _s(row.get("npc_id"))
-        if ended and _s(row.get("joined_for")) in ended and trust_of(simulation, npc_id) < FRIEND:
+        if npc_id in held:
+            continue
+        done = ended | over if npc_id in freed else ended
+        if done and _s(row.get("joined_for")) in done and trust_of(simulation, npc_id) < FRIEND:
             changes.append(CompanionLeft(npc_id=npc_id, reason="story_done", home_id=home(simulation, npc_id)))
             lines.append(f"{_s(row.get('name')) or npc_id} says goodbye: what they came for is done.")
     return changes, lines

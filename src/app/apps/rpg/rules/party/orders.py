@@ -9,7 +9,7 @@ from app.apps.rpg.foundation.state.changes import CompanionOrdered, CompanionRet
 from app.apps.rpg.foundation.state.member_path import POWER_PICK
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids
-from app.apps.rpg.rules.party.members import active_members, limit, member
+from app.apps.rpg.rules.party.members import active_members, held_members, limit, member
 from app.apps.rpg.rules.player.requests import RequestOutcome
 
 # A companion's standing orders (EV-9: the reading names one), and how the hero's line says it.
@@ -30,6 +30,8 @@ def order(simulation: Mapping[str, Any], npc_id: str, stance: str = "", *, targe
         return None
     stance = stance if stance in ORDERS or stance.startswith(POWER) else "follow"
     name = _s(companion.get("name")) or npc_id
+    if npc_id in held_members(simulation):  # and no word of where (stealth-and-intrigue.md, 15)
+        return RequestOutcome([], [f"{name} is held."], refused=True, minutes=0)
     if _s(companion.get("waiting_at")):
         if stance == "follow":
             return come_back(simulation, npc_id)
@@ -124,6 +126,8 @@ def come_back(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """A waiting member asked to come: they come when the hero is where they wait and the party has room."""
     companion = member(simulation, npc_id) or {}
     name = _s(companion.get("name")) or npc_id
+    if npc_id in held_members(simulation):
+        return RequestOutcome([], [f"{name} is held."], refused=True, minutes=0)
     at = _s(companion.get("waiting_at"))
     if at != routines.hero_location(simulation):
         return RequestOutcome([], [f"{name} is waiting at {_place(simulation, at)}."], refused=True, minutes=0)

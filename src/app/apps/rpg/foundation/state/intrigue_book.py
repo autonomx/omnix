@@ -15,7 +15,8 @@ deceived. Written through the reducer alone; what a change does to the part is h
 - ``hearing``: the hero's hearing, set or open (section 13): ``law_id``, ``place_id``, ``judge_id``, ``incidents``,
   ``day``, ``minute``, ``asked``, ``bail``, ``tried`` (a failed escape), ``put_off``, ``moves``, and ``witnesses`` by
   offence, there only once it is open;
-- ``sworn``: the offences the hero lied about at a hearing and was believed, with the day and the law.
+- ``sworn``: the offences the hero lied about at a hearing and was believed, with the day and the law;
+- ``captives``, ``led``, ``help``, ``help_asked``: those held and help in the cells (``captives_book``).
 
 **None of it is sent to the player's screen as it stands** (section 18): it says who was fooled.
 """
@@ -24,6 +25,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import captives_book
 
 FACE = "face"  # the look of a bare face
 HERO = "hero"  # a quest taken as oneself (section 16)
@@ -283,6 +285,11 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
     elif kind == "overheard":
         today = {pair: day for pair, day in _rows(part, "overheard").items() if day == change.day}
         _put(out, "overheard", {**today, **({change.pair: change.day} if change.pair else {})})
+    elif kind in captives_book.KEYS:
+        try:
+            return captives_book.apply(part, change)
+        except captives_book.CaptivesRefused as error:
+            raise IntrigueRefused(str(error)) from error
     elif kind.startswith("hearing_"):
         return hearing(part, change)
     elif kind == "lie_found":

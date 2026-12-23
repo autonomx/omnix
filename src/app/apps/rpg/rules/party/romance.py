@@ -243,12 +243,12 @@ def _ending(simulation: Mapping[str, Any], npc_id: str, *, by: str, reason: str,
     """A romance ended: it cannot start again for 30 days; a member whose bond is below ``friend`` leaves (with
     ``bond_moved``, this step's own bond moves, not yet in ``simulation``)."""
     from app.apps.rpg.rules.party.join import home
-    from app.apps.rpg.rules.party.members import bond, member
+    from app.apps.rpg.rules.party.members import bond, held_members, member
 
     name, day = _name(simulation, npc_id), _today(simulation)
     made: list[StateChange] = [RomanceEnded(npc_id=npc_id, name=name, by=by, reason=reason, day=day,
                                             until=day + COOLDOWN_DAYS)]
-    if member(simulation, npc_id) is None or npc_id in (leaving or set()):
+    if member(simulation, npc_id) is None or npc_id in (leaving or set()) or npc_id in held_members(simulation):
         return made, []
     if not at_least(bond(simulation, npc_id) + bond_moved, FRIEND):
         made.append(CompanionLeft(npc_id=npc_id, reason="heartbreak", home_id=home(simulation, npc_id)))
@@ -545,13 +545,13 @@ def _bond_tiers(simulation: Mapping[str, Any], bonds: Mapping[str, int], leaving
     a warning, or leaving."""
     from app.apps.rpg.rules.party.deeds import _home, _tiered
     from app.apps.rpg.foundation.state.changes import CompanionFlagged
-    from app.apps.rpg.rules.party.members import bond, member
+    from app.apps.rpg.rules.party.members import bond, held_members, member
 
     made: list[StateChange] = []
     lines: list[str] = []
     for npc_id, move in bonds.items():
         row = member(simulation, npc_id)
-        if row is None or npc_id in leaving or not move:
+        if row is None or npc_id in leaving or not move or npc_id in held_members(simulation):
             continue
         before = bond(simulation, npc_id)
         flags, gone, said = _tiered(row, before=before, after=max(-100, before + move),

@@ -3507,7 +3507,7 @@ class PersonDied(_Change):
 
     type: Literal["person_died"] = "person_died"
     npc_id: str = Field(min_length=1)
-    cause: Literal["age", "illness"] = "age"
+    cause: Literal["age", "illness", "captivity"] = "age"
     place: str = ""
     day: int = Field(ge=0)
     name: str = ""
@@ -4449,6 +4449,89 @@ class LieFound(_Change):
     incident_id: str = Field(min_length=1, max_length=200)
 
 
+class CaptiveTaken(_Change):
+    """Somebody is held (stealth-and-intrigue.md, section 15), or held elsewhere from now on. ``by``: a group, a law
+    for a helper it holds ``until`` then (minutes), or the first of the road's captors, whose fellows are ``others``
+    (none for anybody but captors of the road); ``ransom`` in coins; ``known``: the hero knows where. A companion held
+    isn't a waiting one."""
+
+    type: Literal["captive_taken"] = "captive_taken"
+    npc_id: str = Field(min_length=1, max_length=200)
+    place_id: str = Field(default="", max_length=200)
+    by: str = Field(default="", max_length=200)
+    others: list[str] | None = Field(default=None, max_length=2)
+    since: int = Field(default=0, ge=0)
+    why: Literal["authored", "fled", "fact", "accomplice"] = "fled"
+    ransom: int = Field(default=0, ge=0)
+    until: int = Field(default=0, ge=0)
+    known: bool = False
+    told_as: str = Field(default="", max_length=200)
+
+
+class CaptiveTold(_Change):
+    """The hero hears where somebody is held: the place itself (``known``), or as much as a power names of it."""
+
+    type: Literal["captive_told"] = "captive_told"
+    npc_id: str = Field(min_length=1, max_length=200)
+    place_id: str = Field(default="", max_length=200)
+    told_as: str = Field(default="", max_length=200)
+    known: bool = False
+
+
+class CaptiveFreed(_Change):
+    """Somebody is held no longer. A companion is with the party again when they ``rejoin`` and it has room, else they
+    wait at ``place_id``; the row alone changes for anybody else."""
+
+    type: Literal["captive_freed"] = "captive_freed"
+    npc_id: str = Field(min_length=1, max_length=200)
+    how: Literal["paid", "spoken", "disguise", "secret", "force", "away", "served", "dead"]
+    place_id: str = Field(default="", max_length=200)
+    rejoin: bool = False
+    limit: int = Field(default=0, ge=0)
+    since: int = Field(default=0, ge=0)
+
+
+class CaptiveLed(_Change):
+    """Somebody freed walks with the hero until they are safe from those who held them (``by``, at ``place_id``);
+    with nobody named, no one does any longer."""
+
+    type: Literal["captive_led"] = "captive_led"
+    npc_id: str = Field(default="", max_length=200)
+    by: str = Field(default="", max_length=200)
+    place_id: str = Field(default="", max_length=200)
+
+
+class CaptorsGone(_Change):
+    """The road's captors have gone, the living out of the world (``gone``), and the row of whom they held with them."""
+
+    type: Literal["captors_gone"] = "captors_gone"
+    npc_id: str = Field(min_length=1, max_length=200)
+    gone: list[str] = Field(default_factory=list, max_length=3)
+
+
+class HelpAsked(_Change):
+    """Somebody outside was asked for help with the cells (section 14), once a day whatever the answer."""
+
+    type: Literal["help_asked"] = "help_asked"
+    npc_id: str = Field(min_length=1, max_length=200)
+    answer: bool = False
+    day: int = Field(ge=0)
+
+
+class HelpBrought(_Change):
+    type: Literal["help_brought"] = "help_brought"
+    npc_id: str = Field(min_length=1, max_length=200)
+    brings: Literal["key", "distraction", "coat"]
+    day: int = Field(ge=0)
+
+
+class HelpSpent(_Change):
+    """The help is used by a try, or gone without one."""
+
+    type: Literal["help_spent"] = "help_spent"
+    used: bool = False
+
+
 class GuiseTied(_Change):
     """A law or a settlement (``to``) knows the look for the hero's (section 8). Never sent to the player's screen."""
 
@@ -4627,7 +4710,8 @@ StateChange = Annotated[
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared
        | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered)
     | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard
-       | HearingSet | HearingMoved | HearingClosed | LieFound),
+       | HearingSet | HearingMoved | HearingClosed | LieFound | CaptiveTaken | CaptiveTold | CaptiveFreed | CaptiveLed
+       | CaptorsGone | HelpAsked | HelpBrought | HelpSpent),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

@@ -275,9 +275,19 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     from app.apps.rpg.rules.crime import others_court as _others_court
 
     court = {**_others_court.attending(simulation, minute), **_court.attending(simulation)}
+    from app.apps.rpg.rules.intrigue import captives as _captives
+
+    # Those held by people who are no law, and the road's captors who stand by them (stealth-and-intrigue.md, 15).
+    captive, freed = _captives.places(simulation), _captives.led(simulation)
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
+        if npc_id in captive:  # before the party: a companion held is where they are held
+            found[npc_id] = Whereabouts(*captive[npc_id])
+            continue
+        if npc_id == freed:  # walking out with the hero
+            found[npc_id] = Whereabouts(here)
+            continue
         if npc_id in party or (npc_id == escorted and _d(person).get("dead") is not True):  # the dead follow no one
             found[npc_id] = Whereabouts(here)
             continue
@@ -606,8 +616,9 @@ def paths_from(world_model: Mapping[str, Any], location_id: str) -> list[str]:
 
 
 def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after: list[str],
-                       moved_to: Mapping[str, Whereabouts]) -> list[str]:
-    """What the hero sees of the people around them as time passes: who leaves (and for where), who arrives."""
+                       moved_to: Mapping[str, Whereabouts], unknown: frozenset[str] = frozenset()) -> list[str]:
+    """What the hero sees of the people around them as time passes: who leaves (and for where), who arrives. Nothing
+    of those the hero must not know to be held somewhere (``unknown``: ``captives.unknown_place``)."""
     people, places = _d(world_model.get("npcs")), _d(world_model.get("locations"))
 
     def name(npc_id: str) -> str:
@@ -616,7 +627,7 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
     lines = []
     # A light made person who trades nothing comes and goes untold (population.md, 7: names on screen).
     quiet = {npc_id for npc_id, row in people.items() if _d(row).get("light") is True
-             and npc_id not in _d(world_model.get("providers"))}
+             and npc_id not in _d(world_model.get("providers"))} | set(unknown)
     before, after = [npc for npc in before if npc not in quiet], [npc for npc in after if npc not in quiet]
     for npc_id in before:
         if npc_id not in after:

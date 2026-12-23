@@ -26,6 +26,9 @@ from app.apps.rpg.foundation.state.changes import (
     ActNoticed,
     AspirationLearned,
     AspirationMoved,
+    CaptiveTaken,
+    CaptiveTold,
+    CaptorsGone,
     CaravanRobbed,
     ChangesSeen,
     CharacterChanged,
@@ -118,7 +121,8 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           # what a noticer means to do and what the law and the kin were told: beside a look, what is missing from
           # them says who was fooled (the same)
           ActNoticed, ReportMade, DecisionSetAside, DecisionDelayed, IncidentKnown, KinNewsSent, KinLearned,
-          KinNewsNamed, NewsHeard)
+          KinNewsNamed, NewsHeard,
+          CaptorsGone)  # and that those who held somebody have left (the same, section 15)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
@@ -148,6 +152,9 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
                and change.word.get("facts")} | {word_id for document in (before, after) for word_id, word in words(
                    _d(_sections.simulation_state_of(_d(document)))).items() if word.get("facts")}
     unheard = {word_id for word_id in unheard if not heard(told, word_id)}
+    from app.apps.rpg.rules.intrigue.captives import unknown_place
+
+    unknown = unknown_place(told) | unknown_place(_d(_sections.simulation_state_of(_d(before))))
     out: list[StateChange] = []
     ticked: list[WorldTicked] = []
     tick_at = -1
@@ -171,6 +178,11 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
         if isinstance(change, OffenceIdentified):  # "by a witness" would say that somebody there wasn't fooled
             out.append(change.model_copy(update={"how": "witness"}))
             continue
+        if isinstance(change, (CaptiveTaken, CaptiveTold)):
+            kept = _of_a_captive(change, before, after)
+            if kept is not None:
+                out.append(kept)
+            continue
         if isinstance(change, MemoryNoted) and change.guise:  # whom they took the hero for (stealth-and-intrigue.md, 16)
             continue
         if isinstance(change, RegardChanged) and (change.guise or change.held):
@@ -184,8 +196,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
             ticked.append(change)
             continue
         if isinstance(change, WhereaboutsChanged):
-            people = tuple(row for row in change.people
-                           if row.location_id in places or _was_at(before, row.npc_id) in places)
+            people = tuple(row for row in change.people if row.npc_id not in unknown and (
+                row.location_id in places or _was_at(before, row.npc_id) in places))
             if people:
                 out.append(change.model_copy(update={"people": people}))
             continue
@@ -199,6 +211,21 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     if ticked:
         out.insert(tick_at, _one_tick(ticked))
     return out
+
+
+def _of_a_captive(change: CaptiveTaken | CaptiveTold, before: Mapping[str, Any] | None,
+                  after: Mapping[str, Any] | None) -> StateChange | None:
+    """Somebody taken or heard of, without the place while the hero doesn't know it; and not at all one who isn't of
+    the party and wasn't there to be seen taken (stealth-and-intrigue.md, section 16)."""
+    if isinstance(change, CaptiveTold):
+        return change if change.known else change.model_copy(update={"place_id": ""})
+    from app.apps.rpg.rules import routines
+
+    simulation = _d(_sections.simulation_state_of(_d(before)))
+    if change.npc_id not in {*routines.companions(simulation), *routines.present_now(simulation)[1],
+                             *routines.companions(_d(_sections.simulation_state_of(_d(after))))}:
+        return None
+    return change if change.known else change.model_copy(update={"place_id": ""})
 
 
 def _of_words_known(change: WordMade | WordTransmitted | WordDropped | WordCaravansRead, unheard: set[str]

@@ -262,6 +262,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "hearing_moved": "intrigue",
     "hearing_closed": "intrigue",
     "lie_found": "intrigue",
+    **{kind: "intrigue" for kind in ("captive_taken", "captive_told", "captive_freed", "captive_led", "captors_gone",
+                                     "help_asked", "help_brought", "help_spent")},
     "guise_tied": "intrigue",
     "guise_looked": "intrigue",
     "taken_for": "intrigue",
