@@ -357,7 +357,7 @@ The four strict xfails in the playthrough suite:
   listening in, a hearing before the cells with bail and other people's hearings, more ways out of the cells, visiting, jailbreaks,
   captives and leading them home; its cards on the play screen, its fields in the world editor, a watch and its cells drafted by World
   Forge, a court for Aurelia. Run: the focused unit tests, the feature's web tests, types and build, the published-world golden
-  (re-recorded). Owed: the full unit and playthrough suites (the owner's), and the intent, narration, dialogue and latency gates, since
+  (re-recorded, and to be run again after the review's fixes). Three agents reviewed it, satisfied in the third round. Owed: the full unit and playthrough suites (the owner's), and the intent, narration, dialogue and latency gates, since
   the intent and dialogue prompts and the narrator's facts changed.
 - **Powers** (`design/powers.md`; every recommendation taken, owner 2026-12-21; built 2026-12-22, reviewed by agents in
   two rounds and satisfied, on `main` since the same day; document version 69, unchanged by it).

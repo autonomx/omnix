@@ -492,15 +492,32 @@ def test_a_wait_stops_at_the_hearing_s_hour() -> None:
     assert _expected_within(doc, 480) == 120 and _expected_within(doc, 60) == 0
 
 
-@pytest.mark.parametrize(("free_at", "moved"), [(-DAY, False), (-60, True), (170, True), (420, True), (2 * DAY, True)])
+@pytest.mark.parametrize(("free_at", "moved"), [(-DAY - 60, False), (-730, True), (170, True), (420, True), (2 * DAY, True)])
 def test_another_laws_cells_past_the_hour_put_the_hearing_off_with_a_day_to_come_to_it(free_at: int, moved: bool) -> None:
     other, place = "faction:faction:market-road:northern-watch", "location:market-road:northern-watch"
     doc = _bailed(_did(_at(), (MIRA, "report_later")))
     minute = court.hearing(_sim(doc))["minute"]
-    _sim(doc)["environment"]["absolute_minutes"] = minute - DAY - 60
+    _sim(doc)["environment"]["absolute_minutes"] = minute - 2 * DAY
     doc, _ = reduce(doc, [c.Jailed(law_id=other, place_id=place, until=minute + free_at, went_quietly=True, hours=9)])
     served = cells.serve(_sim(doc), all_of_it=True)
     after = _sim(reduce(doc, served.changes)[0])
     row = court.hearing(after)
     assert not cells.held(after) and row["bail"] and bool(row.get("put_off")) is moved
     assert row["minute"] == minute if not moved else minute + free_at + DAY <= row["minute"] <= minute + free_at + 2 * DAY
+
+
+@pytest.mark.parametrize("dead", [False, True])
+def test_a_stay_and_a_hearing_that_fall_in_one_tick_are_settled_once(dead: bool) -> None:
+    other, place = "faction:faction:market-road:northern-watch", "location:market-road:northern-watch"
+    doc = _bailed(_did(_at(), (MIRA, "report_later")))
+    row = court.hearing(_sim(doc))
+    _sim(doc)["environment"]["absolute_minutes"] = row["minute"] - 6
+    doc, _ = reduce(doc, [c.Jailed(law_id=other, place_id=place, until=row["minute"] + 4, went_quietly=True, hours=1)])
+    if dead:  # the court can't sit any more
+        _sim(doc)["world_model"]["npcs"][row["judge_id"]]["dead"] = True
+    changes, lines = law_tick(_sim(doc), before=row["minute"] - 6, after=row["minute"] + 4)
+    after = _sim(reduce(doc, changes)[0])
+    assert len([change for change in changes if isinstance(change, c.HearingMoved)]) == (0 if dead else 1)
+    assert not cells.held(after)
+    assert len([line for line in lines if "put off" in line]) == (0 if dead else 1)
+    assert bool(court.hearing(after)) is not dead

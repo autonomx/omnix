@@ -132,16 +132,19 @@ def hears_hero_name(simulation: Mapping[str, Any], speaker_id: str, name: str, s
                     answer: str, given: str = "") -> HeroNameHeard | None:
     """Who hears the hero's ``name`` in an exchange with ``speaker_id`` (the hero's line ``said``, their ``answer``):
     the speaker and everyone present, when either line gives it; ``None`` when no one new does. ``given`` is the name
-    the line was read to give: where it is another, only the hero's own name said outright counts."""
+    the line was read to give: where it is another, only the hero's own name said outright counts. An introduction without a name tells
+    nothing to somebody who was given another."""
     from app.apps.rpg.rules.intrigue.seen_as import disguised, fooled
 
     another = bool(given.strip()) and given.strip().casefold() in said.casefold() and not names_the_hero(given, name)
-    says = names_the_hero(said, name) if another else gives_the_name(said, name)
-    if not name.strip() or not (says or names_the_hero(answer, name)):
+    outright = names_the_hero(said, name) or names_the_hero(answer, name)
+    if not name.strip() or not (outright or not another and gives_the_name(said, name)):
         return None
     present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     hearers = dict.fromkeys([speaker_id, *(_s(npc_id) for npc_id in present if _s(npc_id))])
     new = tuple(npc_id for npc_id in hearers if npc_id and not knows_hero_name(simulation, npc_id))
+    if not outright:
+        new = tuple(npc_id for npc_id in new if not _given_another(simulation, npc_id))
     if disguised(simulation):  # whoever takes the hero for somebody else hears of a Lonewarrior, not that this is one
         new = tuple(npc_id for npc_id in new if not fooled(simulation, npc_id))
     return HeroNameHeard(npc_ids=new) if new else None

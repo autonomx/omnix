@@ -533,9 +533,6 @@ def due(simulation: Mapping[str, Any], *, before: int, after: int, road_until: i
     return missed(simulation, now=after) if after >= minute + GRACE else ([], [])
 
 
-NIGHT = DAY // 2
-
-
 def _put_off(free_at: int) -> tuple[list[StateChange], list[str]]:
     """To a morning a hero let out far away can come by: at least a full day after they are free."""
     later = morning(free_at + DAY)
@@ -544,11 +541,11 @@ def _put_off(free_at: int) -> tuple[list[StateChange], list[str]]:
 
 
 def served_through(simulation: Mapping[str, Any], *, law_id: str, until: int) -> tuple[list[StateChange], list[str]]:
-    """A stay in ``law_id``'s cells that ends at ``until``, past the hour of another law's hearing or in the night
-    before it, too late for the road: put off, once."""
+    """A stay in ``law_id``'s cells that ends at ``until``, past the hour of another law's hearing or less than a
+    full day before it, too late for a long road: put off, once."""
     row = hearing(simulation)
     if not row or is_open(row) or row.get("put_off") or _s(row.get("law_id")) == law_id \
-            or _int(row.get("minute")) > until + NIGHT:
+            or _int(row.get("minute")) > until + DAY:
         return [], []
     return _put_off(until)
 

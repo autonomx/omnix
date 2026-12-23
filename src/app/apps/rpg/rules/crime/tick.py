@@ -171,6 +171,7 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     and on a week's turn recovery and compaction. ``pending`` is what the world's tick already changed (people's
     comings and goings); ``road_until`` is when the turn's journey, if any, brings the hero where they are going."""
     from app.apps.rpg.rules.crime import bounties, cells, court, discover, goods, reach, trespass
+    from app.apps.rpg.rules.crime.record import applied
 
     if not L.state(simulation):
         return [], []
@@ -181,7 +182,7 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     if row:  # a hearing of the hero's: opened, ended, put off, missed (stealth-and-intrigue.md, section 13)
         changes, told = court.due(simulation, before=before, after=after, road_until=road_until)
     if stay and int(stay.get("until") or 0) <= after and stay.get("law_id") != row.get("law_id"):
-        out, said = cells.released(simulation, now=after)
+        out, said = cells.released(applied(simulation, changes) if changes else simulation, now=after)  # as court left it
         changes, told = [*changes, *out], [*told, *said]
     arrived, said = reach.alerts_due(simulation, after=after, pending=pending)
     changes, told = [*changes, *arrived], [*told, *said]

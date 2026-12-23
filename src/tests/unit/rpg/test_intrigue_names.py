@@ -180,3 +180,10 @@ def test_owning_up_to_somebody_grown_wary_finds_out_whom_they_had_believed() -> 
     learnt = [change for change in after.changes if isinstance(change, GuiseLooked) and change.npc_id == PELL]
     assert [(change.name, change.seen, change.owned) for change in learnt] == [("Tam", B.KNOWS, True)]
     assert not told(after.simulation, "My name is Aria Vell.").changes  # nobody is told twice
+
+
+def test_an_introduction_without_a_name_isn_t_heard_by_who_was_given_another() -> None:
+    sim = applied(simulation(), [GuiseLooked(npc_id=PELL, look=B.FACE, name="Tam", seen=B.WARY, day=1)])
+    heard = hears_hero_name(sim, PELL, "Aria Vell", "I introduce myself.", "Well met.")
+    assert heard is None or PELL not in heard.npc_ids
+    assert PELL in hears_hero_name(sim, PELL, "Aria Vell", "I am Aria Vell.", "Well met.").npc_ids

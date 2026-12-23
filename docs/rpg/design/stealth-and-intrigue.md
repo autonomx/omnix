@@ -4,7 +4,8 @@ Status: **all seven steps built on branch `rpg-stealth` by 2026-12-23** (documen
 build settled where this note left room is in section 24. **Twenty-second draft, 2026-12-22, checked against `main` at document
 version 69 by reading the code. Reviews: [stealth-and-intrigue-reviews.md](stealth-and-intrigue-reviews.md);
 the Claude agent was satisfied with the tenth draft. The owner then had the web side, World Forge and the world bundles
-reviewed, and it was satisfied with the twenty-first. This one takes that round's four minor points. The owner's
+reviewed, and it was satisfied with the twenty-first. This one takes that round's four minor points. Three Claude agents then
+reviewed the built branch, each its own part, and were satisfied by the third round (2026-12-23). The owner's
 questions Q-901 to Q-914, Q-950 to Q-955 and Q-970 (section 22) were decided on 2026-12-22, all as recommended.**
 
 The owner asked for it on 2026-12-22: "Stealth and intrigue: disguise, false names, eavesdropping, trials, jailbreaks
@@ -1779,7 +1780,8 @@ Where the sections above left a choice, or the code asked for one. Each is what 
 **False names (sections 6, 7)**
 
 - The false names of a bare face are found out one by one: learning that "Tam" was the hero says nothing of "Jory". A name that
-  nobody believed was still given, so introducing oneself doesn't also tell that person the hero's own.
+  nobody believed was still given, so introducing oneself doesn't also tell that person the hero's own. Whoever grew wary
+  of a name and is told the truth finds out only the last one they had believed, and only if they remember something of it.
 
 **Hiding, following (sections 10, 11)**
 
@@ -1808,7 +1810,7 @@ Where the sections above left a choice, or the code asked for one. Each is what 
   of the four moves each.
 - In the cells the play screen offers only the law's choices.
 - A hearing put off because another law held the hero leaves a full day to come to it: those cells may be a day's walk away.
-  It is put off too when they let the hero out less than twelve hours before it.
+  It is put off too when they let the hero out less than a full day before it.
 - A wait or a rest stops when the hearing is due. The road excuses nobody: a journey that ends after the court has risen is a
   missed hearing. A hero arrested again gets a paid bail back; one who runs from the cells has lost it.
 - A judge who is held or sought can't judge, and a court without a judge counts as none. Aurelia's judge is Orik.
