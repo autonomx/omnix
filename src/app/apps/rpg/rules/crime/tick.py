@@ -163,13 +163,13 @@ def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
     return changes
 
 
-def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: int = 0,
+def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: int = 0, road_until: int = 0,
              pending: Sequence[StateChange] = ()) -> tuple[list[StateChange], list[str]]:
     """The law's tick, from ``before`` to ``after`` (campaign minutes), on turn ``turn``: a stay in the cells served
     out, the watch's alerts arriving (it opens nothing: the arrest waits for the hero's turn), those who come on the
     hero where they may not be, the hero's unseen acts found, decisions due, bounties posted, raised or withdrawn,
     and on a week's turn recovery and compaction. ``pending`` is what the world's tick already changed (people's
-    comings and goings)."""
+    comings and goings); ``road_until`` is when the turn's journey, if any, brings the hero where they are going."""
     from app.apps.rpg.rules.crime import bounties, cells, court, discover, goods, reach, trespass
 
     if not L.state(simulation):
@@ -179,7 +179,7 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     stay = cells.held(simulation)
     row = court.hearing(simulation)
     if row:  # a hearing of the hero's: opened, ended, put off, missed (stealth-and-intrigue.md, section 13)
-        changes, told = court.due(simulation, before=before, after=after)
+        changes, told = court.due(simulation, before=before, after=after, road_until=road_until)
     if stay and int(stay.get("until") or 0) <= after and stay.get("law_id") != row.get("law_id"):
         out, said = cells.released(simulation, now=after)
         changes, told = [*changes, *out], [*told, *said]

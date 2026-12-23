@@ -63,7 +63,8 @@ def test_no_reader_tells_one_place_from_another(npc: str, why: str) -> None:
                 suggestions(doc), captives.unknown_place(sim) - {"way:1"}]
 
     cave, mill = told(CAVE), told(MILL)
-    assert cave == mill and cave[4] == {npc} and "carried" in cave[1][0]
+    # that they were carried off is said of the companion alone: nobody spoke to the hero of Kael
+    assert cave == mill and cave[4] == {npc} and ("carried" in cave[1][0]) is (npc == MIRA)
     shown = [row["npc_id"] for row in cave[0].get("captives") or ()]  # type: ignore[attr-defined]
     assert shown == ([MIRA] if npc == MIRA else [])  # somebody nobody spoke of has no card
 

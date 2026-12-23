@@ -60,11 +60,12 @@ def standing_met(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] 
 def of_the_hero(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any]) -> bool:
     """Whether a memory is one they know to be of the hero: unmarked, of a guise they saw through at the time, or of a
     look they have found out since."""
-    look = _s(_d(row.get("guise")).get("look"))
+    guise = _d(row.get("guise"))
+    look = _s(guise.get("look"))
     if not look or row.get("knew") is True:
         return True
-    if look == B.FACE:  # a false name on a bare face: known once they take that face for the hero again, and were told
-        return S.looked(simulation, npc_id, look).get("seen") == B.KNOWS
+    if look == B.FACE:  # a false name on a bare face is found out name by name
+        return _d(S.looked(simulation, npc_id, look).get("names")).get(_s(guise.get("name"))) == B.KNOWS
     return S.looked(simulation, npc_id, look).get("seen") == B.KNOWS or coat_known(simulation, npc_id, look)
 
 

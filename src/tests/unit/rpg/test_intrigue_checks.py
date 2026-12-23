@@ -236,3 +236,10 @@ def test_who_is_held_stays_off_the_page_and_needs_the_newest_install() -> None:
     assert bundle_version({"canon": {"regions": [{"id": "region:x", "captive": {"at": "a gull"}}]}}) == 2
     entity = {"id": ODA, "kind": "npc", "name": "Oda", "captive": HELD}
     assert lore_rows({"entities": [entity]}, "characters")[0]["captive"] == HELD
+
+
+def test_a_word_tried_on_nobody_in_particular_sways_nobody() -> None:
+    from app.apps.rpg.rules.checks import _consequence
+
+    assert _consequence({}, "persuade", "success", "", "", {}) == ([], [], 0)
+    assert _consequence({}, "deceive", "failure", "", "", {}) == ([], [], 0)

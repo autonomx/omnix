@@ -6,11 +6,11 @@ region where nobody lives. Beasts take nobody: there they wait, as before (party
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import CaptiveTaken, StateChange
+from app.apps.rpg.foundation.state.changes import CaptiveTaken, CaptorsGone, StateChange
 from app.apps.rpg.rules.intrigue import captives
 
 LET_GO_AT = 8 * 60  # the morning a law lets a helper go
@@ -77,6 +77,18 @@ def _price(row: Mapping[str, Any]) -> int:
     return price if isinstance(price, int) and not isinstance(price, bool) and price > 0 else 0
 
 
+def cleared(simulation: Mapping[str, Any], npc_id: str, by: Iterable[str] = ()) -> list[StateChange]:
+    """Before somebody is taken again: the road's captors they got away from last time leave the world with that row,
+    but for those who hold somebody else and those who take them now (``by``)."""
+    kept = captives.rows_kept(simulation)
+    row = _d(kept.get(npc_id))
+    if not row.get("over"):
+        return []
+    busy = {npc for other, one in kept.items() if other != npc_id for npc in captives.captors(simulation, one)}
+    return [CaptorsGone(npc_id=npc_id, gone=[npc for npc in captives.captors(simulation, row)
+                                             if npc not in busy and npc not in set(by)])]
+
+
 def by_fact(simulation: Mapping[str, Any], effect: Mapping[str, Any]) -> list[StateChange]:
     """Somebody a quest's fact has taken. Nothing for one who is dead or held already: whoever holds them keeps them, a
     law most of all."""
@@ -88,7 +100,8 @@ def by_fact(simulation: Mapping[str, Any], effect: Mapping[str, Any]) -> list[St
     if not person or person.get("dead") is True or place not in _d(world.get("locations")) \
             or npc_id in captives.held(simulation):
         return []
-    return [CaptiveTaken(npc_id=npc_id, place_id=place, by=_s(effect.get("by")), since=L.now(simulation), why="fact",
+    return [*cleared(simulation, npc_id, [_s(effect.get("by"))]),
+            CaptiveTaken(npc_id=npc_id, place_id=place, by=_s(effect.get("by")), since=L.now(simulation), why="fact",
                          ransom=_price(effect))]
 
 
@@ -106,12 +119,13 @@ def taken(simulation: Mapping[str, Any], combat: Mapping[str, Any], companion: M
     foes = _standing(simulation, combat)
     if not foes or npc_id in captives.held(simulation):
         return [], ""
+    before = cleared(simulation, npc_id, foes)
     law_id = _s(combat.get("law"))
     if law_id:
         jail_id = L.jail_for(world, law_id, here)[0] if L.jails(world, law_id) else ""
         if not jail_id:
             return [], ""
-        return ([accomplice(npc_id, law_id=law_id, jail_id=jail_id, now=now)],
+        return ([*before, accomplice(npc_id, law_id=law_id, jail_id=jail_id, now=now)],
                 f"{name} was taken to the cells, to be let go tomorrow morning at eight.")
     people = _d(world.get("npcs"))
     price = captives.ransom_for(simulation, int(companion.get("level") or 1))
@@ -119,11 +133,11 @@ def taken(simulation: Mapping[str, Any], combat: Mapping[str, Any], companion: M
     if own:  # the world's own people, where they are
         groups = group_members(simulation)
         by = next((groups[npc] for npc in own if groups.get(npc)), own[0])
-        return ([CaptiveTaken(npc_id=npc_id, place_id=here, by=by, since=now, ransom=price, known=True)],
+        return ([*before, CaptiveTaken(npc_id=npc_id, place_id=here, by=by, since=now, ransom=price, known=True)],
                 f"{name} was left behind, alive: they hold them there.")
     place = lair(simulation, here)
-    return ([CaptiveTaken(npc_id=npc_id, place_id=place, by=foes[0], others=foes[1:3], since=now, ransom=price)],
+    return ([*before, CaptiveTaken(npc_id=npc_id, place_id=place, by=foes[0], others=foes[1:3], since=now, ransom=price)],
             f"{name} was left behind, alive, and they carried them off.")
 
 
-__all__ = ["LET_GO_AT", "accomplice", "authored", "by_fact", "lair", "morning", "taken"]
+__all__ = ["LET_GO_AT", "accomplice", "authored", "by_fact", "cleared", "lair", "morning", "taken"]

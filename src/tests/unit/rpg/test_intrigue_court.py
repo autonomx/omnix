@@ -452,3 +452,41 @@ def test_the_narrator_is_given_the_courts_own_list_while_it_sits() -> None:
     told = before_the_court(_sim(_opened(doc)[0]))
     assert told["judge"] == "Bran" and told["charges"][0]["evidence"] == ["Mira saw you do it."]
     assert "stands" not in told["charges"][0]
+
+
+# -- on bail ----------------------------------------------------------------------------------------------------------
+
+
+def test_bail_comes_back_at_the_hearing_of_a_hero_taken_again_meanwhile() -> None:
+    doc = _bailed(_did(_at(), (MIRA, "report_later")))
+    bail, purse = court.hearing(_sim(doc))["bail"], _purse(doc)
+    doc = _jailed(_did(doc, (ELARA, "report_later"), kind="vandalism", value=20, n=1))
+    doc, told = _opened(doc)
+    assert _purse(doc) == purse + bail and any("bail comes back" in line for line in told)
+    assert not court.hearing(_sim(doc))["bail"]
+
+
+def test_bail_is_lost_with_an_escape_after_it_and_that_is_said() -> None:
+    doc = _bailed(_did(_at(), (MIRA, "report_later")))
+    purse = _purse(doc)
+    doc, tried = _tries(_jailed(_did(doc, (ELARA, "report_later"), kind="vandalism", value=20, n=1)), won=True)
+    assert _purse(doc) == purse and "The bail you had paid is lost." in tried.lines
+
+
+def test_a_journey_that_ends_past_the_hour_s_grace_misses_the_hearing() -> None:
+    doc = _bailed(_did(_at(), (MIRA, "report_later")))
+    minute = int(court.hearing(_sim(doc))["minute"])
+    doc, _ = reduce(doc, [c.LocationChanged(location_id=FLAGON, location_name="Inn")])
+    late, _ = court.due(_sim(doc), before=minute - 60, after=minute + 540, road_until=minute + 540)
+    assert _of(late, c.HearingClosed)[0].how == "missed"
+    came, _ = court.due(_sim(doc), before=minute - 60, after=minute + 60, road_until=minute + 60)
+    assert _of(came, c.HearingMoved)[0].move == "opened"
+
+
+def test_a_wait_stops_at_the_hearing_s_hour() -> None:
+    from app.apps.rpg.session.turn.resolution import _expected_within
+
+    doc = _bailed(_did(_at(), (MIRA, "report_later")))
+    minute = int(court.hearing(_sim(doc))["minute"])
+    _sim(doc)["environment"]["absolute_minutes"] = minute - 120
+    assert _expected_within(doc, 480) == 120 and _expected_within(doc, 60) == 0

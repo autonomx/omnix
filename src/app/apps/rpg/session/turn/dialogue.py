@@ -716,7 +716,7 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     if plan.wares:
         told.append(f"They sell {', '.join(plan.wares)}.")
     # Who hears the hero's name in this exchange, and knows it from now on (Q-128).
-    heard = hears_hero_name(simulation, speaker_id, _s(hero.get("name")), text, line or "")
+    heard = hears_hero_name(simulation, speaker_id, _s(hero.get("name")), text, line or "", given_name)
     also = _also(simulation, plan, shown.also) if keeps else {}
     joined = ([ConversationJoined(conversation_id=_s(plan.joining.get("conversation_id")),
                                   also_by=also.get("speaker_id", ""))] if plan.joining else [])

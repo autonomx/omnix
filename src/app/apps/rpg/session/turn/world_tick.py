@@ -301,7 +301,8 @@ def world_tick(
         from app.apps.rpg.rules.passage import lapse
 
         work.fold(*law_tick(work.simulation, before=segment_start, after=segment_end,
-                            turn=_sections.turn_count_of(document), pending=people))
+                            turn=_sections.turn_count_of(document), road_until=before + max(0, on_road) if on_road else 0,
+                            pending=people))
         # whoever came while the hero hid looks once (stealth-and-intrigue.md, 10)
         work.fold(*hiding.arrivals(work.simulation, before=segment_start, after=segment_end))
         from app.apps.rpg.rules.intrigue import captives_day as captivity

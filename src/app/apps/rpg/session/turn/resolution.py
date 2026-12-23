@@ -415,7 +415,7 @@ def _not_here(session: Mapping[str, Any], simulation: Mapping[str, Any], npc_id:
     from app.apps.rpg.rules.intrigue import captives
 
     if npc_id in captives.unknown_place(simulation):  # where they are isn't known, and isn't given away
-        off = f"{name} is not here: they carried {_called(name)} off." if captives.is_held(simulation, npc_id) else ""
+        off = f"{name} is not here: they carried {_called(name)} off." if captives.missed(simulation, npc_id) else ""
         return Resolution([next_turn(session)], [off or f"{name} is not here."], refused=True, told=False)
     place_id = getattr(whereabouts(simulation, clock(simulation)).get(npc_id), "location_id", "")
     place = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place_id)).get("name"))
@@ -1029,15 +1029,17 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
 
 
 def _expected_within(session: Mapping[str, Any], minutes: int) -> int:
-    """The minutes until what the hero believes is on, that they are in or mean to be at, when that comes inside
-    ``minutes`` from now, in whole ticks (at least one); else 0 (undertakings.md, section 11: a wait or a rest stops
-    at the expected time)."""
+    """The minutes until what the hero believes is on, that they are in or mean to be at, or their own hearing, when
+    it comes inside ``minutes`` from now, in whole ticks (at least one); else 0 (undertakings.md, 11: it ends a wait)."""
+    from app.apps.rpg.rules.crime import court
     from app.apps.rpg.rules.undertakings.played import expected_at
     from app.apps.rpg.session.turn.world_tick import clock_minute
 
     now = clock_minute(session)
-    expected = expected_at(_d(_sections.simulation_state_of(session)), now)
-    if expected is None or expected >= now + minutes:
+    simulation = _d(_sections.simulation_state_of(session))
+    expected = min((at for at in (expected_at(simulation, now), court.expected_at(simulation, now)) if at is not None),
+                   default=now + minutes)
+    if expected >= now + minutes:
         return 0
     return max(MINUTES_PER_TICK, (expected - now) // MINUTES_PER_TICK * MINUTES_PER_TICK)
 

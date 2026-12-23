@@ -26,6 +26,7 @@ from app.apps.rpg.foundation.state.changes import (
     ActNoticed,
     AspirationLearned,
     AspirationMoved,
+    CaptiveFreed,
     CaptiveTaken,
     CaptiveTold,
     CaptorsGone,
@@ -68,6 +69,7 @@ from app.apps.rpg.foundation.state.changes import (
     OtherDoerMoved,
     OthersPetitioned,
     Overheard,
+    PersonDied,
     PlanChanged,
     PrivateHeard,
     RegardChanged,
@@ -190,6 +192,9 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
             if kept is not None:
                 out.append(kept)
             continue
+        if isinstance(change, (PersonDied, CaptiveFreed)) and change.npc_id in unknown:
+            out += _of_one_unseen(change, places, before)
+            continue
         if isinstance(change, MemoryNoted) and change.guise:  # whom they took the hero for (stealth-and-intrigue.md, 16)
             continue
         if isinstance(change, RegardChanged) and (change.guise or change.held):
@@ -233,6 +238,19 @@ def _of_a_captive(change: CaptiveTaken | CaptiveTold, before: Mapping[str, Any] 
                              *routines.companions(_d(_sections.simulation_state_of(_d(after))))}:
         return None
     return change if change.known else change.model_copy(update={"place_id": ""})
+
+
+def _of_one_unseen(change: PersonDied | CaptiveFreed, places: set[str], before: Mapping[str, Any] | None
+                   ) -> list[StateChange]:
+    """Somebody held out of the hero's knowledge who died or got away: nothing of one the hero doesn't know to be held,
+    and never where it was, but for what happened where the hero is."""
+    from app.apps.rpg.rules.intrigue.captives import missed
+
+    key = "place" if isinstance(change, PersonDied) else "place_id"
+    if getattr(change, key) in places:
+        return [change]
+    known = missed(_d(_sections.simulation_state_of(_d(before))), change.npc_id)
+    return [change.model_copy(update={key: ""})] if known else []
 
 
 def _of_words_known(change: WordMade | WordTransmitted | WordDropped | WordCaravansRead, unheard: set[str]

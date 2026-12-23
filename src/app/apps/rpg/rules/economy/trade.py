@@ -90,6 +90,7 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     there with no one to be present), and a settlement's provisions stall anywhere in it (``rules/economy/staples.py``,
     needs.md)."""
     from app.apps.rpg.rules.homes import living, moved_to
+    from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.occupation import handed
     from app.apps.rpg.rules.survival import land_of
     from app.apps.rpg.rules.word.travel import settlement_of
@@ -99,12 +100,15 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     closed = closed_providers(simulation)  # a seller the world's facts closed (rules/consequences.py)
     settlement = _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
+    not_free = captives.held(simulation)
     moved = set(living(simulation))  # who moved (lives-that-change.md, section 3)
 
     def here(provider_id: str, provider: Mapping[str, Any]) -> bool:
         kept = kinship.kept_stall(simulation, provider_id)  # a dead seller's stall run for their child (family.md, 5):
         if kept is not None:  # it stands where it stood while someone runs it, their day kept whole
             return bool(kept["runner"]) and _s(provider.get("location_id")) == location
+        if provider_id in not_free:  # nobody trades while held (stealth-and-intrigue.md, 15)
+            return False
         if provider.get("always_present") is True:
             return bool(settlement) and _s(provider.get("settlement")) == settlement
         if provider_id in moved and moved_to(simulation, provider_id) != settlement_of(

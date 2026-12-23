@@ -48,12 +48,26 @@ def rows(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return CB.held(part(simulation))
 
 
+def rows_kept(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Every row, those ``over`` whose captors haven't gone yet included."""
+    return CB.rows(part(simulation))
+
+
 def row_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return rows(simulation).get(npc_id, {})
 
 
 def is_held(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return npc_id in rows(simulation)
+
+
+def missed(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the hero knows that ``npc_id`` is held: one of the party, or told of (section 16)."""
+    from app.apps.rpg.rules.party.members import member
+
+    row = row_of(simulation, npc_id)
+    return bool(row) and bool(
+        row.get("known") or row.get("told_as") or member(simulation, npc_id) is not None)
 
 
 def _living(simulation: Mapping[str, Any], npc_id: str) -> bool:
@@ -222,5 +236,5 @@ def ransom_of(simulation: Mapping[str, Any], npc_id: str) -> int:
     return _int(row_of(simulation, npc_id).get("ransom")) or ransom_for(simulation, _int(person.get("level")))
 
 
-__all__ = ["GUARD", "HELD", "Held", "captors", "group_of", "held", "holders", "is_held", "keeping", "led", "of_the_road", "part", "places",
+__all__ = ["GUARD", "HELD", "Held", "captors", "group_of", "held", "holders", "is_held", "keeping", "led", "missed", "of_the_road", "part", "places",
            "ransom_for", "ransom_of", "row_of", "rows", "sought_out", "speaker", "unknown_place", "was_freed", "watching"]

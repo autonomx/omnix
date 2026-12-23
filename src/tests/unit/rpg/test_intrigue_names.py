@@ -133,3 +133,16 @@ def test_a_full_list_puts_out_the_oldest_who_think_nothing_of_it() -> None:
     after = applied(sim, changes)
     kept = S.part_of(after)["taken"]
     assert len(kept) == B.TAKEN_MOST and PELL in kept and "npc:000" in kept and "npc:001" not in kept
+
+
+@pytest.mark.parametrize("said", ["I introduce myself politely as Tam.", "Let me introduce myself: Tam."])
+def test_introducing_oneself_as_another_never_gives_the_hero_s_own_name(said: str) -> None:
+    assert hears_hero_name(simulation(), PELL, "Aria Vell", said, "Well met.", "Tam") is None
+    assert hears_hero_name(simulation(), PELL, "Aria Vell", "I introduce myself.", "Well met.", "") is not None
+
+
+def test_who_was_given_another_name_isn_t_told_the_hero_s_by_an_introduction() -> None:
+    sim = applied(simulation(), [GuiseLooked(npc_id=PELL, look=B.FACE, name="Tam", seen=B.WARY, day=1)])
+    assert "name" not in hero_as_known(sim, PELL, HERO, "I introduce myself.")
+    assert hero_as_known(simulation(), PELL, HERO, "I introduce myself.")["name"] == "Aria Vell"
+    assert hero_as_known(sim, PELL, HERO, "I am Aria Vell.")["name"] == "Aria Vell"

@@ -164,7 +164,7 @@ def _asked(simulation: Mapping[str, Any], npc_id: str) -> cells.Cells:
 
 def _with_help(simulation: Mapping[str, Any], kind: str, *, turn_key: str) -> cells.Cells:
     """A try at the lock or past the turnkey, with what a companion brought if anybody has."""
-    from app.apps.rpg.rules.intrigue.captives_taken import accomplice
+    from app.apps.rpg.rules.intrigue.captives_taken import accomplice, cleared
     from app.apps.rpg.rules.party.members import active_members, limit
 
     helper = _s(brought(simulation).get("npc_id"))
@@ -177,7 +177,7 @@ def _with_help(simulation: Mapping[str, Any], kind: str, *, turn_key: str) -> ce
     name = _name(simulation, helper)
     if cells.still_held(tried):
         kept = accomplice(helper, law_id=_s(stay.get("law_id")), jail_id=_s(stay.get("place_id")), now=L.now(simulation))
-        return replace(tried, changes=[*tried.changes, HelpSpent(used=True), kept],
+        return replace(tried, changes=[*tried.changes, HelpSpent(used=True), *cleared(simulation, helper), kept],
                        lines=[*tried.lines, f"They take {name} too, until tomorrow morning."])
     room = len(active_members(simulation)) < limit(simulation)
     return replace(tried, changes=[*tried.changes, HelpSpent(used=True),

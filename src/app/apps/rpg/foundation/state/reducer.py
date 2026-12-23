@@ -2371,6 +2371,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         companions = [dict(row) for row in party.get("companions") or ()]
         if any(row.get("npc_id") == change.npc_id for row in companions):
             raise ChangeRejected(f"{change.npc_id} is already in the party")
+        from app.apps.rpg.foundation.state.captives_book import held as held_now
+
+        if change.npc_id in held_now(writer.get(_INTRIGUE)):
+            raise ChangeRejected(f"{change.npc_id} is held")
         if sum(1 for row in companions if not row.get("waiting_at")) >= change.limit:  # active only (party.md, 3)
             raise ChangeRejected("the party is full")
         companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": change.max_hp,

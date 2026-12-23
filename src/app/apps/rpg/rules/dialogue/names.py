@@ -18,8 +18,8 @@ from app.apps.rpg.foundation.state.changes import HeroNameHeard
 # The hero gives their name without spelling it out: "I introduce myself", "I tell her my name".
 _INTRODUCES = re.compile(r"\bintroduc\w*\b|\bmy name\b", re.IGNORECASE)
 # A line that goes on to say a name: whose it says is the name given ("my name is Tam"), whoever the hero is.
-_NAMED = re.compile(r"\b(?:my name(?:\s+is|['\u2019]s)|introduc\w*\s+myself\s+as|call me|(?:i am|i['\u2019]m) called)\s+\w",
-                    re.IGNORECASE)
+_NAMED = re.compile(r"\b(?:my name(?:\s+is|['\u2019]s)|introduc\w*\s+myself\b[^.!?]*?\bas|call me|(?:i am|i['\u2019]m) called)"
+                    r"\s+\w", re.IGNORECASE)
 
 
 def _companions(simulation: Mapping[str, Any]) -> set[str]:
@@ -80,10 +80,18 @@ def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[
                 **({"pronouns": _s(hero.get("pronouns"))} if _s(hero.get("pronouns")) else {})}
     shown = dict(hero)
     name = _s(shown.get("name"))
-    if name and not (knows_hero_name(simulation, speaker_id) or gives_the_name(said, name)
-                     or recognizes(simulation, speaker_id)):
+    says = names_the_hero(said, name) or (gives_the_name(said, name) and not _given_another(simulation, speaker_id))
+    if name and not (says or knows_hero_name(simulation, speaker_id) or recognizes(simulation, speaker_id)):
         del shown["name"]
     return {**shown, **_under_it(simulation, speaker_id)}
+
+
+def _given_another(simulation: Mapping[str, Any], speaker_id: str) -> bool:
+    """Whether they were given another name for the hero as the hero goes now, believed or not."""
+    from app.apps.rpg.rules.intrigue.reading import heard
+    from app.apps.rpg.rules.intrigue.state import look_now
+
+    return bool(heard(simulation, speaker_id, look_now(simulation)))
 
 
 def _under_it(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, str]:
@@ -118,12 +126,15 @@ def unnamed(value: Any, name: str) -> Any:
 
 
 def hears_hero_name(simulation: Mapping[str, Any], speaker_id: str, name: str, said: str,
-                    answer: str) -> HeroNameHeard | None:
+                    answer: str, given: str = "") -> HeroNameHeard | None:
     """Who hears the hero's ``name`` in an exchange with ``speaker_id`` (the hero's line ``said``, their ``answer``):
-    the speaker and everyone present, when either line gives it; ``None`` when no one new does."""
+    the speaker and everyone present, when either line gives it; ``None`` when no one new does. ``given`` is the name
+    the line was read to give: where it is another, only the hero's own name said outright counts."""
     from app.apps.rpg.rules.intrigue.seen_as import disguised, fooled
 
-    if not name.strip() or not (gives_the_name(said, name) or names_the_hero(answer, name)):
+    another = bool(given.strip()) and given.strip().casefold() in said.casefold() and not names_the_hero(given, name)
+    says = names_the_hero(said, name) if another else gives_the_name(said, name)
+    if not name.strip() or not (says or names_the_hero(answer, name)):
         return None
     present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     hearers = dict.fromkeys([speaker_id, *(_s(npc_id) for npc_id in present if _s(npc_id))])

@@ -79,8 +79,9 @@ def _know(simulation: Mapping[str, Any], current: Mapping[str, Any]) -> list[str
 
 
 def concealed(simulation: Mapping[str, Any]) -> Concealed | None:
-    """Whether the hero is hidden where they stand, from everybody but their companions; never in a fight."""
-    if _d(_sections.combat_state_of(simulation)).get("active") is True:
+    """Whether the hero is hidden where they stand, from everybody but their companions; never in a fight, nor in a
+    law's hands."""
+    if _d(_sections.combat_state_of(simulation)).get("active") is True or L.state(simulation).get("jail"):
         return None
     row = _d(S.part_of(simulation).get("hidden"))
     if row and _s(row.get("place_id")) == _place(simulation):
@@ -272,11 +273,12 @@ def arrivals(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple
 
 
 def ends(simulation: Mapping[str, Any]) -> list[StateChange]:
-    """Hidden no longer: the hero is somewhere else, or in a fight (the turn's step, beside ``guise.ends``)."""
+    """Hidden no longer: the hero is somewhere else, in a fight, or in a law's hands (the turn's step, beside
+    ``guise.ends``)."""
     row = _d(S.part_of(simulation).get("hidden"))
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     out: list[StateChange] = []
-    if row and (fighting or _s(row.get("place_id")) != _place(simulation)):
+    if row and (fighting or L.state(simulation).get("jail") or _s(row.get("place_id")) != _place(simulation)):
         out.append(HeroFound(place_id=_s(row.get("place_id")), reason="struck" if fighting else "left",
                              day=L.today(simulation)))
     current = _visit(simulation) if fighting else {}

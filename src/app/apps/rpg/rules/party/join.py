@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     AskGranted,
     AskMet,
     CaptiveFreed,
+    CaptiveLed,
     CheckResolved,
     CompanionJoined,
     CompanionKindChanged,
@@ -50,6 +51,7 @@ SHIELDED_DAYS = 30  # an attack on someone they shield, seen, closes asking them
 ON_GUARD = re.compile(r"\b(?:gate-?)?(?:guard(?:s|ing|ian|sman|swoman|smen)?|watch(?:man|woman|men|women)?|sentry|sentries|wardens?)\b")
 _ENDED = frozenset({"completed", "failed", "abandoned", "expired"})
 REFUSALS = {  # why they won't, for the narrator and the line writer (they say it in their own words)
+    "held": "they are held, and can go nowhere until they are free",
     "after_this_is_done": "a quest of yours still needs them here",
     "not_after_that": "not after what you did",
     "not_their_road": "this is not their road",
@@ -149,7 +151,10 @@ def _after_that(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The party's own refusal, before any willingness (party.md, 1), or "": the first that holds."""
     from app.apps.rpg.rules.dialogue.disposition import trust_of
+    from app.apps.rpg.rules.intrigue import captives
 
+    if npc_id in captives.held(simulation):  # nobody walks out of a cell by joining (stealth-and-intrigue.md, 15)
+        return "held"
     if _needed_here(simulation, npc_id):
         return "after_this_is_done"
     if _after_that(simulation, npc_id):
@@ -226,10 +231,13 @@ def _greedy(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 def bonded(simulation: Mapping[str, Any], change: CompanionJoined) -> list[StateChange]:
-    """A join, and the once-only move it adds to their trust (party.md, 2): a story recruit's for a quest."""
+    """A join, and the once-only move it adds to their trust (party.md, 2): a story recruit's for a quest. Somebody
+    the hero was leading out travels as one of the party from now on."""
+    from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.party.deeds import joined_bond
 
-    return [change, joined_bond(change.npc_id, change.name, kind=change.kind, story=bool(change.joined_for))]
+    led = [CaptiveLed()] if captives.led(simulation) == change.npc_id else []
+    return [change, *led, joined_bond(change.npc_id, change.name, kind=change.kind, story=bool(change.joined_for))]
 
 
 def _comes(simulation: Mapping[str, Any], npc_id: str, *, met: Mapping[str, Any] | None = None,
@@ -272,11 +280,13 @@ def join(simulation: Mapping[str, Any], npc_id: str, *, revision: int = 0) -> Re
         return RequestOutcome(lines=[stranger], refused=True, minutes=0)
     if len(active_members(simulation)) >= limit(simulation):  # party_full: no turn; waiting members don't count
         return RequestOutcome(lines=[f"Your party is full; {name} cannot join it."], refused=True, minutes=0)
+    why = refusal(simulation, npc_id)
+    if why == "held":
+        return _refused(name, why)
     held = asks.unresolved_ask(simulation, npc_id, RECRUIT_SUBJECT)
-    if held.get("status") == "met":  # met while the party was full: they come now
+    if held.get("status") == "met":  # met while the party was full, or while they were held: they come now
         came, line = _comes(simulation, npc_id, met=held, way=_s(held.get("met_by")))
         return RequestOutcome([AskGranted(ask_id=_s(held.get("ask_id"))), *came], [line])
-    why = refusal(simulation, npc_id)
     if why:
         return _refused(name, why)
     subject = recruit_subject()
@@ -342,11 +352,12 @@ def _room(simulation: Mapping[str, Any]) -> int:
 def recruits_met(simulation: Mapping[str, Any], applied: Sequence[StateChange],
                  whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """Open asks to join that the turn met: its payment (``ask:<id>``), a check aimed at the ask that didn't fail, or
-    the favour item given to the person. Each is met, and its person comes if the party has room (else the ask waits,
-    met, for the next time the hero asks). One ask met once; by the order of the turn's changes. Nobody comes with
+    the favour item given to the person. Each is met, and its person comes if the party has room and nobody holds them
+    (else the ask waits, met, for the next time the hero asks). One ask met once; by the order of the turn's changes. Nobody comes with
     somebody they take for a stranger: the ask stays open (stealth-and-intrigue.md, 7)."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue import asks
+    from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.intrigue.as_seen import show_first
     from app.apps.rpg.rules.intrigue.quests import takes_for_another
 
@@ -365,6 +376,7 @@ def recruits_met(simulation: Mapping[str, Any], applied: Sequence[StateChange],
     lines: list[str] = []
     room = _room(simulation)
     met: set[str] = set()
+    not_free = captives.held(simulation) if found else {}
     for ask_id, way in found:
         row = asks.ask(simulation, ask_id)
         if _s(row.get("kind")) != "recruit" or row.get("status") != "open" or asks.why_dead(simulation, row) \
@@ -376,7 +388,7 @@ def recruits_met(simulation: Mapping[str, Any], applied: Sequence[StateChange],
             continue
         changes += show_first(simulation, npc_id, whom)
         changes.append(AskMet(ask_id=ask_id, way=way, met_at=now))
-        if room > 0 and member(simulation, npc_id) is None:
+        if room > 0 and npc_id not in not_free and member(simulation, npc_id) is None:
             came, line = _comes(simulation, npc_id, met=row, way=way)
             changes += [AskGranted(ask_id=ask_id), *came]
             lines.append(line)
@@ -390,6 +402,7 @@ def join_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChan
     that ``joins`` someone brings them as a story recruit; a quest ended sends home its story recruits who aren't
     friends by now (``story_done``)."""
     from app.apps.rpg.rules.dialogue.disposition import trust_of
+    from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.intrigue.as_seen import show_first
 
     changes: list[StateChange] = []
@@ -399,7 +412,8 @@ def join_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChan
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     for change in applied:
         npc_id = _joins(simulation, change) if isinstance(change, QuestStepCompleted) else ""
-        if npc_id and npc_id in people and room > 0 and npc_id not in coming and member(simulation, npc_id) is None:
+        if npc_id and npc_id in people and room > 0 and npc_id not in coming and member(simulation, npc_id) is None \
+                and npc_id not in captives.held(simulation):
             changes += show_first(simulation, npc_id, whom)
             changes += bonded(simulation, joined(simulation, npc_id, joined_for=change.quest_id))
             lines.append(f"{_name(simulation, npc_id)} joins your party.")

@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
+    CaptiveLed,
     CompanionOrdered,
     EscortChanged,
     HearingMoved,
@@ -116,6 +117,8 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
     changes += closed_by_detention(simulation, law_id, hunters=hunters)
     if _d(L.state(simulation).get(LB.ESCORT)):  # one the hero was taking in goes free (section 14)
         changes.append(EscortChanged())
+    slipped, gone = _slipped(simulation, pending)
+    changes += slipped
     if jail_id != here:
         changes += [LocationChanged(location_id=jail_id, location_name=place),
                     PresenceChanged(location_id=jail_id, present_npc_ids=[])]
@@ -126,7 +129,20 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
                  + f": {told}. Your things go into the evidence chest.")
     if staying:
         lines.append("Your companions wait where you were taken.")
-    return changes, lines
+    return changes, [*lines, *gone]
+
+
+def _slipped(simulation: Mapping[str, Any], pending: Iterable[StateChange] = ()) -> tuple[list[StateChange], list[str]]:
+    """Whoever the hero was leading out gets away while the watch takes the hero (stealth-and-intrigue.md, 15)."""
+    from app.apps.rpg.rules.intrigue import captives
+    from app.apps.rpg.rules.intrigue.freeing import name_of
+
+    npc_id = captives.led(simulation)
+    for change in pending:
+        npc_id = change.npc_id if isinstance(change, CaptiveLed) else npc_id
+    if not npc_id:
+        return [], []
+    return [CaptiveLed()], [f"{name_of(simulation, npc_id)} slips away while they take you."]
 
 
 def span(hours: int) -> str:
@@ -167,12 +183,13 @@ def custody(simulation: Mapping[str, Any], law_id: str, *, at: str, now: int) ->
     jail_id, _ = L.jail_for(L.world_of(simulation), law_id, at)
     restitution = R.settle_property(simulation, law_id=law_id)
     kept = _kept(simulation, restitution)
-    return [*restitution,
+    slipped, gone = _slipped(simulation)
+    return [*restitution, *slipped,
             *(CompanionOrdered(npc_id=npc, order="stay here", stance="stay", waiting_at=at, since=now)
               for npc in routines.with_hero(simulation)),
             Jailed(law_id=law_id, place_id=jail_id or at, until=now, went_quietly=False, hours=0, awaiting=True),
-            *([ItemsHeld(item_ids=kept, law_id=law_id)] if kept else [])], (
-        ["The watch takes back what you stole, for its owners."] if restitution else [])
+            *([ItemsHeld(item_ids=kept, law_id=law_id)] if kept else [])], [
+        *(["The watch takes back what you stole, for its owners."] if restitution else []), *gone]
 
 
 def _out(simulation: Mapping[str, Any]) -> list[StateChange]:
@@ -322,7 +339,10 @@ def _heard_now(simulation: Mapping[str, Any], *, now: int) -> tuple[list[StateCh
     sitting = court.sits(simulation, _s(row.get("law_id")), place=_s(row.get("place_id"))) if row else None
     if sitting is None or not L.open_offences(simulation, _s(row.get("law_id"))):
         return court.dropped(simulation, now=now)
-    return court.opening(simulation, sitting)
+    back = court.bail_back(row)  # bail paid before the same law took them again: they do come before the court
+    changes, lines = court.opening(simulation, sitting)
+    return [*back, *changes], [*(["You are here for your hearing, and your bail comes back to you."] if back else []),
+                               *lines]
 
 
 def left_to_serve(simulation: Mapping[str, Any]) -> int:
@@ -419,6 +439,8 @@ def away(simulation: Mapping[str, Any], *, turn_key: str, changes: Sequence[Stat
         posted, said = after_escape(simulation, law_id, escaped, place_id=here)  # the pursuit renewed (section 11)
         told += said
     over = court.closed(simulation) if stay.get("awaiting") else []  # no hearing for one who isn't there
+    if over and court.bail_back(court.hearing(simulation)):  # paid before they were taken again
+        told.append("The bail you had paid is lost.")
     gone = StopMade(place_id=here, day=day)  # out and away: the watch at the jail doesn't stop them again today
     return Cells([*changes, Released(law_id=law_id, served=False), *over, *escaped, gone, *posted], [*lines, *told], 10,
                  rolls=rolls)

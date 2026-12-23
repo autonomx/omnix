@@ -109,16 +109,20 @@ def of_a_quest(simulation: Mapping[str, Any], npc_id: str, quest_id: str, readin
     return in_look(simulation, npc_id, _s(look.get("look")), _s(look.get("name")))
 
 
-def dealt_with(simulation: Mapping[str, Any], npc_id: str, look: str) -> bool:
-    """Whether they have had to do with somebody in ``look``: they took the hero for them, spoke, or remember them."""
-    if _s(S.taken(simulation, npc_id).get("look")) == look:
+def dealt_with(simulation: Mapping[str, Any], npc_id: str, look: str, name: str = "") -> bool:
+    """Whether they have had to do with somebody in ``look``: they took the hero for them, spoke, or remember them. A
+    bare face is somebody else by each ``name``."""
+    def theirs(guise: Any) -> bool:
+        row = _d(guise)
+        return _s(row.get("look")) == look and (look != B.FACE or _s(row.get("name")) == name)
+
+    if theirs(S.taken(simulation, npc_id)):
         return True
     from app.apps.rpg.rules.people_memory import memories_kept
 
     said = _l(_d(_d(_sections.dialogue_of(simulation)).get("exchanges")).get(npc_id))
-    return any(_s(_d(_d(row).get("look")).get("look")) == look for row in said) or any(
-        _s(_d(row.get("guise")).get("look")) == look and row.get("knew") is not True
-        for row in memories_kept(simulation, npc_id))
+    return any(theirs(_d(row).get("look")) for row in said) or any(
+        theirs(row.get("guise")) and row.get("knew") is not True for row in memories_kept(simulation, npc_id))
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
@@ -175,7 +179,7 @@ def _learnt(simulation: Mapping[str, Any], change: GuiseLooked) -> list[StateCha
     if change.seen != B.KNOWS or kept == B.KNOWS:
         return shown(simulation, change.npc_id) if change.told and change.seen == B.KNOWS and _unshown(
             simulation, change.npc_id) else []
-    if not dealt_with(simulation, change.npc_id, change.look):
+    if not dealt_with(simulation, change.npc_id, change.look, change.name):
         return []
     from app.apps.rpg.rules.intrigue.reading import heard
 

@@ -73,3 +73,15 @@ def test_every_reader_of_trust_is_named_with_which_trust_it_asks_for() -> None:
     met = {name for name in found if "trust_met(" in (ROOT / name).read_text("utf-8")}
     assert met - {"rules/intrigue/esteem.py"} == AS_THEY_SEE_IT
     assert P.memories_met  # the pair of it for memories
+
+
+def test_a_false_name_on_a_bare_face_is_found_out_name_by_name() -> None:
+    sim = _sim(_trusting(_at(SQUARE, 10 * 60, (TOMAS,)), TOMAS, 0))
+    row = {"id": "m1", "kind": "gift", "subject": B.FACE, "text": "Tam gave me bread", "day": 1,
+           "guise": {"look": B.FACE, "name": "Tam"}}
+
+    def looked(**names: str) -> dict:
+        return {**sim, "intrigue": {"looks": {B.FACE: {TOMAS: {"seen": B.KNOWS, "names": names}}}}}
+
+    assert not E.of_the_hero(looked(Tam=B.FOOLED, Jory=B.KNOWS), TOMAS, row)
+    assert E.of_the_hero(looked(Tam=B.KNOWS), TOMAS, row)

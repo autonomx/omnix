@@ -190,3 +190,14 @@ def test_the_writer_is_told_that_nobody_sees_the_hero() -> None:
     unseen = _scene_telling({"session": hidden(doc)}, "narrator", "i1")
     assert "hero_hidden" not in seen and unseen["hero_hidden"] is True
     assert set(hiding.N.present(_sim(doc)).awake) <= set(unseen["quiet_members"]) and BRAN not in unseen["quote_speakers"]
+
+
+def test_a_hero_in_a_law_s_hands_is_hidden_no_longer() -> None:
+    from app.apps.rpg.rules.crime import cells
+
+    doc = hidden(there())
+    assert hiding.concealed(_sim(doc)) is not None and hiding.ends(_sim(doc)) == []
+    jail = c.Jailed(law_id=TOWN, place_id=FLAGON, until=L.now(_sim(doc)) + 600)
+    held = _sim(reduce(doc, [jail])[0])
+    assert cells.held(held) and hiding.concealed(held) is None
+    assert [change.type for change in hiding.ends(held)] == ["hero_found"]

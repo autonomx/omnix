@@ -40,7 +40,10 @@ def heard(simulation: Mapping[str, Any], npc_id: str, look: str) -> str:
         return _s(row.get("name"))
     given = _d(S.looked(simulation, npc_id, look).get("names"))
     names = S.names_of(simulation, look, S.here(simulation) if look == B.FACE else "")
-    return next((name for name in reversed(names) if name in given), "")
+    last = next((name for name in reversed(names) if name in given), "")
+    if last or look != B.FACE:
+        return last
+    return max(given, key=lambda name: (len(name), name), default="")  # kept by them alone: nobody believed it, or not here
 
 
 def in_look(simulation: Mapping[str, Any], npc_id: str, look: str, name: str = "") -> Taken:

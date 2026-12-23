@@ -16,7 +16,8 @@ RPG = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg"
 WHOLE, PART, NEVER = "whole", "part", "never"
 SENT = {  # one row per type; two where the change's own content decides
     "guise_made": {WHOLE}, "guise_worn": {WHOLE}, "guise_dropped": {WHOLE}, "hero_hid": {WHOLE}, "hero_found": {WHOLE},
-    "overheard": {WHOLE}, "captive_freed": {WHOLE}, "captive_led": {WHOLE}, "help_asked": {WHOLE},
+    "overheard": {WHOLE}, "captive_freed": {NEVER},  # of one the hero never heard was held (test_intrigue_held_company.py)
+    "captive_led": {WHOLE}, "help_asked": {WHOLE},
     "help_brought": {WHOLE}, "help_spent": {WHOLE}, "hearing_set": {WHOLE}, "hearing_moved": {WHOLE},
     "hearing_closed": {WHOLE}, "lie_found": {WHOLE},
     "captive_told": {WHOLE}, "regard_changed": {PART},

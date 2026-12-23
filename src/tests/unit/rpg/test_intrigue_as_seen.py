@@ -213,3 +213,15 @@ def test_words_say_whom_they_saw() -> None:
     assert fooled.startswith("I saw a ") and " and the " in fooled and "hero" not in fooled
     assert A.told_as(sim, "The hero gave me bread.", Taken("face", "Tam")) == "Tam gave me bread."
     assert A.told_as(sim, "The hero gave me bread.", Taken("face", "Tam", knew=True)) == "The hero, as Tam, gave me bread."
+
+
+def test_a_name_never_believed_costs_nothing_when_a_second_is_given() -> None:
+    from app.apps.rpg.rules.crime.record import applied
+    from tests.unit.rpg.test_intrigue_names import PELL, simulation, told
+
+    sim = simulation(knowing=[PELL])
+    for name in ("Tam", "Jory"):
+        heard = told(sim, f"Call me {name}.", name)
+        made = A.as_seen(sim, heard.changes, read(sim))
+        assert not any(isinstance(change, (c.RegardChanged, c.MemoryNoted)) for change in made), name
+        sim = applied(sim, made)

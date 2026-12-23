@@ -231,7 +231,8 @@ def hearing(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
     elif change.move == "put_off":
         row.update(day=change.day, minute=change.minute, put_off=True)
     elif change.move == "opened":
-        row.update(bail=0, witnesses={key: list(who) for key, who in change.witnesses.items()})
+        row.update(bail=0, day=change.day, minute=change.minute,  # it sits from when it opens
+                   witnesses={key: list(who) for key, who in change.witnesses.items()})
         row.update({key: value for key, value in (("judge_id", change.who), ("incidents", list(change.incident_ids))) if value})
     else:
         if "witnesses" not in row:

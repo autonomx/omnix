@@ -492,8 +492,19 @@ def missed(simulation: Mapping[str, Any], *, now: int) -> tuple[list[StateChange
 # -- the day's tick ---------------------------------------------------------------------------------------------------
 
 
-def due(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
-    """The tick's step for a hearing that is set (module docstring); nothing without one."""
+def expected_at(simulation: Mapping[str, Any], now: int) -> int | None:
+    """The hour a hero on bail has to be at the court, while it is still to come: a wait or a rest stops for it."""
+    from app.apps.rpg.rules.crime import cells
+
+    row = hearing(simulation)
+    minute = _int(row.get("minute"))
+    return minute if row and not is_open(row) and minute > now and not cells.held(simulation) else None
+
+
+def due(simulation: Mapping[str, Any], *, before: int, after: int, road_until: int = 0
+        ) -> tuple[list[StateChange], list[str]]:
+    """The tick's step for a hearing that is set (module docstring); nothing without one. ``road_until``: the minute
+    the turn's journey ends, when there is one: until then the hero isn't yet where it brings them."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime import cells
 
@@ -519,7 +530,7 @@ def due(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list
             "Your hearing is put off to the first morning after you are free."]
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return [], []
-    if routines.hero_location(simulation) == court.place_id and before < minute + GRACE:
+    if routines.hero_location(simulation) == court.place_id and max(before, road_until) < minute + GRACE:
         return appear(simulation, court, now=after)
     return missed(simulation, now=after) if after >= minute + GRACE else ([], [])
 
@@ -559,6 +570,6 @@ def can_bail(simulation: Mapping[str, Any]) -> int:
 
 __all__ = ["ACQUITTED", "BAIL_MINT", "BAIL_SINK", "Court", "GRACE", "HOUR", "KILLING_MEALS", "LESSER", "OF_THE_WATCH",
            "PROVED", "SITS", "appear", "attending", "bail_back", "can_bail", "charges", "closed", "dropped", "due",
-           "evidence", "finding", "hearing", "infamous", "is_open", "judge_of", "killing_among", "known_witnesses", "listed", "missed",
+           "evidence", "expected_at", "finding", "hearing", "infamous", "is_open", "judge_of", "killing_among", "known_witnesses", "listed", "missed",
            "morning", "offence_words", "opening", "person", "pleaded", "points", "sentence", "set_for", "sits",
            "standing_for", "tier", "title", "witnesses"]
