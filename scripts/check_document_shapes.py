@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 # src/tests/persistence/test_document_schemas.py).
 DOCUMENT_SCHEMA_OWNERS = (
     "app.platform.chat.assist.house",
+    "app.platform.assistant_tools.owner_grants",
     "app.platform.assistant_tools.persistence.configuration",
     "app.platform.assistant_tools.persistence.runtime_documents",
     "app.platform.characters.persistence.avatar_generation_repository",
