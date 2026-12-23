@@ -9,7 +9,9 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c, coin_book as B
 from app.apps.rpg.foundation.state.reducer import ChangeRejected
 from app.apps.rpg.rules.economy import figures as F, market_trade, works as W, world as economy_world
-from app.apps.rpg.rules.places import condition as C, works as P
+from app.apps.rpg.rules import weather
+from app.apps.rpg.rules.environment import timeline
+from app.apps.rpg.rules.places import condition as C, grounds, works as P
 from tests.unit.rpg import places_world as w
 from tests.unit.rpg.test_world_economy import _founded
 
@@ -292,3 +294,13 @@ def test_a_place_that_got_worse_needs_more_and_one_whole_again_needs_no_work() -
     whole = c.PlaceConditionChanged(place_id=w.BARN, condition="sound", cause="author", day=5)
     [closed], lines = P.answered(w.sim(w.made(doc, whole)), [whole], 5)
     assert isinstance(closed, c.BuildingClosed) and lines == []  # none of the hero's
+
+
+def test_a_campaign_s_first_days_have_weather_from_its_start_on() -> None:
+    """Hours of a working day before the weather's own beginning count as fair, and none of them is asked for."""
+    simulation = w.sim(w.document())
+    first = grounds.WORK_FROM
+    assert first < weather.since(simulation) < w.DAY
+    with pytest.raises(timeline.BeforeAnchor):
+        weather.fronts(simulation, weather.region_of(simulation, w.TOWN), first, w.DAY)
+    assert [grounds.stormy(simulation, w.TOWN, day) for day in range(3)] == [False] * 3

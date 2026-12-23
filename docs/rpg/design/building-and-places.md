@@ -1,9 +1,10 @@
 # Building and changing places: what stands can fall, and what is missing can be built
 
-Status: **nineteenth draft, 2026-12-22. Checked against `main` at document version 69 by reading the code; nothing here was
-run and nothing is built. Reviews: [building-and-places-reviews.md](building-and-places-reviews.md). The Claude agent was satisfied with the fourteenth draft; the owner then had the web side, World
-Forge and world bundles reviewed, and it was satisfied with the eighteenth. This one takes that round's one minor point. The owner's
-questions Q-915 to Q-928, Q-956, Q-957 and Q-971 (section 17) were decided on 2026-12-22, all as recommended.**
+Status: **built 2026-12-22 and 2026-12-23, all eight steps, on branch `rpg-building` (worktree `omnix-building`, from `main`
+0dfee94cd9). The campaign's document is version 72 there. The text below is the nineteenth draft; where the build differs, the section has
+an "As built" note. Owed: the model gates (narration for steps 1 and 4, the intent set for steps 3 to 7), the full suites and the owner's play. The
+plan's reviews and the code's: [building-and-places-reviews.md](building-and-places-reviews.md). The owner's questions Q-915 to Q-928, Q-956, Q-957 and Q-971
+(section 17) were decided on 2026-12-22, all as recommended.**
 
 The owner asked for it on 2026-12-22: "Building and changing places: the hero can buy a house, stall or workshop, but
 can't build. Settlements don't develop, and politics rules out places being destroyed or rebuilt. This is the biggest

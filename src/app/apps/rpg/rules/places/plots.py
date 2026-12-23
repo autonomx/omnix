@@ -7,6 +7,7 @@ drawn): its plots are only numbered, and nothing is refused there for want of a 
 """
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import Any, NamedTuple
 
@@ -22,6 +23,7 @@ PLOT_SHARE = 5  # a plot costs a fifth of what that kind of building is bought f
 NUMBERED = "plot:"  # a plot that is no lot of a map
 MARKET_LAW = "property"  # the policy by which a council would forbid building
 WARY = ("wary", "hostile")
+_ORDER = ("first", "second", "third", "fourth", "fifth", "sixth")  # as many as a city has plots
 
 Lots = Sequence[tuple[int, str]] | None
 
@@ -71,11 +73,18 @@ def _book_or_empty(simulation: Mapping[str, Any]) -> Mapping[str, Any]:
 
 
 def free(simulation: Mapping[str, Any], settlement: str, lots: Lots) -> list[Plot]:
-    """The plots to be had, the lowest lot first."""
+    """The plots to be had, the lowest lot first; those by the same landmark are told apart by their order."""
     room = left(simulation, settlement)
     if lots is None:
         return [Plot(f"{NUMBERED}{number}", None, "") for number in range(1, room + 1)]
-    return [Plot(str(index), index, where) for index, where in sorted(lots)[:room]]
+    offered = sorted(lots)[:room]
+    by, told = Counter(where for _, where in offered if where), Counter()
+    out = []
+    for index, where in offered:
+        told[where] += 1
+        out.append(Plot(str(index), index, f"{where} (the {_ORDER[told[where] - 1]})"
+                        if by[where] > 1 and told[where] <= len(_ORDER) else where))
+    return out
 
 
 def price_of(simulation: Mapping[str, Any], kind: str, market: str) -> int:

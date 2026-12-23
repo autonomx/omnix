@@ -34,7 +34,7 @@ def building(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
     if done.refused:
         return Resolution([next_turn(session)], done.lines, refused=True, told=False, choices=cards_of(done.cards))
     return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
-                      needs="standard_turn", rolls=done.rolls)
+                      needs="standard_turn", rolls=done.rolls, choices=cards_of(done.cards))
 
 
 def burning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:

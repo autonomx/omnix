@@ -42,10 +42,13 @@ def councils(simulation: Mapping[str, Any], model: Mapping[str, Any]) -> frozens
 
 
 def stormy(simulation: Mapping[str, Any], place: str, day: int) -> bool:
-    """Whether a storm or a blizzard takes more than half of a day's hours of work there."""
+    """Whether a storm or a blizzard takes more than half of a day's hours of work there. Nothing is known of the
+    weather before the campaign's began, on its first day or before: those hours count as fair."""
     first, last = day * DAY + WORK_FROM, day * DAY + WORK_TO
-    taken, at = 0, first
-    for front in weather.fronts(simulation, weather.region_of(simulation, place), first, last - 1):
+    taken, at = 0, max(first, weather.since(simulation))
+    if at >= last:
+        return False
+    for front in weather.fronts(simulation, weather.region_of(simulation, place), at, last - 1):
         end = min(last, int(front["end"]))
         if _s(front.get("condition")) in STORMS:
             taken += max(0, end - at)

@@ -137,6 +137,12 @@ def test_a_hamlets_plots_run_out() -> None:
     assert plots.left(w.sim(doc), w.TOWN) == room - 1
 
 
+def test_plots_by_the_same_landmark_are_told_apart() -> None:
+    lots = [(0, "by the inn"), (1, "by the inn"), (2, "on the green")]
+    said = [plot.where for plot in plots.free(w.sim(_asking()), w.TOWN, lots)]
+    assert said == ["by the inn (the first)", "by the inn (the second)", "on the green"][:len(said)] and len(said) > 1
+
+
 def _taken_down(leave: str = "") -> tuple[dict, str, str]:
     doc, key = _ordered(named=("Hearthstead", ""))
     doc, _, _ = _done(doc, key)
