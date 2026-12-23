@@ -248,7 +248,7 @@ def test_the_board_says_whom_the_watch_looks_for_and_puts_no_price_on_a_coat() -
 # Every caller of `record.reported` and `record.identify`, as section 8 lists them: a new one needs a row there.
 CALLERS = {
     "rules/crime/acts.py", "rules/crime/arrest.py", "rules/crime/bribe.py", "rules/crime/cells.py",
-    "rules/crime/dealings.py", "rules/crime/goods.py", "rules/crime/steal.py", "rules/crime/tick.py",
+    "rules/crime/court.py", "rules/crime/dealings.py", "rules/crime/goods.py", "rules/crime/perjury.py", "rules/crime/steal.py", "rules/crime/tick.py",
     "rules/crime/trespass.py", "rules/dialogue/threats.py", "rules/economy/crime.py", "rules/politics/acts.py",
     "rules/politics/government.py", "rules/powers/trail.py",
     "rules/intrigue/tie.py",

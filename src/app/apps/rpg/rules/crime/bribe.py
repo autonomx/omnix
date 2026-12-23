@@ -68,8 +68,6 @@ def price(offence: Mapping[str, Any]) -> int:
 
 def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, turn_key: str) -> Bribe:
     """The hero's bribe at an arrest by ``guard_ids``."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.trade import coins, purse
 
     guard = guard_to_bribe(simulation, law_id, guard_ids)
@@ -81,29 +79,51 @@ def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, t
     cost = price(row)
     if purse(simulation) < cost:
         return Bribe(lines=[f"A bribe would take {coins(cost, simulation)}, more than you carry."], refused=True)
-    world = L.world_of(simulation)
-    name = _s(_d(_d(world.get("npcs")).get(guard)).get("name")) or guard
-    corrupt = L.corrupt(world, law_id)
-    roll = (roll_d20(f"law:bribe:{turn_key}:{guard}").natural
-            + 2 * (_trait(simulation, guard, "greed") - _trait(simulation, guard, "candour"))
-            + (CORRUPT_BONUS if corrupt else 0))
+    name = _name(simulation, guard)
     incident_id = _s(row.get("incident_id"))
-    if roll >= AGAINST:
-        account = (market_trade.household_of_person(simulation, guard, "sink:bribes")
-                   if market_trade.active(simulation) else "sink:bribes")
-        return Bribe([PurseChanged(delta_copper=-cost, reason="bribe", counterparty=account),
+    if would_take(simulation, guard, corrupt=L.corrupt(L.world_of(simulation), law_id), turn_key=turn_key):
+        return Bribe([pocketed(simulation, guard, cost),
                       BribeTaken(law_id=law_id, incident_id=incident_id, npc_id=guard, coins=cost)],
                      [f"{name} pockets {coins(cost, simulation)} and forgets one of the charges."], taken=True,
                      incident_id=incident_id)
-    act = ActCommitted(act_id=f"act:{turn_key}:bribery", law_id=law_id, kind="bribery",
-                       place_id=routines.hero_location(simulation), victim_id=guard,
-                       companions=routines.with_hero(simulation), outcome="done", day=L.today(simulation),
-                       minute=L.now(simulation))
+    changes, incident_id = turned_down(simulation, law_id, guard, turn_key=turn_key)
+    return Bribe(changes, [f"{name} refuses the coin, and adds bribery to the charges."], incident_id=incident_id)
+
+
+def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
+    return _s(_d(_d(L.world_of(simulation).get("npcs")).get(npc_id)).get("name")) or npc_id
+
+
+def would_take(simulation: Mapping[str, Any], npc_id: str, *, corrupt: bool, turn_key: str) -> bool:
+    """The roll of anybody of the law's offered coin: a guard, a judge, a turnkey."""
+    return (roll_d20(f"law:bribe:{turn_key}:{npc_id}").natural
+            + 2 * (_trait(simulation, npc_id, "greed") - _trait(simulation, npc_id, "candour"))
+            + (CORRUPT_BONUS if corrupt else 0)) >= AGAINST
+
+
+def pocketed(simulation: Mapping[str, Any], npc_id: str, cost: int) -> PurseChanged:
+    from app.apps.rpg.rules.economy import market_trade
+
+    account = (market_trade.household_of_person(simulation, npc_id, "sink:bribes")
+               if market_trade.active(simulation) else "sink:bribes")
+    return PurseChanged(delta_copper=-cost, reason="bribe", counterparty=account)
+
+
+def turned_down(simulation: Mapping[str, Any], law_id: str, npc_id: str, *, turn_key: str
+                ) -> tuple[list[StateChange], str]:
+    """The coin refused: a ``bribery`` offence, identified at once, and what they think of the hero for it."""
+    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.intrigue.marks import before
 
-    act = before(simulation, act, guard)
-    return Bribe([act, *R.reported(simulation, act.model_dump(), how="caught"),
-                  RegardChanged(npc_id=guard, name=name, delta=REFUSED_REGARD, reason="crime:bribe_refused")],
-                 [f"{name} refuses the coin, and adds bribery to the charges."], incident_id=R.incident_of(act.act_id))
+    act = ActCommitted(act_id=f"act:{turn_key}:bribery", law_id=law_id, kind="bribery",
+                       place_id=routines.hero_location(simulation), victim_id=npc_id,
+                       companions=routines.with_hero(simulation), outcome="done", day=L.today(simulation),
+                       minute=L.now(simulation))
+    act = before(simulation, act, npc_id)
+    return [act, *R.reported(simulation, act.model_dump(), how="caught"),
+            RegardChanged(npc_id=npc_id, name=_name(simulation, npc_id), delta=REFUSED_REGARD,
+                          reason="crime:bribe_refused")], R.incident_of(act.act_id)
 
-__all__ = ["AGAINST", "Bribe", "GREEDY", "bribe", "guard_to_bribe", "offence_to_drop", "price"]
+
+__all__ = ["AGAINST", "Bribe", "GREEDY", "bribe", "guard_to_bribe", "offence_to_drop", "pocketed", "price",
+           "turned_down", "would_take"]

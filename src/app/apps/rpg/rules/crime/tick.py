@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state.changes import (
     CasesCompacted,
     DecisionSetAside,
     HushSettled,
+    LieFound,
     OffenceSettled,
     ReportMade,
     StandingChanged,
@@ -39,6 +40,7 @@ def _int(value: Any) -> int:
 def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[StateChange] = ()) -> list[StateChange]:
     """The stored decisions that fall due by ``after``: reports carried out (``ReportMade``, then the offence
     identified), unpaid hushes reported, and those of people gone from the world set aside."""
+    from app.apps.rpg.rules.crime import perjury
     from app.apps.rpg.rules.dialogue.asks import gone
 
     section = L.state(simulation)
@@ -70,6 +72,7 @@ def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[
             if act_id not in identified:
                 identified.add(act_id)
                 changes += R.reported(simulation, act, how="witness", pending=[*pending, *changes])
+                changes += perjury.comes_out(simulation, R.incident_of(act_id), pending=[*pending, *changes])
     return changes
 
 
@@ -166,15 +169,19 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     hero where they may not be, the hero's unseen acts found, decisions due, bounties posted, raised or withdrawn,
     and on a week's turn recovery and compaction. ``pending`` is what the world's tick already changed (people's
     comings and goings)."""
-    from app.apps.rpg.rules.crime import bounties, cells, discover, goods, reach, trespass
+    from app.apps.rpg.rules.crime import bounties, cells, court, discover, goods, reach, trespass
 
     if not L.state(simulation):
         return [], []
     told: list[str] = []
     changes: list[StateChange] = []
     stay = cells.held(simulation)
-    if stay and int(stay.get("until") or 0) <= after:
-        changes, told = cells.released(simulation)
+    row = court.hearing(simulation)
+    if row:  # a hearing of the hero's: opened, ended, put off, missed (stealth-and-intrigue.md, section 13)
+        changes, told = court.due(simulation, before=before, after=after)
+    if stay and int(stay.get("until") or 0) <= after and stay.get("law_id") != row.get("law_id"):
+        out, said = cells.released(simulation, now=after)
+        changes, told = [*changes, *out], [*told, *said]
     arrived, said = reach.alerts_due(simulation, after=after, pending=pending)
     changes, told = [*changes, *arrived], [*told, *said]
     came, said = trespass.staying(simulation, before=before, after=after, turn=turn, pending=changes)
@@ -185,6 +192,10 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     if not stay:  # owners who see their stolen things on the hero (section 14), with what this tick records
         known, said = goods.seen_worn(simulation, pending=changes)
         changes, told = [*changes, *known], [*told, *said]
+    if any(isinstance(change, LieFound) for change in changes):
+        from app.apps.rpg.rules.crime.perjury import SAID
+
+        told = [*told, SAID]
     from app.apps.rpg.rules.intrigue import marks, tie
 
     changes += marks.looks_of(simulation, changes)

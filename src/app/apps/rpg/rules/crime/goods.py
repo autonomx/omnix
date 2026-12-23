@@ -63,12 +63,14 @@ def recognized(simulation: Mapping[str, Any], item: Mapping[str, Any], *, known_
     if not law_id:
         return []
     case = case_of(simulation, act)
-    if case.get("identified"):
-        return []
     incident_id = R.incident_of(_s(act.get("act_id")))
+    fooled = marks.unnamed(simulation, by)
+    if case.get("identified"):  # nothing new, unless a court was told a lie about it (section 13 there)
+        from app.apps.rpg.rules.crime import perjury
+
+        return [] if fooled else perjury.comes_out(simulation, incident_id)
     changes: list[StateChange] = []
     had = R.guise_of(simulation, law_id, incident_id)
-    fooled = marks.unnamed(simulation, by)
     if fooled:
         return [] if had and (case or known_now) else [
             R.known(law_id, incident_id, _s(act.get("kind")), act_id=_s(act.get("act_id")),

@@ -85,7 +85,7 @@ FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing 
 # pay: a hostile band's toll paid before blows are traded (encounters.md, Q-90).
 Action = Literal["attack", "keep_striking", "flee", "defend", "end_turn", "ability", "pass", "confront", "sneak", "parley",
                  "pay", "close_in", "charge", "fall_back", "step", "step_clear", "go_quietly", "bribe",
-                 "throw", "reload"]
+                 "ask_hearing", "throw", "reload"]
 _ONLY_IN_A_FIGHT = {"flee": "flee from", "fall_back": "fall back from", "step_clear": "step clear of",
                     "step": "move in", "defend": "guard against", "end_turn": "guard against", "sneak": "guard against",
                     "parley": "guard against", "pass": "act in"}
@@ -424,7 +424,7 @@ def _not_now(simulation: Mapping[str, Any], existing: Mapping[str, Any], action:
     if existing.get("active") is not True:
         if action == "pay":
             return "No one here asks a toll."
-        if action in {"go_quietly", "bribe"}:
+        if action in {"go_quietly", "bribe", "ask_hearing"}:
             return "There is no arrest here."
         if action == "reload":
             return "What you carry is loaded: you see to that between fights."
@@ -434,9 +434,9 @@ def _not_now(simulation: Mapping[str, Any], existing: Mapping[str, Any], action:
                 "you carry.")
     if action == "pay":
         return ways_out.can_pay(simulation, existing)
-    if action in {"go_quietly", "bribe"} and not _s(existing.get("law")):
+    if action in {"go_quietly", "bribe", "ask_hearing"} and not _s(existing.get("law")):
         return "There is no arrest here."
-    whole = action in {"sneak", "parley", "go_quietly", "bribe"} or (
+    whole = action in {"sneak", "parley", "go_quietly", "bribe", "ask_hearing"} or (
         action == "defend" and bool(hero_acts.ally_named(existing, target_ref)))
     return hero_acts.WHOLE_TURN if whole and hero_turn.acted(existing) else ""
 
@@ -499,8 +499,8 @@ def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | 
         return ""
     if action == "pay":
         return ways_out.pay(scene)
-    if action == "go_quietly":
-        return ways_out.go_quietly(scene)
+    if action in {"go_quietly", "ask_hearing"}:
+        return ways_out.go_quietly(scene, asked=action == "ask_hearing")
     if action == "bribe":
         return ways_out.bribe(scene)
     if action in {"sneak", "parley"} and not ways_out.passing(combat):  # a passing creature is let pass

@@ -442,11 +442,15 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
 
     simulation = _d(_sections.simulation_state_of(session))
     if cells.held(simulation):
-        if planned.mechanic in {"wait", "rest"}:
-            planned = PlannedAction(mechanic="law", target_id="law:wait_day", ticks=0, reason="wait_day")
+        from app.apps.rpg.rules.crime.court import standing_for
+
+        if planned.mechanic in {"wait", "rest"}:  # before the court, waiting is waiting for what it finds
+            choice = "finding" if standing_for(simulation) else "wait_day"
+            planned = PlannedAction(mechanic="law", target_id=f"law:{choice}", ticks=0, reason=choice)
         elif planned.mechanic not in _IN_THE_CELLS:
-            return Resolution([next_turn(session)], ["You are in the cells. Wait out the day, serve the rest, or try "
-                                                     "to get out."], refused=True, told=False,
+            return Resolution([next_turn(session)], [
+                "You are before the court. Speak, or hear what it finds." if standing_for(simulation) else
+                "You are in the cells. Wait out the day, serve the rest, or try to get out."], refused=True, told=False,
                               choices=_law_cards(simulation))
         return _resolve_turn(planned, session, text)
     if planned.mechanic in _THE_LAW_WAITS:
@@ -697,7 +701,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         moved = slots.fight_move if planned.reason == "attack" else ""  # closing, charging, falling back (combat.md, 3)
         done = fought(session, moved or {"flee": "flee", "defend": "defend", "end_turn": "end_turn", "sneak": "sneak",
                                          "persuade": "parley", "intimidate": "parley", "pay": "pay",
-                                         "go_quietly": "go_quietly", "bribe": "bribe"}.get(planned.reason, "attack"),
+                                         "go_quietly": "go_quietly", "bribe": "bribe",
+                                         "ask_hearing": "ask_hearing"}.get(planned.reason, "attack"),
                       target_ref=planned.target_id, parley="intimidate" if planned.reason == "intimidate" else "persuade",
                       weakness=slots.weakness, confirmed=planned.leaving)
         if done is None:

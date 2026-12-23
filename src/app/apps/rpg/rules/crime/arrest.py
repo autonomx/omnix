@@ -131,12 +131,15 @@ def can_pay(simulation: Mapping[str, Any], law_id: str, due: int) -> bool:
     return raised >= due
 
 
-def paid(simulation: Mapping[str, Any], law_id: str) -> tuple[list[StateChange], list[str]]:
-    """The fines paid at an arrest: every open offence with a fine, collected (coin first, then goods), and settled."""
+def paid(simulation: Mapping[str, Any], law_id: str, *, only: Sequence[Mapping[str, Any]] | None = None
+         ) -> tuple[list[StateChange], list[str]]:
+    """The fines paid at an arrest: every open offence with a fine (or ``only`` those a court found), collected (coin
+    first, then goods), and settled."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy.trade import coins
 
-    offences = [row for row in L.open_offences(simulation, law_id) if _s(row.get("kind")) in R.SETTLES_WITH_COIN]
+    offences = [row for row in (L.open_offences(simulation, law_id) if only is None else only)
+                if _s(row.get("kind")) in R.SETTLES_WITH_COIN]
     here = routines.hero_location(simulation)
     changes, coin, sold = R.collect(simulation, law_id, offences, place_id=here, goods=True)
     if coin < L.fine_due(offences):  # the goods fetched less than their base worth: what was raised is paid, no more

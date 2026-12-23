@@ -158,8 +158,8 @@ def pay(scene: Scene) -> str:
     return ""
 
 
-def go_quietly(scene: Scene) -> str:
-    """The cells (crime-and-law.md, 10)."""
+def go_quietly(scene: Scene, *, asked: bool = False) -> str:
+    """The cells (crime-and-law.md, 10), ``asked`` for a hearing before the court (stealth-and-intrigue.md, 13)."""
     from app.apps.rpg.rules.crime.cells import jail
 
     from app.apps.rpg.rules.intrigue.arrests import named
@@ -167,7 +167,7 @@ def go_quietly(scene: Scene) -> str:
     law = _s(scene.combat.get("law"))
     name = named(scene.simulation, law)
     went, said = jail(name.simulation if name else scene.simulation, law, went_quietly=True,
-                      hunters=bool(scene.combat.get("hunters")))
+                      hunters=bool(scene.combat.get("hunters")), asked=asked)
     if went and name:
         went = [*name.changes, *went]
         scene.combat.pop("guise", None)

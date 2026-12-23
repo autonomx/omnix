@@ -271,6 +271,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # Other people's acts (section 7): the cells hold someone for their days; someone sought keeps out of sight.
     cells, hiding = _others.held_now(simulation, minute // MINUTES_PER_DAY), _others.sought_now(simulation)
+    from app.apps.rpg.rules.crime.court import attending
+
+    court = attending(simulation)
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -291,6 +294,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             continue
         if _d(person).get("dead") is True:  # finished by the hero (Q-182): nowhere
             found[npc_id] = Whereabouts("")
+            continue
+        if npc_id in court:  # before the court that hears the hero (stealth-and-intrigue.md, section 13)
+            found[npc_id] = Whereabouts(court[npc_id], "at the hearing")
             continue
         if npc_id in moved:  # where the world's facts put them; gone, nowhere
             found[npc_id] = Whereabouts(*moved[npc_id])

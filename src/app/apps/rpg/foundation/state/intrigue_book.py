@@ -15,7 +15,7 @@ deceived. Written through the reducer alone; what a change does to the part is h
 - ``hearing``: the hero's hearing, set or open (section 13): ``law_id``, ``place_id``, ``judge_id``, ``incidents``,
   ``day``, ``minute``, ``asked``, ``bail``, ``tried`` (a failed escape), ``put_off``, ``moves``, and ``witnesses`` by
   offence, there only once it is open;
-- ``sworn``: the offences the hero lied about at a hearing and was believed, and on which day.
+- ``sworn``: the offences the hero lied about at a hearing and was believed, with the day and the law.
 
 **None of it is sent to the player's screen as it stands** (section 18): it says who was fooled.
 """
@@ -219,8 +219,8 @@ def hearing(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         if change.law_id != row["law_id"]:
             raise IntrigueRefused("that hearing is another law's")
         out.pop("hearing")
-        kept = {key: day for key, day in _rows(part, "sworn").items() if day + SWORN_DAYS > change.day}
-        _put(out, "sworn", {**kept, **{key: change.day for key in change.lied}})
+        kept = {key: row for key, row in _rows(part, "sworn").items() if row["day"] + SWORN_DAYS > change.day}
+        _put(out, "sworn", {**kept, **{key: {"day": change.day, "law_id": change.law_id} for key in change.lied}})
         return out
     if change.move == "bail":
         row.update(bail=change.coins, waited=change.waited, incidents=list(change.incident_ids) or row["incidents"])
@@ -234,7 +234,9 @@ def hearing(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
     else:
         if "witnesses" not in row:
             raise IntrigueRefused("the hearing isn't open")
-        if any(_d(one).get("move") == change.move for one in _l(row.get("moves"))):
+        if any(_d(one).get("move") == change.move and (  # guilt may be pleaded offence by offence
+                change.move != "plead" or set(change.incident_ids) & set(_l(_d(one).get("incidents"))))
+               for one in _l(row.get("moves"))):
             raise IntrigueRefused("that was tried at this hearing already")
         row["moves"] = [*_l(row.get("moves")), {
             "move": change.move, "points": dict(change.points),
@@ -284,7 +286,7 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
     elif kind.startswith("hearing_"):
         return hearing(part, change)
     elif kind == "lie_found":
-        _put(out, "sworn", {key: day for key, day in _rows(part, "sworn").items() if key != change.incident_id})
+        _put(out, "sworn", {key: one for key, one in _rows(part, "sworn").items() if key != change.incident_id})
     else:  # pragma: no cover - the reducer sends only these
         raise IntrigueRefused(f"not a change of the intrigue part: {kind}")
     return out

@@ -153,7 +153,7 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         # The hero's dealings with the law (crime-and-law.md, 9, 10): at an arrest, going quietly or a bribe is
         # the fight rule's; else the law rule's (paying, turning oneself in, the cells' choices).
         choice = reading.target_id.removeprefix("law:")
-        if fighting and choice in {"go_quietly", "bribe"}:
+        if fighting and choice in {"go_quietly", "bribe", "ask_hearing"}:
             return PlannedAction(mechanic="fight", ticks=0, reason=choice)
         if fighting:
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")

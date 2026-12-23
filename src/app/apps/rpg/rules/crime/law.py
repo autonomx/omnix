@@ -130,15 +130,25 @@ def row_settlement(world: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     return settlement_of(world, place) or place
 
 
-def _valid_jail(world: Mapping[str, Any], row: Mapping[str, Any]) -> str:
-    """A row's jail, when it names a place of the row's settlement (or the row's own place)."""
-    jail = _s(row.get("jail_id"))
+def _valid_place(world: Mapping[str, Any], row: Mapping[str, Any], key: str) -> str:
+    """A row's jail or court (``key``), when it names a place of the row's settlement (or the row's own place)."""
+    named = _s(row.get(key))
     places = _d(world.get("locations"))
-    if not jail or jail not in places:
+    if not named or named not in places:
         return ""
-    if jail == _s(row.get("location_id")) or settlement_of(world, jail) == row_settlement(world, row):
-        return jail
+    if named == _s(row.get("location_id")) or settlement_of(world, named) == row_settlement(world, row):
+        return named
     return ""
+
+
+def _valid_jail(world: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    return _valid_place(world, row, "jail_id")
+
+
+def courts(world: Mapping[str, Any], law_id: str) -> list[dict[str, Any]]:
+    """The law's rows with a court to sit in (stealth-and-intrigue.md, section 13), by the court's place."""
+    return sorted((row for row in rows(world) if law_of_row(row) == law_id and _valid_place(world, row, "court_id")),
+                  key=lambda row: (_s(row.get("court_id")), _s(row.get("location_id"))))
 
 
 def jails(world: Mapping[str, Any], law_id: str) -> list[str]:
@@ -304,11 +314,18 @@ def bounty_record(simulation: Mapping[str, Any], law_id: str) -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class LegalStatus:
-    warrant: str = "clear"  # clear | wanted
+    warrant: str = "clear"  # clear | wanted | bailed (free until a hearing: stealth-and-intrigue.md, section 13)
     watch: str = "normal"  # normal | hostile
     bounty: str = "inactive"  # inactive | active
     fine_due: int = 0
     offences: tuple[dict[str, Any], ...] = ()
+
+
+def on_bail(simulation: Mapping[str, Any], law_id: str) -> set[str]:
+    """The offences a hero free on bail answers for at the law's hearing; empty without bail."""
+    row = _d(_d(_sections.intrigue_of(simulation)).get("hearing"))
+    return ({_s(one) for one in _l(row.get("incidents"))}
+            if _s(row.get("law_id")) == law_id and _int(row.get("bail")) > 0 else set())
 
 
 def legal_status(simulation: Mapping[str, Any], law_id: str, *, known_at: str = "") -> LegalStatus:
@@ -319,13 +336,16 @@ def legal_status(simulation: Mapping[str, Any], law_id: str, *, known_at: str = 
     offences = open_offences(simulation, law_id, known_at=known_at)
     if not offences:
         return LegalStatus(bounty="active" if bounty_record(simulation, law_id).get("status") == LB.OPEN else "inactive")
+    bounty = "active" if bounty_record(simulation, law_id).get("status") == LB.OPEN else "inactive"
+    bailed = on_bail(simulation, law_id)
+    if bailed and all(_s(row.get("incident_id")) in bailed for row in offences):  # let be until the hearing
+        return LegalStatus(warrant="bailed", bounty=bounty, fine_due=fine_due(offences), offences=tuple(offences))
     killing = any(_s(row.get("kind")) == "killing" for row in offences)
     escapes = sum(1 for row in offences if _s(row.get("kind")) == "escape")
     standing = _int(_d(_sections.group_standing_of(simulation)).get(group_of(law_id)))
     customs = customs_only(simulation, group_of(law_id))
     hostile = not customs and (killing or escapes >= 2 or standing <= HOSTILE_BAND)
-    return LegalStatus(warrant="wanted", watch="hostile" if hostile else "normal",
-                       bounty="active" if bounty_record(simulation, law_id).get("status") == LB.OPEN else "inactive",
+    return LegalStatus(warrant="wanted", watch="hostile" if hostile else "normal", bounty=bounty,
                        fine_due=fine_due(offences), offences=tuple(offences))
 
 
@@ -334,7 +354,7 @@ def laws_known(simulation: Mapping[str, Any]) -> list[str]:
     return sorted(_d(state(simulation).get(LB.CASES)))
 
 
-__all__ = ["CAP_MEALS", "FACTION", "LegalStatus", "bounty_record", "cases", "corrupt", "customs_only", "fine_due",
+__all__ = ["CAP_MEALS", "FACTION", "LegalStatus", "bounty_record", "cases", "corrupt", "courts", "customs_only", "fine_due",
            "group_of", "guards", "holds_prisoners", "jail_for", "jails", "law_at", "law_of_guard", "law_of_row",
            "laws_known", "legal_status", "meal", "now", "open_offences", "route_minutes", "row_for", "rows", "scale",
-           "notice_days", "notice_for", "settlement_of", "state", "strictness", "today", "watch_laws", "world_of"]
+           "notice_days", "notice_for", "on_bail", "settlement_of", "state", "strictness", "today", "watch_laws", "world_of"]

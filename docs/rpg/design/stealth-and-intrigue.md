@@ -617,6 +617,7 @@ Everybody who calls `reported` or `identify` today, and what they do when there 
 | `dealings._confess` | Ties at once, by `confessed`: once for each look among what is confessed, before the arrest is opened on what that leaves |
 | `goods.recognized`, which an owner and an honest dealer (`refused_by_seller`) both come to | On the bare face, or by an owner or a dealer who sees through the look worn now: ties at once, by `recognized`. By an owner or a dealer who is fooled: the case becomes known, with the look worn now if it had none, and nobody is tied. They see their ring on a masked stranger. It is said on the turn in which they look, so once a day |
 | `cells.escape` | Never has a guise: the cells end it |
+| `court.missed`, `perjury.offence` | A hearing missed, and a lie to a court: always the hero's own, since a hearing knows them |
 
 A test lists the callers of both functions, so a new one has to have a row.
 
