@@ -179,9 +179,12 @@ _PROMPT = prompt_template(
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
     "and coin; also an offering's, for rite), and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
-    "pushy, threatening or plain; leave it out when nothing stands out), and given_name (for talk only: the name the hero gives as their own in "
+    "pushy, threatening or plain; leave it out when nothing stands out), and given_name (for talk or a claim: the name the hero gives as their own in "
     "this line, word for word, whether or not it is true: \"Call me Tam\" gives Tam; never a name asked after or "
-    "spoken of). A check to "
+    "spoken of), and claim (for check with deceive only: belong when the hero says they belong, work or are expected in "
+    "a place here or a road away, with that place among the topics when the line names it; sent_by when they say "
+    "somebody sent them, with claim_name, who, word for word, and the topics or step they ask for; not_me when they "
+    "say that a deed they are blamed for wasn't theirs). A check to "
     "persuade, intimidate or deceive a person is aimed at them, with the topics or step it is about when the line "
     "says (\"I lean on him about the body\"). Paying what a person here asks (an ask in SCENE: \"I pay him\", \"here's "
     "your silver\") is pay, aimed at that ask; buying their wares is buy. When the line is "
@@ -429,6 +432,10 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
             confidence = 0.0
         slots = _slots(_d(row.get("slots")), target=target, scene=scene,
                        choices=list(choices) if choices is not None else None)
+        if slots.claim and family == "talk" and kind == "person" and row.get("asks") is not True:
+            family, reason = "check", "check:deceive"  # a claim is tested (stealth-and-intrigue.md, 6)
+        elif slots.claim and reason != "check:deceive":
+            slots = slots.model_copy(update={"claim": "", "claim_name": ""})
         kept.append(IntentCandidate(family=family, target_id=target or None, target_kind=kind or None,  # type: ignore[arg-type]
                                     confidence=confidence, reason=reason, second_target_id=second or None,
                                     slots=slots, asks=row.get("asks") is True))

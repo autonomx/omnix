@@ -13,7 +13,11 @@ def intrigue_examples(doc: dict, npc: str) -> list:
     told = {"id": f"news:killed:npc:x:{npc}:4", "about": "npc:x", "event": "killed", "day": 4, "to": npc, "due": 5,
             "blamed": False, "guise": {"look": look, "name": "Tam"}}
     sent = reduce(worn, [c.KinNewsSent(records=[told])])[0]
+    act = "act:claim"
+    seen = reduce(doc, [c.ActCommitted(act_id=act, kind="theft", place_id="location:x", victim_id=npc, day=1, minute=5, decisions=[
+        {"npc_id": npc, "decision": "report_later", "due": 60}])])[0]
     return [
+        (c.DecisionDelayed(act_id=act, npc_id=npc), seen),
         (made, doc),
         (c.GuiseWorn(look=look, name="Tam", minute=5), worn),
         (c.GuiseDropped(look=look), worn),

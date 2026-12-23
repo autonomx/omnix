@@ -2488,6 +2488,15 @@ class DecisionSetAside(_Change):
     why: str = ""
 
 
+class DecisionDelayed(_Change):
+    """A report somebody means to make, put off (stealth-and-intrigue.md, section 6): once for each act they saw."""
+
+    type: Literal["decision_delayed"] = "decision_delayed"
+    act_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    minutes: int = Field(default=1440, ge=1)
+
+
 class IncidentKnown(_Change):
     """The law's case (section 4): something it knows happened under it, reported or discovered."""
 
@@ -4480,7 +4489,7 @@ StateChange = Annotated[
     | BoardMoved | WarMoved | HeroPoliticsMoved
     | CaravanSpared | CaravanRobbed | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
-    | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid
+    | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | DecisionDelayed | IncidentKnown | OffenceIdentified | FinePaid
     | FineRemitted | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened
     | AlertClosed | StopMade | VisitChanged | WarnedOff | Jailed | Released | ItemsHeld | HeldReturned
     | ItemsReturned | BountyPosted | BountyPaid | BountyWithdrawn | PersonDelivered | EscortChanged | LockOpened

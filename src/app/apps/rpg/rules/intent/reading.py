@@ -82,6 +82,11 @@ class ReadingSlots(BaseModel):
     # The name the hero gives as their own on a talk reading ("Call me Tam"): a proposal, accepted only when the line
     # says it (stealth-and-intrigue.md, 6).
     given_name: str = Field(default="", max_length=60)
+    # What the hero claims to be, on a check to deceive a person (stealth-and-intrigue.md, 6): that they belong in a
+    # place, that somebody (``claim_name``, as the line names them) sent them, or that a deed wasn't theirs. A proposal:
+    # code decides whether it has a use here.
+    claim: Literal["", "belong", "sent_by", "not_me"] = ""
+    claim_name: str = Field(default="", max_length=60)
     topics: tuple[str, ...] = ()  # what a line asks a person about: ids of the topics they may be asked of
     step: str = ""  # the open quest step a line answers: "<quest id>|<step id>|<way>" (EV-3)
     # The hero promises to help with one of ``topics`` (a goal of the person's, or something they know): a lead

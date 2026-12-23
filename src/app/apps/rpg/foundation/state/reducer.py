@@ -215,7 +215,7 @@ from .changes import (
     RideAdded, RideFuelAdded, RideFuelUsed, RideHireExtended, RideMarked, RideMoved, RideNightsNoted, TripClosed,
     TripEventResolved, TripMoved, TripOpened,
     ActCommitted, ActNoticed, AlertClosed, ArrestOpened, BountyPaid, BountyPosted, BountyWithdrawn, BribeTaken,
-    CasesCompacted, DecisionSetAside, EscortChanged, FinePaid, FineRemitted, HeldReturned, HuntersBribed, HushAsked,
+    CasesCompacted, DecisionDelayed, DecisionSetAside, EscortChanged, FinePaid, FineRemitted, HeldReturned, HuntersBribed, HushAsked,
     HushSettled, IncidentKnown, ItemsHeld, ItemsReturned, Jailed, LockOpened, OffenceIdentified, OffenceSettled,
     PersonDelivered, PocketTried, Released, ReportMade, StandingLost, StandingRecovered, StopMade, StrongboxRolled,
     StrongboxTaken, VisitChanged, WarnedOff, WatchAlerted, WatchArrived,
@@ -3794,7 +3794,7 @@ def _travel(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one b
 # -- crime and law (docs/rpg/design/crime-and-law.md) ----------------------------------------------------------------
 
 _LAW = ("simulation_state", "law")
-_LAW_ONLY = (ActCommitted, ActNoticed, ReportMade, DecisionSetAside, IncidentKnown, OffenceIdentified, FinePaid,
+_LAW_ONLY = (ActCommitted, ActNoticed, ReportMade, DecisionSetAside, DecisionDelayed, IncidentKnown, OffenceIdentified, FinePaid,
              FineRemitted, OffenceSettled, BribeTaken, CasesCompacted, WatchAlerted, WatchArrived, ArrestOpened,
              AlertClosed, StopMade, VisitChanged, WarnedOff, Released, EscortChanged, PersonDelivered, LockOpened,
              PocketTried, HushAsked, HushSettled, HuntersBribed, StandingLost, StandingRecovered, StrongboxTaken,

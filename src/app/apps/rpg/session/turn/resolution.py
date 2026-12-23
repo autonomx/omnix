@@ -763,6 +763,13 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes,
                               needs="standard_turn", action_result={"kind": "check", **picked.record}, paced=True,
                               rolls=picked.rolls)
+    if mechanic == "check" and slots.claim:  # what the hero claims to be, where code has a use for it
+        from app.apps.rpg.session.turn.claiming import claimed
+
+        told = claimed(session, simulation, planned.target_id, slots, text)
+        if told is not None:
+            return told
+        mechanic = "talk"  # a claim without a use is only talk (stealth-and-intrigue.md, 6)
     if mechanic == "check":
         target = planned.target_id
         if planned.reason == "haggle" and not target:  # haggling, unnamed: with the one who sells here

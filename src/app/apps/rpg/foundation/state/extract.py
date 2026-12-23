@@ -211,7 +211,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "contract_settled": "economy", "economic_event_started": "economy",
     "loan_changed": "economy", "holding_changed": "economy", "law_recorded": "economy",
     # crime and law (crime-and-law.md): the law section's
-    "act_committed": "law", "act_noticed": "law", "report_made": "law", "decision_set_aside": "law",
+    "act_committed": "law", "act_noticed": "law", "report_made": "law", "decision_set_aside": "law", "decision_delayed": "law",
     "incident_known": "law", "offence_identified": "law", "fine_paid": "law", "fine_remitted": "law",
     "offence_settled": "law", "bribe_taken": "law", "cases_compacted": "law", "watch_alerted": "law",
     "watch_arrived": "law", "arrest_opened": "law", "alert_closed": "law", "stop_made": "law",

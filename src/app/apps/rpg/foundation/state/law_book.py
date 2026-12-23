@@ -128,6 +128,17 @@ def decision_done(section: Mapping[str, Any], act_id: str, npc_id: str, done: st
     return _with(section, ACTS, act_id, {**row, "decisions": decisions})
 
 
+def decision_delayed(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
+    """A report still to be made, put off: once only (``put_off``)."""
+    row = act(section, change.act_id)
+    decisions = [_d(item) for item in row.get("decisions") or ()]
+    found = next((item for item in decisions if item.get("npc_id") == change.npc_id), None)
+    if found is None or found.get("done") or found.get("put_off") or found.get("decision") != "report_later":
+        raise LawRefused(f"{change.npc_id} has no report of {change.act_id} to put off")
+    found.update(due=_int(found.get("due")) + change.minutes, put_off=True)
+    return _with(section, ACTS, change.act_id, {**row, "decisions": decisions})
+
+
 def incident_known(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
     before = case(section, change.law_id, change.incident_id)
     if before and change.guise and not before.get("guise") and not before.get("identified"):
@@ -310,6 +321,8 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:  # noqa: C
         return decision_done(section, change.act_id, change.npc_id, "reported")
     if kind == "decision_set_aside":
         return decision_done(section, change.act_id, change.npc_id, change.why or "set_aside")
+    if kind == "decision_delayed":
+        return decision_delayed(section, change)
     if kind == "incident_known":
         return incident_known(section, change)
     if kind == "offence_identified":

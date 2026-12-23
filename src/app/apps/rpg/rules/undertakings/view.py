@@ -33,6 +33,7 @@ from app.apps.rpg.foundation.state.changes import (
     CharacterNoted,
     CompanionSaw,
     ConductMoved,
+    DecisionDelayed,
     DecisionSetAside,
     DeedCounted,
     DoubtActed,
@@ -115,7 +116,8 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           GuiseLooked, TakenFor, GuiseTied,  # and who was fooled by a look (stealth-and-intrigue.md, section 16)
           # what a noticer means to do and what the law and the kin were told: beside a look, what is missing from
           # them says who was fooled (the same)
-          ActNoticed, ReportMade, DecisionSetAside, IncidentKnown, KinNewsSent, KinLearned, KinNewsNamed, NewsHeard)
+          ActNoticed, ReportMade, DecisionSetAside, DecisionDelayed, IncidentKnown, KinNewsSent, KinLearned,
+          KinNewsNamed, NewsHeard)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 

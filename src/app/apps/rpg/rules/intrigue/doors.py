@@ -15,7 +15,8 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.intrigue import guise as G
 from app.apps.rpg.rules.intrigue import state as S
-from app.apps.rpg.rules.intrigue.looks import look, written
+from app.apps.rpg.rules.intrigue.claims import takes_it_so, vouched
+from app.apps.rpg.rules.intrigue.looks import written
 
 AT_HOME = (8, 18)  # when a trade calls at a home, which keeps no hours
 SAID = ("open", "sneak")  # the player's own way in: nobody is asked to be fooled
@@ -50,10 +51,15 @@ def fits(simulation: Mapping[str, Any], place_id: str) -> bool:
 
 def counts(simulation: Mapping[str, Any], place_id: str, *, minute: int | None = None) -> bool:
     """Whether the dress worn may pass at ``place_id``'s door at ``minute`` (now by default), where nothing else lets
-    the hero in: a group's own door at any hour, a trade's in the place's hours or between eight and six at a home."""
+    the hero in: a group's own door at any hour, a trade's in the place's hours or between eight and six at a home.
+    A claim to belong there that one of its keepers believed passes too, in any dress or none (section 6)."""
     at = L.now(simulation) if minute is None else minute
     world = L.world_of(simulation)
-    if not fits(simulation, place_id) or P.let_in(simulation, place_id):
+    if P.let_in(simulation, place_id):
+        return False
+    if vouched(simulation, place_id, minute=at):
+        return True
+    if not fits(simulation, place_id):
         return False
     kind = P.access(world, place_id)
     if kind == "restricted" and P.group_of_place(world, place_id) in G.passes_for(simulation):
@@ -110,12 +116,14 @@ def at_the_door(simulation: Mapping[str, Any], place_id: str, *, entering: str =
     if not awake:
         stops = entry(simulation, place_id, arrives=minute, dressed=False)
         return Door(False, lines=[f"Nobody is there to open {name} to you.", *(stops.lines if stops else [])], empty=True)
-    found = [look(simulation, npc) for npc in awake]
+    believer = vouched(simulation, place_id, minute=minute)
+    found = [takes_it_so(simulation, npc, believer) for npc in awake]
     changes = [change for one in found for change in written(simulation, one, told=not one.quiet)]
     through = [one for one in found if not one.fooled]
     if not through:
         words = S.words(simulation, S.worn(simulation)).removeprefix("a stranger ")
-        return Door(True, changes, [f"{named(world, awake)} let{'' if len(awake) > 1 else 's'} you into {name}, {words}."])
+        return Door(True, changes, [f"{named(world, awake)} let{'' if len(awake) > 1 else 's'} you into {name}, "
+                                    f"{words if S.worn(simulation) else 'taking it that you belong there'}."])
     lines = []
     for one in through:
         who = named(world, [one.npc_id])
@@ -123,6 +131,8 @@ def at_the_door(simulation: Mapping[str, Any], place_id: str, *, entering: str =
             lines.append(f"Something about you doesn't sit right with {who}: \"I don't know you. You're not coming in.\"")
         elif one.quiet:
             lines.append(f"{who} knows you, and says it quietly: \"Not in here. Go, before somebody sees.\"")
+        elif not S.worn(simulation):
+            lines.append(f"{who} knows you, and knows you don't belong there. You aren't let into {name}.")
         else:
             lines.append(f"{who} knows you under it, and says so. You aren't let into {name}.")
     return Door(False, changes, lines)

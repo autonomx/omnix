@@ -1053,7 +1053,7 @@ HARMLESS = frozenset({
     "act_committed", "affection_changed", "ask_made", "beat_advanced", "broker_keeper_set", "check_resolved",
     "companion_equipped", "companion_flagged", "companion_gear_returned", "companion_kind_changed", "companion_left",
     "companion_levelled", "companion_ordered", "companion_paid", "companion_picked", "companion_returned",
-    "companion_wage_missed", "conflict_resolved", "conflict_told", "conversation_ended", "decision_set_aside",
+    "companion_wage_missed", "conflict_resolved", "conflict_told", "conversation_ended", "decision_set_aside", "decision_delayed",
     "dialogue_exchanged", "encounter_advanced", "encounter_ended", "entry_met", "estate_settled", "kin_news_sent",
     "care_changed", "child_expected", "closeness_changed", "marriage_asked", "milestone_reached",
     "word_passed", "goal_added", "group_member_added", "family_scene", "child_named", "carer_set", "carer_removed",

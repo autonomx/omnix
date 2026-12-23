@@ -30,7 +30,7 @@ class Given:
     refused: str = ""
 
 
-def _said(words: str, name: str) -> bool:
+def said_in(words: str, name: str) -> bool:
     return bool(name) and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", words, re.IGNORECASE) is not None
 
 
@@ -43,7 +43,7 @@ def a_name(simulation: Mapping[str, Any], said: str, proposed: str, true_name: s
     """The false name a line gives, or "": its words stand in the player's line, it has at most forty letters, and it
     is neither the hero's own (nor a part of it) nor that of a person of this world the listener knows."""
     name = tidy(proposed)
-    if not name or len(name) > B.NAME_MOST or not _said(said, name) or not re.search(r"[^\W\d_]", name):
+    if not name or len(name) > B.NAME_MOST or not said_in(said, name) or not re.search(r"[^\W\d_]", name):
         return ""
     own = {part.casefold() for part in [true_name, *true_name.split()] if part}
     if name.casefold() in own:
@@ -95,7 +95,7 @@ def give(simulation: Mapping[str, Any], spoken_to: str, said: str, proposed: str
     if not name and tells_who_they_are(said, true_name):
         return Given(changes=owned_up(simulation, spoken_to))
     if not name:
-        if not S.worn(simulation) or not introduces(said) or tidy(proposed) or _said(said, true_name):
+        if not S.worn(simulation) or not introduces(said) or tidy(proposed) or said_in(said, true_name):
             return Given()
         used = S.names_of(simulation, shown)
         if not used:

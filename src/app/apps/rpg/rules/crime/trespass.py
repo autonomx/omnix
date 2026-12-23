@@ -198,19 +198,22 @@ def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn
 
 
 def guised(simulation: Mapping[str, Any], place_id: str, *, turn_key: str) -> Entered:
-    """The hero let in by their dress (stealth-and-intrigue.md, 4): the act is an impersonation nobody has noticed, and
+    """The hero let in by their dress, or by a claim believed (``claim``: by whom; stealth-and-intrigue.md, 4 and 6): the act is an impersonation nobody has noticed, and
     the visit's manner ``guised``. The looks that let them in are the journey's."""
     from app.apps.rpg.rules.crime import steal as S
     from app.apps.rpg.rules.intrigue import marks
+    from app.apps.rpg.rules.intrigue.claims import vouched
 
     world = L.world_of(simulation)
     who = N.present(simulation, "")
+    believer = vouched(simulation, place_id)
     act_id = S.act_id_for(turn_key, 0)
     act = ActCommitted(act_id=act_id, law_id=L.law_at(simulation, place_id), kind="impersonation", place_id=place_id,
                        victim_id=P.owner_of(world, place_id), present=[*who.awake, *who.sleepers],
                        companions=list(N.companions_at(simulation)), decisions=[], band="success", outcome="done",
                        day=L.today(simulation), minute=L.now(simulation), guise=marks.shown_now(simulation))
-    current = {"place_id": place_id, "act_id": act_id, "manner": "guised", "band": "success", "warned": False}
+    current = {"place_id": place_id, "act_id": act_id, "manner": "guised", "band": "success", "warned": False,
+               **({"claim": believer} if believer else {})}
     return Entered(changes=[act, VisitChanged(visit=current)])
 
 
@@ -232,7 +235,7 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
     leave."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.reach import alert
-    from app.apps.rpg.rules.intrigue import looks, marks, uncover
+    from app.apps.rpg.rules.intrigue import claims, looks, marks, uncover
 
     current = visit(simulation)
     place_id = _s(current.get("place_id"))
@@ -261,7 +264,7 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
                              turn_key=f"{act.get('act_id')}:{after}", law_id=law_id):
                 continue
         if current.get("manner") == "guised":  # they look at the coat instead (stealth-and-intrigue.md, 4)
-            found = looks.look(simulation, npc)
+            found = claims.takes_it_so(simulation, npc, _s(current.get("claim")))
             changes += looks.written(simulation, found, told=not found.fooled)
             if found.fooled:
                 continue
