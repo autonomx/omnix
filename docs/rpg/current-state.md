@@ -454,11 +454,11 @@ The four strict xfails in the playthrough suite:
   [nine stories](../measurements/rpg-life-stories-three-ways-2026-12-23.md) wait for the owner's reading. Later steps:
   moves about a quarrel (Q-1011), and the wish to live somewhere else.
   The reading of typed lines about people's plans, which had fallen to 15 of 23 on `main` (19 on 2026-12-20), is mended
-  on the branch (intent prompt 43): 45 of 47 lines, 31 of 45 before
-  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt43.json)). *Ask in* and *ask about* were dropped as
+  on the branch (intent prompt 44): 62 of 65 lines; the first 45 of them scored 31 before
+  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt44.json)). *Ask in* and *ask about* were dropped as
   mere questions, and nothing told the model what "this" or "the job" was. Shops whose region keeps no trade, as every
   shop of the Market Road, now charge more when the roads to them are choked (`rules/economy/access.py`).
-  Four agent review rounds of the code, satisfied from the second on; one line changed after the last
+  Five agent review rounds of the code
   ([record](design/life-stories-reviews.md)).
   Owed: the full suites (the owner's to run), and the merge to `main`.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568

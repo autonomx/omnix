@@ -210,4 +210,17 @@ round 3 by running its own cases again.
 |---|---|
 | R4-1. Two folds joined to one could tell later news before earlier, and give the wrong day | The parts are in the order of their days |
 
-This last change is one line and wasn't reviewed again.
+Round 5 read this last change too.
+
+**Agent review of the code, round 5 (2026-12-23).** It read the change after round 4 and three fixes made since: the
+reading of typed lines about people's plans, choked roads raising prices in every region, and what somebody says who is
+talked out of a plan. Verdict: not satisfied, for one major point in the first. It found the other two right.
+
+| Review point | What was done |
+|---|---|
+| R5-1, major. A line that only wondered about asking somebody was still carried out: a list of wordings in the code knew few of them | The list is gone. The model says whether a line only wonders (prompt 44), and then nothing is done |
+| R5-2. The same list stopped real requests ("do you mind if I ask...?") | Gone with the list |
+| R5-3. When two people could be meant, the first was taken without asking which | Both readings stay, and the player is asked |
+| R5-4. The notes say that no code reads the player's words, which the list made untrue | True again |
+| R5-5. Two lines of the test set end in HTTP 500 | Not a fault in play: the test runs with the writer switched off, and these two need a written reply. The set's README says so |
+| R5-6, a remark. Folding still later news could put it out of order; nothing is lost | Left as it is |

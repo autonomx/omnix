@@ -3,6 +3,8 @@ slots are checked against the scene, the best is planned, two close ones are ask
 model's question, and none left is a free action."""
 from __future__ import annotations
 
+import json
+
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
 from app.apps.rpg.session.turn.intent import decide, valid_readings
 from app.apps.rpg.session.turn.run import command_for
@@ -82,8 +84,9 @@ def test_asking_to_be_let_in_or_about_a_plan_is_done_by_asking_and_not_by_wonder
     ask_in, about, tell = "um|ask_in|undertaking:1|npc:bran", "um|ask_about|undertaking:1|npc:bran", "um|inform|undertaking:1|npc:bran"
     scene = SceneView((*SCENE.entities, *(SceneEntity(one, "undertaking", ("a choice",), here=True) for one in (ask_in, about, tell))))
 
-    def read(target: str, line: str):
-        _gateway(monkeypatch, '{"readings": [{"family": "undertaking", "target_id": "%s", "confidence": 0.9, "asks": true}]}' % target)
+    def read(target: str, line: str, wonders: bool = False):
+        _gateway(monkeypatch, json.dumps({"readings": [{"family": "undertaking", "target_id": target, "confidence": 0.9,
+                                                        "asks": True, "wonders": wonders}]}))
         return intent.read_with_model({}, scene, line).reading
 
     for target, line in ((ask_in, "Can I get in on it, Bran?"), (about, "What are you two up to, Bran?"),
@@ -92,8 +95,32 @@ def test_asking_to_be_let_in_or_about_a_plan_is_done_by_asking_and_not_by_wonder
         assert (reading.family, reading.target_id) == ("undertaking", target), line
     for target, line in ((ask_in, "What would happen if I asked Bran to let me in?"), (about, "Should I ask Bran about it?"),
                          (tell, "What if I told Bran about them?"), (tell, "Can I tell Bran?")):
-        reading = read(target, line)
+        reading = read(target, line, wonders=target != tell)
         assert reading is None or reading.family != "undertaking", line
+
+
+def test_wondering_is_read_by_the_model_and_two_close_askings_are_asked_between(monkeypatch) -> None:
+    """The last review of life stories (2026-12-23): a list of wordings had missed most ways to wonder about asking
+    ("is it wise to ask Bran?"), stopped requests ("do you mind if I ask...?"), and dropped every reading but one."""
+    from app.apps.rpg.session.turn import intent
+
+    bran, orik, let_in = "um|ask_about|undertaking:1|npc:bran", "um|ask_about|undertaking:1|npc:orik", "um|ask_in|undertaking:1|npc:bran"
+    scene = SceneView((*SCENE.entities, *(SceneEntity(one, "undertaking", ("a choice",), here=True) for one in (bran, orik, let_in))))
+
+    def read(line: str, *rows: tuple):
+        _gateway(monkeypatch, json.dumps({"readings": [
+            {"family": family, "target_id": target, "confidence": sure, **more} for family, target, sure, more in rows]}))
+        return intent.read_with_model({}, scene, line)
+
+    for asks in (True, False):  # whatever ``asks`` says of it
+        weighed = read("Is it wise to ask Bran about it?", ("undertaking", bran, 0.9, {"asks": asks, "wonders": True}),
+                       ("undertaking", let_in, 0.5, {"asks": asks}))
+        assert weighed.between is None and (weighed.reading is None or weighed.reading.family != "undertaking")
+    asked = read("Bran, do you mind if I ask what you two are up to?", ("undertaking", bran, 0.9, {"asks": True}),
+                 ("talk", "npc:bran", 0.8, {"asks": True}))  # the same asking, less exactly read
+    assert (asked.reading.family, asked.reading.target_id) == ("undertaking", bran)
+    close = read("I ask them what they're up to", ("undertaking", bran, 0.6, {}), ("undertaking", orik, 0.6, {}))
+    assert [reading.target_id for reading in close.between] == [bran, orik]
 
 
 def test_a_reading_the_intent_call_chose_is_planned_at_the_models_own_confidence() -> None:

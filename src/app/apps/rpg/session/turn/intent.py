@@ -137,15 +137,12 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
-# The line weighs asking somebody and asks nobody yet: "should I ask Orik about it?", "what would happen if I asked?"
-_WONDERS = re.compile(r"\b(?:should i (?:ask|join|get in)|whether to|if i (?:were to |just |simply )?(?:ask|asked)|"
-                      r"(?:would|will|might|could) happen if|what if i|suppose i)\b", re.IGNORECASE)
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "43",
+    "rpg.turn_intent.readings", "44",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
-    "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
+    "\"confidence\": 0.0, \"asks\": false, \"wonders\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
     "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to; for an "
     "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
     "archer\"), or whom or what a power of theirs is for; for something thrown, the foe it is thrown at; for "
@@ -153,8 +150,11 @@ _PROMPT = prompt_template(
     "hero); for an ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
     "with a working in SCENE is hours of work: seek is for the person or thing the line would have found, here or "
     "not; open, for the ward; mend, for the companion or the hero's broken ride; ward guards the camp, for nothing. "
-    "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does; false "
-    "when the family is undertaking and the choice is itself asking someone, unless the line only wonders about doing it. "
+    "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
+    "wonders is true when the line puts the deed to nobody: the hero only weighs or supposes it, or how someone would "
+    "take it, speaking of the people in it and to none of them (\"should I buy it?\", \"would she sell if I pressed "
+    "her?\", \"what if we paid Dace more?\"); a request or a question put to someone here, however it is worded "
+    "(\"mind if I buy it?\", \"Dace, what if we paid you more?\"), asks and never wonders. "
     "slots hold only what the line says: quantity (a number; of a loan the hero makes, for lend or undertaking, the days "
     "until it is paid back), bundles (true when that number counts bundles, boxes or "
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
@@ -450,7 +450,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
                        choices=list(choices) if choices is not None else None)
         kept.append(IntentCandidate(family=family, target_id=target or None, target_kind=kind or None,  # type: ignore[arg-type]
                                     confidence=confidence, reason=reason, second_target_id=second or None,
-                                    slots=slots, asks=row.get("asks") is True))
+                                    slots=slots, asks=row.get("asks") is True or row.get("wonders") is True,
+                                    wonders=row.get("wonders") is True))
     return sorted(kept, key=lambda reading: -reading.confidence)
 
 
@@ -532,11 +533,17 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     # The line asks when its best reading does: a lower one that would do the deed is not done either.
     line_asks = bool(readings) and readings[0].asks
     asked = [reading for reading in readings if reading.asks or line_asks]
-    # Asking somebody to be let in on what they are up to, or about it, is done by asking, not by wondering about it.
-    done = readings[:1] if (
-        readings and is_asking(readings[0].target_id or "") and not _WONDERS.search(text)) else []
-    readings = done or [reading for reading in readings if not (reading.asks or line_asks) or (
-        reading.family in _ASKING and (reading.family == "status" or not reading.target_id or reading.target_id in here))]
+    # Asking somebody to be let in on what they are up to, or about it, is done by asking (and is no talk besides),
+    # not by wondering about it.
+    asking = bool(readings) and not readings[0].wonders and is_asking(readings[0].target_id or "")
+
+    def stands(reading: IntentCandidate) -> bool:
+        if asking and (reading.family == "talk" or is_asking(reading.target_id or "")):
+            return reading.family != "talk" and not reading.wonders
+        return not (reading.asks or line_asks) or reading.family in _ASKING and (
+            reading.family == "status" or not reading.target_id or reading.target_id in here)
+
+    readings = [reading for reading in readings if stands(reading)]
     decided = decide(readings)
     if decided.reading is None and decided.between is None:
         answer = answered(asked, scene, choices=choices) if asked else None
