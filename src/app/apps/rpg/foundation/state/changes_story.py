@@ -162,6 +162,7 @@ class AskMet(_Change):
     ask_id: str = Field(min_length=1, max_length=200)
     way: str = Field(min_length=1, max_length=40)  # coin, persuade, intimidate, deceive, buy, favour
     met_at: int = Field(default=0, ge=0)
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it
 
 
 class AskGranted(_Change):

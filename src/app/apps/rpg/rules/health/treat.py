@@ -435,14 +435,18 @@ def pressed(simulation: _Row, healer: str) -> bool:
     """Whether the healer has an outbreak on their hands and the hero is a stranger to them (section 6)."""
     from app.apps.rpg.rules.belief.creeds import creed_of
     from app.apps.rpg.rules.economy.trade import TRUSTED
+    from app.apps.rpg.rules.intrigue.esteem import trust_met
+    from app.apps.rpg.rules.intrigue.gate import fooled
 
     settlement, today = _settlement(simulation), routines.clock(simulation) // DAY
     rows = [_d(row) for row in _d(_d(_sections.health_of(simulation)).get(B.OUTBREAKS)).values()]
     if not any(row.get("settlement") == settlement and int(row.get("begins") or 0) <= today <= int(row.get("ends") or 0)
                for row in rows):
         return False
-    if int(_d(_d(simulation.get("relationship_state")).get(healer)).get("trust") or 0) >= TRUSTED:
+    if trust_met(simulation, healer) >= TRUSTED:
         return False
+    if fooled(simulation, healer):  # they don't know whose creed it is
+        return True
     creed = creed_of(simulation, healer)
     return not (creed and creed == creed_of(simulation, HERO))
 

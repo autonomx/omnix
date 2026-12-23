@@ -45,7 +45,6 @@ CHOKED_TRADE, CHOKED_MARKUP = 40.0, 1.20
 TRUSTED, TRUSTED_DISCOUNT = 50, 0.90
 HAGGLE_DISCOUNT = 0.90
 MOST_AT_ONCE = 10  # goods bought in one go (the playtest: "two Healing Potions" bought one)
-DEALINGS_TOLD = 3  # the most of the hero's past trades with someone that their line's writer is told
 
 
 def copper(price: Mapping[str, Any]) -> int:
@@ -55,20 +54,6 @@ def copper(price: Mapping[str, Any]) -> int:
 def coins(total: int, simulation: Any = None) -> str:
     """A sum as the play screen says it, in the campaign's world's money: "1 gold, 2 silver", "150 credits"."""
     return currency.say(_sections.world_model_of(simulation) if isinstance(simulation, Mapping) else None, total)
-
-
-def dealings_with(simulation: Mapping[str, Any], provider_id: str) -> tuple[str, ...]:
-    """The hero's last trades with ``provider_id`` from the campaign's ledger (``TradeRemembered``), oldest first, as
-    their line's writer is told them: "the hero bought 2 × Healing Potion from them for 6 silver"."""
-    rows = [_d(row) for row in _l(_d(simulation.get("trade")).get("ledger"))
-            if _s(_d(row).get("provider_id")) == provider_id and _s(_d(row).get("what"))]
-    told: list[str] = []
-    for row in rows[-DEALINGS_TOLD:]:
-        what, paid = _s(row.get("what")), int(row.get("copper") or 0)
-        price = f"for {coins(paid, simulation)}" if paid else "for nothing"
-        told.append(f"the hero sold them {what} {price}" if _s(row.get("deal")) == "sold"
-                    else f"the hero bought {what} from them {price}")
-    return tuple(told)
 
 
 @dataclass(frozen=True)
@@ -86,6 +71,7 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     there with no one to be present), and a settlement's provisions stall anywhere in it (``rules/economy/staples.py``,
     needs.md)."""
     from app.apps.rpg.rules.homes import living, moved_to
+    from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.occupation import handed
     from app.apps.rpg.rules.survival import land_of
     from app.apps.rpg.rules.word.travel import settlement_of
@@ -95,12 +81,15 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     closed = closed_providers(simulation)  # a seller the world's facts closed (rules/consequences.py)
     settlement = _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
+    not_free = captives.held(simulation)
     moved = set(living(simulation))  # who moved (lives-that-change.md, section 3)
 
     def here(provider_id: str, provider: Mapping[str, Any]) -> bool:
         kept = kinship.kept_stall(simulation, provider_id)  # a dead seller's stall run for their child (family.md, 5):
         if kept is not None:  # it stands where it stood while someone runs it, their day kept whole
             return bool(kept["runner"]) and _s(provider.get("location_id")) == location
+        if provider_id in not_free:  # nobody trades while held (stealth-and-intrigue.md, 15)
+            return False
         if provider.get("always_present") is True:
             return bool(settlement) and _s(provider.get("settlement")) == settlement
         if provider_id in moved and moved_to(simulation, provider_id) != settlement_of(
@@ -200,6 +189,8 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
         price = market_trade.stall_price(simulation, provider_id, _s(offer.get("offer_key")), price)
     elif economy and _s(offer.get("service_kind")) in {"lodging", "meal"}:  # by the settlement's class (16)
         price = _figures.half_up(price * market_trade.service_level(simulation, provider), _figures.K)
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
+
     factor, why = price_factor(simulation, provider_id, _s(provider.get("location_id")))
     left, full = stock_left(simulation, offer), int(offer.get("stock") or 0)
     if left is not None and full and left <= full * SCARCE_SHARE:
@@ -207,7 +198,7 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
     access = _trade_access(simulation, _s(provider.get("location_id")))
     if access is not None and access < CHOKED_TRADE:
         factor, why = factor * CHOKED_MARKUP, [*why, "the roads choke trade"]
-    if int(_d(_d(simulation.get("relationship_state")).get(provider_id)).get("trust") or 0) >= TRUSTED:
+    if trust_met(simulation, provider_id) >= TRUSTED:
         factor, why = factor * TRUSTED_DISCOUNT, [*why, "you are trusted"]
     if haggled(simulation, provider_id):
         factor, why = factor * HAGGLE_DISCOUNT, [*why, "you haggled"]
@@ -227,8 +218,10 @@ def discount_of(simulation: Mapping[str, Any], provider: Mapping[str, Any]) -> t
     """What moves the hero's ask for a market good, in thousandths, and why (world-economy.md, section 9): the world's
     facts, trust, a haggle won and the Prices setting; never the scarcity or the choked roads, which the stock shows."""
     provider_id = _s(provider.get("provider_id"))
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
+
     factor, why = price_factor(simulation, provider_id, _s(provider.get("location_id")))
-    if int(_d(_d(simulation.get("relationship_state")).get(provider_id)).get("trust") or 0) >= TRUSTED:
+    if trust_met(simulation, provider_id) >= TRUSTED:
         factor, why = factor * TRUSTED_DISCOUNT, [*why, "you are trusted"]
     if haggled(simulation, provider_id):
         factor, why = factor * HAGGLE_DISCOUNT, [*why, "you haggled"]
@@ -335,7 +328,11 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         return TradeOutcome(lines=["No one here sells that."], refused=True, kind="refused")
     # Several here sell it (a town's made stallholders, population.md; the provisions stall): the author's own seller
     # first, then a made one, the stall last; the reading names a seller when the hero speaks to one.
-    provider, offer = min(matches, key=lambda pair: (_s(pair[0].get("provider_id")).startswith("stall:"),
+    # One who takes the hero for somebody else comes after the rest (stealth-and-intrigue.md, 7).
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
+    provider, offer = min(matches, key=lambda pair: (fooled(simulation, _s(pair[0].get("provider_id"))),
+                                                     _s(pair[0].get("provider_id")).startswith("stall:"),
                                                      _s(pair[0].get("provider_id")).startswith("pop:")))
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
     price, why = price_of(simulation, provider, offer)
@@ -421,6 +418,7 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     for, each unit priced at the margin."""
     from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
     from app.apps.rpg.rules.economy import carrying
+    from app.apps.rpg.rules.intrigue.gate import fooled
 
     market = market_trade.market_here(simulation)
     priced = []
@@ -437,7 +435,8 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     fee = market_trade.licence_due(simulation)
     if fee and _purse(simulation) < fee:
         return _unlicensed(simulation, fee)
-    _, holder, provider, offer, discount, why, free = min(priced, key=lambda row: (row[0], row[1]))
+    _, holder, provider, offer, discount, why, free = min(
+        priced, key=lambda row: (fooled(simulation, row[1]), row[0], row[1]))
     definition, name, label = _s(offer.get("market_good")), _s(provider.get("provider_name")), _s(offer.get("label"))
     asked = 1 if free else max(1, min(_figures.MOST_GOODS_AT_ONCE, quantity or 1))  # a gift is given once
 
@@ -533,7 +532,8 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                            **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})},
                  # its description, and food's and drink's size and quality (needs.md)
                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
-                         **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses")
+                         **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses",
+                                                    "covers", "passes_for", "disguise_kit")
                             if item.get(key)}})
     return [added] if added is not None else []
 
@@ -806,7 +806,7 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         return TradeOutcome(lines=[f"No one here trades in goods to buy the {name}."], refused=True, kind="refused")
     shop = shops[0]
     buyer = _s(shop.get("provider_name"))
-    known = _known_stolen(simulation, item)  # the one who would buy it knows it for stolen (crime-and-law.md, 14)
+    known = _known_stolen(simulation, item, _s(shop.get("provider_id")))  # the one who would buy it knows it for stolen (crime-and-law.md, 14)
     if known is not None:
         return known
     from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
@@ -865,14 +865,14 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     ], lines=[f"You sell the {name} to {buyer} for {coins(paid, simulation)}.", *debt_lines], kind="sold")
 
 
-def _known_stolen(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> TradeOutcome | None:
+def _known_stolen(simulation: Mapping[str, Any], item: Mapping[str, Any], seller_id: str = "") -> TradeOutcome | None:
     """An honest buyer here, offered a thing the hero stole whose theft is known here: refused, and reported."""
     if not _s(item.get("act_id")):
         return None
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime import goods
 
-    reported = goods.refused_by_seller(simulation, item, routines.hero_location(simulation))
+    reported = goods.refused_by_seller(simulation, item, routines.hero_location(simulation), seller_id=seller_id)
     return TradeOutcome(changes=reported[0], lines=reported[1], kind="refused") if reported is not None else None
 
 
@@ -904,7 +904,7 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
             return TradeOutcome(lines=[f"{name} is banned here: no one will buy it in the open."], refused=True,
                                 kind="refused")
         return TradeOutcome(lines=[f"No one here deals in {name}."], refused=True, kind="refused")
-    known = _known_stolen(simulation, item)  # a holder who would buy it knows it for stolen (crime-and-law.md, 14)
+    known = _known_stolen(simulation, item, buyer_id)  # a holder who would buy it knows it for stolen (crime-and-law.md, 14)
     if known is not None:
         return known
     fee = market_trade.licence_due(simulation)
@@ -977,6 +977,10 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     if _s(row.get("npc_id")) not in present:
         return Payment(lines=[f"{name} isn't here to pay."], refused=True)
+    from app.apps.rpg.rules.intrigue.gate import joins, only_knows
+
+    if joins(simulation, _s(row.get("subject"))) and (stranger := only_knows(simulation, _s(row.get("npc_id")))):
+        return Payment(lines=[stranger], refused=True)
     if _purse(simulation) < amount:
         return Payment(lines=[f"You don't have {coins(amount, simulation)} for {name}."], refused=True)
     return Payment([PurseChanged(delta_copper=-amount, reason=f"{asks.PAY_REASON}{ask_id}",
@@ -984,6 +988,6 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
                    [f"You pay {name} {coins(amount, simulation)}."])
 
 
-__all__ = ["DEALINGS_TOLD", "MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
-           "dealings_with", "discount_of", "full_skins", "haggled", "offers_of", "pay_ask", "price_of", "purse", "sell",
+__all__ = ["MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
+           "discount_of", "full_skins", "haggled", "offers_of", "pay_ask", "price_of", "purse", "sell",
            "sellers_here", "stock_left"]

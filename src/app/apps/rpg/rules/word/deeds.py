@@ -17,6 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
+    CaptiveFreed,
     CombatAdvanced,
     CombatEnded,
     CompanionDied,
@@ -30,6 +31,9 @@ from app.apps.rpg.foundation.state.changes import (
     YieldedSettled,
 )
 from app.apps.rpg.rules.deeds import ROBBING, spared
+from app.apps.rpg.rules.intrigue import fame as F
+from app.apps.rpg.rules.intrigue.seen_as import THE_HERO, Seen, seen_in
+from app.apps.rpg.rules.intrigue.state import look_now, words
 from app.apps.rpg.rules.noticing import UNNOTICED_KINDS, deciders
 from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.word import records as R
@@ -46,10 +50,12 @@ def presence(simulation: Mapping[str, Any]) -> dict[str, Any]:
     document the resolution left, before the world's tick moves anyone (section 3)."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import present
+    from app.apps.rpg.rules.intrigue.hiding import concealed
 
     who = present(simulation, "")
+    awake = sorted(who.awake) if concealed(simulation) is None else []  # nobody knows the hero is there
     return {"place": routines.hero_location(simulation), "day": R.day_of(simulation),
-            "minute": R.minute_of(simulation), "awake": sorted(who.awake)}
+            "minute": R.minute_of(simulation), "awake": awake}
 
 
 def _fight_foes(changes: Sequence[StateChange]) -> list[dict[str, Any]]:
@@ -73,8 +79,9 @@ def _named(simulation: Mapping[str, Any], witnesses: Sequence[str], settlement: 
     """A release names the hero (section 3) when a witness knew their name, the hero is known or famous at the
     release's settlement, or someone of that settlement has heard the name (the hero gave it there)."""
     from app.apps.rpg.rules.dialogue.names import knows_hero_name
+    from app.apps.rpg.rules.intrigue.seen_as import fooled
 
-    if any(knows_hero_name(simulation, npc) for npc in witnesses):
+    if any(knows_hero_name(simulation, npc) and not fooled(simulation, npc) for npc in witnesses):
         return True
     if settlement and R.hero_known_at(simulation, settlement, day):
         return True
@@ -82,6 +89,8 @@ def _named(simulation: Mapping[str, Any], witnesses: Sequence[str], settlement: 
     return bool(settlement) and any(
         T.unit(world, _s(_d(person).get("location_id"))) == settlement and knows_hero_name(simulation, npc)
         for npc, person in sorted(_d(world.get("npcs")).items()))
+
+RESCUED_BY = frozenset({"paid", "spoken", "disguise", "secret", "force"})  # the hero's ways of freeing a captive
 
 
 class _Maker:
@@ -106,8 +115,9 @@ class _Maker:
              onlookers: Sequence[str] = (), actor: str = HERO, origins: Sequence[str] | None = None,
              due_at: Mapping[str, int] | None = None, incident: str = "",
              held: Mapping[str, Any] | None = None, weight: int | None = None, named: bool | None = None,
-             place: str = "", extra: Mapping[str, Any] | None = None) -> None:
-        """One deed's word: a record where no one outside the party saw it, else released (or held, or due)."""
+             place: str = "", extra: Mapping[str, Any] | None = None, by: Mapping[str, Seen] | None = None) -> None:
+        """One deed's word: a record where no one outside the party saw it, else released (or held, or due). Done as
+        somebody else, it is that somebody's (stealth-and-intrigue.md, 9); ``by``: whom an absent giver knew."""
         if not word_id or self.exists(word_id):
             return
         place = place or self.place
@@ -121,10 +131,17 @@ class _Maker:
         if not seen_by:
             self.changes.append(R.made(row))  # a record: the world's proof that it happened (section 3)
             return
+        guise = F.as_seen_doing(self.simulation, seen_by, by=by) if actor == HERO else {}
+        if guise:
+            row.update(guise=guise, described=words(self.simulation, guise["look"]) or DESCRIBED)
         crowd = [npc for npc in onlookers if npc in seen_by and npc not in set(subjects)]
         weight = weight or R.release_weight(self.simulation, act, subjects, onlookers=len(crowd), witnesses=len(seen_by))
         origin_settlement = settlement or T.nearest_settlement(self.simulation, place, self.minute)[0]
-        if named is None:
+        if guise:
+            named = bool(guise["name"])
+            if F.known_openly(self.simulation, guise["look"], seen_by):
+                self.changes += F.put_to_the_hero(self.simulation, guise["look"], origin_settlement, how="told")
+        elif named is None:
             named = _named(self.simulation, seen_by, origin_settlement, self.day) if actor == HERO else True
         if held:
             self.changes.append(R.made(row, held={**held, "settlement": origin_settlement, "day": self.day,
@@ -182,6 +199,11 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
         if isinstance(change, YieldedSettled) and change.npc_id in let_go and seen is not None:
             maker.make(f"spared:{change.npc_id}:{maker.day}", "spared", subjects=[change.npc_id],
                        witnesses=[*maker.present, change.npc_id], onlookers=maker.present)
+        elif isinstance(change, CaptiveFreed) and change.how in RESCUED_BY and seen is not None:
+            # They are who tells it (stealth-and-intrigue.md, 15): of the hero only when they say they know the hero.
+            hers = F.known_openly(simulation, look_now(simulation), [change.npc_id])
+            maker.make(f"rescued:{change.npc_id}:{maker.day}", "rescued", subjects=[change.npc_id],
+                       witnesses=[change.npc_id], by={change.npc_id: THE_HERO} if hers else None)
         elif isinstance(change, PersonFinished) and seen is not None:
             act = killings.get(change.npc_id)
             held = _held(simulation, act) if act is not None else None
@@ -208,7 +230,8 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
             if giver and served(quest):
                 origins, due = _giver_release(maker, giver)
                 maker.make(f"quest:{change.quest_id}:{maker.day}", "helped", subjects=[giver],
-                           witnesses=[*maker.present, giver], onlookers=maker.present, origins=origins, due_at=due)
+                           witnesses=[*maker.present, giver], onlookers=maker.present, origins=origins, due_at=due,
+                           by=None if giver in maker.present else {giver: _given_to(simulation, quest, giver)})
         elif isinstance(change, MemoryNoted) and change.kind == "promised" and change.status in {"kept", "broken"}:
             origins, due = _giver_release(maker, change.npc_id)
             maker.make(f"promise:{change.memory_id}", "kept_word" if change.status == "kept" else "broke_word",
@@ -249,6 +272,12 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
     stalls = stall_word(simulation, changes, pending=[*maker.changes, *family])
     crimes = crime_word(simulation, changes, pending=[*maker.changes, *family, *stalls])
     return [*maker.changes, *family, *stalls, *crimes], []
+
+
+def _given_to(simulation: Mapping[str, Any], quest: Mapping[str, Any], giver: str) -> Seen:
+    """Whom an absent giver takes whoever did their quest for: the one they gave it to."""
+    look = _d(quest.get("look"))
+    return seen_in(simulation, giver, _s(look.get("look")), _s(look.get("name")))
 
 
 def _belief_words(maker: _Maker, changes: Sequence[StateChange]) -> None:

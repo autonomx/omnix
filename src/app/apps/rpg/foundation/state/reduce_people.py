@@ -19,6 +19,7 @@ from .changes import (
     StateChange, PersonBorn, LivesNamed,
 )
 
+from .reduce_intrigue import _intrigue, INTRIGUE_CHANGES
 from .reduce_writer import _book_moved, _ECONOMY, _WORLD, _Writer, ChangeRejected
 
 
@@ -299,6 +300,8 @@ def apply_people(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
         _homes(writer, change)
     elif isinstance(change, ConductMoved):
         _conduct(writer, change)
+    elif isinstance(change, INTRIGUE_CHANGES):
+        _intrigue(writer, change)
     elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):
         _characters(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):
@@ -361,7 +364,8 @@ def _people_terms(writer: _Writer, change: Any) -> None:
     if isinstance(change, AskMet):
         if status != "open":
             raise ChangeRejected(f"ask {change.ask_id} is {status}, not open")
-        writer.set(_ASKS + (change.ask_id,), {**row, "status": "met", "met_at": change.met_at, "met_by": change.way})
+        writer.set(_ASKS + (change.ask_id,), {**row, "status": "met", "met_at": change.met_at, "met_by": change.way,
+                                               **({"look": dict(change.look)} if change.look else {})})
     elif isinstance(change, AskGranted):
         if status != "met":
             raise ChangeRejected(f"ask {change.ask_id} is {status}, not met")

@@ -132,7 +132,9 @@ def test_the_cells_hold_the_hero_their_things_and_let_them_out_when_served() -> 
     sim = _sim(doc)
     assert sim["player_state"]["location_id"] == SQUARE and not sim["player_state"]["inventory_state"]["items"]
     assert [row["item_id"] for row in sim["law"][LB.HELD]] == before
-    assert [key for key, _ in dealings.choices(sim)] == ["law:wait_day", "law:serve", "law:pick_lock", "law:slip_out"]
+    assert [key for key, _ in dealings.choices(sim)] == [
+        "law:wait_day", "law:serve", "law:pick_lock", "law:slip_out",
+        "law:persuade_turnkey", "law:deceive_turnkey"]  # whoever has the keys can be talked to (stealth-and-intrigue.md, 14)
     served = dealings.deal(sim, "law:serve", turn_key="t2")
     assert served.minutes == jailed.hours * 60 and not served.refused
     doc["simulation_state"]["environment"]["absolute_minutes"] += served.minutes

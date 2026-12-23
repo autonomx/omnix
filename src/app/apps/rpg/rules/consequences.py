@@ -371,6 +371,13 @@ def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str
             effect = _d(row["waive"])
             changes += later.write(simulation, _waiver_since(_s(effect.get("provider")), _s(effect.get("offer"))),
                                    clock(simulation), source="waiver")[0]
+        if isinstance(row.get("captive"), Mapping):  # somebody taken (stealth-and-intrigue.md, 15)
+            from app.apps.rpg.rules.intrigue.captives_taken import by_fact
+
+            taken = by_fact(simulation, _d(row["captive"]))
+            if not taken:
+                continue  # whoever holds them already keeps them, and nothing is told
+            changes += taken
         if known and _s(row.get("told")):
             lines.append(_s(row.get("told")))
     return changes, lines

@@ -10,8 +10,12 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+import pytest
+
+from app.apps.rpg.genesis.worlds.contracts import WorldRevisionDocument
+from app.apps.rpg.genesis.worlds.intrigue_checks import watch_notes
 from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows, polity_rows
-from app.apps.rpg.genesis.worlds.semantic_validation import _politics_findings
+from app.apps.rpg.genesis.worlds.semantic_validation import _politics_findings, play_section_release_findings
 from app.apps.rpg.rules.politics.polities import from_factions
 
 BUNDLES = Path(__file__).resolve().parents[4] / "resources" / "examples" / "rpg" / "world-bundles"
@@ -85,6 +89,19 @@ def test_vesper_has_its_authority_and_its_corporations() -> None:
                                              "ent:groups:orison-cloudworks")} == {"corporate"}
     assert all(sum(polities[pid]["shares"].values()) == 100 for pid in polities if "shares" in polities[pid])
     assert _findings(canon, topology) == ()
+
+
+@pytest.mark.parametrize("world", [_market_road, _aurelia, _vesper])
+def test_every_court_and_jail_of_a_shipped_world_stands_where_its_law_does(world: Any) -> None:
+    canon, topology = world()
+    if world is _vesper:  # its sections are its author's draft, laid over the lore when it is published
+        canon["watch"] = json.loads((BUNDLES / "vesper-9-city-of-borrowed-minds" / "play-sections.json").read_text("utf-8"))["watch"]
+    assert canon["watch"]
+    revision = WorldRevisionDocument(world_id="world:x", revision=1, title="X", canon=canon, entity_manifest={}, topology=topology)
+    assert watch_notes({}, revision, canon) == []
+    assert not any("watch" in row for row in play_section_release_findings(revision))
+    courts = [row["court_id"] for row in canon["watch"] if row.get("court_id")]
+    assert courts == (["location:aurelia:starfall-village"] if world is _aurelia else [])
 
 
 def test_a_place_held_inside_another_sovereigns_region_needs_a_vassalage() -> None:

@@ -18,13 +18,13 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare", "treat", "settle"]
+                           "undertaking", "spare", "stealth", "treat", "settle"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
-                             "party", "talk", "ask", "look", "inspect", "broker", "treat"})
+                             "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth"})
 
 
 class PlannedAction(BaseModel):
@@ -156,7 +156,7 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         # The hero's dealings with the law (crime-and-law.md, 9, 10): at an arrest, going quietly or a bribe is
         # the fight rule's; else the law rule's (paying, turning oneself in, the cells' choices).
         choice = reading.target_id.removeprefix("law:")
-        if fighting and choice in {"go_quietly", "bribe"}:
+        if fighting and choice in {"go_quietly", "bribe", "ask_hearing"}:
             return PlannedAction(mechanic="fight", ticks=0, reason=choice)
         if fighting:
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
@@ -198,6 +198,23 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="rite", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.removeprefix("rite:").partition(":")[0])
+    if reading.family == "stealth" and reading.target_id.startswith("guise:"):
+        # Covering who one is, or showing one's face again (stealth-and-intrigue.md, 4): never mid-fight.
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="guise")
+    if reading.family == "stealth" and reading.target_id.startswith("free:"):
+        # Getting somebody held here out: their price, talk, a dress, the lock or a fight (the same, 15).
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="free")
+    if reading.family == "stealth" and reading.target_id:
+        # Hiding, coming out of it, or going after somebody unseen (the same, 10 and 11).
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        if reading.target_id in {"hide", "hide:out"}:
+            return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="hide")
+        return PlannedAction(mechanic="stealth", target_id=f"follow:{reading.target_id}", ticks=0, reason="follow")
     if not fighting and (reading.family == "steal" or (reading.family == "check" and reading.reason == "check:steal")):
         # A pocket or a stall (crime-and-law.md, 6 and 7): the crime rules own the try and what it comes to.
         if not reading.target_id:

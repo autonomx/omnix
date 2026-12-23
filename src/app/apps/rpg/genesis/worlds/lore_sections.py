@@ -116,6 +116,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
         # The law that wants them (crime-and-law.md, 14), as the editor writes it: checked at publication.
         **({"wanted_by": dict(entity["wanted_by"])} if isinstance(entity.get("wanted_by"), Mapping) else {}),
+        # Who holds them, where and for how much (stealth-and-intrigue.md, 15), as the editor writes it.
+        **({"captive": dict(entity["captive"])} if isinstance(entity.get("captive"), Mapping) else {}),
         # Whether they heal (disease-and-medicine.md, 6): what isn't yes or no is refused at publication.
         **({"heals": entity["heals"]} if entity.get("heals") is not None else {}),
         # Their kin, birth and age (family.md, 14), as the editor writes them: checked at publication.
@@ -179,8 +181,11 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"ammunition": shots} if (shots := clean_text(entity.get("ammunition"))) and shots != "usual" else {}),
             # How many it is loaded with, what reloading costs, and how often a turn holds it (ammunition.md, 3 and 8).
             # And the uses a device holds in a day (powers.md, 3).
-            **{key: entity[key] for key in ("holds", "reload", "a_turn", "device_uses")
+            **{key: entity[key] for key in ("holds", "reload", "a_turn", "device_uses", "disguise_kit")
                if isinstance(entity.get(key), int) and not isinstance(entity.get(key), bool)},
+            # What hides who somebody is (stealth-and-intrigue.md, 4): a hood, or the dress of a group or a trade.
+            **({"covers": True} if entity.get("covers") is True else {}),
+            **({"passes_for": passes} if (passes := clean_text(entity.get("passes_for"))) else {}),
             # The powers a writing holds (powers.md, 9).
             **({"teaches_powers": entity["teaches_powers"]} if entity.get("teaches_powers") else {}),
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
@@ -304,6 +309,8 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
             filled["spots"] = entity["spots"]
         if entity.get("wards") and "wards" not in row:  # its wards, written with its lore (powers.md, 10)
             filled["wards"] = entity["wards"]
+        if _texts(entity.get("callers")) and "callers" not in row:  # the trades that come and go (stealth, 4)
+            filled["callers"] = _texts(entity["callers"])
         if clean_text(row.get("id")):
             rows.append({**row, **filled})
     return rows

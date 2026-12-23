@@ -325,7 +325,7 @@ def play_section_findings(
     unknown += creature_findings(canon, sections)
     known = {"reach": (location_ids, "place"), "talk": (npc_ids, "person"), "hold": (item_ids, "item"),
              "defeat": (creature_ids, "creature"), "companion": (npc_ids | {ANYONE}, "person"),
-             "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"),
+             "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"), "freed": (npc_ids, "person"),
              "member": ({broker.id for broker in sections.brokers}, "broker")}
     group_ids = group_ids_of(canon)
     pressure_ids = {pressure.pressure_id for pressure in sections.pressures or _lore_pressures(canon)}
@@ -356,8 +356,8 @@ def play_section_findings(
         unknown += [f"play_section_unknown_person:group_members:{npc}" for npc in members.members if npc not in npc_ids]
     for watch in sections.watch:
         place("watch", watch.location_id)
-        if watch.jail_id:
-            place("watch", watch.jail_id)
+        for named in filter(None, (watch.jail_id, watch.court_id)):
+            place("watch", named)
         unknown += [f"play_section_unknown_person:watch:{npc}" for npc in watch.npc_ids if npc not in npc_ids]
         if watch.group_id and watch.group_id not in group_ids:
             unknown.append(f"play_section_unknown_group:watch:{watch.group_id}")

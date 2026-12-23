@@ -397,7 +397,7 @@ def test_an_ending_that_wants_the_trust_of_the_dead_needs_what_they_had_given(wo
     quest["layers"][0]["endings"] = [{**quest["layers"][0]["endings"][0], "needs": {"regard": {CULPRIT: 90}}}]
     document = _answered(world(quest))
     if won:
-        monkeypatch.setattr("app.apps.rpg.rules.dialogue.disposition._trust", lambda simulation, npc_id: 95)
+        monkeypatch.setattr("app.apps.rpg.rules.intrigue.esteem.own_trust", lambda simulation, npc_id: 95)
     assert not L.can_let_lie(document["simulation_state"], quest_of(document), layer(document, "who"))
     document = killed(document, CULPRIT)[0]
     simulation, asked = document["simulation_state"], quest_of(document)

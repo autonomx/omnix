@@ -229,14 +229,17 @@ def told(simulation: Mapping[str, Any], teller: str, listener: str, day: int, ke
 
 
 def heard(simulation: Mapping[str, Any], teller: str, listener: str, item: Mapping[str, Any], day: int, key: str, *,
-          overheard: bool = False) -> list[StateChange]:
+          overheard: bool = False, in_full: bool = False) -> list[StateChange]:
     """``listener`` comes to know ``item`` from ``teller``, one step weaker (told, or overheard by the hero), or
-    nothing when they keep no room for it."""
+    nothing when they keep no room for it. ``in_full``: overheard from hiding, as surely as the teller has it."""
     row_id = f"heard:{item['about']}:{item['what']}"
     ok, dropped = _room(simulation, listener, row_id)
     if not ok:
         return []
     weakened = _weakened(item, teller, key)
+    if in_full:
+        weakened = {**weakened, "sure": _s(item.get("sure")) or weakened["sure"],
+                    "knows": [detail for detail in DETAILS if detail in _l(item.get("knows"))]}
     if item.get("own"):
         weakened["first"] = teller
     heard = {"id": row_id, "about": item["about"], "what": item["what"], "subject": item.get("subject", ""),

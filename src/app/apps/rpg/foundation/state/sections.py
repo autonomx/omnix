@@ -812,6 +812,20 @@ class HomesSection(Section):
         return cls(homes=_mapping(read_path(document, ("simulation_state", "homes"))))
 
 
+class IntrigueSection(Section):
+    """What the hero hides (docs/rpg/design/stealth-and-intrigue.md, section 16): the looks they wear, what each person
+    made of them and whom each takes them for (``foundation/state/intrigue_book.py``). Absent until first used. Never
+    sent as it stands: it says who was fooled."""
+
+    PATHS = (("simulation_state", "intrigue"),)
+
+    intrigue: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> "IntrigueSection":
+        return cls(intrigue=_mapping(read_path(document, ("simulation_state", "intrigue"))))
+
+
 class ConductSection(Section):
     """What the hero's own deeds say of them (docs/rpg/design/conduct-and-character.md, sections 3 and 8): written by
     ``ConductMoved`` alone (``foundation/state/conduct_book.py``). No model is ever told any of it."""
@@ -890,6 +904,7 @@ SECTIONS: dict[str, type[Section]] = {
     "health": HealthSection,
     "homes": HomesSection,
     "conduct": ConductSection,
+    "intrigue": IntrigueSection,
     "characters": CharactersSection,
     "later_facts": LaterFactsSection,
     "meta": MetaSection,

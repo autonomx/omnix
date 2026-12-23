@@ -72,6 +72,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.learn_power` | A power that has to be found is taught by somebody here or read from a writing carried | enforced | `rules/powers/learning.py` | `unit/rpg/test_power_learning.py::test_reading_a_writing_takes_an_hour_uses_it_up_and_serves_the_party` |  |
 | `mechanic.act` | Anything else the hero tries | narrated | `session/turn/resolution.py` |  | Told as an attempt, with what is here; nothing it claims is kept |
 | `mechanic.spare` | Someone who yielded is let go by the hero's word: a turn of its own, about that one person | enforced | `rules/combat/yielded.py` | `unit/rpg/test_conduct_sparing.py::test_the_card_is_a_turn_of_its_own_and_is_refused_once_it_cannot_be_done` |  |
+| `mechanic.stealth` | Hiding, following somebody, listening unseen, a change of looks and coming out: each its own choice, listed where it can be done | enforced | `rules/intrigue/moves.py` | `unit/rpg/test_intrigue_hiding.py::test_the_cards_offer_only_what_can_be_done` |  |
 
 ## Checks: one row for each kind
 
@@ -638,6 +639,61 @@ The reasons are in [conduct-and-character.md](design/conduct-and-character.md), 
 | `character.shown` | It shows on their card once the hero has spoken with them again, and never of someone they never met | enforced | `rules/character/telling.py` | `unit/rpg/test_character_changing.py::test_the_card_says_so_once_the_hero_has_spoken_with_them_again` |  |
 | `character.company` | A companion is changed after sixty days, as a friend, by eight deeds they saw, three in four the same way | enforced | `rules/character/company.py` | `unit/rpg/test_character_company.py::test_it_takes_sixty_days_a_friend_and_eight_deeds_three_in_four_the_same_way` |  |
 | `character.company_says` | They say so once, at the next rest, and only of themselves | enforced | `rules/character/company.py` | `unit/rpg/test_character_company.py::test_they_say_so_once_at_the_next_rest_and_only_about_themselves` |  |
+
+## Unseen, and as somebody else
+
+The reasons are in [stealth-and-intrigue.md](design/stealth-and-intrigue.md).
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `guise.item` | A guise is made of what the pack holds: a hood hides, a dress or a made-up face is a check whose band is its hold | enforced | `rules/intrigue/guise.py` | `unit/rpg/test_intrigue_guise.py::test_a_dress_and_a_made_up_face_are_checks_whose_band_is_the_hold` |  |
+| `guise.watched` | Whoever watched the hero change knows them, and a companion always does | enforced | `rules/intrigue/guise.py` | `unit/rpg/test_intrigue_guise.py::test_who_watches_knows_and_a_companion_needs_no_row` |  |
+| `guise.ends` | It ends with its item, a night's sleep or the cells; a fight costs a dress one band | enforced | `rules/intrigue/guise.py` | `unit/rpg/test_intrigue_guise.py::test_a_guise_ends_with_its_item_a_night_and_the_cells` |  |
+| `guise.trust` | Each person has trust for the hero and trust for the look they take them for; a guise starts from none | enforced | `rules/intrigue/esteem.py` | `unit/rpg/test_intrigue_esteem.py::test_a_guise_starts_from_no_trust_and_the_hero_s_own_stands` |  |
+| `guise.quiet` | One who knows and says nothing keeps both back, and the player isn't told of it | enforced | `rules/intrigue/kept.py` | `unit/rpg/test_intrigue_as_seen.py::test_somebody_who_knows_and_is_quiet_keeps_both_back` |  |
+| `guise.found_out` | Finding out openly ends the look's trust and costs the hero's own; a look they never dealt with costs nothing | enforced | `rules/intrigue/uncover.py` | `unit/rpg/test_intrigue_as_seen.py::test_finding_out_openly_costs_the_hero_and_ends_the_guise_s_trust` |  |
+| `guise.gate` | Every mechanic says whether somebody who takes the hero for another may refuse it, and who that is | enforced | `rules/intrigue/gate.py` | `unit/rpg/test_intrigue_gate.py::test_every_mechanic_has_a_row` |  |
+| `guise.door` | A door opens to the dress of its group at any hour, and to a trade that calls there in its hours | enforced | `rules/intrigue/doors.py` | `unit/rpg/test_intrigue_doors.py::test_a_groups_own_dress_opens_its_restricted_door_at_any_hour` |  |
+| `guise.speaker` | A writer is told of a fooled speaker's dealings with the look only, never of the hero's | enforced | `rules/intrigue/telling.py` | `unit/rpg/test_intrigue_speakers.py::test_a_fooled_speaker_knows_only_the_talk_they_had_with_this_look` |  |
+| `guise.uncover` | A guard asks a covered face to uncover once, and next time sees who it is | enforced | `rules/intrigue/uncover.py` | `unit/rpg/test_intrigue_uncover.py::test_still_covered_on_a_later_turn_the_guard_sees_who_it_is` |  |
+| `guise.law` | A case reported of a look belongs to the look until somebody ties it to the hero | enforced | `rules/intrigue/arrests.py` | `unit/rpg/test_intrigue_law.py::test_identify_writes_nothing_for_a_case_with_a_look_unless_it_is_tied` |  |
+| `guise.word` | What a look does is its own fame, and moves nothing of the hero's until it is tied | enforced | `rules/intrigue/fame.py` | `unit/rpg/test_intrigue_word.py::test_what_a_masked_stranger_does_is_nobody_s_name_and_moves_nothing_of_the_hero_s` |  |
+| `guise.kin` | Kin are told of a killing by whom the witnesses saw, and that it was the hero once it comes out | enforced | `rules/family/told_of.py` | `unit/rpg/test_intrigue_kin.py::test_news_turns_out_to_be_the_hero_s_once` |  |
+| `guise.debt` | A guard collects a debt only from somebody they know for the debtor | enforced | `rules/intrigue/debts.py` | `unit/rpg/test_intrigue_debts.py::test_a_guard_who_doesnt_know_the_covered_face_collects_nothing_and_looks` |  |
+| `guise.quest` | A step may ask for words said to somebody who takes the hero for a trade or a group's | enforced | `rules/intrigue/quests.py` | `unit/rpg/test_intrigue_quest_ways.py::test_words_said_to_somebody_who_takes_the_hero_for_a_porter_do_the_step` |  |
+| `name.false` | A name given is believed by strangers who hear it; those who know the hero aren't fooled | enforced | `rules/intrigue/names.py` | `unit/rpg/test_intrigue_names.py::test_everyone_present_hears_the_name_and_who_knows_the_hero_is_not_fooled` |  |
+| `name.three` | A settlement hears three names a hero gives and no more; two names for one face make people wary | enforced | `rules/intrigue/names.py` | `unit/rpg/test_intrigue_names.py::test_a_place_hears_three_names_and_no_more` |  |
+| `name.owned` | Owning up ends it for everybody who hears | enforced | `rules/intrigue/names.py` | `unit/rpg/test_intrigue_names.py::test_owning_up_ends_it_for_everybody_who_hears` |  |
+| `claim.sent` | A claim to belong or to come from somebody is a lie told to a person, worth more in the right dress | enforced | `rules/intrigue/claims.py` | `unit/rpg/test_intrigue_claims.py::test_what_a_claim_to_belong_is_worth` |  |
+| `claim.door` | Believed, it opens that door once, within two hours | enforced | `rules/intrigue/claims.py` | `unit/rpg/test_intrigue_claims.py::test_believed_the_door_is_open_once_and_for_two_hours` |  |
+| `claim.not_me` | "It wasn't me" puts a report off by a day, once | enforced | `rules/intrigue/claims.py` | `unit/rpg/test_intrigue_claims.py::test_it_was_not_me_puts_a_report_off_by_a_day_and_only_once` |  |
+| `hide.place` | Hiding is one roll whose band is kept, and everybody awake looks once | enforced | `rules/intrigue/hiding.py` | `unit/rpg/test_intrigue_hiding.py::test_hiding_keeps_the_band_and_everybody_awake_looks_once` |  |
+| `hide.newcomer` | Whoever comes later looks once, as they come | enforced | `rules/intrigue/hiding.py` | `unit/rpg/test_intrigue_hiding.py::test_whoever_comes_later_looks_once_as_they_come_and_only_then` |  |
+| `hide.out` | What doesn't fit with staying hidden comes out first and says so; a refusal doesn't | enforced | `rules/intrigue/hiding.py` | `unit/rpg/test_intrigue_hiding.py::test_anything_else_comes_out_first_and_says_so_and_a_refusal_does_not` |  |
+| `hide.strike` | Striking from hiding goes before every foe | enforced | `rules/intrigue/hiding.py` | `unit/rpg/test_intrigue_hiding.py::test_striking_from_hiding_goes_before_every_foe_for_the_whole_fight` |  |
+| `hide.follow` | Somebody who is leaving can be followed a leg at a time | enforced | `rules/intrigue/following.py` | `unit/rpg/test_intrigue_following.py::test_a_leg_done_well_arrives_with_them_and_hidden` |  |
+| `overhear.secret` | From hiding, two who share a kept fact may be overheard speaking of it, and no prompt has it before | enforced | `rules/intrigue/overhearing.py` | `unit/rpg/test_intrigue_overhearing.py::test_a_never_fact_is_heard_from_hiding_and_is_in_no_prompt_before` |  |
+| `overhear.once` | A talk that was lost isn't picked again that day | enforced | `rules/intrigue/overhearing.py` | `unit/rpg/test_intrigue_overhearing.py::test_a_talk_that_was_lost_is_not_picked_again_that_day` |  |
+| `overhear.use` | What was overheard can be put to them | enforced | `rules/intrigue/talk.py` | `unit/rpg/test_intrigue_overhearing.py::test_what_was_overheard_can_be_put_to_them_who_never_told_anybody` |  |
+| `court.points` | Where a law has a court and a judge who can sit, an arrest is heard on what the watch has: witnesses, goods, a confession | enforced | `rules/crime/court.py` | `unit/rpg/test_intrigue_court.py::test_two_witnesses_one_paid_off_and_a_plain_speech_make_it_a_lesser_finding` |  |
+| `court.none` | With no judge to sit, the hero serves as before | enforced | `rules/crime/court.py` | `unit/rpg/test_intrigue_court.py::test_a_dead_judge_sits_no_more_and_the_hero_serves_as_without_a_court` |  |
+| `court.bail` | Bail is half the fine, back when the hero comes, lost when they don't, and never for a killing | enforced | `rules/crime/court.py` | `unit/rpg/test_intrigue_court.py::test_bail_is_half_the_fine_and_lost_with_the_hearing_missed` |  |
+| `court.moves` | Four moves at most before the court, and none twice | enforced | `rules/crime/court_moves.py` | `unit/rpg/test_intrigue_court.py::test_no_move_is_made_twice_and_four_are_the_most` |  |
+| `court.judge` | A judge who can be paid is paid; one who can't makes it an offence | enforced | `rules/crime/court_moves.py` | `unit/rpg/test_intrigue_court.py::test_a_judge_who_can_be_paid_is_paid_and_one_who_can_t_makes_it_an_offence` |  |
+| `court.perjury` | A lie to the court that comes out is perjury, and the finding stays | enforced | `rules/crime/perjury.py` | `unit/rpg/test_intrigue_court.py::test_a_lie_to_the_court_confessed_is_perjury_and_the_finding_stays` |  |
+| `court.others` | Somebody else taken is heard on the third day, and the hero who saw it may speak once | enforced | `rules/crime/others_court.py` | `unit/rpg/test_intrigue_court_others.py::test_only_a_hero_who_saw_it_with_their_own_face_may_speak_and_once` |  |
+| `cells.ways` | From the cells: the turnkey's price, talk, the lock, or a companion's help | enforced | `rules/crime/cells_ways.py` | `unit/rpg/test_intrigue_cells.py::test_a_corrupt_turnkey_takes_twice_the_fine_and_tells_of_it_in_the_morning` |  |
+| `cells.help` | Help is asked of somebody once a day, brings one thing, and can end beside the hero in the cells | enforced | `rules/crime/cells_ways.py` | `unit/rpg/test_intrigue_cells.py::test_a_companion_brings_help_and_a_failed_try_takes_them_too` |  |
+| `cells.evidence` | The chest of things kept as evidence is a lock and a break-in | enforced | `rules/crime/cells_ways.py` | `unit/rpg/test_intrigue_cells.py::test_the_evidence_chest_is_a_lock_and_a_break_in` |  |
+| `captive.taken` | A companion who falls in a lost fight, or is left behind by a hero who runs, is carried off by those who can hold them | enforced | `rules/intrigue/captives_taken.py` | `unit/rpg/test_intrigue_captives.py::test_the_road_s_captors_carry_a_companion_off_to_the_nearest_site` |  |
+| `captive.told` | The next morning somebody says where they are and what is asked | enforced | `rules/intrigue/captives_day.py` | `unit/rpg/test_intrigue_captives.py::test_the_next_morning_tells_where_they_are_while_the_hero_is_in_the_region` |  |
+| `captive.fourteen` | A companion nothing was done for gets away after fourteen days | enforced | `rules/intrigue/captives_day.py` | `unit/rpg/test_intrigue_captives.py::test_a_companion_nothing_was_done_for_gets_away_after_fourteen_days` |  |
+| `captive.child` | No author's day moves or kills a child | enforced | `rules/intrigue/captives_day.py` | `unit/rpg/test_intrigue_captives.py::test_no_author_s_day_takes_a_child` |  |
+| `captive.ways` | Somebody held is freed by money, talk, dress, lock or force, each by the rule it has elsewhere | enforced | `rules/intrigue/free_ways.py` | `unit/rpg/test_intrigue_freeing.py::test_a_card_for_every_way_says_which_needs_a_roll` |  |
+| `captive.led` | Somebody of the world who is freed walks with the hero until they are safe | enforced | `rules/intrigue/freeing.py` | `unit/rpg/test_intrigue_captives.py::test_somebody_else_freed_walks_with_the_hero_until_they_are_safe` |  |
+| `captive.jail` | A law's prisoner is visited, paid for, taken out by dress or lock; failing is an arrest | enforced | `rules/crime/visiting.py` | `unit/rpg/test_intrigue_freeing.py::test_a_failed_lock_is_an_arrest_and_the_cell_stays_shut` |  |
+| `captive.author` | A world or its fact may have somebody held, and a step may ask that they are freed | enforced | `rules/intrigue/captives.py` | `unit/rpg/test_intrigue_held_by_world.py::test_a_quest_waits_until_somebody_is_free_and_not_for_being_held_nowhere` |  |
+| `intrigue.private` | The browser is sent nothing that says who was fooled, who knows, or where somebody not yet spoken of is held | enforced | `rules/undertakings/view.py` | `unit/rpg/test_intrigue_reported.py::test_every_change_of_the_plan_is_sent_whole_in_part_or_not_at_all` |  |
 
 ## Not our rules
 

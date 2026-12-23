@@ -15,6 +15,7 @@ _STORE = _PLAYER + ("inventory_state",)
 _DIRECTION = ("simulation_state", "direction")
 _FACTS = ("simulation_state", "world_facts")
 _WORLD = ("simulation_state", "world_model")
+_INTRIGUE = ("simulation_state", "intrigue")
 _WORD = ("simulation_state", "word")  # word (news-and-reputation.md, section 13)
 
 
@@ -134,7 +135,7 @@ def _put(items: list[dict[str, Any]], stack: dict[str, Any]) -> None:
     """``stack`` onto the stack with its id, else a new one; two different instances never merge (gear-and-items.md
     section 3: a merge of two fingerprints is refused, whoever built the id). A device never stacks: each is a row of its
     own, under an id of its own, and keeps its own count of uses (powers.md, 3)."""
-    if stack.get("device_uses"):
+    if stack.get("device_uses") or stack.get("disguise_kit"):
         for _one in range(_quantity(stack)):
             base, taken = _key(stack).split("#")[0], {_key(item) for item in items}
             item_id = next(name for name in (_key(stack), base, *(f"{base}#{number}" for number in range(2, len(items) + 3)))

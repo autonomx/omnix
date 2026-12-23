@@ -127,6 +127,7 @@ def _named(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> 
     """The doer named in every case still open among the uses that were offences."""
     from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime import record as R
+    from app.apps.rpg.rules.intrigue import tie
 
     kept = L.state(simulation)
     changes: list[StateChange] = []
@@ -134,7 +135,10 @@ def _named(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> 
         law_id, incident = _s(act.get("law_id")), R.incident_of(_s(act.get("act_id")))
         case = LB.case(kept, law_id, incident) if law_id else {}
         if case and not case.get("identified") and _s(case.get("status") or "open") == "open":
-            changes += R.identify(simulation, law_id=law_id, incident_id=incident, kind=_s(act.get("kind")), how="witness",
+            if _d(act.get("guise")):  # a trail leads to the one who left it, not to what they wore
+                changes += tie.at_once(simulation, act, how="named", pending=changes)
+                continue
+            changes += R.identify(simulation, law_id=law_id, incident_id=incident, kind=_s(act.get("kind")), how="named",
                                   value=int(act.get("value") or 0), sacred=R.sacred(simulation, act))
     return changes
 

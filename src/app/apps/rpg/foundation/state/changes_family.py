@@ -61,7 +61,8 @@ class WordPassed(_Change):
 
 class KinNewsSent(_Change):
     """News on its way to kin (section 5, Q-389): each record decided at the event, once, with its fixed due day:
-    ``{"id", "about", "event", "day", "place", "to", "home", "tie", "due", "blamed"}``."""
+    ``{"id", "about", "event", "day", "place", "to", "home", "tie", "due", "blamed"}``, and ``guise`` (``{"look",
+    "name"}``) where they were told of a guise of the hero's, who isn't ``blamed`` then (stealth-and-intrigue.md, 7)."""
 
     type: Literal["kin_news_sent"] = "kin_news_sent"
     records: list[dict[str, Any]] = Field(min_length=1)
@@ -69,13 +70,24 @@ class KinNewsSent(_Change):
 
 class KinLearned(_Change):
     """News landed on its due day (section 5), or closed ``undelivered`` (the recipient died first); a landing starts
-    their grief (``grief``: ``{"since", "until", "angry"}``) where the news is of a death."""
+    their grief (``grief``: ``{"since", "until", "angry", "for"}``, with ``at`` for the look they are angry with where
+    it isn't the hero) where the news is of a death."""
 
     type: Literal["kin_learned"] = "kin_learned"
     record_id: str = Field(min_length=1)
     delivered: bool = True
     day: int = Field(ge=0)
     grief: dict[str, Any] = Field(default_factory=dict)
+
+
+class KinNewsNamed(_Change):
+    """News told of a guise turns out to be of the hero (stealth-and-intrigue.md, section 7): the record is ``blamed``.
+    Where it had landed (``named``: that day), they are to hear it again, and what is left of their anger is at the
+    hero. What it does to them comes beside it."""
+
+    type: Literal["kin_news_named"] = "kin_news_named"
+    record_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
 
 
 class NewsHeard(_Change):
@@ -227,7 +239,7 @@ class PersonDied(_Change):
 
     type: Literal["person_died"] = "person_died"
     npc_id: str = Field(min_length=1)
-    cause: Literal["age", "illness"] = "age"
+    cause: Literal["age", "illness", "captivity"] = "age"
     place: str = ""
     day: int = Field(ge=0)
     name: str = ""

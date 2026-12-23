@@ -86,12 +86,18 @@ def _trust(simulation: Mapping[str, Any], npc: str) -> int:
 
 
 def holders_here(simulation: Mapping[str, Any]) -> list[tuple[str, str, str]]:
-    """The office holders present: (polity, office, person), by polity then office."""
+    """The office holders present: (polity, office, person), by polity then office, those who take the hero for
+    somebody else after the rest (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue.gate import known_first
+
     present = set(_present(simulation))
-    return [(pid, oid, S.acting(_d(office)))  # a regent acts for a minor heir (family.md, section 10)
+    held = [(pid, oid, S.acting(_d(office)))  # a regent acts for a minor heir (family.md, section 10)
             for pid, row in sorted(S.polities(simulation).items())
             for oid, office in sorted(_d(_d(row).get("offices")).items())
             if S.acting(_d(office)) in present]
+    order = known_first(simulation, dict.fromkeys(npc for _pid, _oid, npc in held))
+    known = {npc: at for at, npc in enumerate(order)} if order != list(dict.fromkeys(npc for *_, npc in held)) else {}
+    return sorted(held, key=lambda one: known.get(one[2], 0)) if known else held
 
 
 def _sitting_open(row: Mapping[str, Any]) -> str:
@@ -201,6 +207,10 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
     if offer is None:
         return Acted(lines=["That isn't open to you here and now."], refused=True)
     kind, pid, npc, office_id = offer.kind, offer.polity, offer.person, offer.office
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    if stranger := only_knows(simulation, npc or dict(offer.need).get("ruler", "")):
+        return Acted(lines=[stranger], refused=True)
     if kind == "government":
         from app.apps.rpg.rules.politics import government
 

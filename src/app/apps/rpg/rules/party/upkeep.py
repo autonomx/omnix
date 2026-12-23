@@ -22,7 +22,13 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.health.effects import abed, healing_share
-from app.apps.rpg.rules.party.members import WAITING_BOND_AFTER, active_members, all_members, waiting_members
+from app.apps.rpg.rules.party.members import (
+    WAITING_BOND_AFTER,
+    active_members,
+    all_members,
+    held_members,
+    waiting_members,
+)
 
 WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
 UNPAID_LEAVES_AT = 2  # missed days in a row
@@ -43,13 +49,14 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
     lines: list[str] = []
     money = purse(simulation)
     gone: set[str] = set()
+    held = held_members(simulation)  # no wage and no missed day for one who is held (stealth-and-intrigue.md, 15)
     missed = {_s(row.get("npc_id")): int(row.get("unpaid_days") or 0) for row in all_members(simulation)}
     first, last = before // routines.MINUTES_PER_DAY + 1, after // routines.MINUTES_PER_DAY
     for day in range(first, last + 1):
         for row in all_members(simulation):
             npc_id, pay = _s(row.get("npc_id")), int(row.get("wage") or 0)
             name = _s(row.get("name")) or npc_id
-            if (row.get("kind") != "hireling" or pay <= 0 or npc_id in gone
+            if (row.get("kind") != "hireling" or pay <= 0 or npc_id in gone or npc_id in held
                     or int(row.get("joined_at") or 0) // routines.MINUTES_PER_DAY >= day):
                 continue
             if money >= pay:

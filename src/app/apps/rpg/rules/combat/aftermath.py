@@ -40,10 +40,11 @@ def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
     """The hero and the members down when a fight ends (party.md, 4). A hero whose party fought on without them comes
     round as a member does, at 1 health and ``wounded`` (a lost fight is the setback's, ``defeat``). Where companions can die (Q-183), each first gets the seeded
     ``mortal_wound`` roll, shown as a die: one who fails it dies (``CompanionDied``), and one who lives through a
-    flight was left behind and waits at the fight's place. The rest come round at 1 health, ``wounded`` after a win or
+    flight was left behind: held by the people the party fled from, else waiting at the fight's place. The rest come round at 1 health, ``wounded`` after a win or
     a flight (carried off with the party) and battered after a loss (the defeat's own condition). None after a
     hardcore loss, which ends the campaign. Returns what is told and the deaths and waits, which go after the
     fight's own changes."""
+    from app.apps.rpg.rules.intrigue.captives_taken import taken
     from app.apps.rpg.rules.party.orders import ORDERS
     from app.apps.rpg.rules.settings import companions_can_die
 
@@ -81,10 +82,11 @@ def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
                 lines.append(f"{name} does not get up again.")
                 continue
             if outcome == "flee":
-                after.append(CompanionOrdered(npc_id=npc_id, order=ORDERS["stay"], stance="stay",
-                                              waiting_at=routines.hero_location(simulation),
-                                              since=routines.clock(simulation)))
-                lines.append(f"{name} was left behind, alive, and waits here to be found.")
+                caught, told = taken(simulation, combat, companion)  # by people (stealth-and-intrigue.md, 15)
+                after += caught or [CompanionOrdered(npc_id=npc_id, order=ORDERS["stay"], stance="stay",
+                                                     waiting_at=routines.hero_location(simulation),
+                                                     since=routines.clock(simulation))]
+                lines.append(told or f"{name} was left behind, alive, and waits here to be found.")
         row.update(hp=1)
         if ended != "defeat":
             wounded(npc_id)
@@ -187,8 +189,16 @@ def taken_in(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     combat["defeat"] = {"hardcore": False, "taken_in": True, "hp": hp, "max_hp": max_hp, "battered": ["player"]}
     combat["revived"] = {"actor_id": "player", "hp": hp, "max_hp": max_hp}
     hunters = bool(combat.get("hunters"))
-    changes, lines = jail(simulation, _s(combat.get("law")), went_quietly=False, pending=tuple(pending),
-                          hunters=hunters)
+    from app.apps.rpg.rules.intrigue.arrests import named
+    from app.apps.rpg.rules.intrigue.tie import rest
+
+    law = _s(combat.get("law"))
+    name = named(simulation, law, pending=pending)  # who the look was is written down before the sentence is worked out
+    changes, lines = jail(name.simulation if name else simulation, law, went_quietly=False,
+                          pending=tuple(rest(pending) if name else pending), hunters=hunters)
+    if name:
+        changes = [*name.changes, *changes]
+        combat.pop("guise", None)
     return changes, MINUTES_PER_TURN, [f"The {'hunters beat' if hunters else 'watch beats'} you down.", *lines]
 
 

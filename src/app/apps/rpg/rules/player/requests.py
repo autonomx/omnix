@@ -41,6 +41,19 @@ def _quest_id(quest: Mapping[str, Any]) -> str:
     return _s(quest.get("quest_id") or quest.get("id"))
 
 
+def _for_the_hero_alone(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
+    """Why the giver of a main story's act or a deep quest, here and taking the hero for somebody else, won't have them
+    take it on (stealth-and-intrigue.md, 7): it is meant for the hero. "" for an ordinary one, or a giver elsewhere."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+    from app.apps.rpg.rules.quest.layers import layered
+    from app.apps.rpg.rules.routines import present_now
+
+    giver = _s(quest.get("giver_id"))
+    if not (isinstance(quest.get("arc"), Mapping) or layered(quest)) or giver not in present_now(simulation)[1]:
+        return ""
+    return only_knows(simulation, giver)
+
+
 def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome:
     quests = _quests(simulation)
     quest = next((row for row in quests if _quest_id(row) == quest_id), None)
@@ -75,6 +88,8 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
                               refused=True, minutes=0)
     if status != "available":
         return RequestOutcome(lines=[f"{title} is already under way."], refused=True, minutes=0)
+    if stranger := _for_the_hero_alone(simulation, quest):
+        return RequestOutcome(lines=[stranger], refused=True, minutes=0)
     full = no_room(simulation, quest)
     if full:
         return RequestOutcome(lines=[full], refused=True, minutes=0)
@@ -96,7 +111,10 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
         if not taken:
             return RequestOutcome(lines=[why], refused=True, minutes=0)
         said = [why]
-    return RequestOutcome([*claimed, QuestStatusChanged(quest_id=_quest_id(quest), status="active"), *taken],
+    from app.apps.rpg.rules.intrigue.quests import taken_in
+
+    look = taken_in(simulation, _s(quest.get("giver_id") or quest.get("offered_by")))
+    return RequestOutcome([*claimed, QuestStatusChanged(quest_id=_quest_id(quest), status="active", look=look), *taken],
                           [f"You take on the quest {title}" + (f": {objective}." if objective else "."), *said])
 
 

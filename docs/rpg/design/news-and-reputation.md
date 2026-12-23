@@ -388,6 +388,7 @@ occurrence twice, never a new one.
 |---|---|---|
 | a person dies, by any of `DEATH_CHANGES` (below) | `death:<person>` | `finished` for `PersonFinished`; `killed` when a death change names its killer; `died` otherwise |
 | a yielded foe let go | `spared:<person>:<day>` | `spared`, from `YieldedSettled(finished=False)` |
+| a captive freed | `rescued:<person>:<day>` | `rescued`, under the look the hero wore |
 | a theft, a break-in, a trespass, any offence that isn't an attack or a killing | crime's incident, `crime:<incident>` | `robbed`, or `offence` for one with no other act |
 | a fight won | `fight:<combat id>` | `defeated` |
 | an attack on someone who didn't start it, an offence or not (an `assault` act is this word, never also `crime:`) | `attack:<combat id>:<person>` | `attacked` |
@@ -423,6 +424,7 @@ reads the same set when it is built; a rule that adds a way to die adds its chan
 | `killed` | 3 | `deadly` |
 | `finished` | 3 | `deadly`, `cruel` |
 | `spared` | 2 | `merciful` |
+| `rescued` (somebody held is freed) | 2 | `brave` |
 | `attacked` | 1 | `cruel` |
 | `defeated` | 2; a creature boss 3; a region master 4 (a person's weight comes from notability, section 4, never "boss": the bestiary counts creature kinds only, `combat/spoils.py:99-116`) | `brave` |
 | `robbed` | 1 | `outlaw` |
@@ -504,7 +506,7 @@ An office the hero takes in their own turn (`serve`: `OfficeFilled(how="appointe
 (section 10).
 
 A crime found later is made by crime's tick, through the maker (section 10). Rules that don't exist yet (healing
-another, a rescue) make word when they are built.
+another) make word when they are built. A rescue does since stealth-and-intrigue.md: the act `rescued`, weight 2.
 
 **Away from a settlement** (Q-410). A deed on a road or in the wilds is released at the nearest settlement by open
 path from its place (ties by id), on the day its witnesses would get there: the deed's day plus that path's days,
@@ -768,7 +770,7 @@ newly known); a repeat, or a boast or crier that only adds weight, refreshes not
      itself), **only where the world's state there contradicts it**:
      - a **lethal** tale (`killed`, `finished`) about a person who is alive: being alive contradicts nothing else;
      - a **non-lethal** tale about a person (`defeated`, `spared`, `attacked`, `gave`, `helped`, `kept_word`,
-       `broke_word`), only where the world's record of that person is complete, so that section 9 has already
+       `broke_word`, `rescued`), only where the world's record of that person is complete, so that section 9 has already
        refused the tale as true where a word shows it and the subject knows it didn't happen. The record is complete
        for every person in a campaign begun with word (`records.upgraded` false, section 13), since every deed of the
        hero's since its start is a word, a record if nothing else (section 3). In a campaign upgraded from before

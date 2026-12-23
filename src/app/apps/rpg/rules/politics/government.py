@@ -141,7 +141,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
             if _s(office.get("kind")) in ("officer", "seat") and ruler in present and \
                     _trust(simulation, ruler) >= SERVE_TRUST:
                 out.append((f"politics:serve:{pid}:{office_id}", f"Take the office of {title} in {names[pid]}",
-                            {"kind": "serve", "polity": pid, "office": office_id}))
+                            {"kind": "serve", "polity": pid, "office": office_id, "ruler": ruler}))
             if _s(office.get("succession")) in ("chosen", "elected") and A.sovereign_of(simulation, here) == pid \
                     and backing_blocs(simulation, pid):
                 out.append((f"politics:stand:{pid}:{office_id}", f"Stand for {title} in {names[pid]}",
@@ -360,6 +360,7 @@ def _siege(simulation: Mapping[str, Any], need: Mapping[str, str], record: dict[
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime import record as R
+    from app.apps.rpg.rules.intrigue.marks import shown_now
 
     place, act_kind = need["place"], need["act"]
     if act_kind == "scout":
@@ -380,7 +381,9 @@ def _siege(simulation: Mapping[str, Any], need: Mapping[str, str], record: dict[
                                place_id=routines.hero_location(simulation), victim_id="",
                                companions=routines.with_hero(simulation), outcome="done", day=L.today(simulation),
                                minute=L.now(simulation))
-        out += [offence, *R.reported(simulation, offence.model_dump(), how="seen")]
+        guise = shown_now(simulation)
+        offence = offence.model_copy(update={"guise": guise}) if guise else offence
+        out += [offence, *R.reported(simulation, offence.model_dump(), how="named")]
     return out, ["You slip the bar from a postern gate; the besiegers will be in tonight."], (), False
 
 

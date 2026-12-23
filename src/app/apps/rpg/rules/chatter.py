@@ -476,6 +476,7 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
     from app.apps.rpg.rules.dialogue.scene import part_of_day
     from app.apps.rpg.rules.economy import currency
     from app.apps.rpg.rules.health import talk as sick_talk
+    from app.apps.rpg.rules.intrigue.hiding import concealed
     from app.apps.rpg.rules.secrets import sayable
 
     world = _d(_sections.world_model_of(simulation))
@@ -508,7 +509,7 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
             "own_life": [row for npc in pair for row in _own_life(simulation, here, npc, names[npc], people[npc], clean)],
             "work": [(f"work:{npc}", "; ".join([*trade, f"they are at {_s(place_row.get('name'))}"]))
                      for npc in pair if people[npc].get("role")],
-            "the_hero": _hero_material(simulation, pair, names, hero, clean),
+            "the_hero": _hero_material(simulation, pair, names, hero, clean) if concealed(simulation) is None else [],
             "old_news": old, "day": _of_the_day(simulation, here.place, here.minute),
         }
     key = pair_key(*pair)
@@ -549,10 +550,16 @@ def _cue(simulation: Mapping[str, Any], pair: tuple[str, str]) -> str:
 
 def _hero_called(simulation: Mapping[str, Any], pair: tuple[str, str]) -> tuple[str, tuple[str, ...]]:
     """What the two call the hero between themselves (their name only when both have heard it), and every name theirs."""
+    from app.apps.rpg.rules.intrigue.seen_as import seen_as
+
     player = _d(_sections.player_state_of(simulation))
     name = _s(player.get("name"))
     knowing = {_s(npc) for npc in _l(_d(_sections.dialogue_of(simulation)).get("knows_hero_name"))}
     called = name if name and set(pair) <= knowing else "the stranger"
+    taken = {seen_as(simulation, npc) for npc in pair}
+    if any(seen.fooled for seen in taken):  # by the name both were given, or none (stealth-and-intrigue.md, 3)
+        given = {seen.name for seen in taken}
+        called = given.pop() if len(given) == 1 and "" not in given else "the stranger"
     said_of = _s(player.get("pronouns"))
     called = f"{called} ({said_of})" if said_of else called
     return called, tuple(dict.fromkeys(part for part in (name, *name.split()) if len(part) > 2))

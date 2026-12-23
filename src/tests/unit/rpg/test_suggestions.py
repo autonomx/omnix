@@ -26,15 +26,15 @@ def _labels(rows) -> list[str]:
 def test_outside_a_fight_a_quest_a_sellers_wares_the_roads_and_a_look() -> None:
     offered = suggestions(_document())
     # The people here are no cards (2026-12-06): the play screen names them, to pick whom a line is said to.
-    assert _labels(offered) == ["Take on Rats", "See Orik's wares", "Look around",
+    assert _labels(offered) == ["Take on Rats", "See Orik's wares", "Look around", "Try to hide here (a roll)",
                                 "Go to The Road", "Rest", "Wait", "Status"]  # and the cards always on offer (EV-9)
     assert offered[0].command == "I accept the quest Rats."
     # Each is a card: the reading it plays, with no model call (EV-9).
     assert [row.action for row in offered[:2]] == [
         {"family": "quest", "target_id": "q"}, {"family": "buy", "second_target_id": "npc:orik"}]
-    assert offered[4].action == {"family": "rest", "slots": {"rest": "while"}}
+    assert offered[5].action == {"family": "rest", "slots": {"rest": "while"}}
     # Where the play screen files each (the playtest: too many in one row): the story, the roads, the rest.
-    assert [row.group for row in offered] == ["story", "more", "more", "go", "more", "more", "more"]
+    assert [row.group for row in offered] == ["story", "more", "more", "more", "go", "more", "more", "more"]
 
 
 def test_every_road_out_is_offered_apart_from_the_scenes_own() -> None:

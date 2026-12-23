@@ -9,7 +9,7 @@ from .affection import STAGE_WORDS, romance_held
 from .member_path import PICKS, picks_taken, picks_waiting, power_back_at, powers_held
 from .changes import standing_band
 
-from .reduce_writer import _FACTS, _items, _key, _member_gear, _PLAYER, _quantity, _STORE, _WORLD, _Writer
+from .reduce_writer import _FACTS, _INTRIGUE, _items, _key, _member_gear, _PLAYER, _quantity, _STORE, _WORLD, _Writer
 
 NEED_MOST = 100  # a need never rises past this (rules/survival.py SURVIVAL_MAX)
 # A member's needs in words on the party card, at survival's warning and critical points (rules/survival.py)
@@ -73,6 +73,20 @@ def _show_party(writer: _Writer) -> None:
         row = places.get(location_id)
         return str((row.get("name") if isinstance(row, dict) else "") or location_id)
 
+    from app.apps.rpg.foundation.state import captives_book as _captives_book
+
+    captives = _captives_book.held(writer.get(_INTRIGUE))
+
+    def away(row: dict[str, Any]) -> dict[str, Any]:
+        """Where a member who isn't with the hero is: waiting, or held, and that only as far as the hero knows."""
+        if not row.get("waiting_at"):
+            return {}
+        held = captives.get(str(row.get("npc_id") or ""))
+        if held is None:
+            return {"waiting": place(str(row["waiting_at"]))}
+        where = place(str(held.get("place_id") or "")) if held.get("known") else str(held.get("told_as") or "")
+        return {"held": True, **({"held_at": where} if where else {})}
+
     now = int(writer.get(("simulation_state", "environment", "absolute_minutes")) or 0)
     # A member's bond in words, never the number (party.md, 2, Q-164), a hireling's offer to stay unpaid, and where
     # one told to wait is waiting (party.md, 3).
@@ -83,7 +97,7 @@ def _show_party(writer: _Writer) -> None:
          **({"level": int(row["level"])} if row.get("level") else {}),
          "wage": int(row.get("wage") or 0), "bond": tier(trust(str(row.get("npc_id") or ""))),
          "offer": row.get("offer_made") is True,
-         **({"waiting": place(str(row["waiting_at"]))} if row.get("waiting_at") else {}),
+         **away(row),
          **({"body": words} if (words := member_need_words(row)) else {}),
          **({"path": taken} if (taken := [pick["pick"] for pick in picks_taken(row) if pick["pick"] in PICKS]) else {}),
          **({"powers": [_power_shown(row, power, now) for power in held]} if (held := powers_held(row)) else {}),

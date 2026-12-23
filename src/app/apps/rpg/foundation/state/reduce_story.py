@@ -16,6 +16,7 @@ from .changes import (
     KnowledgeShared, QuestOffered, StandingChanged, LaterFactSet, LaterFactSettled, DeedCounted,
 )
 
+from .reduce_intrigue import _went
 from .reduce_layers import _deep_quest, _DEEP_QUEST_CHANGES, _layered_status, _quest_rows, _write_quests
 from .reduce_shown import _show_standing, _show_what_has_changed
 from .reduce_writer import _DIRECTION, _FACTS, _WORD, _WORLD, _Writer, ChangeRejected
@@ -72,6 +73,7 @@ def apply_quests(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
             rows[index]["awaiting_since_minute"] = minutes  # a story's next chapter is waited for a day from here
             # A set-aside story may reach a chapter's end too (Q-19): its next chapter comes back set aside.
             rows[index]["resumes_as"] = "inactive" if before == "inactive" else "active"
+        _went(rows[index], change.look)
         _write_quests(writer, rows)
     elif isinstance(change, _DEEP_QUEST_CHANGES):
         _deep_quest(writer, change)
@@ -182,6 +184,7 @@ def apply_quests(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
             _write_quests(writer, [*(dict(row) for row in quests or ()), {**change.quest, "quest_id": change.quest_id}])
         rows, index = _quest_rows(writer, change.quest_id)
         rows[index] = {**rows[index], "offered_by": change.npc_id, **({"reward": dict(change.reward)} if change.reward else {})}
+        _went(rows[index], change.look or {"look": "hero"})  # a new offer is of how the hero goes now
         _write_quests(writer, rows)
     else:
         return False
@@ -192,8 +195,16 @@ def apply_told(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - on
     """What is known and said: facts, word, rumours, standing, and the game master's directions. ``False`` for a change that is not of these."""
     if isinstance(change, KnowledgeShared):
         known = [str(fact) for fact in writer.get(("simulation_state", "dialogue", "known_facts", change.npc_id)) or ()]
+        kept = dict(writer.get(("simulation_state", "dialogue", "overheard")) or {})
+        heard = [str(fact) for fact in kept.pop(change.npc_id, None) or ()]
         if change.fact_id not in known:
             writer.set(("simulation_state", "dialogue", "known_facts", change.npc_id), [*known, change.fact_id])
+            if change.overheard:  # theirs, and never told: they would ask where it came from
+                writer.set(("simulation_state", "dialogue", "overheard"),
+                           {**kept, change.npc_id: [*heard, change.fact_id]})
+        elif not change.overheard and change.fact_id in heard:  # now they have told it themselves
+            left = [fact for fact in heard if fact != change.fact_id]
+            writer.set(("simulation_state", "dialogue", "overheard"), {**kept, **({change.npc_id: left} if left else {})})
     elif isinstance(change, EntryMet):
         held = writer.get(_KNOWN + (change.entry_id,))
         if not isinstance(held, dict) or KNOWING_RANK.get(str(held.get("kind") or ""), 0) < KNOWING_RANK[change.kind]:

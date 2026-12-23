@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import copy_state
+from app.apps.rpg.foundation.safe_values import copy_state, safe_dict as _d
 from .changes import (
     ConversationClosed, ConversationHeard, ConversationJoined, StateChange, DialogueExchanged, JournalWritten,
     MemoryNoted, InteractionPresented, InteractionRecorded, InteractionsReplayed, LifecycleRecorded, MapStateProjected,
@@ -41,6 +41,7 @@ def apply_records(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 -
         exchanges.append({"player": change.player_line, "npc": change.npc_line,
                           "tick": int(writer.get(("simulation_state", "tick")) or 0),
                           **({"present": list(change.present)} if change.present else {}),
+                          **({"look": dict(change.look)} if change.look else {}),
                           **({"small_talk": change.small_talk.model_dump(mode="json")} if change.small_talk else {})})
         writer.set(("simulation_state", "dialogue", "exchanges", change.npc_id), exchanges[-DIALOGUE_EXCHANGES_KEPT:])
         read = writer.get(("simulation_state", "dialogue", "read"))
@@ -58,12 +59,13 @@ def _note_memory(writer: _Writer, change: MemoryNoted) -> None:
     its newest, and the list is cut to ``keep``, least important first and, between equals, oldest first (so a new
     memory less important than all those kept is not kept). Only a person who gains a memory has their list cut."""
     path = ("simulation_state", "people_memory", change.npc_id)
-    key = (change.kind, change.subject, change.event)
+    key = (change.kind, change.subject, change.event, str(change.guise.get("look") or ""))
     rows = [dict(row) for row in writer.get(path) or () if isinstance(row, dict)
-            and (row.get("kind"), row.get("subject"), row.get("event", "")) != key]
+            and (row.get("kind"), row.get("subject"), row.get("event", ""), str(_d(row.get("guise")).get("look") or "")) != key]
     rows.append({"memory_id": change.memory_id, "day": change.day, "kind": change.kind, "subject": change.subject,
                  "event": change.event, "text": change.text, "importance": change.importance, "status": change.status,
-                 **({"assault": True} if change.assault else {})})
+                 **({"assault": True} if change.assault else {}),
+                 **({"guise": dict(change.guise)} if change.guise else {}), **({"knew": True} if change.knew else {})})
     if len(rows) > change.keep:
         ranked = sorted(range(len(rows)), key=lambda index: (-int(rows[index].get("importance") or 0), -index))
         kept = set(ranked[: change.keep])

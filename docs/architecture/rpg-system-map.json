@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 77,
-      "edges": 170,
+      "nodes": 78,
+      "edges": 177,
       "flows": 10
     }
   },
@@ -129,7 +129,8 @@
       ],
       "invariants": [
         "Browser state is presentation only; the campaign document is the server's.",
-        "No global stylesheet holds an .rpg- rule; a theme file holds tokens only (scripts/check_play_screen_look.py)."
+        "No global stylesheet holds an .rpg- rule; a theme file holds tokens only (scripts/check_play_screen_look.py).",
+        "The guise, hearing and captives cards (RpgIntrigueCards.tsx) show what the server's public view says and no more: never who was taken in or who knows."
       ],
       "tests": [
         "web/src/features/rpg/RpgWorkspace.test.tsx",
@@ -487,7 +488,7 @@
       "id": "turn_pipeline",
       "label": "Turn pipeline",
       "layer": "session",
-      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); consequences, quests, the local map and what the hero now knows follow (consequences.py); then the commit stage. Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
+      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); consequences, quests, the local map and what the hero now knows follow (consequences.py); then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
       "paths": [
         "src/app/apps/rpg/session/turn/",
         "src/app/apps/rpg/session/pipeline.py",
@@ -1305,7 +1306,7 @@
       "id": "crime",
       "label": "Crime & law",
       "layer": "rules",
-      "summary": "Stealing, locks and strongboxes, trespass, who notices, the law's record and reach, arrest, bribes, cells, bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's roll and haul, what those who saw it do, the box found robbed, the watch's one piece a day, a charge, the cells for their days or a run to a hideout and a place on the board, and bringing them in. They live in law.others (foundation/state/others_book.py), apart from the hero's record.",
+      "summary": "Stealing, locks and strongboxes, trespass, who notices, the law's record and reach, arrest, bribes, cells, bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's roll and haul, what those who saw it do, the box found robbed, the watch's one piece a day, a charge, the cells for their days or a run to a hideout and a place on the board, and bringing them in. They live in law.others (foundation/state/others_book.py), apart from the hero's record. A law with a judge hears a case (stealth-and-intrigue.md, section 13): bail and the day set, the four moves and the finding (court.py, court_moves.py, court_card.py), lies told there that come out (perjury.py), other people's hearings (others_court.py). The cells' other ways out, the one who helps and the chest of evidence are cells_ways.py; calling on the law's prisoners is visiting.py.",
       "paths": [
         "src/app/apps/rpg/rules/crime/",
         "src/app/apps/rpg/foundation/state/others_book.py"
@@ -1315,13 +1316,57 @@
         "src/app/apps/rpg/rules/crime/record.py",
         "src/app/apps/rpg/rules/crime/tick.py",
         "src/app/apps/rpg/rules/crime/others.py",
-        "src/app/apps/rpg/rules/crime/scene.py"
+        "src/app/apps/rpg/rules/crime/scene.py",
+        "src/app/apps/rpg/rules/crime/court.py",
+        "src/app/apps/rpg/rules/crime/cells_ways.py"
       ],
       "tests": [
-        "src/tests/unit/rpg/test_crime_law.py"
+        "src/tests/unit/rpg/test_crime_law.py",
+        "src/tests/unit/rpg/test_intrigue_cells.py",
+        "src/tests/unit/rpg/test_intrigue_law.py"
       ],
       "docs": [
-        "docs/rpg/design/crime-and-law.md"
+        "docs/rpg/design/crime-and-law.md",
+        "docs/rpg/design/stealth-and-intrigue.md"
+      ]
+    },
+    {
+      "id": "intrigue",
+      "label": "Unseen, and as somebody else",
+      "layer": "rules",
+      "summary": "Who the hero is taken for, and what is done out of sight (stealth-and-intrigue.md). seen_as.py answers, for one person and one moment, whether they see the hero, a covered face or the one a look claims to be; reading.py settles it once a turn; as_seen.py writes what was seen on the right account, so a covered hero's deeds move no trust and no name of theirs. guise.py, claims.py, names.py, looks.py and marks.py are the looks, the false names and what gives them away; uncover.py what follows. gate.py and doors.py let a look through a door. hiding.py, following.py and overhearing.py are hiding, trailing and listening from there; kept.py what two people keep back. arrests.py and tie.py take whoever the law or the hero takes; debts.py and esteem.py say whose they are. captives*.py, freeing.py, free_ways.py and moves.py are those held: who took them, the price and the last day, the ways to free them, leading them home. quests.py reads the freed and guise conditions; view.py, captives_card.py and telling.py word it for the player.",
+      "paths": [
+        "src/app/apps/rpg/rules/intrigue/",
+        "src/app/apps/rpg/foundation/state/intrigue_book.py",
+        "src/app/apps/rpg/foundation/state/captives_book.py",
+        "src/app/apps/rpg/session/upgrades/intrigue.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/intrigue/seen_as.py",
+        "src/app/apps/rpg/rules/intrigue/as_seen.py",
+        "src/app/apps/rpg/rules/intrigue/reading.py",
+        "src/app/apps/rpg/rules/intrigue/gate.py",
+        "src/app/apps/rpg/rules/intrigue/hiding.py",
+        "src/app/apps/rpg/rules/intrigue/captives.py",
+        "src/app/apps/rpg/foundation/state/intrigue_book.py"
+      ],
+      "invariants": [
+        "Who was taken in, who knows and who doubts never reaches the browser or a speaker's prompt.",
+        "Whom each person took the hero for is read once a turn, before the act, and every rule of the turn asks that reading.",
+        "What a person didn't see the hero do moves neither their trust nor the hero's name; it is kept, and counts once they learn who it was.",
+        "A campaign without the part reads as it did before: everybody sees the hero.",
+        "Nobody a world's author wrote as held is freed, moved or killed but by a rule that says so."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_intrigue_reported.py",
+        "src/tests/unit/rpg/test_intrigue_as_seen.py",
+        "src/tests/unit/rpg/test_intrigue_names.py",
+        "src/tests/unit/rpg/test_intrigue_speakers.py",
+        "src/tests/unit/rpg/test_intrigue_captives.py",
+        "src/tests/unit/rpg/test_intrigue_checks.py"
+      ],
+      "docs": [
+        "docs/rpg/design/stealth-and-intrigue.md"
       ]
     },
     {
@@ -2532,6 +2577,13 @@
       "label": "steal, law; the law's tick"
     },
     {
+      "id": "turn_pipeline->intrigue:calls",
+      "from": "turn_pipeline",
+      "to": "intrigue",
+      "kind": "calls",
+      "label": "the turn's reading; stealth, claims, freeing; the captives' day"
+    },
+    {
       "id": "turn_pipeline->party:calls",
       "from": "turn_pipeline",
       "to": "party",
@@ -3083,6 +3135,48 @@
       "to": "politics",
       "kind": "uses",
       "label": "watch rows"
+    },
+    {
+      "id": "intrigue->state:uses",
+      "from": "intrigue",
+      "to": "state",
+      "kind": "uses",
+      "label": "the intrigue section and its captives"
+    },
+    {
+      "id": "crime->intrigue:uses",
+      "from": "crime",
+      "to": "intrigue",
+      "kind": "uses",
+      "label": "whom a witness, a guard and a judge took the hero for"
+    },
+    {
+      "id": "intrigue->crime:calls",
+      "from": "intrigue",
+      "to": "crime",
+      "kind": "calls",
+      "label": "a jailbreak's offence, the places' doors, whose prisoner"
+    },
+    {
+      "id": "people_rules->intrigue:uses",
+      "from": "people_rules",
+      "to": "intrigue",
+      "kind": "uses",
+      "label": "trust and words for the one they take the hero for"
+    },
+    {
+      "id": "word->intrigue:uses",
+      "from": "word",
+      "to": "intrigue",
+      "kind": "uses",
+      "label": "whose tale a deed becomes"
+    },
+    {
+      "id": "family->intrigue:uses",
+      "from": "family",
+      "to": "intrigue",
+      "kind": "uses",
+      "label": "kin told of a rescue, a guise and a captive"
     },
     {
       "id": "word->state:uses",
@@ -4744,9 +4838,11 @@
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
     "src/app/apps/rpg/foundation/state/aspirations_book.py": "aspirations",
+    "src/app/apps/rpg/foundation/state/captives_book.py": "intrigue",
     "src/app/apps/rpg/foundation/state/character_book.py": "character",
     "src/app/apps/rpg/foundation/state/conduct_book.py": "conduct",
     "src/app/apps/rpg/foundation/state/health_book.py": "health",
+    "src/app/apps/rpg/foundation/state/intrigue_book.py": "intrigue",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
@@ -4833,6 +4929,7 @@
     "src/app/apps/rpg/rules/groups.py": "combat",
     "src/app/apps/rpg/rules/health/": "health",
     "src/app/apps/rpg/rules/interactions/": "hero",
+    "src/app/apps/rpg/rules/intrigue/": "intrigue",
     "src/app/apps/rpg/rules/inventions.py": "quests",
     "src/app/apps/rpg/rules/loot.py": "combat",
     "src/app/apps/rpg/rules/meeting_places.py": "undertakings",
@@ -4919,6 +5016,7 @@
     "src/app/apps/rpg/session/upgrades/aspirations.py": "aspirations",
     "src/app/apps/rpg/session/upgrades/conduct.py": "conduct",
     "src/app/apps/rpg/session/upgrades/health.py": "health",
+    "src/app/apps/rpg/session/upgrades/intrigue.py": "intrigue",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",

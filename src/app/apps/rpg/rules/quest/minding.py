@@ -9,8 +9,10 @@ themselves.
 
 They act once they could know: they were asked, or stood by, or somebody who was told them (``rules/social/telling.py``
 carries it). The first move answers the asking, the second the hero's asking on after it. An offer or a threat is made
-face to face. The rest is done when the hero is away from it, and its mark is there when they come back. Nothing they do
-may leave a question without an answer: the code works that out before the act, and an act it refuses isn't done. Pure.
+face to face, and to the hero alone: who takes them for somebody else lets it wait, and what somebody was asked by a
+guise isn't the hero's asking (stealth-and-intrigue.md, 7). The rest is done when the hero is away from it, and its mark
+is there when they come back. Nothing they do may leave a question without an answer: the code works that out before the
+act, and an act it refuses isn't done. Pure.
 """
 from __future__ import annotations
 
@@ -33,6 +35,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.quest_layers import asked_word, last_push
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules import later
+from app.apps.rpg.rules.intrigue.reading import Reading
 from app.apps.rpg.rules.quest import layers as L, spots
 from app.apps.rpg.rules.quest.layer_steps import clue_named
 from app.apps.rpg.rules.quest.progress import QuestNotice
@@ -79,10 +82,13 @@ def _clock(simulation: Mapping[str, Any]) -> int:
 def heard(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any],
           *npc_ids: str) -> list[StateChange]:
     """The question asked in front of people: those named, and whoever minds it when they stand by."""
+    from app.apps.rpg.rules.intrigue.quests import takes_for_another
+
     if _s(layer.get("state")) not in L.STANDING:
         return []
     minds = _s(minder(layer).get("npc"))
     those = dict.fromkeys([*filter(None, npc_ids), *([minds] if minds and minds in _present(simulation)[1] else [])])
+    those = [npc for npc in those if not takes_for_another(simulation, npc)]
     return [QuestionHeard(quest_id=L.quest_id_of(quest), layer_id=_s(layer.get("id")), npc_ids=tuple(those))] if those else []
 
 
@@ -241,8 +247,12 @@ def _notice(quest: Mapping[str, Any], line: str) -> str:
     return QuestNotice(f"{_s(quest.get('title')) or L.quest_id_of(quest)}: {line}")
 
 
-def _next(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any]) -> Pushed:
+def _next(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any],
+          whom: Reading | None) -> Pushed:
     """What whoever minds a question does about it this turn, when it is time for it."""
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
+    from app.apps.rpg.rules.intrigue.quests import takes_for_another
+
     who, done = minder(layer), _done(layer)
     npc, waiting = _s(who.get("npc")), _moves(layer)[len(done):]
     if (not waiting or _s(layer.get("state")) not in {L.OPEN, L.ANSWERED} or _calmed(layer)
@@ -254,10 +264,13 @@ def _next(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mappin
     move = waiting[0]
     ids = {"quest_id": L.quest_id_of(quest), "layer_id": _s(layer.get("id")), "move_id": _s(move.get("id"))}
     act = _s(move.get("do"))
+    if act in FACE_TO_FACE and takes_for_another(simulation, npc, whom):
+        return [], []
     changes: list[StateChange] = [PushedBack(**ids, npc_id=npc, act=act, takes=_s(move.get("takes")),  # type: ignore[arg-type]
                                              whom=_s(move.get("whom"))), *_facts(simulation, quest, layer, move)]
     if act not in FACE_TO_FACE:
         return changes, []
+    changes[:0] = show_first(simulation, npc, whom)
     changes.append(MarkSeen(**ids, line=_s(move.get("line"))))
     if act == "threaten":
         changes.append(RegardChanged(npc_id=npc, name=_name(simulation, npc), delta=THREAT_REGARD, reason=f"minds:{ids['quest_id']}"))
@@ -289,7 +302,7 @@ def _broken(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapp
                                          reason=f"minds:{L.quest_id_of(quest)}"))]
 
 
-def minding(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> Pushed:
+def minding(simulation: Mapping[str, Any], applied: Sequence[StateChange], whom: Reading | None = None) -> Pushed:
     """The turn's asking as people heard it, what whoever minds does about it, and the marks the hero comes on. While
     a quest is finished or set aside nobody starts anything new; a mark left before is there all the same."""
     changes = _overheard(simulation, applied)  # what they make of it starts with the next turn
@@ -304,7 +317,7 @@ def minding(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> Pu
             if _s(quest.get("status")) != "active":
                 continue
             changes += _broken(simulation, quest, layer)
-            pushed, said = _next(simulation, quest, layer)
+            pushed, said = _next(simulation, quest, layer, whom)
             changes += pushed
             lines += said
     return changes, lines
@@ -315,8 +328,11 @@ def minding(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> Pu
 
 def offers(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The coin offered for leaving a question alone that the hero can still take: whoever offers it is here."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
     npc = _s(minder(layer).get("npc"))
-    if _s(quest.get("status")) != "active" or _s(layer.get("state")) not in L.STANDING or npc not in _present(simulation)[1]:
+    if (_s(quest.get("status")) != "active" or _s(layer.get("state")) not in L.STANDING
+            or npc not in _present(simulation)[1] or only_knows(simulation, npc)):
         return []
     return [_move(layer, _s(row.get("move"))) for row in _done(layer)
             if row.get("act") == "offer" and row.get("seen") is not None and not row.get("offer")]

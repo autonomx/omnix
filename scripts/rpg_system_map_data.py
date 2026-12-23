@@ -46,7 +46,9 @@ NODES = [
                          W + "rpgTableThemes.ts"],
          invariants=["Browser state is presentation only; the campaign document is the server's.",
                      "No global stylesheet holds an .rpg- rule; a theme file holds tokens only "
-                     "(scripts/check_play_screen_look.py)."],
+                     "(scripts/check_play_screen_look.py).",
+                     "The guise, hearing and captives cards (RpgIntrigueCards.tsx) show what the server's public view "
+                     "says and no more: never who was taken in or who knows."],
          tests=[W + "RpgWorkspace.test.tsx", W + "rpgTableThemes.test.ts", "web/tests/e2e/rpg-play-screen.spec.ts",
                 "web/tests/e2e/rpg-table-themes.spec.ts"],
          docs=["docs/rpg/design/play-screen-look.md"]),
@@ -171,7 +173,9 @@ NODES = [
          "PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies "
          "them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due "
          "and following what they lead to (rules/later.py FactPass); consequences, quests, the local map and "
-         "what the hero now knows follow (consequences.py); then the commit stage. Structured actions (cards, loadout, rewind, grid, "
+         "what the hero now knows follow (consequences.py); then the commit stage. Whom each person took the hero for is "
+         "read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that "
+         "can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, "
          "settings) skip the intent call.",
          [T, A + "session/pipeline.py", A + "session/loadout.py", A + "session/causal_turn_runtime.py", A + "session/site_maps.py"],
          key_files=[T + "run.py", T + "planning.py", T + "resolution.py", T + "resolvers.py", T + "proposals.py", T + "world_tick.py",
@@ -602,6 +606,7 @@ EDGE_ROWS = [
     ("turn_pipeline", "combat", "calls", "fight, abilities, wayside"),
     ("turn_pipeline", "economy", "calls", "trade, work, craft, lend, own; economy_day"),
     ("turn_pipeline", "crime", "calls", "steal, law; the law's tick"),
+    ("turn_pipeline", "intrigue", "calls", "the turn's reading; stealth, claims, freeing; the captives' day"),
     ("turn_pipeline", "party", "calls", "party, orders, romance; party_upkeep"),
     ("turn_pipeline", "quests", "calls", "quest progress, story arc; arc_day"),
     ("turn_pipeline", "hero", "calls", "items, rest, practice, growth, needs"),
@@ -684,6 +689,12 @@ EDGE_ROWS = [
     ("party", "family", "uses", "a vow refused while another partner stands"),
     ("economy", "politics", "uses", "effective laws over the derived profile"),
     ("crime", "politics", "uses", "watch rows"),
+    ("intrigue", "state", "uses", "the intrigue section and its captives"),
+    ("crime", "intrigue", "uses", "whom a witness, a guard and a judge took the hero for"),
+    ("intrigue", "crime", "calls", "a jailbreak's offence, the places' doors, whose prisoner"),
+    ("people_rules", "intrigue", "uses", "trust and words for the one they take the hero for"),
+    ("word", "intrigue", "uses", "whose tale a deed becomes"),
+    ("family", "intrigue", "uses", "kin told of a rescue, a guise and a captive"),
     ("word", "state", "uses", "the word section"),
     ("word", "crime", "uses", "report_due and the law's notice"),
     ("crime", "word", "calls", "found transmissions and arrival_days"),

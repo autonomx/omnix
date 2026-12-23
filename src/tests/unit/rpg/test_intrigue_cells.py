@@ -1,0 +1,159 @@
+"""The ways out of the cells, and the evidence chest from outside (docs/rpg/design/stealth-and-intrigue.md, section 14):
+the turnkey's price and ear, a companion's help, one try a day whatever the way."""
+from __future__ import annotations
+
+import pytest
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import checks
+from app.apps.rpg.rules.crime import bribe, cells, cells_ways as W, dealings, law as L
+from app.apps.rpg.rules.crime.tick import law_tick
+from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.rules.party import members
+
+from tests.unit.rpg.test_crime_reach import ALDRIC, FLAGON, SQUARE, TOWN, _at, _purse, _sim
+from tests.unit.rpg.test_intrigue_captives import MIRA
+from tests.unit.rpg.test_intrigue_court import ELARA, _band, _bench, _did, _does, _jailed, _of, _trust
+
+OUT = {"law:pick_lock", "law:slip_out", "law:pay_turnkey", "law:persuade_turnkey", "law:deceive_turnkey"}
+
+
+def _corrupt(doc: dict) -> dict:
+    for watch in _sim(doc)["world_model"]["watch"]:
+        watch["corrupt"] = True
+    return doc
+
+
+def _held(*, mira: int | None = None, coins: int = 20_000, corrupt: bool = True) -> dict:
+    """In the town's cells for a theft at noon; ``mira`` waits in the square with that much trust."""
+    doc = _did(_at(SQUARE, 15 * 60), (ELARA, "report_later"))
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=coins, reason="found")])
+    if mira is not None:
+        doc, _ = reduce(doc, [c.CompanionJoined(npc_id=MIRA, name="Mira"),
+                              c.RegardChanged(npc_id=MIRA, name="Mira", delta=mira)])
+    return _jailed(_corrupt(doc) if corrupt else doc)
+
+
+def _offered(doc: dict) -> set[str]:
+    return {key for key, _ in dealings.choices(_sim(doc))}
+
+
+# -- the turnkey ----------------------------------------------------------------------------------------------------
+
+def test_a_corrupt_turnkey_takes_twice_the_fine_and_tells_of_it_in_the_morning(monkeypatch) -> None:
+    doc = _held()
+    due, purse = L.fine_due(L.open_offences(_sim(doc), TOWN)), _purse(doc)
+    assert OUT <= _offered(doc) and "law:pay_turnkey" not in _offered(_held(corrupt=False))
+    monkeypatch.setattr(bribe, "would_take", lambda *args, **more: True)
+    doc, done = _does(doc, "pay_turnkey")
+    assert _purse(doc) == purse - 2 * due and not cells.held(_sim(doc))
+    assert [row["kind"] for row in L.open_offences(_sim(doc), TOWN)] == ["theft"]  # nobody knows yet
+    [act] = _of(done.changes, c.ActCommitted)
+    assert act.kind == "escape" and act.decisions[0]["due"] == L.MINUTES_PER_DAY + 8 * 60
+    changes, _ = law_tick(_sim(doc), before=L.now(_sim(doc)), after=L.MINUTES_PER_DAY + 9 * 60)
+    doc, _ = reduce(doc, changes)
+    assert {row["kind"] for row in L.open_offences(_sim(doc), TOWN)} == {"theft", "escape"}
+
+
+def test_a_turnkey_who_refuses_the_coin_adds_a_day_and_the_bribe(monkeypatch) -> None:
+    doc = _held()
+    purse, until = _purse(doc), int(cells.held(_sim(doc))["until"])
+    monkeypatch.setattr(bribe, "would_take", lambda *args, **more: False)
+    doc, _ = _does(doc, "pay_turnkey")
+    assert _purse(doc) == purse and int(cells.held(_sim(doc))["until"]) == until + L.MINUTES_PER_DAY
+    assert "bribery" in [row["kind"] for row in L.open_offences(_sim(doc), TOWN)]
+    assert not OUT & _offered(doc)  # one try a day, whatever the way
+
+
+def test_a_turnkey_who_trusts_the_hero_is_talked_round_more_easily(monkeypatch) -> None:
+    asked: list[int] = []
+
+    def check(*args, difficulty=None, **more):
+        asked.append(difficulty)
+        return checks.CheckOutcome(changes=[], lines=[], minutes=0, band="failure", record={}, rolls=())
+
+    monkeypatch.setattr(checks, "check", check)
+    doc = _held()
+    caught, _ = _does(doc, "persuade_turnkey")
+    assert cells.held(_sim(caught)) and not OUT & _offered(caught)
+    _does(_trust(doc, ALDRIC, 40), "deceive_turnkey")
+    assert asked == [19, 16]
+
+
+def test_talked_round_the_hero_is_out_and_wanted_for_it(monkeypatch) -> None:
+    _band(monkeypatch, "success")
+    doc, _ = _does(_held(), "persuade_turnkey")
+    assert not cells.held(_sim(doc))
+    assert "escape" in [row["kind"] for row in L.open_offences(_sim(doc), TOWN)]
+
+
+def test_a_try_before_a_hearing_counts_there(monkeypatch) -> None:
+    _band(monkeypatch, "failure")
+    doc = _jailed(_bench(_did(_at(SQUARE, 15 * 60), (ELARA, "report_later"))), asked=True)
+    until = cells.held(_sim(doc))["until"]
+    doc, done = _does(doc, "persuade_turnkey")
+    assert [move.move for move in _of(done.changes, c.HearingMoved)] == ["tried"]
+    assert cells.held(_sim(doc))["until"] == until
+
+
+# -- help from outside ----------------------------------------------------------------------------------------------
+
+def test_a_companion_brings_help_and_a_failed_try_takes_them_too(monkeypatch) -> None:
+    doc = _held(mira=60)
+    assert f"law:ask_help:{MIRA}" in _offered(doc)
+    doc, asked = _does(doc, f"ask_help:{MIRA}")
+    assert _of(asked.changes, c.HelpBrought) and W.brought(_sim(doc))["npc_id"] == MIRA
+    assert f"law:ask_help:{MIRA}" not in _offered(doc)
+    seen: list[int] = []
+
+    def check(*args, difficulty=None, **more):
+        seen.append(difficulty)
+        return checks.CheckOutcome(changes=[], lines=[], minutes=0, band="failure", record={}, rolls=())
+
+    monkeypatch.setattr(checks, "check", check)
+    doc, _ = _does(doc, "slip_out")
+    assert seen == [W.HELPED] and cells.held(_sim(doc)) and not W.brought(_sim(doc))
+    row = captives.row_of(_sim(doc), MIRA)
+    assert (row["why"], row["until"]) == ("accomplice", L.MINUTES_PER_DAY + 8 * 60)
+    assert not any(key.startswith("law:ask_help") for key in _offered(doc))
+
+
+def test_help_that_works_walks_out_with_the_hero(monkeypatch) -> None:
+    doc, _ = _does(_held(mira=60), f"ask_help:{MIRA}")
+    _band(monkeypatch, "success")
+    doc, done = _does(doc, "pick_lock")
+    assert not cells.held(_sim(doc)) and _of(done.changes, c.HelpSpent)
+    assert [row["npc_id"] for row in members.active_members(_sim(doc))] == [MIRA]
+
+
+def test_one_who_would_not_costs_the_day_s_asking() -> None:
+    doc, done = _does(_held(mira=0), f"ask_help:{MIRA}")
+    assert [change.answer for change in _of(done.changes, c.HelpAsked)] == [False] and not W.brought(_sim(doc))
+    assert not any(key.startswith("law:ask_help") for key in _offered(doc))
+
+
+# -- the evidence chest ---------------------------------------------------------------------------------------------
+
+def _chest(monkeypatch, band: str, *, hour: int) -> tuple[dict, dealings.Dealt]:
+    doc = _held()
+    _sim(doc)["law"]["held"] = [{"item_id": "item:lamp", "name": "Lamp", "quantity": 1, "held_by": TOWN}]
+    _band(monkeypatch, "success")
+    doc, _ = _does(doc, "pick_lock")
+    _sim(doc)["environment"]["absolute_minutes"] = hour * 60
+    assert f"law:evidence:{TOWN}" in _offered(doc)
+    _band(monkeypatch, band)
+    return _does(doc, f"evidence:{TOWN}", key="t-chest")
+
+
+@pytest.mark.parametrize("band,back", [("success", True), ("failure", False)])
+def test_the_evidence_chest_is_a_lock_and_a_break_in(monkeypatch, band: str, back: bool) -> None:
+    doc, done = _chest(monkeypatch, band, hour=26)
+    [act] = _of(done.changes, c.ActCommitted)
+    assert act.kind == "break_in" and bool(_of(done.changes, c.HeldReturned)) is back
+    assert bool(_sim(doc)["law"].get("held")) is not back
+
+
+def test_no_chest_is_offered_where_nothing_is_held() -> None:
+    assert not any(key.startswith("law:evidence") for key in _offered(_at(SQUARE, 15 * 60)))
+    assert FLAGON not in L.jails(L.world_of(_sim(_at())), TOWN)

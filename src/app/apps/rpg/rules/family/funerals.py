@@ -109,6 +109,23 @@ def _remembrance(simulation: Mapping[str, Any], death: str, person: str, day: in
                         importance=IMPORTANCE, keep=memory_per_person(simulation))]
 
 
+def _as_themself(simulation: Mapping[str, Any], death: str) -> str:
+    """Why the hero, as they go now, can't stand at a funeral ("" when they can): it is attended with one's own face and
+    under one's own name (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue import gate
+    from app.apps.rpg.rules.intrigue import state as S
+    from app.apps.rpg.rules.routines import present_now
+
+    if S.worn(simulation):
+        return "A funeral is attended with your own face and under your own name."
+    here = present_now(simulation)[1]
+    for _, record in _records(simulation, death):
+        to = _s(record.get("to"))
+        if to in here and gate.fooled(simulation, to):
+            return f"{_name(simulation, to)} only knows {gate.called(simulation, to)} here, not you."
+    return ""
+
+
 def attend(simulation: Mapping[str, Any], death: str) -> RequestOutcome:
     """The hero attends ``death``'s funeral: there, on its day, once."""
     day = K.today(simulation)
@@ -117,6 +134,8 @@ def attend(simulation: Mapping[str, Any], death: str) -> RequestOutcome:
         return RequestOutcome(lines=["There is no funeral here today."], refused=True, minutes=0)
     if _attended(simulation, death, day):
         return RequestOutcome(lines=["You have been to that funeral already."], refused=True, minutes=0)
+    if stranger := _as_themself(simulation, death):
+        return RequestOutcome(lines=[stranger], refused=True, minutes=0)
     made: list[StateChange] = []
     waiting: list[str] = []
     for _, record in _records(simulation, death):

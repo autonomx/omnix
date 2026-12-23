@@ -75,7 +75,9 @@ def visits(simulation: Mapping[str, Any], applied: Sequence[StateChange] = ()) -
         if settlement and settlement == W.home_settlement(simulation, row) and not any(
                 getattr(change, "type", "") == "workers_named" for change in changes):
             changes += Floor.named(simulation, row, settlement)
-        with_keeper = (W.channel(row) != "message" and bool(W.keeper_here(simulation, row))) or (
+        # a promotion waits while every keeper here takes the hero for somebody else (stealth-and-intrigue.md, 7)
+        with_keeper = (W.channel(row) != "message" and bool(W.keeper_here(simulation, row))
+                       and not W.stranger_to(simulation, row)) or (
             W.channel(row) == "message" and _s(row.get("id")) in reported)
         if with_keeper and S.is_member(simulation, _s(row.get("id"))):
             made, said = M.take_promotion(simulation, row)

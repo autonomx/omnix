@@ -10,6 +10,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.noticing import heard, may_have
 
@@ -54,7 +55,10 @@ def exchanges_shown(simulation: Mapping[str, Any], speaker_id: str,
     """The kept exchanges the writer of ``speaker_id``'s line is shown, oldest first: this scene's, with anyone still
     here, and the last of their own talks with the hero before it. Each is ``{"npc_id", "row", "recent"}``, ``recent``
     when it is among the scene's last ``SCENE_LINES``. Only those they were there for, and ``also_id`` too when the
-    same call writes a line of theirs (conduct-and-character.md, step 1b); one left out is not made up for."""
+    same call writes a line of theirs (conduct-and-character.md, step 1b); one left out is not made up for. And only those of
+    the one each of them takes the hero for (stealth-and-intrigue.md, 18)."""
+    from app.apps.rpg.rules.intrigue.rows import same_one
+
     listeners = [person for person in (speaker_id, also_id) if person]
     tick = int(simulation.get("tick") or 0)
     present = {_s(npc_id) for npc_id in _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))}
@@ -69,7 +73,8 @@ def exchanges_shown(simulation: Mapping[str, Any], speaker_id: str,
                 earlier.append({"npc_id": npc_id, "row": _d(row)})
     here.sort(key=lambda item: int(item["row"].get("tick") or 0))  # stable: one person's lines keep their order in a tick
     here = [{**item, "recent": index >= len(here) - SCENE_LINES} for index, item in enumerate(here)]
-    return tuple([item for item in rows if all(heard(item["row"], item["npc_id"], person) for person in listeners)]
+    return tuple([item for item in rows if all(heard(item["row"], item["npc_id"], person)
+                                               and same_one(simulation, person, item["row"]) for person in listeners)]
                  for rows in (here, earlier[-EARLIER_LINES:]))  # type: ignore[return-value]
 
 
@@ -103,7 +108,8 @@ def scene_context(simulation: Mapping[str, Any], runtime: Mapping[str, Any], spe
             break
         since.insert(0, _d(row))
     present = [person for person in (speaker_id, also_id) if person]
-    happened = [_s(row.get("text")) for row in since[-JUST_HAPPENED:] if _s(row.get("text")) and may_have(row, present)]
+    happened = [_s(row.get("text")) for row in since[-JUST_HAPPENED:] if _s(row.get("text")) and row.get(TOLD_GUISE) is not True
+                and may_have(row, present)]
     with_them = sum(1 for shown in talked if shown["npc_id"] == speaker_id)
     return {key: value for key, value in {
         "mood": _mood(simulation, len(talked), with_them),

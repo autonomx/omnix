@@ -243,7 +243,7 @@ def apply_powers(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
 
         def spent_one(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             row = next((row for row in rows if _key(row) == change.item_id), {})
-            if change.gone > int(row.get("device_uses") or 0):
+            if change.gone > int(row.get("device_uses") or row.get("disguise_kit") or 0):
                 raise ChangeRejected(f"{change.item_id} has no use of it left")
             return [{**row, "device": count} if _key(row) == change.item_id else row for row in rows]
 

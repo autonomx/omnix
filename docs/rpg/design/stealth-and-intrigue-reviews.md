@@ -464,3 +464,19 @@ It didn't reread sections 0 to 2, 9 to 14 and 17 or scenarios 1 to 39 in full, o
 The twenty-second draft's changes were not read again.
 
 Not checked in this round: sections 0 to 2, 8 to 15, 17 and 19 to 22 in full, scenarios 1 to 39, any stored world of World Forge's or packed bundle, numbers and balance.
+
+## The built branch, 2026-12-23
+
+Three Claude agents read `rpg-stealth` against the plan, each its own part, and tried cases with small scripts of their own:
+**A** whom people take the hero for, names, trust, the law and the word; **B** hiding, following, listening in, the court and the
+cells; **C** captives, companions held, the quests' and World Forge's parts, the play screen and the editor. No agent ran the full
+suites, a database or a model.
+
+| Round | Verdicts | What it found, all fixed |
+|---|---|---|
+| 1 (fixed in `04fe8c5970`) | None satisfied | A: false names of a bare face found out all at once, and introducing oneself told the hero's own name to who had been given another. B: a hearing lost or bail kept when another law held the hero or the road ran past its hour, a hidden hero in the talk of others, social checks. C: six faults of captives and their captors, and a held seller who still sold |
+| 2 (fixed in `be1d155b6e`) | C satisfied; A and B not | A, major: a name nobody believes any more still counted as the hero's (brought in by round 1's fix). A, minor: a later "as" in an introduction; owning up to somebody grown wary found nothing out. B, major: another law's sentence served past the hearing's hour made it missed. B, minor: a put-off hearing at the minute of release, or too soon for the road. C, minor: the captors of two companions taken back in one fight stayed behind |
+| 3 | A and B satisfied | Minor only. A: "I introduce myself" to somebody given another name was stored as the hero's name heard. B: a stay and a hearing that fall in one tick were settled twice, which could refuse the turn; a stay ending just over twelve hours before the hearing could still leave too little time for a long road |
+
+Round 3's three minor points were fixed after it, with tests, and were not read again. Left as it is: fleeing another law's cells
+doesn't move the hearing, and whoever grew wary finds out only the last name they had believed, if they remember something of it.

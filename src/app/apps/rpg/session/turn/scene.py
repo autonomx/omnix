@@ -236,6 +236,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in rite_choices(state):  # the hero's acts of faith (belief-and-culture.md, 6)
         add(act_id, "rite", (name,), True)
+    from app.apps.rpg.rules.intrigue.moves import choices as stealth_choices
+
+    for act_id, name in stealth_choices(state):  # a guise to put on or take off (stealth-and-intrigue.md, 4)
+        add(act_id, "stealth", (name,), True)
     from app.apps.rpg.rules.undertakings.moves import choices as undertaking_choices
 
     for move_id, name in undertaking_choices(state):  # a hand in what someone is up to (undertakings.md, 9)

@@ -79,8 +79,10 @@ def outsiders_term(simulation: Mapping[str, Any], person: str) -> int:
     """The willingness term of ``person``'s culture toward a hero they have not met: no relationship row with the
     hero; the first row ends it, whatever its trust."""
     from app.apps.rpg.rules.dialogue.disposition import relation_known
+    from app.apps.rpg.rules.intrigue import state as intrigue
+    from app.apps.rpg.rules.intrigue.esteem import seen
 
-    if relation_known(simulation, person):
+    if intrigue.taken(simulation, person) if seen(simulation, person).fooled else relation_known(simulation, person):
         return 0
     return OUTSIDERS_TERM.get(str(W.culture(simulation, culture_of(simulation, person)).get("outsiders") or ""), 0)
 

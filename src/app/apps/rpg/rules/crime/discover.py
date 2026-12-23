@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.crime import law as L
@@ -19,13 +19,15 @@ from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.crime import record as R
 
-FOUND = frozenset({"theft", "break_in", "killing"})
+FOUND = frozenset({"theft", "break_in", "killing", "jailbreak"})
 WORD = {"theft": "Someone robbed {victim} at {place}, and nobody saw who.",
         "break_in": "Someone forced a lock at {place}, and nobody saw who.",
-        "killing": "{victim} was found dead at {place}, and nobody saw who did it."}
+        "killing": "{victim} was found dead at {place}, and nobody saw who did it.",
+        "jailbreak": "Someone broke a prisoner out of the cells at {place}, and nobody saw who."}
 FOUND_LINE = {"theft": "{finder} finds something missing, and looks around.",
               "break_in": "{finder} finds the lock forced.",
-              "killing": "{finder} finds the body."}
+              "killing": "{finder} finds the body.",
+              "jailbreak": "{finder} finds a cell standing open."}
 
 
 def _int(value: Any) -> int:
@@ -33,11 +35,14 @@ def _int(value: Any) -> int:
 
 
 def _finders(world: Mapping[str, Any], act: Mapping[str, Any]) -> list[str]:
-    """Who would find it: for a theft or a forced lock, the one robbed and the place's household; for a killing,
-    anyone (``[]``)."""
+    """Who would find it: for a theft or a forced lock, the one robbed and the place's household; for a cell that
+    stands empty, the law's own guards too; for a killing, anyone (``[]``)."""
     if _s(act.get("kind")) == "killing":
         return []
     victim = _s(act.get("victim_id"))
+    if _s(act.get("kind")) == "jailbreak":
+        guards = [_s(npc) for row in L.rows(world) if L.law_of_row(row) == act.get("law_id") for npc in _l(row.get("npc_ids"))]
+        return list(dict.fromkeys([*guards, *P.household(world, _s(act.get("place_id")))]))
     return list(dict.fromkeys([*([victim] if victim else []), *P.household(world, _s(act.get("place_id")))]))
 
 

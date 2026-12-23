@@ -85,7 +85,7 @@ FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing 
 # pay: a hostile band's toll paid before blows are traded (encounters.md, Q-90).
 Action = Literal["attack", "keep_striking", "flee", "defend", "end_turn", "ability", "pass", "confront", "sneak", "parley",
                  "pay", "close_in", "charge", "fall_back", "step", "step_clear", "go_quietly", "bribe",
-                 "throw", "reload"]
+                 "ask_hearing", "throw", "reload"]
 _ONLY_IN_A_FIGHT = {"flee": "flee from", "fall_back": "fall back from", "step_clear": "step clear of",
                     "step": "move in", "defend": "guard against", "end_turn": "guard against", "sneak": "guard against",
                     "parley": "guard against", "pass": "act in"}
@@ -112,7 +112,7 @@ class FightTurn:
 def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str, confronted: bool = False,
            left: Mapping[str, Any] | None = None, others: tuple[dict[str, Any], ...] = (),
            allies: tuple[dict[str, Any], ...] = (), toll: int = 0, surprised: bool = False,
-           expected: bool = False) -> dict[str, Any]:
+           expected: bool = False, unready: bool = False) -> dict[str, Any]:
     """A fight begins, in its initiative order; a foe that bars the hero's way (``confronted``) waits on them; a boss
     left in an earlier fight comes back as the hero left it, less what it regained (``left``, EV-2). A band comes
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
@@ -148,7 +148,10 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     hunting = _s(enemy.get("context")) == "hunting" and deterministic_roll(
         f"{encounter_id}|hunting", 1, HUNTING_ODDS) == 1
     swift = "swift" in _l(enemy.get("affixes")) and _s(enemy.get("context")) != "passing"
-    if surprised:
+    if unready:  # struck from hiding (stealth-and-intrigue.md, 10): the hero, those beside them, then any foe
+        order.sort(key=lambda row: 0 if _s(_d(row).get("actor_id")) == "player" else 1 if _s(participants.get(
+            _s(_d(row).get("actor_id")), {}).get("side")) == "party" else 2)
+    elif surprised:
         order.sort(key=lambda row: _s(participants.get(_s(_d(row).get("actor_id")), {}).get("side")) != "enemy")
     elif (_s(enemy.get("behaviour")) == "ambushes" or swift or hunting) and not expected:  # a power read it (powers.md, 6)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != _s(enemy["actor_id"]))
@@ -201,7 +204,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
           seen_first: bool = False, quickens: bool = False, rearms: bool = False, harm: Mapping[str, int] | None = None,
           encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "",
-          settled: Sequence[str] = ()) -> FightTurn | None:
+          settled: Sequence[str] = (), guise: str = "") -> FightTurn | None:
     """One command of the hero's in a fight, or its opening; ``None`` when the target is neither a creature the world
     knows nor a person present (the older path's).
 
@@ -222,15 +225,18 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     confronting the hero (``started_by_them``: none of the cost of the hero attacking them, which is the hero's alone),
     and the place's watch, called as a band whose toll is a ``fine`` (paid as a fine, and said so). An arrest
     (crime-and-law.md, 9) is such a band of a ``law``: its fine is paid through the law, the watch is talked down only
-    from offences of severity 2 or less, and breaking away or fighting it is ``resisting``, one charge a fight.
+    from offences of severity 2 or less, and breaking away or fighting it is ``resisting``, one charge a fight. One of a
+    ``guise`` reads what the law has against whoever wears that look (stealth-and-intrigue.md, 8.1).
 
     An ``encounter`` a rule composed (a road's, a room's, a hunt's: enemies.md 15) starts the fight with its creature
     and what it is doing, or its people; a creature the hero names comes in the encounter composed for it. A party that
-    saw the foe first (``seen_first``) starts with no one beside them.
+    saw the foe first (``seen_first``) starts with no one beside them. A fight the hero opens from hiding finds its foes
+    unready: the party comes before any of them, every round of it.
 
     Whoever yielded in the last fight and is still unsettled is let go as this one opens, since its record is written
     over the last one's (``yielded.left_over``); ``settled`` names those the same answer has settled already."""
     from app.apps.rpg.rules.combat import yielded as gave_up_in
+    from app.apps.rpg.rules.intrigue import hiding
 
     existing = _d(_sections.combat_state_of(simulation))
     fighting = existing.get("active") is True
@@ -248,22 +254,32 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     if not fighting and action in {"close_in", "charge", "keep_striking"}:
         action = "attack"  # going for a foe not yet fought opens the fight on it
     shoots = hero_acts.shoots(simulation, ability if action == "ability" else None)
+    unready = False
+    if not fighting and (hidden := hiding.struck(simulation)):
+        recorded.extend(hidden)
+        unready = action in {"attack", "ability", "throw"} and not (started_by_them or surprised or law)
     reason = "combat_started"
     if not fighting and band:  # a wayside encounter's band, with those beside the hero (encounters.md)
         room_of = _s(_d(encounter).get("room"))  # a room's own keepers (rules/exploration.rooms_cleared)
         combat = _start(simulation, in_fight_size(band[0]), turn_key=turn_key, confronted=action == "confront" and not surprised,
                         others=tuple(in_fight_size(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
-                        toll=toll, left=_d(existing.get("left")), surprised=surprised, expected=danger_read(simulation, room_of))
-        distance.begin(combat, seen_first=seen_first)
+                        toll=toll, left=_d(existing.get("left")), surprised=surprised, expected=danger_read(simulation, room_of),
+                        unready=unready)
+        distance.begin(combat, seen_first=seen_first or unready)
         if (fine and toll > 0) or (law and not hunters):
             combat["fine"] = True  # the watch's fine, not a band's toll (a talked-down arrest's half too)
         if law:
             combat["law"] = law  # an arrest: its fine is paid through the law (crime-and-law.md, 9)
+        if law and guise:
+            combat["guise"] = guise  # the look it is of: its law has no name for it
         if law and not hunters:  # whether the watch will hear the hero out (small offences), and take their coin
             from app.apps.rpg.rules.crime.arrest import can_pay, talkable
 
-            combat["talkable"] = talkable(simulation, law)
-            combat["payable"] = toll > 0 and can_pay(simulation, law, toll)
+            from app.apps.rpg.rules.intrigue.tie import reading
+
+            against = reading(simulation, law, guise) if guise else simulation
+            combat["talkable"] = talkable(against, law)
+            combat["payable"] = toll > 0 and can_pay(against, law, toll)
         if law and hunters:
             combat["hunters"] = hunters  # bounty hunters for the law's open record (crime-and-law.md, 11)
         if room_of:
@@ -311,8 +327,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if kept is not None:  # a boss left in an earlier fight: as the hero left it, less what it regained
             enemy = {**enemy, "hp": max(1, min(int(enemy.get("max_hp") or 1), int(kept)))}
         combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left,
-                        expected=danger_read(simulation, room_of))
-        distance.begin(combat, seen_first=seen_first,
+                        expected=danger_read(simulation, room_of), unready=unready)
+        distance.begin(combat, seen_first=seen_first or unready,
                        opened_on=_s(enemy["actor_id"]) if action in {"attack", "ability"} and not shoots else "")
         if room_of:
             combat["room"] = room_of
@@ -408,7 +424,7 @@ def _not_now(simulation: Mapping[str, Any], existing: Mapping[str, Any], action:
     if existing.get("active") is not True:
         if action == "pay":
             return "No one here asks a toll."
-        if action in {"go_quietly", "bribe"}:
+        if action in {"go_quietly", "bribe", "ask_hearing"}:
             return "There is no arrest here."
         if action == "reload":
             return "What you carry is loaded: you see to that between fights."
@@ -418,9 +434,9 @@ def _not_now(simulation: Mapping[str, Any], existing: Mapping[str, Any], action:
                 "you carry.")
     if action == "pay":
         return ways_out.can_pay(simulation, existing)
-    if action in {"go_quietly", "bribe"} and not _s(existing.get("law")):
+    if action in {"go_quietly", "bribe", "ask_hearing"} and not _s(existing.get("law")):
         return "There is no arrest here."
-    whole = action in {"sneak", "parley", "go_quietly", "bribe"} or (
+    whole = action in {"sneak", "parley", "go_quietly", "bribe", "ask_hearing"} or (
         action == "defend" and bool(hero_acts.ally_named(existing, target_ref)))
     return hero_acts.WHOLE_TURN if whole and hero_turn.acted(existing) else ""
 
@@ -483,8 +499,8 @@ def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | 
         return ""
     if action == "pay":
         return ways_out.pay(scene)
-    if action == "go_quietly":
-        return ways_out.go_quietly(scene)
+    if action in {"go_quietly", "ask_hearing"}:
+        return ways_out.go_quietly(scene, asked=action == "ask_hearing")
     if action == "bribe":
         return ways_out.bribe(scene)
     if action in {"sneak", "parley"} and not ways_out.passing(combat):  # a passing creature is let pass

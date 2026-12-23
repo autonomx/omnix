@@ -357,6 +357,16 @@ The four strict xfails in the playthrough suite:
 
 ## Open engineering work
 
+- **Stealth and intrigue** (`design/stealth-and-intrigue.md`; every recommendation taken, owner 2026-12-22; all seven steps built
+  on branch `rpg-stealth` and on `main` since 2026-12-23; document version 72). Guises and false names, whom each person takes the hero for, hiding that lasts, following and
+  listening in, a hearing before the cells with bail and other people's hearings, more ways out of the cells, visiting, jailbreaks,
+  captives and leading them home; its cards on the play screen, its fields in the world editor, a watch and its cells drafted by World
+  Forge, a court for Aurelia. Run on the merged tree: the focused unit tests, the feature's web tests, types and build, and the
+  published-world golden (re-recorded: only the documents' hashes differ). Three agents reviewed the branch before the merge,
+  satisfied in the third round; how it meets disease and medicine and deep quests was settled in the merge (a deep quest is
+  between its people and the hero: nobody who takes them for somebody else settles it, offers them coin for it or is asked
+  in it) and has had no review of its own. Owed: the full unit and playthrough suites (the owner's), and the intent,
+  narration, dialogue and latency gates, since the intent and dialogue prompts and the narrator's facts changed.
 - **Powers** (`design/powers.md`; every recommendation taken, owner 2026-12-21; built 2026-12-22, reviewed by agents in
   two rounds and satisfied, on `main` since the same day; document version 69, unchanged by it).
   Step 1, built: a world's powers and its two to six kinds of harm in its ability tree, a power's own roll and damage,

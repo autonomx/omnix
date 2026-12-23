@@ -98,7 +98,11 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
               "(aimed at it)", frozenset({"person", "offer", "item", "strongbox"})),
     "law": ("deal with the law, aimed at one of its choices listed in SCENE: pay the fines, turn yourself in, go "
             "quietly or bribe a guard at an arrest; surrender to or bribe bounty hunters; in the cells, wait out the "
-            "day, serve the rest, pick the lock or slip past the turnkey; read the wanted board, take in a wanted "
+            "day, serve the rest, ask for a hearing, pay bail, pick the lock, slip past the turnkey, pay them, talk or lie "
+            "them round, or ask a companion for help getting out; break into the evidence chest; give yourself "
+            "up to the court on your day; before the court, plead guilty, speak for yourself, tell it a lie, argue "
+            "from the law, question a witness, call somebody, offer the judge money or hear the finding; speak for "
+            "or against somebody else at their hearing; read the wanted board, take in a wanted "
             "person who yielded, hand them over, or claim a reward", frozenset({"law"})),
     "broker": ("deal with a broker of paid work (a guild, a fixer, a notice board), aimed at one of its choices listed "
                "in SCENE: look at its board, join or leave it, take a job posted there, report a job done, collect "
@@ -120,6 +124,12 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it", frozenset({"undertaking"})),
+    "stealth": ("cover who the hero is or show their own face again, aimed at one of its choices listed in SCENE: "
+                "pull up a hood, dress as somebody, make up one's face, take the guise off, hide here, or come out of "
+                "hiding; or follow someone unseen to wherever they go next, aimed at that person; or get out somebody who is "
+                "held here, aimed at one of its choices listed in SCENE: pay their price, talk or threaten those who "
+                "hold them, say they are to be moved, open the lock, or fight for them",
+                frozenset({"stealth", "person"})),
     "settle": ("close a matter the hero has found out about, aimed at one of its choices listed in SCENE: settle a "
                "quest one of those ways, let a question lie, or look into what never added up; only when the line "
                "plainly does that and names or fits one choice: telling somebody, asking them, accusing them or "
@@ -132,7 +142,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "41",
+    "rpg.turn_intent.readings", "42",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -187,7 +197,12 @@ _PROMPT = prompt_template(
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
     "and coin; also an offering's, for rite), and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
-    "pushy, threatening or plain; leave it out when nothing stands out). A check to "
+    "pushy, threatening or plain; leave it out when nothing stands out), and given_name (for talk or a claim: the name the hero gives as their own in "
+    "this line, word for word, whether or not it is true: \"Call me Tam\" gives Tam; never a name asked after or "
+    "spoken of), and claim (for check with deceive only: belong when the hero says they belong, work or are expected in "
+    "a place here or a road away, with that place among the topics when the line names it; sent_by when they say "
+    "somebody sent them, with claim_name, who, word for word, and the topics or step they ask for; not_me when they "
+    "say that a deed they are blamed for wasn't theirs). A check to "
     "persuade, intimidate or deceive a person is aimed at them, with the topics or step it is about when the line "
     "says (\"I lean on him about the body\"). Paying what a person here asks (an ask in SCENE: \"I pay him\", \"here's "
     "your silver\") is pay, aimed at that ask; buying their wares is buy. When the line is "
@@ -435,6 +450,10 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
             confidence = 0.0
         slots = _slots(_d(row.get("slots")), target=target, scene=scene,
                        choices=list(choices) if choices is not None else None)
+        if slots.claim and family == "talk" and kind == "person" and row.get("asks") is not True:
+            family, reason = "check", "check:deceive"  # a claim is tested (stealth-and-intrigue.md, 6)
+        elif slots.claim and reason != "check:deceive":
+            slots = slots.model_copy(update={"claim": "", "claim_name": ""})
         kept.append(IntentCandidate(family=family, target_id=target or None, target_kind=kind or None,  # type: ignore[arg-type]
                                     confidence=confidence, reason=reason, second_target_id=second or None,
                                     slots=slots, asks=row.get("asks") is True))

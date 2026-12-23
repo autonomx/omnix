@@ -493,6 +493,11 @@ def act(simulation: Mapping[str, Any], npc_id: str, what: str, *, second: str = 
         return _no(f"{_name(simulation, npc_id)} is a child.")
     if what in ("wed", "adopt", "foster") and not _present(simulation, npc_id):
         return _no(f"{_name(simulation, npc_id)} is not here.")
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    stranger = only_knows(simulation, npc_id) if _present(simulation, npc_id) else ""
+    if stranger and not what.startswith("name"):  # a name is given to a child, and asks nobody
+        return _no(stranger)
     if what == "wed":
         return wed(simulation, npc_id)
     if what == "end_marriage":

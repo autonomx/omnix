@@ -266,14 +266,22 @@ def _committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_
     ``noticed``: the band those there notice it at, where that isn't how it went (a power done in the open)."""
     world = L.world_of(simulation)
     victim = victim_id if victim_id in _d(world.get("npcs")) else ""
-    saw = N.seen(simulation, who, band=noticed or band, kind=kind, turn_key=turn_key, law_id=law_id, took=bool(taken))
+    from app.apps.rpg.rules.intrigue import hiding
+
+    # From hiding, those there but the victim notice it at the better of the two bands (stealth-and-intrigue.md, 10).
+    hidden = None if doer else hiding.concealed(simulation)
+    saw = N.seen(simulation, who, band=noticed or band, kind=kind, turn_key=turn_key, law_id=law_id, took=bool(taken),
+                 others=hiding.better(noticed or band, hidden.band) if hidden else "")
     act = ActCommitted(act_id=act_id, law_id=law_id, kind=kind, place_id=place_id, victim_id=victim_id,
                        taken=taken, value=max(0, value), present=list(who.awake) + list(who.sleepers),
                        companions=list(saw.companions), decisions=[dict(row) for row in saw.decisions],
                        band=band, outcome="failed" if band == "failure" else "done",  # type: ignore[arg-type]
                        day=L.today(simulation), minute=L.now(simulation), doer=doer)
-    out = [*changes, act]
-    reacted = react(simulation, act, saw.decisions, victim=victim)
+    from app.apps.rpg.rules.intrigue.marks import marked as as_seen
+
+    act = act if doer else as_seen(simulation, act)
+    out = [*changes, act, *(hiding.found(simulation, saw.noticed) if hidden and saw.noticed else [])]
+    reacted = react(simulation, act, list(act.decisions), victim=victim)
     out += reacted.changes
     return Stolen(changes=out, lines=[*lines, *reacted.lines], minutes=MINUTES, rolls=rolls, act_id=act_id,
                   arrest=reacted.arrest, attacker=reacted.attacker)

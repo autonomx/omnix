@@ -314,7 +314,7 @@ def stopped_by_hero(simulation: Mapping[str, Any], *, act_id: str, undertaking: 
     act = {"id": act_id, "kind": "theft", "law_id": scene.law_id, "place_id": place, "account": account(place),
            "from": "", "coins": 0, "minute": minute, "day": minute // DAY, "undertaking": _s(undertaking.get("id")),
            "victim": victim, "band": "failure", "cover": scene.cover, "doers": doers, "looks_at": [], "seen": [],
-           "evidence": [], "state": "unknown"}
+           "evidence": [], "state": "unknown", "hero_saw": True}
     return [OtherActCommitted(act=act)]
 
 
@@ -325,9 +325,11 @@ def _witness(row: Mapping[str, Any], day: int) -> dict[str, Any]:
 
 
 def _held(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day: int) -> OtherDoerMoved:
+    from app.apps.rpg.rules.crime.others_court import heard_on
+
     jail, _ = L.jail_for(_world(simulation), _s(act.get("law_id")), _s(act.get("place_id")))
     return OtherDoerMoved(act_id=_s(act.get("id")), npc_id=npc, state="held", place_id=jail or _s(act.get("place_id")),
-                          until=day + stay_days(_s(act.get("kind"))), day=day)
+                          until=day + stay_days(_s(act.get("kind"))), day=day, hearing=heard_on(simulation, act, day))
 
 
 # -- what follows, in the scheduler's pieces ---------------------------------------------------------------------------
@@ -483,6 +485,13 @@ def hideout(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day
     return places[rng.randrange(len(places))]
 
 
+def reward_for(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
+    """Meals on the head of a doer: half the haul over its doers, 1 to 20."""
+    low, high = REWARD_MEALS
+    share = int(row.get("coins") or 0) // 2 // max(1, len(_d(row.get("doers"))))
+    return max(low, min(high, share // max(1, L.meal(simulation))))
+
+
 def _taken(simulation: Mapping[str, Any], row: Mapping[str, Any], npc: str, day: int) -> list[StateChange]:
     """A doer charged: to the cells, or sought where they hide (half the haul over its doers, 1 to 20 meals each)."""
     from app.apps.rpg.rules.undertakings.bent import character_of
@@ -494,11 +503,8 @@ def _taken(simulation: Mapping[str, Any], row: Mapping[str, Any], npc: str, day:
     charged = OtherDoerMoved(act_id=act_id, npc_id=npc, state="charged", day=day)
     if not place:
         return [charged, _held(simulation, row, npc, day)]
-    meal = max(1, L.meal(simulation))
-    low, high = REWARD_MEALS
-    reward = max(low, min(high, int(row.get("coins") or 0) // 2 // max(1, len(_d(row.get("doers")))) // meal))
-    return [charged, OtherDoerMoved(act_id=act_id, npc_id=npc, state="sought", place_id=place, reward=reward,
-                                    day=day)]
+    return [charged, OtherDoerMoved(act_id=act_id, npc_id=npc, state="sought", place_id=place,
+                                    reward=reward_for(simulation, row), day=day)]
 
 
 def _returned(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: dict[str, int]) -> list[StateChange]:
@@ -516,6 +522,7 @@ def _work_case(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, 
                ) -> list[StateChange]:
     """One day's work on one case: a piece looked for, perhaps lost to a corrupt watch, and any charge it makes."""
     from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.intrigue.captives import is_held
 
     act_id, law_id = _s(row.get("id")), _s(row.get("law_id"))
     pieces = _pieces(simulation, row)
@@ -537,12 +544,13 @@ def _work_case(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, 
         piece = {**piece, "day": day, "found": found}
         evidence.append(piece)
         out.append(OtherActMoved(act_id=act_id, evidence=[piece], lost=lost, day=day))
-    charged = _charged(row, evidence)
+    known = _charged(row, evidence)
+    charged = [npc for npc in known if not is_held(simulation, npc)]  # one held by others waits for the day they're free
     for npc in charged:
         out += _taken(simulation, row, npc, day)
     if charged:
         out += _returned(simulation, row, spent)
-    elif day - int(row.get("day") or 0) >= CLOSE_DAYS:
+    elif not known and day - int(row.get("day") or 0) >= CLOSE_DAYS:
         out.append(OtherActMoved(act_id=act_id, state="closed", day=day))
     return out
 
@@ -552,16 +560,17 @@ def _doers_day(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) 
     a quest needs them)."""
     from app.apps.rpg.rules.crime.wanted import escort
     from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.intrigue.captives import led
 
     out: list[StateChange] = []
     act_id = _s(row.get("id"))
-    following = _s(escort(simulation).get("npc_id"))
+    following = {_s(escort(simulation).get("npc_id")), led(simulation)}
     for npc, doer in sorted(_d(row.get("doers")).items()):
         doer = _d(doer)
         state = _s(doer.get("state"))
         if state == "held" and int(doer.get("until") or 0) <= day:
             out.append(OtherDoerMoved(act_id=act_id, npc_id=npc, state="served", day=day))
-        elif (state == "sought" and day - int(doer.get("since") or 0) >= DROP_DAYS and npc != following
+        elif (state == "sought" and day - int(doer.get("since") or 0) >= DROP_DAYS and npc not in following
               and npc not in protected(simulation)):
             out.append(OtherDoerMoved(act_id=act_id, npc_id=npc, state="dropped", day=day))
         elif state in ("free", "charged", "sought") and _d(_d(_world(simulation).get("npcs")).get(npc)).get(
@@ -574,12 +583,15 @@ def watch_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The law's day with other people's acts: each watch works on its oldest reported case; the cells release; the
     sought are dropped in time; a case whose every doer is accounted for is settled, and one nobody can charge is
     closed after its days."""
-    out: list[StateChange] = []
+    from app.apps.rpg.rules.crime.others_court import findings
+
+    out: list[StateChange] = findings(simulation, day)
     spent: dict[str, int] = {}
     worked: set[str] = set()
     for row in sorted(acts(simulation).values(), key=lambda row: (int(row.get("minute") or 0), _s(row.get("id")))):
         act_id, law_id, state = _s(row.get("id")), _s(row.get("law_id")), _s(row.get("state"))
-        out += _doers_day(simulation, row, day)
+        out += [change for change in _doers_day(simulation, row, day) if not any(
+            (change.act_id, change.npc_id) == (one.act_id, one.npc_id) for one in out if one.type == change.type)]
         if state != "reported":
             continue
         free = [npc for npc, doer in _d(row.get("doers")).items() if _s(_d(doer).get("state")) == "free"]
