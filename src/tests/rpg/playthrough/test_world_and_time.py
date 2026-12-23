@@ -215,7 +215,8 @@ def test_a_worlds_atlas_is_proposed_from_its_lore_previewed_and_adopted(launch, 
     base = f"/api/rpg/sessions/{play.session_id}"
     before = play.client.get(f"{base}/maps/world:generated:atlas").json()["definition_revision"]
     state = play.client.get(atlas).json()
-    assert state["adopted"] is None and state["proposal"] is None and state["derived"]["regions"]
+    assert state["adopted"]["art_style"] == "village"  # the atlas the world comes with (building-and-places.md, 12)
+    assert state["proposal"] is None and state["derived"]["regions"]
 
     def unavailable(digest):
         raise map_atlas_authoring.AtlasProposalUnavailable("no_route")
