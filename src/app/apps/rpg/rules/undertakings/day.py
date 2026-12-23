@@ -106,6 +106,21 @@ def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return out
 
 
+def left_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """What the troubles that have just ended leave behind them (``leaves.left_day``), for those an ordinary trouble may
+    fall to."""
+    from app.apps.rpg.rules.settings import undertakings as setting
+    from app.apps.rpg.rules.undertakings import leaves
+    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.settled_life import may_live
+
+    if setting(simulation) == "off" or not leaves.ended_lately(simulation, day):
+        return []
+    people = residents(simulation)
+    fit = {npc for those in people.values() for npc in those} - never_picked(simulation, lawless=False)
+    return leaves.left_day(simulation, day, people=people, may=fit | may_live(simulation))
+
+
 def law_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The watch's day with other people's acts (``crime/others.watch_day``)."""
     from app.apps.rpg.rules.crime.others import watch_day

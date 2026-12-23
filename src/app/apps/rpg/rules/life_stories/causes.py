@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from app.apps.rpg.foundation.state.changes import HomeMoved, StateChange, TroubleSettled, WorkChanged
 
 PLAN, LOAN, GIFT, MEETING, ROAD = "plan", "loan", "gift", "meeting", "road"
+TROUBLE = "trouble"  # an earlier trouble that ended (``undertakings/leaves``), when no plan ended it
 
 
 def stamped(changes: Iterable[StateChange], kind: str, cause_id: str) -> list[StateChange]:
@@ -25,4 +26,4 @@ def stamped(changes: Iterable[StateChange], kind: str, cause_id: str) -> list[St
             and getattr(change, "how", "") != "lapsed" else change for change in changes]
 
 
-__all__ = ["GIFT", "LOAN", "MEETING", "PLAN", "ROAD", "stamped"]
+__all__ = ["GIFT", "LOAN", "MEETING", "PLAN", "ROAD", "TROUBLE", "stamped"]

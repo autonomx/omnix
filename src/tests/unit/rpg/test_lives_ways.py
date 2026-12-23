@@ -38,6 +38,7 @@ PLANS = {
     "rules/undertakings/kinds/revenge:at_window": ("PlanChanged", "", UNDER_WAY),
     "rules/undertakings/kinds/search:lost": ("TroubleBegan", "", ANY),
     "rules/undertakings/kinds/venture:raised": ("StepTaken", "", UNDER_WAY),
+    "rules/undertakings/leaves:left_day": ("TroubleBegan", "may", "day.left_day gives it both groups"),
     "rules/undertakings/moves:advise": ("PlanChanged", "", UNDER_WAY),
     "rules/undertakings/moves:help_step": ("StepTaken", "", UNDER_WAY),
     "rules/undertakings/moves:hero": ("HeroPartChanged", "", HERS),

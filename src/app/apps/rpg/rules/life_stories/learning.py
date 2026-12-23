@@ -46,6 +46,15 @@ def _word_of(simulation: Mapping[str, Any], npc_id: str, acts: Sequence[str], st
     return False
 
 
+def _said_over(simulation: Mapping[str, Any], trouble_id: str) -> bool:
+    """Whether whose trouble it was has told the hero that it is behind them (``undertakings/confiding``)."""
+    from app.apps.rpg.foundation.state import social_book as B
+    from app.apps.rpg.rules.social import telling
+
+    return any(_s(row.get("about")) == trouble_id and _s(row.get("what")) == telling.OVER
+               for row in telling.heard_by(simulation, B.HERO))
+
+
 def _shown(event: Mapping[str, Any], changes: Sequence[StateChange]) -> bool:
     """Whether coming back showed this very event: the work they do now, a death, or that they left this town."""
     for change in changes:
@@ -69,6 +78,8 @@ def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequenc
         return DID
     if kind == E.PLAN:
         return CARD if facts(after, of) or _d(event.get("hero")).get("sides") else ""
+    if kind == E.OVER and _said_over(after, of):
+        return TOLD
     if kind in (E.OVER, E.WISH) and cause.get("kind") == causes.PLAN:
         return CARD if facts(after, _s(cause.get("id"))) else ""
     if kind == E.NEW:
@@ -105,18 +116,23 @@ def way(event: Mapping[str, Any]) -> str:
         return "learned"
     if kind in (E.HOME, E.DEATH) or kind == E.WORK and event.get("how") in ("stall", "hand"):
         return WAITING
-    if kind in (E.PLAN, E.NEW, E.CHARACTER) or kind == E.CELL and event.get("how") == "in":
+    if kind in (E.PLAN, E.NEW, E.OVER, E.CHARACTER) or kind == E.CELL and event.get("how") == "in":
         return COULD
-    if kind in (E.OVER, E.WISH) and cause.get("kind") == causes.PLAN or kind == E.WISH and event.get("how") == "changed":
+    if kind == E.WISH and cause.get("kind") == causes.PLAN or kind == E.WISH and event.get("how") == "changed":
         return COULD
     return NONE
 
 
 def cause_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
-    """Whether the hero knows what brought it about: their own coin, or a plan they know of that they know the end of."""
+    """Whether the hero knows what brought it about: their own coin, a plan they know of, or an earlier
+    trouble they know of."""
     cause = _d(event.get("cause"))
     if cause.get("kind") in (causes.GIFT, causes.LOAN):
         return bool(_d(event.get("hero")).get("caused"))
+    if cause.get("kind") == causes.TROUBLE:
+        from app.apps.rpg.rules.undertakings.need import known
+
+        return _s(cause.get("id")) in known(after)
     return cause.get("kind") == causes.PLAN and bool(facts(after, _s(cause.get("id"))))
 
 

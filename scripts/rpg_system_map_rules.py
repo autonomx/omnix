@@ -388,14 +388,17 @@ RULE_NODES = [
          "move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) "
          "and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change "
          "says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open "
-         "days in a row end that trouble. The story's own record (record.kept_after, not called by a turn yet): what a "
+         "days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a "
+         "debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and "
+         "later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, not called by a turn yet): what a "
          "turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each "
          "(learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes "
          "(chapters.py), within the limits of foundation/state/life_stories_book.py.",
          [A + "rules/life_stories/", A + "foundation/state/life_stories_book.py"],
          key_files=[A + "rules/life_stories/moves.py", A + "rules/life_stories/road.py", A + "rules/life_stories/causes.py",
                     A + "rules/undertakings/settled_life.py", A + "rules/undertakings/need.py",
-                    A + "rules/undertakings/giving.py", A + "rules/life_stories/record.py"],
+                    A + "rules/undertakings/giving.py", A + "rules/undertakings/leaves.py",
+                    A + "rules/undertakings/confiding.py", A + "rules/life_stories/record.py"],
          invariants=["Every rule that asks whether somebody with a settled life may do a thing asks settled_life, and "
                      "every rule that would move a person asks moves.",
                      "The hero never gives or lends more for a trouble than is still needed that day.",
@@ -404,7 +407,9 @@ RULE_NODES = [
                      "before it is told."],
          tests=["src/tests/unit/rpg/test_settled_life.py", "src/tests/unit/rpg/test_life_stories_moves.py",
                 "src/tests/unit/rpg/test_life_stories_need.py", "src/tests/unit/rpg/test_life_stories_road.py",
-                "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_lives_ways.py"],
+                "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_lives_ways.py",
+                "src/tests/unit/rpg/test_life_stories_pace.py", "src/tests/unit/rpg/test_confiding.py",
+                "src/tests/rpg/playthrough/test_lives_first_act.py"],
          docs=["docs/rpg/design/life-stories.md"]),
     node("social_life", "People with each other", "rules",
          "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each "

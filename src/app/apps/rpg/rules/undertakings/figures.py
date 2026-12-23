@@ -13,6 +13,8 @@ ORDINARY_KINDS = (("owes", 40), ("short", 25), ("wants_out", 35))
 SUM_MEALS = (3, 10)  # what is owed or short, in meals
 LAPSE_DAYS = 60  # a debt written off, a sum no longer wanted, someone at peace with their work
 WRONG_DAYS = 120  # a wrong let go
+LEAVES_IN = 75  # one that was answered leaves another behind it (life-stories.md, section 4)
+LEAVES_MOST = 2  # this many after each other, at most
 
 # How many at once (Q-690): a settlement's, by the setting, and the world's.
 CAPS = {"quiet": 1, "standard": 2, "busy": 4}
@@ -87,7 +89,7 @@ __all__ = ["ABSENT_CALL_OFF", "AGAIN_DAYS", "CHAIN_MOST", "REVENGE_FIT_TEMPER",
            "INFORM_FACTS", "INFORM_PRICE_MEALS", "INVITE_TRUST", "LEADER_ONLY_FROM", "MOVE_MINUTES", "PASS_HOURS",
            "QUESTIONS_A_DAY", "SPOIL_DIFFICULTY", "THREAT_MEALS", "TURN_DIFFICULTY", "WARN_TRUST",
            "BENT_LEANINGS", "BURGLE_MOST", "BURGLE_PARTNER_IN", "FOLLOWS_DAYS", "PUT_OFF_DAYS", "PUT_OFF_MOST",
-           "WINDOW_DAYS", "WINDOW_HOURS", "WINDOW_MINUTES", "BENT_LEANING_IN", "BENT_WEIGHTS", "CAPS", "LAPSE_DAYS", "MEETING_REACH",
+           "WINDOW_DAYS", "WINDOW_HOURS", "WINDOW_MINUTES", "BENT_LEANING_IN", "BENT_WEIGHTS", "CAPS", "LAPSE_DAYS", "LEAVES_IN", "LEAVES_MOST", "MEETING_REACH",
            "NOTICED_IN", "NO_SCHEDULE_HOUR", "ON_THE_ROAD", "ORDINARY_IN", "ORDINARY_KINDS", "RAISE_DAYS",
            "FOLLOWED_REST_DAYS", "RECENT_DAYS", "REST_DAYS", "SAME_SETTLEMENT_WAY", "SAVING_FLOOR_PARTS", "SAVING_SHARE", "START_IN",
            "STEP_MINUTES", "SUM_MEALS", "VENTURE_HOURS", "VENTURE_LOOK_DAYS", "VENTURE_MARGIN_K",

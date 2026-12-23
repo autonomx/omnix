@@ -223,13 +223,16 @@ def plan_meeting(simulation: Mapping[str, Any], npc_id: str, other: str, places:
             if hour not in two.hours or hour in busy_one | busy_two:
                 continue
             start = day * MINUTES_PER_DAY + hour * 60
-            counts = _awake_at(simulation, places, start + 30)
-            for place in sorted(places, key=lambda place: (counts[place], place)):
+            reached = {}
+            for place in places:
                 way = _ways(simulation, npc_id, place, hour, settlement, busy_one, one.unfree)
-                theirs = _ways(simulation, other, place, hour, settlement, busy_two, two.unfree)
+                theirs = _ways(simulation, other, place, hour, settlement, busy_two, two.unfree) if way else None
                 if way is not None and theirs is not None:
-                    return {"at": place, "from": start, "to": start + F.STEP_MINUTES,
-                            "way": {key: max(way[key], theirs[key]) for key in way}}
+                    reached[place] = {key: max(way[key], theirs[key]) for key in way}
+            if reached:
+                counts = _awake_at(simulation, list(reached), start + 30)
+                place = min(reached, key=lambda place: (counts[place], place))
+                return {"at": place, "from": start, "to": start + F.STEP_MINUTES, "way": reached[place]}
     return None
 
 

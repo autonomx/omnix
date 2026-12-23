@@ -198,6 +198,7 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(undertakings.raise_day(work.simulation, day))
     work.fold(undertakings.settle_day(work.simulation, day))
     work.fold(look(work.simulation, day))
+    work.fold(undertakings.left_day(work.simulation, day))  # after what ended today, before anybody chooses
     work.fold(undertakings.choose_day(work.simulation, day))
     work.fold(undertakings.doubts_told(work.simulation, day))
     work.fold(undertakings.doubts_acted(work.simulation, day))

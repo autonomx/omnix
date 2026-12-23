@@ -1,0 +1,98 @@
+"""A person spoken with tells the hero their own trouble, and later that it is over (docs/rpg/design/life-stories.md,
+section 4, *How the hero learns*)."""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.rules.dialogue import disposition
+from app.apps.rpg.rules.life_stories import learning
+from app.apps.rpg.rules.social import telling, view
+from app.apps.rpg.rules.undertakings import bent, confiding, need
+from tests.unit.rpg.test_undertakings_law import DEBT, ELARA, TOMAS, _apply, _document, _sim
+
+SAID = c.DialogueExchanged(npc_id=TOMAS, player_line="How are things with you?")
+OWES = "tells you how things stand: they owe money."
+
+
+@pytest.fixture
+def they(monkeypatch) -> dict:
+    """How candid they are and how far they trust the hero, as the test sets them."""
+    said = {"candour": 3, "trust": 0}
+    monkeypatch.setattr(bent, "character_of", lambda simulation, npc: SimpleNamespace(trait=lambda name: said.get(name, 3)))
+    monkeypatch.setattr(disposition, "trust_of", lambda simulation, npc: said["trust"])
+    return said
+
+
+def _owing(**row) -> dict:
+    return _apply(_document(), [c.TroubleBegan(trouble={**DEBT, **row})])
+
+
+def _talk(document: dict, *said) -> tuple[dict, list[str]]:
+    changes, lines = confiding.confided(_sim(document), said or (SAID,))
+    return _apply(document, changes) if changes else document, lines
+
+
+@pytest.mark.parametrize(("candour", "trust", "tells"), [(3, 0, False), (3, 19, False), (3, 20, True), (4, 0, True),
+                                                         (5, -1, False)])
+def test_they_tell_a_hero_they_trust_and_the_candid_tell_anyone_they_hold_nothing_against(they, candour, trust, tells):
+    they.update(candour=candour, trust=trust)
+    document, lines = _talk(_owing())
+    assert bool(lines) is tells and (DEBT["id"] in need.known(_sim(document))) is tells
+    assert not tells or lines[0].endswith(OWES)
+
+
+@pytest.mark.parametrize(("shares", "tells"), [("freely", True), ("when_trusted", False), ("for_price", False),
+                                               ("never", False)])
+def test_an_author_says_who_hears_it(they, shares, tells):
+    they["candour"] = 5
+    assert bool(_talk(_owing(cause={**DEBT["cause"], "shares": shares}))[1]) is tells
+
+
+def test_once_each_and_only_whom_the_hero_spoke_with(they):
+    they["candour"] = 5
+    document = _owing()
+    assert _talk(document, c.DialogueExchanged(npc_id=ELARA))[1] == []
+    document, lines = _talk(document)
+    assert len(lines) == 1 and _talk(document)[1] == []
+
+
+def test_not_one_about_the_hero_and_never_a_child(they, monkeypatch):
+    they["candour"] = 5
+    assert _talk(_owing(about="hero"))[1] == []
+    monkeypatch.setattr(K, "minors", lambda simulation: {TOMAS})
+    assert _talk(_owing())[1] == []
+
+
+def _settled(document: dict, how: str = "paid") -> dict:
+    return _apply(document, [c.TroubleSettled(trouble_id=DEBT["id"], how=how, day=2)])
+
+
+@pytest.mark.parametrize(("how", "said"), [("paid", "what they owed is paid"), ("lapsed", "nobody asks for the money now"),
+                                           ("forgiven", "what they owed has been forgiven")])
+def test_of_a_trouble_the_hero_knew_of_they_say_it_is_over(they, how, said):
+    they["candour"] = 5
+    document = _settled(_talk(_owing())[0], how)
+    they.update(candour=1, trust=-5)  # it needs no trust
+    event = {"kind": "trouble_over", "of": DEBT["id"], "how": how, "day": 2, "cause": {}}
+    assert learning.learned(event, _sim(document)) == ""
+    document, lines = _talk(document)
+    assert lines[0].endswith(f"{said}.") and learning.learned(event, _sim(document)) == learning.TOLD
+    assert view.heard_of(_sim(document), TOMAS) == [] and _talk(document)[1] == []
+
+
+def test_one_the_hero_never_heard_of_ends_without_a_word(they):
+    they["candour"] = 5
+    assert _talk(_settled(_owing()))[1] == []
+
+
+def test_the_hero_keeps_a_settled_trouble_for_thirty_days_and_what_was_said_of_its_end_for_one(they):
+    they["candour"] = 5
+    document = _settled(_talk(_owing())[0])
+    assert telling.forgotten(_sim(document), 31) == []
+    assert [change.npc_id for change in telling.forgotten(_sim(document), 32)] == ["hero"]
+    told = _talk(document)[0]
+    assert [change.dropped for change in telling.forgotten(_sim(told), 3)] == [[f"heard:{DEBT['id']}:over"]]

@@ -72,7 +72,9 @@ def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: l
     candidates = sorted(npc for npc in people if npc in fit and npc not in busy)
     if not candidates:
         return []
-    who = rng.choice(candidates)
+    who = _whom(simulation, rng, candidates, kind, settlement, day)
+    if not who:  # nobody has a way out of their work
+        kind, who = "short", rng.choice(sorted(npc for npc in people if npc in fit | settled and npc not in busy))
     about = ""
     if kind == "owes":
         others = sorted(npc for npc in people if npc in fit and npc != who)
@@ -86,6 +88,21 @@ def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: l
                "sum": meals * _meal(simulation) if kind in ("owes", "short") else 0,
                "cause": {"from": "ordinary"}, "since": day}
     return [TroubleBegan(trouble=trouble)]
+
+
+def _whom(simulation: Mapping[str, Any], rng: Any, candidates: list[str], kind: str, settlement: str, day: int) -> str:
+    """Whom it falls to. Only somebody who could do something about it comes to want out of their work
+    (life-stories.md, section 4): for anybody else it would be sixty days of nothing."""
+    from app.apps.rpg.rules.life_stories import switch
+
+    if kind != "wants_out" or not (switch.on() and switch.WAYS):
+        return rng.choice(candidates)
+    from app.apps.rpg.rules.undertakings.choose import way_out
+
+    wanting = {"id": "trouble:tried", "kind": kind, "about": "", "sum": 0, "cause": {"from": "ordinary"}, "since": day,
+               "state": "open"}
+    return next((npc for npc in rng.sample(candidates, len(candidates))
+                 if way_out(simulation, npc, {**wanting, "who": npc}, settlement, day)), "")
 
 
 def lapses(simulation: Mapping[str, Any], day: int) -> list[StateChange]:

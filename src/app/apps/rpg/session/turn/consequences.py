@@ -154,6 +154,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.quest.progress import quest_progress
     from app.apps.rpg.rules.quest.story import story_turn
     from app.apps.rpg.rules.quest.writing import asking, opening
+    from app.apps.rpg.rules.undertakings.confiding import confided
     from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
     from app.apps.rpg.rules.undertakings.kinds.revenge import warned as undertakings_warned
     from app.apps.rpg.rules.wayside import settle as settle_wayside
@@ -218,6 +219,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # a member of someone's plan who trusts the hero, just spoken with, asks them in (undertakings.md,
                  # section 8: being told), after the quests and before crime's (section 14)
                  lambda simulation: undertakings_told(simulation, [*applied, *changes]),
+                 # whoever was just spoken with tells of a trouble of their own, or that it is over (life-stories.md, 4)
+                 lambda simulation: confided(simulation, [*applied, *changes]),
                  # word that someone has been asking about the hero: revenge's sign (section 10)
                  lambda simulation: undertakings_warned(simulation, [*applied, *changes]),
                  # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)

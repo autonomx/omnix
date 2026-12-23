@@ -142,11 +142,14 @@ class _Turn:
 
     def began(self, change: TroubleBegan) -> dict[str, Any]:
         row, cause = dict(change.trouble), _d(change.trouble.get("cause"))
-        uid = _s(cause.get("undertaking"))
-        why = {"kind": causes.PLAN, "id": uid} if uid else {"kind": causes.ROAD, "id": _s(cause.get("place"))} \
-            if _s(cause.get("from")) == causes.ROAD else {}
+        uid, earlier = _s(cause.get("undertaking")), _s(cause.get("trouble"))
+        why: dict[str, Any] = {}
+        if uid or earlier:
+            why = {"kind": causes.PLAN, "id": uid} if uid else {"kind": causes.TROUBLE, "id": earlier}
+        elif _s(cause.get("from")) == causes.ROAD:
+            why = {"kind": causes.ROAD, "id": _s(cause.get("place"))}
         return event(NEW, _s(row.get("id")), _s(row.get("kind")), int(row.get("since") or self.day),
-                     [_s(row.get("who")), _s(row.get("about"))], [_s(row.get("id")), uid], why,
+                     [_s(row.get("who")), _s(row.get("about"))], [_s(row.get("id")), uid, earlier], why,
                      what=_s(row.get("kind")), about=_s(row.get("about")), sum=int(row.get("sum") or 0),
                      why=_s(cause.get("from")))
 

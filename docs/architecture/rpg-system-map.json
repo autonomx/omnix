@@ -1664,7 +1664,7 @@
       "id": "life_stories",
       "label": "One person's life, followed",
       "layer": "rules",
-      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. The story's own record (record.kept_after, not called by a turn yet): what a turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes (chapters.py), within the limits of foundation/state/life_stories_book.py.",
+      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, not called by a turn yet): what a turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes (chapters.py), within the limits of foundation/state/life_stories_book.py.",
       "paths": [
         "src/app/apps/rpg/rules/life_stories/",
         "src/app/apps/rpg/foundation/state/life_stories_book.py"
@@ -1676,6 +1676,8 @@
         "src/app/apps/rpg/rules/undertakings/settled_life.py",
         "src/app/apps/rpg/rules/undertakings/need.py",
         "src/app/apps/rpg/rules/undertakings/giving.py",
+        "src/app/apps/rpg/rules/undertakings/leaves.py",
+        "src/app/apps/rpg/rules/undertakings/confiding.py",
         "src/app/apps/rpg/rules/life_stories/record.py"
       ],
       "invariants": [
@@ -1690,7 +1692,10 @@
         "src/tests/unit/rpg/test_life_stories_need.py",
         "src/tests/unit/rpg/test_life_stories_road.py",
         "src/tests/unit/rpg/test_life_stories_record.py",
-        "src/tests/unit/rpg/test_lives_ways.py"
+        "src/tests/unit/rpg/test_lives_ways.py",
+        "src/tests/unit/rpg/test_life_stories_pace.py",
+        "src/tests/unit/rpg/test_confiding.py",
+        "src/tests/rpg/playthrough/test_lives_first_act.py"
       ],
       "docs": [
         "docs/rpg/design/life-stories.md"
