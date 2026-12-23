@@ -122,7 +122,7 @@ def pay(scene: Scene) -> str:
             left = due_after(simulation, law, [])
             combat.update(toll=left, talkable=talkable(simulation, law), payable=can_pay_fines(simulation, law, left))
             if name.hostile:  # what they have against that name leaves nothing to pay
-                combat.update(payable=False, talkable=False)
+                combat.update(toll=0, payable=False, talkable=False)
                 scene.said.append("At your name they put the coin aside and draw steel. There are no terms now.")
                 scene.report["reason"] = "combat_named"
                 return ""

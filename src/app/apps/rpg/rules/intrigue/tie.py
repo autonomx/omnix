@@ -46,7 +46,7 @@ def cases_of(simulation: Mapping[str, Any], law_id: str, look: str) -> list[dict
 
 
 def tied_to(simulation: Mapping[str, Any], look: str) -> list[str]:
-    return [_s(law) for law in _l(S.guise(simulation, look).get("tied"))]
+    return sorted(_s(law) for law in _d(S.guise(simulation, look).get("tied")))
 
 
 def tie(simulation: Mapping[str, Any], law_id: str, look: str, *, how: str = "tied",
