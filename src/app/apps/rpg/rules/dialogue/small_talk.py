@@ -92,13 +92,16 @@ def shown_to(simulation: Mapping[str, Any], runtime: Mapping[str, Any], speaker_
     """What ``speaker_id``'s writer is shown of small talk. ``overheard``: the conversation this turn joins, its shown
     ``lines`` alone. ``turns``: how many of the last interactions are shown as they were told. ``also_id``: whose
     added line the same call writes. By the scene's own rule: what they were there for (``dialogue/scene.py``)."""
+    from app.apps.rpg.rules.intrigue.rows import same_one
+
     here, earlier = exchanges_shown(simulation, speaker_id, also_id)
     listeners = [person for person in (speaker_id, also_id) if person]
     rows = [(row["npc_id"], row) for row in [*earlier, *here]]
     held = {id(row["row"]) for _, row in rows}
     for interaction in _l(runtime.get("recent_interactions"))[-turns:]:  # someone no longer here, in the last turns told
         row = exchange_of(simulation, _d(interaction))
-        if row and id(row) not in held and may_have(_d(interaction), listeners):
+        if row and id(row) not in held and may_have(_d(interaction), listeners) and all(
+                same_one(simulation, person, row) for person in listeners):
             rows.append((_s(_d(_d(interaction).get("small_talk")).get("with")), {"row": row}))
     said: list[Said] = []
     named: set[str] = set()

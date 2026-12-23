@@ -115,9 +115,10 @@ def person_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 
 def _foe(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """Someone the hero attacked: they do not chat in the hero's hearing (section 3)."""
-    return any(_s(_d(row).get("event")) == "attacked"
-               for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id)))
+    """Someone attacked by whoever they take the hero for now: they do not chat in the hero's hearing (section 3)."""
+    from app.apps.rpg.rules.people_memory import memories_met
+
+    return any(_s(_d(row).get("event")) == "attacked" for row in memories_met(simulation, npc_id))
 
 
 def _int(value: Any) -> int:
@@ -330,9 +331,12 @@ def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
 
 
 def deed_words(row: Mapping[str, Any]) -> str:
-    """A tellable memory's deed in code's phrase for its kind (section 3), from the memory's own record."""
+    """A tellable memory's deed in code's phrase for its kind (section 3), from the memory's own record; one of a guise
+    is told of the name or the look it was done in (stealth-and-intrigue.md, 7)."""
     text = _s(row.get("text")).rstrip(".")
     event = _s(row.get("event"))
+    if row.get("guise"):
+        return _deed_of_a_guise(text, event)
     if event == "won_a_fight" and " against " in text:
         return f"the hero won a fight against {text.split(' against ', 1)[1]}"
     if event == "quest_done" and text.startswith("The hero did "):
@@ -343,6 +347,17 @@ def deed_words(row: Mapping[str, Any]) -> str:
             "gift": "the hero gave them a gift"}.get(event, "")
 
 
+def _deed_of_a_guise(text: str, event: str) -> str:
+    verb, put = {"won_a_fight": (" won a fight", "{who} won a fight{rest}"), "quest_done": (" did ", "{who} did {rest} for them"),
+                 "gift": (" gave me ", "{who} gave them {rest}")}.get(event, ("", ""))
+    who, found, rest = text.partition(verb) if verb else ("", "", "")
+    if not found or not who:
+        return ""
+    if re.match(r"(?:An?|The|Somebody|Someone)\b", who):
+        who = who[:1].lower() + who[1:]
+    return put.format(who=who, rest=rest.removesuffix(" for me") if event == "quest_done" else rest)
+
+
 def tellable(row: Mapping[str, Any]) -> bool:
     """A witnessed memory a person would tell in company: a fight won (never an assault crime charged), a quest done,
     a gift; never what was said to them, a crime's, or a threat, a death or a romance."""
@@ -351,7 +366,9 @@ def tellable(row: Mapping[str, Any]) -> bool:
 
 
 def tellable_memories(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
-    return [_d(row) for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id)) if tellable(_d(row))]
+    """Those they would tell in company; never one of a guise they had seen through (stealth-and-intrigue.md, 7)."""
+    return [_d(row) for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id))
+            if tellable(_d(row)) and _d(row).get("knew") is not True]
 
 
 def _days_ago(simulation: Mapping[str, Any], day: int) -> str:

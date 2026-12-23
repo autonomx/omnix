@@ -69,14 +69,14 @@ class _Noting:
         self.events: dict[str, dict[str, Any]] = {}
 
     def add(self, event: str, person: str, cause: str, *, happened: int | None = None, of: str = "",
-            tie: str = "") -> None:
+            tie: str = "", look: Mapping[str, str] | None = None) -> None:
         event_id = f"{event}:{cause}:{person}"
         if not person or event_id in self.held or event_id in self.events or not N.may_change(self.simulation, person):
             return
         self.events[event_id] = {
             "id": event_id, "person": person, "event": event, "cause": cause,
             "day": max(0, self.day if happened is None else happened), "learned": self.day,
-            **{key: value for key, value in (("of", of), ("tie", tie)) if value}}
+            **{key: value for key, value in (("of", of), ("tie", tie), *_d(look).items()) if value}}
 
     def read(self, changes: Sequence[StateChange]) -> None:
         self._acts(changes)
@@ -87,7 +87,7 @@ class _Noting:
             elif isinstance(change, OtherDoerMoved) and change.state == "served":
                 self._freed(change.npc_id)
             elif isinstance(change, YieldedSettled) and not change.finished and change.npc_id not in taken_in:
-                self.add(T.YIELDED, change.npc_id, self.turn_id)
+                self.add(T.YIELDED, change.npc_id, self.turn_id, look=change.look)  # who beat them, as they saw it
             elif isinstance(change, ActCommitted):
                 self._by_the_hero(change)
             elif isinstance(change, AspirationMoved):

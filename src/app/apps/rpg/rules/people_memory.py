@@ -164,6 +164,7 @@ def subjects(simulation: Mapping[str, Any], speaker_id: str, topics: Iterable[st
             names.update({_s(_d(fact).get("fact_id")): ", ".join(_s(topic) for topic in _l(_d(fact).get("topics")))
                           for fact in _l(_d(entry).get("facts"))})
     from app.apps.rpg.rules.aspirations.view import goals_told
+    from app.apps.rpg.rules.intrigue.rows import same_one
 
     names.update({f"goal:{_s(goal.get('goal_id'))}": _s(goal.get("summary")) for goal in goals_told(simulation, speaker_id)})
     quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
@@ -172,7 +173,7 @@ def subjects(simulation: Mapping[str, Any], speaker_id: str, topics: Iterable[st
     found = {_s(topic): names.get(_s(topic), "") for topic in topics if _s(topic)}
     found.update({_s(row.get("quest_id") or row.get("id")): _s(row.get("title")) for row in quests
                   if _s(row.get("giver_id") or row.get("offered_by")) == speaker_id
-                  and _s(row.get("status")) in {"active", "inactive"}})
+                  and _s(row.get("status")) in {"active", "inactive"} and same_one(simulation, speaker_id, row)})
     for row in memories_met(simulation, speaker_id):  # a promise still open, which the hero's words may settle
         if _s(row.get("kind")) == "promised" and _s(row.get("status")) in {"", "open"} and _s(row.get("subject")):
             found.setdefault(_s(row.get("subject")), names.get(_s(row.get("subject")), ""))

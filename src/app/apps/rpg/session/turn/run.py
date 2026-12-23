@@ -16,7 +16,7 @@ from typing import Any, Iterator, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, EconomyAdvanced, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, TurnCounted, TurnPlayed, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.foundation.state.witnesses import WITNESSED
+from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
@@ -68,7 +68,7 @@ _NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "let_go",
 
 
 def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int, summary: str,
-             story: str = "", witnessed: Mapping[str, Any] | None = None) -> JournalWritten:
+             story: str = "", witnessed: Mapping[str, Any] | None = None, guise: bool = False) -> JournalWritten:
     from app.apps.rpg.narration.campaign_journal_runtime import advance_campaign_journal_for_turn
     from app.apps.rpg.rules.routines import hero_location
 
@@ -89,7 +89,7 @@ def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int,
         # Where it happened, without quest notices: what a person here is told just happened (real-people.md, 4).
         # With who was there and who missed something in it (conduct-and-character.md, step 1b).
         happened={"place": hero_location(_d(_sections.simulation_state_of(document))), "text": story,
-                  WITNESSED: dict(witnessed or {})},
+                  WITNESSED: dict(witnessed or {}), TOLD_GUISE: guise},
     )
     return JournalWritten(calendar=_d(_sections.campaign_calendar_of(runtime_state)),
                           journal=_d(_sections.player_journal_of(runtime_state)))
@@ -384,7 +384,7 @@ def run_planned_turn(
         resolution = replace(resolution, changes=[*resolution.changes, *looked])
     # The one copy of the turn-start campaign: from here ``document`` is this turn's own, and later steps change it in
     # place (``owned``), as the world's tick and a journey do. ``session`` stays as the turn found it.
-    from app.apps.rpg.session.turn.seen import first_seen
+    from app.apps.rpg.session.turn.seen import before_the_fooled, first_seen
 
     marked, whom = first_seen(session, resolution.changes)  # whom each person took the hero for, as the action left them
     if marked is not None:
@@ -496,6 +496,7 @@ def run_planned_turn(
     from app.apps.rpg.rules.noticing import kept
 
     kept_of_it = kept(_d(_sections.simulation_state_of(document)), applied, witnessed_by)
+    guise = before_the_fooled(_d(_sections.simulation_state_of(document)), whom)
     lines = [*resolution.lines, *warnings, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
@@ -503,7 +504,7 @@ def run_planned_turn(
         journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join(lines),
                            # what a person here is told of it holds no cause: the hero alone knows it
                            story=" ".join(line for line in _story(lines) if not isinstance(line, Cause)),
-                           witnessed=kept_of_it)
+                           witnessed=kept_of_it, guise=guise)
         document, _ = reduce(document, [journal], owned=True)
         applied.append(journal)
 
@@ -556,6 +557,7 @@ def run_planned_turn(
         **_your_character(session, document),
         # Moved into the turn's own event at the commit, never sent to the player (interaction_timeline.py).
         **({WITNESSED: kept_of_it} if kept_of_it else {}),
+        **({TOLD_GUISE: True} if guise else {}),
         # An exchange of small talk marks its interaction as well (npc-chatter.md, 6).
         **next(({"small_talk": {"with": change.npc_id}} for change in applied
                 if isinstance(change, DialogueExchanged) and change.small_talk is not None), {}),

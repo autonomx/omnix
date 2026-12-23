@@ -423,7 +423,11 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
 
     held = unresolved_ask(simulation, npc_id, subject.subject)
     if held and held.get("status") == "met":
-        return Decision("grant", "met", ask=held)
+        from app.apps.rpg.rules.intrigue.rows import same_one
+
+        if same_one(simulation, npc_id, held):
+            return Decision("grant", "met", ask=held)
+        return Decision("cannot", "met_by_another", ask=held)  # owed to whoever met it (stealth-and-intrigue.md, 18)
     if conversation_ended(simulation, npc_id):
         return Decision("brush", "conversation_ended")
     if subject.kind == "fact":

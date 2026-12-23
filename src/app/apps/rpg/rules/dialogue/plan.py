@@ -363,6 +363,8 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
     travelling with the hero), each with where the game says it goes on: the places it has not
     reached yet. A line then points there rather than inventing an errand the game does not have (the playtest: asked
     how to mend the phone, Brindle wanted "aether-coil wire"; the quest goes on at the Moonroot Ruins)."""
+    from app.apps.rpg.rules.intrigue.rows import same_one
+
     companions = {_s(_d(row).get("npc_id")) for row in
                   _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))}
     places = _d(world.get("locations"))
@@ -375,7 +377,7 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
         # Only a quest they are part of: theirs, one whose step now names them, or any for a companion (real-people.md,
         # 4: an inspector who never met the hero knew their errand).
         if not (speaker_id in companions or _s(quest.get("giver_id") or quest.get("offered_by")) == speaker_id
-                or _names_in_step(simulation, quest, speaker_id)):
+                or _names_in_step(simulation, quest, speaker_id)) or not same_one(simulation, speaker_id, quest):
             continue
         if quest.get("status") == "completed":  # done: a line does not send the hero back to it
             found.append({"title": _s(quest.get("title")), "done": True})
@@ -622,6 +624,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     from app.apps.rpg.foundation.state import kinship as _kinship
     from app.apps.rpg.rules.aspirations.view import now_line
     from app.apps.rpg.rules.character.telling import line as _changed
+    from app.apps.rpg.rules.intrigue.gate import fooled
+    from app.apps.rpg.rules.intrigue.rows import by_another
     from app.apps.rpg.rules.powers import wards
     from app.apps.rpg.rules.powers.learning import told_by
     from app.apps.rpg.rules.powers.trail import found_out
@@ -636,19 +640,19 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         background=background,
         reveals=tuple(reveals), revealed_ids=tuple(revealed_ids), for_a_price=tuple(priced), held_back=held,
         secrets=secrets, quest_offer=quest_offer, offered_rows=new_quests, hero_quests=hero_quests,
-        common_knowledge=common, settled_now=settled, hero=hero_as_known(simulation, speaker_id, hero or {}, text),
+        common_knowledge=by_another(simulation, speaker_id, common), settled_now=settled, hero=hero_as_known(simulation, speaker_id, hero or {}, text),
         unsaid_name=_unsaid_name(simulation, speaker_id, _s(_d(hero).get("name")), text),
         wares=tuple(f"{in_sentence(_s(offer.get('label')))} for {_charged(simulation, world, speaker_id, here, offer)}"
                     for offer in on_sale),
         ware_names=tuple(_s(offer.get("label")) for offer in on_sale),
-        sells=tuple(_s(offer.get("label")) for offer in offers), dealings=dealings_with(simulation, speaker_id),
+        sells=tuple(_s(offer.get("label")) for offer in offers), dealings=dealings_with(simulation, speaker_id, met=True),
         remembers=recall(simulation, speaker_id, topics),
         memory_subjects=memory_subjects(simulation, speaker_id, topics, secrets),
         player_said=text, step=carried if settled else "",
-        news=tuple(news), heard=tuple(heard),
+        news=by_another(simulation, speaker_id, tuple(news)), heard=tuple(heard),
         weather=_weather_ahead(simulation, speaker_id, npc) if WEATHER in asked and not terms.brushed else "",
         person=_profiles.told(simulation, speaker_id, secrets_kept),
-        changed=_changed(simulation, speaker_id, secrets_kept), asking=tuple(terms.asking),
+        changed=by_another(simulation, speaker_id, _changed(simulation, speaker_id, secrets_kept)), asking=tuple(terms.asking),
         refusing=tuple(terms.refusing), withheld=tuple(terms.withheld), granted=tuple(terms.granted),
         ask_changes=tuple(terms.changes), brushed=terms.brushed,
         landed=(landed,) if landed else (),
@@ -662,7 +666,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         aspiration_changes=(*aspiration_changes, *word_changes),
         powers_asked_about=tuple(powers), records_asked_about=tuple(records),
         power_changes=(*power_changes, *record_changes),
-        powers_in_their_places=found_out(simulation, speaker_id),
+        powers_in_their_places="" if fooled(simulation, speaker_id) else found_out(simulation, speaker_id),
         now=now_line(simulation, speaker_id, _kinship.today(simulation)),
     )
 
@@ -706,9 +710,10 @@ def _heard_of_hero(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, 
 
 
 def _romance_told(simulation: Mapping[str, Any], speaker_id: str) -> str:
+    from app.apps.rpg.rules.intrigue.gate import fooled
     from app.apps.rpg.rules.party.romance import told
 
-    return told(simulation, speaker_id)
+    return "" if fooled(simulation, speaker_id) else told(simulation, speaker_id)
 
 
 def _senders(simulation: Mapping[str, Any], speaker_id: str) -> tuple[str, ...]:
@@ -744,12 +749,19 @@ class _Terms:
         self.granted: list[str] = []
         # Every met fact of theirs is granted on this line, oldest first (step 1 of the order).
         self.granted_ids: list[str] = []
-        for row in _asks.asks_to_grant(simulation, speaker_id):
+        for row in self._owed():
             if row.get("kind") == "fact":
                 self.granted_ids.append(_s(row.get("subject")))
                 self.granted.append(_s(row.get("about")))
                 self.changes.append(AskGranted(ask_id=_s(row.get("ask_id"))))
         self._closed_change = AskClosed
+
+    def _owed(self) -> list[Mapping[str, Any]]:
+        """The met asks they owe the one they take the hero for."""
+        from app.apps.rpg.rules.intrigue.rows import same_one
+
+        return [row for row in _asks.asks_to_grant(self.simulation, self.speaker_id)
+                if same_one(self.simulation, self.speaker_id, row)]
 
     def _ask(self, subject: Any, decision: Any) -> None:
         held = dict(decision.ask)
@@ -804,7 +816,7 @@ class _Terms:
                     return step
                 if decision.answer == "ask":
                     self._ask(subject, decision)
-        for row in _asks.asks_to_grant(self.simulation, self.speaker_id):
+        for row in self._owed():
             if row.get("kind") == "way" and _settled_now(self.simulation, self.speaker_id, _s(row.get("subject")))[0]:
                 return _s(row.get("subject"))
         return ""
@@ -831,8 +843,10 @@ def plan_changes(plan: DialoguePlan) -> list[StateChange]:
 
 def _unsaid_name(simulation: Mapping[str, Any], speaker_id: str, name: str, text: str) -> str:
     from app.apps.rpg.rules.intrigue.seen_as import fooled
+    from app.apps.rpg.rules.intrigue.reading import whom_of
 
-    return name if name and fooled(simulation, speaker_id) and not names_the_hero(text, name) else ""
+    unsaid = fooled(simulation, speaker_id) or whom_of(simulation, speaker_id).knew  # who knows and lets nobody see it
+    return name if name and unsaid and not names_the_hero(text, name) else ""
 
 
 def line_keeps_the_plan(plan: DialoguePlan, line: str) -> bool:

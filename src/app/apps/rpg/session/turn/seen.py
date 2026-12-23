@@ -25,4 +25,10 @@ def first_seen(session: Mapping[str, Any], changes: Sequence[StateChange]) -> tu
     return as_seen(before, changes, reading, left=left), reading
 
 
-__all__ = ["first_seen"]
+def before_the_fooled(simulation: Mapping[str, Any], whom: Reading) -> bool:
+    """Whether somebody there hadn't shown that they know the hero while a look or a false name was in use: the turn's
+    account is written for the player, who knows, and is told to no such person (section 16)."""
+    return whom.disguised and any(not whom.of(simulation, npc_id).openly for npc_id in whom.present)
+
+
+__all__ = ["before_the_fooled", "first_seen"]

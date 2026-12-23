@@ -83,7 +83,26 @@ def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[
     if name and not (knows_hero_name(simulation, speaker_id) or gives_the_name(said, name)
                      or recognizes(simulation, speaker_id)):
         del shown["name"]
-    return shown
+    return {**shown, **_under_it(simulation, speaker_id)}
+
+
+def _under_it(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, str]:
+    """For somebody who knows the hero under a look or a false name: how the hero goes, and whether they let it show
+    (stealth-and-intrigue.md, 18)."""
+    from app.apps.rpg.rules.intrigue.reading import heard, whom_of
+    from app.apps.rpg.rules.intrigue.seen_as import disguised
+    from app.apps.rpg.rules.intrigue.state import look_now, words
+
+    if not disguised(simulation):
+        return {}
+    look = look_now(simulation)
+    parts = [words(simulation, look), f"calling themself {name}" if (name := heard(simulation, speaker_id, look)) else ""]
+    goes = ", ".join(part for part in parts if part)
+    if not goes:
+        return {}
+    quiet = whom_of(simulation, speaker_id).knew
+    return {"goes_as": goes, **({"they_keep_quiet": "they know who this is and keep it to themself: they let nothing "
+                                                     "of it show and don't say the hero's name"} if quiet else {})}
 
 
 def unnamed(value: Any, name: str) -> Any:

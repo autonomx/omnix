@@ -266,6 +266,7 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
     """Taking a job through a broker, in one resolution, all or nothing (section 8). ``document``: the campaign, for
     a story's fold (its check reads the whole campaign)."""
     from app.apps.rpg.rules.intrigue.quests import taken_in
+    from app.apps.rpg.rules.intrigue.reading import whom_of
     from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES, _active_stories, _quests
 
     row = W.broker(simulation, broker_id)
@@ -307,11 +308,15 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
         return M.refused(claimed)
     source = _s(opportunity.get("source"))
     facts = _d(opportunity.get("facts"))
-    test = bool(facts.get("test")) or (source in {"master", "pressure"} and member
-                                       and L.test_due(simulation, row, M.today(simulation)) == L.grade_id(row, index))
+    # A keeper who knows a member under the hood and hasn't shown it gives the work as to anybody: the giver hears of
+    # whoever was seen taking it, and it counts for no standing with the broker (stealth-and-intrigue.md, 16).
+    as_anybody = not member or whom_of(simulation, W.keeper_here(simulation, row)).knew
+    test = not (stranger or member and as_anybody) and (bool(facts.get("test")) or (
+        source in {"master", "pressure"} and member
+        and L.test_due(simulation, row, M.today(simulation)) == L.grade_id(row, index)))
     grade = L.grade_id(row, index)
     block = {"broker_id": broker_id, "job_id": job_id, "grade": grade, "source": source,
-             "quiet": facts.get("quiet") is True, "open": not member, "test": test}
+             "quiet": facts.get("quiet") is True, "open": as_anybody, "test": test}
     if source == "story":
         from app.apps.rpg.rules.brokers.stories import claim_story
 
@@ -331,7 +336,7 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
         quest_changes = [QuestOffered(quest_id=quest_id, npc_id=client or keeper, quest=quest),
                          QuestStatusChanged(quest_id=quest_id, status="active",
                                             # open work is for whoever takes it: how the hero went to whoever gave it
-                                            look={} if member else taken_in(simulation, client or keeper))]
+                                            look={} if not as_anybody else taken_in(simulation, client or keeper))]
     extra: list[StateChange] = []
     said = []
     if source == "haul":
@@ -342,8 +347,8 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
             return M.refused(why)
         said.append(why)
     taken_row = JobTaken(broker_id=broker_id, job_id=job_id, opportunity_id=opportunity_id, quest_id=quest_id,
-                         hero_grade=L.grade_id(row, max(0, hero)) if member else "", grade=grade, source=source,
-                         minute=M._minute(simulation), test=test, open=not member, quiet=facts.get("quiet") is True)
+                         hero_grade=L.grade_id(row, max(0, hero)) if not as_anybody else "", grade=grade, source=source,
+                         minute=M._minute(simulation), test=test, open=as_anybody, quiet=facts.get("quiet") is True)
     lines = [f"You take the {word} from {title}: {title_of(simulation, row, job)}.", *said]
     return M.Done([*claimed, *quest_changes, taken_row, *extra], lines)
 
