@@ -75,8 +75,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "craft": ("make an item from the trade goods the hero carries, at a forge, workbench or table here: aimed at the "
               "thing to make (an offer here like it, or a thing carried)", frozenset({"item", "offer"})),
     "lend": ("borrow money from a lender here (aimed at them), pay a debt back, or lend money to someone here (aimed "
-             "at them); finance says which, money the amount the line names, quantity the days of a loan the hero "
-             "makes", frozenset({"", "person"})),
+             "at them; when SCENE lists lending toward a trouble of theirs, it is undertaking); finance says which, "
+             "money the amount the line names, quantity the days of a loan the hero makes", frozenset({"", "person"})),
     "own": ("property and business: rent a room by the week or a house by the month (a night's bed is bought from the "
             "innkeeper: buy), buy a house, stall or workshop, stock the hero's stall with "
             "goods carried (aimed at them), set its margin (quantity: the percent), draw its takings, sell a holding or "
@@ -120,7 +120,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it; or give or lend someone here coin toward a "
-                    "trouble of theirs, when SCENE lists that choice (the sum in the money slot)",
+                    "trouble of theirs, when SCENE lists that very choice (the sum in the money slot; giving is never "
+                    "a loan to be paid back)",
                     frozenset({"undertaking"})),
     "settle": ("close a matter the hero has found out about, aimed at one of its choices listed in SCENE: settle a "
                "quest one of those ways, let a question lie, or look into what never added up; only when the line "

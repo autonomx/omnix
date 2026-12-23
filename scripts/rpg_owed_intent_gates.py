@@ -135,6 +135,7 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
     from app.apps.rpg.rules import ambient_talk, routines
     from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules.economy import figures as F
     from app.apps.rpg.rules.undertakings.finding import person_name
 
     snapshot = copy.deepcopy(snapshot)
@@ -175,7 +176,9 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
     # What it is for, known: the hero may give or lend coin toward it (life-stories.md, 4).
     need, _ = reduce(outside, [c.UndertakingLearned(undertaking_id=uid, fact="why", value="owes", how="told",
                                                     source=members[0], day=day)])
-    need = _wealthy(need)
+    stranger = _wealthy(need)  # they know the hero too little to borrow from them, so only a gift is on offer
+    need = copy.deepcopy(stranger)
+    need["simulation_state"].setdefault("relationship_state", {}).setdefault(members[0], {})["trust"] = F.LEND_TRUSTED
     # The night itself (step 5): the hero in it at the place, its window open, both of them there.
     night, _ = reduce(inside, [c.WindowOpened(undertaking_id=uid, how="part", minute=start)])
     night_sim = night["simulation_state"]
@@ -187,7 +190,7 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
     names = {"a": person_name(sim, members[0]), "b": person_name(sim, members[1]), "owner": person_name(sim, owner),
              "guard": person_name(sim, guard)}
     return {"village_scheme": outside, "village_scheme_in": inside, "village_night_in": night,
-            "village_need": need}, names
+            "village_need": need, "village_need_stranger": stranger}, names
 
 
 # --- aspiration -----------------------------------------------------------------------------------------------------

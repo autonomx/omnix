@@ -7,7 +7,8 @@ Two steps, so that the same chapters can be asked for again after a prompt chang
 
 ``play`` uses no model. It plays the stories by the rules' own runs (``rpg_life_stories_runs``, and Bran's five ways from
 ``rpg_life_stories_bran``) and keeps the campaign as it stood when each chapter came. A line of ``--stories`` is
-``world person hero seed`` or ``world bran WAY seed``, and may end with the days to play (100). ``ask`` has each chapter
+``world person hero seed`` or ``world bran WAY seed``, and may end with the days to play (100). ``person~other`` begins
+with those two fallen out: quarrels are rare, so one is set and the rest is the rules'. ``ask`` has each chapter
 written by the game's own call, in order, folds it into the campaign as a turn would, and reports what the rules and the
 second call refused, with every chapter beside its brief: whether one tells more than its brief is for a reader to say.
 """
@@ -46,10 +47,13 @@ class _Kept:
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self.kept: list[dict[str, Any]] = []
         self.story = ""
+        self.over = False
         super().__init__(*args, **kwargs)
 
     def _noted(self, was: dict[str, Any]) -> None:
         super()._noted(was)  # type: ignore[misc]
+        if self.over:  # the next story of theirs is another
+            return
         run: Any = self
         rows = [run.book["open"], *run.book["aside"], *run.book["over"]]
         story = next((row for row in rows if row and row["npc_id"] == run.person and self.story in ("", row["id"])), {})
@@ -75,13 +79,16 @@ def play(path: str, person: str, hero: str, seed: int, out: str, days: int = DAY
     if person == "bran" and hero in WAYS:
         run = KeptBran(session, way=hero, seed=seed).lived(days)
     else:
-        named = next(one for one in sorted(session["simulation_state"]["world_model"]["npcs"]) if one.endswith(person))
-        run = KeptRun(session, person=named, hero=hero, seed=seed)
+        known = sorted(session["simulation_state"]["world_model"]["npcs"])
+        named = [next(one for one in known if one.endswith(name)) for name in person.split("~")]
+        run = KeptRun(session, person=named[0], hero=hero, seed=seed)
+        for other in named[1:]:
+            run.falls_out(other)
         while run.day - run.first_day < days and not (run.story and run.over):
             run.a_day()
     row = {"world": Path(path).stem, "person": run.person, "hero": hero, "seed": seed, "story": run.story,
            "did": getattr(run, "notes", None) or dict(run.done), "chapters": run.kept}
-    name = f"{row['world']}-{person}-{hero}-{seed}"
+    name = f"{row['world']}-{run.person.rsplit(':', 1)[-1]}-{hero}-{seed}"
     with gzip.open(Path(out) / f"{name}.json.gz", "wt", encoding="utf-8") as file:
         json.dump(row, file)
     return f"{name}: {len(run.kept)} chapters"

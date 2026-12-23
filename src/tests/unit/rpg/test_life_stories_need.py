@@ -193,6 +193,24 @@ def test_one_who_would_not_borrow_is_offered_only_the_gift() -> None:
     assert [offer["move"] for offer in giving.offers(_sim(document))] == ["gift"]
 
 
+@pytest.mark.parametrize(("line", "read"), [
+    ("I'll lend you twenty copper to pay that debt, and you pay me back in ten days.", "lend_for"),
+    ("Take twenty copper as a loan.", "lend_for"), ("Here's twenty copper, repay me when you can.", "lend_for"),
+    ("No trouble, I'll lend you twenty.", "lend_for"),
+    ("Here's twenty copper toward the debt.", "gift"), ("Twenty copper, and no need to pay me back.", "gift"),
+    ("Twenty copper. It's a gift, not a loan.", "gift"), ("Here, twenty copper. You don\u2019t have to repay me.", "gift")])
+def test_words_of_a_loan_are_never_a_gift(line: str, read: str) -> None:
+    assert giving.meant(f"um|gift|{DEBT['id']}|{TOMAS}", line) == f"um|{read}|{DEBT['id']}|{TOMAS}"
+
+
+def test_a_loan_offered_to_one_who_would_not_borrow_moves_no_coin() -> None:
+    document = _owing()
+    _sim(document).setdefault("relationship_state", {})[TOMAS] = {"trust": -10}
+    made = moves.chosen(_sim(document), giving.meant(f"um|gift|{DEBT['id']}|{TOMAS}", "I'll lend you ten copper."),
+                        money="ten copper")
+    assert made.refused and made.lines and not made.changes
+
+
 def test_a_gift_is_one_deed_and_a_loan_is_none_of_that_kind() -> None:
     before = _sim(_trusted(_owing()))
     for name, count in (("gift", 1), ("lend_for", 0)):

@@ -8,6 +8,7 @@ trouble and the plan that was answering it. No sum named, no coin given: the ans
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -19,6 +20,20 @@ from app.apps.rpg.rules.undertakings.troubles import troubles
 GIFT = "gift"
 LEND_FOR = "lend_for"
 MOVES = (GIFT, LEND_FOR)
+
+_LOAN = (r"\b(?:lend|lending|loan|loaning|(?:pay|paid|paying|give|giving) (?:it |this |that |them )?(?:all )?(?:me )?back|"
+         r"repay|repaying|repaid)\b")
+_LENDS = re.compile(_LOAN, re.IGNORECASE)
+_NO_LOAN = re.compile(r"\b(?:not|never|no need|without|don't|needn't|won't|forget|instead of)\b[^.!?;]{0,25}?" + _LOAN,
+                      re.IGNORECASE)
+
+
+def meant(choice: str, text: str) -> str:
+    """The choice a typed line means: a line that speaks of lending is never a gift, which leaves nothing to repay.
+    One who wouldn't borrow of the hero then says so, and no coin moves. A line that denies it ("no need to pay me
+    back") is left as it was read."""
+    lent = choice.startswith(f"um|{GIFT}|") and _LENDS.search(text) and not _NO_LOAN.search(text.replace("\u2019", "'"))
+    return choice.replace(f"|{GIFT}|", f"|{LEND_FOR}|", 1) if lent else choice
 
 
 def _here(simulation: Mapping[str, Any]) -> set[str]:
@@ -137,4 +152,4 @@ def _done(simulation: Mapping[str, Any], trouble: Mapping[str, Any], name: str, 
     return [at.hero(name, with_=who, coins=amount)] if at is not None else []
 
 
-__all__ = ["GIFT", "LEND_FOR", "MOVES", "move", "offers"]
+__all__ = ["GIFT", "LEND_FOR", "MOVES", "meant", "move", "offers"]

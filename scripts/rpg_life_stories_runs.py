@@ -153,6 +153,19 @@ class Run:
             self.document, _ = reduce(self.document, changes)
             self._noted(was)
 
+    def falls_out(self, other: str) -> None:
+        """The one followed and ``other`` have argued once too often, as two of a town may at any meeting
+        (``rules/social/together.py``): both stand at -2, and each has the quarrel."""
+        from app.apps.rpg.foundation.state.changes import TroubleBegan
+        from app.apps.rpg.rules.social import ties, together
+
+        why = together._reason(self.sim, self.person, other) or "trade"
+        for npc, them in ((self.person, other), (other, self.person)):
+            self.apply([*ties.moved(self.sim, npc, them, 0, f"argued:{why}", self.day, to=-2, quarrel=True),
+                        TroubleBegan(trouble={"id": f"trouble:{self.day}:{npc}:quarrel:{them}", "who": npc,
+                                              "kind": "quarrel", "about": them,
+                                              "cause": {"from": "argued", "why": why}, "since": self.day})])
+
     def _noted(self, was: dict[str, Any]) -> None:
         now = self.book["open"]
         if now and not was:
@@ -217,6 +230,7 @@ class Run:
 
     def _move(self) -> list[Any]:
         """At most one a day, on something of theirs that the hero knows of."""
+        from app.apps.rpg.rules.economy import currency
         from app.apps.rpg.rules.undertakings import giving, moves
 
         if self.hero == "absent" or self.moved_on == self.day:
@@ -232,7 +246,7 @@ class Run:
             of = scene.removeprefix(moves.PREFIX).split("|")[1]
             if of in self.given:
                 continue
-            half = f"{max(1, needed[of] // 2)} copper" if of in needed else "all of it"
+            half = currency.say(self.sim["world_model"], max(1, needed[of] // 2)) if of in needed else "all of it"
             made = moves.chosen(self.sim, scene, turn_key=f"run:{self.turn_no + 1}", money=half)
             if made.changes and not made.refused:
                 if of in needed:
