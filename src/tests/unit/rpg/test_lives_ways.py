@@ -52,6 +52,7 @@ PLANS = {
                                       "somebody asked in at a meeting settled long ago is asked about again"),
     "rules/undertakings/troubles:grudge": ("TroubleBegan", "", ANY),
     "rules/undertakings/troubles:ordinary": ("TroubleBegan", "settled", "day.troubles_day gives it both groups"),
+    "rules/undertakings/troubles:written": ("TroubleBegan", "", "what an author wrote of them, once, at the launch"),
     "rules/undertakings/window:_missed": ("PlanChanged", "", UNDER_WAY),
     "rules/undertakings/window:settle": ("PlanChanged WindowOpened", "", UNDER_WAY),
 }

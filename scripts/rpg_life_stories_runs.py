@@ -1,13 +1,7 @@
 """The runs of life-stories.md, step 1: how much happens to somebody the hero follows.
 
 Plays a launched campaign in memory with no model, a day at a time, by the pipeline's own rules: the hero spends the day
-where one person is, talks with them, hears what is said near them, and helps, meddles or only looks on. The story's
-record is kept beside the campaign. The rules are tried on the same seeds, each with what the one before it has:
-
-    A  the rules as they were                  B  the settled life
-    L  an ended trouble may leave another      E  the followed have a day's chance of their own
-    G  and shorter rests for them             N  no rest before what the last trouble left, for anybody; and
-                                                only somebody with a way out comes to want out of their work
+where one person is, talks with them, hears what is said near them, and helps, meddles or only looks on.
 
 A helping hero gives half of what is needed, once a trouble: one who pays everybody's debts the day they hear of them
 ends each story before it is one.
@@ -33,7 +27,6 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src")]
 
-RULES = ("A", "B", "L", "E", "G", "N")
 HEROES = ("helping", "meddling", "absent")
 WAKES, SLEEPS, ROUND = 8 * 60, 23 * 60, 90
 DAY = 1440
@@ -49,26 +42,18 @@ def _d(value: Any) -> dict[str, Any]:
 
 
 class Run:
-    """One campaign, one person followed, one hero and one set of rules."""
+    """One campaign, one person followed and one hero."""
 
-    def __init__(self, session: dict[str, Any], *, person: str, hero: str, rule: str, seed: int,
-                 trust: int = TRUST) -> None:
+    def __init__(self, session: dict[str, Any], *, person: str, hero: str, seed: int, trust: int = TRUST) -> None:
         from app.apps.rpg.foundation.state import life_stories_book as B
-        from app.apps.rpg.rules.life_stories import switch
 
         self.document = copy.deepcopy(session)
         self.document["simulation_state"]["rng_seed"] = seed
         self.document["simulation_state"]["relationship_state"] = {person: {"trust": trust}}
-        self.person, self.hero, self.rule, self.seed = person, hero, rule, seed
+        self.person, self.hero, self.seed = person, hero, seed
         self.book, self.turn_no, self.moved_on = B.part_of({}), 0, -1
         self.asked_on = -100
         self.given: set[str] = set()
-        switch.HOLD = rule != "A"
-        switch.LEAVES = rule in ("L", "E", "G", "N")
-        switch.OWN = rule in ("E", "G", "N")
-        switch.FRESH = switch.WAYS = rule == "N"
-        switch.SHORT_RESTS = rule == "G"
-        switch.FOLLOWED = frozenset()
         self.events: dict[str, dict[str, Any]] = {}
         self.opened: list[tuple[int, str]] = []
         self.plans: list[dict[str, Any]] = []
@@ -102,7 +87,7 @@ class Run:
         from app.apps.rpg.foundation.state.reducer import reduce
         from app.apps.rpg.rules.aspirations.back import moved
         from app.apps.rpg.rules.later import FactPass
-        from app.apps.rpg.rules.life_stories import record, switch, who
+        from app.apps.rpg.rules.life_stories import record, who
         from app.apps.rpg.rules.undertakings.moves import told
         from app.apps.rpg.session.turn.consequences import _knowledge, _people_changed
         from app.apps.rpg.session.turn.run import turn_consequences
@@ -155,7 +140,7 @@ class Run:
         was = self.book["open"]
         self.book = record.kept_after(self.book, before, self.sim, applied, day=self.day, follow=follow)
         self._noted(was)
-        switch.FOLLOWED = frozenset({self.book["open"]["npc_id"]} if self.book["open"] else ())
+        self.sim.setdefault("quest_state", {})["life_stories"] = self.book  # the choice reads whom they follow
 
     def _noted(self, was: dict[str, Any]) -> None:
         now = self.book["open"]
@@ -279,7 +264,7 @@ class Run:
                  "caused": bool(_d(event.get("cause")).get("id") or _d(event.get("cause")).get("kind")),
                  "hero": bool(event.get("hero")), "way": learning.way(event),
                  "learned": _d(event.get("learned")).get("how")} for event in points]
-        return {"person": self.person, "hero": self.hero, "rule": self.rule, "seed": self.seed,
+        return {"person": self.person, "hero": self.hero, "seed": self.seed,
                 "opened": [[day - self.first_day, kind] for day, kind in self.opened], "points": rows,
                 "ends": dict(self.ends), "moves": dict(self.done), "kept_out": self.kept_out,
                 "story_days": self.story_days, "watched": self.day - start if self.opened else 0,
@@ -292,19 +277,15 @@ class Run:
 
 
 def people(session: dict[str, Any]) -> list[str]:
-    """Whom a run may follow: everybody the settled life reaches."""
-    from app.apps.rpg.rules.life_stories import switch, who
+    """Whom a run may follow: everybody ordinary life reaches."""
+    from app.apps.rpg.rules.life_stories import who
 
-    switch.HOLD = True
-    found = sorted(who.reached(session["simulation_state"]))
-    switch.HOLD = False
-    return found
+    return sorted(who.reached(session["simulation_state"]))
 
 
-def played(path: str, person: str, hero: str, rule: str, seed: int, days: int, trust: int = TRUST) -> dict[str, Any]:
+def played(path: str, person: str, hero: str, seed: int, days: int, trust: int = TRUST) -> dict[str, Any]:
     began = time.time()
-    run = Run(json.loads(Path(path).read_text(encoding="utf-8")), person=person, hero=hero, rule=rule, seed=seed,
-              trust=trust)
+    run = Run(json.loads(Path(path).read_text(encoding="utf-8")), person=person, hero=hero, seed=seed, trust=trust)
     for _ in range(days):
         run.a_day()
     return {"world": Path(path).stem, "days": days, "took": round(time.time() - began), "turns": run.turn_no,
@@ -318,7 +299,7 @@ def _mean(values: list[float]) -> float:
     return round(statistics.fmean(values), 2) if values else 0.0
 
 
-def table(runs: list[dict[str, Any]], *, by: tuple[str, ...] = ("rule",)) -> list[str]:
+def table(runs: list[dict[str, Any]], *, by: tuple[str, ...] = ("world",)) -> list[str]:
     """One line for each group of runs."""
     groups: dict[tuple[str, ...], list[dict[str, Any]]] = {}
     for run in runs:
@@ -349,13 +330,13 @@ def table(runs: list[dict[str, Any]], *, by: tuple[str, ...] = ("rule",)) -> lis
 
 
 def _report(runs: list[dict[str, Any]]) -> None:
-    for by in (("rule",), ("rule", "hero"), ("world", "rule"), ("world", "person", "rule")):
+    for by in (("world",), ("hero",), ("world", "person")):
         print("\n".join(table(runs, by=by)), end="\n\n")
-    for rule in RULES:
-        rows = [run for run in runs if run["rule"] == rule]
+    for world in sorted({run["world"] for run in runs}):
+        rows = [run for run in runs if run["world"] == world]
         kinds = Counter(f"{point['kind']}:{point['how']}" for run in rows for point in run["points"])
         ends = Counter(plan.get("end", "under way") for run in rows for plan in run["plans"] if plan["who"] == run["person"])
-        print(rule, "kinds", kinds.most_common(14))
+        print(world, "kinds", kinds.most_common(14))
         print(" ", "none", Counter(f"{point['kind']}:{point['how']}" for run in rows for point in run["points"]
                                    if point["way"] == "none").most_common(8))
         print(" ", "their plans", dict(ends), "| story ends", dict(sum((Counter(run["ends"]) for run in rows), Counter())),
@@ -368,7 +349,6 @@ def main() -> int:
     parser.add_argument("--days", type=int, default=100)
     parser.add_argument("--seeds", type=int, default=1)
     parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--rules", default="".join(RULES))
     parser.add_argument("--heroes", default=",".join(HEROES))
     parser.add_argument("--people", default="", help="part of the ids to follow, by commas; everybody reached if empty")
     parser.add_argument("--trust", type=int, default=TRUST, help="the followed person's trust in the hero at the start")
@@ -379,17 +359,17 @@ def main() -> int:
         _report([json.loads(line) for line in Path(args.read).read_text(encoding="utf-8").splitlines() if line])
         return 0
     wanted = [one for one in args.people.split(",") if one]
-    todo = [(path, person, hero, rule, 1000 + seed, args.days, args.trust) for path in args.campaigns
+    todo = [(path, person, hero, 1000 + seed, args.days, args.trust) for path in args.campaigns
             for person in people(json.loads(Path(path).read_text(encoding="utf-8")))
             if not wanted or any(one in person for one in wanted)
-            for seed in range(args.seeds) for hero in args.heroes.split(",") for rule in args.rules]
+            for seed in range(args.seeds) for hero in args.heroes.split(",")]
     print(len(todo), "runs", flush=True)
     done = []
     with ProcessPoolExecutor(args.jobs) as pool:
         for future in as_completed([pool.submit(played, *one) for one in todo]):
             run = future.result()
             done.append(run)
-            print(len(done), run["world"], run["person"], run["hero"], run["rule"], run["seed"], f"{run['took']}s",
+            print(len(done), run["world"], run["person"], run["hero"], run["seed"], f"{run['took']}s",
                   "points", len(run["points"]), flush=True)
             if args.out:
                 with Path(args.out).open("a", encoding="utf-8") as out:

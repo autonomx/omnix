@@ -137,11 +137,12 @@ def test_giving_what_was_needed_through_the_move_ends_the_plan_the_next_day() ->
     simulation["world_model"]["npcs"][TOMAS]["location_id"] = SQUARE
     at = replace(moves._at(simulation, U, "turn:9"), here=(TOMAS,))
     made = moves.answer_need(at, TOMAS)
+    assert made.changes[0].delta_copper == -(40 - 12 - 8)  # what the pot holds counts toward it, the hero's stake too
     document = _apply(document, made.changes)
     before = purse(_sim(document))
-    assert _row(document)["end"]["cause"] == {"need_answered": DEBT["id"]}
+    assert _row(document)["end"]["cause"] == {"need_answered": DEBT["id"], "gift": f"gift:{DEBT['id']}:turn:9"}
     document = _apply(document, day.settle_day(_sim(document), 7))
-    assert U not in _sim(document)["undertakings"]["live"] and purse(_sim(document)) - before == 8
+    assert U not in _sim(document)["undertakings"]["live"] and purse(_sim(document)) == before
 
 
 # -- the hero's coin is never forgotten ---------------------------------------------------------------------------------

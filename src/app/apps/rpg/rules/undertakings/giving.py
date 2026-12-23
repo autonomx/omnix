@@ -43,9 +43,8 @@ def offers(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     needed for it. A loan only where one would be taken."""
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.trade import coins, purse
-    from app.apps.rpg.rules.life_stories import switch
 
-    if not switch.on() or not market_trade.active(simulation) or purse(simulation) <= 0:
+    if not market_trade.active(simulation) or purse(simulation) <= 0:
         return []
     known = need.known(simulation)
     here = _here(simulation) if known else set()
@@ -92,10 +91,9 @@ def move(simulation: Mapping[str, Any], name: str, *, trouble_id: str, target: s
          days: int | None = None, turn_key: str = "") -> Any:
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.trade import coins, purse
-    from app.apps.rpg.rules.life_stories import switch
     from app.apps.rpg.rules.undertakings.moves import Moved, _at, _no
 
-    if name not in MOVES or not switch.on() or not market_trade.active(simulation):
+    if name not in MOVES or not market_trade.active(simulation):
         return _no("That cannot be done now.")
     if trouble_id not in need.known(simulation):
         return _no("You know of no such trouble.")

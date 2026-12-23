@@ -86,13 +86,12 @@ def read(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[
 
 def _sum_found(simulation: Mapping[str, Any], change: HeroPartChanged) -> bool:
     """Whether what they answered was a sum, whose coin is noted as found (``undertakings/need.covered``)."""
-    from app.apps.rpg.rules.life_stories import switch
     from app.apps.rpg.rules.undertakings.need import COIN
     from app.apps.rpg.rules.undertakings.steps import live
 
     why = _s(_d(live(simulation).get(change.undertaking_id, {}).get("why")).get("trouble"))
     trouble = _d(_d(_d(_sections.undertakings_of(simulation)).get("troubles")).get(why))
-    return switch.on() and _s(trouble.get("kind")) in COIN
+    return _s(trouble.get("kind")) in COIN
 
 
 def _deeds(simulation: Mapping[str, Any], change: StateChange, let_go: Collection[str]) -> Iterator[tuple[str, str, bool]]:

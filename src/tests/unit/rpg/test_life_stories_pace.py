@@ -6,7 +6,7 @@ import pytest
 
 from app.apps.rpg.foundation.core import determinism
 from app.apps.rpg.foundation.state import changes as c
-from app.apps.rpg.rules.life_stories import causes, events, learning, switch
+from app.apps.rpg.rules.life_stories import causes, events, learning
 from app.apps.rpg.rules.social import ties
 from app.apps.rpg.rules.undertakings import choose, day, leaves, troubles
 from app.apps.rpg.rules.undertakings import figures as F
@@ -21,7 +21,6 @@ SHORT = {**DEBT, "id": "trouble:0:s", "kind": "short", "about": ""}
 
 @pytest.fixture(autouse=True)
 def _on(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "HOLD", True)
     monkeypatch.setattr(F, "LEAVES_IN", 100)
 
 
@@ -95,11 +94,9 @@ def test_it_falls_to_nobody_with_a_trouble_of_their_own_or_whom_none_may_fall_to
     assert not _left(busy)
 
 
-def test_the_day_leaves_one_and_nothing_while_the_rules_are_off(monkeypatch) -> None:
+def test_the_day_leaves_one() -> None:
     simulation = _sim(_ended(DEBT, "paid", "raise_coin"))
     assert [change.trouble["kind"] for change in day.left_day(simulation, 5)] == ["short"]
-    monkeypatch.setattr(switch, "HOLD", False)
-    assert day.left_day(simulation, 5) == []
 
 
 def test_what_it_leaves_is_an_event_that_names_the_trouble_before_it() -> None:
@@ -120,6 +117,12 @@ def test_what_it_leaves_is_an_event_that_names_the_trouble_before_it() -> None:
 def _town(*troubles_: dict) -> dict:
     document = _apply(_document(), [c.SettlementWoke(settlement=SQUARE, day=0)])
     return _apply(document, [c.TroubleBegan(trouble=row) for row in troubles_])
+
+
+def _following(document: dict, who: str) -> dict:
+    """Whose life the story follows."""
+    _sim(document).setdefault("quest_state", {})["life_stories"] = {"open": {"npc_id": who}}
+    return document
 
 
 def _rolls(monkeypatch, **by: int) -> None:
@@ -143,8 +146,7 @@ def _begun_of(document: dict, on: int = 1) -> list[tuple[str, str]]:
 
 
 def test_whoever_is_followed_has_a_chance_of_their_own_at_the_towns_odds(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "FOLLOWED", frozenset({TOMAS}))
-    document = _town(DEBT)
+    document = _following(_town(DEBT), TOMAS)
     _rolls(monkeypatch, start=99, followed=F.START_IN["standard"] - 1)
     assert _begun_of(document) in ([(TOMAS, "raise_coin")], [(ELARA, "collect")], [(MIRI, "help")], [(ORIK, "help")])
     _rolls(monkeypatch, start=99, followed=F.START_IN["standard"])
@@ -154,24 +156,22 @@ def test_whoever_is_followed_has_a_chance_of_their_own_at_the_towns_odds(monkeyp
 def test_nobody_else_has_one_and_it_is_only_for_what_is_theirs(monkeypatch) -> None:
     _rolls(monkeypatch, start=99, followed=0)
     assert _begun_of(_town(DEBT)) == []
-    monkeypatch.setattr(switch, "FOLLOWED", frozenset({MIRI}))
     monkeypatch.setattr(choose, "KINDS", {raise_coin.KIND: raise_coin, collect.KIND: collect})
-    assert _begun_of(_town(DEBT)) == [], "someone else's debt, and no plan of theirs"
+    assert _begun_of(_following(_town(DEBT), MIRI)) == [], "someone else's debt, and no plan of theirs"
 
 
 def test_it_takes_nobodys_place_and_stands_one_above_the_towns_cap_and_no_more(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "FOLLOWED", frozenset({TOMAS}))
+    document = _following(_town(DEBT), TOMAS)
     _rolls(monkeypatch, start=0, followed=0)
     monkeypatch.setattr(F, "CAPS", {"standard": 0})
-    assert len(_begun_of(_town(DEBT))) == 1
+    assert len(_begun_of(document)) == 1
     monkeypatch.setattr(F, "CAPS", {"standard": -1})
-    assert _begun_of(_town(DEBT)) == []
+    assert _begun_of(document) == []
 
 
 def test_when_the_town_has_begun_theirs_today_there_is_no_second(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "FOLLOWED", frozenset({TOMAS}))
     _rolls(monkeypatch, start=0, followed=0)
-    assert len(_begun_of(_town(DEBT))) == 1
+    assert len(_begun_of(_following(_town(DEBT), TOMAS))) == 1
 
 
 # -- a plan that can't begin -------------------------------------------------------------------------------------------------
@@ -201,8 +201,6 @@ def test_nobody_rests_before_they_answer_what_the_last_trouble_left(monkeypatch)
     left = {**SHORT, "cause": {"from": leaves.AFTER, "trouble": "trouble:0:u", leaves.AFTER: 1}}
     assert _begun_of(_rested(_town(SHORT))) == []
     assert _begun_of(_rested(_town(left))) == [(TOMAS, "raise_coin")]
-    monkeypatch.setattr(switch, "FRESH", False)
-    assert _begun_of(_rested(_town(left))) == []
 
 
 def test_only_someone_with_a_way_out_comes_to_want_out_of_their_work(monkeypatch) -> None:
@@ -218,8 +216,6 @@ def test_only_someone_with_a_way_out_comes_to_want_out_of_their_work(monkeypatch
     assert fallen({MIRI}) == [(MIRI, "wants_out")] * 8
     none = fallen(set())
     assert {kind for _, kind in none} == {"short"} and {who for who, _ in none} <= {MIRI, TOMAS, ELARA}
-    monkeypatch.setattr(switch, "HOLD", False)
-    assert {kind for _, kind in fallen(set())} == {"wants_out"}, "off, it falls to anybody, as it did"
 
 
 def test_a_way_out_is_one_that_could_begin_today() -> None:

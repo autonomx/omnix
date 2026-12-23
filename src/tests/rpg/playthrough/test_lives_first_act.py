@@ -17,8 +17,7 @@ pytestmark = POSTGRES
 
 
 def _says(document: dict, npc: str = BRAN) -> audit.Row:
-    with audit.rules(True):
-        return audit.table(document, [npc])[npc]
+    return audit.table(document, [npc])[npc]
 
 
 @pytest.fixture
@@ -62,9 +61,7 @@ def test_the_act_keeps_him_while_it_needs_him_and_he_lives_between_the_acts(befo
 
     after = _says(between)
     assert after.says == replace(settled.says, moved_by=after.says.moved_by)
-    assert after.threads == {"main-1"} and not audit.disagreements(after, on=True)
-    with audit.rules(False):  # as it was before: named once, and out of ordinary life for good
-        assert not audit.table(between, [BRAN])[BRAN].says.story
+    assert after.threads == {"main-1"} and not audit.disagreements(after)
 
 
 def test_he_never_does_anything_off_the_list_between_the_acts(between) -> None:
@@ -78,13 +75,12 @@ def test_he_never_does_anything_off_the_list_between_the_acts(between) -> None:
 def test_only_his_own_thread_or_a_crossing_moves_him(between) -> None:
     from app.apps.rpg.rules.life_stories import moves
 
-    with audit.rules(True):
-        simulation = _sim(_side(between))
-        for by in ("game_master", "force", "act", "written"):
-            assert moves.refused(simulation, BRAN, by, threads=["side-1"]), by
-            assert not moves.refused(simulation, BRAN, by, threads=["main-1"]), by
-        assert not moves.refused(simulation, BRAN, "act", threads=["side-1"], needed=[BRAN])
-        assert {BRAN, ELARA, MIRA} <= moves.kept(simulation, "game_master")
+    simulation = _sim(_side(between))
+    for by in ("game_master", "force", "act", "written"):
+        assert moves.refused(simulation, BRAN, by, threads=["side-1"]), by
+        assert not moves.refused(simulation, BRAN, by, threads=["main-1"]), by
+    assert not moves.refused(simulation, BRAN, "act", threads=["side-1"], needed=[BRAN])
+    assert {BRAN, ELARA, MIRA} <= moves.kept(simulation, "game_master")
 
 
 def test_a_later_act_keeps_him_again_and_a_thread_that_is_over_only_leaves_his_seat(before, between) -> None:

@@ -8,7 +8,8 @@ named neighbour, a sum they need, or enough of their work. It begins that day; n
 
 A trouble nobody acts on is settled by time: after ``LAPSE_DAYS`` a debt is written off, a sum no longer wanted,
 someone at peace with their work; after ``WRONG_DAYS`` a wrong is let go. A missing person never lapses. The days
-aren't counted while an undertaking answers it, and begin again when one ends without settling it.
+aren't counted while an undertaking answers it, and begin again when one ends without settling it. A debt the world's
+author wrote (life-stories.md, section 5) isn't written off while both of them live: it is part of who they are.
 """
 from __future__ import annotations
 
@@ -17,9 +18,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
 from app.apps.rpg.rules.undertakings import figures as F
+
+AUTHOR = "author"  # what a debt written in the world came from
 
 
 def section(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -93,9 +96,7 @@ def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: l
 def _whom(simulation: Mapping[str, Any], rng: Any, candidates: list[str], kind: str, settlement: str, day: int) -> str:
     """Whom it falls to. Only somebody who could do something about it comes to want out of their work
     (life-stories.md, section 4): for anybody else it would be sixty days of nothing."""
-    from app.apps.rpg.rules.life_stories import switch
-
-    if kind != "wants_out" or not (switch.on() and switch.WAYS):
+    if kind != "wants_out":
         return rng.choice(candidates)
     from app.apps.rpg.rules.undertakings.choose import way_out
 
@@ -105,11 +106,32 @@ def _whom(simulation: Mapping[str, Any], rng: Any, candidates: list[str], kind: 
                  if way_out(simulation, npc, {**wanting, "who": npc}, settlement, day)), "")
 
 
+def written(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """The debts the world's author wrote for its people (their ``owes``: to whom, and how many meals' worth), as the
+    troubles a campaign begins with."""
+    out: list[StateChange] = []
+    for who, person in sorted(K.people(simulation).items()):
+        for row in _l(_d(person).get("owes")):
+            to, meals = _s(_d(row).get("to")), int(_d(row).get("meals") or 0)
+            if meals > 0 and to != who and K.alive(simulation, to) and K.alive(simulation, who):
+                out.append(TroubleBegan(trouble={
+                    "id": f"trouble:{day}:{who}:{len(out)}", "who": who, "kind": "owes", "about": to,
+                    "sum": meals * _meal(simulation), "cause": {"from": AUTHOR}, "since": day}))
+    return out
+
+
+def _stays(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    """Whether time leaves it be: somebody missing, and a debt the author wrote while both of them live."""
+    return row.get("kind") == "missing" or (
+        _s(_d(row.get("cause")).get("from")) == AUTHOR
+        and all(K.alive(simulation, _s(row.get(one))) for one in ("who", "about")))
+
+
 def lapses(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
-    """The open troubles time settles today, by id: none while an undertaking answers one, and no missing person."""
+    """The open troubles time settles today, by id: none while an undertaking answers one, nor one that stays."""
     out: list[StateChange] = []
     for row in open_of(simulation):
-        if _s(row.get("answering")) or row.get("kind") == "missing":
+        if _s(row.get("answering")) or _stays(simulation, row):
             continue
         days = F.WRONG_DAYS if row.get("kind") == "wronged" else F.LAPSE_DAYS
         if day - int(row.get("counted_from") or row.get("since") or 0) >= days:

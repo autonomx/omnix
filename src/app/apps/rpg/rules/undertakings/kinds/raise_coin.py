@@ -38,10 +38,9 @@ def weight(character: Any) -> int:
 
 def _wanted(trouble: Mapping[str, Any]) -> int:
     """What is to be raised: the sum, less what has been found for it since (``need.unfound``)."""
-    from app.apps.rpg.rules.life_stories import switch
     from app.apps.rpg.rules.undertakings.need import unfound
 
-    return unfound(trouble) if switch.on() else int(trouble.get("sum") or 0)
+    return unfound(trouble)
 
 
 def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:

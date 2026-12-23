@@ -48,11 +48,17 @@ def _word_of(simulation: Mapping[str, Any], npc_id: str, acts: Sequence[str], st
 
 def _said_over(simulation: Mapping[str, Any], trouble_id: str) -> bool:
     """Whether whose trouble it was has told the hero that it is behind them (``undertakings/confiding``)."""
+    from app.apps.rpg.rules.social import telling
+
+    return telling.OVER in _said_of(simulation, trouble_id)
+
+
+def _said_of(simulation: Mapping[str, Any], trouble_id: str) -> set[str]:
+    """What the hero has heard said of a trouble: that they have it, that it is over."""
     from app.apps.rpg.foundation.state import social_book as B
     from app.apps.rpg.rules.social import telling
 
-    return any(_s(row.get("about")) == trouble_id and _s(row.get("what")) == telling.OVER
-               for row in telling.heard_by(simulation, B.HERO))
+    return {_s(row.get("what")) for row in telling.heard_by(simulation, B.HERO) if _s(row.get("about")) == trouble_id}
 
 
 def _shown(event: Mapping[str, Any], changes: Sequence[StateChange]) -> bool:
@@ -125,10 +131,15 @@ def way(event: Mapping[str, Any]) -> str:
 
 def cause_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
     """Whether the hero knows what brought it about: their own coin, a plan they know of, or an earlier
-    trouble they know of."""
+    trouble they know of. The road is said with the trouble it brought, or the end it brought, by whoever tells of it."""
     cause = _d(event.get("cause"))
     if cause.get("kind") in (causes.GIFT, causes.LOAN):
         return bool(_d(event.get("hero")).get("caused"))
+    if cause.get("kind") == causes.ROAD:
+        from app.apps.rpg.rules.social.telling import OVER
+
+        said = _said_of(after, _s(event.get("of")))
+        return OVER in said if event.get("kind") == E.OVER else bool(said - {OVER})
     if cause.get("kind") == causes.TROUBLE:
         from app.apps.rpg.rules.undertakings.need import known
 

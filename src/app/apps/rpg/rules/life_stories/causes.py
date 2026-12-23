@@ -17,9 +17,7 @@ TROUBLE = "trouble"  # an earlier trouble that ended (``undertakings/leaves``), 
 
 def stamped(changes: Iterable[StateChange], kind: str, cause_id: str) -> list[StateChange]:
     """``changes`` with ``kind`` and ``cause_id`` on those that can say why and don't yet."""
-    from app.apps.rpg.rules.life_stories import switch
-
-    if not switch.on() or not cause_id:
+    if not cause_id:
         return list(changes)
     return [change.model_copy(update={"cause": {"kind": kind, "id": cause_id}})
             if isinstance(change, (TroubleSettled, HomeMoved, WorkChanged)) and not change.cause

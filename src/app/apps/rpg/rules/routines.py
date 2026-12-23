@@ -25,7 +25,6 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import FactLearned, StateChange
 from app.apps.rpg.rules.consequences import moved_people
-from app.apps.rpg.rules.life_stories import switch as _lives
 
 MINUTES_PER_DAY = 24 * 60
 HOME = "home"  # a made person's step at home (rules/population.py)
@@ -307,7 +306,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             found[npc_id] = Whereabouts("")
             continue
         if npc_id in moved:  # where the world's facts put them; gone, nowhere
-            found[npc_id] = Whereabouts(*moved[npc_id], lent=_lives.on())
+            found[npc_id] = Whereabouts(*moved[npc_id], lent=True)
             continue
         if npc_id in abed:  # where they sleep, which may be no place of the world's (a made person's home)
             found[npc_id] = Whereabouts(_sick.bed_of(simulation, npc_id, schedules.get(npc_id) or []),
@@ -363,8 +362,6 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 def _was_lent(simulation: Mapping[str, Any], npc_id: str, kept: Mapping[str, Any], minute: int) -> bool:
     """Whether the place somebody was last put was only lent to them by a move, a cell or a hiding place. A save from
     before the mark has none: a last place that is an ended game master's move's own is taken for lent."""
-    if not _lives.on():
-        return False
     if kept.get("lent") is True:
         return True
     ended = _d(_d(_d(_sections.goal_state_of(simulation)).get(npc_id)).get(GAME_MASTER_GOAL))
@@ -388,7 +385,7 @@ def _within_gates(simulation: Mapping[str, Any], shut: frozenset[str], npc_id: s
         return going
     held = _s(kept.get("activity")) in _lent()
     # Still lent while the gates keep them there: once they open, it is no place to stay in.
-    lent = _lives.on() and held or _was_lent(simulation, npc_id, kept, minute)
+    lent = held or _was_lent(simulation, npc_id, kept, minute)
     return Whereabouts(last, "" if held else _s(kept.get("activity")), lent=lent)
 
 
@@ -427,7 +424,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     now = clock(simulation)
     return Folded([WhereaboutsChanged(people=(PersonWhereabouts(npc_id=npc_id, location_id=place,
                                                                 activity=_s(payload.get("activity")),
-                                                                lent=_lives.on()),)),
+                                                                lent=True),)),
                    BeatAdvanced(person_id=npc_id, goal_id=GAME_MASTER_GOAL, beat=f"moved:{now}", location_id=place,
                                 activity=_s(payload.get("activity")), source="game_master", at_minute=now),
                    *brought_by(simulation, npc_id, place, day=now // MINUTES_PER_DAY),  # its word (Q-447)
@@ -477,7 +474,7 @@ def beat_moves(simulation: Mapping[str, Any], minute: int | None = None) -> dict
         for goal_id, held in ((str(goal_id), _d(held)) for goal_id, held in _d(row).items()):
             if _s(held.get("location_id")) or held.get("gone") is True:
                 at = _moved_at(held)
-                if goal_id == GAME_MASTER_GOAL and _lives.on() and now - at >= GAME_MASTER_MOVE_MINUTES:
+                if goal_id == GAME_MASTER_GOAL and now - at >= GAME_MASTER_MOVE_MINUTES:
                     continue
                 if str(npc_id) not in found or at >= found[str(npc_id)][0]:
                     found[str(npc_id)] = (at, _s(held.get("location_id")), _s(held.get("activity")))

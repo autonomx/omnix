@@ -84,6 +84,31 @@ def test_of_a_trouble_the_hero_knew_of_they_say_it_is_over(they, how, said):
     assert view.heard_of(_sim(document), TOMAS) == [] and _talk(document)[1] == []
 
 
+def test_the_road_behind_it_is_said_with_it_and_with_its_end(they):
+    they["candour"] = 5
+    row = {**DEBT, "kind": "short", "cause": {"from": "road", "place": "place:square"}}
+    began = {"kind": "trouble_new", "of": DEBT["id"], "cause": {"kind": "road", "id": "place:square"}}
+    ended = {**began, "kind": "trouble_over"}
+    document = _apply(_document(), [c.TroubleBegan(trouble=row)])
+    assert not learning.cause_known(began, _sim(document))
+    document, lines = _talk(document)
+    assert lines[0].endswith("they are short of coin, now that the roads choke trade.")
+    assert learning.cause_known(began, _sim(document)) and not learning.cause_known(ended, _sim(document))
+    document = _apply(document, [c.TroubleSettled(trouble_id=DEBT["id"], how="answered", day=2,
+                                                  cause={"kind": "road", "id": "place:square"})])
+    document, lines = _talk(document)
+    assert lines[0].endswith(f"{confiding.ROAD_OPEN}.") and learning.cause_known(ended, _sim(document))
+
+
+def test_one_known_only_by_the_plan_for_it_is_still_told_when_the_road_is_behind_it(they, monkeypatch):
+    they["candour"] = 5
+    monkeypatch.setattr(need, "known", lambda simulation: {DEBT["id"]})
+    assert _talk(_owing())[1] == []
+    road = _apply(_document(), [c.TroubleBegan(trouble={**DEBT, "kind": "short", "cause": {"from": "road", "place": "p"}})])
+    document, lines = _talk(road)
+    assert len(lines) == 1 and _talk(document)[1] == []
+
+
 def test_one_the_hero_never_heard_of_ends_without_a_word(they):
     they["candour"] = 5
     assert _talk(_settled(_owing()))[1] == []

@@ -119,7 +119,9 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "in on it, lend a hand with a part of it or do that part so it fails, advise doing it a night "
                     "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
-                    "what one of them holds against you, or leave it", frozenset({"undertaking"})),
+                    "what one of them holds against you, or leave it; or give or lend someone here coin toward a "
+                    "trouble of theirs, when SCENE lists that choice (the sum in the money slot)",
+                    frozenset({"undertaking"})),
     "settle": ("close a matter the hero has found out about, aimed at one of its choices listed in SCENE: settle a "
                "quest one of those ways, let a question lie, or look into what never added up; only when the line "
                "plainly does that and names or fits one choice: telling somebody, asking them, accusing them or "
@@ -132,7 +134,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "41",
+    "rpg.turn_intent.readings", "42",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -185,7 +187,7 @@ _PROMPT = prompt_template(
     "(borrow, repay or lend, for lend), holding (rent_room, rent_house, buy_house, buy_stall, buy_workshop, stock, "
     "margin, draw, sell_room, sell_house, sell_stall or sell_workshop (the holding it names; sell when it names none), "
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
-    "and coin; also an offering's, for rite), and manner "
+    "and coin; also an offering's, for rite, and a gift's or a loan's toward a trouble, for undertaking), and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out). A check to "
     "persuade, intimidate or deceive a person is aimed at them, with the topics or step it is about when the line "

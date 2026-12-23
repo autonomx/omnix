@@ -14,13 +14,13 @@ AUTHORED_CANON = "published_world"
 # A person's fields their public page leaves out: their secrets; who they are inside (the profile: temperament, never
 # told by number, Q-134, and leanings, never told by name, party.md, 2), which the rules and the line writer read
 # from the world (rules/dialogue/profiles.py); the party's own bookkeeping (party.md, 1 and 7); and whom
-# they like and don't and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
+# they like and don't, whom they owe and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
 # What a being can do and what hurts it, whom a power is learned from (powers.md, 9): also learned in play, by asking.
 _OF_POWERS = frozenset({"power_user", "powers", "harm", "teaches_powers", "wards"})
 # These in no part of the bible at all, whose places' entities go to the model whole (runtime_lore_materialization.py):
 # a ward's row says what it holds, and from whom it may be had (powers.md, 10).
 _LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "wards"})
-_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades",
+_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "owes",
                               "roams"}) | _OF_POWERS
 
 

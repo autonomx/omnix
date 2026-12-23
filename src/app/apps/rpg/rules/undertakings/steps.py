@@ -297,12 +297,11 @@ def take(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str, 
     """What became of a step at its last minute: done where they were there for it, else missed and planned once more,
     and failed on the second miss."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.life_stories.switch import on
     from app.apps.rpg.rules.undertakings.settled_life import settled_lives
 
     undertaking = live(simulation).get(undertaking_id) or {}
     minute = int(step.get("to") or 0) - 1
-    if on() and _s(step.get("does")) == "recruit" and _s(step.get("with")) in settled_lives(simulation):
+    if _s(step.get("does")) == "recruit" and _s(step.get("with")) in settled_lives(simulation):
         return [StepTaken(undertaking_id=undertaking_id, step_id=_s(step.get("step")), state="failed", minute=minute)]
     where = routines.whereabouts(simulation, minute, since=min(since, minute))
     doers = [npc for npc in (_s(step.get("who")), _s(step.get("with"))) if npc]

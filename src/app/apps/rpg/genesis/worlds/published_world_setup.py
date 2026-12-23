@@ -86,9 +86,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "harm": _stands_to_harm(character.get("harm")),
                 **_kin_fields(character, {clean_text(row.get("id")) for row in characters}),
                 # whom they know and their own warmth to them (social-life.md, 3), and the trades they came with
-                # (npc-lives.md, 5): publication refuses a breach
+                # (npc-lives.md, 5), and whom they owe (life-stories.md, 5): publication refuses a breach
                 **{key: [dict(row) for row in _rows_or_texts(character.get(key)) if isinstance(row, Mapping)]
-                   for key in ("ties", "trades")},
+                   for key in ("ties", "trades", "owes")},
                 # the powers they teach, each with its author's own price and hours or none (powers.md, section 9)
                 "teaches_powers": _teaches(character.get("teaches_powers")),
             }.items() if value},

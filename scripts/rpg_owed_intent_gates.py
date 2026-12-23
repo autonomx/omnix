@@ -172,6 +172,10 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
                                                                  ("when", str(start)))]
     outside, _ = reduce(snapshot, [c.TroubleBegan(trouble=trouble), c.UndertakingBegan(undertaking=plan), *learned])
     inside, _ = reduce(outside, [c.HeroPartChanged(undertaking_id=uid, part="taking_part", by=members[0], day=day)])
+    # What it is for, known: the hero may give or lend coin toward it (life-stories.md, 4).
+    need, _ = reduce(outside, [c.UndertakingLearned(undertaking_id=uid, fact="why", value="owes", how="told",
+                                                    source=members[0], day=day)])
+    need = _wealthy(need)
     # The night itself (step 5): the hero in it at the place, its window open, both of them there.
     night, _ = reduce(inside, [c.WindowOpened(undertaking_id=uid, how="part", minute=start)])
     night_sim = night["simulation_state"]
@@ -182,7 +186,8 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
         night_sim.setdefault("npc_index", {}).setdefault(npc, {})["location_id"] = aim
     names = {"a": person_name(sim, members[0]), "b": person_name(sim, members[1]), "owner": person_name(sim, owner),
              "guard": person_name(sim, guard)}
-    return {"village_scheme": outside, "village_scheme_in": inside, "village_night_in": night}, names
+    return {"village_scheme": outside, "village_scheme_in": inside, "village_night_in": night,
+            "village_need": need}, names
 
 
 # --- aspiration -----------------------------------------------------------------------------------------------------

@@ -9,7 +9,6 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules import deeds
 from app.apps.rpg.rules.economy import credit
 from app.apps.rpg.rules.economy.trade import purse
-from app.apps.rpg.rules.life_stories import switch
 from app.apps.rpg.rules.undertakings import day, giving, moves, need
 from app.apps.rpg.rules.undertakings import figures as F
 from app.apps.rpg.rules.undertakings.kinds import raise_coin, venture
@@ -22,7 +21,6 @@ GIVEN = {"trouble_id": DEBT["id"], "target": TOMAS, "turn_key": "turn:9"}
 
 @pytest.fixture(autouse=True)
 def _on(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "HOLD", True)
     monkeypatch.setattr(giving, "_here", lambda simulation: {TOMAS})
     monkeypatch.setattr(credit, "_present", lambda simulation: [TOMAS])
 
@@ -111,6 +109,20 @@ def test_it_is_offered_with_its_price_as_a_choice_of_the_scene_and_made_by_it() 
     choice = next(one for one, _ in moves.choices(simulation) if "gift" in one)
     made = moves.chosen(simulation, choice, turn_key="turn:9", money="10 copper")
     assert next(change for change in made.changes if isinstance(change, c.TroubleEased)).coins == 10
+
+
+def test_typed_words_give_coin_for_a_trouble_by_the_same_move() -> None:
+    from app.apps.rpg.rules.intent.reading import IntentCandidate
+    from app.apps.rpg.session.turn.planning import plan_action
+
+    simulation = _sim(_trusted(_owing()))
+    for name in ("gift", "lend_for"):
+        choice = next(one for one, _ in moves.choices(simulation) if one.startswith(f"um|{name}|"))
+        planned = plan_action(IntentCandidate(family="undertaking", target_id=choice, confidence=0.9))
+        assert (planned.mechanic, planned.target_id, planned.reason) == ("undertaking", choice, name)
+        made = moves.chosen(simulation, planned.target_id, turn_key="turn:9", money="ten copper", days=10)
+        assert not made.refused
+        assert next(change for change in made.changes if isinstance(change, c.TroubleEased)).coins == 10
 
 
 def test_ninety_raised_and_ten_given_is_all_of_a_hundred_and_the_plan_stops() -> None:
@@ -218,10 +230,3 @@ def test_a_way_only_talked_out_of_or_put_off_may_be_tried_again_and_no_other(cau
     row = _debt(document)
     assert "raise_coin" in tried(row) and "raise_coin" in tried(row, 5 + F.AGAIN_DAYS - 1)
     assert ("raise_coin" not in tried(row, 5 + F.AGAIN_DAYS)) is back
-
-
-def test_with_the_switch_off_nothing_is_offered_and_answering_costs_the_whole_sum(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "HOLD", False)
-    document = _known(_heard(_begun(pot=12)))
-    assert giving.offers(_sim(document)) == []
-    assert moves.answer_need(_at(document), TOMAS).changes[0].delta_copper == -40

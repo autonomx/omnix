@@ -3,15 +3,13 @@ written person of a world, side by side.
 
 Seven parts each decide for themselves: ordinary troubles, the choice of a plan, being asked into one, wishes, World
 lives, moves, and stories. ``table`` puts the questions to the code itself, in the campaign it is given, and
-``disagreements`` says where two of them don't fit together, ``differences`` what the switch changed. Pure: a document
-in, rows out; whatever has to be rolled or fitted is replaced, so only the rule about *who* is left.
+``disagreements`` says where two of them don't fit together, ``strays`` where a settled life has more or less than its
+list. Pure: a document in, rows out; whatever has to be rolled or fitted is replaced, so only the rule about *who* is left.
 """
 from __future__ import annotations
 
 import copy
-from collections.abc import Iterator
-from contextlib import contextmanager
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
@@ -19,7 +17,7 @@ from unittest.mock import patch
 from app.apps.rpg.rules.aspirations import kinds as wishes
 from app.apps.rpg.rules.aspirations import nature
 from app.apps.rpg.rules.family import lives
-from app.apps.rpg.rules.life_stories import moves, road, switch, who
+from app.apps.rpg.rules.life_stories import moves, road, who
 from app.apps.rpg.rules.undertakings import choose, day, people, settled_life, troubles
 from app.apps.rpg.rules.undertakings import figures as F
 
@@ -51,12 +49,6 @@ class Row:
     says: Says
     settled: bool  # whether they lead a settled life
     threads: frozenset[str] = field(default_factory=frozenset)  # that hold them
-
-
-@contextmanager
-def rules(on: bool) -> Iterator[None]:
-    with patch.object(switch, "HOLD", on):
-        yield
 
 
 def written(document: dict) -> list[str]:
@@ -114,7 +106,8 @@ def _falls(simulation: dict, npc_id: str, fit: set[str], settled: set[str]) -> f
     """What the draw really gives them, over enough weeks that each of the two people has been drawn."""
     found = set()
     for kind in ("owes", "short", "wants_out"):
-        with patch.object(F, "ORDINARY_IN", 100), patch.object(F, "ORDINARY_KINDS", ((kind, 1),)):
+        with patch.object(F, "ORDINARY_IN", 100), patch.object(F, "ORDINARY_KINDS", ((kind, 1),)), \
+                patch.object(choose, "way_out", lambda *_: True):
             for week in range(1, 25):
                 for change in troubles.ordinary(simulation, week * DAY, "settlement:audit", [STAND_IN, npc_id],
                                                 fit=fit | {STAND_IN}, settled=settled):
@@ -170,7 +163,7 @@ def _plans(simulation: dict, npc_id: str, given: dict[str, Any]) -> tuple[frozen
 
 
 def table(document: dict, asked: list[str]) -> dict[str, Row]:
-    """What the seven parts say about each of ``asked``, with the switch as it is."""
+    """What the seven parts say about each of ``asked``."""
     simulation = _awake(document["simulation_state"])
     fit, may = _who_falls(simulation)
     given = _who_chooses(simulation)
@@ -212,7 +205,7 @@ ANSWERED_BY = {trouble: {kind for kind, module in choose.KINDS.items() if troubl
 HOLDS_THE_REST = frozenset({"force", "written", "game_master"})
 
 
-def disagreements(row: Row, *, on: bool, followed: bool = False) -> list[str]:
+def disagreements(row: Row, *, followed: bool = False) -> list[str]:
     """Where two parts don't fit together about one person."""
     says, out = row.says, []
     own = {kind for kind in ("owes", "short", "wants_out") if kind in says.falls}
@@ -232,8 +225,6 @@ def disagreements(row: Row, *, on: bool, followed: bool = False) -> list[str]:
         out.append("a wish of theirs and a plan for one don't go together")
     if says.asked_lawful and not own:
         out.append("they are asked into plans, and nothing of their own ever falls to them")
-    if not on:
-        return out + (["a move is refused with the rules off"] if says.moved_by != frozenset(MOVERS) else [])
     if row.settled:
         if says.plans - set(settled_life.MAY):
             out.append(f"a settled life has more than its list: {sorted(says.plans - set(settled_life.MAY))}")
@@ -254,21 +245,18 @@ def disagreements(row: Row, *, on: bool, followed: bool = False) -> list[str]:
 SHORT_LIST = {"falls": frozenset({"owes", "short", "owed"}), "plans": frozenset(settled_life.MAY), "story": True}
 
 
-def differences(off: Row, on: Row, launch: Row, state: str) -> list[str]:
-    """What the rules changed for one person that the note doesn't ask for. ``launch`` is what they say of them at
-    launch, with the rules on."""
-    changed = {one.name for one in fields(Says) if getattr(off.says, one.name) != getattr(on.says, one.name)}
+def strays(row: Row, launch: Row, state: str) -> list[str]:
+    """Where somebody has other than the note gives them. ``launch`` is what the parts say of them at launch."""
     if state == "the thread over":  # it keeps nobody: they are as they were before it
-        return [] if on.says == launch.says else ["a thread that is over still changes something for them"]
+        return [] if row.says == launch.says else ["a thread that is over still changes something for them"]
     out = []
-    if changed & {"falls", "plans", "story"}:
-        now = {name: getattr(on.says, name) for name in SHORT_LIST}
-        if not on.settled or off.says.falls or off.says.plans or off.says.story or now != SHORT_LIST:
-            out.append(f"changed by more than the short list: {sorted(changed)}")
-    if "moved_by" in changed and not (on.threads or state == "followed"):
+    has = {name: getattr(row.says, name) for name in SHORT_LIST}
+    if row.settled and has["story"] and has != SHORT_LIST:
+        out.append("a settled life has other than its short list")
+    if row.says.moved_by != frozenset(MOVERS) and not (row.threads or state == "followed"):
         out.append("held against a move by nothing")
-    return out + [f"{name} changed" for name in sorted(changed - {"falls", "plans", "story", "moved_by"})]
+    return out
 
 
-__all__ = ["ANSWERED_BY", "MOVERS", "Row", "STATES", "Says", "differences", "disagreements", "full", "in_state", "rules",
+__all__ = ["ANSWERED_BY", "MOVERS", "Row", "STATES", "Says", "disagreements", "full", "in_state", "strays",
            "table", "written"]

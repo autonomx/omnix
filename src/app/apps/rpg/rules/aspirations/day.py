@@ -116,11 +116,10 @@ def _after(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], d
 
 def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.life_stories.switch import on
     from app.apps.rpg.rules.social import ties
     from app.apps.rpg.rules.undertakings.settled_life import settled_lives
 
-    settled = settled_lives(simulation) if on() else set()
+    settled = settled_lives(simulation)
     out: list[StateChange] = []
     for npc_id, row in rows(simulation).items():
         state = _s(row.get("state"))
@@ -130,7 +129,7 @@ def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
             out.append(moved(simulation, npc_id, row, day, state="unfulfilled", turn="unfulfilled",
                              cause={"died": True}, until=None))
             continue
-        if on() and (npc_id in settled or "paused" in row):  # a settled life: it waits, its clocks with it (Q-996)
+        if npc_id in settled or "paused" in row:  # a settled life: it waits, its clocks with it (Q-996)
             if (npc_id in settled) != ("paused" in row):
                 out.append(moved(simulation, npc_id, row, day, state=state,
                                  turn="paused" if npc_id in settled else "unpaused"))

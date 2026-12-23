@@ -237,12 +237,11 @@ def ask_in(at: _At, target: str) -> Moved:
 
 def _wanted(at: _At) -> int:
     """The sum its pot is to hold: a stall's is its own; one raised for a trouble, what hasn't been found for it."""
-    from app.apps.rpg.rules.life_stories import switch
     from app.apps.rpg.rules.undertakings import need
     from app.apps.rpg.rules.undertakings.kinds import raise_coin, talk
 
     trouble = talk.trouble_of(at.simulation, at.row)
-    if switch.on() and _s(at.row.get("kind")) == raise_coin.KIND and trouble:
+    if _s(at.row.get("kind")) == raise_coin.KIND and trouble:
         return need.unfound(trouble)
     return int(_d(at.row.get("aim")).get("sum") or 0)
 
@@ -250,9 +249,8 @@ def _wanted(at: _At) -> int:
 def _named(at: _At, money: str) -> int:
     """The coin the player named to put toward it: 0 when none, or all of it; less when a sum was named but not read."""
     from app.apps.rpg.rules.economy import credit
-    from app.apps.rpg.rules.life_stories import switch
 
-    if not switch.on() or not money.strip() or credit.whole_sum(money):
+    if not money.strip() or credit.whole_sum(money):
         return 0
     return credit.sum_named(at.simulation, money) or -1
 
@@ -509,7 +507,6 @@ def answer_need(at: _At, target: str) -> Moved:
     with it."""
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.trade import coins, purse
-    from app.apps.rpg.rules.life_stories import switch
     from app.apps.rpg.rules.undertakings import need
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
@@ -523,7 +520,7 @@ def answer_need(at: _At, target: str) -> Moved:
     who = _s(trouble.get("who"))
     if target != who or who not in at.here:
         return _no("The one it is for isn't here.")
-    counted = switch.on() and not wrong  # what has been found and raised counts toward it
+    counted = not wrong  # what has been found and raised counts toward it
     cost = need.still_needed(at.simulation, trouble) if counted else int(trouble.get("sum") or 0)
     if cost <= 0:
         return _no("Its sum is raised already.")

@@ -18,7 +18,6 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import MemberChanged, StateChange, StepTaken, UndertakingSettled
-from app.apps.rpg.rules.life_stories.switch import on
 
 MAY = ("collect", "help", "investigate", "make_peace", "raise_coin", "search")
 ORDINARY = ("owes", "short")  # what of ordinary life's troubles may fall to them
@@ -45,7 +44,7 @@ def may_live(simulation: Mapping[str, Any]) -> set[str]:
     """Those of them nothing else keeps out: they have the short list."""
     from app.apps.rpg.rules.undertakings.people import otherwise_kept
 
-    return settled_lives(simulation) - otherwise_kept(simulation, lawless=False) if on() else set()
+    return settled_lives(simulation) - otherwise_kept(simulation, lawless=False)
 
 
 def allows(undertaking: Mapping[str, Any]) -> bool:
@@ -67,8 +66,6 @@ def begun_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """What those who came to lead a settled life were in the middle of: a plan of theirs that isn't one of the six is
     dropped, somebody else's they leave. Asked first in the day, before coin is raised or anything is settled. One
     already done runs out its days."""
-    if not on():
-        return []
     from app.apps.rpg.rules.undertakings import steps as S
 
     now = settled_lives(simulation)

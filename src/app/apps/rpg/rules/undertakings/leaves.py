@@ -86,10 +86,7 @@ def left_day(simulation: Mapping[str, Any], day: int, *, people: Mapping[str, Se
     """What the troubles that ended since the day before leave. ``people`` are each town's residents, ``may`` those a
     trouble may fall to."""
     from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
-    from app.apps.rpg.rules.life_stories import switch
 
-    if not (switch.on() and switch.LEAVES):
-        return []
     record = T.troubles(simulation)
     left = {_s(_d(row.get("cause")).get("trouble")) for row in record.values()}
     busy, room = {_s(row.get("who")) for row in T.open_of(simulation)}, TROUBLES_OPEN - len(T.open_of(simulation))

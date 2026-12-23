@@ -6,7 +6,7 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules.economy import trade
 from app.apps.rpg.rules.economy.trade import purse
-from app.apps.rpg.rules.life_stories import road, switch
+from app.apps.rpg.rules.life_stories import road
 from app.apps.rpg.rules.social import telling, view
 from app.apps.rpg.rules.undertakings import day
 from app.apps.rpg.rules.undertakings import figures as F
@@ -23,7 +23,6 @@ MAY = {ELARA, TOMAS, MIRI}
 def access(monkeypatch) -> dict:
     """How open the trade into the town is, for a test to move."""
     now = {"value": 20.0}
-    monkeypatch.setattr(switch, "HOLD", True)
     monkeypatch.setattr(trade, "trade_access", lambda simulation, place: now["value"])
     monkeypatch.setattr(road, "keepers", lambda simulation: KEEPERS)
     monkeypatch.setattr(F, "ORDINARY_IN", 0)
@@ -56,14 +55,11 @@ def test_a_choked_road_leaves_one_keeper_short_on_the_week_s_turn_with_the_road_
     assert [one for one in road.day_of(_sim(document), 14, may=MAY)] == []  # one of them at a time
 
 
-def test_only_where_the_road_is_choked_and_only_who_may_have_a_trouble(access, monkeypatch) -> None:
+def test_only_where_the_road_is_choked_and_only_who_may_have_a_trouble(access) -> None:
     assert road.day_of(_sim(_document()), 7, may=set()) == []
     for value in (trade.CHOKED_TRADE, None):
         access["value"] = value
         assert road.day_of(_sim(_document()), 7, may=MAY) == []
-    access["value"] = 20.0
-    monkeypatch.setattr(switch, "HOLD", False)
-    assert road.day_of(_sim(_document()), 7, may=MAY) == []
 
 
 def test_it_comes_through_the_day_of_troubles_and_nobody_gets_two_that_day(access, monkeypatch) -> None:

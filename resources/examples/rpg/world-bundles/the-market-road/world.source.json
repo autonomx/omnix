@@ -277,7 +277,7 @@
      "species": "human",
      "role": "porter of the market square",
      "location_id": "location:market-road:market-square",
-     "biography": "Tomas hauls goods between the square and the road for whoever pays. He is cheerful by day and hard to find after dusk.",
+     "biography": "Tomas hauls goods between the square and the road for whoever pays. He eats at the Rusty Flagon, on Bran's slate more often than not. He is cheerful by day and hard to find after dusk.",
      "personality": [
       "cheerful",
       "evasive",
@@ -295,7 +295,13 @@
      "relationships": {
       "npc:elara": "his best customer",
       "npc:aldric": "avoids him"
-     }
+     },
+     "owes": [
+      {
+       "to": "npc:bran",
+       "meals": 8
+      }
+     ]
     },
     {
      "id": "npc:thorin",

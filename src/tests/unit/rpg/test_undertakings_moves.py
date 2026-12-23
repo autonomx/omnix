@@ -221,12 +221,12 @@ def test_a_leader_talked_out_of_it_alone_ends_it_and_a_failure_is_known(monkeypa
 def test_the_hero_settles_the_debt_and_the_plan_ends_at_once_with_that_as_its_cause() -> None:
     document = _there(_knows(_begun(members=(ORIK,)), WHAT, ("why", DEBT["id"], "told", ORIK)), TOMAS)  # scenario 17
     paid = _move(document, "answer_need", target=TOMAS)
-    assert [type(change) for change in paid.changes] == [c.PurseChanged, c.TroubleSettled, c.HeroPartChanged,
-                                                         c.UndertakingSettled, c.UndertakingEnded]
+    assert [type(change) for change in paid.changes] == [c.PurseChanged, c.TroubleEased, c.HeroPartChanged,
+                                                         c.TroubleSettled, c.UndertakingSettled, c.UndertakingEnded]
     assert paid.changes[0].delta_copper == -DEBT["sum"]
     after = _apply(document, paid.changes)
     assert U not in _sim(after)["undertakings"]["live"]
-    assert _sim(after)["undertakings"]["ended"][-1]["end"]["cause"] == {"need_answered": DEBT["id"]}
+    assert _sim(after)["undertakings"]["ended"][-1]["end"]["cause"]["need_answered"] == DEBT["id"]
     assert "for" in _move(_there(_knows(_begun(members=(ORIK,)), WHAT), TOMAS), "answer_need", target=TOMAS).lines[0]
 
 

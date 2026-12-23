@@ -10,7 +10,7 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.rules.economy import credit
-from app.apps.rpg.rules.life_stories import chapters, events, opening, record, switch, ties, who
+from app.apps.rpg.rules.life_stories import chapters, events, opening, record, ties, who
 from app.apps.rpg.rules.undertakings import giving
 from tests.unit.rpg.test_undertakings_ending import _plan
 from tests.unit.rpg.test_undertakings_law import DEBT, ELARA, MIRI, ORIK, TOMAS, _apply, _document, _sim
@@ -22,7 +22,6 @@ ALL = {ELARA, MIRI, ORIK, TOMAS}
 
 @pytest.fixture(autouse=True)
 def _everybody_reached(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "HOLD", True)
     monkeypatch.setattr(who, "reached", lambda simulation: set(ALL))
     monkeypatch.setattr(opening, "may", lambda simulation: set(ALL))
     monkeypatch.setattr(giving, "_here", lambda simulation: set(ALL))

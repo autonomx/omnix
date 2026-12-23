@@ -9,7 +9,6 @@ from app.apps.rpg.rules.arc import threads
 from app.apps.rpg.rules.aspirations import day as wishes
 from app.apps.rpg.rules.aspirations import kinds as A
 from app.apps.rpg.rules.aspirations import nature, turns, view
-from app.apps.rpg.rules.life_stories import switch
 from app.apps.rpg.rules.undertakings import choose, day, ending, people, settled_life, steps, troubles
 from app.apps.rpg.rules.undertakings import figures as F
 from tests.unit.rpg.test_aspirations_getting_there import _ambitious, _wish
@@ -20,11 +19,6 @@ DAY = 1440
 U = "undertaking:1:0"
 POT = f"pot:{U}"
 HERE = [ELARA, MIRI, ORIK, TOMAS]
-
-
-@pytest.fixture(autouse=True)
-def _rules_on(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "HOLD", True)
 
 
 def _seat(monkeypatch, *who: str) -> None:
@@ -59,9 +53,6 @@ def test_a_seat_or_a_part_in_a_story_still_going_makes_a_settled_life_and_a_fini
     assert over["arc"]["threads"][0]["status"] not in threads.UNRESOLVED
     assert settled_life.may_live(over) == {ORIK}
     assert ELARA not in people.never_picked(over, lawless=False)
-    monkeypatch.setattr(switch, "HOLD", False)
-    assert settled_life.may_live(going) == set()
-    assert ELARA in people.never_picked(over, lawless=False)  # as it was
 
 
 def test_any_other_reason_still_keeps_them_out(monkeypatch) -> None:

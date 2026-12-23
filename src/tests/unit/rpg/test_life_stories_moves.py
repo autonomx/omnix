@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules import consequences, later, routines
 from app.apps.rpg.rules.arc.clock import fold_move as force_move
 from app.apps.rpg.rules.arc.setup import MAIN_THREAD
-from app.apps.rpg.rules.life_stories import moves, switch
+from app.apps.rpg.rules.life_stories import moves
 from app.apps.rpg.rules.quest import story
 from app.apps.rpg.session.turn.world_tick import _people
 from tests.unit.rpg import test_story_quests as tales
@@ -21,11 +21,6 @@ from tests.unit.rpg.story_arc_campaign import (
 SERAPHINE = "npc:seraphine-valecourt"
 WEEK = 7 * DAY
 BUNDLES = Path(__file__).resolve().parents[4] / "resources" / "examples" / "rpg" / "world-bundles"
-
-
-@pytest.fixture(autouse=True)
-def _on(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "HOLD", True)
 
 
 def _held(document: dict, who: str, thread: str = "side-1", status: str = "running") -> dict:
@@ -56,13 +51,6 @@ def test_the_person_followed_is_kept_from_the_game_master_and_a_force_and_not_fr
     assert moves.refused(simulation, SERAPHINE, "force") and moves.refused(simulation, SERAPHINE, "written")
     assert not moves.refused(simulation, SERAPHINE, "act")
     assert moves.kept(simulation, "game_master") == {SERAPHINE}
-
-
-def test_nothing_is_refused_with_the_switch_off(monkeypatch) -> None:
-    monkeypatch.setattr(switch, "HOLD", False)
-    document = _follow(_held(_side(_begun()), SERAPHINE), SERAPHINE)
-    assert not routines.fold_move(document, {"npc_id": SERAPHINE, "location_id": GROVE}).refused
-    assert moves.kept(_sim(document), "game_master") == set()
 
 
 def _forced(document: dict, who: str) -> dict[str, Any]:

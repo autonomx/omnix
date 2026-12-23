@@ -527,9 +527,20 @@ def _apply_published_opening_state(
     session["simulation_state"] = simulation
     _politics(simulation, _record(getattr(revision, "canon", None)),
               day=int(environment.get("absolute_minutes") or 0) // (24 * 60))
+    _debts(simulation, day=int(environment.get("absolute_minutes") or 0) // (24 * 60))
     # The day scheduler's mark (politics.md, section 10): its first day is the world's own, as the economy's is.
     session["runtime_state"] = {**_record(session.get("runtime_state")),
                                 "day_turned": int(environment.get("absolute_minutes") or 0) // (24 * 60)}
+
+
+def _debts(simulation: dict[str, Any], *, day: int) -> None:
+    """The debts between the world's people that its author wrote (life-stories.md, section 5). A world with none keeps
+    no section."""
+    from app.apps.rpg.foundation.state import undertakings_book
+    from app.apps.rpg.rules.undertakings.troubles import written
+
+    for change in written(simulation, day):
+        simulation["undertakings"] = undertakings_book.apply(_record(simulation.get("undertakings")), change)
 
 
 def _politics(simulation: dict[str, Any], canon: Mapping[str, Any], *, day: int) -> None:

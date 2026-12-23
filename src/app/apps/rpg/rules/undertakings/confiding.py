@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, PrivateHeard, StateChange
+from app.apps.rpg.rules.life_stories import causes
 from app.apps.rpg.rules.social import telling
 from app.apps.rpg.rules.undertakings import troubles as T
 
@@ -36,6 +37,8 @@ OVER = {("owes", "forgiven"): "what they owed has been forgiven", ("owes", "laps
         "short": "they have the coin they needed", ("wants_out", "lapsed"): "they have made their peace with their work",
         "wants_out": "they are out of the work they wanted to leave",
         ("wronged", "lapsed"): "they have let go of the wrong done to them", "wronged": "that wrong has been answered"}
+
+ROAD_OPEN = "trade is on the roads again, and they are no longer short"
 
 
 def opens_up(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, Any]) -> bool:
@@ -53,6 +56,8 @@ def _over(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[St
         trouble = _d(record.get(_s(row.get("about"))))
         kind, how = _s(trouble.get("kind")), _s(_d(trouble.get("settled")).get("how"))
         text = OVER.get((kind, how)) or OVER.get(kind, "")
+        if _s(_d(_d(trouble.get("settled")).get("cause")).get("kind")) == causes.ROAD:
+            text = ROAD_OPEN
         if _s(trouble.get("who")) != npc_id or _s(trouble.get("state")) == "open" or _s(row.get("what")) != kind or not text:
             continue
         about = _s(trouble.get("id"))
@@ -66,15 +71,17 @@ def _over(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[St
 def _trouble(simulation: Mapping[str, Any], npc_id: str, day: int, key: str) -> tuple[list[StateChange], str]:
     from app.apps.rpg.rules.undertakings.need import known
 
-    knows = known(simulation)
+    knows, roads = known(simulation), telling.roads(simulation)
+    said = {_s(row.get("about")) for row in telling.heard_by(simulation, B.HERO)}
     for trouble in T.open_of(simulation, npc_id):
         about, kind = _s(trouble.get("id")), _s(trouble.get("kind"))
-        if about in knows or kind not in OPEN or not opens_up(simulation, npc_id, trouble):
+        # one known only by what a plan of theirs is for still has the road behind it to tell of
+        if about in knows and (about in said or about not in roads) or kind not in OPEN or not opens_up(simulation, npc_id, trouble):
             continue
         item = {"about": about, "what": kind, "subject": npc_id, "knows": ["name"], "sure": "saw", "own": True}
         made = telling.heard(simulation, npc_id, B.HERO, item, day, key)
         if made:
-            why = telling.ROAD_BEHIND if kind == "short" and about in telling.roads(simulation) else ""
+            why = telling.ROAD_BEHIND if kind == "short" and about in roads else ""
             return made, f"{OPEN[kind]}{why}"
     return [], ""
 

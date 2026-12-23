@@ -14,7 +14,6 @@ from typing import Any, Literal
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.life_stories.switch import on
 
 By = Literal["game_master", "force", "act", "written"]
 
@@ -35,8 +34,6 @@ def refused(simulation: Mapping[str, Any], npc_id: str, by: By, *, threads: Coll
             needed: Collection[str] = ()) -> str:
     """Why this may not move them, or "" when it may. ``threads`` is whose act or force it is (and the one an act
     merges); ``needed`` is whom a crossing of that act names, or whom the quest that moves them needs itself."""
-    if not on():
-        return ""
     holders = held_by(simulation, npc_id)
     if holders & set(threads) or npc_id in set(needed):
         return ""
@@ -54,8 +51,6 @@ def kept(simulation: Mapping[str, Any], by: By, *, threads: Collection[str] = ()
     """Everyone this may not move, to tell a writer beforehand. The refusal is what counts."""
     from app.apps.rpg.rules.arc import threads as _threads
 
-    if not on():
-        return set()
     held = {person for row in _threads.unresolved(simulation) for person in _threads.cast_of(row)}
     return {npc for npc in held | {followed(simulation)} if npc and refused(simulation, npc, by, threads=threads)}
 

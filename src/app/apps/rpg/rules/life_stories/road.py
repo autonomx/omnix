@@ -18,7 +18,6 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import RoadWatched, StateChange, TroubleBegan, TroubleSettled
-from app.apps.rpg.rules.life_stories import switch
 from app.apps.rpg.rules.life_stories.causes import ROAD
 
 OPEN_DAYS = 7  # how long trade must have been back
@@ -103,8 +102,6 @@ def day_of(simulation: Mapping[str, Any], day: int, *, may: set[str], over: froz
     from app.apps.rpg.rules.undertakings import choose as C
     from app.apps.rpg.rules.undertakings import troubles as T
 
-    if not switch.on():
-        return []
     out: list[StateChange] = []
     for row in T.open_of(simulation):
         if brought(row) and _s(row.get("id")) not in over:

@@ -127,9 +127,7 @@ def cast_of(row: Mapping[str, Any]) -> set[str]:
 def kept_people(simulation: Mapping[str, Any]) -> set[str]:
     """Whom the stories keep out of ordinary life: everyone an act of a thread that isn't over has named. One that is
     over keeps nobody (life-stories.md, Q-991)."""
-    from app.apps.rpg.rules.life_stories.switch import on
-
-    return set().union(*(cast_of(row) for row in (unresolved(simulation) if on() else threads(simulation))))
+    return set().union(*(cast_of(row) for row in unresolved(simulation)))
 
 
 def places_of(row: Mapping[str, Any]) -> set[str]:

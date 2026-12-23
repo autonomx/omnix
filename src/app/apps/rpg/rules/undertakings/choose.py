@@ -92,28 +92,27 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
     the kinds that begin without the day's roll (``AT_ONCE``: revenge). A kind with ``RESTS`` off doesn't wait out
     its person's rest after the last one. Most kinds answer their person's own troubles; a ``NAMED`` one answers
     another's that names them (``collect``: a debt owed to them), a ``HELPS`` one another's whom they are fond of
-    (``help``). Nor does anybody rest before answering what their last trouble left (``leaves``). Who is in ``settled`` leads a settled life: they have the few kinds of it, for a trouble alone."""
-    from app.apps.rpg.rules.life_stories import switch
+    (``help``). Nor does anybody rest before answering what their last trouble left (``leaves``). Who is in ``settled`` leads a settled life:
+    they have the few kinds of it, for a trouble alone."""
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.leaves import left_over
     from app.apps.rpg.rules.undertakings.settled_life import MAY
     from app.apps.rpg.rules.undertakings.troubles import open_of, tried
 
     rested = {_s(key): int(value or 0) for key, value in _d(_section(simulation).get("rested")).items()}
-    taken, since = busy(simulation), day if switch.on() else None
+    taken = busy(simulation)
     everyone = [row for row in open_of(simulation) if not _s(row.get("answering"))]
     out = []
     for npc_id in people:
         if npc_id in never or npc_id in taken:
             continue
-        rest = F.FOLLOWED_REST_DAYS if switch.SHORT_RESTS and npc_id in switch.FOLLOWED else F.REST_DAYS
-        resting = npc_id in rested and day - rested[npc_id] < rest
+        resting = npc_id in rested and day - rested[npc_id] < F.REST_DAYS
         before = len(out)
         for trouble in everyone:
             whose = ("own" if _s(trouble.get("who")) == npc_id else
                      "named" if _s(trouble.get("about")) == npc_id else "other")
             for kind, module in sorted(KINDS.items()):
-                if _s(trouble.get("kind")) not in module.ANSWERS or kind in tried(trouble, since):
+                if _s(trouble.get("kind")) not in module.ANSWERS or kind in tried(trouble, day):
                     continue
                 if npc_id in settled and kind not in MAY:
                     continue
@@ -122,7 +121,9 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
                     continue
                 if whose == "other" and not module.fond(simulation, npc_id, _s(trouble.get("who"))):
                     continue
-                if (resting and getattr(module, "RESTS", True) and not (switch.FRESH and left_over(trouble))) or (at_once and not getattr(module, "AT_ONCE", False)):
+                if resting and getattr(module, "RESTS", True) and not left_over(trouble):
+                    continue
+                if at_once and not getattr(module, "AT_ONCE", False):
                     continue
                 if hasattr(module, "takes") and not module.takes(simulation, trouble):
                     continue
@@ -227,7 +228,7 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
     **The followed's own chance** (life-stories.md, section 4): besides their town's roll they have one of their own,
     at the same odds, for a plan about them: their own, a friend's help, or whoever they owe asking for it. It may stand
     one above the town's cap, so it takes nobody's place, and never above the world's."""
-    from app.apps.rpg.rules.life_stories import switch
+    from app.apps.rpg.rules.life_stories.moves import followed
     from app.apps.rpg.rules.settings import undertakings as setting
     from app.apps.rpg.rules.undertakings.bent import kept, on_bent
     from app.apps.rpg.rules.health.sick import unwell
@@ -292,25 +293,25 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
         if not fit:
             continue
         begin(simulation, fit, rng, settlement)
-    if not (switch.on() and switch.OWN):
+
+    own = followed(simulation)
+    settlement = next((place for place in places if own and own in (residents.get(place) or ())), "")
+    if not settlement or room <= 0 or any(_of_theirs(simulation, own, change) for change in out):
+        return out
+    standing = [row for row in (*live, *(_d(one.undertaking) for one in out if isinstance(one, UndertakingBegan)))
+                if _s(row.get("settlement")) == settlement]
+    rng = rng_for(seed, day, "undertakings:followed", stable_sub_index(own))
+    if len(standing) > F.CAPS[level] or rng.randrange(100) >= F.START_IN[level]:
         return out
     from app.apps.rpg.foundation.state.trial import Trial
 
-    for npc_id in sorted(switch.FOLLOWED):
-        settlement = next((place for place in places if npc_id in (residents.get(place) or ())), "")
-        rng = rng_for(seed, day, "undertakings:followed", stable_sub_index(npc_id))
-        standing = [row for row in (*live, *(_d(one.undertaking) for one in out if isinstance(one, UndertakingBegan)))
-                    if _s(row.get("settlement")) == settlement]
-        if not settlement or room <= 0 or len(standing) > F.CAPS[level] or rng.randrange(100) >= F.START_IN[level] \
-                or any(_of_theirs(simulation, npc_id, change) for change in out):
-            continue
-        trial = Trial(simulation)  # the world with today's others under way
-        trial.fold(out)
-        recent = {_s(kind): int(when or 0) for kind, when in _d(places[settlement].get("ended")).items()}
-        begin(trial.now, [row for row in _candidates(
-            trial.now, settlement, list(residents.get(settlement) or ()), day, never=never, recent=recent,
-            lawless_never=lawless_never, ill=ill, settled=settled)
-            if npc_id in (row[1], _s(row[2].get("who")))], rng, settlement)
+    trial = Trial(simulation)  # the world with today's others under way
+    trial.fold(out)
+    recent = {_s(kind): int(when or 0) for kind, when in _d(places[settlement].get("ended")).items()}
+    begin(trial.now, [row for row in _candidates(
+        trial.now, settlement, list(residents.get(settlement) or ()), day, never=never, recent=recent,
+        lawless_never=lawless_never, ill=ill, settled=settled) if own in (row[1], _s(row[2].get("who")))],
+        rng, settlement)
     return out
 
 
