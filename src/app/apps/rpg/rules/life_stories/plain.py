@@ -22,7 +22,7 @@ SOMEONE = "someone"
 PART = {"with_help": "With your help, ", "in_spite": "In spite of what you did, ",
         "not_enough": "You helped, and it wasn't enough.", "against": "You were against it.",
         "not_needed": "You helped, and in the end it wasn't needed."}
-BECAUSE = {"turned": "Because you turned one of them from it, it came to nothing.",
+BECAUSE = {"turned": "Because you turned {whom} from it, it came to nothing.",
            "answered": "Because you saw to what it was for, there was no need of it.",
            "stopped": "Because you stopped them, it came to nothing.",
            "doubt": "They gave it up because they no longer trusted you with it.",
@@ -68,6 +68,8 @@ BACK = {(True, False): "Looking back, you helped.", (False, True): "Looking back
         (False, False): "Looking back, it went its way without you."}
 ROADS = "It is the roads that choke trade."
 CARES = "What matters to {name}: {goal}"
+DOING = {"burgle": "breaking in somewhere", "venture": "opening a stall of their own",
+         "revenge": "settling a grudge against you"}  # where the ledger's word for it is no doing
 UNTOLD = "Nobody has told you what brought it about."
 
 
@@ -107,11 +109,12 @@ def _plan(simulation: Mapping[str, Any], event: Mapping[str, Any]) -> list[str]:
     from app.apps.rpg.rules.undertakings.finding import WHAT
 
     who, how, end = _l(event.get("who")), _s(event.get("how")), _d(event.get("end"))
-    name, what = named(simulation, who[0] if who else ""), WHAT.get(_s(event.get("what")), "")
-    out = [_said(f"{name} had something in hand: {what}." if what else f"{name} had something in hand.")]
+    name, what = named(simulation, who[0] if who else ""), {**WHAT, **DOING}.get(_s(event.get("what")), "")
+    out = [_said(f"{name} had set about {what}." if what else
+                 f"{name} had something in hand, and you don't know what it was.")]
     says = part.says(event)
     by = _s(_d(event.get("hero")).get("caused")) if "because" in says else ""
-    out += [_part_line(word, how, by) for word in says]
+    out += [_part_line(word, how, by, "them" if len(who) == 1 else "one of them") for word in says]
     if by or "not_needed" in says:
         return out
     if not {"with_help", "in_spite"} & set(says):
@@ -120,9 +123,9 @@ def _plan(simulation: Mapping[str, Any], event: Mapping[str, Any]) -> list[str]:
     return out
 
 
-def _part_line(word: str, how: str, by: str) -> str:
+def _part_line(word: str, how: str, by: str, whom: str) -> str:
     if word == "because":
-        return BECAUSE.get(by, "")
+        return BECAUSE.get(by, "").format(whom=whom)
     return PART[word] + (CAME.get(how, "it was done.") if word in ("with_help", "in_spite") else "")
 
 

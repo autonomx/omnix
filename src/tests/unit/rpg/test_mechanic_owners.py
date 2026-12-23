@@ -137,6 +137,7 @@ FOLD_IN_OWNERS = {
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
     "gm_layer": "app.apps.rpg.rules.quest.writing:fold_layer",  # deep-quests.md, 5
+    "gm_life_chapter": "app.apps.rpg.rules.life_stories.telling:fold_chapter",  # life-stories.md, 4
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
     "director_quest": "app.apps.rpg.rules.quest.director:fold_director",
     "population": "app.apps.rpg.rules.population:fold_population",
@@ -349,7 +350,8 @@ HARMLESS = frozenset({
     # what people want from life (npc-lives.md): never a minor's, and no child is taught or told of
     "aspiration_moved", "trade_level_moved", "lessons_agreed", "lessons_counted", "lessons_ended", "aspiration_learned",
     "settlement_left", "changes_seen",
-    "life_stories_kept",  # a record of what came about: it moves nobody, and follows no child (life-stories.md, 2)
+    # a record of what came about, and its words: neither moves anybody, and no child is followed (life-stories.md, 2)
+    "life_stories_kept", "life_story_told",
     "home_moved", "goods_held", "trail_changed",  # a move and goods held (lives-that-change.md, 3; Q-720): no child moves or holds
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember

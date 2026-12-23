@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import life_stories_book as B
-from app.apps.rpg.foundation.state.changes import LifeStoriesKept, StateChange
+from app.apps.rpg.foundation.state.changes import LifeStoriesKept, LifeStoryTold, StateChange
 from app.apps.rpg.rules.life_stories import chapters as C
 from app.apps.rpg.rules.life_stories import record
 
@@ -46,22 +46,36 @@ def _moved(was: Mapping[str, Any], now: Mapping[str, Any], day: int) -> list[Sta
     return [LifeStoriesKept(day=day, **parts)] if parts else []
 
 
+def written(book: Mapping[str, Any], changes: Sequence[StateChange], simulation: Mapping[str, Any]) -> list[str]:
+    """That a chapter can be read now, for each that came with this turn: until its text is there, nothing is said of
+    it."""
+    from app.apps.rpg.rules.life_stories.plain import named
+    from app.apps.rpg.rules.quest.progress import QuestNotice
+
+    held, out = {_s(row.get("id")): row for row in [*B.stories(book), *book[B.OVER]]}, []
+    for change in changes:
+        story = held.get(change.story_id) if isinstance(change, LifeStoryTold) and change.text else None
+        if story is None:
+            continue
+        name, last = named(simulation, _s(story["npc_id"])), _s(story.get("end"))
+        out.append(f"The last chapter of the story of {name} is in your quests." if last else
+                   f"The first chapter of the story of {name} is in your quests." if change.n == 1 else
+                   f"There is a new chapter in the story of {name}, in your quests.")
+    return [QuestNotice(line) for line in out]
+
+
 def _said(was: Mapping[str, Any], now: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[str]:
-    """That there is something new to read, for the player alone: nobody in the world is told of it. What it says is
-    the card's."""
+    """That a story has opened or is over, for the player alone: nobody in the world is told of it."""
     from app.apps.rpg.rules.life_stories.plain import named
     from app.apps.rpg.rules.quest.progress import QuestNotice
 
     before, story = {_s(row.get("id")): row for row in B.stories(was)}, now[B.OPEN]
-    out = [f"The story of {named(simulation, _s(row.get('npc_id')))} has come to its end. It is in your quests."
+    out = [f"The story of {named(simulation, _s(row.get('npc_id')))} has come to its end."
            for row in _ended(was, now)]
     if story:
-        name = named(simulation, _s(story["npc_id"]))
-        old = before.get(_s(story["id"]))
-        if old is None:
+        if _s(story["id"]) not in before:
+            name = named(simulation, _s(story["npc_id"]))
             out.append(f"You follow the story of {name} now. It is in your quests, and goes on without you too.")
-        elif len(story["chapters"]) > len(old["chapters"]):
-            out.append(f"There is a new chapter in the story of {name}, in your quests.")
     return [QuestNotice(line) for line in out]
 
 
@@ -80,12 +94,13 @@ def kept(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[
     was, opens = book_of(after), on(after)
     if not opens and not B.stories(was) and not was[B.OVER]:
         return [], []
+    news = written(was, changes, after)
     day = K.today(after)
     now = record.kept_after(was, before, after, changes, day=day, opens=opens, stop=bool(was[B.OPEN]) and not opens)
     made = _moved(was, now, day)
     if not made:
-        return [], []
-    lines = _said(was, now, after)
+        return [], news
+    lines = [*news, *_said(was, now, after)]
     if _ended(was, now):
         earned, said = gain(after, ENDED_XP)
         made, lines = [*made, *earned], [*lines, *said]

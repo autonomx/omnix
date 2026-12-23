@@ -17,6 +17,7 @@ from .changes import (
     WindowOpened, FactEffectsAdded, PersonDeepened, PersonProfiled, ProfileExtended, AskMade, AskMet, AskGranted,
     AskClosed, MannerLanded, ThreatAnswered, ConversationEnded, ChildBorn, HeroKinMade, ChildNamed, EstateSettled,
     StateChange, PersonBorn, LivesNamed, TroubleEased, RoadWatched, LifeStoriesKept,
+    LifeStoryTold,
 )
 
 from .reduce_writer import _book_moved, _ECONOMY, _WORLD, _Writer, ChangeRejected
@@ -149,11 +150,11 @@ def _aspirations(writer: _Writer, change: StateChange) -> None:
 _LIFE_STORIES = ("simulation_state", "life_stories")
 
 
-def _life_stories(writer: _Writer, change: LifeStoriesKept) -> None:
+def _life_stories(writer: _Writer, change: LifeStoriesKept | LifeStoryTold) -> None:
     """The record of the life stories (life-stories.md, section 4), opened when first written: of the world's people
     alone, the dead among them."""
     people = writer.get(_WORLD + ("npcs",)) or {}
-    told = [_d(change.open), *(_d(row) for row in change.aside or ())]
+    told = [_d(change.open), *(_d(row) for row in change.aside or ())] if isinstance(change, LifeStoriesKept) else []
     if any(row and _s(row.get("npc_id")) not in people for row in told):
         raise ChangeRejected("a life story is one of the world's people's")
     try:
@@ -311,7 +312,7 @@ def apply_people(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
         _social(writer, change)
     elif isinstance(change, _ASPIRATION_CHANGES):
         _aspirations(writer, change)
-    elif isinstance(change, LifeStoriesKept):
+    elif isinstance(change, (LifeStoriesKept, LifeStoryTold)):
         _life_stories(writer, change)
     elif isinstance(change, (HomeMoved, GoodsHeld)):
         _homes(writer, change)

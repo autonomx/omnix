@@ -41,14 +41,14 @@ def test_a_failed_plan_the_hero_knew_only_the_leader_of_says_neither_what_nor_wh
     lives = _following(_begun(), _hears(on=1))
     lives.turn(_fails(on=4), on=4)
     text = _text(lives)
-    assert "had something in hand." in text and "raise" not in text and NAMES[TOMAS] in text
+    assert "had something in hand, and you don't know what it was." in text and "raise" not in text and NAMES[TOMAS] in text
 
 
 def test_somebody_in_a_plan_whom_the_hero_does_not_know_of_is_never_named() -> None:
     lives = _following(_begun(), _hears(on=1, fact="what", value="raise_coin"))
     lives.turn(_fails(on=4), on=4)
     [event] = lives.open["chapters"][1]["told"]
-    assert event["who"] == [] and _text(lives).startswith("Someone had something in hand: ")
+    assert event["who"] == [] and _text(lives).startswith("Someone had set about ")
 
 
 def test_who_did_a_wrong_is_not_said_by_the_trouble_nor_by_its_end() -> None:
@@ -75,7 +75,7 @@ def test_the_hero_s_gift_is_said_and_the_debt_is_paid() -> None:
     ("worked", {"sides": ["for"]}, {}, "With your help, it was done."),
     ("failed", {"sides": ["for"]}, {"out_of_time": True}, "You helped, and it wasn't enough."),
     ("worked", {"sides": ["against"]}, {}, "In spite of what you did, it was done."),
-    ("failed", {"sides": ["against"], "caused": "turned"}, {"turned": MIRI}, "Because you turned one of them from it"),
+    ("failed", {"sides": ["against"], "caused": "turned"}, {"turned": MIRI}, "Because you turned them from it"),
     ("dropped", {"sides": ["for"]}, {"no_longer_needed": True}, "in the end it wasn't needed."),
     ("stopped", {"sides": [], "caused": "watch"}, {"watch": True}, "Because you told the watch"),
 ])

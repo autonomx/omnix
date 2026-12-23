@@ -100,7 +100,7 @@
     ],
     "counts": {
       "nodes": 78,
-      "edges": 174,
+      "edges": 176,
       "flows": 10
     }
   },
@@ -1664,7 +1664,7 @@
       "id": "life_stories",
       "label": "One person's life, followed",
       "layer": "rules",
-      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes (chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting (turns.py); a chapter in code's plain words (plain.py); the card in the Quests tab (card.py).",
+      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes (chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting (turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
       "paths": [
         "src/app/apps/rpg/rules/life_stories/",
         "src/app/apps/rpg/foundation/state/life_stories_book.py"
@@ -1680,6 +1680,8 @@
         "src/app/apps/rpg/rules/undertakings/confiding.py",
         "src/app/apps/rpg/rules/life_stories/record.py",
         "src/app/apps/rpg/rules/life_stories/turns.py",
+        "src/app/apps/rpg/rules/life_stories/telling.py",
+        "src/app/apps/rpg/rules/life_stories/brief.py",
         "src/app/apps/rpg/rules/life_stories/card.py",
         "web/src/features/rpg/RpgLifeStoryCards.tsx"
       ],
@@ -1687,10 +1689,12 @@
         "Every rule that asks whether somebody with a settled life may do a thing asks settled_life, and every rule that would move a person asks moves.",
         "The hero never gives or lends more for a trouble than is still needed that day.",
         "A cause is named only by the change that knows it; none is guessed later.",
-        "A chapter tells only what the hero has learned, and what they learned or did is never dropped before it is told."
+        "A chapter tells only what the hero has learned, and what they learned or did is never dropped before it is told.",
+        "A chapter gives the hero no credit and no blame its brief doesn't, and a refused one is asked for again, never replaced by code's words while a model answers."
       ],
       "tests": [
         "src/tests/unit/rpg/test_settled_life.py",
+        "src/tests/unit/rpg/test_life_stories_telling.py",
         "src/tests/unit/rpg/test_life_stories_moves.py",
         "src/tests/unit/rpg/test_life_stories_need.py",
         "src/tests/unit/rpg/test_life_stories_road.py",
@@ -3275,7 +3279,7 @@
       "from": "life_stories",
       "to": "state",
       "kind": "uses",
-      "label": "RoadWatched, TroubleEased, LifeStoriesKept; causes on what ends"
+      "label": "RoadWatched, TroubleEased, LifeStoriesKept, LifeStoryTold; causes on what ends"
     },
     {
       "id": "turn_pipeline->life_stories:calls",
@@ -3283,6 +3287,20 @@
       "to": "life_stories",
       "kind": "calls",
       "label": "the record after each turn; follow and stop"
+    },
+    {
+      "id": "game_master->life_stories:calls",
+      "from": "game_master",
+      "to": "life_stories",
+      "kind": "calls",
+      "label": "a chapter's brief, what refuses its words, and the fold of them"
+    },
+    {
+      "id": "off_turn_jobs->life_stories:reads",
+      "from": "off_turn_jobs",
+      "to": "life_stories",
+      "kind": "reads",
+      "label": "the chapters that wait for their words"
     },
     {
       "id": "turn_pipeline->health:calls",
@@ -4191,7 +4209,7 @@
         },
         {
           "node": "game_master",
-          "action": "direction_call, area_call, wayside_call, creature_call, deepen_call, story_call or arc_call",
+          "action": "direction_call, area_call, wayside_call, creature_call, deepen_call, story_call, life_story_call or arc_call",
           "files": [
             "src/app/apps/rpg/narration/game_master/direction_call.py",
             "src/app/apps/rpg/narration/game_master/area_call.py"

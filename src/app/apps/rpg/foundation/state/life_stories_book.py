@@ -13,6 +13,11 @@ A story: ``{"id", "npc_id", "since", "opened", "base", "ids", "people", "trouble
 are what ties an event to it, and ``base`` the part of them that stays when an event has gone. ``left`` is the day it
 was put aside, ``quiet`` the day from which nothing of it was open. ``events`` are those no chapter has told, each as
 ``rules/life_stories/events.py`` makes it, with ``learned`` once the hero knows of it; a chapter keeps the ones it told.
+
+A chapter's ``title`` and ``text`` are empty until it is written (``LifeStoryTold``). Until then it keeps its ``tries``
+and the day of the last (``tried_day``), and how many of them in a row reached no model (``unreached``). ``wording`` are
+the sentences that said what the story is about, each with the chapter that brought it (``n``). A story that is over keeps
+the chapters before the ``last`` as ``earlier``, only until that one is written.
 """
 from __future__ import annotations
 
@@ -22,7 +27,7 @@ from typing import TYPE_CHECKING, Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
 if TYPE_CHECKING:
-    from .changes import StateChange
+    from .changes import LifeStoryTold, StateChange
 
 OPEN, ASIDE, OVER, DEEDS = "open", "aside", "over", "deeds"
 DEEDS_EACH = 3
@@ -53,9 +58,40 @@ def story_of(part: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return next((row for row in stories(part) if _s(row.get("npc_id")) == npc_id), {})
 
 
-
 class LifeStoriesRefused(ValueError):
     """A record that could not be one."""
+
+
+def tell(part: dict[str, Any], change: LifeStoryTold) -> None:
+    """The words of one chapter, or that a try at them came to nothing. A chapter told isn't told again."""
+    story = next((row for row in [*stories(part), *part[OVER]] if _s(row.get("id")) == change.story_id), None)
+    if story is None:
+        raise LifeStoriesRefused("no such life story")
+    over = "last" in story
+    rows = [dict(_d(row)) for row in ([story["last"]] if over else _l(story.get("chapters")))]
+    row = next((one for one in rows if one.get("n") == change.n), None)
+    if row is None or _s(row.get("text")):
+        raise LifeStoriesRefused("no such chapter waits to be told")
+    if change.failed:
+        row |= {"tries": int(row.get("tries") or 0) + 1, "tried_day": change.day,
+                "unreached": int(row.get("unreached") or 0) + 1 if change.failed == "unreached" else 0}
+    elif not change.text or not change.title:
+        raise LifeStoriesRefused("a chapter has a title and a text")
+    else:
+        row |= {"title": change.title, "text": change.text}
+        for key in ("tries", "tried_day", "unreached"):
+            row.pop(key, None)
+        row["open"] = sorted(_l(row.get("open")), key=lambda one: _s(_d(one).get("id")) != change.lead)
+        if change.wording:
+            held = [*_l(story.get("wording")), {"n": change.n, "text": change.wording}]
+            story["wording"] = sorted(held, key=lambda one: int(_d(one).get("n") or 0))[-CHAPTERS_MOST:]
+        story["goal"] = _s(story.get("goal")) or change.goal
+        if over:
+            story.pop("earlier", None)
+    if over:
+        story["last"] = row
+    else:
+        story["chapters"] = [row if one.get("n") == change.n else one for one in rows]
 
 
 def _checked(part: Mapping[str, Any]) -> None:
@@ -69,8 +105,12 @@ def _checked(part: Mapping[str, Any]) -> None:
 
 
 def apply(raw: Any, change: StateChange) -> dict[str, Any]:
-    from .changes import LifeStoriesKept
+    from .changes import LifeStoriesKept, LifeStoryTold
 
+    if isinstance(change, LifeStoryTold):
+        part = part_of(raw)
+        tell(part, change)
+        return part
     if not isinstance(change, LifeStoriesKept):
         raise LifeStoriesRefused(f"{change.type} is no change of the life stories")
     moved = {key: getattr(change, key) for key in (OPEN, ASIDE, OVER, DEEDS) if getattr(change, key) is not None}
@@ -80,4 +120,5 @@ def apply(raw: Any, change: StateChange) -> dict[str, Any]:
 
 
 __all__ = ["ASIDE", "ASIDE_MOST", "CHAPTERS_MOST", "DEEDS", "DEEDS_EACH", "DEEDS_PEOPLE", "LED_MOST", "LifeStoriesRefused", "OPEN", "OVER",
-           "OVER_MOST", "PEOPLE_MOST", "UNHEARD_MOST", "UNHEARD_OVER", "UNTOLD_ASIDE", "apply", "part_of", "stories", "story_of"]
+           "OVER_MOST", "PEOPLE_MOST", "UNHEARD_MOST", "UNHEARD_OVER", "UNTOLD_ASIDE", "apply", "part_of", "stories", "story_of",
+           "tell"]

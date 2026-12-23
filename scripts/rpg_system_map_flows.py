@@ -154,7 +154,7 @@ FLOWS = [
          S("job_worker", "Claims rpg.game_master in the GPU_LLM pool", frm="postgres"),
          S("off_turn_jobs", "run_game_master_job"),
          S("campaign_store", "load_session_from_postgres: the committed campaign", files=[A + "session/persistence/session_records.py"]),
-         S("game_master", "direction_call, area_call, wayside_call, creature_call, deepen_call, story_call or arc_call",
+         S("game_master", "direction_call, area_call, wayside_call, creature_call, deepen_call, story_call, life_story_call or arc_call",
            frm="off_turn_jobs", files=[A + "narration/game_master/direction_call.py", A + "narration/game_master/area_call.py"]),
          S("quests", "Bounded by rules/direction.py: what the game master may do and invent", files=[A + "rules/direction.py", A + "rules/inventions.py"]),
          S("model_access", "The game master's call", frm="game_master"),

@@ -182,11 +182,15 @@ def _looked_back(row: Mapping[str, Any], events: Sequence[Mapping[str, Any]], af
 
 
 def _over(story: Mapping[str, Any], day: int, end: str) -> dict[str, Any]:
+    """A story as it is kept once it is over. The chapters before the last go when the last is written, which may be a
+    turn or two later (``earlier``)."""
     chapters = _l(story.get("chapters"))
+    waits = bool(chapters) and not _s(_d(chapters[-1]).get("text"))
     return {**{key: story[key] for key in ("id", "npc_id", "since", "opened", *ties.KEYS, "goal", "base", "events")},
             "wording": _l(story.get("wording"))[-1:], "day": day, "end": end, "chapters_told": len(chapters),
             "sides": part.sided(story),
-            "last": dict(chapters[-1]) if chapters else {}, **({"closed": True} if end == C.ROOM else {})}
+            "last": dict(chapters[-1]) if chapters else {}, **({"closed": True} if end == C.ROOM else {}),
+            **({"earlier": [dict(row) for row in chapters[:-1]]} if waits and chapters[:-1] else {})}
 
 
 def _with_over(over: Sequence[Mapping[str, Any]], row: Mapping[str, Any], simulation: Mapping[str, Any]

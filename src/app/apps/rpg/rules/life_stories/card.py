@@ -4,7 +4,7 @@ sections 2 and 4). Pure.
 A card has the person's name and the chapters so far, with no objective and no count of steps: what each says was
 written from what the hero had learned (``chapters.told_of``), and nothing else of the record is in it. Under the open
 one stand the moves the hero could make now, each with what it costs, as its own rule offers them. A chapter without
-its text yet is told in code's words.
+its text yet is only said to be ``writing``.
 """
 from __future__ import annotations
 
@@ -24,12 +24,11 @@ NO_NEWS = "Nothing has changed since, as far as you know."
 PART_OF_IT = "You can also give or lend part of it: say how much."
 
 
-def told(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
+def told(row: Mapping[str, Any]) -> dict[str, Any]:
     """A chapter as it is read."""
-    text = {key: _s(row.get(key)) for key in ("title", "text")}
-    if not text["text"]:
-        text = plain.chapter_text(simulation, story, row)
-    return {"n": int(row.get("n") or 0), "day": int(row.get("day") or 0), **text}
+    text = _s(row.get("text"))
+    return {"n": int(row.get("n") or 0), "day": int(row.get("day") or 0), "title": _s(row.get("title")) if text else "",
+            "text": text, **({} if text else {"writing": True})}
 
 
 def _plans(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -62,6 +61,13 @@ def _coin(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[dict[
             for row in giving.offers(simulation) if row["trouble"] in ids and row["needed"] <= had]
 
 
+def ways(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[str]:
+    """The moves the card offers, in a line each with what it costs: for whoever writes the chapter they stand under."""
+    moves = [*(_d(move) for plan in _plans(simulation, story) for move in _l(plan.get("moves"))), *_coin(simulation, story)]
+    return list(dict.fromkeys(f"{_s(move.get('label'))}: {_s(move.get('cost'))}" if move.get("cost") else
+                              _s(move.get("label")) for move in moves if move.get("label")))
+
+
 def _open(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.undertakings import giving
 
@@ -80,7 +86,7 @@ def _card(simulation: Mapping[str, Any], story: Mapping[str, Any], state: str) -
     npc = _s(story.get("npc_id"))
     rows = [_d(row) for row in _l(story.get("chapters"))] or [row for row in [_d(story.get("last"))] if row]
     return {"id": _s(story.get("id")), "life": {"who": npc, "name": plain.named(simulation, npc)}, "state": state,
-            "chapters": [told(simulation, story, row) for row in rows]}
+            "chapters": [told(row) for row in rows]}
 
 
 def can_follow(simulation: Mapping[str, Any]) -> list[str]:
@@ -109,4 +115,4 @@ def cards(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {"stories": stories, "can_follow": may} if stories or may else {}
 
 
-__all__ = ["GOES_ON", "NO_NEWS", "PART_OF_IT", "can_follow", "cards", "told"]
+__all__ = ["GOES_ON", "NO_NEWS", "PART_OF_IT", "can_follow", "cards", "told", "ways"]

@@ -394,21 +394,26 @@ RULE_NODES = [
          "turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each "
          "(learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes "
          "(chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting "
-         "(turns.py); a chapter in code's plain words (plain.py); the card in the Quests tab (card.py).",
+         "(turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), "
+         "from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain "
+         "words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
          [A + "rules/life_stories/", A + "foundation/state/life_stories_book.py"],
          key_files=[A + "rules/life_stories/moves.py", A + "rules/life_stories/road.py", A + "rules/life_stories/causes.py",
                     A + "rules/undertakings/settled_life.py", A + "rules/undertakings/need.py",
                     A + "rules/undertakings/giving.py", A + "rules/undertakings/leaves.py",
                     A + "rules/undertakings/confiding.py", A + "rules/life_stories/record.py",
-                    A + "rules/life_stories/turns.py", A + "rules/life_stories/card.py",
+                    A + "rules/life_stories/turns.py", A + "rules/life_stories/telling.py",
+                    A + "rules/life_stories/brief.py", A + "rules/life_stories/card.py",
                     "web/src/features/rpg/RpgLifeStoryCards.tsx"],
          invariants=["Every rule that asks whether somebody with a settled life may do a thing asks settled_life, and "
                      "every rule that would move a person asks moves.",
                      "The hero never gives or lends more for a trouble than is still needed that day.",
                      "A cause is named only by the change that knows it; none is guessed later.",
                      "A chapter tells only what the hero has learned, and what they learned or did is never dropped "
-                     "before it is told."],
-         tests=["src/tests/unit/rpg/test_settled_life.py", "src/tests/unit/rpg/test_life_stories_moves.py",
+                     "before it is told.",
+                     "A chapter gives the hero no credit and no blame its brief doesn't, and a refused one is asked for "
+                     "again, never replaced by code's words while a model answers."],
+         tests=["src/tests/unit/rpg/test_settled_life.py", "src/tests/unit/rpg/test_life_stories_telling.py", "src/tests/unit/rpg/test_life_stories_moves.py",
                 "src/tests/unit/rpg/test_life_stories_need.py", "src/tests/unit/rpg/test_life_stories_road.py",
                 "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_life_stories_turns.py",
                 "src/tests/unit/rpg/test_life_stories_card.py", "src/tests/unit/rpg/test_lives_ways.py",

@@ -834,7 +834,7 @@ in the sealed crates, stays out of it in the same way.
 | New | Size |
 |---|---|
 | **A plan that is stopped, or whose step was spoiled, ends,** and **a stall that opens settles its trouble** (section 4, *Turning points*) | Mends of faults, not a part of this feature: two rules where the day's plans are settled, one line where a stall opens, and a list that doesn't forget the hero's coin |
-| **The life story's own record** in the quest log: the concern and its ids, its events (day, cause, the hero's part, when and how the hero learned), its chapters, when it may turn next, and what an unfinished one was about. And the last three things the hero did with each person who could have a story | A new document version |
+| **The life story's own record,** a part of the campaign of its own: the concern and its ids, its events (day, cause, the hero's part, when and how the hero learned), its chapters, when it may turn next, and what an unfinished one was about. And the last three things the hero did with each person who could have a story | A new document version |
 | **One rule** that opens it, reads the turning points, says what is open and ends it: `rules/life_stories/` | One new mechanic, with its owner and its rows in the coverage table |
 | **The settled life** (Q-985, Q-988): who has one, and the short list of what they may do | One new function beside `never_picked`, asked at the four moments of section 4, the last at the start of the day. Wishes ask it only to pause (Q-996), with the day the pause began kept on the wish (Q-1002). The end of a plan can say that its way isn't to be crossed off |
 | **The people of the threads that aren't over** (Q-991) | One function, in place of the same two lines in `never_picked` and World lives |
@@ -1114,6 +1114,15 @@ Found while building, and decided by what the code or the runs showed:
 - **The card's coin moves give all that is needed,** and only when the purse covers it. A smaller sum is typed, and the
   card says so.
 - **The moves of a plan stand on both cards,** the story's and the plan's own.
+- **A chapter stands on the card before its words do.** It says that it is being written, and the hero is told of it
+  when the words are there. The opening and the end are told at once.
+- **Two reads of a chapter, not one.** Rules hold it against its brief: no name, number, credit, blame, order or secret
+  that isn't there. Then a second, small call reads the two side by side for what a rule can't see. Three tries, each
+  told why the last was refused; after three refused jobs it is asked for once a day.
+- **Code's plain words** are used when no model is set up, or none could be reached three times running, never because a
+  text was refused.
+- **The model writes the concern as well,** one line in the first chapter, and again only when news changed what the
+  story is about. It picks which of the person's own goals the story turns on, once.
 - **Naia of the Open Hand,** Aurelia's twelfth written person, belongs to no town, so nothing reaches her.
 
 ## 11. What the owner decided

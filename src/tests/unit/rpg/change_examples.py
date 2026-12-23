@@ -505,6 +505,9 @@ def _aspiration_examples(doc: dict, npc: str) -> list:
     lesson = {"id": "lesson:4:0", "teacher": other, "pupil": npc, "trade": "masonry", "at": "x", "hour": 19,
               "weekdays": [0, 2, 4], "since": 4}
     taught, _ = reduce(doc, [c.LessonsAgreed(lesson=lesson)])
+    storied, _ = reduce(doc, [c.LifeStoriesKept(day=4, open={
+        "id": f"life:{npc}:4", "npc_id": npc, "since": 4, "events": [],
+        "chapters": [{"n": 1, "day": 4, "kind": "first", "told": [], "open": [], "title": "", "text": ""}]})])
     return [
         (c.AspirationMoved(npc_id=npc, id=f"aspiration:{npc}:1", wants="learn_trade", of={"trade": "masonry"},
                            because={"nature": True}, day=4), doc),
@@ -517,6 +520,7 @@ def _aspiration_examples(doc: dict, npc: str) -> list:
         (c.ChangesSeen(settlement="location:x", seen=[{"npc_id": npc, "what": "own_place", "since": 3}], day=4), doc),
         (c.LifeStoriesKept(day=4, open={"id": f"life:{npc}:4", "npc_id": npc, "since": 4, "events": [], "chapters": []}),
          doc),
+        (c.LifeStoryTold(story_id=f"life:{npc}:4", n=1, title="A Debt", text="They owe.", day=4), storied),
         (c.HomeMoved(npc_id=npc, settlement="location:y", from_settlement="location:x", day=4), doc),
         (c.GoodsHeld(npc_id=npc, group="cloth", delta=2, why="haul", day=4), doc),
     ]

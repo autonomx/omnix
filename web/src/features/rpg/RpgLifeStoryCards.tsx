@@ -22,6 +22,14 @@ interface RpgLifeStoryPlan {
   moves: RpgLifeStoryCardMove[];
 }
 
+/** A chapter to read, or one that has come and whose words aren't there yet. */
+interface RpgLifeStoryChapter {
+  n: number;
+  title: string;
+  text: string;
+  writing: boolean;
+}
+
 /** The story of someone's life the hero has a part in (docs/rpg/design/life-stories.md, 2): its chapters so far, with no
  * objective and no count of steps. */
 export interface RpgLifeStoryCard {
@@ -29,7 +37,7 @@ export interface RpgLifeStoryCard {
   who: string;
   name: string;
   state: 'open' | 'aside' | 'over';
-  chapters: { n: number; title: string; text: string }[];
+  chapters: RpgLifeStoryChapter[];
   notes: string[];
   plans: RpgLifeStoryPlan[];
   moves: RpgLifeStoryCardMove[];
@@ -78,7 +86,9 @@ export function buildLifeStoryCards(session: RpgSession | undefined): RpgLifeSto
       chapters: firstArray(card.chapters).flatMap((item) => {
         const chapter = recordValue(item);
         const told = text(chapter?.text);
-        return chapter && told ? [{ n: Number(chapter.n) || 0, title: text(chapter.title), text: told }] : [];
+        const writing = !told && chapter?.writing === true;
+        if (!chapter || (!told && !writing)) return [];
+        return [{ n: Number(chapter.n) || 0, title: writing ? '' : text(chapter.title), text: told, writing }];
       }),
       notes: firstArray(card.notes).map(text).filter(Boolean),
       plans: firstArray(card.plans).flatMap((item) => {
@@ -125,7 +135,7 @@ function Chapters({ card }: { card: RpgLifeStoryCard }) {
       {card.chapters.map((chapter) => (
         <li key={chapter.n}>
           {chapter.title ? <h4>{chapter.title}</h4> : null}
-          <p>{chapter.text}</p>
+          {chapter.writing ? <p className="rpg-undertaking-over">This chapter is being written.</p> : <p>{chapter.text}</p>}
         </li>
       ))}
     </ol>

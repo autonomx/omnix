@@ -63,6 +63,14 @@ describe('RpgLifeStoryCards', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('They won\'t take it.');
   });
 
+  it('says of a chapter without its words yet that it is being written', () => {
+    const session = { life_stories: { stories: [{ id: 'life:npc:bran:3', life: { who: 'npc:bran', name: 'Bran' }, state: 'open',
+      chapters: [{ n: 1, day: 3, title: '', text: '', writing: true }] }] } } as unknown as RpgSession;
+    render(<RpgLifeStoryCards cards={buildLifeStoryCards(session)} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('This chapter is being written.');
+    expect(within(screen.getByRole('listitem')).queryByRole('heading')).toBeNull();
+  });
+
   it('stops following, and follows one put aside again', async () => {
     const changed = vi.fn();
     render(<RpgLifeStoryCards cards={buildLifeStoryCards(SESSION)} onChanged={changed} sessionId="c1" />);

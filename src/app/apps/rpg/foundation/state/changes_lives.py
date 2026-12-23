@@ -349,6 +349,24 @@ class LifeStoriesKept(_Change):
     deeds: dict[str, list[dict[str, Any]]] | None = None
 
 
+class LifeStoryTold(_Change):
+    """A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one
+    sentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and
+    which of the open things it turns on. ``failed`` for a try that came to nothing: what was written was refused, or no
+    model answered. Never sent: the card shows it."""
+
+    type: Literal["life_story_told"] = "life_story_told"
+    story_id: str = Field(min_length=1)
+    n: int = Field(ge=1)
+    title: str = Field(default="", max_length=120)
+    text: str = Field(default="", max_length=2000)
+    wording: str = Field(default="", max_length=200)
+    goal: str = ""
+    lead: str = ""
+    failed: Literal["", "refused", "unreached"] = ""
+    day: int = Field(ge=0)
+
+
 class HomeMoved(_Change):
     """Someone of the world moves to another settlement (lives-that-change.md, section 3): their home there from
     ``day``, read before the world's rows by whoever asks where they live. Never sent."""

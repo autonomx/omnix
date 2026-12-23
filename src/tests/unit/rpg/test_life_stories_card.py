@@ -13,7 +13,7 @@ from app.apps.rpg.rules.economy import credit
 from app.apps.rpg.rules.life_stories import card, opening, turns, who
 from app.apps.rpg.rules.undertakings import giving
 from tests.unit.rpg.test_life_stories_record import ALL, OWES, U, _begun, _fails, _heard, _hears, _trouble
-from tests.unit.rpg.test_life_stories_turns import _campaign, _chosen, _following, _set, _turn
+from tests.unit.rpg.test_life_stories_turns import _campaign, _chosen, _following, _set, _turn, _written
 from tests.unit.rpg.test_undertakings_law import TOMAS, _sim
 
 
@@ -46,7 +46,9 @@ def test_the_open_one_has_its_chapters_and_says_once_that_it_goes_on_without_the
     [story] = _cards(document)["stories"]
     assert (story["state"], story["life"]["who"]) == ("open", TOMAS) and story["life"]["name"]
     [first] = story["chapters"]
-    assert first["n"] == 1 and first["title"] and first["text"]
+    assert first["writing"] and not first["title"] and not first["text"]
+    [first] = _cards(_written(document)[0])["stories"][0]["chapters"]
+    assert first["n"] == 1 and first["title"] and first["text"] and "writing" not in first
     assert story["notes"][0] == card.GOES_ON and card.NO_NEWS not in story["notes"]
     document, _ = _turn(document, on=4)
     assert card.NO_NEWS in _cards(document)["stories"][0]["notes"]
@@ -101,6 +103,8 @@ def test_those_put_aside_and_those_over_are_kept_to_read() -> None:
     document, _ = _turn(document, on=40)
     assert not turns.book_of(_sim(document))[B.OPEN]
     [over] = _cards(document)["stories"]
+    assert over["chapters"][0]["writing"]  # its last chapter came with the end, and isn't written yet
+    [over] = _cards(_written(document)[0])["stories"]
     assert over["state"] == "over" and len(over["chapters"]) == 1 and over["chapters"][0]["text"]
 
 

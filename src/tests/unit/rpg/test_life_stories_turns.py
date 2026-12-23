@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state import access
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.foundation.state.reducer import ChangeRejected
-from app.apps.rpg.rules.life_stories import opening, turns, who
+from app.apps.rpg.rules.life_stories import opening, telling, turns, who
 from app.apps.rpg.rules.quest.progress import QuestNotice
 from tests.unit.rpg.test_life_stories_record import OWES, U, _begun, _fails, _heard, _hears, _trouble
 from tests.unit.rpg.test_undertakings_law import ELARA, MIRI, ORIK, TOMAS, _apply, _document, _sim
@@ -53,6 +53,13 @@ def _following(npc_id: str = TOMAS) -> dict:
     return _chosen(document, turns.follow(_sim(document), npc_id))
 
 
+def _written(document: dict) -> tuple[dict, list[str]]:
+    """The turn after, in which the words of every chapter without any come, code's own."""
+    simulation = _sim(document)
+    return _turn(document, *(telling.plainly(simulation, *telling.waiting(simulation, story, n))
+                             for story, n in telling.chapters_wanted(simulation)))
+
+
 def _open(document: dict) -> dict:
     return turns.book_of(_sim(document))[B.OPEN]
 
@@ -67,13 +74,22 @@ def test_a_turn_that_does_something_for_them_opens_it_and_says_so_to_the_player_
     assert isinstance(line, QuestNotice) and "goes on without you too" in line
 
 
-def test_a_chapter_comes_with_the_news_and_the_line_says_no_more_than_that_there_is_one() -> None:
-    document = _following()
+def test_a_chapter_comes_with_the_news_and_is_spoken_of_once_it_can_be_read() -> None:
+    document, lines = _written(_following())
+    assert len(lines) == 1 and "first chapter" in lines[0] and isinstance(lines[0], QuestNotice)
     document, _ = _turn(document, _begun(), _hears(on=2), on=2)
     document, lines = _turn(document, _fails(on=5), on=5)
-    assert len(_open(document)["chapters"]) == 2
+    assert len(_open(document)["chapters"]) == 2 and not lines
+    document, lines = _written(document)
     assert len(lines) == 1 and "new chapter" in lines[0]
-    assert _turn(document, on=6)[1] == []
+    assert _written(document)[1] == [] and _turn(document, on=6)[1] == []
+
+
+def test_the_last_chapter_of_one_that_is_over_is_spoken_of_too() -> None:
+    document, _ = _turn(_written(_following())[0], c.TroubleSettled(trouble_id=OWES, how="paid", day=5), on=5)
+    document, lines = _turn(document, _heard(OWES, TOMAS, "over", 6, instead=(OWES,)), on=6)
+    assert turns.book_of(_sim(document))[B.OVER] and any("come to its end" in line for line in lines)
+    assert any("last chapter" in line for line in _written(document)[1])
 
 
 def test_follow_and_stop_are_choices_that_can_be_taken_back() -> None:
