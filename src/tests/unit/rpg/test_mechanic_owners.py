@@ -89,7 +89,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.intrigue.guise",  # the guise a turn took off the hero (stealth-and-intrigue.md, 4)
                       "app.apps.rpg.rules.intrigue.uncover",  # a guard who won't have a covered face (the same, 5)
-                      "app.apps.rpg.rules.intrigue.tie",  # a look put to the hero by a law (the same, 8)
+                      # a look put to the hero by a law, and what that is to those who took them for it (the same, 7, 8)
+                      "app.apps.rpg.rules.intrigue.tie", "app.apps.rpg.rules.intrigue.as_seen",
                       "app.apps.rpg.rules.exploration",
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
@@ -109,8 +110,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.economy.property",  # rent and upkeep (world-economy.md, 19)
                       "app.apps.rpg.rules.economy.crime",  # the watch collects what is owed (world-economy.md, 15)
                       "app.apps.rpg.rules.crime.consequences",  # memories and regard of crimes (crime-and-law.md, 7)
-                      # a taboo broken, after crime and before witnessing; the witnesses' creed and culture after it
-                      # (belief-and-culture.md, 5.1 and 7.2)
+                      # a taboo broken, before witnessing; the witnesses' creed and culture after it (belief, 5.1, 7.2)
                       "app.apps.rpg.rules.belief.taboos", "app.apps.rpg.rules.belief.judging",
                       "app.apps.rpg.rules.belief.course",  # a pilgrimage's arrival, a fast, sanctuary (belief, 6)
                       # a broker's first board, keeper, workers and promotions where the hero is; then, last of all,
@@ -168,7 +168,7 @@ CHANGE_WRITES = {
     "ride_added": {"inventory", "passage"},  # the row, and the counter that numbers rides (travel-modes.md, 9)
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
     "journal_written": {"narrative", "time"},  # the journal entry, and the calendar it is dated by
-    "regard_changed": {"npcs"},
+    "regard_changed": {"npcs", "intrigue"},
     # romance (party.md, 10): kept on the relation row beside trust
     "affection_changed": {"npcs"}, "romance_stage_changed": {"npcs"}, "romance_ended": {"npcs"},
     "romance_scene": {"npcs"},

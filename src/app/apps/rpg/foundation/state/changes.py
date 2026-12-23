@@ -288,6 +288,9 @@ class QuestStatusChanged(_Change):
     by_log: bool = False  # the player's own management of the quest log, not an event of the story
     # Why it ended, where the hero answers for it (conduct-and-character.md, 3): its time ran out, or they gave it up.
     cause: Literal["", "time", "given_up"] = ""
+    # How the hero went when they took it up before its giver (stealth-and-intrigue.md, 16): ``look`` is ``hero`` for
+    # their bare face under their own name, which takes an older look off the row.
+    look: dict[str, str] = Field(default_factory=dict)
 
 
 class QuestArchived(_Change):
@@ -429,6 +432,7 @@ class YieldedSettled(_Change):
     npc_id: str = Field(min_length=1)
     finished: bool = False
     chosen: bool = False
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it
 
 
 class CompanionKindChanged(_Change):
@@ -568,6 +572,7 @@ class DialogueExchanged(_Change):
     manner: str = ""  # how the hero said it, the reading's label when it is one of MANNERS (party.md, 10: a flirt)
     small_talk: SmallTalkMark | None = None
     present: tuple[str, ...] = ()  # who was there and awake to hear it (conduct-and-character.md, step 1b)
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it
 
     def reported(self) -> "DialogueExchanged":
         """As the turn's outcome tells it: a mark's entries are people and places the hero has never heard of, and who
@@ -870,6 +875,11 @@ class RegardChanged(_Change):
     # With reason ``attacked``: they were left standing in the hero's last fight, neither beaten nor yielded
     # (conduct-and-character.md, 3), so striking first at them was no attack on someone harmless.
     danger: bool = False
+    # Of whom they take the hero for (stealth-and-intrigue.md, 7): the ``look`` and ``name`` whose trust moves in place
+    # of the hero's, and the look's ``words``, to say it by. ``held``: they know better, and keep back what it does to
+    # their trust in the hero. The turn's report says neither.
+    guise: dict[str, str] = Field(default_factory=dict)
+    held: bool = False
 
 
 RomanceStage = Literal["none", "interested", "courting", "together", "committed"]
@@ -1056,6 +1066,7 @@ class QuestOffered(_Change):
     quest: dict[str, Any] = Field(default_factory=dict)
     # An author's story is paid at the hero's level when it is offered (director-quests.md); not private.
     reward: dict[str, Any] = Field(default_factory=dict)
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it
 
 
 class CombatStarted(_Change):
@@ -1861,6 +1872,7 @@ class TradeRemembered(_Change):
     deal: Literal["bought", "sold"]
     what: str = ""
     copper: int = Field(default=0, ge=0)
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it
 
 
 MemoryKind = Literal["confided", "promised", "lied", "asked", "did", "saw", "heard"]  # heard: kin's news (family.md, 5)
@@ -1886,6 +1898,10 @@ class MemoryNoted(_Change):
     # A fight won that crime charged as the hero's assault (ambient-talk.md, 3): never told in company. Kept on the row
     # only when set, so no stored memory is reshaped.
     assault: bool = False
+    # Of a guise, not of the hero (stealth-and-intrigue.md, 7): its look and the name they were given; ``knew``: they
+    # knew who it was, and keep it to themself. Never sent, and kept on the row only when set.
+    guise: dict[str, str] = Field(default_factory=dict)
+    knew: bool = False
 
 
 class ConditionsChanged(_Change):
@@ -2083,6 +2099,7 @@ class AskMet(_Change):
     ask_id: str = Field(min_length=1, max_length=200)
     way: str = Field(min_length=1, max_length=40)  # coin, persuade, intimidate, deceive, buy, favour
     met_at: int = Field(default=0, ge=0)
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it
 
 
 class AskGranted(_Change):
@@ -3285,7 +3302,8 @@ class WordPassed(_Change):
 
 class KinNewsSent(_Change):
     """News on its way to kin (section 5, Q-389): each record decided at the event, once, with its fixed due day:
-    ``{"id", "about", "event", "day", "place", "to", "home", "tie", "due", "blamed"}``."""
+    ``{"id", "about", "event", "day", "place", "to", "home", "tie", "due", "blamed"}``, and ``guise`` (``{"look",
+    "name"}``) where they were told of a guise of the hero's, who isn't ``blamed`` then (stealth-and-intrigue.md, 7)."""
 
     type: Literal["kin_news_sent"] = "kin_news_sent"
     records: list[dict[str, Any]] = Field(min_length=1)
@@ -3293,13 +3311,24 @@ class KinNewsSent(_Change):
 
 class KinLearned(_Change):
     """News landed on its due day (section 5), or closed ``undelivered`` (the recipient died first); a landing starts
-    their grief (``grief``: ``{"since", "until", "angry"}``) where the news is of a death."""
+    their grief (``grief``: ``{"since", "until", "angry", "for"}``, with ``at`` for the look they are angry with where
+    it isn't the hero) where the news is of a death."""
 
     type: Literal["kin_learned"] = "kin_learned"
     record_id: str = Field(min_length=1)
     delivered: bool = True
     day: int = Field(ge=0)
     grief: dict[str, Any] = Field(default_factory=dict)
+
+
+class KinNewsNamed(_Change):
+    """News told of a guise turns out to be of the hero (stealth-and-intrigue.md, section 7): the record is ``blamed``.
+    Where it had landed (``named``: that day), they are to hear it again, and what is left of their anger is at the
+    hero. What it does to them comes beside it."""
+
+    type: Literal["kin_news_named"] = "kin_news_named"
+    record_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
 
 
 class NewsHeard(_Change):
@@ -4329,6 +4358,7 @@ class GuiseLooked(_Change):
     name: str = Field(default="", max_length=40)
     day: int = Field(default=0, ge=0)
     told: bool = False
+    owned: bool = False  # the hero told them who it was themself, which costs less
 
 
 class TakenFor(_Change):
@@ -4463,6 +4493,7 @@ StateChange = Annotated[
     | OwedCollected | JobWordsWritten | StoryPrepared | WorkersNamed | GroupMemberAdded | BrokerKeeperSet
     | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded
     | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
+    | KinNewsNamed
     | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
     | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
     | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged

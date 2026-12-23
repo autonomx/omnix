@@ -1,0 +1,28 @@
+"""A turn's own changes as those they are about saw them, and the turn's one reading of whom each person took the hero
+for (stealth-and-intrigue.md, section 7): of the campaign as the action leaves it, before the world's time runs."""
+from __future__ import annotations
+
+from typing import Any, Mapping, Sequence
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import GuiseLooked, GuiseMade, GuiseWorn, StateChange, TakenFor
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.intrigue.as_seen import as_seen, read
+from app.apps.rpg.rules.intrigue.reading import Reading
+
+
+def first_seen(session: Mapping[str, Any], changes: Sequence[StateChange]) -> tuple[list[StateChange] | None, Reading]:
+    """``changes`` marked (None where nobody was ever deceived, and they stand), and the turn's reading. The reading is
+    of the campaign with the changes in it, so they are tried on a copy first: a look put on this turn, a person met."""
+    before = _d(_sections.simulation_state_of(session))
+    if not _sections.intrigue_of(before) and not any(
+            isinstance(change, (GuiseMade, GuiseWorn, GuiseLooked, TakenFor)) for change in changes):
+        return None, Reading()
+    tried, _ = reduce(session, changes)
+    left = _d(_sections.simulation_state_of(tried))
+    reading = read(left)
+    return as_seen(before, changes, reading, left=left), reading
+
+
+__all__ = ["first_seen"]

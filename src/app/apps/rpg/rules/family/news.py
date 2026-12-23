@@ -9,7 +9,8 @@
   ties end: the records first, then ``KinUntied`` (``death``) for each standing tie of the dead.
 - **On the due day** (the day rule, ``family_day``) the news lands: ``KinLearned``, the regard of the table when the
   hero is blamed, grief, and a feud's seeded roll; a recipient who died first never hears (``undelivered``). The
-  ``heard`` memory is written the next time the hero is with them (``heard_memories``).
+  ``heard`` memory is written the next time the hero is with them (``heard_memories``). News of what a guise did
+  names the guise (``told_of``), and becomes the hero's once it turns out (stealth-and-intrigue.md, section 7).
 - **A feud** (one avenger per death) ends when the avenger dies, forgives (trust above 40) or a year of the world
   passes.
 - **Estates** (Q-401): the dead person's account goes to the first heir of ``estate_heirs_of``; the economy executes it
@@ -26,11 +27,15 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
-    DialogueExchanged, EstateSettled, FeudEnded, FeudSworn, KinLearned, KinNewsSent, KinUntied, MemoryNoted,
+    DialogueExchanged, EstateSettled, FeudEnded, FeudSworn, KinLearned, KinNewsNamed, KinNewsSent, KinUntied, MemoryNoted,
     PresenceChanged, QuestStatusChanged, RegardChanged, StallKept, StateChange, WordPassed,
 )
 from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
 from app.apps.rpg.rules.family.kin import lineage_of
+from app.apps.rpg.rules.family.told_of import (
+    Told, heard_as, its_id, of_a_killing, of_a_quest_done, of_an_attack, turned_out,
+)
+from app.apps.rpg.rules.intrigue.reading import Reading
 
 WORD_SHARE, WORD_MOST = 5, 10
 HEARERS_MOST = 12
@@ -124,64 +129,69 @@ def _hearers(simulation: Mapping[str, Any], person: str) -> list[tuple[str, str]
     return sorted(close, key=lambda row: (_ORDER.get(row[1], 9), row[0]))[:HEARERS_MOST]
 
 
-def _witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], victim: str,
-               seen: Mapping[str, Any] | None) -> bool:
-    """Whether anyone saw the hero do it (a witness's memory names them): someone there and awake besides the victim,
-    not of the party (``seen``: as in ``people_memory.witnessed``)."""
+def _witnesses(simulation: Mapping[str, Any], changes: Sequence[StateChange], victim: str,
+               seen: Mapping[str, Any] | None) -> list[str]:
+    """Who saw the hero do it (a witness's memory names them): those there and awake besides the victim, not of the
+    party (``seen``: as in ``people_memory.witnessed``)."""
     from app.apps.rpg.rules.noticing import onlookers
     from app.apps.rpg.rules.routines import companions
     from app.apps.rpg.rules.word.deeds import presence
 
     party = set(companions(simulation))
-    return any(other not in party and other != victim
-               for other in onlookers(simulation, changes, presence(simulation) if seen is None else seen))
+    return [other for other in onlookers(simulation, changes, presence(simulation) if seen is None else seen)
+            if other not in party and other != victim]
 
 
-def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange],
-            seen: Mapping[str, Any] | None) -> list[tuple[str, str, bool]]:
-    """The turn's news: (person, event, the hero blamed), each person once, a death first."""
-    found: dict[str, tuple[str, bool]] = {}
+def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: Mapping[str, Any] | None,
+            whom: Reading) -> list[tuple[str, str, Told]]:
+    """The turn's news: (person, event, of whom it is told), each person once, a death first."""
+    found: dict[str, tuple[str, Told]] = {}
     for change in changes:
         if change.type in DEATH_CHANGES:
             person = _s(getattr(change, "npc_id", ""))
+            saw = _witnesses(simulation, changes, person, seen) if change.type == "person_finished" else []
             found[person] = ("killed" if change.type == "person_finished" else "died",
-                             change.type == "person_finished" and _witnessed(simulation, changes, person, seen))
+                             of_a_killing(simulation, saw, whom))
     for change in changes:
         if isinstance(change, RegardChanged) and change.reason == "attacked" and change.npc_id not in found:
-            found[change.npc_id] = ("attacked", True)
+            found[change.npc_id] = ("attacked", of_an_attack(simulation, change.npc_id, whom))
         elif isinstance(change, QuestStatusChanged) and change.status == "completed":
             quests = _d(_sections.quest_state_of(simulation)).get("quests") or ()
             quest = next((_d(row) for row in quests if _s(_d(row).get("quest_id")) == change.quest_id), {})
             giver = _s(quest.get("giver_id") or quest.get("offered_by"))
             if giver and giver in _people(simulation) and giver not in found:
-                found[giver] = ("quest", True)
-    return [(person, event, blamed) for person, (event, blamed) in found.items() if person]
+                found[giver] = ("quest", of_a_quest_done(simulation, giver, change.quest_id, whom))
+    return [(person, event, told) for person, (event, told) in found.items() if person]
 
 
 def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
-            seen: Mapping[str, Any] | None = None) -> list[StateChange]:
+            seen: Mapping[str, Any] | None = None, whom: Reading | None = None) -> list[StateChange]:
     """The turn's news sent to kin, then the dead's ties ended (``simulation`` as the turn leaves it: a death's ties
     still stand, since only family's own changes end them). A death that carries where and when it happened
     (``PersonDied``, living-world.md section 4) is dated from them, not from the hero's place at the turn's end.
-    ``seen`` is who was there and awake as the turn was resolved, who alone can say whose doing a killing was."""
+    ``seen`` is who was there and awake as the turn was resolved, who alone can say whose doing a killing was;
+    ``whom`` is whom each of them took the hero for."""
     today, here = K.today(simulation), _hero_place(simulation)
     where = {_s(change.npc_id): (_s(getattr(change, "place", "")) or here, int(getattr(change, "day", today)))
              for change in changes if change.type == "person_died"}
     records: list[dict[str, Any]] = []
     untied: list[StateChange] = []
-    sent = set(_d(_family(simulation).get("news")))  # one record an event a day: a second the same day adds nothing
+    sent = {record_id: _d(row) for record_id, row in _d(_family(simulation).get("news")).items()}
+    whom = whom or Reading()
     ending: set[str] = set()  # two deaths in a turn that share a tie end it once
-    for person, event, blamed in _events(simulation, changes, seen):
+    for person, event, told in _events(simulation, changes, seen, whom):
         place, day = where.get(person, (here, today))
         for other, tie in _hearers(simulation, person):
-            record_id = f"news:{event}:{person}:{other}:{day}"
-            if not K.alive(simulation, other) or record_id in sent:
+            of = told.to(other)
+            # one record an event a day: a second the same day adds nothing, but one of somebody else
+            record_id = its_id(sent, f"news:{event}:{person}:{other}:{day}", of)
+            if not K.alive(simulation, other) or not record_id:
                 continue
-            sent.add(record_id)
+            sent[record_id] = of
             home = _s(_d(_people(simulation).get(other)).get("location_id"))
-            records.append({"id": record_id, "about": person, "event": event,
+            records.append({"id": record_id, **of, "about": person, "event": event,
                             "day": day, "place": place, "to": other, "home": home, "tie": tie,
-                            "due": due_day(simulation, day, place, home), "blamed": blamed})
+                            "due": due_day(simulation, day, place, home)})
         if event in ("killed", "died"):
             for tie in K.ties_of(simulation, person):
                 if _s(tie.get("id")) not in ending:
@@ -209,11 +219,12 @@ def heard_memories(simulation: Mapping[str, Any], changes: Sequence[StateChange]
     made: list[StateChange] = []
     for record_id, row in due:
         about, event = _s(row.get("about")), _s(row.get("event"))
-        text = {"killed": "the hero killed {name}", "died": "{name} died", "attacked": "the hero attacked {name}",
-                "quest": "the hero did {name} a good turn"}.get(event, "news of {name}")
+        guise = {} if row.get("blamed") else _d(row.get("guise"))
+        text = heard_as(simulation, row, _name(simulation, about))
         made.append(MemoryNoted(npc_id=_s(row.get("to")), memory_id=memory_id(revision, _s(row.get("to")), record_id),
-                                day=today(simulation), kind="heard", subject=K.HERO if row.get("blamed") else about,
-                                text=f"I heard {text.format(name=_name(simulation, about))}."[:160],
+                                day=today(simulation), kind="heard", guise=guise,
+                                subject=K.HERO if row.get("blamed") else _s(guise.get("look"))[:200] or about,
+                                text=f"I heard {text}."[:160],
                                 importance=4 if event in ("killed", "died") else 2,
                                 keep=memory_per_person(simulation)))
     return [*made, NewsHeard(record_ids=tuple(record_id for record_id, _ in due))]
@@ -237,15 +248,36 @@ def _landing(simulation: Mapping[str, Any], record_id: str, row: Mapping[str, An
     if not K.alive(simulation, to):
         return [KinLearned(record_id=record_id, delivered=False, day=day),
                 *remembered(simulation, row, day, delivered=False)], []
-    blamed, tie = row.get("blamed") is True, _s(row.get("tie"))
+    guise = _d(row.get("guise"))
+    named = [KinNewsNamed(record_id=record_id, day=day)] if turned_out(simulation, row) else []
+    blamed = row.get("blamed") is True or bool(named)
     death = event in ("killed", "died")
-    angry = event == "killed" and blamed
-    grief = {"since": day, "until": day + GRIEF_DAYS, "angry": angry, "for": about} if death else {}
+    angry = event == "killed" and (blamed or bool(guise))  # with whoever they were told of: ``at`` is that look
+    grief = {"since": day, "until": day + GRIEF_DAYS, "angry": angry, "for": about,
+             **({"at": guise} if guise and not blamed else {})} if death else {}
     # the hero at the death's funeral, remembered as the news reaches them (belief-and-culture.md, 11, Q-549)
-    made: list[StateChange] = [KinLearned(record_id=record_id, day=day, grief=grief),
+    made: list[StateChange] = [*named, KinLearned(record_id=record_id, day=day, grief=grief),
                                *remembered(simulation, row, day, delivered=True)]
+    if not blamed:
+        return made, []
+    moved, lines = _blamed(simulation, row, day, sworn)
+    return made + moved, lines
+
+
+def _blamed(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int,
+            sworn: set[str]) -> tuple[list[StateChange], list[str]]:
+    """What it does to somebody to learn that it was the hero: their regard, and for a killing the feud's roll and the
+    price. One who knew it and kept it to themself shows it first."""
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
+
+    to, about, event, tie = _s(row.get("to")), _s(row.get("about")), _s(row.get("event")), _s(row.get("tie"))
+    angry = event == "killed"
+    made: list[StateChange] = []
+    if angry and f"shown:{to}" not in sworn:
+        sworn.add(f"shown:{to}")
+        made += show_first(simulation, to, None)
     delta = (KILLED_REGARD.get(tie, 0) if event == "killed" else ATTACKED_REGARD if event == "attacked"
-             else QUEST_REGARD if event == "quest" else 0) if blamed else 0
+             else QUEST_REGARD if event == "quest" else 0)
     if delta:
         made.append(RegardChanged(npc_id=to, name=_name(simulation, to), delta=delta, reason=f"kin_{event}",
                                   deed=about))
@@ -288,6 +320,12 @@ def family_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tup
         if row.get("status") == "due" and int(row.get("due") or 0) <= day:
             landed, said = _landing(simulation, record_id, row, day, sworn)
             made += landed
+            lines += said
+        elif (_d(row.get("guise")) and row.get("status") == "delivered" and row.get("event") in ("killed", "attacked")
+              and day - int(row.get("landed") or 0) <= K.year_days(simulation)
+              and K.alive(simulation, _s(row.get("to"))) and turned_out(simulation, row)):
+            moved, said = _blamed(simulation, row, day, sworn)  # as though the news had come today, once
+            made += [KinNewsNamed(record_id=record_id, day=day), *moved]
             lines += said
     for feud_id, row in sorted(_d(family.get("feuds")).items()):
         row = _d(row)

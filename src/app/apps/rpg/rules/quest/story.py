@@ -1010,12 +1010,16 @@ def is_reveal_way(quest: Mapping[str, Any], stage: int) -> bool:
                                               else -1) == stage
 
 
-def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
+def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange],
+               whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """What the clock and the hero's company do to the game master's stories this turn (sections 1, 3, 5, 6): a held
     story offered when its giver is with the hero (or expired, when its failure already holds, or when two days pass
     unoffered); an offer untaken for a day expired; a story whose next chapter has not come in a day ended as its
-    facts select; a lead whose story never came lapsed."""
+    facts select; a lead whose story never came lapsed. An act, or a quest that opens to the hero alone, stays held while
+    its giver takes the hero for somebody else (stealth-and-intrigue.md, 7)."""
     from app.apps.rpg.rules.consequences import world_facts
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
+    from app.apps.rpg.rules.intrigue.quests import takes_for_another
     from app.apps.rpg.rules.quest.arrival import rewarder
     from app.apps.rpg.rules.quest.progress import QuestNotice, giver_thanks
     from app.apps.rpg.rules.routines import clock, present_now
@@ -1034,7 +1038,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
         if _s(quest.get("director")):  # a director's quest never lapses; it ends only if its giver is gone
             from app.apps.rpg.rules.quest.director import held_turn
 
-            more, said = held_turn(simulation, quest, present, facts)
+            more, said = held_turn(simulation, quest, present, facts, whom)
             changes += more
             lines += said
             continue
@@ -1060,6 +1064,10 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
                 if _facts_hold(_d(quest.get("fail_when")), facts):
                     changes.append(QuestStatusChanged(quest_id=quest_id, status="expired"))
                     continue
+                if act or quest.get("deep"):
+                    if takes_for_another(simulation, _s(quest.get("giver_id")), whom):
+                        continue
+                    changes += show_first(simulation, _s(quest.get("giver_id")), whom)
                 changes += [QuestStatusChanged(quest_id=quest_id, status="available"),
                             QuestOffered(quest_id=quest_id, npc_id=_s(quest.get("giver_id")))]
                 lines.append(QuestNotice(f"{_s(quest.get('giver_name')) or 'Someone'} has a request: "

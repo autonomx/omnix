@@ -336,13 +336,16 @@ def _room(simulation: Mapping[str, Any]) -> int:
     return limit(simulation) - len(active_members(simulation))
 
 
-def recruits_met(simulation: Mapping[str, Any],
-                 applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
+def recruits_met(simulation: Mapping[str, Any], applied: Sequence[StateChange],
+                 whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """Open asks to join that the turn met: its payment (``ask:<id>``), a check aimed at the ask that didn't fail, or
     the favour item given to the person. Each is met, and its person comes if the party has room (else the ask waits,
-    met, for the next time the hero asks). One ask met once; by the order of the turn's changes."""
+    met, for the next time the hero asks). One ask met once; by the order of the turn's changes. Nobody comes with
+    somebody they take for a stranger: the ask stays open (stealth-and-intrigue.md, 7)."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue import asks
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
+    from app.apps.rpg.rules.intrigue.quests import takes_for_another
 
     now = routines.clock(simulation)
     found: list[tuple[str, str]] = []
@@ -366,6 +369,9 @@ def recruits_met(simulation: Mapping[str, Any],
             continue
         met.add(ask_id)
         npc_id = _s(row.get("npc_id"))
+        if takes_for_another(simulation, npc_id, whom):
+            continue
+        changes += show_first(simulation, npc_id, whom)
         changes.append(AskMet(ask_id=ask_id, way=way, met_at=now))
         if room > 0 and member(simulation, npc_id) is None:
             came, line = _comes(simulation, npc_id, met=row, way=way)
@@ -375,12 +381,13 @@ def recruits_met(simulation: Mapping[str, Any],
     return changes, lines
 
 
-def join_consequences(simulation: Mapping[str, Any],
-                      applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
+def join_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange],
+                      whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """What the turn's quests mean for the party (``simulation`` as the turn leaves it): a step done through a way
     that ``joins`` someone brings them as a story recruit; a quest ended sends home its story recruits who aren't
     friends by now (``story_done``)."""
     from app.apps.rpg.rules.dialogue.disposition import trust_of
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
 
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -390,6 +397,7 @@ def join_consequences(simulation: Mapping[str, Any],
     for change in applied:
         npc_id = _joins(simulation, change) if isinstance(change, QuestStepCompleted) else ""
         if npc_id and npc_id in people and room > 0 and npc_id not in coming and member(simulation, npc_id) is None:
+            changes += show_first(simulation, npc_id, whom)
             changes += bonded(simulation, joined(simulation, npc_id, joined_for=change.quest_id))
             lines.append(f"{_name(simulation, npc_id)} joins your party.")
             coming.add(npc_id)

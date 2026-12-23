@@ -236,8 +236,13 @@ def remembered(simulation: Mapping[str, Any], speaker_id: str, proposals: Sequen
                                    subject=subject, text=_s(held.get("text")) or text,
                                    importance=_importance(held.get("importance") or row.get("importance")),
                                    status=settled or ("open" if kind == "promised" else ""),  # type: ignore[arg-type]
-                                   keep=keep))
+                                   keep=keep, **_as_made(held)))
     return changes
+
+
+def _as_made(row: Mapping[str, Any]) -> dict[str, Any]:
+    """A promise settled is still the one they were made: by the guise that made it (stealth-and-intrigue.md, 7)."""
+    return {**({"guise": dict(_d(row.get("guise")))} if row.get("guise") else {}), **({"knew": True} if row.get("knew") else {})}
 
 
 def _people(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -351,7 +356,7 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                     npc_id=giver, memory_id=memory_id(revision, giver, f"{SETTLED_TAG}{_s(row.get('subject'))}"),
                     day=int(row.get("day") or day), kind="promised", subject=_s(row.get("subject")),
                     text=_s(row.get("text"))[:MAX_TEXT] or "The hero promised.", importance=_importance(row.get("importance")),
-                    status=_PROMISE_SETTLED[change.status], keep=keep))  # type: ignore[arg-type]
+                    status=_PROMISE_SETTLED[change.status], keep=keep, **_as_made(row)))  # type: ignore[arg-type]
     _members_saw(simulation, [*changes, *noted], attacked, note, revision=revision)
     _profaned_seen(simulation, changes, note, onlookers)
     _strangers_saw(simulation, changes, note, onlookers, revision=revision)

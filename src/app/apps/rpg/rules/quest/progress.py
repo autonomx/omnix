@@ -198,9 +198,13 @@ class QuestNotice(str):
 
 
 def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange],
-                   rewards: Any) -> tuple[list[StateChange], list[str]]:
+                   rewards: Any, whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """What this turn did to the hero's stepped quests: stages done, quests completed (``rewards(quest)`` pays
-    them) or failed, and how to say it."""
+    them) or failed, and how to say it. ``whom``: whom each person took the hero for; a way whose person would come
+    with the hero isn't taken while they think the hero somebody else (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue.as_seen import has_dealt
+    from app.apps.rpg.rules.intrigue.quests import stays, won_t_come
+
     changes: list[StateChange] = []
     lines: list[str] = []
     felled = victories(applied)
@@ -239,11 +243,18 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             ways = step_ways(steps[stage])
             step_id = _s(steps[stage].get("id"))
             gated = [bool(way_marks(steps[stage], index).get("needs")) for index in range(len(ways))]
-            branch = next((index for index, way, _ in hero_ways(simulation, steps[stage])
-                           if way and all(_holds(condition, simulation, applied, counts,
-                                                 step_address(quest_id, step_id, index), gated[index])
-                                          for condition in way)), None)
+            branch, staying = None, ""
+            for index, way, _ in hero_ways(simulation, steps[stage]):
+                if way and all(_holds(condition, simulation, applied, counts,
+                                      step_address(quest_id, step_id, index), gated[index]) for condition in way):
+                    if held := stays(simulation, steps[stage], index, whom):
+                        staying = staying or held
+                        continue
+                    branch = index
+                    break
             if branch is None:
+                if staying and has_dealt(simulation, applied, staying):
+                    lines.append(won_t_come(simulation, staying))
                 if stage == first and quest.get("story") is True:  # a failed check of the stage's fails forward
                     fell, said_fell = _failed_forward(quest, steps[stage], simulation, applied, counts)
                     changes.extend(fell)

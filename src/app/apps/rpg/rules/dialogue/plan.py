@@ -714,8 +714,11 @@ def _romance_told(simulation: Mapping[str, Any], speaker_id: str) -> str:
 def _senders(simulation: Mapping[str, Any], speaker_id: str) -> tuple[str, ...]:
     """Who sent the hero to the speaker: the sender of each of their open ways whose ``sent_by`` holds (Q-143). They
     expect the hero and don't ask who they are; the ask and the price stand."""
+    from app.apps.rpg.rules.intrigue.gate import fooled
     from app.apps.rpg.rules.quest.marks import open_ways, referred
 
+    if fooled(simulation, speaker_id):
+        return ()  # they expect the hero, not whoever they take the hero for
     names = [_asks.person_name(simulation, _s(way.marks.get("sent_by"))) for way in open_ways(simulation)
              if way.person == speaker_id and referred(way)]
     return tuple(dict.fromkeys(name for name in names if name))
@@ -777,8 +780,14 @@ class _Terms:
     def way(self, step: str) -> str:
         """The step the line carries (section 2): the one the reading names, when the plan accepts it (ungated, they
         give, arranged, or met); else the longest-met way of theirs that would settle now; else none."""
+        from app.apps.rpg.rules.intrigue.quests import takes_for_another
         from app.apps.rpg.rules.quest.marks import open_way
 
+        if step and takes_for_another(self.simulation, self.speaker_id):
+            way = open_way(self.simulation, step)
+            if way is not None and _s(way.marks.get("joins")) == self.speaker_id:  # they don't come with a stranger
+                self.refusing.append(_disposition.way_subject(self.simulation, way).about)
+                step = ""
         if step:
             way = open_way(self.simulation, step)
             if way is None or not way.gated or way.person != self.speaker_id:

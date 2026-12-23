@@ -153,6 +153,13 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                                     f"{'+' if change.bonus >= 0 else '-'} {abs(change.bonus)} = {change.total} against "
                                     f"{change.difficulty}, {_BANDS[change.band]}"),
                 tone="loss" if change.band == "failure" else "gain"))
+        elif isinstance(change, RegardChanged) and change.held and not change.guise:
+            continue  # kept to themself (stealth-and-intrigue.md, 7)
+        elif isinstance(change, RegardChanged) and change.delta and change.guise:
+            words = _s(change.guise.get("words")) or "a stranger"
+            whom = _s(change.guise.get("name")) or f"the {words.removeprefix('an ').removeprefix('a ')}"
+            facts.append(OutcomeFact(kind="regard", text=f"{change.name} thinks {'more' if change.delta > 0 else 'less'} of {whom}",
+                                     tone="gain" if change.delta > 0 else "loss"))
         elif isinstance(change, RegardChanged) and change.delta:
             facts.append(OutcomeFact(kind="regard", text=f"{change.name} trusts you {'more' if change.delta > 0 else 'less'}",
                                      tone="gain" if change.delta > 0 else "loss"))

@@ -236,11 +236,12 @@ class _Turn:
         """Whether it is what an open step of a running quest wants given, or the favour an ask of theirs takes: a
         thing done for something, not a gift."""
         from app.apps.rpg.rules.dialogue.asks import payable_asks
+        from app.apps.rpg.rules.intrigue.quests import held_off
         from app.apps.rpg.rules.quest.progress import hero_ways
 
         named = {change.item_id, change.definition_id} - {""}
         if any(_s(_d(_d(row.get("ways")).get("favour")).get("item")) in named
-               for row in payable_asks(self.before, change.to_npc)):
+               for row in payable_asks(self.before, change.to_npc) if not held_off(self.before, row)):
             return True
         for quest in _quests(self.before).values():
             steps = _l(quest.get("steps"))

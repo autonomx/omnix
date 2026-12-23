@@ -1463,6 +1463,38 @@ def _intrigue(writer: _Writer, change: StateChange) -> None:
             writer.set(("simulation_state", "combat_state"), {key: value for key, value in combat.items() if key != "guise"})
 
 
+def _went(row: dict[str, Any], look: Mapping[str, str]) -> None:
+    """How the hero went to a quest's giver, on its row: ``hero`` is their bare face under their own name, and leaves
+    none (stealth-and-intrigue.md, section 16)."""
+    if look.get("look") == "hero":
+        row.pop("look", None)
+    elif look:
+        row["look"] = dict(look)
+
+
+def _regard_of_a_guise(writer: _Writer, change: RegardChanged) -> None:
+    """A person's opinion of whom they take the hero for, or what they keep back of the hero (section 7)."""
+    from app.apps.rpg.foundation.state import intrigue_book as _intrigue_book
+
+    day = int(_d(writer.get(("simulation_state", "environment"))).get("absolute_minutes") or 0) // (24 * 60)
+    end = change.reason.split(":", 1)[0] in ("completed", "failed", "abandoned", "withdrawn")
+    try:
+        part, _ = _intrigue_book.regarded(writer.get(_INTRIGUE) or {}, change.npc_id, change.delta,
+                                          look=str(change.guise.get("look") or ""), day=day, held=change.held,
+                                          name=str(change.guise.get("name") or ""), end=end)
+    except _intrigue_book.IntrigueRefused as error:
+        raise ChangeRejected(str(error)) from error
+    writer.set(_INTRIGUE, part)
+
+
+def _held_is_out(writer: _Writer, npc_id: str) -> None:
+    part = _d(writer.get(_INTRIGUE))
+    held = {who: number for who, number in _d(part.get("held")).items() if who != npc_id}
+    if len(held) != len(_d(part.get("held"))):
+        part = {key: value for key, value in part.items() if key != "held"}
+        writer.set(_INTRIGUE, {**part, "held": held} if held else part)
+
+
 _CHARACTERS = ("simulation_state", "characters")
 
 
@@ -1789,6 +1821,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                   "tick": int(writer.get(("simulation_state", "tick")) or 0)}
         history = [row for row in checks.get("history") or () if isinstance(row, dict)]
         writer.set(("simulation_state", "checks"), {"last": record, "history": [*history, record][-CHECKS_KEPT:]})
+    elif isinstance(change, RegardChanged) and (change.guise or change.held):
+        _regard_of_a_guise(writer, change)
     elif isinstance(change, RegardChanged):
         kept = writer.get(("simulation_state", "relationship_state", change.npc_id))
         # a row first written gets the romance's defaults, as the romance upgrade gives an older one (party.md, 10)
@@ -1805,6 +1839,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _show_regard(writer, change.name or change.npc_id, trust, member=member)
         if member:
             _show_party(writer)  # a member's tier, as the card words it
+        if change.reason == "seen_through":  # it was kept back, and is out now (stealth-and-intrigue.md, 7)
+            _held_is_out(writer, change.npc_id)
     elif isinstance(change, (AffectionChanged, RomanceStageChanged, RomanceScene, RomanceEnded)):
         _romance(writer, change)
     elif isinstance(change, WhereaboutsChanged):
@@ -1932,7 +1968,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
         ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,
                        "what": change.what, "copper": change.copper,
-                       "tick": int(writer.get(("simulation_state", "tick")) or 0)})
+                       "tick": int(writer.get(("simulation_state", "tick")) or 0),
+                       **({"look": dict(change.look)} if change.look else {})})
         writer.set(("simulation_state", "trade", "ledger"), ledger[-TRADE_LEDGER_KEPT:])
     elif isinstance(change, MemoryNoted):
         _note_memory(writer, change)
@@ -2074,6 +2111,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             rows[index]["awaiting_since_minute"] = minutes  # a story's next chapter is waited for a day from here
             # A set-aside story may reach a chapter's end too (Q-19): its next chapter comes back set aside.
             rows[index]["resumes_as"] = "inactive" if before == "inactive" else "active"
+        _went(rows[index], change.look)
         _write_quests(writer, rows)
     elif isinstance(change, QuestAdded):
         quests = writer.get(("simulation_state", "quest_state", "quests"))
@@ -2376,7 +2414,9 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if change.npc_id in settled:
             raise ChangeRejected(f"{change.npc_id} was already finished or let go")
         settled[change.npc_id] = "finished" if change.finished else "spared"
-        writer.set(("simulation_state", "combat_state"), {**combat, "settled": settled})
+        looks = {**_d(combat.get("settled_look")), **({change.npc_id: dict(change.look)} if change.look else {})}
+        writer.set(("simulation_state", "combat_state"),
+                   {**combat, "settled": settled, **({"settled_look": looks} if looks else {})})
     elif isinstance(change, CompanionOrdered):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
@@ -2430,6 +2470,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         exchanges.append({"player": change.player_line, "npc": change.npc_line,
                           "tick": int(writer.get(("simulation_state", "tick")) or 0),
                           **({"present": list(change.present)} if change.present else {}),
+                          **({"look": dict(change.look)} if change.look else {}),
                           **({"small_talk": change.small_talk.model_dump(mode="json")} if change.small_talk else {})})
         writer.set(("simulation_state", "dialogue", "exchanges", change.npc_id), exchanges[-DIALOGUE_EXCHANGES_KEPT:])
         read = writer.get(("simulation_state", "dialogue", "read"))
@@ -2555,6 +2596,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             _write_quests(writer, [*(dict(row) for row in quests or ()), {**change.quest, "quest_id": change.quest_id}])
         rows, index = _quest_rows(writer, change.quest_id)
         rows[index] = {**rows[index], "offered_by": change.npc_id, **({"reward": dict(change.reward)} if change.reward else {})}
+        _went(rows[index], change.look or {"look": "hero"})  # a new offer is of how the hero goes now
         _write_quests(writer, rows)
     elif isinstance(change, PressuresMoved):
         if change.runtime:
@@ -2659,12 +2701,13 @@ def _note_memory(writer: _Writer, change: MemoryNoted) -> None:
     its newest, and the list is cut to ``keep``, least important first and, between equals, oldest first (so a new
     memory less important than all those kept is not kept). Only a person who gains a memory has their list cut."""
     path = ("simulation_state", "people_memory", change.npc_id)
-    key = (change.kind, change.subject, change.event)
+    key = (change.kind, change.subject, change.event, str(change.guise.get("look") or ""))
     rows = [dict(row) for row in writer.get(path) or () if isinstance(row, dict)
-            and (row.get("kind"), row.get("subject"), row.get("event", "")) != key]
+            and (row.get("kind"), row.get("subject"), row.get("event", ""), str(_d(row.get("guise")).get("look") or "")) != key]
     rows.append({"memory_id": change.memory_id, "day": change.day, "kind": change.kind, "subject": change.subject,
                  "event": change.event, "text": change.text, "importance": change.importance, "status": change.status,
-                 **({"assault": True} if change.assault else {})})
+                 **({"assault": True} if change.assault else {}),
+                 **({"guise": dict(change.guise)} if change.guise else {}), **({"knew": True} if change.knew else {})})
     if len(rows) > change.keep:
         ranked = sorted(range(len(rows)), key=lambda index: (-int(rows[index].get("importance") or 0), -index))
         kept = set(ranked[: change.keep])
@@ -3163,7 +3206,8 @@ def _people_terms(writer: _Writer, change: Any) -> None:
     if isinstance(change, AskMet):
         if status != "open":
             raise ChangeRejected(f"ask {change.ask_id} is {status}, not open")
-        writer.set(_ASKS + (change.ask_id,), {**row, "status": "met", "met_at": change.met_at, "met_by": change.way})
+        writer.set(_ASKS + (change.ask_id,), {**row, "status": "met", "met_at": change.met_at, "met_by": change.way,
+                                               **({"look": dict(change.look)} if change.look else {})})
     elif isinstance(change, AskGranted):
         if status != "met":
             raise ChangeRejected(f"ask {change.ask_id} is {status}, not met")

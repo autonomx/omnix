@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.state.witnesses import WITNESSED
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
+from app.apps.rpg.rules.intrigue.reading import Reading
 from app.apps.rpg.rules.later import Cause, FactPass, causes_learned
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_action
@@ -138,7 +139,7 @@ def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[di
 def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                       player: bool = True, seen: dict[str, Any] | None = None, start: int | None = None,
                       before: Mapping[str, Any] | None = None,
-                      facts: FactPass | None = None) -> tuple[dict[str, Any], list[StateChange], list[str]]:
+                      facts: FactPass | None = None, whom: Reading | None = None) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
@@ -194,6 +195,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.quest.story import story_turn
     from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
     from app.apps.rpg.rules.undertakings.kinds.revenge import warned as undertakings_warned
+    from app.apps.rpg.rules.intrigue.as_seen import as_seen, names_heard, read
     from app.apps.rpg.rules.intrigue.guise import ends as guise_ends
     from app.apps.rpg.rules.intrigue.tie import due as guise_tied
     from app.apps.rpg.rules.intrigue.uncover import asked as asked_to_uncover
@@ -204,6 +206,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     lines: list[str] = []
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
     facts = facts or FactPass.after(_d(_sections.simulation_state_of(document)), applied)
+    whom = whom or read(_d(_sections.simulation_state_of(document)))
     for step in (lambda simulation: settle_wayside(simulation, applied),
                  # those who yielded in the fight won, let go by a turn that did something else (Q-182)
                  lambda simulation: let_go(simulation, applied),
@@ -211,10 +214,10 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: moved_on(simulation, applied),
                  # an ask to join met by this turn's payment, check or gift: they come before the quests are judged,
                  # so a step that wants a companion sees them (party.md, 1)
-                 lambda simulation: recruits_met(simulation, applied),
-                 lambda simulation: quest_progress(simulation, applied, rewarder(simulation)),
+                 lambda simulation: recruits_met(simulation, applied, whom),
+                 lambda simulation: quest_progress(simulation, applied, rewarder(simulation), whom),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
-                 lambda simulation: story_turn(simulation, [*applied, *changes]),
+                 lambda simulation: story_turn(simulation, [*applied, *changes], whom),
                  lambda simulation: turn_facts(simulation, [*applied, *changes]),
                  # what the facts changed since the last pass lead to (delayed-consequences.md, 3)
                  lambda simulation: facts_lead_on(facts, simulation),
@@ -242,20 +245,22 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the
                  # last step that can end a quest, so it sees every step done and quest ended this turn
-                 lambda simulation: ask_consequences(simulation, [*applied, *changes], revision=revision),
+                 lambda simulation: ask_consequences(simulation, [*applied, *changes], revision=revision, whom=whom),
                  # the party (party.md, 1): a story recruit, a story recruit's quest ended
-                 lambda simulation: join_consequences(simulation, [*applied, *changes]),
+                 lambda simulation: join_consequences(simulation, [*applied, *changes], whom),
                  # a member's own story (party.md, 7): its steps and ending for their bond, or opened at friend
                  lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
                  # a member of someone's plan who trusts the hero, just spoken with, asks them in (undertakings.md,
                  # section 8: being told), after the quests and before crime's (section 14)
-                 lambda simulation: undertakings_told(simulation, [*applied, *changes]),
+                 lambda simulation: undertakings_told(simulation, [*applied, *changes], whom),
                  # word that someone has been asking about the hero: revenge's sign (section 10)
-                 lambda simulation: undertakings_warned(simulation, [*applied, *changes]),
+                 lambda simulation: undertakings_warned(simulation, [*applied, *changes], whom),
                  # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)
                  lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
                  # a look put to the hero by a law (stealth-and-intrigue.md, 8.2), once every report of the turn is in
                  lambda simulation: guise_tied(simulation),
+                 # and what it is to those there who took the hero for that look (the same, 7)
+                 lambda simulation: (names_heard(simulation), []),
                  # a taboo broken by a committed act (belief-and-culture.md, 5.1), before anyone is said to see it
                  lambda simulation: taboos_broken(simulation, [*applied, *changes]),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision, seen=seen), []),
@@ -271,10 +276,11 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # what the hero's own deeds say of them, seen or not (conduct-and-character.md, 3)
                  lambda simulation: conduct_moved(simulation, [*applied, *changes], before=before, player=player),
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
-                 lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision),
+                 lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision,
+                                                                 whom=whom),
                  # family (family.md, 3): the ties that follow from romance's vows and endings, after romance
                  lambda simulation: family_consequences(simulation, [*applied, *changes], revision=revision,
-                                                                seen=seen),
+                                                                seen=seen, whom=whom),
                  # the brokers' answers to every quest ended and offence identified this turn, last of all
                  # (guilds-and-fixers.md, 9)
                  lambda simulation: broker_outcomes(simulation, [*applied, *changes]),
@@ -292,6 +298,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: ([], causes_learned(simulation, facts.knew))):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
+            # as those they are about saw it (stealth-and-intrigue.md, 7)
+            made = as_seen(_d(_sections.simulation_state_of(document)), made, whom)
             document, _ = reduce(document, made, owned=bool(changes))  # after its first change, this function's own copy
             facts.note(made)
         changes += made
@@ -376,6 +384,11 @@ def run_planned_turn(
         resolution = replace(resolution, changes=[*resolution.changes, *looked])
     # The one copy of the turn-start campaign: from here ``document`` is this turn's own, and later steps change it in
     # place (``owned``), as the world's tick and a journey do. ``session`` stays as the turn found it.
+    from app.apps.rpg.session.turn.seen import first_seen
+
+    marked, whom = first_seen(session, resolution.changes)  # whom each person took the hero for, as the action left them
+    if marked is not None:
+        resolution = replace(resolution, changes=marked)
     document, _ = reduce(session, resolution.changes)
     facts.note(resolution.changes)
     open_turn = turn_still_open(session, document)
@@ -428,13 +441,13 @@ def run_planned_turn(
     seen_taken = planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused
     if seen_taken:  # step 5: what it led to
         document, quested, quest_lines = turn_consequences(document, applied, seen=witnessed_by,
-                                                           start=clock_minute(session), facts=facts,
+                                                           start=clock_minute(session), facts=facts, whom=whom,
                                                            before=_d(_sections.simulation_state_of(session)))
     elif planned.mechanic != "rewind" and (went_on := [*folded.changes, *lived.changes, *slipped, *tick_changes]):
         # the hero did nothing in the world, but what the load folded in and the turn's hours brought still lead
         # somewhere (delayed-consequences.md, 3); a game put back had its effects already. No one's talk is overheard
         # on such a turn (ambient-talk.md, 3: the player's turn in the world only)
-        document, quested, quest_lines = turn_consequences(document, went_on, player=False, facts=facts,
+        document, quested, quest_lines = turn_consequences(document, went_on, player=False, facts=facts, whom=whom,
                                                            before=_d(_sections.simulation_state_of(session)))
     applied += quested
     maps_made: list[dict[str, Any]] = []

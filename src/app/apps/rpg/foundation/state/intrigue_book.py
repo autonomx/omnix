@@ -167,9 +167,10 @@ def taken_for(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
 
 
 def regarded(part: Mapping[str, Any], npc_id: str, delta: int, *, look: str = "", name: str = "", day: int = 0,
-             held: bool = False) -> tuple[dict[str, Any], int]:
+             held: bool = False, end: bool = False) -> tuple[dict[str, Any], int]:
     """The part and the number after a person's opinion of a guise moved (``look``), or their hidden opinion of the
-    hero (``held``)."""
+    hero (``held``). ``end``: a quest's end, which alone may be of another look than they take the hero for by now: its
+    trust has nobody left to be of."""
     out = dict(part)
     if held:
         rows = _rows(out, "held")
@@ -181,7 +182,10 @@ def regarded(part: Mapping[str, Any], npc_id: str, delta: int, *, look: str = ""
         return out, value
     taken = _rows(out, "taken")
     row = dict(_d(taken.get(npc_id)))
-    if _s(row.get("look")) != look or _s(row.get("name")) != name:
+    other = bool(row) and (_s(row.get("look")) != look or _s(row.get("name")) != name)
+    if end and (other or look == FACE and not row):
+        return out, int(row.get("trust") or 0)
+    if other or not row:
         row = {"look": look, "name": name, "day": day, "settlement": "", "trust": 0}
     if npc_id not in taken and len(taken) >= TAKEN_MOST:
         raise IntrigueRefused("no more people can be kept who take the hero for somebody else")

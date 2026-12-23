@@ -265,6 +265,7 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
          document: Mapping[str, Any] | None = None) -> M.Done:
     """Taking a job through a broker, in one resolution, all or nothing (section 8). ``document``: the campaign, for
     a story's fold (its check reads the whole campaign)."""
+    from app.apps.rpg.rules.intrigue.quests import taken_in
     from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES, _active_stories, _quests
 
     row = W.broker(simulation, broker_id)
@@ -328,7 +329,9 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
         quest, client = built
         quest = {**quest, "broker": {**block, "client": client}, "opportunity_id": opportunity_id}
         quest_changes = [QuestOffered(quest_id=quest_id, npc_id=client or keeper, quest=quest),
-                         QuestStatusChanged(quest_id=quest_id, status="active")]
+                         QuestStatusChanged(quest_id=quest_id, status="active",
+                                            # open work is for whoever takes it: how the hero went to whoever gave it
+                                            look={} if member else taken_in(simulation, client or keeper))]
     extra: list[StateChange] = []
     said = []
     if source == "haul":

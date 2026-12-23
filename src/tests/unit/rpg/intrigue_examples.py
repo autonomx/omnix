@@ -10,6 +10,9 @@ def intrigue_examples(doc: dict, npc: str) -> list:
     look = "covered:item:hood"
     made = c.GuiseMade(look=look, kind="covered", words="a hooded stranger", items=["item:hood"], hold="success", day=1)
     worn = reduce(doc, [made])[0]
+    told = {"id": f"news:killed:npc:x:{npc}:4", "about": "npc:x", "event": "killed", "day": 4, "to": npc, "due": 5,
+            "blamed": False, "guise": {"look": look, "name": "Tam"}}
+    sent = reduce(worn, [c.KinNewsSent(records=[told])])[0]
     return [
         (made, doc),
         (c.GuiseWorn(look=look, name="Tam", minute=5), worn),
@@ -17,4 +20,8 @@ def intrigue_examples(doc: dict, npc: str) -> list:
         (c.GuiseTied(look=look, to="region:aurelia", how="seen", day=1), worn),
         (c.GuiseLooked(npc_id=npc, look=look, seen="fooled", name="Tam", day=1), worn),
         (c.TakenFor(npc_id=npc, look="face", name="Tam", day=1, settlement="region:aurelia"), doc),
+        (c.RegardChanged(npc_id=npc, delta=-3, reason="attacked", guise={"look": look, "name": "Tam"}), worn),
+        (c.RegardChanged(npc_id=npc, delta=-3, reason="attacked", guise={"look": look}, held=True), worn),
+        (c.MemoryNoted(npc_id=npc, memory_id="m:1", kind="saw", subject=look, text="I saw it.", guise={"look": look}, knew=True), worn),
+        (c.KinNewsNamed(record_id=told["id"], day=6), sent),
     ]

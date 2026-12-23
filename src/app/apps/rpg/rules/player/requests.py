@@ -106,7 +106,10 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
         if not taken:
             return RequestOutcome(lines=[why], refused=True, minutes=0)
         said = [why]
-    return RequestOutcome([*claimed, QuestStatusChanged(quest_id=_quest_id(quest), status="active"), *taken],
+    from app.apps.rpg.rules.intrigue.quests import taken_in
+
+    look = taken_in(simulation, _s(quest.get("giver_id") or quest.get("offered_by")))
+    return RequestOutcome([*claimed, QuestStatusChanged(quest_id=_quest_id(quest), status="active", look=look), *taken],
                           [f"You take on the quest {title}" + (f": {objective}." if objective else "."), *said])
 
 

@@ -22,6 +22,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
+    ActCommitted,
+    ActNoticed,
     AspirationLearned,
     AspirationMoved,
     CaravanRobbed,
@@ -31,6 +33,7 @@ from app.apps.rpg.foundation.state.changes import (
     CharacterNoted,
     CompanionSaw,
     ConductMoved,
+    DecisionSetAside,
     DeedCounted,
     DoubtActed,
     DoubtAnswered,
@@ -40,6 +43,10 @@ from app.apps.rpg.foundation.state.changes import (
     GuiseTied,
     HeroPartChanged,
     HomeMoved,
+    IncidentKnown,
+    KinLearned,
+    KinNewsNamed,
+    KinNewsSent,
     LaterFactSet,
     LaterFactSettled,
     LessonsAgreed,
@@ -48,12 +55,17 @@ from app.apps.rpg.foundation.state.changes import (
     MarketGoodsMoved,
     MeetingsPlanned,
     MemberChanged,
+    MemoryNoted,
+    NewsHeard,
+    OffenceIdentified,
     OtherActCommitted,
     OtherActMoved,
     OtherDoerMoved,
     OthersPetitioned,
     PlanChanged,
     PrivateHeard,
+    RegardChanged,
+    ReportMade,
     SettlementLeft,
     SettlementWoke,
     StandingChanged,
@@ -100,7 +112,10 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           DeedCounted,  # a deed that will lead to something, by its author's name for it (section 5)
           ConductMoved,  # the hero's conduct holds the numbers (conduct-and-character.md, section 4)
           CharacterChanged, CharacterNoted, CompanionSaw,  # and what changes people says why (section 8)
-          GuiseLooked, TakenFor, GuiseTied)  # and who was fooled by a look (stealth-and-intrigue.md, section 16)
+          GuiseLooked, TakenFor, GuiseTied,  # and who was fooled by a look (stealth-and-intrigue.md, section 16)
+          # what a noticer means to do and what the law and the kin were told: beside a look, what is missing from
+          # them says who was fooled (the same)
+          ActNoticed, ReportMade, DecisionSetAside, IncidentKnown, KinNewsSent, KinLearned, KinNewsNamed, NewsHeard)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
@@ -145,6 +160,19 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
             kept = _of_words_known(change, unheard)
             if kept is not None:
                 out.append(kept)
+            continue
+        if isinstance(change, ActCommitted):  # who saw it and what they mean to do is theirs
+            out.append(change.model_copy(update={"decisions": [], "present": [], "guise": {}}))
+            continue
+        if isinstance(change, OffenceIdentified):  # "by a witness" would say that somebody there wasn't fooled
+            out.append(change.model_copy(update={"how": "witness"}))
+            continue
+        if isinstance(change, MemoryNoted) and change.guise:  # whom they took the hero for (stealth-and-intrigue.md, 16)
+            continue
+        if isinstance(change, RegardChanged) and (change.guise or change.held):
+            if change.guise:  # said of the look or the name, and never that they know better
+                out.append(change.model_copy(update={"held": False, "guise": {
+                    key: value for key, value in change.guise.items() if key != "look"}}))
             continue
         if isinstance(change, WorldTicked):
             if tick_at < 0:

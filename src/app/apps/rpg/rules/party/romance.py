@@ -365,9 +365,11 @@ def _seen(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: in
 
 
 def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, day: int,
-              revision: int) -> tuple[list[StateChange], dict[str, int], dict[str, int], list[str]]:
+              revision: int, whom: Any = None) -> tuple[list[StateChange], dict[str, int], dict[str, int], list[str]]:
     """What exclusive partners there learned of another romance this turn, each thing paid for once: the changes,
-    the affection and the bond it cost each, and what is told."""
+    the affection and the bond it cost each, and what is told. One who takes the hero for somebody else sees somebody
+    else's courting; one who had seen through the look says so now."""
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue.profiles import is_exclusive, profile_of
     from app.apps.rpg.rules.party.deeds import CAP_DOWN, DEED as DEED_BOND, STANDALONE
@@ -390,6 +392,9 @@ def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     pairs: dict[tuple[str, str], int] = {}
     lines: list[str] = []
     for partner in partners:
+        taken = whom.of(simulation, partner) if whom is not None else None
+        if taken is not None and not taken.openly and not taken.knew:
+            continue
         known = {_s(row.get("subject")) for row in memories_of(simulation, partner)
                  if _s(row.get("event")) == SAW_ROMANCE}
         counted = sum(change.delta for change in changes
@@ -399,6 +404,9 @@ def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             if other == partner or thing in known:
                 continue
             known.add(thing)
+            if taken is not None and taken.knew:
+                made += show_first(simulation, partner, whom)
+                taken = None
             made += [MemoryNoted(npc_id=partner, memory_id=memory_id(revision, partner, f"{SAW_ROMANCE}:{thing}"),
                                  day=day, kind="saw", subject=thing, event=SAW_ROMANCE, text=text,
                                  importance=IMPORTANCE[SAW_ROMANCE], keep=memory_per_person(simulation)),
@@ -457,11 +465,12 @@ def told(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
-                         revision: int = 0) -> tuple[list[StateChange], list[str]]:
+                         revision: int = 0, whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """The turn's affection moves (``simulation`` as the turn leaves it, after the members' bond), each source once a
     day where it is capped so, a day's gains at most +8 a person; the camp's pending scene; what exclusive partners
     saw of another romance; then the stages that follow from them: interest come or gone, and a romance ended by
-    falling affection or a breaking deed."""
+    falling affection or a breaking deed. ``whom``: whom each took the hero for (stealth-and-intrigue.md, 7): nobody
+    grows fonder or colder of the hero by what they think somebody else did."""
     from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
     from app.apps.rpg.foundation.state.kinship import is_minor
     from app.apps.rpg.rules.party.deeds import BREAKING_DEED
@@ -476,6 +485,8 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     for npc_id, moves in sources(simulation, changes).items():
         if not open_to_romance(profile_of(simulation, npc_id)) or is_minor(simulation, npc_id):
             continue  # never a child or a youth (family.md, 4)
+        if whom is not None and not whom.of(simulation, npc_id).openly:
+            continue
         name = _name(simulation, npc_id)
         gained, counted = gained_today(_relation(simulation, npc_id), day)
         counted = set(counted)
@@ -493,7 +504,7 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     scened, said = _scene(simulation, changes, day)
     made += scened
     lines += said
-    jealous, hurt, bonds, said = _jealousy(simulation, [*changes, *made], day=day, revision=revision)
+    jealous, hurt, bonds, said = _jealousy(simulation, [*changes, *made], day=day, revision=revision, whom=whom)
     made += jealous
     lines += said
     for npc_id, move in hurt.items():

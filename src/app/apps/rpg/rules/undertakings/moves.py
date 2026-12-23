@@ -735,11 +735,14 @@ def chosen(simulation: Mapping[str, Any], choice: str, *, turn_key: str = "", pr
 
 # -- being told: a consequence step ---------------------------------------------------------------------------------
 
-def told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
+def told(simulation: Mapping[str, Any], applied: Sequence[StateChange],
+         whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """A member who trusts the hero far enough, holds nothing against them and has just spoken with them brings it up
-    and asks them in (section 8: being told): the hero learns what it is. Once: only while the hero has no part."""
+    and asks them in (section 8: being told): the hero learns what it is. Once: only while the hero has no part. Nobody asks in whoever they take for a stranger."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue.disposition import trust_of
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
+    from app.apps.rpg.rules.intrigue.quests import takes_for_another
     from app.apps.rpg.rules.undertakings.steps import live
 
     spoken = {change.npc_id for change in applied if isinstance(change, DialogueExchanged)}
@@ -753,11 +756,12 @@ def told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple
                 _s(_d(row.get("aim")).get("against")) == "hero":  # never asked into one aimed at them
             continue
         npc = next((one for one in D.members(row) if one in spoken and trust_of(simulation, one) >= F.INVITE_TRUST
-                    and not D.held(row, one)), "")
+                    and not D.held(row, one) and not takes_for_another(simulation, one, whom)), "")
         if not npc:
             continue
         from app.apps.rpg.rules.undertakings.finding import facts_of
 
+        out += show_first(simulation, npc, whom)
         out += [HeroPartChanged(undertaking_id=undertaking_id, part="invited", by=npc,
                                 did={"move": "told", "with": npc}, day=day),
                 *[UndertakingLearned(undertaking_id=undertaking_id, fact=fact, value=value, how="told", source=npc,

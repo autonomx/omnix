@@ -87,10 +87,14 @@ def way_subject(simulation: Mapping[str, Any], way: Any) -> Subject:
     """A gated way of a quest (``rules/quest/marks.Way``), as the disposition reads it."""
     from app.apps.rpg.rules.quest.marks import price_copper, referred
 
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
     giver = _s(way.quest.get("giver_id") or way.quest.get("offered_by"))
     return Subject(kind="way", subject=way.address, weight=way.weight,
                    about=_s(way.step.get("summary")) or "what the hero asks of them",
-                   topics=(way.quest_id,), concerns=way.concerns, arranged=way.arranged, referred=referred(way),
+                   topics=(way.quest_id,), concerns=way.concerns, arranged=way.arranged,
+                   # nobody was told to expect whoever they take the hero for (stealth-and-intrigue.md, 7)
+                   referred=referred(way) and not fooled(simulation, way.person),
                    price_copper=price_copper(way) if way.needs == "item" else 0,
                    item=way.gives[0] if way.needs == "item" and way.gives else "",
                    own_business=bool(giver) and giver == way.person)
@@ -199,6 +203,15 @@ def _manner_held(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return held if isinstance(held_day, int) and held_day == today else {}
 
 
+def _at_them(simulation: Mapping[str, Any], npc_id: str, grief: Mapping[str, Any]) -> bool:
+    """Whether their anger is at whoever they take the hero for now (stealth-and-intrigue.md, 7): the look they were
+    told of, or the hero."""
+    from app.apps.rpg.rules.intrigue.seen_as import disguised, seen_as
+
+    at = _s(_d(grief.get("at")).get("look"))
+    return at == (seen_as(simulation, npc_id).look if disguised(simulation) else "")
+
+
 def state_of_mind(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How they are right now (section 4, version 2), by the first that holds: ``grieving`` (or ``grieving, angry``)
     while a death they heard of is fresh (family.md, section 5); ``worried`` when a pressure on their place has
@@ -208,7 +221,7 @@ def state_of_mind(simulation: Mapping[str, Any], npc_id: str) -> str:
 
     grief = grief_of(simulation, npc_id)
     if grief:
-        return "grieving, angry" if grief.get("angry") else "grieving"
+        return "grieving, angry" if grief.get("angry") and _at_them(simulation, npc_id, grief) else "grieving"
     if _pressed(simulation, npc_id):
         return "worried"
     where = routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
