@@ -1191,3 +1191,22 @@ next caravan, and the gates close behind it, with no case of it the game didn't 
   left the hero ill for days.
 - **Owed**: section 12's other bands (days ill, days injured, outbreaks), and the model gates of section 14 (the
   narrator, chatter, intent and the World Forge).
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+- **Asked of no one, the world answers** (`rules/health/asked.py`, at no time): who here heals or where the nearest
+  healer is, who here is ill, what is going round and what is said of it. A region is said
+  by its name.
+- **Asked of someone,** they have heard of a sickness named or going round (the dialogue plan's `common_knowledge`),
+  know who heals here, and point to the counter that sells the medicine. A healer tells their fees. A trader of the
+  night market had "never heard of" the Sump Rot, whose remedy the next stall sells.
+- **"I see to my own arm"** is the hero's own body, whoever else is there; care that names a healer is theirs to give.
+- **Who is cared for** is whoever the line names, whatever the reading aimed at; "treat Rhee's fever" goes to the one
+  illness of theirs that shows. A healer named who is elsewhere is the one asked, and the rule says where they are.
+- **The one remedy the hero carries** is the one "I take the remedy" or "I give Rhee the remedy" means, though a stall
+  here sells more (`session/turn/intent_asked.py` `remedy_held`). Given to someone well, it is a gift.
+- **How someone is, is seen and told:** a look at a person who shows an illness or a wound says so (`rules/health/talk.py`
+  `looks_ill`); "how is Rhee's health?" tells theirs; a change in a companion's condition is an outcome fact by name; a
+  hurt or sick speaker is told how they are. An infected wound that isn't dressed is called that.
+- **What goes round here** is named as here, and the outbreak's word names the sickness and the place.
+- A pressure that lowers a region's health never writes a minus zero, which PostgreSQL doesn't keep.

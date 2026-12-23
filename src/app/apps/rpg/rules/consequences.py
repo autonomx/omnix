@@ -60,6 +60,9 @@ if TYPE_CHECKING:
     from app.apps.rpg.foundation.state.proposals import Folded
 
 BANDS = STANDING_BANDS
+# How a group is said to look on the hero, by band.
+REGARD = {"trusted": "with trust", "respected": "with respect", "neutral": "with neither trust nor suspicion",
+          "wary": "warily", "hostile": "with hostility"}
 
 
 def world_facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -335,7 +338,7 @@ def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str
                 standing[group] = max(-100, min(100, was + delta))
                 changes.append(StandingChanged(group_id=group, delta=delta, source=",".join(sorted(when))))
                 if known and standing_band(standing[group]) != standing_band(was):
-                    lines.append(f"{names.get(group, group)} now regards you as {standing_band(standing[group])}.")
+                    lines.append(f"{names.get(group, group)} now regards you {REGARD[standing_band(standing[group])]}.")
         if isinstance(row.get("quest"), Mapping):
             effect = _d(row["quest"])
             opens, closes = _s(effect.get("opens")), _s(effect.get("closes"))

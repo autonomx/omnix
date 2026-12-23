@@ -46,6 +46,18 @@ def personal_of(quest: Mapping[str, Any]) -> str:
     return _s(quest.get("personal_of"))
 
 
+def whose(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
+    """Whose own story a quest in the log is: the one it was offered as, else the person the world says it is the
+    story of. A story the hero was given another way, before its person was a friend, is theirs all the same."""
+    held = personal_of(quest)
+    if held:
+        return held
+    quest_id = _s(quest.get("quest_id") or quest.get("id"))
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    return next((npc_id for npc_id, row in sorted(people.items())
+                 if quest_id and _s(_d(row).get("personal_story")) == quest_id), "")
+
+
 def _logged(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
 
@@ -55,7 +67,7 @@ def open_story(simulation: Mapping[str, Any]) -> dict[str, Any] | None:
     A story whose member left stays in the log, the hero's to finish or not, and holds no one else's back."""
     members = {_s(row.get("npc_id")) for row in all_members(simulation)}
     return next((row for row in _logged(simulation)
-                 if personal_of(row) in members and _s(row.get("status")) not in QUEST_ENDED), None)
+                 if whose(simulation, row) in members and _s(row.get("status")) not in QUEST_ENDED), None)
 
 
 def _lead_open(simulation: Mapping[str, Any]) -> bool:
@@ -70,7 +82,7 @@ def had_story(simulation: Mapping[str, Any], npc_id: str) -> bool:
     from app.apps.rpg.rules.quest.story import leads
     from app.apps.rpg.rules.routines import clock
 
-    if any(personal_of(row) == npc_id for row in _logged(simulation)):
+    if any(whose(simulation, row) == npc_id for row in _logged(simulation)):
         return True
     today = clock(simulation) // MINUTES_PER_DAY
     return any(_s(row.get("kind")) == PERSONAL and _s(row.get("npc_id")) == npc_id
@@ -106,14 +118,14 @@ def _ending_member(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> s
 
 def _moves(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
     """Steps seen through and a story completed: the member's bond, and whether they stay."""
-    quests = {_s(row.get("quest_id") or row.get("id")): row for row in _logged(simulation) if personal_of(row)}
+    quests = {_s(row.get("quest_id") or row.get("id")): row for row in _logged(simulation) if whose(simulation, row)}
     made: list[StateChange] = []
     lines: list[str] = []
     for change in changes:
         quest = quests.get(getattr(change, "quest_id", ""))
         if quest is None:
             continue
-        npc_id = personal_of(quest)
+        npc_id = whose(simulation, quest)
         row = member(simulation, npc_id)
         if row is None:  # they are no longer of the party
             continue
@@ -187,4 +199,4 @@ def personal_stories(simulation: Mapping[str, Any], changes: Sequence[StateChang
 
 
 __all__ = ["END", "END_BOND", "PERSONAL", "STAYS_BEHIND", "STEP", "STEP_BOND", "authored", "had_story", "open_story",
-           "personal_of", "personal_stories", "reserved"]
+           "personal_of", "personal_stories", "reserved", "whose"]

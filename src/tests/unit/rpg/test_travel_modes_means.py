@@ -120,7 +120,7 @@ def test_the_lines_words_pick_the_means() -> None:
     document = _with(_campaign(), "riding_horse")
     walked = resolve_travel(PlannedAction(mechanic="travel", target_id="farm", confirmed=True,
                                           slots=ReadingSlots(by="on foot")), document)
-    assert walked.minutes == 100 and walked.lines[0].startswith("You travel")
+    assert walked.minutes == 100 and walked.lines[0].startswith("You walk")
     rode = resolve_travel(PlannedAction(mechanic="travel", target_id="farm", confirmed=True,
                                         slots=ReadingSlots(by="my riding horse")), document)
     assert rode.minutes == 60
@@ -168,6 +168,19 @@ def test_rides_wait_at_the_door_and_rejoin_on_the_way_out() -> None:
     assert rides.place_of(_row(outside, "carry:riding_horse:1"))[0] == "with_party"
 
 
+def test_a_building_only_passed_through_strands_no_ride_at_its_far_door() -> None:
+    """The Vesper-9 playthrough: "I ride on to the Booth", by way of a chapel, left the bike at the chapel's near door."""
+    document = _with(_campaign(), "riding_horse")
+    world = document["simulation_state"]["world_model"]
+    world["locations"]["yard"] = {"name": "Yard", "region_id": "r1"}
+    world["routes"].append({"from": "inn", "to": "yard", "travel_time": "5 minutes"})
+    went = _go(document, "yard")
+    beyond = reduce(document, went.changes)[0]
+    assert beyond["simulation_state"]["player_state"]["location_id"] == "yard"
+    assert rides.place_of(_row(beyond, "carry:riding_horse:1"))[0] == "with_party"
+    assert not any("waits at" in line for line in went.lines), went.lines
+
+
 def test_the_cards_offer_each_means_with_its_time() -> None:
     cards = travel_choices(_with(_campaign(), "riding_horse"), "farm")
     assert [card.label for card in cards] == ["Ride your riding horse to Farm (about 60 minutes)",
@@ -194,6 +207,29 @@ def test_a_tank_low_for_the_way_is_asked_first() -> None:
     document = _with(_campaign(), "motorbike", fuel_units=1, fuel_minutes_used=100)
     asked = resolve_travel(PlannedAction(mechanic="travel", target_id="far"), document)
     assert asked.refused and asked.lines[0].startswith("The motorbike runs dry about")
+
+
+def test_a_powered_ride_is_handed_over_full_and_an_empty_one_named_offers_a_fill() -> None:
+    """A bike hired for the day would not start: it came with an empty tank, and nothing said how to fill it."""
+    document = _campaign()
+    simulation = document["simulation_state"]
+    from app.apps.rpg.rules.economy import trade
+
+    [made] = trade.ride_rows_made(simulation, "carry:motorbike", count=1)
+    assert made.fields["fuel_units"] == rides.definition_of(simulation, "motorbike")["tank"] > 0
+    empty = _with(document, "motorbike", fuel_units=0)
+    empty["simulation_state"]["world_model"].setdefault("providers", {})["fuel"] = {
+        "provider_id": "fuel", "provider_name": "Fuel stall", "location_id": "town", "stands": True}
+    empty["simulation_state"]["world_model"].setdefault("offers", {})["fuel"] = [
+        {"offer_id": "fuel:tank_fuel", "provider_id": "fuel", "service_kind": "tank_fuel", "label": "Petrol, into a tank",
+         "price": {"copper": 1}, "stock": 9}]
+    refused = _go(empty, "far", means="own", ride_id="carry:motorbike:1")
+    assert refused.lines == ["The motorbike's tank is empty."]
+    assert [choice.label for choice in refused.choices] == ["Fill the motorbike's tank here"]
+    from app.apps.rpg.rules import ride_acts
+
+    filled = ride_acts.act(empty["simulation_state"], "fill", "")  # said, with no cans in the pack: bought here
+    assert not filled.refused and filled.lines[0].startswith("You fill the motorbike's tank with ")
 
 
 def test_running_dry_parks_the_ride_mid_road_and_the_party_walks_on_in_the_same_turn() -> None:
@@ -298,6 +334,27 @@ def test_a_parked_or_hired_ride_cannot_be_sold() -> None:
     assert trade.sell(parked["simulation_state"], "carry:riding_horse:1").refused
 
 
+def test_a_ride_hired_for_days_is_paid_and_kept_for_each_of_them() -> None:
+    from app.apps.rpg.rules.economy import trade
+    from app.apps.rpg.rules.player.requests import status
+
+    document = _seller_here(_campaign(copper=500))
+    document["simulation_state"]["world_model"]["offers"]["animals:town"] = [
+        {"offer_id": "animals:town:hire_mule", "label": "Mule, hired for a day", "service_kind": "hire",
+         "price": {"copper": 20}, "effects": {"items_added": [{"item_id": "carry:mule_hired", "name": "Hired mule"}]}}]
+    hired = trade.buy(document["simulation_state"], "animals:town:hire_mule", quantity=4)
+    assert not hired.refused, hired.lines
+    paid = next(change for change in hired.changes if change.type == "purse_changed")
+    one = trade.buy(document["simulation_state"], "animals:town:hire_mule")
+    assert paid.delta_copper == 4 * next(c for c in one.changes if c.type == "purse_changed").delta_copper
+    assert "yours for 4 days" in hired.lines[0] and "end of tomorrow" in one.lines[0]
+    after = reduce(document, hired.changes)[0]["simulation_state"]
+    [row] = [row for row in carrying._items(after) if carrying.is_hired(row)]
+    assert row[carrying.HIRED_UNTIL] == trade.market_trade.today(after) + 4
+    if trade.market_trade.active(after):
+        assert any("Your trade goods take up 0 of the" in line for line in status(after, ("inventory",)).lines)
+
+
 def test_cans_poured_into_a_tank_leave_the_pack() -> None:
     from app.apps.rpg.rules.ride_acts import act
 
@@ -307,3 +364,31 @@ def test_cans_poured_into_a_tank_leave_the_pack() -> None:
     done = act(document["simulation_state"], "fill", "")
     after = reduce(document, done.changes)[0]
     assert _row(after, "carry:motorbike:1")["fuel_units"] == 4 and carrying.cans(after["simulation_state"]) == 0
+
+
+def test_the_status_tells_where_each_ride_stands_and_how_long_a_hired_one_is_the_heros() -> None:
+    from app.apps.rpg.rules.player.requests import status
+
+    document = _with(_campaign(), "motorbike", hired_until=1, hired=True)
+    [row] = rides.ride_rows(document["simulation_state"])
+    document = reduce(document, [RideMoved(item_id=row["item_id"], place="parked", place_id="farm")])[0]
+    told = status(document["simulation_state"], ("inventory",)).lines
+    assert told[0].startswith("You carry nothing;")
+    assert told[1].startswith("Your rides: Motorbike (left at Farm, to be taken back there")
+
+
+def test_a_hired_ride_left_elsewhere_goes_back_from_where_it_was_left() -> None:
+    """"The hired e-bike goes back to its owner." had it cooling beside a hero across the city from it."""
+    left = reduce(_campaign(), [RideAdded(item_id="carry:motorbike_hired:1", name="Hired motorbike",
+                                          definition_id="carry:motorbike_hired", number=1,
+                                          fields={"ride": "motorbike", "place": "parked", "place_id": "farm",
+                                                  carrying.HIRED_UNTIL: 0})])[0]
+    assert carrying.daily(left["simulation_state"], from_day=1, to_day=1)[1] == [
+        "The hired motorbike goes back to its owner from Farm, where you left it."]
+
+
+def test_a_wish_about_the_story_is_answered_with_where_to_say_it() -> None:
+    from app.apps.rpg.rules.player.requests import status
+
+    told = status(_campaign()["simulation_state"], ("storyteller",))
+    assert told.minutes == 0 and len(told.lines) == 1 and "Game Master" in told.lines[0]

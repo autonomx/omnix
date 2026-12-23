@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `415daf965eec99a2d54b3f35d5484d6f61a99694252419b31bd1f8d90ee88025`
+Bundle SHA-256: `1a54f84c5cb8021ac81b6706c66d6cee52f9c89fa51335efdff92c212a74ecd4`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -30,6 +30,7 @@ Three files beside the catalogue are applied when the bundle is built (`material
   (one of Juno Rask's crane hands remembers a shift he never worked, at Tidebreak Docks). That one is a question with
   two more under it (`docs/rpg/design/deep-quests.md`, section 3): its layers, the five people of the docks who know
   something of it, the five spots of Tidebreak Docks that can be searched, a child's red mitten, and the Union Meal Chit she pays with.
+- `map-atlas.json`: what each place is on the map (a town, a building in it, a site, a venue) and how its regions lie. The five settlements of the economy exist because this file says so.
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
   Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the
   steps of every quest: A Clean Signal, and the six contracts (Contract Zero, Borrowed Face, The Last Honest Backup,
@@ -65,6 +66,16 @@ What its people believe (belief-and-culture.md, section 13; `play-sections.json`
 
 Its powers (powers.md; `powers` in `progression-tree.json`, with `lore-additions.json` and `play-sections.json`): Netcraft, learned by study and done through gear. Everything the veil diver does needs a veiljack deck in their pack; the coroners' overlay is studied alone. It is quiet, and going past the pool leaves a trail its owner can follow. Tamsin Rho teaches the diver's programs and Brother Static the overlay; Pell Sato sells the burned dive manual and the coroners' notes, Oren Pike the ghosthand's. The watch at Saint Voltage Market forbids Netcraft without the Authority's Mesh-work Permit, sold in the Sump Levels. The teaching, the writings and the law are Claude's, and wait for the owner's review.
 
+Its creatures (`docs/rpg/design/enemies-world-drafts.md`, Vesper-9's seven): Scrubber Drone, Sludge Mender, Hollowed Courier, Lockdown Warden, Grey Bloom, Vat Hound and The Quorum, with where they live, how they fight and what they are weak to (`bestiary`, which also writes those of the six threats the catalogue had). Two wild places come with them: the Old Cistern, an open sewer under the night market, and the Sealed Floors, twelve walled-off floors of Meridian Stack 77 that are nobody's until the hero finds them.
+
+Its paid work (guilds-and-fixers.md; `brokers`): Nell Kessick's book, a Ghostline fixer at the Undertone, with written gigs, its own words (gig, gig list, street cred) and two goals people would hire someone for.
+
+What follows from what the hero does (delayed-consequences.md, conduct-and-character.md): the facts the six contracts leave have effects in `fact-effects.json`, some at once and some days later, each with the reason the player is told; deeds that people talk about set facts of their own (`deed_facts`: letting someone walk, killing someone who had yielded, robbing Pell); some branches of a contract open only to a hero known for the conduct they ask. The contracts ease the city's five pressures as they are done.
+
+Its weather and shelter: which of its places are indoors, underground or open to the rain, so a severe storm, a curfew and the narrator agree about who is out in it. Its creeds name who may lead their rites: an archivist for the Litany, an inspector for the Charter. The autocab goes six hops, which crosses the city; vehicles are hired, and a ride mended ("Ride repair"), where the lore has somebody for it.
+
+All of this (2026-12-22) is Claude's, and waits for the owner's review.
+
 Whom its people know, what they can do and what they want from life (social-life.md, section 3; npc-lives.md, sections 3 and 4). `lore-additions.json`'s `amend` gives thirteen pairs their ties, each side its own word and warmth, and four people their trades: Brother Static and Dr. Selene Kade master healers, Dex Marlowe able in cooking, Ines Okoro in guarding. `play-sections.json` marks three goals as wishes: Brother Static would teach somebody to mend a body, Ines Okoro would learn enough medicine to keep a client alive, and Pell Sato would show somebody how to run a counter. Nobody else has one: their goals are the story's, or they hold an office, run gigs or keep the watch, which the rules leave alone. Every line rests on what the lore says openly, never on a hidden truth (what Dr. Kade is to Mara, or Tamsin's suspicion about Ilya). All of it is Claude's, and waits for the owner's review.
 
 What makes its people ill (disease-and-medicine.md, section 13). `play-sections.json`'s `illnesses` names drift flu, condenser lung, canal gut, the Sump Rot and septic wounds. `lore-additions.json` adds one crisis, the Sump Rot, in the Sump Levels: a sickness that breaks out in a settlement there once it grows bad enough. Brother Static and Dr. Selene Kade treat the sick (`heals`), and every bloc has a leaning on sickness, which decides whether its council shuts a stricken district. No creature here carries an illness in its bite. All of it is Claude's, and waits for the owner's review.
@@ -92,7 +103,7 @@ The bundle contains all 18 Cyberpunk profile topics shown by the World Profile P
 17. Opening Threads
 18. Opening Scenarios and One-Shots
 
-Across those topics are 91 canonical entries: 5 historical eras, 5 districts, 7 locations, 6 factions, 4 cultures, 8 major NPCs, 4 networks and AI spaces, 6 augmentations, 8 equipment entries, 5 playable archetypes, 6 threat types, 4 economic and legal systems, 5 advancing world pressures, 6 contracts, 6 encounter seeds, 3 opening threads, and 2 launch scenarios.
+The catalogue's topics hold 91 canonical entries, before the additions above: 5 historical eras, 5 districts, 7 locations, 6 factions, 4 cultures, 8 major NPCs, 4 networks and AI spaces, 6 augmentations, 8 equipment entries, 5 playable archetypes, 6 threat types, 4 economic and legal systems, 5 advancing world pressures, 6 contracts, 6 encounter seeds, 3 opening threads, and 2 launch scenarios.
 
 Every topic has a three-paragraph overview. Every canonical entry has multi-paragraph lore covering its public role, ordinary lived detail, hidden truth, and consequences. NPCs include goals, dependencies, pressures, next actions, reaction conditions, knowledge limits, and speaking styles. Factions have resources, dependencies, internal divisions, current objectives, next actions, failure responses, and visible signs. Pressures include current state, next tick, escalation conditions, and observable evidence.
 

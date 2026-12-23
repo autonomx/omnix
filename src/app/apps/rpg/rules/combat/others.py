@@ -242,7 +242,7 @@ def _nothing_to_do(simulation: Mapping[str, Any], combat: dict[str, Any], actor_
         return True
     foe = _s(actor.get("side")) == "enemy"
     role = "" if foe else _role(simulation, actor_id)
-    if role == "keeps_back" or (distance.ranged_foe(actor) if foe else role == "ranged"):
+    if role == "keeps_back" and not actor.get("strike_at") or (distance.ranged_foe(actor) if foe else role == "ranged"):
         return False
     if distance.engaged_with(combat, actor_id):
         return False
@@ -371,8 +371,9 @@ def _aimed(combat: dict[str, Any], actor_id: str, role: str, *, quiet: bool, blo
     actor = participant(combat, actor_id)
     if _s(actor.get("side")) == "party":
         target_id = member_target(combat, actor_id, role)
-        # One who keeps back strikes only a foe beside them (combat.md, part 3).
-        return "" if role == "keeps_back" and target_id and not distance.engaged(combat, actor_id, target_id) else target_id
+        # One who keeps back strikes only a foe beside them (combat.md, part 3), unless told to strike this one.
+        holds = role == "keeps_back" and target_id != _s(actor.get("strike_at"))
+        return "" if holds and target_id and not distance.engaged(combat, actor_id, target_id) else target_id
     target_id = target_of(combat, actor_id)
     if target_id and _s(actor.get("aim")) != target_id:
         if _s(actor.get("side")) == "enemy" and (actor.get("aim") or target_id != "player"):

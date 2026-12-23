@@ -23946,12 +23946,81 @@
             },
             "title": "Providers",
             "type": "array"
+          },
+          "settlements": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EconomySettlement"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlements"
           }
         },
         "required": [
           "providers"
         ],
         "title": "EconomyDraft",
+        "type": "object"
+      },
+      "EconomySettlement": {
+        "additionalProperties": false,
+        "description": "What one of the world's settlements is to its trade (world-economy.md, sections 6 and 25): its wealth class and\nthe wares it makes. What it doesn't make, its people buy from the settlements its roads reach that do, so places\nthat make different wares are what trade between them comes from. ``makes`` left out: every ware its size makes.",
+        "properties": {
+          "makes": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "cloth",
+                    "tools",
+                    "medicine",
+                    "luxury"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Makes"
+          },
+          "settlement": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "wealth": {
+            "anyOf": [
+              {
+                "enum": [
+                  "poor",
+                  "common",
+                  "prosperous",
+                  "rich"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wealth"
+          }
+        },
+        "required": [
+          "settlement"
+        ],
+        "title": "EconomySettlement",
         "type": "object"
       },
       "EffectEnded": {

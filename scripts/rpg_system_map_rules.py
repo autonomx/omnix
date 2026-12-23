@@ -96,7 +96,8 @@ RULE_NODES = [
          "subject's death or fall, and the ruler's daily anathema cause; a polity block's creed and "
          "honours_sanctuary and a bloc's devout mark are kept. Schism (rules/politics/schism.py, 10.3): a "
          "theocratic or sect polity's challenge whose success founds a runtime creed built by code, a break-away "
-         "polity keeping it and the record belief's resolver reads, all politics' state, in one batch.",
+         "polity keeping it and the record belief's resolver reads, all politics' state, in one batch. A question of "
+         "who governs, an office, a sitting, shares or a war is answered from the state (rules/politics/told.py).",
          [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py",
                                              A + "rules/politics/kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
                                              A + "rules/politics/day.py", A + "rules/politics/issues.py",
@@ -106,7 +107,7 @@ RULE_NODES = [
                                              A + "rules/politics/relations.py", A + "rules/politics/corporate.py",
                                              A + "rules/politics/war.py", A + "rules/politics/government.py",
                                              A + "rules/politics/tellings.py", A + "rules/politics/anathema.py",
-                                             A + "rules/politics/schism.py",
+                                             A + "rules/politics/schism.py", A + "rules/politics/told.py",
                                              A + "genesis/forge/world_forge_polities.py",
                                              A + "narration/game_master/telling_call.py"],
          invariants=["With no politics section, every reading equals today's: watch_rows returns the authored rows and "

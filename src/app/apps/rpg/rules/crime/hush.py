@@ -46,7 +46,8 @@ def pay_hush(simulation: Mapping[str, Any], target_id: str) -> Any:
     purse can't cover it."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.trade import Payment, coins, purse
+    from app.apps.rpg.rules.economy.asked_coin import Payment
+    from app.apps.rpg.rules.economy.trade import coins, purse
 
     key = target_id.removeprefix(HUSH_PREFIX)
     row = next((row for row in open_hushes(simulation) if f"{row.get('act_id')}|{row.get('npc_id')}" == key), None)

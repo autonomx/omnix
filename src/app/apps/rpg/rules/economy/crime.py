@@ -115,7 +115,8 @@ def _worth(simulation: Mapping[str, Any], item: Mapping[str, Any], units: int) -
 
 def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id: str, quantity: int | None) -> Any:
     """Selling to a fence (``TradeOutcome``), or an honest refusal of a stolen item where its theft is known; None
-    when neither applies (the sale goes on as an honest one)."""
+    when neither applies (the sale goes on as an honest one). A fence who keeps a counter buys honest goods over it
+    (Vesper-9's fixer, whose shop deals in weapons, wanted only stolen ones)."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged
     from app.apps.rpg.rules.economy.trade import TradeOutcome, coins
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of
@@ -135,6 +136,8 @@ def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id:
     npcs = _d(_world(simulation).get("npcs"))
     fence_name = _s(_d(npcs.get(fence)).get("name")) or "the fence"
     if not (outlawed or _s(item.get("stolen_from"))):
+        if _d(_d(_d(_world(simulation).get("providers")).get(fence)).get("buys")):
+            return None
         return TradeOutcome(lines=[f"{fence_name} wants only what an honest dealer won't buy."], refused=True,
                             kind="refused")
     held = max(1, _int(item.get("qty") or item.get("quantity")))

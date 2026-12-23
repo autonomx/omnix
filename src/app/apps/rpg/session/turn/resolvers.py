@@ -13,6 +13,10 @@ from app.apps.rpg.rules.population import crowd_line
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.location_registry import current_location_id
 from app.apps.rpg.rules.consequences import place_lines
+from app.apps.rpg.rules.crime.cells import left_to_serve
+from app.apps.rpg.rules.politics.told import soldiers_here
+from app.apps.rpg.rules.quest.progress import asked_here
+from app.apps.rpg.rules.wayside import under_way
 from app.apps.rpg.rules.contracts import A_WHILE, said, sayable
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.world_tick import clock_minute
@@ -43,30 +47,48 @@ def outcome_lines(planned: PlannedAction, document: Mapping[str, Any]) -> list[s
     location_id = _s(_d(_sections.player_state_of(simulation)).get("location_id") or simulation.get("location_id"))
     location = _d(_d(world.get("locations")).get(location_id))
     name = _s(location.get("name")) or _s(_d(document.get("state")).get("current_location_name")) or "this place"
-    present = routines.described(simulation, routines.present_now(simulation)[1], clock_minute(document))
+    present = routines.present_now(simulation)[1]
     if planned.mechanic == "wait":
         waited = planned.ticks * MINUTES_PER_TICK
         how_long = "a while" if waited == A_WHILE else said(waited)
-        return [f"You wait {how_long} in {name}; time passes.", *([f"Around you: {', '.join(present)}."] if present else []),
+        return [f"You wait {how_long} in {name}; time passes.", *routines.who_is_here(simulation, present, clock_minute(document), said="Around you"),
                 *crowd_line(simulation, location_id, clock_minute(document))]
     if planned.target_id:  # a close look at one thing: what the world says of it
         looked = _looked_at(simulation, world, planned.target_id)
         if looked:
             return [looked]
     lines = [f"You look around {name}.", *place_lines(simulation, location_id)]  # and what the world's facts changed
-    if present:
-        lines.append(f"Here: {', '.join(present)}.")
+    lines += routines.who_is_here(simulation, present, clock_minute(document))
     lines += crowd_line(simulation, location_id, clock_minute(document))  # unnamed: a phrase, never people (population.md)
+    lines += soldiers_here(simulation, location_id)
+    lines += under_way(simulation)  # others' fight, a situation: what is happening, and what could be done (encounters.md)
+    for asks, checks in asked_here(simulation).values():
+        if asks:  # talking someone round, aimed at no one person, is of a crowd: it is here, though no one of it is named
+            crowd = " The crowd it is about is here, unnamed." if {"persuade", "intimidate", "deceive"} & set(checks) else ""
+            lines.append(f"What the hero is here to do: {asks}.{crowd}")
+    stay = left_to_serve(simulation)
+    if stay:  # behind a locked door: the sentence, and no paths to take (crime-and-law.md, 10)
+        return [*lines, f"The hero is locked in a cell here: {-(-stay // 60)} hours are still to serve."]
     exits = routines.paths_from(world, location_id)
     if exits:
         lines.append(f"Paths lead to {', '.join(exits)}.")
     return lines
 
 
+def _ailing(simulation: Mapping[str, Any], npc_id: str, name: str) -> str:
+    """What a look at someone shows of their body: the playtest's look at a dumpling seller covered in the Sump Rot's
+    sores was told that nothing in him looked wrong."""
+    from app.apps.rpg.rules.health.talk import hurts, looks_ill
+
+    ill, hurt = looks_ill(simulation, npc_id), hurts(simulation, npc_id)
+    return (f" {name} is {ill}, plain for anyone to see." if ill else "") + (f" How they are hurt: {hurt}." if hurt else "")
+
+
 def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_id: str) -> str:
     """A close look at one thing: a person, a place, a creature, an offer or something carried, by what the world says
     of it; "" for something it does not know."""
     from app.apps.rpg.foundation.safe_values import safe_list as _l
+    from app.apps.rpg.rules.powers import learning
 
     person = _d(_d(world.get("npcs")).get(target_id))
     if person:
@@ -75,11 +97,16 @@ def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_i
 
         role, about = role_of(simulation, target_id), sayable(_s(person.get("description")), secrets).rstrip(".")
         return (f"You look closely at {_s(person.get('name')) or target_id}" + (f", the {role}" if role else "")
-                + (f": {about}." if about else "."))
+                + (f": {about}." if about else ".") + _ailing(simulation, target_id, _s(person.get("name")) or "They"))
     place = _d(_d(world.get("locations")).get(target_id))
     if place:
-        return f"You look toward {_s(place.get('name')) or target_id}" + (
-            f": {_s(place.get('description'))}" if _s(place.get("description")) else ".")
+        here = _s(_d(_sections.player_state_of(simulation)).get("location_id") or simulation.get("location_id"))
+        named, about = _s(place.get("name")) or target_id, _s(place.get("description"))
+        if target_id == here:
+            return ""  # the place they stand in: looked around, with who is there and the ways on
+        at = _s(_d(_d(world.get("locations")).get(here)).get("name")) or "where you stand"
+        return (f"You look toward {named}. You are at {at}, not there."
+                + (f" What is known of it: {about}" if about else ""))
     creature = _d(_d(_d(simulation.get("campaign_mechanics")).get("creatures")).get(target_id))
     if creature:
         return f"You study the {_s(creature.get('name')) or target_id}."
@@ -88,7 +115,9 @@ def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_i
         item = _d(item)
         if target_id in {_s(item.get("item_id")), _s(item.get("id"))}:
             about = _s(item.get("description")) or _s(_d(item.get("fields")).get("description"))
-            return f"You look over your {_s(item.get('name')) or target_id}" + (f": {about}" if about else ".")
+            teaches = learning.written_of(simulation, learning.writing_of(simulation, item))
+            return (f"You look over your {_s(item.get('name')) or target_id}" + (f": {about}" if about else ".")
+                    + (f" It teaches {teaches}, to whoever reads it through (an hour)." if teaches else ""))
     for offers in _d(world.get("offers")).values():
         for offer in _l(offers):
             offer = _d(offer)

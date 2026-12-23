@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.changes import (
     AskMet,
     CheckResolved,
     ItemRemoved,
+    KnowledgeShared,
     PurseChanged,
     QuestStepCompleted,
     StateChange,
@@ -117,10 +118,14 @@ def unresolved_asks_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[
 
 
 def ask_name(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[str, ...]:
-    """How a line may name the ask: "what Pell wants", "Pell's price", "what Pell asks for the road"."""
+    """How a line may name the ask: "what Pell wants", "Pell's price", "what Pell asks for the road". The first is the
+    one the reading shows, so it says what is paid and what for: with "what Oren wants" alone, "I buy the frame from
+    Oren" was read as talk, since nothing on offer was a frame."""
     name = person_name(simulation, _s(row.get("npc_id"))) or "them"
     first = name.split()[0]
-    return tuple(dict.fromkeys([f"what {name} wants", f"{first}'s price", f"what {first} asks",
+    about = _s(row.get("about")).strip().rstrip(".")
+    shown = f"pay {name} {describe(row, simulation)}" + (f" for: {about}" if about else "")
+    return tuple(dict.fromkeys([shown, f"what {name} wants", f"{first}'s price", f"what {first} asks",
                                 f"what {first} asks for {_s(row.get('about'))}".strip()]))
 
 
@@ -150,14 +155,26 @@ def made(simulation: Mapping[str, Any], npc_id: str, subject: Any, terms: Mappin
                     expires_at=end_of_day if subject.kind in {"fact", "recruit"} else None)]
 
 
+def coin_asked(row: Mapping[str, Any], simulation: Any = None) -> int:
+    """The coin an ask names, in internal units: less a tenth for the rest of a day on which the hero won a haggle
+    with whoever asks it, as their wares are (economy.md); a companion's pay is settled when they join."""
+    from app.apps.rpg.rules.economy.wares import HAGGLE_DISCOUNT, haggled
+
+    coin = int(_d(row.get("ways")).get("coin") or 0)
+    if coin <= 1 or _s(row.get("kind")) == "recruit" or not isinstance(simulation, Mapping) or not haggled(
+            simulation, _s(row.get("npc_id"))):
+        return coin
+    return max(1, round(coin * HAGGLE_DISCOUNT))
+
+
 def describe(row: Mapping[str, Any], simulation: Any = None) -> str:
     """An ask's terms in words, for the narrator, the line's writer and the card: "4 silver, or convince them"."""
     from app.apps.rpg.rules.economy.trade import coins
 
     ways = _d(row.get("ways"))
     said = []
-    if int(ways.get("coin") or 0) > 0:
-        said.append(coins(int(ways["coin"]), simulation))
+    if coin := coin_asked(row, simulation):
+        said.append(coins(coin, simulation))
     if int(ways.get("buy") or 0) > 0:
         said.append(f"buying {coins(int(ways['buy']), simulation)} of their goods")
     if _s(_d(ways.get("favour")).get("name")):
@@ -172,6 +189,30 @@ def describe(row: Mapping[str, Any], simulation: Any = None) -> str:
 
 def _way_of(row: Mapping[str, Any]) -> str:
     return _s(row.get("subject"))
+
+
+def met_by(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> dict[str, str]:
+    """The standing asks the turn has met, by id, and how: a purchase or a favour, a payment for it, or a check aimed
+    at it that didn't fail."""
+    rows = {_s(row.get("ask_id")): row for row in _rows(simulation)}
+    met = dict(_bought_or_brought(simulation, applied))
+    for change in applied:
+        if isinstance(change, PurseChanged) and change.reason.startswith(PAY_REASON) and change.delta_copper < 0:
+            ask_id, way = change.reason.removeprefix(PAY_REASON), "coin"
+        elif isinstance(change, CheckResolved) and change.ask_id and change.band != "failure":
+            ask_id, way = change.ask_id, change.kind
+        else:
+            continue
+        if rows.get(ask_id, {}).get("status") == "open":
+            met.setdefault(ask_id, way)
+    return met
+
+
+def _told_now(row: Mapping[str, Any], applied: Sequence[StateChange]) -> bool:
+    """Whether what a fact's ask was for has been told or handed over this turn."""
+    return row.get("kind") == "fact" and any(
+        isinstance(change, KnowledgeShared) and change.npc_id == row.get("npc_id") and change.fact_id == row.get("subject")
+        for change in applied)
 
 
 def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange], *,
@@ -190,22 +231,15 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
     lines: list[str] = []
     rows = {_s(row.get("ask_id")): row for row in _rows(simulation)}
     met_now: set[str] = set()
-    for ask_id, way in _bought_or_brought(simulation, applied):
-        if ask_id not in met_now:
-            changes.append(AskMet(ask_id=ask_id, way=way, met_at=now))
-            met_now.add(ask_id)
+    granted: set[str] = set()
+    for ask_id, way in met_by(simulation, applied).items():
+        changes.append(AskMet(ask_id=ask_id, way=way, met_at=now))
+        met_now.add(ask_id)
+        if _told_now(rows.get(ask_id, {}), applied):  # a thing it was for changed hands with the coin (layer_steps)
+            changes.append(AskGranted(ask_id=ask_id))
+            granted.add(ask_id)
     for change in applied:
-        if isinstance(change, PurseChanged) and change.reason.startswith(PAY_REASON) and change.delta_copper < 0:
-            ask_id = change.reason.removeprefix(PAY_REASON)
-            if rows.get(ask_id, {}).get("status") == "open" and ask_id not in met_now:
-                changes.append(AskMet(ask_id=ask_id, way="coin", met_at=now))
-                met_now.add(ask_id)
-        elif isinstance(change, CheckResolved) and change.ask_id:
-            if change.band != "failure" and rows.get(change.ask_id, {}).get("status") == "open" \
-                    and change.ask_id not in met_now:
-                changes.append(AskMet(ask_id=change.ask_id, way=change.kind, met_at=now))
-                met_now.add(change.ask_id)
-        elif isinstance(change, CheckResolved) and change.subject and change.target_id:
+        if isinstance(change, CheckResolved) and not change.ask_id and change.subject and change.target_id:
             # Aimed when no ask stood: the check rule decided the answer was an ask; it is made from that alone.
             npc_id = change.target_id
             way = open_way(simulation, change.subject)
@@ -223,7 +257,6 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
             if change.band != "failure":
                 changes.append(AskMet(ask_id=made_row.ask_id, way=change.kind, met_at=now))
                 met_now.add(made_row.ask_id)
-    granted: set[str] = set()
     for change in applied:
         if not isinstance(change, QuestStepCompleted):
             continue
@@ -232,6 +265,14 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
             if _way_of(row) == address and row.get("status") == "met":
                 changes.append(AskGranted(ask_id=_s(row.get("ask_id"))))
                 granted.add(_s(row.get("ask_id")))
+    # Paid, a person said nothing and the coin was gone: the turn says that what it bought is there to be asked for.
+    made_now = {change.ask_id: {"npc_id": change.npc_id, "kind": change.kind, "about": change.about}
+                for change in changes if isinstance(change, AskMade)}
+    for ask_id in sorted(met_now - granted):
+        row = rows.get(ask_id) or made_now.get(ask_id) or {}
+        name, about = person_name(simulation, _s(row.get("npc_id"))), _s(row.get("about")).strip().rstrip(".")
+        if name and about and row.get("kind") == "fact":
+            lines.append(f"{name} has what they asked for, and will tell the hero of {about} now: the hero has only to ask.")
     closed = {change.ask_id for change in changes if isinstance(change, AskClosed)}
     closing = {ask_id for ask_id in rows if ask_id not in granted and ask_id not in closed and ask_id not in met_now}
     for row in rows.values():
@@ -286,6 +327,6 @@ def _person_facts(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, 
     return facts_of(simulation, npc_id)
 
 
-__all__ = ["PAY_REASON", "UNRESOLVED", "ask", "ask_consequences", "ask_id_for", "ask_name", "asks_to_grant", "brought_for_an_ask",
+__all__ = ["PAY_REASON", "UNRESOLVED", "ask", "ask_consequences", "ask_id_for", "ask_name", "asks_to_grant", "brought_for_an_ask", "coin_asked",
            "describe", "gone", "person_name", "unresolved_asks_of",
-           "made", "payable_asks", "stale_for", "unresolved_ask", "why_dead"]
+           "made", "met_by", "payable_asks", "stale_for", "unresolved_ask", "why_dead"]

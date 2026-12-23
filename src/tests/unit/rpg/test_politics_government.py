@@ -10,6 +10,7 @@ from unittest.mock import patch
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import coin_book
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.narration.presentation.turn_outcome import DiceRoll
 from app.apps.rpg.rules.politics import acts as H
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import government as P
@@ -17,6 +18,16 @@ from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics import war as W
 from app.apps.rpg.rules.politics.day import MESSENGER, close
+from app.apps.rpg.rules.politics.told import (
+    asked_of_rule,
+    asked_of_shares,
+    polity_named,
+    rule_told,
+    shares_told,
+    sittings_told,
+    topic_of,
+    war_told,
+)
 from tests.unit.rpg.test_politics_day import COUNCIL, _governed, _polity, _town
 from tests.unit.rpg.test_politics_diplomacy import HAVEN, HAVEN_TOWN
 from tests.unit.rpg.test_politics_war import WEEK, _at_war, _of
@@ -138,7 +149,7 @@ def test_a_battle_scene_moves_the_heros_side() -> None:
         acted = H.act(_sim(document), side, turn_key="5", day=day)
     [moved] = acted.changes
     assert moved.hero["battle"] == {"place": _town(document), "side": COUNCIL, "bonus_k": 300, "day": day}
-    assert len(acted.rolls) == 3
+    assert [DiceRoll(**row).label for row in acted.rolls] == ["In the thick of it"] * 3
     _sim(document)["politics"]["hero"] = {"battle": {**moved.hero["battle"], "side": HAVEN, "bonus_k": -900}}
     changes, events = W.day(_sim(document), day=day, week=WEEK, week_end=False)
     assert events[0]["kind"] == "battle" and events[0]["winner"] == COUNCIL  # 8 bands at a tenth of their power
@@ -168,6 +179,59 @@ def test_a_commanded_host_flanks_only_after_scouting_and_a_charge_costs_double()
     plain = W._power(_sim(document), {**force, "tactic": ""}, town, walled_bonus=False, day=day)
     assert W._power(_sim(document), force, town, walled_bonus=False, day=day) == plain * 1250 // 1000
     assert W.tactic_of(force, day + 2) == ""  # an order counts for that night's close only
+
+
+def test_a_scouted_sally_fights_better_and_a_day_has_one_scene() -> None:
+    document, _ = _at_war()
+    day, town = _day(document) + 5, _town(document)
+    fid, attacker = _of(document, HAVEN)
+    defender_id, _ = _of(document, COUNCIL)
+    politics = _sim(document)["politics"]
+    politics["forces"][fid] = {**attacker, "at": town, "ready": 0, "strength": 1}
+    del politics["forces"][defender_id]
+    document = reduce(document, W.day(_sim(document), day=day, week=WEEK, week_end=False)[0])[0]
+    _sim(document)["player_state"]["location_id"] = town
+    sally = f"politics:siege:{town}:sally"
+    with _rolls(1):
+        plain = H.act(_sim(document), sally, turn_key="5", day=day + 1)
+    with _rolls(20):
+        scouted = H.act(_sim(document), f"politics:siege:{town}:scout", turn_key="5", day=day + 1)
+    document = reduce(document, scouted.changes)[0]
+    with _rolls(1):
+        fought = H.act(_sim(document), sally, turn_key="6", day=day + 1)
+    assert fought.changes[0].hero["battle"]["bonus_k"] > plain.changes[0].hero["battle"]["bonus_k"]
+    document = reduce(document, fought.changes)[0]
+    again = H.act(_sim(document), sally, turn_key="7", day=day + 1)
+    assert again.refused and not again.changes
+
+
+def test_a_siege_says_when_the_place_falls_and_what_the_hero_could_do() -> None:
+    from app.apps.rpg.rules.politics import told
+
+    document, _ = _at_war()
+    day, town = _day(document) + 5, _town(document)
+    fid, attacker = _of(document, HAVEN)
+    defender_id, _ = _of(document, COUNCIL)
+    politics = _sim(document)["politics"]
+    politics["forces"][fid] = {**attacker, "at": town, "ready": 0, "strength": 1}
+    del politics["forces"][defender_id]
+    document = reduce(document, W.day(_sim(document), day=day, week=WEEK, week_end=False)[0])[0]
+    _sim(document)["player_state"]["location_id"] = town
+    assert told.topic_of("What can I do about the siege?") == "war"
+    said = " ".join(told.war_told(_sim(document)))
+    assert "under siege" in said and "join a sally" in said
+    [seen] = told.soldiers_here(_sim(document), town)
+    assert seen.startswith("10 soldiers of ") and " besiege " in seen
+    # Taken without a battle: said as taken, by whom, its occupier once and with the law it holds.
+    row = _sim(document)["politics"]["wars"][attacker["war"]]
+    row.update(place=town, occupied={town: {"by": HAVEN, "since": day, "took": 1, "resistance": 0}})
+    _sim(document)["politics"]["sieges"] = {}
+    row["a"], row["b"] = HAVEN, COUNCIL
+    said = " ".join(told.war_told(_sim(document)))
+    assert "which it came for; no battle was fought for it" in said and "is occupied by" in said and "means to" not in said
+    assert told._differs("Mill", [{"authority": "law", "holder": "the Haven"}, {"authority": "occupier", "holder": "the Haven"},
+                                  {"authority": "market", "holder": "the guild"}]) == [
+        "The Haven occupies Mill and holds its law.", "The guild holds its market."]
 
 
 def test_an_opened_gate_gives_the_place_that_night_and_is_sabotage() -> None:
@@ -266,3 +330,122 @@ def test_a_ruler_present_grants_an_office_holder_a_fief() -> None:
     assert fief != COUNCIL and A.sovereign_of(_sim(after), place) == fief
     assert _sim(after)["politics"]["vassalages"][f"{COUNCIL}>{fief}"]["state"] == "active"
     assert not [offer_id for offer_id, _ in H.choices(_sim(after)) if offer_id.startswith("politics:grant:")]
+
+
+def test_who_governs_and_how_an_office_is_come_by_are_told() -> None:
+    asked = ("Who governs here?", "Which corporations and councils hold power here?", "How could I get an office with Helix?",
+             "What offices do I hold?", "Do I hold any office?", "Who runs this city?", "What does my office as councillor let me do?", "How do I use my council seat?", "What can I vote on?",
+             "How much would you ask for your ten shares in Helix, Selene?", "Would you sell me your shares?", "What are the shares worth?", "Are any offices open here?", "Who makes the laws here?", "Who is at war with whom?",
+             "What news is there of the war?", "How is the war going?", "How goes the war?", "Who's winning?")
+    assert all(asked_of_rule(text) for text in asked), [text for text in asked if not asked_of_rule(text)]
+    other = ("Who runs this bar?", "How do I get to the clinic office?", "Who governs here.", "What power cells do you sell?",
+             "Have you seen the councillor?", "How much for the seat by the window?", "What did you do before the war?", "What happened in the old war?",
+             "Who shares this room with you?", "Do you share your bread?")
+    assert not any(asked_of_rule(text) for text in other), [text for text in other if asked_of_rule(text)]
+    simulation = copy.deepcopy(_sim(_governed()))
+    told = " ".join(rule_told(simulation))
+    assert "governs" in told and "next sits" in told and "stands open" not in told
+    row = simulation["politics"]["polities"][next(iter(simulation["politics"]["polities"]))]
+    office = next(item for _, item in sorted(row["offices"].items()) if item["kind"] == "seat")
+    office.update(holder="", vacant=True, succession="elected")
+    assert f"The office of {office['title']} in {row['name']} stands open" in " ".join(rule_told(simulation))
+    office_id = next(key for key, item in row["offices"].items() if item is office)
+    row["backed"] = {office_id: {"candidate": "hero", "day": 1}}
+    told = " ".join(rule_told(simulation))
+    assert f"You stand for the office of {office['title']} in {row['name']}" in told and "stands open" not in told
+    assert not any(option[0].startswith("politics:stand:") for option in P.offers(simulation, set()))  # stood for once
+    office.update(holder="hero", vacant=False)
+    [own] = [line for line in rule_told(simulation) if line.startswith("You hold the office")]
+    assert own.startswith(f"You hold the office of {office['title']} in {row['name']}: a vote at its sittings")
+    assert rule_told({"world_model": {}}) == ["No one could tell you of any government here."]
+
+
+def test_a_council_seat_votes_by_the_heros_choice_before_the_sitting() -> None:
+    """The playtest: a hero elected to a council had no way to vote in it, and its seat abstained for good."""
+    document = _governed()
+    row = _polity(document)
+    row["matter"] = {**MATTER, "sitting": row["next_sitting"]}
+    assert not [option for option in H.choices(_sim(document)) if option[0].startswith("politics:decide:")]
+    row["offices"]["office:market-seat"]["holder"] = "hero"
+    offered = dict(H.choices(_sim(document)))
+    vote = f"politics:decide:{COUNCIL}:crackdown"
+    assert offered[vote].startswith("Vote for ") and offered[f"politics:decide:{COUNCIL}:none"].startswith("Vote against it all")
+    acted = H.act(_sim(document), vote, turn_key="5", day=_day(document))
+    assert acted.lines == ["Your vote is given; it is counted at the sitting."]
+    document = reduce(document, acted.changes)[0]
+    _, votes = V._council(_sim(document), _polity(document), "crackdown", "crime")
+    assert votes["office:market-seat"] == "for"
+    told = " ".join(rule_told(_sim(document)))
+    assert "before it now: " in told and "(you vote for " in told
+    before = copy.deepcopy(document)
+    _sim(document)["politics"]["decisions"] = {"9:x": {"day": _day(document), "polity": COUNCIL, "issue": "crime",
+                                                       "outcome": "passed", "proposal": "crackdown", "votes": votes}}
+    from app.apps.rpg.rules.politics.day import own_office_words
+
+    assert any("Your vote was for it." in line for line in own_office_words(_sim(before), _sim(document)))
+    assert "Today: " in (told := " ".join(rule_told(_sim(document)))) and "decides on" in told
+    assert asked_of_rule("What did the council decide?") and asked_of_rule("How did the board vote?")
+
+
+def test_a_question_of_the_war_or_a_sitting_is_answered_with_that_alone() -> None:
+    """The playtest: "How goes the war?" and "What did Helix's board decide?" each got the whole of who governs here,
+    and the army due the next day was in neither."""
+    assert [topic_of(text) for text in ("How goes the war?", "What did the council decide?", "Who governs here?",
+                                        "What are the shares worth?", "What can I vote on?")] == [
+        "war", "sittings", "rule", "shares", "rule"]
+    document = _governed()
+    simulation = _sim(document)
+    row = _polity(document)
+    assert polity_named(simulation, f"What did {row['name']}'s council decide?") == COUNCIL
+    assert polity_named(simulation, "What did they decide?") == ""
+    told = " ".join(sittings_told(simulation, COUNCIL))
+    assert "that anyone remembers decided anything" in told and f"{row['name']} next sits" in told and "governs" not in told
+    assert war_told(simulation) == ["No one who governs here is at war."]
+    from app.apps.rpg.rules import routines
+
+    location = routines.hero_location(simulation)
+    here = A.settlement_of(simulation["world_model"], location) or location
+    simulation["politics"]["polities"]["faction:foe"] = {"name": "The Foe", "offices": {}}
+    simulation["politics"]["wars"] = {"war:1": {"a": "faction:foe", "b": A.sovereign_of(simulation, here), "state": "on",
+                                                "place": here, "since": 1}}
+    simulation["politics"]["forces"] = {"force:1": {"polity": "faction:foe", "war": "war:1", "at": "", "to": here,
+                                                    "arrives": _day(document) + 1, "strength": 9}}
+    told = " ".join(war_told(simulation))
+    assert "is at war with The Foe" in told and "A force of The Foe, 90 strong, is on the road here and arrives tomorrow." in told
+    assert "governs" not in told
+
+
+def test_shares_are_told_with_their_price_and_the_seats_they_give() -> None:
+    """The playtest: a holder asked the price of her shares said only that they were no question of price."""
+    assert all(asked_of_shares(text) for text in ("How much would you ask for your shares?", "What does my board seat let me do?",
+                                                  "What are my shares worth?"))
+    document = _governed()
+    row = _polity(document)
+    npc = next(iter(_sim(document)["world_model"]["npcs"]))
+    row.update(kit="corporate", shares={npc: 60, "hero": 40})
+    _sim(document)["present_npc_state"] = {"present_npc_ids": [npc]}
+    sold, held = shares_told(_sim(document))
+    assert "holds 60 of" in sold and "would sell them for" in sold
+    assert "You hold 40 of" in held and "3 of its board's 7 seats, with a vote at its sittings" in held
+    del row["shares"]
+    assert shares_told(_sim(document)) == ["No one here has shares to sell."]
+
+
+def test_the_hero_is_told_of_an_office_the_day_gave_or_took() -> None:
+    """The playtest: elected councillor in the night, the hero slept on and was never told."""
+    from app.apps.rpg.rules.politics.day import own_office_words
+
+    document = _governed()
+    office = _polity(document)["offices"]["office:market-seat"]
+    post = f"{office['title']} in {_polity(document)['name']}"
+    held = copy.deepcopy(document)
+    _polity(held)["offices"]["office:market-seat"]["holder"] = "hero"
+    assert own_office_words(_sim(document), _sim(held)) == [f"Word is sent to you: you are now {post}."]
+    assert own_office_words(_sim(held), _sim(held)) == []
+    [lost] = own_office_words(_sim(held), _sim(document))
+    assert lost.startswith(f"Word is sent to you: you are no longer {post}; ")
+    stood = copy.deepcopy(document)
+    _polity(stood)["offices"]["office:market-seat"]["holder"] = ""
+    _polity(stood)["backed"] = {"office:market-seat": {"candidate": "hero", "day": 1}}
+    [beaten] = own_office_words(_sim(stood), _sim(document))
+    assert beaten.endswith(f" is now {post}, the office you stood for.")

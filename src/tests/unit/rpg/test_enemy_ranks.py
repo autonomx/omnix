@@ -167,3 +167,22 @@ def test_a_hero_below_level_three_meets_fewer_elders() -> None:
     later = Counter(ranks.rolled_rank(random.Random(seed), hero_level=3) for seed in range(1000))
     assert early["elder"] < 100 < later["elder"]  # 5 in 100 against 20 (owner, 2026-12-10)
     assert early["young"] == later["young"]  # the same one roll: only elder's share goes to normal
+
+
+@pytest.mark.parametrize(("lore", "met"), [
+    ("Licensed Debt Collectors", "Licensed Debt Collector"), ("Glass Wasps", "Glass Wasp"), ("Ash Wolves", "Ash Wolf"),
+    ("Hedge Witches", "Hedge Witch"), ("Grave Harpies", "Grave Harpy"), ("Nullborn", "Nullborn"),
+    ("Kestrel Cerberus", "Kestrel Cerberus"), ("Glass Colossus", "Glass Colossus"), ("Lone Cyclops", "Lone Cyclops")])
+def test_one_of_a_creature_its_lore_names_in_the_plural_is_met_as_one(lore: str, met: str) -> None:
+    from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
+    from app.apps.rpg.rules.pressures import plural
+
+    assert ranks.one_named(lore) == met
+    creature = {"definition_id": "creature:it", "name": lore, "hp": 5}
+    simulation = {"campaign_mechanics": {"creatures": {"creature:it": creature}}}
+    enemy = instantiate_campaign_creature(simulation, "creature:it")
+    assert enemy is not None and enemy["name"] == met
+    named = instantiate_campaign_creature(simulation, "creature:it", rank="champion", name="Old Scars")
+    assert named is not None and named["name"] == "Old Scars"  # a champion's own name stays
+    if lore != met:
+        assert plural(lore) == lore

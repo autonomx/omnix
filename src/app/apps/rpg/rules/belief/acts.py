@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state.changes import (
     CreedLeft, CreedTaken, PenanceLapsed, PenanceSet, PilgrimageBegun, PilgrimageEnded, PurseChanged, RiteObserved,
     SanctuaryTaken, StateChange,
@@ -193,7 +194,9 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     if place_creed and "offering" in _rites(simulation, place_creed):
         out.append((f"{PREFIX}offering:{place_creed}", f"make an offering to {_name(simulation, place_creed)}"))
     if place_creed and "service" in _rites(simulation, place_creed):
-        out.append((f"{PREFIX}service:{place_creed}", f"attend a service of {_name(simulation, place_creed)}"))
+        _day, called = D.next_service(simulation, place_creed, _now(simulation) // MINUTES_PER_DAY)
+        out.append((f"{PREFIX}service:{place_creed}",
+                    f"attend {f'{in_sentence(called)}, ' if called else ''}a service of {_name(simulation, place_creed)}"))
     from . import law as Lw
 
     if place_creed and not Lw.sanctuary_refused(simulation, here, _now(simulation)):  # its own rule (10.1)
@@ -296,7 +299,11 @@ def _service(simulation: Mapping[str, Any], creed_id: str, *, money: str = "") -
     now = _now(simulation)
     day = now // MINUTES_PER_DAY
     if not D.creed_day(simulation, creed_id, day):
-        return _refused(f"No service of {_name(simulation, creed_id)} is held today.")
+        coming, name = D.next_service(simulation, creed_id, day + 1)
+        ahead = coming - day if coming > day else 0
+        return _refused(f"No service of {_name(simulation, creed_id)} is held today." + (
+            f" The next is {'tomorrow' if ahead == 1 else f'in {ahead} days'}{f' ({name})' if name else ''}, from "
+            f"{W.service_hours(simulation, creed_id)[0]}:00." if ahead else ""))
     start, end = W.service_hours(simulation, creed_id)
     if not start * 60 <= now % MINUTES_PER_DAY < end * 60:
         return _refused(f"The service is held from {start}:00 to {end}:00.")

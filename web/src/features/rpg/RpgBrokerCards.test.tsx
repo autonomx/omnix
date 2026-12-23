@@ -10,7 +10,7 @@ const SESSION = {
       words: { grade: 'rank', board: 'request board', report: 'report', member: 'registered' },
       board: {
         jobs: [
-          { job_id: 'broker:guild|a', title: 'Wolves on the east road', notice: 'Two wolves.', intel: 'Scouting says: 2 × Echo Wolf, level 3.', grade: 'e', label: 'E', taken: '' },
+          { job_id: 'broker:guild|a', title: 'Wolves on the east road', notice: 'Two wolves.', pay: '30 silver, less a cut of 10%', intel: 'Scouting says: 2 × Echo Wolf, level 3.', grade: 'e', label: 'E', taken: '' },
           { job_id: 'broker:guild|b', title: 'A lost ring', grade: 'f', label: 'F', taken: 'others' },
         ],
         previews: [{ opportunity_id: 'pressure:x', title: 'Trouble in the hills' }],
@@ -48,6 +48,7 @@ describe('RpgBrokerCards', () => {
     expect(container.textContent).toContain('Above your rank: Trouble in the hills');
     expect(screen.getByText('Not on her books.')).toBeTruthy();
     expect(screen.getByText('ready to report')).toBeTruthy();
+    expect(screen.getByText('Pays 30 silver, less a cut of 10%.')).toBeTruthy();
     expect(screen.getByText('Scouting says: 2 × Echo Wolf, level 3.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Take the request: Wolves on the east road' }));
     expect(onRequest).toHaveBeenCalledWith('I take the request: Wolves on the east road.',

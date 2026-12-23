@@ -111,7 +111,7 @@ def explore(document: Mapping[str, Any]) -> Explored:
     for place in hidden:
         natural = roll_d20("", first=rng_for(seed, turn, "explore", stable_sub_index(place["id"])).randint(1, 20)).natural
         if natural + bonus >= place["difficulty"]:
-            told = f"You find {place['name']}."
+            told = f"You find the way to {place['name']}."  # a place, never a thing in the hand
             changes.append(SiteFound(location_id=place["id"], told=told))
             lines.append(told)
             rolls.append(die(f"Search · {place['name']}", natural, bonus=bonus, against=place["difficulty"],
@@ -155,19 +155,21 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
     (``compose_encounter(among=...)``)."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
     from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.ecology import chosen_here, is_unique, keeps_to, lives_at
+    from app.apps.rpg.rules.ecology import chosen_here, is_unique, lives_at, whereabouts
     from app.apps.rpg.rules.routines import is_wild
 
     here = _here(simulation)
+    named = _d(campaign_creature_definition(simulation, creature_ref)) if creature_ref else {}
     if not is_wild(simulation, here):
-        return Hunted(lines=["There is nothing to hunt here: the world's creatures keep to the wild, where no one lives."],
+        where = "" if not named or is_unique(named) else whereabouts(simulation, named)
+        return Hunted(lines=["There is nothing to hunt here: the world's creatures keep to the wild, where no one lives."
+                             + (where and f" The {_s(named.get('name'))}: {where[0].lower()}{where[1:]}")],
                       minutes=0, refused=True)
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return Hunted(lines=["You are already in a fight."], minutes=0, refused=True)
     if room_encounter(simulation):  # the room's own encounter is met first (section 4)
         return Hunted(lines=["What holds this place is still here: there is no hunting while it stands."],
                       minutes=0, refused=True)
-    named = _d(campaign_creature_definition(simulation, creature_ref)) if creature_ref else {}
     kind = _s(named.get("definition_id"))
     if creature_ref and not kind:
         return Hunted(lines=["You know of no such creature to hunt."], minutes=0, refused=True)
@@ -180,9 +182,9 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
             return Hunted(lines=[f"You find the trail of the {_s(named.get('name')) or kind}, but it is more than you"
                                  " can face yet."])
         if kind not in candidates:
-            where = keeps_to(simulation, named)
+            where = whereabouts(simulation, named)
             return Hunted(lines=[f"You find no sign of the {_s(named.get('name')) or kind} here."
-                                 + (f" It keeps to {where}." if where else "")])
+                                 + (where and f" {where}")])
         candidates = [kind]
     from app.apps.rpg.rules.powers.finding import tracks_here, tracks_terms
 

@@ -36,7 +36,7 @@ def test_with_the_storyteller_down_plain_commands_play_and_the_player_is_told(la
     assert _said(looked).startswith("You look around Starfall Grove.")
     assert looked.json()["notices"] == [{"kind": "storyteller_unavailable", "message": STORYTELLER_UNAVAILABLE}]
     travelled = play.post_turn("go to Starfall Village")
-    assert "You travel to Starfall Village" in _said(travelled)
+    assert "You walk to Starfall Village" in _said(travelled)
     assert play.location() == "location:aurelia:starfall-village"  # the rules moved the hero
     asked = _said(play.post_turn("I ask Orik Stonewake about the newcomers."))
     assert "Orik Stonewake" in asked and not any(field in asked for field in ("Id:", "Name:", "Role:", "Goals:"))

@@ -5,8 +5,9 @@ changes of occupation and peace:
 
 - **Declaring** (``declared``): a passed ``war`` decision on ``ambition`` (aim ``conquest`` of the target's nearest
   settlement) or ``security`` (aim ``punishment``). Both sides raise their levy at their seat: bands of ten from their
-  ground's households (÷ 10, at least 1), ready after ``RAISE_DAYS``; upkeep a standing ``payroll`` to the seat's
-  households, a meal a soldier a day. A ``levy`` decision raises one without a war.
+  ground's households (÷ 10, at least 1), or hired by a corporation, no more than the treasury keeps for ``LEVY_DAYS``
+  (a ground at war owes ``WAR_BANDS`` all the same), ready after ``RAISE_DAYS``; upkeep a standing ``payroll`` to the
+  seat's households, a meal a soldier a day. A ``levy`` decision raises one without a war, home after ``LEVY_DAYS``.
 - **Forces:** quality by kit (2, a warlord's or an empire's 3), morale 60, supply 10. Supply refills at a market of
   its own or an ally's ground, else falls 1 a day (0: morale −15); upkeep paid short costs 10 morale; below 20 a
   band in five deserts each day. **Orders are code's:** the attacker marches on the aim's place and besieges it (a
@@ -55,7 +56,10 @@ from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import state as S
 
 RAISE_DAYS, BAND, MORALE, SUPPLY = 3, 10, 60, 10
+LEVY_DAYS = 14  # how long a treasury must keep the bands it raises, and how long a levy stands without a war
+WAR_BANDS = 10  # what a ground owes its ruler in a war, paid or not
 FORCES_A_POLITY, FORCES_A_WORLD, BATTLES_A_DAY = 3, 12, 4
+SALLY_MORALE = 15  # what a sally that tells costs the besiegers' heart
 SURRENDER_DAYS, HOLD_DAYS, CAPTIVE_DAYS, WHITE_PEACE_DAYS = 5, 3, 14, 60
 NEED = {"conquest": 60}
 NEED_ELSE = 40
@@ -169,10 +173,24 @@ def blockaded(simulation: Mapping[str, Any]) -> set[str]:
 # -- raising -----------------------------------------------------------------------------------------------------
 
 
-def levy_bands(simulation: Mapping[str, Any], polity_id: str) -> int:
+def _band_upkeep(simulation: Mapping[str, Any]) -> int:
+    """A band's day: a meal a soldier, in copper."""
+    from app.apps.rpg.rules.economy.pricing import median_meal
+
+    return BAND * max(1, median_meal(_world(simulation)))
+
+
+def levy_bands(simulation: Mapping[str, Any], polity_id: str, *, at_war: bool = False) -> int:
+    """The bands a levy raises: a band for every ten households of its ground, or a corporation's hired ones, and no
+    more than its treasury keeps for ``LEVY_DAYS``; in a war its ground owes ``WAR_BANDS`` whatever the treasury holds.
+    At least one."""
     settlements = _d(_model(simulation).get("settlements"))
     households = sum(_int(_d(settlements.get(sid)).get("households")) for sid in G.ground_settlements(simulation, polity_id))
-    return max(1, households // BAND)
+    cash = _book.cash_of(_d(_sections.world_economy_of(simulation)), A.treasury_of_polity(polity_id))
+    kept = cash // (LEVY_DAYS * _band_upkeep(simulation))
+    if _kit(simulation, polity_id).id == "corporate":
+        return max(1, kept)
+    return max(1, min(households // BAND, max(kept, WAR_BANDS) if at_war else kept))
 
 
 def seat_of(simulation: Mapping[str, Any], polity_id: str) -> str:
@@ -193,16 +211,14 @@ def _commander(simulation: Mapping[str, Any], polity_id: str) -> str:
 
 def raised(simulation: Mapping[str, Any], polity_id: str, day: int, war_id: str = "") -> WarMoved | None:
     """A levy at the polity's seat, ready after ``RAISE_DAYS``, with its upkeep; None at the caps or with no seat."""
-    from app.apps.rpg.rules.economy.pricing import median_meal
-
     seat = seat_of(simulation, polity_id)
     mine = [row for row in forces(simulation).values() if _s(row.get("polity")) == polity_id]
     if not seat or len(mine) >= FORCES_A_POLITY or len(forces(simulation)) >= FORCES_A_WORLD:
         return None
-    bands = levy_bands(simulation, polity_id)
+    bands = levy_bands(simulation, polity_id, at_war=bool(war_id))
     force_id = f"force:{polity_id}:{day}" + (f":{war_id}" if war_id else "")  # one a day, and one for each war
     kit = _kit(simulation, polity_id)
-    upkeep = bands * BAND * max(1, median_meal(_world(simulation)))
+    upkeep = bands * _band_upkeep(simulation)
     return WarMoved(polity_id=polity_id, day=day, forces={force_id: {
         "polity": polity_id, "war": war_id, "strength": bands, "raised": bands,
         "quality": 3 if kit.id in ("warlord", "imperial") else 2, "morale": MORALE, "supply": SUPPLY,
@@ -323,8 +339,13 @@ def _upkeep_short(simulation: Mapping[str, Any], force_id: str, day: int) -> boo
 
 
 def _sustain(run: _Day) -> None:
+    fighting = {_s(war.get(side)) for war in run.wars.values() if _s(war.get("state")) == "on" for side in ("a", "b")}
     for fid, force in sorted(run.forces.items()):
         force = dict(force)
+        if not _s(force.get("war")) and _s(force.get("polity")) not in fighting \
+                and run.day >= _int(force.get("ready")) + LEVY_DAYS:
+            run.set("forces", fid, None)  # a levy raised without a war goes home when its days are served
+            continue
         morale, supply = _int(force.get("morale"), MORALE), _int(force.get("supply"), SUPPLY)
         if _upkeep_short(run.simulation, fid, run.day):
             morale -= 10
@@ -514,6 +535,8 @@ def _sieges(run: _Day) -> None:
             run.set("sieges", siege_id, None)
             _occupy(run, place, polity, fid)
             continue
+        if not (siege := _sallied(run, siege_id, siege, fid, sovereign)):
+            continue
         days = run.day - _int(siege.get("since"))
         if _s(orders.get("kind")) == "hold":  # a corporation holds a district until it's theirs
             if days >= HOLD_DAYS:
@@ -525,6 +548,33 @@ def _sieges(run: _Day) -> None:
         if short >= SURRENDER_DAYS or _power(run.simulation, force, place, walled_bonus=False) >= 2 * watch:
             run.set("sieges", siege_id, None)
             _occupy(run, place, polity, fid)
+
+
+def _sallied(run: _Day, siege_id: str, siege: dict[str, Any], fid: str, sovereign: str) -> dict[str, Any] | None:
+    """The siege after the hero's sally of the day (section 16): one that told costs the besiegers bands, heart and a
+    day of the siege; spent or without heart, they give the place up (None). A siege stands only where no defending
+    force does, so no battle would read the hero's part."""
+    sally = hero_at(run.simulation, "battle", _s(siege.get("place")), run.day)
+    fought, bonus = _int(sally.get("day"), -9), _int(sally.get("bonus_k"))
+    if _s(sally.get("side")) != sovereign or bonus <= 0 or _int(siege.get("sallied"), -9) == fought:
+        return siege
+    force = run.forces[fid]
+    left = _int(force.get("strength")) - _losses(_int(force.get("strength")), bonus)
+    morale = max(0, _int(force.get("morale"), MORALE) - SALLY_MORALE)
+    place, polity = _s(siege.get("place")), _s(force.get("polity"))
+    run.events.append({"kind": "sallied", "place": place, "by": polity})
+    if left > 0 and morale >= 20:
+        run.set("forces", fid, {**force, "strength": left, "morale": morale})
+        siege = {**siege, "sallied": fought, "since": min(run.day, _int(siege.get("since")) + 1)}
+        run.set("sieges", siege_id, siege)
+        return siege
+    home = _nearest_friendly(run.simulation, polity, place) if left > 0 else ""
+    run.set("forces", fid, {**force, "strength": left, "morale": morale, "at": home,
+                            "orders": {**_d(force.get("orders")), "kind": "hold", "target": home, "objective": "defend"}}
+            if home else None)
+    run.set("sieges", siege_id, None)
+    run.events.append({"kind": "lifted", "place": place, "by": polity})
+    return None
 
 
 def _liberated(run: _Day, war_id: str, place: str) -> None:

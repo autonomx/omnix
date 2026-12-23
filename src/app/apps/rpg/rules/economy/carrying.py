@@ -206,7 +206,13 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
         if is_hired(row) and _int(row.get(HIRED_UNTIL)) < to_day:
             item = _s(row.get("item_id"))
             changes.append(ItemRemoved(item_id=item, quantity=1, definition_id=_definition(row)))
-            lines.append(f"The hired {_s(row.get('name')).casefold() or 'ride'} goes back to its owner.")
+            # A bike left across the city "ticks as it cools against a lamp post" beside the hero: where it was is said.
+            where, place = place_of(row)
+            places = _d(_d(_sections.world_model_of(simulation)).get("locations"))
+            left = "" if where == WITH_PARTY else _s(_d(places.get(place)).get("name"))
+            name = _s(row.get("name")).casefold() or "ride"
+            lines.append(f"The {name if name.startswith('hired') else f'hired {name}'} goes back to its owner"
+                         + (f" from {left}, where you left it." if left else "."))
             gone.add(item)
     for day in range(from_day, to_day + 1):
         for row in rows:  # feed first
@@ -376,9 +382,23 @@ def cans(simulation: Mapping[str, Any]) -> int:
                if _definition(row) == TANK_FUEL)
 
 
+def _filled_at_a_stall(simulation: Mapping[str, Any], item_id: str) -> Any:
+    """The tank filled from the stall that sells its fuel here (None where none does)."""
+    from app.apps.rpg.rules.economy.trade import fill_tank, offers_of, price_of, sellers_here
+    from app.apps.rpg.rules.ride_acts import Done
+
+    for provider in sellers_here(simulation):
+        for offer in offers_of(simulation, provider):
+            if _s(offer.get("service_kind")) == "tank_fuel":
+                bought = fill_tank(simulation, provider, offer, price_of(simulation, provider, offer)[0],
+                                   ride_id=item_id)
+                return Done(bought.changes, bought.lines, bought.refused)
+    return None
+
+
 def fill(simulation: Mapping[str, Any], ride_id: str) -> Any:
     """Cans poured into a powered ride's tank (section 8), one with the party or kept where the hero stands (never
-    a stolen one): the cans go, the tank fills by the same units."""
+    a stolen one): the cans go, the tank fills by the same units. With no cans, it is filled where fuel is sold."""
     from app.apps.rpg.foundation.state.changes import RideFuelAdded
     from app.apps.rpg.rules.assignment import named_row
     from app.apps.rpg.rules.ride_acts import Done
@@ -394,6 +414,8 @@ def fill(simulation: Mapping[str, Any], ride_id: str) -> Any:
     room_left = _int(definition_of(simulation, ride_id_of(row)).get("tank")) - _int(row.get("fuel_units"))
     have = cans(simulation)
     units = min(have, room_left)
+    if not have and room_left > 0 and (bought := _filled_at_a_stall(simulation, _s(row.get("item_id")))):
+        return bought
     if units <= 0:
         return Done(lines=["Its tank is full." if have else "You have no fuel to pour in."], refused=True, minutes=0)
     can = next(row for row in _items(simulation) if _definition(row) == TANK_FUEL)

@@ -26,7 +26,7 @@ from app.prompts import prompt_template
 logger = logging.getLogger(__name__)
 WAYSIDE_TIMEOUT_SECONDS = 60.0
 _PROMPT = prompt_template(
-    "rpg.game_master.wayside", "1",
+    "rpg.game_master.wayside", "2",
     "You are the game master of a role-playing campaign, casting encounters for the wild roads of a REGION before the "
     "hero travels them: at most WANTED of each kind. Shape each from the REGION's lore and the world's PALETTE, so it "
     "belongs there and keeps the road interesting. Kinds: hostile (a band of 1 to 4 people who bar the way and ask a "
@@ -40,7 +40,7 @@ _PROMPT = prompt_template(
     "\"title\", \"told\" (what the hero comes upon, a sentence or two), \"strangers\": [{{\"name\", \"calling\", "
     "\"line\", \"sells\": [{{\"name\", \"kind\": meal|drink|shop_goods, \"value\": cheap|ordinary|dear, "
     "\"description\"}}]}}], \"sides\" (skirmish: two of {{\"name\", \"strangers\"}} or {{\"name\", \"creature_id\", "
-    "\"count\"}}), \"check\", \"try\" (what trying is called), \"success\", \"failure\", \"hazard\" (true when failing "
+    "\"count\"}}, and \"told\" says that many of them), \"check\", \"try\" (what trying is called), \"success\", \"failure\", \"hazard\" (true when failing "
     "hurts) (situation), \"faction_id\", \"pressure_id\" (optional)}}]}}. " + WORLD_DATA_RULE
     + "\nREGION: {v0}\nCONTEXT: ",
 )
@@ -151,7 +151,7 @@ def cast(session_id: str, document: Mapping[str, Any], region_id: str, *, revisi
     attach_kept(kept, dropped, read=rows is not None)
     dealt = drawn(simulation, region_id)
     proposals = [Proposal(proposal_id=f"wayside:{session_id}:{region_id}:{dealt}:{revision}:{index}", kind="gm_wayside",
-                          source="wayside", after_revision=revision, reason=f"encounters for {region_id}",
+                          source="game_master", after_revision=revision, reason=f"encounters for {region_id}",
                           payload={"region_id": region_id, "card_id": f"way:{region_id}:{dealt}:{revision}:{index}",
                                    "card": row})
                  for index, row in enumerate(kept)]

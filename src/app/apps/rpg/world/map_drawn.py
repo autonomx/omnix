@@ -210,9 +210,9 @@ class DrawnMaps:
         if self.wayside(location_id) is not None:
             return WAYSIDE
         place = self.atlas.place(location_id)
-        if place is None or place.role or location_id not in self.grounds() or self.ground_grid(location_id):
+        if place is None or location_id not in self.grounds() or self.ground_grid(location_id):
             return ""
-        return place.site or "landmark"
+        return place.ground
 
     def ground_grid(self, location_id: str) -> GridMapDefinition | None:
         """The world's own grid a site's ground is drawn from (Q-77), or ``None`` for any other place. That grid is

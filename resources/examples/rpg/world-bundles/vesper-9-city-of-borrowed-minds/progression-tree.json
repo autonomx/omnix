@@ -1860,31 +1860,31 @@
    "augment_id": "smartlink",
    "name": "Smartlink",
    "description": "A gun-sight wired to the eye.",
-   "value": 4000
+   "value": 160
   },
   {
    "augment_id": "adrenal_governor",
    "name": "Adrenal Governor",
    "description": "An endocrine implant with a combat override.",
-   "value": 6000
+   "value": 240
   },
   {
    "augment_id": "ghosthand_rig",
    "name": "Ghosthand Rig",
    "description": "A forearm and spinal interface: the net, by touch.",
-   "value": 8000
+   "value": 320
   },
   {
    "augment_id": "iris_nine",
    "name": "Iris-9 Spectrum Suite",
    "description": "Replacement eyes: low-light, thermal and forensic overlays.",
-   "value": 5000
+   "value": 200
   },
   {
    "augment_id": "null_anchor",
    "name": "Null Anchor",
    "description": "An illegal neural ground against remote intrusion.",
-   "value": 9000
+   "value": 360
   }
  ],
  "augment_rules": {
@@ -1902,6 +1902,7 @@
    "guide",
    "veil diver",
    "archivist"
-  ]
+  ],
+  "price_per_point_level": 1
  }
 }

@@ -123,20 +123,30 @@ def _on(at: _At) -> tuple[dict[str, Any], str]:
     return window, ""
 
 
-def outcome_line(changes: list[StateChange], simulation: Mapping[str, Any]) -> str:
-    """What came of it, as the hero saw it."""
+DEEDS = {"burgle": "the break-in", "sabotage": "the spoiling of the goods", "rob": "the robbery"}
+
+
+def outcome_line(changes: list[StateChange], at: _At) -> str:
+    """What came of it, as the hero who did it with them saw it: what was done, where, by whom, to whom, and what was
+    taken. "It is done: 25 credits in the bag" was told as a deal closed and the coin as the hero's already."""
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.undertakings.card import WHY_ENDED
 
+    simulation, place = at.simulation, _place(at, _s(_d(at.row.get("window")).get("at")))
     settled = next((change for change in changes if isinstance(change, UndertakingSettled)), None)
     if settled is None:
         return "Nothing comes of it yet."
-    taken = next((int(change.act.get("coins") or 0) for change in changes
-                  if getattr(change, "type", "") == "other_act_committed"), 0)
+    deed = DEEDS.get(_s(at.row.get("kind")), "what you came for")
+    act = next((_d(change.act) for change in changes if getattr(change, "type", "") == "other_act_committed"), {})
+    names = [_name(simulation, npc) for npc in at.members]
+    who = f"you and {', '.join(names[:-1])} and {names[-1]}" if len(names) > 1 else f"you and {''.join(names)}"
     if settled.result == "worked":
-        return f"It is done: {coins(taken, simulation)} in the bag."
+        taken, victim = int(act.get("coins") or 0), _s(act.get("victim"))
+        whose = f" from {_name(simulation, victim)}'s strongbox" if victim else " from a strongbox"
+        return (f"It is done, {deed} at {place}: {who} take {coins(taken, simulation)}{whose}. It has not been shared out yet."
+                if taken else f"It is done, {deed} at {place}, by {who}.")
     why = next((WHY_ENDED[key] for key in WHY_ENDED if key in settled.cause and key not in ("act",)), "")
-    return why or "It goes wrong for them."
+    return f"{deed[:1].upper()}{deed[1:]} at {place} goes wrong. {why}".strip()
 
 
 # -- the moves ------------------------------------------------------------------------------------------------------
@@ -173,7 +183,7 @@ def act(at: _At) -> Moved:
     if module is None or not hasattr(module, "at_window"):
         return _no("There is nothing of it to do here.")
     changes = module.at_window(at.simulation, at.row, at.minute, at.minute, hero="part")
-    return Moved(changes, [outcome_line(changes, at.simulation)])
+    return Moved(changes, [outcome_line(changes, at)])
 
 
 def stop(at: _At) -> Moved:
@@ -260,7 +270,8 @@ def take_share(at: _At) -> Moved:
     deed = at.did("take_share", coins=share)
     return Moved([PurseChanged(delta_copper=share, reason="a haul shared", counterparty=pot),
                   at.hero("take_share", coins=share), *_crime(at, deed)],
-                 [f"You take your share: {coins(share, at.simulation)}."])
+                 [f"You take your share of what you took with {', '.join(_name(at.simulation, npc) for npc in at.members)}: "
+                  f"{coins(share, at.simulation)}."])
 
 
 def take_bag(at: _At) -> Moved:

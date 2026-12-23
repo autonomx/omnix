@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.state.changes import (
     FactEffectsAdded, GoalAdded, InventionAdded, KnowledgeAdded, LeadUsed, QuestAdded, SecretAdded, StateChange,
 )
 from app.apps.rpg.rules import later
+from app.apps.rpg.rules.wording import to_the_player
 
 MINUTES_PER_DAY = 24 * 60
 MAX_PEOPLE, MAX_PLACES, MAX_ITEMS, MAX_CREATURES = 3, 2, 2, 1  # a package's new entries (Q-13: stored in parts)
@@ -169,7 +170,7 @@ class _Package:
             written = _value(row.get("value", True))
             if held is not None and held.get("value") != written:
                 raise _Refused(f"it contradicts {fact}, which holds")
-            rows.append({"fact": fact, "value": written, **({"told": _text(row.get("told"))} if _s(row.get("told")) else {})})
+            rows.append({"fact": fact, "value": written, **({"told": _read(row.get("told"))} if _s(row.get("told")) else {})})
         return rows
 
 
@@ -187,6 +188,11 @@ def _value(raw: Any) -> Any:
 
 def _text(value: Any, limit: int = 600) -> str:
     return _s(value).strip()[:limit]
+
+
+def _read(value: Any, limit: int = 600) -> str:
+    """A text of the package the player reads as it stands (the quest log, what a way or an ending tells)."""
+    return to_the_player(_text(value, limit))
 
 
 # A check a model names by its skill ("perception") is the kind of check that skill makes.
@@ -277,7 +283,7 @@ def _way_extras(package: _Package, way: Mapping[str, Any], conditions: list[dict
     if failing:
         if not checks:
             raise _Refused("only a way with a check fails forward (on_failure)")
-        made["on_failure"] = {**({"told": _text(failing.get("told"))} if _s(failing.get("told")) else {}),
+        made["on_failure"] = {**({"told": _read(failing.get("told"))} if _s(failing.get("told")) else {}),
                               **({"sets": package.sets(failing.get("sets"))} if _l(failing.get("sets")) else {})}
     if _l(way.get("gives")):
         own = {entry_id for entry_id, family in package.keys.values() if family == "item"}
@@ -350,6 +356,19 @@ def _rules_reveal_dropped(rows: Sequence[Any], reveal: Any) -> list[Any]:
             if index == at and "ways" in _d(stage) else stage for index, stage in enumerate(rows)]
 
 
+# What a way asks of the hero; a bond to be won and a companion to have are earned too. A fact alone is not asked.
+_DEEDS = ("reach", "talk", "hold", "give", "defeat", "check", "regard", "companion")
+
+
+def _asks_nothing(conditions: Sequence[Mapping[str, Any]], given: set[str], stood: set[str]) -> bool:
+    """Whether a way asks nothing done of the hero, so it is taken by itself the moment its stage opens: its
+    conditions are facts alone, or beside them only a thing an earlier way handed over (``given``) and a
+    place the stage before left the hero at (``stood``)."""
+    return not any(condition.get(kind) and not (kind == "hold" and condition["hold"] in given)
+                   and not (kind == "reach" and condition["reach"] in stood)
+                   for condition in conditions for kind in _DEEDS)
+
+
 def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool = False) -> list[dict[str, Any]]:
     """A chapter's stages as the quest rule reads them: one way, its conditions ``all_of`` beside its ``label``,
     ``told`` and ``sets``; more, ``any_of`` them, each so. ``act``: a story thread's act (main-story.md, 3)."""
@@ -359,8 +378,10 @@ def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool =
 
     stages = []
     earlier: set[str] = set()  # who the ways of the stages before name: whom a way may say sent the hero
+    given: set[str] = set()  # what the ways of the stages before hand over
+    stood: set[str] = set()  # where every way of the stage before leaves the hero
     for index, stage in enumerate(map(_d, rows)):
-        summary = _text(stage.get("summary"), 300)
+        summary = _read(stage.get("summary"), 300)
         ways = [_d(way) for way in _l(stage.get("ways"))]
         fewest, most = package.limits.ways
         if not summary or not fewest <= len(ways) <= most:
@@ -369,16 +390,21 @@ def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool =
         named: set[str] = set()
         for way in ways:
             conditions = [_d(row) for row in _l(way.get("conditions"))]
-            label = _text(way.get("label"), 80)
+            label = _read(way.get("label"), 80)
             if not label or not 1 <= len(conditions) <= MAX_CONDITIONS:
                 raise _Refused(f"each way has a label and 1 to {MAX_CONDITIONS} conditions, not one in c{chapter}s{index + 1}")
             made = _reached([_condition(package, row) for row in conditions])
+            if _asks_nothing(made, given, stood):
+                raise _Refused(f"the way {label!r} of c{chapter}s{index + 1} asks nothing done of the hero, so it would "
+                               "be taken by itself: give it a talk, a check, a gift, a fight, or a place to go")
             played.append({"all_of": made, "label": label,
-                           **({"told": _text(way.get("told"))} if _s(way.get("told")) else {}),
+                           **({"told": _read(way.get("told"))} if _s(way.get("told")) else {}),
                            **({"sets": package.sets(way.get("sets"))} if _l(way.get("sets")) else {}),
                            **_way_extras(package, way, made, act=act, earlier=set(earlier))})
             named |= people_named(made)
         earlier |= named
+        given |= {_s(item) for way in played for item in _l(way.get("gives"))}
+        stood = set.intersection(*({_s(row.get("reach")) for row in way["all_of"] if row.get("reach")} for way in played))
         step: dict[str, Any] = {"id": f"c{chapter}s{index + 1}", "summary": summary}
         if len(played) == 1:
             step.update(played[0])
@@ -563,9 +589,8 @@ def _knowledge(package: _Package, rows: Sequence[Any], truth: str) -> dict[str, 
                                 "topics": [_text(topic, 60) for topic in _l(row.get("topics"))[:6] if _s(topic)]
                                 or [package.quest_id]}
         if shares == "for_price":
-            copper = int(row.get("price_copper") or 0)
-            if not band.holds(copper):
-                raise _Refused(f"a price for what someone knows is {band.low}-{band.high} copper")
+            # A price outside the level's band is brought to its nearest end: a number is no reason to lose a story.
+            copper = min(max(int(row.get("price_copper") or 0), band.low), band.high)
             fact["price"] = {"gold": copper // 100, "silver": copper // 10 % 10, "copper": copper % 10}
         if shares == "when_trusted":
             fact["trust_needed"] = max(0, min(100, int(row.get("trust_needed") or 20)))
@@ -696,7 +721,7 @@ def _endings(package: _Package, rows: Sequence[Any], *, act: bool = False, perso
             raise _Refused("an ending sets the force's ground from 0 to 10")
         endings.append({"key": key, "title": _text(row.get("title"), 120) or key,
                         **({"when": package.when(row.get("when"))} if not last else {}),
-                        **({"told": _text(row.get("told"))} if _s(row.get("told")) else {}),
+                        **({"told": _read(row.get("told"))} if _s(row.get("told")) else {}),
                         **({"sets": package.sets(row.get("sets"))} if _l(row.get("sets")) else {}),
                         **({"ground": ground} if act and ground is not None else {}),
                         **({"member": "stays_behind"} if personal and _s(row.get("member")) == "stays_behind" else {})})
@@ -832,8 +857,8 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
                                  *(change.entry_id for change in entries if change.family == "place")]))
     names = {entry_id: _s(package.entries.get(entry_id, {}).get("name")) for entry_id in places}
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    row = {"title": title, "objective": stages[0]["summary"], "description": _text(raw.get("premise")),
-           "premise": _text(raw.get("premise")), "stakes": _text(raw.get("stakes")), "giver_id": giver,
+    row = {"title": title, "objective": stages[0]["summary"], "description": _read(raw.get("premise")),
+           "premise": _read(raw.get("premise")), "stakes": _read(raw.get("stakes")), "giver_id": giver,
            "giver_name": _s(_d(people.get(giver)).get("name")), "tier": "side", "story": True, "lead_id": lead_id,
            **({"personal_of": giver} if personal else {}),
            "lead_topic": _s(lead.get("topic")), "added_at_minute": now, "chapter": 1, "chapters": chapters,

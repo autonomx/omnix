@@ -58,7 +58,8 @@ slip past (a sneak against the foes' best defence less 2, at least 5) or talk it
 derived from its lore: bandits, knights, the oath-bound), the others "will not be talked to". Success ends the
 encounter (`evaded`, `talked_down`: "You go on your way; no blow was struck."), with the check's own experience and,
 for a person, its regard; failure spends the hero's turn. Once blows are traded it is a fight: no slipping away or
-talking now. The grammar also reads "reason with", "talk it down", "parley", "negotiate with" as persuading. Found
+talking now. At a standoff the hero may also bluff (deceive) past, a threat said aloud is the intimidate try, and a
+refusal says that no blow is struck yet and lists the ways. The grammar also reads "reason with", "talk it down", "parley", "negotiate with" as persuading. Found
 with it: a check easier than the easiest difficulty had no experience to pay and raised an error.
 
 ## As built (RQ-7.7 part 2: where creatures are met)
@@ -66,7 +67,9 @@ with it: a check easier than the easiest difficulty had no experience to pay and
 A creature is met where it lives (`rules/combat/fight.py` `_met_here`): in the wild, where no one lives
 (`routines.is_wild`, the road encounter's own test), or at the place a quest the hero has taken sends them to defeat
 it (the Rusty Flagon's cellar rats). Anywhere else "I attack the Echo Wolf" is refused: "No Echo Wolf is here. The
-world's creatures keep to the wild, where no one lives." Before, any creature of the bestiary could be fought
+world's creatures keep to the wild, where no one lives. It keeps to the ruins; you know of the Old Mill." (what it
+keeps to, and up to two places the hero knows where it lives: `ecology.whereabouts`; a hunt for a named creature says
+the same). Before, any creature of the bestiary could be fought
 anywhere (a wolf in the guild hall). The playthroughs, the balance simulation, the latency harness and the Aurelia
 golden now meet their creatures in the wild (Skybridge Pass, the Northern Road, Black Rain Station Interior); the
 balance bands still hold.
@@ -91,7 +94,7 @@ Besides a creature barring the way, the wild's roads hold people and trouble, ea
 Arriving where no one lives, the hero may come on a band that bars the way and names its price, a pedlar resting by
 the road with a few wares, a caravan set upon by raiders, a flooded ford or a hurt traveller, or something stranger
 the game master shaped from the region's lore. Cards offer what fits: **Pay the toll (N copper)**, talk it down, slip
-past or fight; **Help the caravan**, **Help the raiders**, **Stand aside**; the situation's own try ("Wade across");
+past or fight; **Help the caravan**, **Help the raiders**, **Talk them down**, **Stand aside**; the situation's own try ("Wade across");
 **Go on your way**. Its people can be talked to, traded with or fought like anyone present. A journey stops where one
 waits, as it does for a creature.
 
@@ -101,7 +104,7 @@ waits, as it does for a creature.
 |------|--------------------|----------|
 | Hostile band | Hostile encounters (`road_encounters`, with the creatures) | a fight barring the way, with a toll |
 | Travellers | Travellers (`traveller_encounters`) | strangers present; a seller's stall and wares where they stand |
-| Others' fight | Others' fights (`others_fights`) | two sides: join one (a fight beside it) or stand aside |
+| Others' fight | Others' fights (`others_fights`) | two sides: join one (a fight beside it), talk them down, or stand aside |
 | Situation | Situations (`situation_encounters`) | one try by a check; a hazard failed hurts |
 | Game master special | Game master specials (`special_encounters`) | one of the four above (its `shape`), from the region's lore |
 
@@ -139,6 +142,13 @@ waits, as it does for a creature.
   the foes were people (who yield and pay nothing), the deed pays 20 experience. Standing aside, or leaving the place
   before joining, settles it there and then: a seeded roll weighed on the two sides' strength (health times blows);
   the side that lost thinks less of the hero (−10). It reaches only these people's regard, never a faction's.
+  Words that reach those fighting (persuade, intimidate or deceive, whichever side they are said to) end it with no
+  blow struck by the hero (outcome `talked_down`); beasts, which don't speak, can't be talked out of it.
+- **Looking and asking.** A look round tells the encounter under way and what could be done about it. A question that
+  names no one is put to one of its strangers.
+  The reading is told what is under way here, so asking about it is a look and talking its people round is its try,
+  whoever elsewhere shares a word of their description. Moving on from a situation says the way on is open: the hero
+  hasn't moved yet.
 - **Situations.** Trying (`try`) is one check of the card's kind at a moderate difficulty; done (a success, even at a
   cost), the person in it is helped (+20); failed, a hazard costs 2 to 4 health (never the last, counting what the failed check itself cost). Either way it ends.
 - **The end, and who stays (Q-86).** An encounter ends when its fight is over (its own, or one the hero started with one of its strangers), when the hero leaves the place, or by
@@ -181,3 +191,13 @@ settles it behind the hero; a situation tried, and a hazard failed hurts but nev
   new family were not yet run against a real model.
 - The chances per kind are a first guess; the balance simulation does not yet meet wayside encounters.
 - A kept stranger has no day of their own: they stay where they were met.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- **A toll can be paid** by its card or in words ("I pay them"): coin handed to nobody named, while a band asks a
+  toll, is the toll, unless it is for someone else. The ways out say so.
+- A band that has already struck, or a machine that won't be talked to, offers only the ways that are open. An
+  encounter's text is cut at a sentence.
+- **How often, measured:** where every region's pressures were left above 40, about 14 of 26 legs were stopped; where
+  the hero had eased them, 4 of 80. Both follow the rules: severity less 40 per cent for a pressure's creatures, and
+  28 to 38% for the wayside. Whether half the legs is too many is the owner's to judge.

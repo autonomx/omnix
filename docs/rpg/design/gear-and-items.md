@@ -784,6 +784,8 @@ against the creature budgets:
 
 ## 8. Things used up do what they say
 
+What heals may be used on a companion ("I use the patch on Ines") as on the hero, never on a stranger (2026-12-22).
+
 `use_item` gains a closed list of effects. Every amount is set for all five tiers:
 
 | Effect | common | uncommon | rare | epic | legendary |

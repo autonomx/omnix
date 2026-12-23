@@ -349,6 +349,8 @@ def test_a_place_is_called_by_its_kind_only_when_its_description_says_so() -> No
         "the nightclub", "the club", "the exchange")
     assert _place_kind_names("The mountain winds howl over the pass.") == ()
     assert _place_kind_names("Valecourt, in the Meridian Heartland.") == ()
+    assert _place_kind_names("A long table sits in black water, its chairs turned.") == ()  # a thing in the place
+    assert _place_kind_names("A fortified port lies at the river's mouth.")[0] == "the port"
     groups = {"g:order": {"name": "The Order"}, "g:ash": {"name": "Ash Guild"}, "g:knives": {"name": "Red Knives Union"},
               "g:council": {"name": "the Town Council"}, "g:watch": {"name": "the Northern Watch"}}
     assert _leader_names("captain of the town watch, sworn to the order", groups) == ()  # not the Town Council's

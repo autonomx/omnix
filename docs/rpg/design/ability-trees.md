@@ -96,6 +96,17 @@ the checker decides.
   again at once.
 - **Determinism:** spending, installing and respec are turns through the pipeline; no model call decides them.
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- **One line may spend several points** ("2 points into strength", or several choices named in one line), up to what
+  the hero has. An answer that names the choice outranks an unsure reading.
+- **Retraining and augments are asked for in words.** The one asked names what they do and the price; "do it, I'll
+  pay" does it. A world sets its own rate (`respec.price_per_point_level`): the engine's 20 made it 2,880 credits at
+  level 9 in Vesper-9, which now has 1. Its augments cost 160 to 360, where the hero had 334 after the whole main
+  story, and the Forge is told 100 to 400.
+- **An ability used from the hotbar** is told by its name.
+- **An ability whose name sounds like talk** ("I talk to the Moth") is that ability when the line is only its name.
+
 ## Where a tree comes from
 
 - **World Forge drafts it** (Q-41) in a launch step `progression`, from the world's lore: its paths, skills,

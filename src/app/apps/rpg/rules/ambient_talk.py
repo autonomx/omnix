@@ -330,8 +330,9 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
             if speakers is None:
                 continue
             lead, other = speakers
-            # No one talked about in their hearing without a say (the hero, for ``the_hero``, the one exception).
-            if topic.subjects & (people.present - {lead, other}):
+            # No one talked about in their hearing without a say (the hero, for ``the_hero``, the one exception). News
+            # is told in the third person, so it is told neither to the one it is about nor by them.
+            if topic.subjects & (people.present - (set() if kind == "news" else {lead, other})):
                 continue
             topic.row = {**topic.row, "place": here}
             heard, lead_id = _hearing(simulation, topic, lead, revision=revision)

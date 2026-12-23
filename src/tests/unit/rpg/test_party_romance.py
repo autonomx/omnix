@@ -569,3 +569,30 @@ def test_a_launched_relation_row_carries_affection_and_a_romance() -> None:
     source = published_opening_state.__file__
     text = open(source, encoding="utf-8").read()
     assert '"affection": 0,' in text and "romance_default()" in text and romance_default()["stage"] == "none"
+
+
+def test_no_romance_grows_with_the_heros_own_family() -> None:
+    """The playtest: fights beside the hero's own mother raised her affection for them, toward a courtship."""
+    document = _romance(_party(_document()), stage="interested", affection=45)
+    simulation = _sim(document)
+    simulation.setdefault("family", {})["ties"] = {
+        "tie:1": {"id": "tie:1", "kind": "parent", "a": LIORA, "b": "hero"}}
+    asked = romance.ask(simulation, LIORA)
+    assert asked.refused and asked.changes == [] and "is your parent" in asked.lines[0]
+    assert disposition.manner_landed(simulation, LIORA, "flirting").points == -1
+    made, _ = romance.romance_consequences(simulation, [_talk()])
+    assert [(change.type, change.stage) for change in made] == [("romance_stage_changed", "none")]
+
+
+def test_their_authors_story_done_another_way_is_behind_them_all_the_same() -> None:
+    """The playtest: the world's story of a companion, seen through before they were a friend, was not known as
+    theirs, and their vow waited for ever."""
+    from app.apps.rpg.rules.party import stories
+
+    document = _romance(_party(_document()), stage="together", affection=80, trust=75)
+    simulation = _sim(document)
+    simulation["world_model"]["npcs"][LIORA]["personal_story"] = "quest:toll"
+    simulation["quest_state"]["quests"].append(
+        {"quest_id": "quest:toll", "title": "The Toll", "status": "completed", "giver_id": LIORA})
+    assert stories.had_story(simulation, LIORA)
+    assert [change.stage for change in romance.ask(simulation, LIORA).changes] == ["committed"]

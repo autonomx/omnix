@@ -796,6 +796,13 @@ play never comes of age in this version, so it is held for the campaign.
 A world's `family_customs` may name another order within these kin. Goods at a stall stay at the stall, now the
 heir's. Politics' offices are politics' (section 10).
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- A hero whose own parent is alive may call them by the tie in any line (dialogue.md, Rules). Going "home" goes to the
+  hero's own room or home if there is one, else to their family's.
+- Kin who won't lend say so, and say who here does. A parent offers a starving child neither food nor a bed yet: an
+  open point of the playtest.
+
 ## 6. Marriage
 
 **Whether someone will marry is its own wish.** A profile gains `marriage` (author first, then the profile writer
@@ -999,7 +1006,8 @@ apprenticeship ask, which needs 30.
 
 **Milestones are committed by code, then told.** A closed list of milestones by stage (an infant's first word,
 first steps; a young child's first day at lessons, a first friend; an adolescent's first wage), each falling on a
-seeded day inside its stage (purpose `family:milestone:<kind>`, the stage's first day, the child; section 13), committed by family's day rule as
+seeded day inside its stage (an infant's in the last part of infancy: no child walks in its first weeks; purpose
+`family:milestone:<kind>`, the stage's first day, the child; section 13), committed by family's day rule as
 `MilestoneReached`, and remembered by the child and the parents who were home. Prose never makes one: a scene that
 reads as a first word when none was committed fails the check.
 
@@ -1540,3 +1548,12 @@ and a brother in trouble without ever marrying. They can marry someone who chose
 with that person's mother finally at the table, or marry for a house and find out what that costs. They can come
 home after a long road to a house with someone in it who remembers them, and a child who has grown a little. And
 nothing they love at home is ever made a hostage of the dice.
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+- A child is named by any plain line ("I name our child ..."). An infant has no words: spoken to, it answers with sounds
+  and looks, and no line is written for it.
+- "I hire someone to look after the baby" finds a carer without a name being given, and the turn tells their wage.
+- No parent, child or sibling can be courted, and none warms to it (`kin.of_their_blood`).
+- Whose story a personal quest is, for a vow that waits on it, is read from the person whose `personal_story` names it
+  when the quest itself doesn't say (`stories.whose`).

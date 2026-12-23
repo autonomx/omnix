@@ -186,11 +186,16 @@ NODES = [
          "exits, items, offers, abilities) and what the hero already holds though the scene may not list it (HERO: "
          "a passage held on a line, their rides and where each stands, close kin by tie) and returns ranked readings, "
          "a question, or two close readings; valid_readings drops what names nothing in the scene, save a home of the "
-         "hero's own and a held passage gone on with, rejoined or given up. No code reads the player's words. With no "
-         "model, only the cards run (storyteller unavailable).",
-         [T + "intent.py", T + "scene.py"], key_files=[T + "intent.py", T + "scene.py", A + "rules/intent/reading.py"],
+         "hero's own and a held passage gone on with, rejoined or given up. read_with_model then mends a reading that "
+         "misses what the line plainly names (a quest of the log, several things taken at once, a question put to no "
+         "one that the world answers); the words are only ever read beside the model's reading, never instead of it. "
+         "With no model, only the cards run (storyteller unavailable).",
+         [T + "intent.py", T + "intent_prompt.py", T + "intent_scene.py", T + "intent_quests.py", T + "intent_lists.py",
+          T + "intent_asked.py", T + "scene.py"],
+         key_files=[T + "intent.py", T + "intent_prompt.py", T + "intent_scene.py", T + "scene.py", A + "rules/intent/reading.py"],
          invariants=["Model output is a proposal; the planner decides what a reading means."],
-         tests=["src/tests/unit/rpg/test_turn_intent.py"]),
+         tests=["src/tests/unit/rpg/test_turn_intent.py", "src/tests/unit/rpg/test_turn_intent_lines.py",
+                "src/tests/unit/rpg/test_turn_intent_rows.py"]),
     node("dialogue", "Dialogue step", "session",
          "Talk on the pipeline: the speaker's DialoguePlan decides what they may say, reveal and offer; one model call "
          "writes the line beside the intent call (hold_reply); the line is checked against the plan (no secret, no "

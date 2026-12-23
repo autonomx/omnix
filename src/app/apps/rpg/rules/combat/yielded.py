@@ -15,6 +15,7 @@ members judge it as the ``finished`` deed (against ``mercy`` and ``law``), and l
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -124,6 +125,37 @@ def spare(simulation: Mapping[str, Any], npc_id: str) -> tuple[list[StateChange]
     return [YieldedSettled(npc_id=npc_id, chosen=True)], [_let_go_line(simulation, [npc_id])], SPARE_MINUTES
 
 
+def spare_all(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str], int] | None:
+    """Everyone here who yielded let go at once, by choice; ``None`` when no one waits."""
+    here = routines.present_now(simulation)[1]
+    waiting = [npc_id for npc_id in yielded(simulation) if npc_id in here]
+    if not waiting:
+        return None
+    return ([YieldedSettled(npc_id=npc_id, chosen=True) for npc_id in waiting], [_let_go_line(simulation, waiting)],
+            SPARE_MINUTES)
+
+
+def spared_in_words(simulation: Mapping[str, Any], text: str) -> str | None:
+    """Whom a line lets go of those who yielded ("I let Marit go", "I spare them"): an id, "" for all of them, or
+    ``None`` when the line is about something else. Their card's own words, typed, are read the same."""
+    waiting = yielded(simulation)
+    said = _SPARES.fullmatch(text.strip()) if waiting else None
+    if said is None:
+        return None
+    whom = (said["let"] or said["spare"]).casefold().strip()
+    if whom in _ALL_OF_THEM:
+        return "" if len(waiting) > 1 else waiting[0]
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    called = {npc_id: _s(_d(people.get(npc_id)).get("name")).casefold() for npc_id in waiting}
+    return next((npc_id for npc_id, name in called.items() if whom == name or whom in name.split()), None)
+
+
+_ALL_OF_THEM = frozenset({"them", "him", "her", "both", "both of them", "them both", "them all", "all of them",
+                          "everyone", "the others", "the rest"})
+_SPARES = re.compile(r"(?:(?:i|we)(?:'ll)?\s+)?(?:will\s+)?(?:let\s+(?P<let>[^,.;!?]+?)\s+(?:go|live|leave|walk(?:\s+away)?|be)(?:\s+free)?"
+                     r"|(?:spare|release|free)\s+(?P<spare>[^,.;!?]+?))\s*[.!]*", re.IGNORECASE)
+
+
 def left_over(simulation: Mapping[str, Any], *, but: Sequence[str] = ()) -> tuple[list[StateChange], list[str]]:
     """Whoever yielded and is still unsettled as another fight opens: walked on from. ``but``: settled already by the
     same answer, or the one the new fight is about."""
@@ -154,5 +186,6 @@ def let_go(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tup
     return left_over(simulation)
 
 
-__all__ = ["FINISH_MINUTES", "SPARE_MINUTES", "finish", "left_over", "left_standing", "let_go", "settled_in", "spare",
+__all__ = ["FINISH_MINUTES", "SPARE_MINUTES", "finish", "left_over", "left_standing", "let_go", "settled_in", "spare", "spare_all",
+           "spared_in_words",
            "yielded"]

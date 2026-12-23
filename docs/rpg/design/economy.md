@@ -14,6 +14,10 @@ haggling (a persuade check) shaves a price.
 - Selling: authored `buys.price_fraction` (default 0.5) of the shop's price for kinds it sells, a token for others;
   quest items are not for sale. A shop with `buys.item_types` buys only those types and its own goods. Unnamed, a
   sale goes to the one shop here that sells the thing, else to the one that would buy it; with two, the hero is asked.
+  A refused sale names who here would buy it. Asked what a carried thing is worth, a buyer quotes the price the sale
+  would pay and buys nothing (`DialoguePlan.would_pay`, 2026-12-22).
+- What is on sale here, asked of no one, is told seller by seller. A seller asked for what only another here sells says
+  who does; one away from their counter is said to be, with when they are back.
 - Sinks are sized so the balance simulation's purse stays within its band (README).
 
 ## State it changes
@@ -44,7 +48,8 @@ the end).
 +20% when the trade access of the seller's region (the causal runtime's) is below 40, -10% from a seller who trusts
 the hero (50 or more), and -10% for the rest of the day after a haggle won with them; the purchase line says why
 ("You pay 3 silver, 6 copper to Brindle Gearwing for Healing Potion (the roads choke trade, you haggled)"), and a
-seller's listing shows the prices as they stand. A haggle is a check of its own (`checks.py` kind `haggle`:
+seller's listing shows the prices as they stand. A trader met away from their counter says where they trade, rather than that no one here buys the thing
+(`trade._not_bought`, 2026-12-22). A haggle is a check of its own (`checks.py` kind `haggle`:
 persuasion and charisma, the seller's difficulty, else moderate; "haggle", "bargain with", "a better price"; with no
 one named, the one seller here); a failure costs a little of the seller's regard. A check now records the minute
 of the campaign clock it was made at, so the haggle holds for its day. Selling pays the shop's authored
@@ -85,3 +90,7 @@ Q-221; Q-222 open).
   ends of its damage a tier (armour +1 every second tier), within the band at the hero's level.
 - **An upgraded piece is its own item.** Today `ItemImproved` improves the whole stack it names. An upgrade then takes
   one piece from the stack.
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+**A haggle won** lowers what that person asks in coin for the rest of the day too, by the same tenth (`asks.coin_asked`), not only their wares.

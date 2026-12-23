@@ -64,6 +64,11 @@ Nothing about the direction itself. The narrator phrases what the turn committed
 set up arrives as an encounter or complication, and the narrator tells that. A direction never reaches the narrator's
 prompt (pinned by a playthrough).
 
+**Someone sent somewhere** (direction prompt version 12, 2026-12-22): what they are doing there is only what anyone
+could see ("waiting by the kiosk"), never a thing they hold for the hero or a secret they carry. A playtest's person
+stood with "a sealed envelope for you" that no rule had, so nobody could hand it over. The move holds for a day
+(routines.md); then their own day has them again.
+
 ## Owner decisions (roadmap §7, 2026-12-07)
 
 - **Q-49 Daily limit.** An event that answers a direction is neither held to `events_per_day` nor counted against it.

@@ -9,6 +9,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules import exploration
+from app.apps.rpg.rules.player import requests
 from app.apps.rpg.rules.quest import matters, searching, spots
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolution import Resolution, resolve_turn
@@ -135,6 +136,8 @@ def test_the_scene_lists_the_spots_and_the_matters() -> None:
 
 def test_settling_in_words_and_what_cannot_be_undone_is_asked_first() -> None:
     document = find(world(), "who", "seen", "note")
+    known = " ".join(requests.status(_sim(document), ("quests",)).lines)
+    assert "You have the answer to: " in known and "What you can do about it: " in known
     told = _do(document, "settle", matters.matter_id("settle", QUEST, "who", "tell"), "settle")
     assert not told.refused and of(told.changes, c.LayerSettled) and "Brindle closes the book." in told.lines
     simulation = _sim(document)
@@ -143,10 +146,18 @@ def test_settling_in_words_and_what_cannot_be_undone_is_asked_first() -> None:
     note = next(row for row in ground if row.get("clue") == "clue:note")
     document = play(document, c.ItemPickedUp(item_id=note["item_id"], quantity=1, location_id=HERE))[0]
     asked = _do(document, "settle", burn, "settle")
-    assert asked.refused and "can't be undone" in asked.lines[0]
+    assert asked.refused and "? This can't be undone" in asked.lines[0]
     assert asked.choices[0].action["confirm_supplies"] is True
     sure = resolve_turn(PlannedAction(mechanic="settle", target_id=burn, reason="settle", confirmed=True), document, "")
     assert sure is not None and not sure.refused
+
+
+def test_a_finished_quest_with_a_deeper_answer_says_there_is_more_to_it() -> None:
+    document = find(world(), "who", "seen", "note")
+    quest_of(document)["status"] = "completed"
+    known = requests.status(_sim(document), ("quests",)).lines
+    more = known.index("There is more to The Quiet Ledger, finished as it is.")
+    assert "You have the answer to: " in " ".join(known[more:])
 
 
 def test_an_ending_with_nothing_to_show_says_what_is_missing() -> None:

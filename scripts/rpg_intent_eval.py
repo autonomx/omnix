@@ -66,6 +66,20 @@ STATEFUL_FAMILIES = {"move", "buy", "sell", "attack", "take", "drop", "give", "u
 CORPUS_KIT = {"vesper-9": ("Iron Dagger", "Travel Cloak", "10 silver")}
 
 
+def people_in_place(session: dict[str, Any], catalog: "Catalog", spec: dict[str, Any]) -> list[str]:
+    """Stand the people a corpus scene names where the hero is, and say which the world has not. People keep their own
+    hours since the corpus was written, so of the three it has at Tidebreak Docks one was there, and every line said to
+    the other two was scored against people who were elsewhere."""
+    simulation = session.setdefault("simulation_state", {})
+    known = {catalog.resolve(npc_id): npc_id for npc_id in (simulation.get("world_model") or {}).get("npcs") or {}}
+    wanted = [catalog.resolve(person) or person for person in spec.get("present") or ()]
+    presence = dict(simulation.get("present_npc_state") or {})
+    there = [*(presence.get("present_npc_ids") or ()), *(known[person] for person in wanted if person in known)]
+    simulation["present_npc_state"] = {**presence, "present_npc_ids": list(dict.fromkeys(there))}
+    session.setdefault("runtime_state", {}).setdefault("current_scene", {})["present_npc_ids"] = list(dict.fromkeys(there))
+    return [person for person in wanted if person not in known]
+
+
 def held_out_digest() -> str:
     """The held-out file's SHA-256, over LF line endings (a Windows checkout may write CRLF)."""
     return hashlib.sha256(HELD_OUT.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
@@ -360,10 +374,12 @@ class Worlds:
             self.restore(session_id, opening)
             statuses = [status] + [self.turn(session_id, command)[0] for command in spec.get("setup") or ()]
             snapshot = self.harness.load(session_id)
+            missing = people_in_place(snapshot, catalog, spec)
             where = material_state(snapshot)["location"]
             reached = catalog.resolve(where) == catalog.resolve(spec["location_id"])
             self.snapshots[(world, scene)] = snapshot
-            self.scene_report[f"{world}/{scene}"] = {"reached": reached, "location": where, "http": statuses}
+            self.scene_report[f"{world}/{scene}"] = {"reached": reached, "location": where, "http": statuses,
+                                                      "missing": missing}
 
     def evaluate(self, item: dict[str, Any]) -> dict[str, Any]:
         world, scene = item["world"], item["scene"]

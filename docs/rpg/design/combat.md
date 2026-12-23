@@ -182,7 +182,7 @@ calling, their weapon and the abilities they hold, as a person's fight numbers c
 | `ranged` | a weapon tagged `ranged` | stay unengaged, and strike the foe with the least health left |
 | `support` | holds a heal (from their companion path, party.md section 5) | heal the party member lowest below half health, with a power that mends if they hold one ([powers.md](powers.md) section 8: it is used before their role is asked); otherwise act by their weapon's role |
 | `protector` | a guarding calling (guard, bodyguard, knight...) | guard the most hurt party member below half health, otherwise the hero, and strike whoever attacks the one they guard |
-| `keeps_back` | a calling that doesn't fight (merchant, scholar...), with no ranged weapon | stay unengaged and defend (defence +2); strike only a foe engaged with them |
+| `keeps_back` | a calling that doesn't fight (merchant, scholar...), with no ranged weapon | stay unengaged and defend (defence +2); strike only a foe engaged with them, or the one the hero tells them to strike |
 
 - A ready, paid-for striking ability from their path is used when its target is in its range.
 - **Orders come first.** A standing order (`guard Ines`, `flank`) or a one-turn target (party.md section 3) overrides
@@ -403,3 +403,9 @@ nerve test failed or the log's health is low, and it never adds a blow, a surren
   - falling back moves the whole party and draws parting blows from the engaged foes only;
   - a sword, or a `melee_attack` ability, can't reach an unengaged foe, and the refusal takes no turn;
   - a scholar member keeps back and defends, and a support member heals the most hurt member below half health.
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+**A look at the fight.** "How is it going?", a look round or a look at a foe in a fight tells how it
+stands (`rules/combat/ways_out.how_it_stands`): each foe's state, the hero's side and the points left this turn. It
+costs nothing.

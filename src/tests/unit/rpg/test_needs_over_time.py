@@ -95,7 +95,7 @@ def test_a_three_day_road_camps_eats_from_the_pack_and_is_not_asked_first() -> N
     went = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:wood"), campaign)
     assert not went.refused and went.destination == "loc:wood"
     assert any(line.startswith("You camp 2 nights") for line in went.lines)
-    assert any(line.startswith("From your pack:") for line in went.lines)
+    assert any(line.startswith("You eat and drink from your pack on the way:") for line in went.lines)
     after = _sim(_after(campaign, went.changes))
     assert after["survival"]["hunger"] < survival.NEED_CRITICAL_AT and after["survival"]["thirst"] < survival.NEED_CRITICAL_AT
     assert after["player_state"]["location_id"] == "loc:wood"
@@ -168,6 +168,14 @@ def test_a_hardcore_hero_dying_of_thirst_ends_the_campaign() -> None:
     assert turn is not None and any(change.type == "campaign_ended" for change in turn.changes)
 
 
+def test_a_wait_read_with_no_time_in_it_lasts_as_long_as_its_words_say() -> None:
+    """The Vesper-9 playthrough: "I wait until nightfall." was read as a wait with nothing in it: half an hour."""
+    planned = PlannedAction(mechanic="wait", ticks=3, reason="model_reading")
+    waits = {line: resolve_turn(planned, _campaign(), line) for line in ("I wait three hours.", "I wait a while.")}
+    assert [sum(change.minutes for change in turn.changes if change.type == "time_advanced") for turn in waits.values()
+            if turn is not None] == [180, 30]
+
+
 # -- foraging, filling, boiling ----------------------------------------------------------------------------------------
 
 def test_a_town_fills_freely_and_refuses_foraging_for_food() -> None:
@@ -176,6 +184,23 @@ def test_a_town_fills_freely_and_refuses_foraging_for_food() -> None:
     assert filled.minutes == survival.FILL_MINUTES and filled.changes[0].draughts == survival.WATERSKIN_DRAUGHTS
     food = survival.provision(sim, "forage_food", turn_key="t", now=0)
     assert food.refused and "bought" in food.lines[0]
+
+
+def test_a_thirsty_hero_drinks_their_fill_where_water_is_free() -> None:
+    """The playtest: "you drink your fill here" was one draught, and the hero was thirsty still."""
+    bare = _campaign(items=(), draughts=0, thirst=88)
+    drunk = survival.provision(_sim(bare), "fill", turn_key="t", now=0)
+    assert drunk.lines == ["You have no waterskin; you drink your fill here."]
+    assert _sim(_after(bare, drunk.changes))["survival"]["thirst"] == 0
+    carrying = _campaign(items=(SKIN,), draughts=1, thirst=88)
+    both = survival.provision(_sim(carrying), "fill", turn_key="t", now=0)
+    after = _sim(_after(carrying, both.changes))["survival"]
+    assert both.lines == ["You drink your fill and fill your waterskin."]
+    assert after["thirst"] == 0 and after["waterskin"]["draughts"] == survival.WATERSKIN_DRAUGHTS
+    full = _campaign(items=(SKIN,), draughts=5, thirst=88)
+    assert not survival.provision(_sim(full), "fill", turn_key="t", now=0).refused
+    sated = _campaign(items=(SKIN,), draughts=5)
+    assert survival.provision(_sim(sated), "fill", turn_key="t", now=0).refused
 
 
 def test_a_wood_is_foraged_twice_a_day_then_searched_out() -> None:
@@ -217,6 +242,16 @@ def test_the_stall_is_there_anywhere_in_its_settlement_and_never_sells_out() -> 
     assert rations.kind == "bought" and not any(change.type == "stock_taken" for change in rations.changes)
     added = next(change for change in rations.changes if change.type == "item_added")
     assert added.quantity == 10 and added.fields["kcal"] == survival.SIZES_KCAL["ration"]
+
+
+def test_a_good_meal_that_leaves_the_hero_hungry_does_not_say_well_fed() -> None:
+    """The Vesper-9 playthrough: "You feel well fed. You are hungry and weakened"."""
+    fed = {"need": "hunger", "points": 30, "quality": "good"}
+    from app.apps.rpg.rules.survival import eaten
+
+    for hunger, said in ((90, ""), (50, "You feel well fed.")):
+        changes, line = eaten(_campaign(hunger=hunger)["simulation_state"], fed, now=0, roll_key="t")
+        assert line == said and any(change.type == "effect_gained" for change in changes)
 
 
 def test_a_hearty_meal_at_the_stall_makes_the_hero_well_fed() -> None:
@@ -478,6 +513,27 @@ def test_an_unconfirmed_journey_that_would_stop_is_asked_first() -> None:
     assert asked.refused and "stop on the road" in asked.lines[0] and asked.choices
 
 
+def test_a_journey_halted_between_its_roads_says_which_need_halted_it() -> None:
+    """The 2026-12-22 playthrough: "the road on would be too hard on you as you are" did not say the hero was hungry."""
+    campaign = _campaign(items=(), hunger=82, road="1 hours")
+    went = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:far", confirmed=True), campaign)
+    assert went.destination == "loc:wood"
+    assert any("the road on would be too hard on you, hungry as you are." in line for line in went.lines)
+
+
+def test_a_short_walk_with_no_food_is_not_told_by_its_first_day() -> None:
+    campaign = _campaign(items=(), hunger=84, road="1 hours")
+    asked = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:wood"), campaign)
+    assert asked.refused and asked.lines[0].startswith("You have too little food with you; you would arrive starving")
+
+
+def test_a_hero_already_thirsty_is_told_so_not_that_there_is_no_water_to_mend_it() -> None:
+    campaign = _campaign(items=(), draughts=0, thirst=90, road="1 hours")
+    asked = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:wood"), campaign)
+    assert asked.refused
+    assert asked.lines[0].startswith("You are thirsty already, with too little water for the way; you would arrive")
+
+
 def test_from_where_it_stopped_the_hero_goes_on_or_back_by_the_rest_of_the_road() -> None:
     from app.apps.rpg.world.map_wayside import wayside_spot
 
@@ -551,6 +607,27 @@ def test_with_going_without_off_a_named_wait_does_not_stop_at_critical() -> None
     assert turn is not None and turn.minutes == 600 and not any("stop waiting" in line for line in turn.lines)
 
 
+def test_a_journey_of_several_roads_tells_the_nights_slept_and_what_was_eaten_on_any_of_them() -> None:
+    """The Vesper-9 playthrough: an exhausted hero slept eight hours on the way across town, and was told only that
+    the way took 556 minutes."""
+    campaign = _campaign()
+    went = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:far"), campaign)
+    assert went.destination == "loc:far" and went.lines[0].startswith("You ")
+    assert any(line.startswith("You camp 2 nights") for line in went.lines)
+    assert any(line.startswith("You eat and drink from your pack on the way:") for line in went.lines)
+
+
+def test_a_road_where_only_the_waterskin_was_used_tells_no_meal() -> None:
+    """The Vesper-9 playthrough: "You eat and drink from your pack on the way: waterskin x1", and the narrator told
+    of a meal."""
+    from app.apps.rpg.session.turn.travel_leg import _road_lines
+
+    assert _road_lines(0, {"waterskin": 1}) == ["You drink from your waterskin on the way (1 draught)."]
+    assert _road_lines(0, {"waterskin": 2, "Travel Ration": 1}) == [
+        "You eat and drink from your pack on the way: waterskin x2, Travel Ration x1."]
+    assert _road_lines(0, {}) == []
+
+
 def test_no_forced_sleep_follows_the_hours_unconscious_after_a_lost_fight() -> None:
     from app.apps.rpg.foundation.state.changes import DefeatRecorded
     from app.apps.rpg.session.turn.body import lived_through
@@ -600,3 +677,51 @@ def test_where_the_hero_stopped_is_its_share_of_the_march_both_ways() -> None:
     on = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:wood", confirmed=True), campaign)
     back = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:ash", confirmed=True), campaign)
     assert on.minutes == back.minutes == 480  # half of the road's 960 minutes of march, either way
+
+
+def test_health_lost_to_going_without_is_said_with_the_free_water_at_hand() -> None:
+    from app.apps.rpg.foundation.state.changes import HpChanged
+    from app.apps.rpg.session.turn.body import drained_said
+
+    campaign = _campaign(thirst=100)
+    span_minutes, _ = survival.span(_sim(campaign), "thirst")
+    _sim(campaign)["survival"]["deprived"] = {"hunger": 0, "thirst": span_minutes - 60}
+    drained, _ = reduce(campaign, [HpChanged(delta=-12)])
+    [said] = drained_said(campaign, drained)
+    assert "water" in said and said.endswith("There is water here for the taking.")
+    assert drained_said(campaign, reduce(campaign, [HpChanged(delta=-1)])[0]) == []  # a turn's point, said already
+    assert drained_said(_campaign(), reduce(_campaign(), [HpChanged(delta=-12)])[0]) == []  # a wound, not thirst
+
+
+def test_what_the_hero_is_no_longer_is_said_by_name() -> None:
+    """A good meal wearing off said "You are no longer hungry, thirsty or tired."."""
+    from app.apps.rpg.foundation.state.changes import EffectGained
+    from app.apps.rpg.session.turn.body import body_said
+
+    well = _campaign()
+    fed, _ = reduce(well, [EffectGained(kind="well_fed", expires_at=10_000)])
+    assert body_said(well, fed) == ["You are well fed."]
+    assert body_said(fed, well) == ["The good of your last meal has worn off."]
+    # Asked how they were, the hero was "hungry and parched and weakened and well fed".
+    from app.apps.rpg.rules.player.requests import status
+
+    hungry, _ = reduce(_campaign(hunger=60, thirst=90), [EffectGained(kind="well_fed", expires_at=10_000)])
+    _sim(hungry)["survival"]["worn"] = {"thirst": {"strength": 1}}
+    assert status(_sim(hungry), ("health",)).lines[0].endswith("; you are hungry, parched and weakened.")
+    assert body_said(_campaign(hunger=60, thirst=60), well) == ["You are no longer hungry or thirsty."]
+    assert body_said(_campaign(hunger=60), well) == ["You are no longer hungry."]
+
+
+def test_a_districts_stall_stands_where_its_people_trade_and_stays_there():
+    from app.apps.rpg.rules.economy.staples import settlements
+
+    land = {"kind": "site", "settlement": "r1"}
+    world = {"locations": {key: {"region_id": "r1", "land": dict(land)} for key in ("loc:abandoned", "loc:docks", "loc:market")},
+             "npcs": {"npc:juno": {"location_id": "loc:docks"}}, "providers": {}, "offers": {}}
+    assert settlements(world) == {"r1": "loc:docks"}  # not the first by name: where its people are
+    sold = {**world, "providers": {"npc:oren": {"location_id": "loc:market"}}}
+    assert settlements(sold) == {"r1": "loc:market"}  # where its sellers are comes first
+    stalled = with_stalls(world)
+    stalled["providers"]["npc:oren"] = {"location_id": "loc:market"}
+    assert settlements(stalled) == {"r1": "loc:docks"}  # and it doesn't move when a seller comes
+    assert with_stalls(stalled)["providers"]["stall:r1"]["location_id"] == "loc:docks"

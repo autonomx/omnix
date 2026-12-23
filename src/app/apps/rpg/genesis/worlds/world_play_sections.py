@@ -48,10 +48,9 @@ from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
-
 from .lore_sections import lore_location_rows, lore_rows
 from .play_sections_groups import (
-    _word_dump, Broker, ConductLabel, ECONOMY_GROUPS, EconomyFair, GroupMembers, Watch, WordWords,
+    _word_dump, Broker, ConductLabel, ECONOMY_GROUPS, EconomyFair, EconomySettlement, GroupMembers, Watch, WordWords,
 )
 from .play_sections_people import (
     _CONDITION_KINDS as _CONDITION_KINDS, _FACT_ID, _Section, DeedFacts, EconomyLaw, FactWrite as FactWrite,
@@ -74,6 +73,7 @@ class WorldPlaySections(_Section):
     laws: tuple[EconomyLaw, ...] = ()
     seasonal: tuple[str, ...] | None = None  # the groups made by the seasons; None: the genre's default
     fairs: tuple[EconomyFair, ...] | None = None  # None: two a year in each city
+    settlements: tuple[EconomySettlement, ...] = ()  # each place's class and wares; the rest as their size makes them
     routines: tuple[NpcRoutine, ...] = ()
     knowledge: tuple[NpcKnowledge, ...] = ()
     pressures: tuple[WorldPressure, ...] = ()
@@ -178,6 +178,9 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     fairs = _mapping(canon.get("economy")).get("fairs")
     if isinstance(fairs, list):
         parsed["fairs"] = parse("economy.fairs", EconomyFair, _rows(fairs))
+    settled = _rows(_mapping(canon.get("economy")).get("settlements"))
+    if settled:
+        parsed["settlements"] = parse("economy.settlements", EconomySettlement, settled)
     for section, model in (("routines", NpcRoutine), ("knowledge", NpcKnowledge), ("pressures", WorldPressure)):
         rows = _rows(canon.get(section))
         if rows:
@@ -255,13 +258,6 @@ def group_ids_of(canon: Mapping[str, Any]) -> set[str]:
     return (_ids(canon, "groups") | {str(_mapping(row).get("id") or "") for row in _rows(canon.get("factions"))}) - {""}
 
 
-def _lore_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
-    """The pressures a world with no section of its own plays, its lore's: a fact may move those too."""
-    from .published_pressures import world_pressures
-
-    return world_pressures(canon)
-
-
 def play_section_findings(
     canon: Mapping[str, Any],
     *,
@@ -328,7 +324,10 @@ def play_section_findings(
              "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"),
              "member": ({broker.id for broker in sections.brokers}, "broker")}
     group_ids = group_ids_of(canon)
-    pressure_ids = {pressure.pressure_id for pressure in sections.pressures or _lore_pressures(canon)}
+    # The pressures it plays: its section's, else its lore's and its roads' (published_pressures.py).
+    from .published_pressures import world_pressures
+
+    pressure_ids = {pressure.pressure_id for pressure in sections.pressures or world_pressures(canon)}
     for effect in sections.fact_effects:
         seller = next((getattr(effect, kind).provider for kind in ("price", "waive", "closes")
                        if getattr(effect, kind) is not None and getattr(effect, kind).provider), "")
@@ -411,6 +410,8 @@ def authorship(sections: WorldPlaySections) -> dict[str, str]:
 class EconomyDraft(_Section):
     currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
+    # What its settlements are to its trade (world-economy.md, 25); None leaves the canon's, empty removes them.
+    settlements: tuple[EconomySettlement, ...] | None = None
 
 
 class CreaturePlay(_Section):
@@ -515,7 +516,8 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
                 continue
     return {
         "economy": {**({"currency": _dump(sections.currency)} if sections.currency else {}),
-                    "providers": [_dump(row) for row in sections.providers]},
+                    "providers": [_dump(row) for row in sections.providers],
+                    **({"settlements": [_dump(row) for row in sections.settlements]} if sections.settlements else {})},
         "routines": [_dump(row) for row in sections.routines],
         "knowledge": [_dump(row) for row in sections.knowledge],
         "pressures": [_dump(row) for row in sections.pressures],
@@ -549,6 +551,10 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
         economy["currency"] = _dump(draft.economy.currency)
     if draft.economy.providers:
         economy["providers"] = [_dump(row) for row in draft.economy.providers]
+    if draft.economy.settlements is not None:
+        economy.pop("settlements", None)
+        if draft.economy.settlements:
+            economy["settlements"] = [_dump(row) for row in draft.economy.settlements]
     if economy:
         canon["economy"] = economy
     else:

@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
     CombatEnded,
     CompanionDied,
     ItemRemoved,
+    Jailed,
     MemoryNoted,
     OfficeFilled,
     PersonFinished,
@@ -50,6 +51,19 @@ def presence(simulation: Mapping[str, Any]) -> dict[str, Any]:
     who = present(simulation, "")
     return {"place": routines.hero_location(simulation), "day": R.day_of(simulation),
             "minute": R.minute_of(simulation), "awake": sorted(who.awake)}
+
+
+def witnesses(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange]) -> dict[str, Any]:
+    """``presence`` for the turn's deeds: as the resolution left it (``after``), but for a turn that carried the hero
+    off, out of a fight that ended or to the cells. Its deeds were done where it began (``before``): whoever is where
+    the hero wakes saw none of them."""
+    from app.apps.rpg.rules import routines
+
+    carried = any(isinstance(change, (CombatEnded, Jailed))
+                  or isinstance(change, CombatAdvanced) and _d(change.combat_state).get("active") is False
+                  for change in changes)
+    moved = routines.hero_location(before) != routines.hero_location(after)
+    return presence(before if carried and moved else after)
 
 
 def _fight_foes(changes: Sequence[StateChange]) -> list[dict[str, Any]]:
@@ -164,6 +178,7 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
     """The turn's deeds as word (the consequence step before the talk), and family's events (``world.family_word``).
     ``seen``: who was present after the resolution (none on the away path, where only a lapsed promise is a deed)."""
     from app.apps.rpg.rules.crime import record as CR
+    from app.apps.rpg.rules.quest.progress import given_for_a_quest
 
     if not changes:
         return [], []
@@ -194,7 +209,8 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
         elif isinstance(change, CompanionDied) and seen is not None:
             maker.make(f"death:{change.npc_id}", "died", actor="", subjects=[change.npc_id],
                        witnesses=maker.present, onlookers=maker.present, weight=None, named=True)
-        elif isinstance(change, ItemRemoved) and change.to_npc and seen is not None:
+        elif (isinstance(change, ItemRemoved) and change.to_npc and seen is not None
+              and not given_for_a_quest(simulation, changes, change)):  # what a quest had them bring is no gift
             # one word a recipient a day: a string of trifles is one gift talked of, not fame by the handful
             maker.make(f"gave:{change.to_npc}:{maker.day}", "gave", subjects=[change.to_npc],
                        witnesses=[*maker.present, change.to_npc], onlookers=maker.present)
@@ -295,4 +311,4 @@ def _quest(simulation: Mapping[str, Any], quest_id: str) -> dict[str, Any]:
     return {}
 
 
-__all__ = ["DESCRIBED", "deeds", "presence"]
+__all__ = ["DESCRIBED", "deeds", "presence", "witnesses"]

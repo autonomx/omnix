@@ -1,0 +1,244 @@
+"""A question put to no one that the world has an answer to: the news, the places the hero knows, sickness about, who heals. The model reads such
+a line as a look round, a try at something or what others are up to, and each of those told nothing of what was asked.
+Read by ``session/turn/intent.py`` after the model."""
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import replace
+from typing import Any
+
+from app.apps.rpg.rules.health.asked import asked_of_healers, asked_of_sickness
+from app.apps.rpg.rules.health.healers import is_healer
+from app.apps.rpg.rules.hero_knowledge import asked_of_places
+from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
+from app.apps.rpg.rules.rumours import asked_of_news
+from app.apps.rpg.session.turn.naming import put_to_here
+
+
+def asked_of_no_one(readings: list[IntentCandidate], text: str, *, sure: float, called: bool = False) -> IntentCandidate | None:
+    """The status answer a question asked of no one has, or ``None``. A line the model takes as talk is somebody's to
+    answer, and so is an act it plainly names (a patient, a creature to look at). ``called`` is a line that has a name
+    of the scene in it: "a healer" is one there, and who heals is still what it asks."""
+    first = readings[0] if readings else None
+    if first is not None and (first.family == "talk" or first.family == "treat" and first.target_id):
+        return None
+    topic = "healers" if asked_of_healers(text) else "" if called else "sickness" if asked_of_sickness(text) \
+        else "places" if asked_of_places(text) else "news" if asked_of_news(text) else ""
+    return IntentCandidate(family="status", confidence=sure, reason="model_reading", asks=True,
+                           slots=ReadingSlots(status=(topic,))) if topic else None
+
+
+_FEE = re.compile(r"\b(?:charge|cost|price|fee|how much|(?:what|how much) (?:do|would|will) you (?:ask|want|take))\b", re.IGNORECASE)
+
+
+def fee_asked(simulation: Mapping[str, Any], scene: SceneView, readings: list[IntentCandidate], text: str, *,
+              sure: float) -> IntentCandidate | None:
+    """What a healer asks for their care, asked of them ("What do you charge to treat a wound?"): a question they
+    answer, never the care itself. Of whoever is talked with, if they heal, else the one healer here."""
+    first = readings[0] if readings else None
+    if first is None or first.family != "treat" or not text.rstrip(" \"\u201d").endswith("?") or not _FEE.search(text):
+        return None
+    healers = [entity.entity_id for entity in scene.entities if entity.kind == "person" and is_healer(simulation, entity.entity_id)]
+    asked = scene.focus_id if scene.focus_id in healers else healers[0] if len(healers) == 1 else ""
+    return IntentCandidate(family="talk", target_id=asked, confidence=sure, reason="model_reading", asks=True) if asked else None
+
+
+_MY_HURT = re.compile(r"\bmy (?:(?:own|left|right|broken|fractured|cracked|twisted|bad|hurt|sore|aching|open|bleeding|infected|"
+                      r"festering|septic) ){0,2}(?:legs?|arms?|ribs?|heads?|limbs?|wounds?|cuts?|gash(?:es)?|injur(?:y|ies)|bones?|"
+                      r"fever|cough|flu|gut|sores?|illness|sickness|infection|concussion)\b", re.IGNORECASE)
+
+
+_CARE_FOR_ME = re.compile(r"^\W*(?:i|we)\s+(?:ask|have|let|get|want|pay|beg|tell)\b[^?]*\b(?:me|my)\b[^?]*$|"
+                          r"\b(?:can|could|will|would) you\b.*\b(?:me|my)\b", re.IGNORECASE | re.DOTALL)
+
+
+_CARE_OF_ME = (  # what a healer is asked to do for the hero, by the words that name it
+    ("examine", re.compile(r"\bto (?:examine|look at|look over|check(?: on| over)?|see) (?:me|my)\b|\bto (?:look|check) me over\b", re.IGNORECASE)),
+    ("dress", re.compile(r"\bto (?:dress|clean|bandage|bind|stitch|sew up) my\b", re.IGNORECASE)),
+    ("set", re.compile(r"\bto (?:set|splint) my\b", re.IGNORECASE)))
+
+
+def care_asked(simulation: Mapping[str, Any], scene: SceneView, readings: list[IntentCandidate], text: str, *,
+               sure: float) -> list[IntentCandidate]:
+    """A healer here asked to care for the hero ("I ask Brother Static to examine me"): read so, unsure and with the
+    healer as the patient, it was a try at which nothing came of it."""
+    first = readings[0] if readings else None
+    healers = {entity.entity_id for entity in scene.entities if entity.kind == "person" and entity.here
+               and is_healer(simulation, entity.entity_id)}
+    if (first is None or first.confidence < sure) and (asked := put_to_here(scene, text)) in healers:
+        # Read as looking about the place, with no trust in it, "I ask Brother Static to examine me" told nothing.
+        for treatment, words in _CARE_OF_ME:
+            if words.search(text):
+                return [IntentCandidate(family="treat", second_target_id=asked, confidence=sure, reason="model_reading",
+                                        slots=ReadingSlots(treatment=treatment))]
+    if first is None or first.family != "treat" or not first.slots.treatment or not _CARE_FOR_ME.search(text) \
+            or not {first.target_id, first.second_target_id} & healers:
+        return readings
+    healer = first.second_target_id if first.second_target_id in healers else first.target_id
+    return [replace(first, target_id=None, target_kind=None, second_target_id=healer, asks=False,
+                    confidence=max(sure, first.confidence)), *readings[1:]]
+
+
+def own_care(scene: SceneView, readings: list[IntentCandidate], text: str) -> list[IntentCandidate]:
+    """Care of the hero's own body is the hero's, whoever the model aimed it at ("I splint my broken leg" was aimed at
+    their mother, across the city); one the line names is the healer asked for it."""
+    said = f" {' '.join(re.findall(r'[a-z0-9]+', text.lower()))} "
+
+    def named(target: str) -> bool:
+        entity = scene.entity(target)
+        return entity is not None and any(f" {word} " in said for name in entity.names
+                                          for word in re.findall(r"[a-z0-9]+", name.lower()) if len(word) > 2)
+
+    if not _MY_HURT.search(text):
+        return readings
+    return [replace(row, target_id=None, target_kind=None,
+                    second_target_id=row.second_target_id or (row.target_id if named(row.target_id) else None))
+            if row.family == "treat" and row.target_id else row for row in readings]
+
+
+_TO_A_NAME = re.compile(r"\b(?:[Gg]o|[Hh]ead|[Ww]alk|[Tt]ravel|[Rr]ide|[Dd]rive|[Rr]un|[Rr]eturn|[Ss]et (?:out|off))\b(?:\s+[a-z]+){0,3}?\s+"
+                        r"(?:to|into|towards?|for)\s+(?:the\s+)?([A-Z][\w'\u2019-]*(?:\s+(?:of\s+(?:the\s+)?)?[A-Z][\w'\u2019-]*)*)")
+
+
+def no_such_place(scene: SceneView, text: str) -> str:
+    """What is asked back of a walk to a name nothing the hero knows of has ("We walk to Lantern Market", of a city
+    with a Lantern Street): read as going somewhere else, with no trust in it, ten minutes passed and the prose told
+    of a walk the hero never took. Empty when the line names no place, or one the hero knows."""
+    found = _TO_A_NAME.search(text)
+    if found is None or text.rstrip(" \"\u201d").endswith("?"):
+        return ""
+
+    def words(name: str) -> set[str]:
+        return {word for word in re.findall(r"[^\W_]+", name.casefold()) if len(word) > 2 and word != "the"}
+
+    name, wanted = found.group(1), words(found.group(1))
+    if not wanted or any(wanted <= words(known) for entity in scene.entities for known in entity.names):
+        return ""
+    close = sorted({entity.names[0] for entity in scene.entities if entity.kind == "place" and entity.names
+                    and wanted & words(entity.names[0])})[:3]
+    return f"You know of no place called {name}. " + (
+        f"Do you mean {' or '.join(close)}?" if close else "Where do you mean to go?")
+
+
+def _said(entity: Any, text: str, *, by_name: bool = False) -> bool:
+    """Whether a line says someone; ``by_name``, by their own name and not what they are ("I nurse Rhee" names no nurse)."""
+    words = f" {' '.join(re.findall(r'[a-z0-9]+', text.lower()))} "
+    return any(f" {word} " in words for name in (entity.names[:1] if by_name else entity.names) for word in re.findall(r"[a-z0-9]+", name.lower())
+               if len(word) > 2 and word not in {"the", "brother", "sister", "doctor"})
+
+
+def _said_here(scene: SceneView, text: str, *, by_name: bool = False) -> list[Any]:
+    """The people here a line says; one said by their whole name is not the other of the family ("Jun Vail", beside Ari)."""
+    people = [entity for entity in scene.entities if entity.kind == "person" and entity.here and _said(entity, text, by_name=by_name)]
+    whole = [entity for entity in people if entity.names and " " in entity.names[0].strip() and re.search(
+        rf"\b{re.escape(entity.names[0])}\b", text, re.IGNORECASE)]
+    if not whole:
+        return people
+    shared = {word for entity in whole for word in re.findall(r"[a-z0-9]+", entity.names[0].lower())}
+    return whole + [entity for entity in people if entity not in whole and any(
+        re.search(rf"\b{word}\b", text, re.IGNORECASE) for name in (entity.names[:1] if by_name else entity.names)
+        for word in re.findall(r"[a-z0-9]+", name.lower()) if len(word) > 2 and word not in shared | {"the", "brother", "sister", "doctor"})]
+
+
+def named_care(simulation: Mapping[str, Any], scene: SceneView, readings: list[IntentCandidate], text: str, *,
+               sure: float) -> list[IntentCandidate]:
+    """Care the line gives someone here by name goes to them ("I ask Brother Static to set Rhee's cracked ribs"): aimed,
+    with no trust in it, at the hero's mother across the city, it was a try that nothing came of. The healer is the one
+    the reading or the line names."""
+    first = readings[0] if readings else None
+    if first is None or first.family != "treat" or not first.slots.treatment or text.rstrip(" \"\u201d").endswith("?"):
+        return readings
+    if first.second_target_id is None and (away := [
+            entity.entity_id for entity in scene.entities if entity.kind == "person" and not entity.here
+            and entity.entity_id != first.target_id and is_healer(simulation, entity.entity_id) and _said(entity, text, by_name=True)]):
+        # "I ask Brother Static for a remedy", a district away from him, was told "you have no remedy to give": the
+        # rule says that he is not here, and where he is.
+        return [replace(first, second_target_id=away[0], asks=False, confidence=max(sure, first.confidence)), *readings[1:]]
+    if _MY_HURT.search(text):
+        return readings
+    people = _said_here(scene, text)
+    healers = [entity.entity_id for entity in people if is_healer(simulation, entity.entity_id)]
+    hurt = [entity.entity_id for entity in people if entity.entity_id not in healers]
+    if len(hurt) != 1 or first.target_id == hurt[0] and first.confidence >= sure:
+        return readings
+    by = first.second_target_id if first.second_target_id in healers else healers[0] if len(healers) == 1 else None
+    return [replace(first, target_id=hurt[0], target_kind="person", second_target_id=by, asks=False,
+                    confidence=max(sure, first.confidence)), *readings[1:]]
+
+
+_DOSES = re.compile(r"^\W*(?:i|we)\s+(?:take|drink|swallow|use|give|hand|administer)\b.*\bremed(?:y|ies)\b(?!.*\b(?:from|off)\b)[^?]*$", re.IGNORECASE | re.DOTALL)
+
+
+def remedy_held(simulation: Mapping[str, Any], scene: SceneView, readings: list[IntentCandidate], text: str, *,
+                sure: float) -> IntentCandidate | None:
+    """A remedy taken or given to the sick, of the one kind the hero carries ("I take one of the remedies", "I give Jun
+    Vail the other"): the hero was asked which was meant, among the seven of the stall they had just bought it from,
+    then read as stealing one of those; and the one given changed hands and was never taken."""
+    from app.apps.rpg.rules.health.supplies import REMEDY
+    from app.apps.rpg.rules.health.talk import shows
+    from app.apps.rpg.rules.health.treat import carried
+
+    if readings and readings[0].family not in {"steal", "take", "give", "use_item"}:
+        return None
+    if not _DOSES.search(text) or len({item.get("name") for item in carried(simulation, REMEDY)}) != 1:
+        return None
+    given = [entity.entity_id for entity in _said_here(scene, text, by_name=True)]
+    if len(given) > 1 or not given and re.search(r"\b(?:give|hand|administer)\b", text, re.IGNORECASE):
+        return None
+    if given and not shows(simulation, given[0]):
+        return None  # a gift to someone well
+    return IntentCandidate(family="treat", target_id=given[0] if given else None, target_kind="person" if given else None,
+                           confidence=sure, reason="model_reading", slots=ReadingSlots(treatment="dose"))
+
+
+_EATS_OR_DRINKS = re.compile(r"\b(?:eat|drink|sip|swallow)\b", re.IGNORECASE)
+_LOOKS_FOR = re.compile(r"\b(?:find|look|search|forage|fill|gather|fetch|buy)\b", re.IGNORECASE)
+
+
+_ROUGH = re.compile(r"\b(?:sleep|camp|bed down|kip|spend the night|pass the night)\b.*\b(?:rough|in the open|under the stars|on the "
+                    r"(?:floor|ground|street))\b", re.IGNORECASE)
+
+
+def slept_rough(readings: list[IntentCandidate], text: str) -> list[IntentCandidate]:
+    """"We sleep rough here until eight", read as a night in a bed, was told which beds are let here, and that one can
+    also sleep rough."""
+    first = readings[0] if readings else None
+    if first is None or first.family != "rest" or first.asks or first.slots.rest == "camp" or not _ROUGH.search(text):
+        return readings
+    return [replace(first, slots=first.slots.model_copy(update={"rest": "camp"})), *readings[1:]]
+
+
+def on_the_way(readings: list[IntentCandidate], text: str, *, sure: float) -> list[IntentCandidate]:
+    """"We drink some water and set off for The Undertone" is no choice of the two: the walk eats and drinks from the
+    pack on the way as it is needed, so it is the walk that is taken."""
+    kept = [row for row in readings if row.confidence >= sure]
+    if {row.family for row in kept} != {"move", "provision"} or any(row.asks for row in kept) \
+            or not _EATS_OR_DRINKS.search(text) or _LOOKS_FOR.search(text):
+        return readings
+    return [row for row in readings if row.family != "provision"]
+
+
+_HOW_THEY_ARE = re.compile(r"^\W*how(?:'s|\u2019s| is| are| bad(?:ly)?)\b.*\b(?:health|wounds?|hurt|injur\w+|ribs?|holding up|doing|ill|sick|"
+                           r"feeling|fever)\b|\b(?:check|look) (?:on|over|at) .*\b(?:health|wounds?|injur\w+|condition)\b", re.IGNORECASE)
+
+
+def companion_health(simulation: Mapping[str, Any], scene: SceneView, readings: list[IntentCandidate], text: str, *,
+                     sure: float) -> IntentCandidate | None:
+    """How a companion is, asked of no one ("How is Rhee's health?"): the look at them it was read as told a black vest
+    and a bruised cast, and not one of the hurts the hero knows of; read as the hero's standing, with no trust in it,
+    ten minutes went by in which nothing happened."""
+    from app.apps.rpg.rules.party.members import active_members
+
+    first = readings[0] if readings else None
+    ours = {row.get("npc_id") for row in active_members(simulation)}
+    if first is None or first.family not in {"look", "check", "status"} or not _HOW_THEY_ARE.search(text):
+        return None
+    if first.target_id not in ours and not any(entity.entity_id in ours and _said(entity, text) for entity in scene.entities):
+        return None
+    return IntentCandidate(family="status", confidence=sure, reason="model_reading", asks=True,
+                           slots=ReadingSlots(status=("health",)))
+
+
+__all__ = ["asked_of_no_one", "care_asked", "companion_health", "fee_asked", "named_care", "no_such_place",
+           "on_the_way", "own_care", "remedy_held", "slept_rough"]

@@ -24,7 +24,8 @@ MAX_STORY = 8
 def card(label: str, command: str, family: str, target_id: str = "", *, second_target_id: str = "", check: str = "",
          group: str = "", quest: str = "", reason: str = "", **slots: Any) -> Suggestion:
     """A card: what it shows, the command its log keeps, the reading it plays, where the play screen files it
-    (``Suggestion.group``), and why it is there when that is the hero's conduct (``reason``: no model reads it)."""
+    (``Suggestion.group``), and why it is there where the label doesn't say (``reason``: the hero's conduct, whom a
+    quest sends them to; no model reads it)."""
     action: dict[str, Any] = {"family": family, **({"target_id": target_id} if target_id else {}),
                               **({"second_target_id": second_target_id} if second_target_id else {}),
                               **({"check": check} if check else {}),
@@ -132,6 +133,8 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
             if first:
                 offered.append(card(f"Help {_s(side.get('name'))}", f"I help {_s(side.get('name'))}.", "wayside", first,
                                     wayside="help"))
+        if wayside.can_be_talked_down(simulation):
+            offered.append(card("Talk them down", "I try to talk both sides out of it.", "check", check="persuade"))
         offered.append(card("Stand aside", "I stand aside and watch.", "wayside", wayside="stand_aside"))
     elif shape == "situation":
         tried = _s(_d(encounter.get("situation")).get("try")) or "Try it"
@@ -281,7 +284,8 @@ class _QuestCards:
         """Someone a step names: their name when they are here, else the road to where they are."""
         if npc_id in self.present:
             return self.present[npc_id]
-        self.go(self.where(npc_id), title, quest_places, reason)
+        name = _s(_d(self.npcs.get(npc_id)).get("name"))  # why there: the card alone said only the place
+        self.go(self.where(npc_id), title, quest_places, reason or (f"{name} is there now." if name else ""))
         return ""
 
     def log(self, quest: Mapping[str, Any]) -> None:

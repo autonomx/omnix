@@ -44,6 +44,7 @@ from app.apps.rpg.rules.politics import challenges as C
 from app.apps.rpg.rules.politics import corporate as O
 from app.apps.rpg.rules.politics import issues as I
 from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import sitting as V
@@ -262,11 +263,11 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
             answered += R.ransoms(seen, polity_id, day)
             mine = [*mine, *answered]
             if here and said:
-                lines.append(f"{row.get('name') or polity_id} has {', '.join(said)}.")
+                lines.append(sentence(f"{row.get('name') or polity_id} has {', '.join(said)}."))
             decided, line = _sit(seen, polity_id, row, day, legitimacy)
             mine += decided
             if here and line:
-                lines.append(line)
+                lines.append(sentence(line))
             state.fold([*answered, *decided])
         else:
             pending += mine
@@ -285,7 +286,8 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
             weekly += challenge
             if (here or polity_id in ruled) and challenge and isinstance(challenge[0], ChallengeResolved):
                 outcome = "" if challenge[0].success else ", and fails"
-                lines.append(f"{messenger}{row.get('name') or polity_id} {CHALLENGE_WORDS.get(kind, kind)}{outcome}.")
+                lines.append(sentence(f"{messenger}{row.get('name') or polity_id} "
+                                      f"{CHALLENGE_WORDS.get(kind, kind)}{outcome}."))
             weekly += L.weekly(week, polity_id, day, days)
             weekly += R.weekly_loyalty(week, polity_id, day)
             weekly += O.dividend(week, polity_id, day)
@@ -307,6 +309,15 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
     fought, said = war.day(state.now, day=day, week=days, week_end=week_end)
     changes += fought
     lines += _war_words(state.now, said, ruled)
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.politics.told import marching
+
+    location = routines.hero_location(state.now)
+    here = A.settlement_of(_d(_sections.world_model_of(state.now)), location) or location
+    known = marching(simulation, here)
+    lines += [f"Word runs through the streets: {line[0].lower()}{line[1:]}" for line in marching(state.now, here)
+              if line not in known]
+    lines += own_office_words(simulation, state.now)
     # The day's politics and war as word (news-and-reputation.md, section 10): released where each happens and
     # travelling by weight; the lines above stay as they are and mark nothing heard.
     from app.apps.rpg.rules.word.world import politics_word
@@ -315,9 +326,41 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
     return changes, lines
 
 
+def own_office_words(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
+    """The offices the day gave the hero, took from them, or gave to another they stood against: word is sent to them,
+    wherever they are (the playtest: elected councillor in the night, and never told)."""
+    from app.apps.rpg.rules.politics.told import decision_words, last_decision
+
+    then, lines = S.polities(before), []
+    people = _d(_d(_sections.world_model_of(after)).get("npcs"))
+    for polity_id, row in sorted(S.polities(after).items()):
+        old = _d(then.get(polity_id))
+        for office_id, office in sorted(_d(_d(row).get("offices")).items()):
+            was, holder = _s(_d(_d(old.get("offices")).get(office_id)).get("holder")), _s(_d(office).get("holder"))
+            if was == holder:
+                continue
+            post = f"{_s(_d(office).get('title')) or office_id} in {_s(_d(row).get('name')) or polity_id}"
+            taker = _s(_d(people.get(holder)).get("name")) or "someone else"
+            if holder == U.HERO:
+                lines.append(f"Word is sent to you: you are now {post}.")
+            elif was == U.HERO:
+                lines.append(f"Word is sent to you: you are no longer {post}" + (f"; {taker} is." if holder else "."))
+            elif holder and _s(_d(_d(old.get("backed")).get(office_id)).get("candidate")) == U.HERO:
+                lines.append(f"Word is sent to you: {taker} is now {post}, the office you stood for.")
+        decision = last_decision(after, polity_id)
+        if decision and decision != last_decision(before, polity_id) and (
+                vote := decision_words(after, polity_id, decision, vote_only=True)):
+            # what their own vote came to (the playtest: a councillor's vote was cast and never heard of again)
+            lines.append(vote if _here(after, polity_id) else
+                         f"Word is sent to you: {decision_words(after, polity_id, decision)}")
+    return lines
+
+
 MESSENGER = "A messenger rides in: "
 WAR_WORDS = {"battle": "{winner} wins a battle against {loser} at {place}.",
              "besieged": "{by} lays siege to {place}.",
+             "sallied": "The sally from {place} costs {by} bands and a day of its siege.",
+             "lifted": "{by} gives up the siege of {place}.",
              "occupied": "{by} takes {place}; its law holds it now.",
              "liberated": "{place} rises and throws out its occupiers."}
 

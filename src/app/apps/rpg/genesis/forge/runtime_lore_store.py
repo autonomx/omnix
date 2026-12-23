@@ -28,7 +28,7 @@ from .runtime_lore_materialization import (
     enrich_provisional_scene_lore,
     known_scene_entity,
     materialize_scene_lore,
-    scene_lore_entity_is_rich,
+    scene_lore_is_told,
     scene_lore_targets,
 )
 
@@ -107,21 +107,8 @@ def _has_dossier_and_document(
     entity_id: str,
 ) -> bool:
     entity = _mapping(_mapping(bible.get("entities")).get(entity_id))
-    rich = scene_lore_entity_is_rich(entity)
-    target = entity_id.casefold()
-    documented = any(
-        target
-        in {
-            clean_text(value).casefold()
-            for value in (
-                *list(row.get("entity_refs") or ()),
-                *list(row.get("entities") or ()),
-            )
-        }
-        for row in bible.get("documents") or ()
-        if isinstance(row, Mapping)
-    )
-    return rich and documented
+    documents = [row for row in bible.get("documents") or () if isinstance(row, Mapping)]
+    return scene_lore_is_told(entity, documents, entity_id)
 
 
 def _assert_materialized(

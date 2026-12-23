@@ -68,6 +68,8 @@ Glass Barrow, a new hidden lair east of Cinderhold. Its signature item is the Co
 
 ## Vesper-9 (7 of its own)
 
+**In the bundle since 2026-12-22**, with the Old Cistern, the Sealed Floors and the bands below.
+
 Its ecology is the city's, not the wild's. It lives in the abandoned and underground parts, through sewers, towers
 and ruins. Vesper-9 is a city with no ordinary roads, so it has no derived bands yet. The bands below are proposed
 (Q-250): the Sumps and the Glassline are 1 to 3, the Forge Quarter and the Drowned Ward 3 to 5, and the Crown Spires

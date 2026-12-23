@@ -36,6 +36,8 @@ def condition(simulation: Mapping[str, Any], row: Mapping[str, Any], now: int) -
         return ""
     if kind == WOUNDED and row.get("dressed") is True:
         return "wounded, the wound dressed"
+    if kind == WOUNDED and row.get("dressed") is False:  # what a look is for: an open one festers in half a day
+        return "wounded, the wound not dressed"
     if kind in INJURIES:
         held = f"hurt with {INJURIES[kind].label}"
         return f"{held}, set" if row.get("set_state") in {"set", "set_late"} else held

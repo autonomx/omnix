@@ -272,6 +272,11 @@ a crisis aren't acts the rules record, so it rises only by gifts and by paying w
 comes to commit one of them, it gets a row. Until then none is guessed from what was said. In the simulation an
 ordinary player's generosity still ends slightly on the good side.
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- Sparing in words ("I let Marit go") of someone who yielded is the card's own choice, read before the model
+  (`yielded.spared_in_words`), so it counts as mercy.
+
 ### How far and how fast (Q-788)
 
 Each scale is kept from −100 to 100. First values:

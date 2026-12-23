@@ -113,3 +113,16 @@ the quest fails, its giver trusts the hero less, and the turn says who died and 
 the open step is judged, after what the turn itself did, so what somebody gave before they died counts. Somebody who is
 only away can come back, and fails nothing. A quest with layers has its own rule
 ([deep-quests.md](deep-quests.md), section 2).
+
+## As built (the Vesper-9 playtest, 2026-12-22)
+
+- One try does one quest's step: the one the player's line named, else the first that asks for that check. Before, one
+  bluff at a door could finish two quests' steps.
+- A story's stage needs something done by the hero. A way that asks only for facts an earlier stage sets is refused
+  (`story._stages`), and the prompts say so: the main story used to finish itself.
+- Whom an open quest sends the hero to can be found: they stay in the reader's prompt however crowded the scene, the
+  quest says where they are now, and "I go to Inspector Vale" looks for them (`intent._in_prompt`, `_away_named`,
+  `requests._whom_to_find`). A person a step describes but the scene doesn't hold ("Kestrel's frightened insider") is
+  met by that step's check, not asked about.
+- Asked where a quest leaves the hero once none is open, the game names the last one finished (`requests.status`).
+- An author's or a story's "the hero" is stored as "you" in every line the player reads (`wording.to_the_player`).

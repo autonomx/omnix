@@ -83,6 +83,7 @@ def test_points_waiting_are_offered_first_and_said_by_status() -> None:
     (ability-trees.md): a skill whose practice is full first, then an ability the points buy, the hero's path's
     first."""
     from app.apps.rpg.rules.player.growth import generic_tree, seat_hero
+    from app.apps.rpg.rules.player.progression import points_buy
     from app.apps.rpg.rules.player.requests import status
     from app.apps.rpg.session.turn.suggestions import suggestions
 
@@ -96,9 +97,17 @@ def test_points_waiting_are_offered_first_and_said_by_status() -> None:
     # The scout's own tier-1 abilities came free; another path's are on offer (a hero may buy from any).
     assert [row.command for row in offered[:2]] == ["put a point in Stealth", "learn Guarded Strike"]
     assert offered[0].action["slots"] == {"choice": "skill:stealth"}
-    told = status(simulation, ("progress",)).lines
-    assert any("2 points wait to be spent" in line for line in told)
+    for topic in ("progress", "skills"):
+        assert any("2 points wait to be spent" in line for line in status(simulation, (topic,)).lines), topic
+    # What they buy is said by name, and the example is a skill the hero has.
+    said = " ".join(status(simulation, ("progress",), buys=points_buy(document)).lines)
+    assert "Your points buy now: Stealth rank 1; the abilit" in said and "Guarded Strike" in said
+    example = said.split('("put a point in ')[1].split('"')[0]
+    assert example in {row["name"] for row in seated["skills"].values()}
+    seated["skills"]["stealth"].update(practiced=0)
+    assert "Stealth" not in points_buy(document) and "No skill has the practice" in points_buy(document)
     simulation["player_state"]["unspent_points"] = 0
+    assert points_buy(document) == ""
     assert not any(row.action.get("family") == "grow" for row in suggestions(document))
 
 

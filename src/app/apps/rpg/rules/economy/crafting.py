@@ -44,6 +44,7 @@ USED_UP_SHAPES: dict[str, tuple[str, int, dict[str, int]]] = {
     "food": (HEARTH, 1, {"food": 1000}),
     "drink": (HEARTH, 2, {"drink": 1000}),
 }
+_MADE_TOLD = 6  # how many of the things that can be made here a line names
 STATION_NAMES = {FORGE: "a forge", WORKBENCH: "a workbench", TABLE: "an apothecary's table", HEARTH: "a kitchen hearth"}
 STATION_SERVICES = {FORGE: {"repair", "upgrade"}, WORKBENCH: {"repair", "upgrade"}, TABLE: set(),
                     HEARTH: {"meal"}}
@@ -158,6 +159,36 @@ def station_here(simulation: Mapping[str, Any], station: str) -> dict[str, Any]:
     return {}
 
 
+def _label(simulation: Mapping[str, Any], group: str) -> str:
+    """A group's good as the market here names it."""
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.rules.economy.markets import good_name
+
+    goods = _d(market_trade.model_of(simulation).get("goods"))
+    key = next((key for key, good in sorted(goods.items()) if _s(_d(good).get("group")) == group), "")
+    return good_name(_d(_sections.world_model_of(simulation)), market_trade.model_of(simulation), key) if key else group
+
+
+def made_here(simulation: Mapping[str, Any]) -> list[str]:
+    """What could be made at a station here, each with the goods it takes ("Rain Cloak (2 × Cloth)"): of the things
+    the hero carries or sees on offer, which are what a line can name."""
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.rules.economy.property import own_stations
+    from app.apps.rpg.rules.economy.trade import offers_of, sellers_here
+
+    items = _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))
+    targets = [*(_s(_d(item).get("item_id") or _d(item).get("id")) for item in items),
+               *(_s(offer.get("offer_id")) for provider in sellers_here(simulation)
+                 for offer in offers_of(simulation, provider))]
+    own, found = own_stations(simulation), {}
+    for definition_id in dict.fromkeys(_definition_of(simulation, target) for target in targets if target):
+        made = recipe(simulation, definition_id)
+        if not made.get("refused") and (made["station"] in own or station_here(simulation, made["station"])):
+            takes = ", ".join(f"{units} × {_label(simulation, group)}" for group, units in made["units"].items())
+            found[made["name"]] = f"{made['name']} ({takes})"
+    return list(found.values())[:_MADE_TOLD]
+
+
 def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Outcome:
     """``target_id``'s thing made at a station here from the hero's goods (section 14)."""
     from app.apps.rpg.foundation.state.changes import ItemAdded, ItemRemoved, PurseChanged
@@ -168,24 +199,19 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of, hero_level, instance_row
     from app.apps.rpg.rules.settings import check_shift
 
-    made = recipe(simulation, _definition_of(simulation, target_id))
+    made = recipe(simulation, _definition_of(simulation, target_id)) if target_id else {"refused": "What would you make?"}
     if made.get("refused"):
-        return Outcome(lines=[_s(made["refused"])], refused=True)
+        here = made_here(simulation)
+        return Outcome(lines=[_s(made["refused"]) + (f" Here you could make {'; '.join(here)}." if here else
+                                                     "" if target_id else " Nothing you carry or see on offer can be made here.")],
+                       refused=True)
     name, station, hours = made["name"], made["station"], made["hours"]
-    goods = _d(market_trade.model_of(simulation).get("goods"))
     carried = _carried_goods(simulation)
     short = {group: units - sum(_count(row) for row in carried.get(group, ()))
              for group, units in made["units"].items()}
     if any(lack > 0 for lack in short.values()):
-        def label(group: str) -> str:
-            from app.apps.rpg.foundation.state import access as _sections
-            from app.apps.rpg.rules.economy.markets import good_name
-
-            key = next((key for key, good in sorted(goods.items()) if _s(_d(good).get("group")) == group), "")
-            return good_name(_d(_sections.world_model_of(simulation)), market_trade.model_of(simulation), key) \
-                if key else group
-        needs = ", ".join(f"{units} × {label(group)}" for group, units in made["units"].items())
-        lacks = ", ".join(f"{lack} more {label(group)}" for group, lack in short.items() if lack > 0)
+        needs = ", ".join(f"{units} × {_label(simulation, group)}" for group, units in made["units"].items())
+        lacks = ", ".join(f"{lack} more {_label(simulation, group)}" for group, lack in short.items() if lack > 0)
         return Outcome(lines=[f"To make {name} you need {needs}; you lack {lacks}. The market sells them."],
                        refused=True)
     from app.apps.rpg.rules.economy.property import own_stations
@@ -241,4 +267,4 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
                               result="success" if step >= 0 else "failure", chosen=True, terms=terms),))
 
 
-__all__ = ["FORGE", "HEARTH", "SHAPES", "STATION_NAMES", "TABLE", "USED_UP_SHAPES", "WORKBENCH", "craft", "recipe", "station_here"]
+__all__ = ["FORGE", "HEARTH", "SHAPES", "STATION_NAMES", "TABLE", "USED_UP_SHAPES", "WORKBENCH", "craft", "made_here", "recipe", "station_here"]

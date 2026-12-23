@@ -101,10 +101,11 @@ def _name(world: Mapping[str, Any], npc_id: str) -> str:
     return _s(_d(_d(world.get("npcs")).get(npc_id)).get("name")) or "them"
 
 
-def _check(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, level: int) -> tuple[str, list, list, tuple]:
+def _check(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, level: int, named: str = ""
+           ) -> tuple[str, list, list, tuple]:
     from app.apps.rpg.rules.checks import check
 
-    rolled = check(simulation, "steal", target_id, turn_key=turn_key, difficulty=level)
+    rolled = check(simulation, "steal", target_id, turn_key=turn_key, difficulty=level, named=named)
     return rolled.band, list(rolled.changes), list(rolled.lines), tuple(rolled.rolls)
 
 
@@ -222,7 +223,7 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
     rolls: tuple[dict[str, Any], ...] = ()
     if who.awake:  # anyone present for the roll: the action check (section 7)
         band, checked, lines, rolls = _check(simulation, _s(offer.get("offer_id")), turn_key=turn_key,
-                                             level=difficulty(simulation, who, pocket=False))
+                                             level=difficulty(simulation, who, pocket=False), named=label)
         changes += checked
     else:
         band = "strong"  # an unattended stall: taken, unseen
@@ -337,7 +338,7 @@ def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dic
     return Reaction(changes=changes, lines=lines, arrest=arrest, attacker=attacker)
 
 
-def _attended(simulation: Mapping[str, Any], target_id: str, owner: str, *, turn_key: str
+def _attended(simulation: Mapping[str, Any], target_id: str, owner: str, *, turn_key: str, named: str
               ) -> tuple[N.Present, str, list[StateChange], list[str], tuple[dict[str, Any], ...]]:
     """Who is there for a theft of a place's things, and the action check's band: rolled when anyone is awake there,
     else a clean take."""
@@ -347,7 +348,7 @@ def _attended(simulation: Mapping[str, Any], target_id: str, owner: str, *, turn
     if not who.awake:
         return who, "strong", [], [], ()
     band, checked, lines, rolls = _check(simulation, target_id, turn_key=turn_key,
-                                         level=difficulty(simulation, who, pocket=False))
+                                         level=difficulty(simulation, who, pocket=False), named=named)
     return who, band, checked, lines, rolls
 
 
@@ -364,7 +365,7 @@ def strongbox(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n
     if P.locked(simulation, target_id):
         return _refused("The strongbox is locked. You would have to pick its lock first.")
     owner = P.box_owner(simulation, here)
-    who, band, changes, lines, rolls = _attended(simulation, target_id, owner, turn_key=turn_key)
+    who, band, changes, lines, rolls = _attended(simulation, target_id, owner, turn_key=turn_key, named="the strongbox")
     act_id = act_id_for(turn_key, n)
     taken: list[dict[str, Any]] = []
     value = 0
@@ -405,7 +406,8 @@ def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int 
     if not row:
         return _refused("Nothing like that lies here to take.")
     here = routines.hero_location(simulation)
-    who, band, changes, lines, rolls = _attended(simulation, item_id, owner, turn_key=turn_key)
+    who, band, changes, lines, rolls = _attended(simulation, item_id, owner, turn_key=turn_key,
+                                                    named=_s(row.get("name")))
     act_id = act_id_for(turn_key, n)
     name = _s(row.get("name")) or item_id
     taken: list[dict[str, Any]] = []

@@ -67,3 +67,12 @@ def test_the_coin_words_name_the_worlds_coins_for_prompts_and_claims() -> None:
     assert currency.words(CREDITS) == ("credit", "credits")
     assert currency.words({}) == ("gold", "silver", "copper")
     assert "credits (worth 1)" in currency.told(CREDITS)
+
+
+def test_the_game_master_is_told_the_worlds_own_money() -> None:
+    from app.apps.rpg.narration.game_master.direction_call import _palette
+
+    assert "money" not in _palette({"world_model": {}})
+    world = {"currency": {"units": [{"id": "credit", "name": "credit", "plural": "credits", "worth": 1}]}}
+    told = _palette({"world_model": world})["money"]
+    assert "credits (worth 1)" in told and "counts units worth 1" in told and "copper" not in told

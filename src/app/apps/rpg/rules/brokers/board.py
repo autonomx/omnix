@@ -372,15 +372,15 @@ def first_board(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int)
 
 def board_view(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     """What the board shows: its listings with their titles, grades and state, and the locked previews."""
-    from app.apps.rpg.rules.brokers.jobs import plain_title, title_of
+    from app.apps.rpg.rules.brokers.jobs import offer_of, plain_title, title_of
 
     broker_id = _s(row.get("id"))
     board = S.board(simulation, broker_id)
     jobs = []
     for job_id, job in sorted(S.listings(simulation, broker_id).items()):
-        words = _d(job.get("words"))
+        notice, pay = offer_of(simulation, row, job)
         intel = P.intel(simulation, row, S.opportunity(simulation, _s(job.get("opportunity_id"))))
-        jobs.append({"job_id": job_id, "title": title_of(simulation, row, job), "notice": _s(words.get("notice")),
+        jobs.append({"job_id": job_id, "title": title_of(simulation, row, job), "notice": notice, "pay": pay,
                      "intel": intel,
                      "grade": _s(job.get("grade")), "label": L.label(row, L.index_of(row, _s(job.get("grade")))),
                      "source": _s(job.get("source")), "taken": _s(job.get("taken"))})

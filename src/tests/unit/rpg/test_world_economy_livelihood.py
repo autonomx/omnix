@@ -65,6 +65,41 @@ def test_the_hero_works_for_an_employer_here_at_the_markets_wage() -> None:
     assert next(change for change in second.changes if change.type == "work_done").employer_id != done.employer_id
 
 
+def test_work_for_a_workplace_named_is_done_there_or_not_at_all() -> None:
+    """The Vesper-9 playthrough: "I work four hours for the medicine makers" was worked for the brewers."""
+    simulation = _at(CITY)["simulation_state"]
+    assert livelihood.workplace_said("I work four hours for the medicine makers.") == "medicine"
+    assert livelihood.workplace_said("I put in a shift at the brewery") == "drink"
+    assert livelihood.workplace_said("I help with the council's repairs") == livelihood.COUNCIL
+    assert not livelihood.workplace_said("I put in four hours of work for pay.")
+    for row in livelihood.openings(simulation):
+        workplace = livelihood.workplace_said(f"I work for {row['name']}")
+        done = livelihood.work(simulation, 2, turn_key="t", workplace=workplace)
+        assert f"for {row['name']}" in done.lines[0]
+    refused = livelihood.work(_at(VILLAGE)["simulation_state"], 2, turn_key="t", workplace="stone")
+    assert refused.refused and refused.lines[0] == "The quarrymen take on no hands here today."
+
+
+def test_one_who_asks_about_paid_work_is_told_who_takes_on_hands_and_at_what_wage() -> None:
+    simulation = _at(CITY)["simulation_state"]
+    told = livelihood.told(simulation)
+    openings = livelihood.openings(simulation)
+    assert len(told) == len({(row["hours"], row["hourly_k"]) for row in openings})  # the same terms in one line
+    assert all(line.startswith("Hands are wanted today for ") and " of work" in line and "for about" in line
+               for line in told)
+    assert all(any(row["name"] in line for line in told) for row in openings)
+
+
+def test_one_who_lives_here_says_who_takes_on_hands_when_asked_for_work() -> None:
+    from app.apps.rpg.rules.dialogue.plan import build_plan
+
+    simulation = _at(CITY)["simulation_state"]
+    here = next(iter(simulation["world_model"]["npcs"]))
+    plan = build_plan(simulation, here, topics=["work"], text="Who takes on hands for a day's pay?")
+    assert plan.context()["day_labour_here_today"] == list(livelihood.hands_wanted(simulation)) != []
+    assert "day_labour_here_today" not in build_plan(simulation, here, topics=[], text="Good day.").context()
+
+
 def test_work_stops_at_a_days_hours_and_is_refused_where_no_market_stands() -> None:
     doc = _at(CITY)
     for turn in range(F.WORK_HOURS_A_DAY // F.OPENING_HOURS + 2):
@@ -140,6 +175,9 @@ def test_a_cloak_is_made_from_cloth_at_a_rented_workbench() -> None:
     assert _balanced(after)
     goods = {row.get("definition_id") for row in after["simulation_state"]["player_state"]["inventory_state"]["items"]}
     assert "goods:cloth" not in goods
+    # with a cloak carried, asked what can be made here the tailor's bench makes another; the goods it takes are said
+    asked = crafting.craft(after["simulation_state"], "", turn_key="t")
+    assert asked.refused and "Here you could make " in asked.lines[0] and " × " in asked.lines[0], asked.lines
 
 
 def test_a_strong_craft_makes_the_piece_finer_and_a_unique_is_never_made() -> None:
@@ -199,6 +237,8 @@ def test_a_merchant_offers_a_haul_and_delivering_it_pays_the_fee_and_returns_the
     assert haul["destination"] == CITY and haul["units"] > 0 and haul["fee"] >= F.half_up(
         livelihood.hourly_k(doc["simulation_state"], VILLAGE) * F.WORK_DAY_HOURS, F.K)
     assert _haul(doc)["deadline_hours"] == 24 + F.HAUL_SPARE_HOURS
+    # which way it goes and by when (a trader told only the place sent the load the wrong way)
+    assert "from here to there within" in _haul(doc)["hook"]
     model = doc["simulation_state"]["world_model"]["economy"]
     assert haul["deposit"] == hauling.surety(model, "goods:food", haul["units"]) >= max(  # no market pays more
         quotes.hero_sells(model, doc["simulation_state"]["world_economy"], market, "goods:food", haul["units"])
@@ -303,4 +343,6 @@ def test_a_work_turn_runs_through_the_pipeline_and_a_craft_without_a_thing_asks_
     assert _purse(after) > _purse(doc) and _balanced(after)
     assert sum(livelihood.worked_today(after["simulation_state"]).values()) == 3
     asked = plan_action(IntentCandidate(family="craft", confidence=1.0))
-    assert asked.mechanic == "clarify" and asked.question == "What do you want to make?"
+    assert asked.mechanic == "craft" and not asked.target_id
+    told = resolve_turn(asked, doc, "What can I make here?")
+    assert told is not None and told.refused and told.lines[0].startswith("What would you make?")

@@ -302,6 +302,25 @@ def place_of(row: Mapping[str, Any]) -> tuple[str, str]:
     return (kind, _s(row.get("place_id"))) if kind in (PARKED, WAITING) else (WITH_PARTY, "")
 
 
+def rides_told(simulation: Mapping[str, Any]) -> list[str]:
+    """The hero's rides and where each stands, as the status tells them (how one left behind is had again)."""
+    from app.apps.rpg.rules.economy.carrying import HIRED_UNTIL, is_hired
+
+    places = _d(_d(_sections.world_model_of(simulation)).get("locations"))
+    told = []
+    for row in ride_rows(simulation):
+        where, place = place_of(row)
+        name = _s(row.get("name")) or _s(definition_of(simulation, ride_id_of(row)).get("name"))
+        facts = ["with you" if where == WITH_PARTY
+                 else f"left at {_s(_d(places.get(place)).get('name')) or place}, to be taken back there"]
+        if row.get("broken") is True:
+            facts.append("broken down")
+        if is_hired(row):
+            facts.append(f"yours to use through day {int(row.get(HIRED_UNTIL) or 0) + 1}")
+        told.append(f"{name} ({', '.join(facts)})")
+    return [f"Your rides: {', '.join(told)}."] if told else []
+
+
 def rides_with_party(simulation: Mapping[str, Any], *, day: int | None = None) -> list[dict[str, Any]]:
     """The rides with the party (section 9): what capacity, pace, the assignment and the play screen read. A hired
     one counts through its last day (``hired_until``) when ``day`` is given."""
@@ -348,4 +367,4 @@ def figures_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[st
 
 __all__ = ["BANDS", "HIRED", "K", "KITS", "LEGACY", "PARKED", "RIDE_PREFIX", "ROLES", "ROLE_WAYS", "WAITING",
            "WITH_PARTY", "burned", "definition_of", "figures_of", "fuel_left", "per_unit", "is_ride_row", "out_of_band", "place_of", "resolved",
-           "ride_id_of", "ride_rows", "rides_with_party", "travel_of"]
+           "ride_id_of", "ride_rows", "rides_told", "rides_with_party", "travel_of"]

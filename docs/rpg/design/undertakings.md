@@ -261,6 +261,11 @@ Eleven of Vesper-9's twelve people, and five of The Market Road's ten, have a da
 **Real days for them are the first thing built** (Q-707): a crime at two in the morning means nothing in a
 town that is always awake.
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- A person made without a shift, at home all day, sleeps ten to six (`rules/population.marked_day`). People made
+  before this keep the day they were given.
+
 ### Who has the person's time
 
 A person is also in a daily schedule, at services, perhaps at a broker's counter, in a goal, or in a quest. **One
@@ -716,6 +721,13 @@ first version (Q-686), and crimes against the hero come later (Q-685).
 | **Seeing a sign** | A step's person at its place in its hour: Lucho outside the counting house, two days running. Or two people together who don't usually meet |
 | **Word** | Afterwards, as news |
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- Listening in on two named people is this section's own way of finding out (`moves.listen_choice`), when something is
+  live between them.
+- Two plotters seen together are told in the turn ("You notice X and Y talking something over"), not only on the
+  People card. "What were they up to?" is answered from what the hero knows.
+
 ### What the hero knows
 
 Each fact is kept apart, because some of it will be wrong:
@@ -794,6 +806,13 @@ the risk. It never shows a hidden chance.
 
 **Joining, infiltrating and betraying are the same opening with different moves after it**, and the player can decide
 between them on the last night.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- Each move's name says which undertaking it belongs to, so typed words can reach it.
+- Coin put in is the sum named; it is asked for when none is, and refused above what the hero has. Before, any sum
+  took the whole purse.
+- What is told says what was done, where and for whom, and that a take hasn't been shared out yet.
 
 ## 10. What they think of the hero
 

@@ -18,10 +18,11 @@ after time away finds the world moved on.
   |--------|-------|--------------|
   | look, inspect | 1 | 10 min |
   | wait a while | 3 | 30 min |
+  | wait for or until a time said | — | as long as the words say, also when the reading left the time out (`rules/waiting.wait_minutes`) |
   | an unclear command (the game asks) | 0 | none |
   | time away (`world_tick`) | 1 per 5 s away, at most 12 | up to 2 h (RQ-4.5 raises it to 24 h at region resolution) |
   | a lost fight (RQ-5.1) | — | 8 h |
-  | a night's lodging | — | until 08:00 |
+  | a night's lodging | — | until 08:00, or the hour the player names ("till seven"), never under 8 h |
 
 - **Needs** rise once per turn by the turn's survival profile, not per tick; time away raises none.
 - **The campaign's settings** (settings.md) scale an ordinary action's minutes (time pace) and each need's rise;
@@ -53,15 +54,16 @@ for each hour the clock crosses in a turn, at most 12 at once (`MAX_PRESSURE_TIC
 pressure, a four-hour climb four steps, a night's sleep eight, and time away its hours, capped (before, every turn
 was one step, so a twenty-round fight moved each pressure as much as twenty journeys). When a pressure turns
 (escalates, is held in check, ends, or stirs again) word of it reaches the hero in the turn's lines ("Word comes:
-Danger on the roads of Starfall March grows worse."), their own region's first, at most two a turn; the recap of
-time away says it too. What the hero does to a pressure was RQ-5.4's levers (quests.md).
+Danger on the roads of Starfall March grows worse."), their own region's first, at most two a turn, and word of
+one pressure once in 24 hours (`WORD_HOURS`; its end is told whenever it comes); the recap of time away says it too. What the hero does to a pressure was RQ-5.4's levers (quests.md).
 
 ## As built (journeys further than a road)
 
 A road takes the time the world gives it (30 minutes when it gives none), and a journey to a neighbouring place is
 one turn. A place further off is set out for (`session/turn/travel.py`): the hero takes the first road of the
-shortest way there by the roads open now, in one turn (evolution roadmap EV-7: "You travel to The Ruins; the way
-takes 140 minutes."), at most four roads; each place on the way is passed as any other is arrived at (its people,
+shortest way there by the roads open now, in one turn (evolution roadmap EV-7: "You walk to The Ruins; the way
+takes 140 minutes."), at most four roads, or as many as four hours hold where they are short (a
+city's streets); each place on the way is passed as any other is arrived at (its people,
 its first-visit experience), and the journey stops where a quest's place is reached or a dangerous road is barred
 (encounters.md: "You set out for The Ruins and stop at The Village, 20 minutes on."); saying it again goes on. A place no open road reaches is refused, as is the place the
 hero is in.

@@ -3,9 +3,9 @@
 At launch and by the document's upgrade, with no model call, code reads each settlement (``staples.settlements``) and
 derives what its economy is:
 
-- **its profile:** size, wealth class (authored, else ``common``), region, households (a size's base times the
-  region's ``population_index`` / 50), and its households' daily demand by group, counting only the groups its market
-  can buy (in phase 2, what it makes);
+- **its profile:** size, wealth class and the wares it makes (authored, else ``common`` and all its size makes),
+  region, households (a size's base times the region's ``population_index`` / 50), and its households' daily demand by
+  group, counting only the groups its market can buy (what it makes, and what its routes bring);
 - **its goods:** the world's trade goods (definitions of kind ``goods`` with a ``goods_group``), and for a group the
   world names none of, one derived good (``goods:<group>``), written into the world model's definitions;
 - **its makers** (``maker:<settlement>:<definition>``): staples at 1.1 times demand (never below it, nothing can bring
@@ -40,6 +40,7 @@ ECONOMY = "economy"  # the world model's economy profile
 VERSION = 1
 WORLD_SEASONAL = "economy_seasonal"  # the world model's authored seasonal groups (section 11)
 WORLD_FAIRS = "economy_fairs"  # and its fairs
+WORLD_SETTLEMENTS = "economy_settlements"  # and what its settlements are to its trade: class, wares made (section 25)
 HOLDER_PREFIX = "holder:"
 MAKER_PREFIX = "maker:"
 ANIMALS_PREFIX = "animals:"
@@ -473,17 +474,21 @@ def _basics(world_model: Mapping[str, Any], simulation: Mapping[str, Any], prior
             ) -> dict[str, dict[str, Any]]:
     """Each settlement's place, size, class, region, households, resource access and the groups it makes, by id."""
     locations = _d(world_model.get("locations"))
+    authored = {_s(_d(row).get("settlement")): _d(row) for row in _l(world_model.get(WORLD_SETTLEMENTS))}
     out: dict[str, dict[str, Any]] = {}
     for sid, anchor in sorted(settlements(world_model).items()):
+        own = _d(authored.get(sid))
         land = _land(_d(locations.get(sid))) if sid in locations else {}
         size = _s(land.get("size")) if _s(land.get("size")) in F.SIZES else ("town" if sid in locations else "district")
         region = _s(_d(locations.get(anchor)).get("region_id"))
-        wealth = _s(_d(_d(prior.get("settlements")).get(sid)).get("class"))
+        wealth = _s(own.get("wealth")) or _s(_d(_d(prior.get("settlements")).get(sid)).get("class"))
         wealth = wealth if wealth in F.CLASSES else F.DEFAULT_CLASS
         population = _measure(simulation, region, "population_index")
         made: list[str] = list(F.STAPLES)
         if size in F.TOWNS:
-            made += [group for group in F.TOWN_WARES if group != "luxury" or F.LUXURY_K[wealth] > 0]
+            wares = _l(own.get("makes")) if isinstance(own.get("makes"), list) else F.TOWN_WARES
+            made += [group for group in F.TOWN_WARES
+                     if group in wares and (group != "luxury" or "makes" in own or F.LUXURY_K[wealth] > 0)]
         if _nearby(world_model, region, F.FOREST_SITES):
             made.append("timber")
         if _nearby(world_model, region, F.MINE_SITES):

@@ -7,7 +7,8 @@ import pytest
 
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, KnowledgeShared, QuestOffered, TradeRemembered
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.dialogue.plan import line_keeps_the_plan, line_names_the_wares, plan_changes
+from app.apps.rpg.rules.economy import trade
+from app.apps.rpg.rules.dialogue.plan import build_plan, line_keeps_the_plan, line_names_the_quest, line_names_the_wares, plan_changes
 from tests.support.rpg_reading import answered, planned
 from app.apps.rpg.session.turn import dialogue as turn_dialogue
 
@@ -66,10 +67,26 @@ def test_a_trusted_fact_waits_for_trust_and_a_priced_one_names_its_price() -> No
     wary = planned(_simulation(trust=10), ORIK, "What about the tower and the caves?")
     assert wary is not None and wary.reveals == () and wary.held_back == 1
     assert wary.for_a_price == ("caves for 2 silver",)
+    assert wary.on_the_question == "they would rather not speak of it"  # kept back, and never denied
     trusted = planned(_simulation(trust=60), ORIK, "What about the tower?")
     assert trusted is not None and trusted.reveals == ("Lights burn in the old tower.",)
-    assert trusted.stance == "friendly"
+    assert trusted.stance == "friendly" and trusted.on_the_question == ""
     assert planned(_simulation(trust=-5), ORIK, "hello").stance == "wary"
+
+
+def test_a_companion_is_told_they_travel_with_the_hero_and_how_the_party_stands() -> None:
+    """Asked "Is Ines better?", Ines, just patched up in the hero's party, answered as a stranger at a counter."""
+    simulation = _simulation()
+    simulation["player_state"] = {"party_state": {"companions": [
+        {"npc_id": ORIK, "name": "Orik Stonewake", "hp": 8, "max_hp": 26},
+        {"npc_id": "npc:mira", "name": "Mira", "hp": 22, "max_hp": 22, "needs": {"hunger": 76}}]}}
+    plan = planned(simulation, ORIK, "How are we all doing?")
+    assert plan is not None and plan.context()["travels_with_the_hero"] == {
+        "with_the_hero": True, "how_they_are": "badly hurt",
+        "others_in_the_party": [{"name": "Mira", "how_they_are": "unhurt, hungry"}]}
+    simulation["player_state"]["party_state"]["companions"][0]["waiting_at"] = "loc:inn"
+    waiting = planned(simulation, ORIK, "How are we all doing?")
+    assert waiting is not None and "travels_with_the_hero" not in waiting.context()
 
 
 def test_asked_for_work_they_offer_the_quest_where_they_stand() -> None:
@@ -77,6 +94,44 @@ def test_asked_for_work_they_offer_the_quest_where_they_stand() -> None:
     assert plan is not None and plan.quest_offer["quest_id"] == "quest:rats"
     assert QuestOffered(quest_id="quest:rats", npc_id=ORIK) in plan_changes(plan)
     assert plan.fallback_line() == "There is something you could do: Rats in the Cellar. Clear the cellar."
+    assert line_names_the_quest(plan, "There's something gnawing in my cellar, and I want it gone.")
+    assert not line_names_the_quest(plan, "Help is what people offer when they want something back.")  # asked again
+    assert line_names_the_quest(planned(_simulation(), ORIK, "hello"), "Evening.")  # nothing offered: nothing to name
+
+
+def test_asked_what_is_sold_here_they_know_the_other_sellers_too() -> None:
+    simulation = _simulation()
+    world = simulation["world_model"]
+    world["providers"] = {ORIK: {"provider_id": ORIK, "provider_name": "Orik Stonewake", "location_id": "loc:inn"},
+                          "stall:food": {"provider_id": "stall:food", "provider_name": "The food stall", "stands": True,
+                                         "location_id": "loc:inn"}}
+    world["offers"]["stall:food"] = [{"label": "Hot pie", "price": {"copper": 3}},
+                                     {"offer_id": "food:tea", "label": "Tea", "price": {"copper": 1}}]
+    simulation["player_state"] = {"location_id": "loc:inn"}
+    plan = planned(simulation, ORIK, "What are you selling?")
+    assert plan is not None and plan.context()["sold_here_by_others"] == ["The food stall: Hot pie, Tea"]
+    one = build_plan(simulation, ORIK, text="Who sells tea?", topics=("food:tea",))
+    assert one is not None and one.context()["sold_here_by_others"] == ["The food stall: Tea"]
+    asked_nothing = planned(simulation, ORIK, "What do you know about the road east?")
+    assert asked_nothing is not None and "sold_here_by_others" not in asked_nothing.context()
+
+
+def test_asked_what_a_thing_of_the_heros_is_worth_they_name_what_the_sale_would_pay() -> None:
+    simulation = _simulation()
+    simulation["world_model"]["providers"] = {ORIK: {
+        "provider_id": ORIK, "provider_name": "Orik Stonewake", "location_id": "loc:inn", "service_kinds": ["shop_goods"],
+        "buys": {"item_types": ["weapon"], "price_fraction": 0.5}}}
+    simulation["present_npc_state"] = {"present_npc_ids": [ORIK]}
+    simulation["player_state"] = {"location_id": "loc:inn", "inventory_state": {"items": [
+        {"item_id": "item:gaff", "name": "Gaff", "category": "weapon", "qty": 1, "value": 40},
+        {"item_id": "item:hat", "name": "Hat", "category": "clothing", "qty": 1, "value": 40}]}}
+    plan = build_plan(simulation, ORIK, text="What's my gaff worth to you?", topics=("worth:item:gaff",))
+    assert plan is not None and plan.would_pay == "they would give 4 silver for the hero's Gaff, if the hero sells it"
+    sold = trade.sell(simulation, "item:gaff", ORIK)
+    assert sold is not None and sold.lines == ["You sell the Gaff to Orik Stonewake for 4 silver."]  # the sale's price
+    assert plan.context()["asked_what_they_would_pay"] == plan.would_pay and not plan.wares
+    refused = build_plan(simulation, ORIK, text="And my hat?", topics=("worth:item:hat",))
+    assert refused is not None and "Hat" in refused.would_pay and "give" not in refused.would_pay
 
 
 def test_asked_what_they_sell_they_list_their_wares_with_prices() -> None:
@@ -169,23 +224,23 @@ def test_an_answer_that_offers_what_the_plan_does_not_hold_is_written_again(monk
         return next(answers)
 
     monkeypatch.setattr(turn_dialogue, "_write_line", write)
-    resolved = answered(_session(), ORIK, "Tell me about the road")
+    resolved = answered(_session(), ORIK, "Nice weather.")
     assert told == [("", ()), ("offers", ("the pot",))] and resolved.line == "That pot is spoken for, friend."
     # Offered twice: the second answer is shown (the rules give the hero nothing), not the plan's own line.
     write, asked = _writer(_offering('"There\'s broth, a fair offer."', "broth"),
                            _offering('"Help yourself to the stew."', "the stew"))
     monkeypatch.setattr(turn_dialogue, "_write_line", write)
-    resolved = answered(_session(), ORIK, "Tell me about the road")
+    resolved = answered(_session(), ORIK, "Nice weather.")
     assert asked == ["", "offers"] and resolved.written_by_model and resolved.line == "Help yourself to the stew."
     # No OFFERS line, or one in no shape: no reading, and the answer stands as written.
     for raw in ('"Help yourself to the stew."', '"Help yourself to the stew."\nOFFERS: the stew'):
         write, asked = _writer(raw)
         monkeypatch.setattr(turn_dialogue, "_write_line", write)
-        assert answered(_session(), ORIK, "Tell me about the road").line == "Help yourself to the stew." and asked == [""]
+        assert answered(_session(), ORIK, "Nice weather.").line == "Help yourself to the stew." and asked == [""]
     # What they sell is theirs to offer, asked about or not.
     write, asked = _writer('"A room, if you need one."\nOFFERS: {"offers": [{"thing": "a room", "holds": 1}]}')
     monkeypatch.setattr(turn_dialogue, "_write_line", write)
-    assert answered(_session(), ORIK, "Tell me about the road").line == "A room, if you need one." and asked == [""]
+    assert answered(_session(), ORIK, "Nice weather.").line == "A room, if you need one." and asked == [""]
 
 
 def test_what_the_retry_is_told_was_offered_is_data_before_the_world_text(monkeypatch) -> None:
@@ -323,13 +378,16 @@ def test_their_goals_lead_what_they_say_and_which_quest_they_offer() -> None:
     assert owed.goals[0] == "Pay off the brewer" and owed.quest_offer == {}  # touched, but no quest answers it
 
 
+FRESH = "Fresh from the east: the road floods after rain."  # says what the plan has them tell
+
+
 def test_a_held_replys_call_is_recorded_with_what_came_of_the_reply(monkeypatch) -> None:
     from app.apps.rpg.foundation import model_records
 
     def write(plan, exchanges, text, held=False, **_):
         call = model_records.begin("chat", ([{"role": "user", "content": text}],), {}, provider=None)
-        model_records.finish(call, result="Held." if held else "Fresh.")
-        return "Held." if held else "Fresh."
+        model_records.finish(call, result="Held." if held else FRESH)
+        return "Held." if held else FRESH
 
     monkeypatch.setattr(turn_dialogue, "_write_line", write)
     session = {**_session(), "runtime_state": {"dialogue_focus": {"target_id": ORIK}}}
@@ -356,7 +414,7 @@ def test_a_reply_written_beside_the_intent_call_is_used_only_for_the_plan_it_was
 
     def write(plan, exchanges, text, held=False, **_):
         written.append((text, held))
-        return "Held." if held else "Fresh."
+        return "Held." if held else FRESH
 
     monkeypatch.setattr(turn_dialogue, "_write_line", write)
     session = {**_session(), "runtime_state": {"dialogue_focus": {"target_id": ORIK}}}
@@ -371,7 +429,7 @@ def test_a_reply_written_beside_the_intent_call_is_used_only_for_the_plan_it_was
     written.clear()
     held = turn_dialogue.hold_reply(session, "Tell me about the road")
     asked = turn_dialogue.resolve_dialogue(session, ORIK, "Tell me about the road", topics=("fact:road",))
-    assert asked.line == "Fresh." and turn_dialogue.settle_held_reply() == "discarded"
+    assert asked.line == FRESH and turn_dialogue.settle_held_reply() == "discarded"
     held.future.result(timeout=5)  # its call ran, beside the turn's
     assert sorted(written) == [("Tell me about the road", False), ("Tell me about the road", True)]
     assert turn_dialogue.settle_held_reply() == ""  # settled once

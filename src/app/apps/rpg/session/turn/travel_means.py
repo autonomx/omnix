@@ -14,7 +14,8 @@ from app.apps.rpg.world.travel_graph import REQUIRES, WARDED, closed_line, road_
 from app.apps.rpg.foundation.state import access as _sections
 
 MINUTES_PER_TICK = 10
-MOST_ROADS = 4  # the roads one turn's journey takes before the hero stops to look around
+MOST_ROADS = 4  # the roads one turn's journey takes before the hero stops to look around ...
+A_SHORT_WAY = 240  # ... unless the way so far is under four hours: a city's streets are many short roads
 DEFAULT_ROAD_MINUTES = 30  # a road the world gives no time for
 
 
@@ -34,7 +35,10 @@ class TravelResolution:
     critical_at: dict[str, int] = field(default_factory=dict)  # minutes in, when a need first turned critical
     stopped: bool = False  # the hero could go no further and stopped on the road (``destination`` the wayside spot)
     ride_lines: list[str] = field(default_factory=list)  # who rode or drove what, rides waiting at doors (section 13)
-    verb: str = "travel"  # how the hero went: "ride", "drive" or "travel" (on foot, or carried)
+    verb: str = "travel"  # how the hero went: "ride", "drive", "walk" or "travel" (carried, or by a line)
+    camps: int = 0  # the nights slept on the way
+    used: dict[str, int] = field(default_factory=dict)  # what was eaten and drunk from the pack on it, by name
+    toll_lines: list[str] = field(default_factory=list)  # what a border took of the hero's goods on it
     halted: bool = False  # the journey ends short at ``destination`` (a ride ran dry with no one left to go on)
     ill: bool = False  # stopped at ``destination`` where a grave illness begins (disease-and-medicine.md, section 3)
 

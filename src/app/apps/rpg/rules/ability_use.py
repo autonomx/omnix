@@ -394,7 +394,7 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
     if finds and found.nothing and alone and not way:  # an answer all the same: its pool comes back, not what it used up
         return Outcome([change for change in spend(document, {**ability, "resource_cost": {}}, turn_key=turn_key)
                         if isinstance(change, (AbilityUsed, ItemRemoved, DeviceUsed))],
-                       [f"You use {name}.", *found.lines, *(["What it would have cost you stays with you."] if costs(ability, document) else [])],
+                       [f"You use {name}.", *found.lines, *(["With nothing to find, it cost you nothing."] if costs(ability, document) else [])],
                        used=as_used(simulation, "player", power))
     eased, said, unneeded = _cleared(document, ability, _companion(simulation, target))
     if unneeded:

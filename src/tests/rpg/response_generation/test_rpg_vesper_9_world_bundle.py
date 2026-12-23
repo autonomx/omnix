@@ -18,7 +18,7 @@ EXPECTED_COUNTS = {
     "setting_rules": 1,
     "history_timeline": 5,
     "regions": 5,
-    "places": 7,
+    "places": 12,
     "groups": 6,
     "cultures": 4,
     "actors": 17,  # with lore-additions.json's three at Black Rain Station, the fixer, and Juno's five at the docks
@@ -26,7 +26,7 @@ EXPECTED_COUNTS = {
     "technology_augmentations": 6,
     "equipment_vehicles": 17,  # with Juno's Union Meal Chit, the Stim Patch, the Ration Bar, the Clean Licence Frame, two guns (ammunition.md, Q-647) and three writings (powers.md, 9)
     "roles_archetypes": 5,
-    "threats": 6,
+    "threats": 13,
     "economy_law": 4,
     "pressures": 6,  # with the Sump Rot (disease-and-medicine.md, 13)
     "quests": 10,  # with A Clean Signal, the other two openings' own first quests of the main story (Q-144), and Ines Okoro's own story (party.md, 7)
@@ -73,7 +73,7 @@ def test_vesper_9_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
         topic_id: len(row["content"]["entities"])
         for topic_id, row in topics.items()
     } == EXPECTED_COUNTS
-    assert sum(EXPECTED_COUNTS.values()) == 115  # 91 of the catalogue, 24 of lore-additions.json
+    assert sum(EXPECTED_COUNTS.values()) == 127  # 91 of the catalogue, the rest of lore-additions.json
 
     for topic_id, row in topics.items():
         content = row["content"]
@@ -95,3 +95,42 @@ def test_vesper_9_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     pressures = topics["pressures"]["content"]["entities"]
     assert all(pressure["next_tick_change"] for pressure in pressures)
     assert all(pressure["escalation_condition"] for pressure in pressures)
+
+
+def test_every_settlement_its_economy_names_is_one_on_its_map() -> None:
+    """A town, or a district with a venue in it: a derived map read a town from one word of its lore, and Lantern Street
+    lost its market, its stall and its work when that word was edited out."""
+    materializer = _materializer()
+    payload = parse_world_bundle_archive(materializer.build_bundle(SAMPLE_DIR)).payload
+    metadata = payload.world["metadata"]
+    atlas = metadata["map_atlas"]
+    regions = {row["id"]: row for row in atlas["regions"]}
+    places = {row["location_id"]: row for row in atlas["places"]}
+    topics = {row["topic_id"]: row["content"] for row in payload.topics}
+    home = {row["id"]: str(row) for row in topics["places"]["entities"]}
+    assert set(places) == set(home) and set(regions) == {row["id"] for row in topics["regions"]["entities"]}
+    for row in metadata["play_sections"]["document"]["economy"]["settlements"]:
+        settlement = row["settlement"]
+        if settlement in places:
+            assert places[settlement]["kind"] == "town", settlement
+            continue
+        assert regions[settlement]["terrain"] == "urban" and atlas["art_style"] == "cyber", settlement
+        assert [key for key, place in places.items() if place["kind"] == "site" and place.get("role")
+                and settlement in home[key]], settlement
+
+
+def test_it_has_something_for_every_game_system_to_play() -> None:
+    """What the playtest of 2026-12-22 found missing: a system whose section is empty is one the player never meets."""
+    payload = parse_world_bundle_archive(_materializer().build_bundle(SAMPLE_DIR)).payload
+    sections = payload.world["metadata"]["play_sections"]["document"]
+    empty = [name for name in ("belief", "bestiary", "brokers", "deed_facts", "economy", "fact_effects", "group_members",
+                               "illnesses", "knowledge", "quests", "routines", "travel", "watch", "word")
+             if not sections.get(name)]
+    assert not empty
+    ids = {entity["id"] for topic in payload.topics for entity in topic["content"]["entities"]}
+    named = {row["npc_id"] for row in sections["routines"] + sections["knowledge"]}
+    named |= {row["giver_id"] for row in sections["quests"]} | {row["group_id"] for row in sections["watch"]}
+    named |= {row[key] for row in sections["economy"]["providers"] for key in ("provider_id", "location_id")}
+    assert named <= ids
+    makes = [str(row["makes"]) for row in sections["economy"]["settlements"]]
+    assert len(set(makes)) > 1  # or nothing is worth carrying from one market to another

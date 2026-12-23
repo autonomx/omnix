@@ -200,7 +200,7 @@ its own in `locations`, no town map and no lots, so three things that this plan 
   plan needs one fixed place to join a road to, to check a name against or to copy the ground from, it is this one.
 - **Its open ground**, `open_ground(simulation, settlement)`, is where people go who can't be where they were: the town itself, and in a district
   the first by id of its places open to the public that is neither shut nor ruined, else the anchor.
-- **A raised place never becomes the anchor.** `staples.settlements` and `unit_at` take the first place by id, and `built:` may well come first. Both pass over
+- **A raised place never becomes the anchor.** `staples.settlements` takes the place with the most sellers and people and `unit_at` the first by id, and either may be a `built:` one. Both pass over
   rows that have `built`, or the district's stall and a ride that was stolen would turn up at the hero's house.
 - **Nor is it one of the places people are made for**, in a town as in a district. `unit_at` also lists the places of its unit, and `rules/population.py` gives made people their work
   and their home among them. The hero's house isn't on that list. Asked about a raised place itself, `unit_at` still answers with the unit it lies in.

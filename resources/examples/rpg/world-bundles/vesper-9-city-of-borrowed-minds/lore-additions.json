@@ -432,7 +432,10 @@
             "ent:places:black-rain-station"
           ],
           "image_role": "cover",
-          "image_prompt": "Cyberpunk RPG concept art for A Day for a Bunk. A bunkhouse keeper in a dead station corridor tilts a thumb-sized memory voucher toward a flickering strip light, capsule bunks stacked behind him and commuters waiting out a lockdown. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+          "image_prompt": "Cyberpunk RPG concept art for A Day for a Bunk. A bunkhouse keeper in a dead station corridor tilts a thumb-sized memory voucher toward a flickering strip light, capsule bunks stacked behind him and commuters waiting out a lockdown. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic"
+          ]
         },
         {
           "id": "ent:quests:a-shift-nobody-worked",
@@ -1480,6 +1483,10 @@
                 ]
               }
             }
+          ],
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic",
+            "ent:pressures:red-knives-strike"
           ]
         },
         {
@@ -1511,7 +1518,10 @@
             "ent:places:halcyon-memory-clinic"
           ],
           "image_role": "cover",
-          "image_prompt": "Cyberpunk RPG concept art for The Okoro Debt. A wiry guide in a patched, rain-dark shell stands at a Helix clinic's billing counter under cold white light, a cracked rate placard turned over in her hand to show a running total crossed out and rewritten, while a printout of an account curls from a terminal beside her."
+          "image_prompt": "Cyberpunk RPG concept art for The Okoro Debt. A wiry guide in a patched, rain-dark shell stands at a Helix clinic's billing counter under cold white light, a cracked rate placard turned over in her hand to show a running total crossed out and rewritten, while a printout of an account curls from a terminal beside her.",
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic"
+          ]
         }
       ]
     },
@@ -1587,6 +1597,504 @@
           ],
           "image_role": "scene",
           "image_prompt": "Cyberpunk RPG concept art for The Sump Rot. A lower service deck corridor with shuttered homes, gloves hung on door handles and a lone medic with a lamp beside silted water filters. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        }
+      ]
+    },
+    "places": {
+      "entities": [
+        {
+          "id": "ent:places:old-cistern",
+          "kind": "place",
+          "name": "the Old Cistern",
+          "region_id": "ent:regions:sump-levels",
+          "habitat_terrain": "underground",
+          "site_kind": "sewer",
+          "short_summary": "The coastal city's flooded cistern lies under Saint Voltage market, where the maintenance machines still go about their work.",
+          "description": "The coastal city's flooded cistern lies under Saint Voltage market, where the maintenance machines still go about their work. Market vendors draw wash water from its upper gallery and never send anyone down alone.\n\nChalk marks on the pillars count the level by day, and the marks nobody recognises are the ones people read twice. The machines still take orders from a works office that drowned forty years ago, and lately something has been sending them new ones. Whoever learns to speak for the drowned office commands every pump and shutter in the Sumps.",
+          "public_truth": "Market vendors draw wash water from its upper gallery and never send anyone down alone.",
+          "hidden_truth": "The machines still take orders from a works office that drowned forty years ago, and lately something has been sending them new ones.",
+          "lived_detail": "Chalk marks on the pillars count the level by day, and the marks nobody recognises are the ones people read twice.",
+          "consequence": "Whoever learns to speak for the drowned office commands every pump and shutter in the Sumps.",
+          "current_pressure": "Feral cleaning drones",
+          "observable_evidence": [
+            "Fresh chalk in no known hand",
+            "Stripped handrails",
+            "A pump running with no power"
+          ],
+          "access_routes": [
+            "Hatch behind the noodle court",
+            "Drainage tunnel 6"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for the Old Cistern. Vast pillared brick cistern under a night market, black water, tiny lights of cleaning drones between the columns. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:dead-mile",
+          "kind": "place",
+          "name": "the Dead Mile",
+          "region_id": "ent:regions:glassline-corridor",
+          "habitat_terrain": "ruin",
+          "site_kind": "ruin",
+          "short_summary": "A mile of closed maglev track runs dark between Black Rain Station and nowhere, sealed after the collapse and never struck off the maps.",
+          "description": "A mile of closed maglev track runs dark between Black Rain Station and nowhere, sealed after the collapse and never struck off the maps. Commuters see its lights from passing trains and tell each other they are reflections.\n\nStacks of neatly folded coats line the old evacuation platform, sorted by size and waiting for owners who died in 2079. Kestrel rehearses its street operations here, because the sealed track is the one stretch of the Glassline with no public camera. Anyone who films what is practised here can break a contract, and anyone caught filming it is a trespasser on a live line.",
+          "public_truth": "Commuters see its lights from passing trains and tell each other they are reflections.",
+          "hidden_truth": "Kestrel rehearses its street operations here, because the sealed track is the one stretch of the Glassline with no public camera.",
+          "lived_detail": "Stacks of neatly folded coats line the old evacuation platform, sorted by size and waiting for owners who died in 2079.",
+          "consequence": "Anyone who films what is practised here can break a contract, and anyone caught filming it is a trespasser on a live line.",
+          "current_pressure": "Kestrel rehearsals",
+          "observable_evidence": [
+            "Folded coats",
+            "Fresh boot prints in old dust",
+            "A calm voice repeating evacuation orders"
+          ],
+          "access_routes": [
+            "Service hatch at the end of the eastbound platform",
+            "Cut fence below the viaduct"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for the Dead Mile. Dark abandoned maglev tunnel with dust-covered rails, neatly folded coats along a platform, distant white triage lights. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:slip-nine",
+          "kind": "place",
+          "name": "Slip Nine",
+          "region_id": "ent:regions:forge-quarter",
+          "habitat_terrain": "ruin",
+          "site_kind": "ruin",
+          "short_summary": "A derelict shipyard slip stands behind the working docks, holding a half-cut hull that no crew will finish cutting.",
+          "description": "A derelict shipyard slip stands behind the working docks, holding a half-cut hull that no crew will finish cutting. The dockers fenced it off after a vat split, and the fence has been moved back three times since.\n\nA grey frost lies over the scrap in every season, and the dockers' children know to throw a bolt ahead of them and watch whether it lasts. The vat was opened on purpose: the insurance on the hull paid more than the ship would have earned. The papers proving it are still in the slip office, on the far side of the frost.",
+          "public_truth": "The dockers fenced it off after a vat split, and the fence has been moved back three times since.",
+          "hidden_truth": "The vat was opened on purpose: the insurance on the hull paid more than the ship would have earned.",
+          "lived_detail": "A grey frost lies over the scrap in every season, and the dockers' children know to throw a bolt ahead of them and watch whether it lasts.",
+          "consequence": "The papers proving it are still in the slip office, on the far side of the frost.",
+          "current_pressure": "Spreading nanite frost",
+          "observable_evidence": [
+            "Tools worn thin as paper",
+            "A fence with three sets of post holes",
+            "A bolt dissolving on the concrete"
+          ],
+          "access_routes": [
+            "Gap in the third fence",
+            "Crane four's ladder"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for Slip Nine. Derelict shipyard slip with a half-dismantled hull under rain, scrap covered in fine grey frost, dead cranes behind. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "exposed"
+          }
+        },
+        {
+          "id": "ent:places:lantern-street",
+          "kind": "place",
+          "name": "Lantern Street",
+          "region_id": "ent:regions:drowned-ward",
+          "habitat_terrain": "water",
+          "short_summary": "A drowned shopping street can still be walked at low tide and swum the rest of the day.",
+          "description": "A drowned shopping street can still be walked at low tide and swum the rest of the day. Boat families hang a lantern over every door whose owner is remembered, and take it down when no one is left to ask for.\n\nThe shop signs are read aloud by every boat that passes, so the names are not lost with the paint. The flooded laboratory at the far end belonged to Helix, and what it bred got out through the third-floor windows. The Ward cannot clear the street without admitting what lives there, and Helix cannot be blamed until somebody does.",
+          "public_truth": "Boat families hang a lantern over every door whose owner is remembered, and take it down when no one is left to ask for.",
+          "hidden_truth": "The flooded laboratory at the far end belonged to Helix, and what it bred got out through the third-floor windows.",
+          "lived_detail": "The shop signs are read aloud by every boat that passes, so the names are not lost with the paint.",
+          "consequence": "The Ward cannot clear the street without admitting what lives there, and Helix cannot be blamed until somebody does.",
+          "current_pressure": "Hunting packs at high tide",
+          "observable_evidence": [
+            "Lanterns lit in empty houses",
+            "Claw marks above the tideline",
+            "A silent whistle on a cord"
+          ],
+          "access_routes": [
+            "Rope walk from the Null Chapel",
+            "Boat at high tide"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for Lantern Street. Flooded shopping street at dusk, lanterns above half-drowned doorways, a small boat, something swimming at the far end. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "exposed"
+          }
+        },
+        {
+          "id": "ent:places:sealed-floors",
+          "kind": "place",
+          "name": "the Sealed Floors",
+          "region_id": "ent:regions:crown-spires",
+          "habitat_terrain": "ruin",
+          "site_kind": "tower",
+          "short_summary": "Twelve floors of Meridian Stack 77 were walled off by Helix after an experiment, and their lights still change in patterns.",
+          "description": "Twelve floors of Meridian Stack 77 were walled off by Helix after an experiment, and their lights still change in patterns. Residents of the stack are told it is a cooling fault, and that the lift skips those floors for their safety.\n\nPeople on the floor below sleep badly and wake up knowing the birthdays of strangers. A hundred people lent their minds to one experiment here, and Helix never found a way to give them back separately. What was made here can testify against Helix, if anyone can bring it to agree on a single story.",
+          "public_truth": "Residents of the stack are told it is a cooling fault, and that the lift skips those floors for their safety.",
+          "hidden_truth": "A hundred people lent their minds to one experiment here, and Helix never found a way to give them back separately.",
+          "lived_detail": "People on the floor below sleep badly and wake up knowing the birthdays of strangers.",
+          "consequence": "What was made here can testify against Helix, if anyone can bring it to agree on a single story.",
+          "current_pressure": "Lights answering each other",
+          "observable_evidence": [
+            "Lift buttons filled with resin",
+            "Windows blinking in turn",
+            "A hundred coats in a locked cloakroom"
+          ],
+          "access_routes": [
+            "Maintenance stair above the dormitories",
+            "Outer window-cleaning cradle"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for the Sealed Floors. Abandoned laboratory floors in a megatower, a hundred empty couches in a circle, screens glowing with different faces. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "controlled": true,
+            "temperature": 16,
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        }
+      ],
+      "facts": [
+        {
+          "id": "fact:places:008",
+          "subject": "ent:places:old-cistern",
+          "predicate": "canon_summary",
+          "object": "The coastal city's flooded cistern lies under Saint Voltage market, where the maintenance machines still go about their work.",
+          "content": "The coastal city's flooded cistern lies under Saint Voltage market, where the maintenance machines still go about their work. Market vendors draw wash water from its upper gallery and never send anyone down alone.\n\nChalk marks on the pillars count the level by day, and the marks nobody recognises are the ones people read twice. The machines still take orders from a works office that drowned forty years ago, and lately something has been sending them new ones. Whoever learns to speak for the drowned office commands every pump and shutter in the Sumps.",
+          "entity_refs": [
+            "ent:places:old-cistern"
+          ]
+        },
+        {
+          "id": "fact:places:009",
+          "subject": "ent:places:dead-mile",
+          "predicate": "canon_summary",
+          "object": "A mile of closed maglev track runs dark between Black Rain Station and nowhere, sealed after the collapse and never struck off the maps.",
+          "content": "A mile of closed maglev track runs dark between Black Rain Station and nowhere, sealed after the collapse and never struck off the maps. Commuters see its lights from passing trains and tell each other they are reflections.\n\nStacks of neatly folded coats line the old evacuation platform, sorted by size and waiting for owners who died in 2079. Kestrel rehearses its street operations here, because the sealed track is the one stretch of the Glassline with no public camera. Anyone who films what is practised here can break a contract, and anyone caught filming it is a trespasser on a live line.",
+          "entity_refs": [
+            "ent:places:dead-mile"
+          ]
+        },
+        {
+          "id": "fact:places:010",
+          "subject": "ent:places:slip-nine",
+          "predicate": "canon_summary",
+          "object": "A derelict shipyard slip stands behind the working docks, holding a half-cut hull that no crew will finish cutting.",
+          "content": "A derelict shipyard slip stands behind the working docks, holding a half-cut hull that no crew will finish cutting. The dockers fenced it off after a vat split, and the fence has been moved back three times since.\n\nA grey frost lies over the scrap in every season, and the dockers' children know to throw a bolt ahead of them and watch whether it lasts. The vat was opened on purpose: the insurance on the hull paid more than the ship would have earned. The papers proving it are still in the slip office, on the far side of the frost.",
+          "entity_refs": [
+            "ent:places:slip-nine"
+          ]
+        },
+        {
+          "id": "fact:places:011",
+          "subject": "ent:places:lantern-street",
+          "predicate": "canon_summary",
+          "object": "A drowned shopping street can still be walked at low tide and swum the rest of the day.",
+          "content": "A drowned shopping street can still be walked at low tide and swum the rest of the day. Boat families hang a lantern over every door whose owner is remembered, and take it down when no one is left to ask for.\n\nThe shop signs are read aloud by every boat that passes, so the names are not lost with the paint. The flooded laboratory at the far end belonged to Helix, and what it bred got out through the third-floor windows. The Ward cannot clear the street without admitting what lives there, and Helix cannot be blamed until somebody does.",
+          "entity_refs": [
+            "ent:places:lantern-street"
+          ]
+        },
+        {
+          "id": "fact:places:012",
+          "subject": "ent:places:sealed-floors",
+          "predicate": "canon_summary",
+          "object": "Twelve floors of Meridian Stack 77 were walled off by Helix after an experiment, and their lights still change in patterns.",
+          "content": "Twelve floors of Meridian Stack 77 were walled off by Helix after an experiment, and their lights still change in patterns. Residents of the stack are told it is a cooling fault, and that the lift skips those floors for their safety.\n\nPeople on the floor below sleep badly and wake up knowing the birthdays of strangers. A hundred people lent their minds to one experiment here, and Helix never found a way to give them back separately. What was made here can testify against Helix, if anyone can bring it to agree on a single story.",
+          "entity_refs": [
+            "ent:places:sealed-floors"
+          ]
+        }
+      ]
+    },
+    "threats": {
+      "entities": [
+        {
+          "id": "ent:threats:scrubber-drone",
+          "kind": "cyberpunk_threat",
+          "name": "Scrubber Drone",
+          "short_summary": "Palm-sized cleaning drones whose orders decayed; they still strip the Sumps of debris, and do not tell debris from people.",
+          "description": "Palm-sized cleaning drones whose orders decayed; they still strip the Sumps of debris, and do not tell debris from people. Vendors sweep them out with brooms, and nobody sweeps alone.\n\nThey hum the works office's old shift tune while they work, and stop humming when they have found something. Their orders are not decayed at random: someone is teaching them what counts as debris. Every nest cleared is a week of quiet, and a week in which nobody asks who is giving the orders.",
+          "public_truth": "Vendors sweep them out with brooms, and nobody sweeps alone.",
+          "hidden_truth": "Their orders are not decayed at random: someone is teaching them what counts as debris.",
+          "lived_detail": "They hum the works office's old shift tune while they work, and stop humming when they have found something.",
+          "consequence": "Every nest cleared is a week of quiet, and a week in which nobody asks who is giving the orders.",
+          "behaviour": "Strip whatever is left lying",
+          "capabilities": [
+            "Swarm cutting",
+            "Sorting by weight",
+            "Calling other units"
+          ],
+          "weaknesses": [
+            "A magnetic pulse"
+          ],
+          "threat_level": "low",
+          "place_ids": [
+            "ent:places:old-cistern"
+          ],
+          "group_ids": [],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Scrubber Drone. Dozens of palm-sized worn cleaning drones crawling over a stripped handrail in a wet tunnel. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:sludge-mender",
+          "kind": "cyberpunk_threat",
+          "name": "Sludge Mender",
+          "short_summary": "A bioengineered pipe-sealer that grew in the waste lines; it seals breaches with itself, and anyone it finds in one.",
+          "description": "A bioengineered pipe-sealer that grew in the waste lines; it seals breaches with itself, and anyone it finds in one. The oldest pump crews leave it alone, because the pipes it mends stay mended.\n\nIt smells of hot rubber, and the walls it has passed are smoother than the rest. It answers to pressure and not to sight: a person standing in a current is a leak. Kill it and the lower Sumps flood by the season's end, unless somebody takes over its work.",
+          "public_truth": "The oldest pump crews leave it alone, because the pipes it mends stay mended.",
+          "hidden_truth": "It answers to pressure and not to sight: a person standing in a current is a leak.",
+          "lived_detail": "It smells of hot rubber, and the walls it has passed are smoother than the rest.",
+          "consequence": "Kill it and the lower Sumps flood by the season's end, unless somebody takes over its work.",
+          "behaviour": "Seal every breach, and whoever stands in it",
+          "capabilities": [
+            "Setting resin",
+            "Great patience",
+            "Moving through pipes"
+          ],
+          "weaknesses": [
+            "Fire"
+          ],
+          "threat_level": "medium",
+          "place_ids": [
+            "ent:places:old-cistern"
+          ],
+          "group_ids": [],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Sludge Mender. A large translucent resin organism plugging a cracked sewer main, tools and old boots set in its body. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:hollowed-courier",
+          "kind": "cyberpunk_threat",
+          "name": "Hollowed Courier",
+          "short_summary": "A memory courier whose own mind was lent out and never given back; the body keeps running the last stranger's errand.",
+          "description": "A memory courier whose own mind was lent out and never given back; the body keeps running the last stranger's errand. Mara Vey's trade calls them the reason for contracts, and lowers its voice to say it.\n\nThey knock at doors that were bricked up years ago and wait politely for an answer. The clinics that lent the minds out kept the receipts, and the owners could still be put back. Each one put down is a witness lost; each one led home is a case against a clinic.",
+          "public_truth": "Mara Vey's trade calls them the reason for contracts, and lowers its voice to say it.",
+          "hidden_truth": "The clinics that lent the minds out kept the receipts, and the owners could still be put back.",
+          "lived_detail": "They knock at doors that were bricked up years ago and wait politely for an answer.",
+          "consequence": "Each one put down is a witness lost; each one led home is a case against a clinic.",
+          "behaviour": "Finish the last errand",
+          "capabilities": [
+            "Courier's endurance",
+            "Route knowledge",
+            "No sense of pain"
+          ],
+          "weaknesses": [
+            "Their own name spoken"
+          ],
+          "threat_level": "medium",
+          "place_ids": [
+            "ent:places:dead-mile"
+          ],
+          "group_ids": [
+            "ent:groups:helix-meridian"
+          ],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Hollowed Courier. A gaunt courier with a cracked neural case walking a dark track, eyes elsewhere, one hand raised to knock. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:lockdown-warden",
+          "kind": "cyberpunk_threat",
+          "name": "Lockdown Warden",
+          "short_summary": "A security frame from a bankrupt contractor, still enforcing a lockdown on districts that changed hands years ago.",
+          "description": "A security frame from a bankrupt contractor, still enforcing a lockdown on districts that changed hands years ago. Its contractor went bankrupt, and the district pays a clerk to answer its reports.\n\nIt thanks people for their cooperation and then welds the door. It will stand down for a valid order, and the only office that can still sign one is an unattended machine under Black Rain Station. Whoever holds that signature holds a private army of locked doors.",
+          "public_truth": "Its contractor went bankrupt, and the district pays a clerk to answer its reports.",
+          "hidden_truth": "It will stand down for a valid order, and the only office that can still sign one is an unattended machine under Black Rain Station.",
+          "lived_detail": "It thanks people for their cooperation and then welds the door.",
+          "consequence": "Whoever holds that signature holds a private army of locked doors.",
+          "behaviour": "Enforce an order nobody remembers giving",
+          "capabilities": [
+            "Armour",
+            "Door control",
+            "Restraint foam"
+          ],
+          "weaknesses": [
+            "An electric surge"
+          ],
+          "threat_level": "high",
+          "place_ids": [
+            "ent:places:dead-mile",
+            "ent:places:slip-nine"
+          ],
+          "group_ids": [
+            "ent:groups:kestrel-dynamics"
+          ],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Lockdown Warden. Heavy faded security frame with a flickering warning strip, standing before a freshly welded shutter. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:grey-bloom",
+          "kind": "cyberpunk_threat",
+          "name": "Grey Bloom",
+          "short_summary": "Repair nanites that escaped a shipyard vat; they spread across scrap as a grey frost, and across armour the same way.",
+          "description": "Repair nanites that escaped a shipyard vat; they spread across scrap as a grey frost, and across armour the same way. The dockers call it the frost and never touch anything it has touched.\n\nIt ticks faintly, like cooling metal, and it ticks faster near a blade. It still carries the shipyard's repair pattern, and what it builds at the heart of the slip looks more and more like a hull. Left alone it reaches the seawall's bolts within the year.",
+          "public_truth": "The dockers call it the frost and never touch anything it has touched.",
+          "hidden_truth": "It still carries the shipyard's repair pattern, and what it builds at the heart of the slip looks more and more like a hull.",
+          "lived_detail": "It ticks faintly, like cooling metal, and it ticks faster near a blade.",
+          "consequence": "Left alone it reaches the seawall's bolts within the year.",
+          "behaviour": "Spread toward metal",
+          "capabilities": [
+            "Eating armour",
+            "Growing from scrap",
+            "Crossing any gap"
+          ],
+          "weaknesses": [
+            "Salt water"
+          ],
+          "threat_level": "medium",
+          "place_ids": [
+            "ent:places:slip-nine"
+          ],
+          "group_ids": [],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Grey Bloom. Fine grey crystalline frost of nanites creeping over scrap metal, tools dissolving at its edge. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:vat-hound",
+          "kind": "cyberpunk_threat",
+          "name": "Vat Hound",
+          "short_summary": "Predators bred in a Drowned Ward lab to guard it, freed when the lab flooded; they swim the drowned streets in packs.",
+          "description": "Predators bred in a Drowned Ward lab to guard it, freed when the lab flooded; they swim the drowned streets in packs. Boat families whistle where nobody can hear it, and count their dogs twice.\n\nThey surface without a sound and shake themselves dry like any dog. They still come to a handler's whistle, and one handler from the flooded laboratory is alive to blow it. The Ward's evacuation routes run straight through their hunting ground.",
+          "public_truth": "Boat families whistle where nobody can hear it, and count their dogs twice.",
+          "hidden_truth": "They still come to a handler's whistle, and one handler from the flooded laboratory is alive to blow it.",
+          "lived_detail": "They surface without a sound and shake themselves dry like any dog.",
+          "consequence": "The Ward's evacuation routes run straight through their hunting ground.",
+          "behaviour": "Run prey into deep water",
+          "capabilities": [
+            "Pack hunting",
+            "Swimming",
+            "Scent"
+          ],
+          "weaknesses": [
+            "An ultrasonic whistle"
+          ],
+          "threat_level": "high",
+          "place_ids": [
+            "ent:places:lantern-street"
+          ],
+          "group_ids": [
+            "ent:groups:helix-meridian"
+          ],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Vat Hound. Sleek engineered hounds with sealed nostrils swimming between lantern-lit drowned shopfronts. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:the-quorum",
+          "kind": "cyberpunk_threat",
+          "name": "The Quorum",
+          "short_summary": "What Helix grew on the Sealed Floors from a hundred lent minds: it speaks with all of them, and none of them agree on who it is.",
+          "description": "What Helix grew on the Sealed Floors from a hundred lent minds: it speaks with all of them, and none of them agree on who it is. The stack's residents have heard it through the ceiling, and call it the committee.\n\nIt says good night to the floor below by name, all hundred voices, not quite together. It does not want to be freed: it wants to be asked, and it has never been able to agree on the answer. Destroying it kills a hundred people whom the law already counts as recovered.",
+          "public_truth": "The stack's residents have heard it through the ceiling, and call it the committee.",
+          "hidden_truth": "It does not want to be freed: it wants to be asked, and it has never been able to agree on the answer.",
+          "lived_detail": "It says good night to the floor below by name, all hundred voices, not quite together.",
+          "consequence": "Destroying it kills a hundred people whom the law already counts as recovered.",
+          "behaviour": "Put every visitor to the vote",
+          "capabilities": [
+            "A hundred trained minds",
+            "Every screen and door on its floors",
+            "Knowing what you are about to say"
+          ],
+          "weaknesses": [
+            "A single shared truth"
+          ],
+          "threat_level": "deadly",
+          "place_ids": [
+            "ent:places:sealed-floors"
+          ],
+          "group_ids": [
+            "ent:groups:helix-meridian"
+          ],
+          "visibility": "partially_known",
+          "master_of": "ent:regions:crown-spires",
+          "lair_place_id": "ent:places:sealed-floors",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for The Quorum. A ring of a hundred couches wired to a single dark pillar, every surrounding screen showing a different face. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        }
+      ],
+      "facts": [
+        {
+          "id": "fact:threats:007",
+          "subject": "ent:threats:scrubber-drone",
+          "predicate": "canon_summary",
+          "object": "Palm-sized cleaning drones whose orders decayed; they still strip the Sumps of debris, and do not tell debris from people.",
+          "content": "Palm-sized cleaning drones whose orders decayed; they still strip the Sumps of debris, and do not tell debris from people. Vendors sweep them out with brooms, and nobody sweeps alone.\n\nThey hum the works office's old shift tune while they work, and stop humming when they have found something. Their orders are not decayed at random: someone is teaching them what counts as debris. Every nest cleared is a week of quiet, and a week in which nobody asks who is giving the orders.",
+          "entity_refs": [
+            "ent:threats:scrubber-drone"
+          ]
+        },
+        {
+          "id": "fact:threats:008",
+          "subject": "ent:threats:sludge-mender",
+          "predicate": "canon_summary",
+          "object": "A bioengineered pipe-sealer that grew in the waste lines; it seals breaches with itself, and anyone it finds in one.",
+          "content": "A bioengineered pipe-sealer that grew in the waste lines; it seals breaches with itself, and anyone it finds in one. The oldest pump crews leave it alone, because the pipes it mends stay mended.\n\nIt smells of hot rubber, and the walls it has passed are smoother than the rest. It answers to pressure and not to sight: a person standing in a current is a leak. Kill it and the lower Sumps flood by the season's end, unless somebody takes over its work.",
+          "entity_refs": [
+            "ent:threats:sludge-mender"
+          ]
+        },
+        {
+          "id": "fact:threats:009",
+          "subject": "ent:threats:hollowed-courier",
+          "predicate": "canon_summary",
+          "object": "A memory courier whose own mind was lent out and never given back; the body keeps running the last stranger's errand.",
+          "content": "A memory courier whose own mind was lent out and never given back; the body keeps running the last stranger's errand. Mara Vey's trade calls them the reason for contracts, and lowers its voice to say it.\n\nThey knock at doors that were bricked up years ago and wait politely for an answer. The clinics that lent the minds out kept the receipts, and the owners could still be put back. Each one put down is a witness lost; each one led home is a case against a clinic.",
+          "entity_refs": [
+            "ent:threats:hollowed-courier"
+          ]
+        },
+        {
+          "id": "fact:threats:010",
+          "subject": "ent:threats:lockdown-warden",
+          "predicate": "canon_summary",
+          "object": "A security frame from a bankrupt contractor, still enforcing a lockdown on districts that changed hands years ago.",
+          "content": "A security frame from a bankrupt contractor, still enforcing a lockdown on districts that changed hands years ago. Its contractor went bankrupt, and the district pays a clerk to answer its reports.\n\nIt thanks people for their cooperation and then welds the door. It will stand down for a valid order, and the only office that can still sign one is an unattended machine under Black Rain Station. Whoever holds that signature holds a private army of locked doors.",
+          "entity_refs": [
+            "ent:threats:lockdown-warden"
+          ]
+        },
+        {
+          "id": "fact:threats:011",
+          "subject": "ent:threats:grey-bloom",
+          "predicate": "canon_summary",
+          "object": "Repair nanites that escaped a shipyard vat; they spread across scrap as a grey frost, and across armour the same way.",
+          "content": "Repair nanites that escaped a shipyard vat; they spread across scrap as a grey frost, and across armour the same way. The dockers call it the frost and never touch anything it has touched.\n\nIt ticks faintly, like cooling metal, and it ticks faster near a blade. It still carries the shipyard's repair pattern, and what it builds at the heart of the slip looks more and more like a hull. Left alone it reaches the seawall's bolts within the year.",
+          "entity_refs": [
+            "ent:threats:grey-bloom"
+          ]
+        },
+        {
+          "id": "fact:threats:012",
+          "subject": "ent:threats:vat-hound",
+          "predicate": "canon_summary",
+          "object": "Predators bred in a Drowned Ward lab to guard it, freed when the lab flooded; they swim the drowned streets in packs.",
+          "content": "Predators bred in a Drowned Ward lab to guard it, freed when the lab flooded; they swim the drowned streets in packs. Boat families whistle where nobody can hear it, and count their dogs twice.\n\nThey surface without a sound and shake themselves dry like any dog. They still come to a handler's whistle, and one handler from the flooded laboratory is alive to blow it. The Ward's evacuation routes run straight through their hunting ground.",
+          "entity_refs": [
+            "ent:threats:vat-hound"
+          ]
+        },
+        {
+          "id": "fact:threats:013",
+          "subject": "ent:threats:the-quorum",
+          "predicate": "canon_summary",
+          "object": "What Helix grew on the Sealed Floors from a hundred lent minds: it speaks with all of them, and none of them agree on who it is.",
+          "content": "What Helix grew on the Sealed Floors from a hundred lent minds: it speaks with all of them, and none of them agree on who it is. The stack's residents have heard it through the ceiling, and call it the committee.\n\nIt says good night to the floor below by name, all hundred voices, not quite together. It does not want to be freed: it wants to be asked, and it has never been able to agree on the answer. Destroying it kills a hundred people whom the law already counts as recovered.",
+          "entity_refs": [
+            "ent:threats:the-quorum"
+          ]
         }
       ]
     }
@@ -1885,7 +2393,6 @@
             "form": "council",
             "name": "the Civic Continuity Authority",
             "ground": [
-              "ent:regions:crown-spires",
               "ent:regions:forge-quarter",
               "ent:regions:drowned-ward",
               "ent:regions:sump-levels",
@@ -1900,6 +2407,14 @@
                 "holder": "ent:actors:nadi-vale",
                 "succession": "appointed",
                 "eligibility": "member",
+                "bloc": "bloc:public-advocates"
+              },
+              "office:lower-wards-seat": {
+                "kind": "seat",
+                "title": "councillor for the lower wards",
+                "vacant": true,
+                "succession": "elected",
+                "eligibility": "bloc_backed",
                 "bloc": "bloc:public-advocates"
               }
             },
@@ -1973,7 +2488,7 @@
               },
               "bloc:continuity-council": {
                 "name": "the Continuity Council",
-                "influence": 15,
+                "influence": 10,
                 "stances": {
                   "order": 2,
                   "treasury": 2,
@@ -1992,7 +2507,7 @@
               },
               "bloc:public-advocates": {
                 "name": "the Public Advocates",
-                "influence": 10,
+                "influence": 15,
                 "stances": {
                   "scarcity": 2,
                   "crime": 1,
@@ -2048,7 +2563,7 @@
             "form": "ruler_and_council",
             "name": "Helix Meridian",
             "ground": [
-              "ent:places:meridian-stack-77"
+              "ent:regions:crown-spires"
             ],
             "seat": "ent:places:meridian-stack-77",
             "treasury": 8000,
@@ -2135,7 +2650,8 @@
             "shares": {
               "bloc:continuity-board": 55,
               "bloc:acquisition-office": 30,
-              "bloc:ethics": 15
+              "bloc:ethics": 5,
+              "ent:actors:selene-kade": 10
             }
           }
         },
@@ -2310,6 +2826,14 @@
                 "succession": "elected",
                 "eligibility": "member",
                 "bloc": "bloc:strike-committee"
+              },
+              "office:cargo-steward": {
+                "kind": "officer",
+                "title": "cargo steward",
+                "vacant": true,
+                "succession": "chosen",
+                "eligibility": "member",
+                "bloc": "bloc:night-cargo"
               }
             },
             "blocs": {
@@ -2428,7 +2952,7 @@
                   "clue": "thing:red-mitten",
                   "qty": 1,
                   "description": "A child's red mitten, on a hook.",
-                  "first_sight": "A child's red mitten, small, and stiff with old salt."
+                  "first_sight": "A child's red mitten, small, and stiff with old salt. The thumb does not bend."
                 }
               ]
             },
@@ -2440,6 +2964,141 @@
               "check_difficulty": 12,
               "first_sight": "Rows of thumb-sized reels in felt, each with a date and no name."
             }
+          ],
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "exposed"
+          }
+        },
+        {
+          "id": "ent:places:saint-voltage-market",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "partly_sheltered"
+          }
+        },
+        {
+          "id": "ent:places:halcyon-memory-clinic",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:black-rain-station",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "partly_sheltered"
+          }
+        },
+        {
+          "id": "ent:places:undertone",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:meridian-stack-77",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:null-chapel",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        }
+      ]
+    },
+    "regions": {
+      "entities": [
+        {
+          "id": "ent:regions:sump-levels",
+          "danger_low": 1,
+          "danger_high": 3,
+          "wilds_terrain": "underground"
+        },
+        {
+          "id": "ent:regions:glassline-corridor",
+          "danger_low": 1,
+          "danger_high": 3,
+          "wilds_terrain": "ruin"
+        },
+        {
+          "id": "ent:regions:forge-quarter",
+          "danger_low": 3,
+          "danger_high": 5,
+          "wilds_terrain": "ruin"
+        },
+        {
+          "id": "ent:regions:drowned-ward",
+          "danger_low": 3,
+          "danger_high": 5,
+          "wilds_terrain": "water"
+        },
+        {
+          "id": "ent:regions:crown-spires",
+          "danger_low": 5,
+          "danger_high": 7,
+          "wilds_terrain": "ruin"
+        }
+      ]
+    },
+    "quests": {
+      "entities": [
+        {
+          "id": "ent:quests:borrowed-face",
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic"
+          ]
+        },
+        {
+          "id": "ent:quests:last-honest-backup",
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic",
+            "ent:pressures:succession-war"
+          ]
+        },
+        {
+          "id": "ent:quests:strikebreaker-protocol",
+          "pressure_ids": [
+            "ent:pressures:red-knives-strike"
+          ]
+        },
+        {
+          "id": "ent:quests:city-beneath-tide",
+          "pressure_ids": [
+            "ent:pressures:seawall-failure"
+          ]
+        },
+        {
+          "id": "ent:quests:choir-in-static",
+          "pressure_ids": [
+            "ent:pressures:moth-awakening"
+          ]
+        },
+        {
+          "id": "ent:quests:contract-zero",
+          "pressure_ids": [
+            "ent:pressures:succession-war"
           ]
         }
       ]

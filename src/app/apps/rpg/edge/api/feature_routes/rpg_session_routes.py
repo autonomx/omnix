@@ -319,11 +319,15 @@ def _loadout_turn(session_id: str, request: Any) -> dict[str, Any]:
     ability = str(request.ability_id or request.ability_name or "")
     if action in {"use_ability", "hotbar"}:
         ability = ability or str(request.hotbar_slot if request.hotbar_slot is not None else "")
-        name = str(request.ability_name or ability)
+        name = str(request.ability_name or "")
+        if not name:  # a slot is sent by its number: "I use 4." stood in the journal for Talk to the Moth
+            from app.apps.rpg.rules.ability_use import find
+
+            name = str((find(_session_or_404(session_id), ability) or {}).get("name") or ability)
         return _loadout_as_turn(
-            session_id, command=f"I use {name or ability}.", prefix="ability",
+            session_id, command=f"I use {name}.", prefix="ability",
             action={"type": "ability", "ability": ability, "target": str(request.target or "")},
-            title=f"Use {name or ability}", kind="ability")
+            title=f"Use {name}", kind="ability")
     if action == "let_go":  # of the ability the hero holds (edge-reactions-and-sustain.md, 4.4): no turn, no time
         name = str(request.ability_name or ability)
         return _loadout_as_turn(session_id, command=f"I let go of {name}.", prefix="let-go",

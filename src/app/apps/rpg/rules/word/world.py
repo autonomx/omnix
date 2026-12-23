@@ -30,6 +30,7 @@ from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.rules.wording import sentence
 
 WAR_ACTS = {"battle": "battle", "besieged": "siege", "occupied": "occupied", "liberated": "liberated"}
 
@@ -66,6 +67,7 @@ class _Words:
         if not places or not places[0]:
             return
         place = places[0]
+        text = sentence(text)  # a government named "the Civic Continuity Authority" opens it
         made, _ = R.told(self.simulation, word_id, text, places, source="politics", weight=weight, act=act,
                          actor=actor, subjects=subjects, day=self.day, minute=self.minute, pending=self.changes,
                          hero_at=self.here, hero_hears=actor not in {S.HERO, "player"})
@@ -100,7 +102,7 @@ def sitting_line(simulation: Mapping[str, Any], polity_id: str, decision: Mappin
     outcome, issue, proposal = (_s(decision.get(key)) for key in ("outcome", "issue", "proposal"))
     if outcome == "nothing pressed":
         return ""
-    name = _name(simulation, polity_id)
+    name = sentence(_name(simulation, polity_id))
     if outcome == "passed":
         return f"{name} decides on {proposal_words(simulation, polity_id, proposal)}."
     if outcome == "rejected":
@@ -125,7 +127,8 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
             sitting = int(_d(change.matter).get("sitting") or day)
             issue = _s(_d(change.matter).get("issue"))
             words.tell(f"politics:announce:{change.polity_id}:{sitting}",
-                       f"{_name(simulation, change.polity_id)} sits in {max(0, sitting - day)} days on "
+                       # the day itself: "in 3 days" was still being told when the sitting was over
+                       f"{_name(simulation, change.polity_id)} sits on day {sitting + 1}, on "
                        f"{ISSUE_WORDS.get(issue, issue)}.", _s(row.get("seat")), weight=2,
                        messenger=change.polity_id in words.ruled)
         elif isinstance(change, PolicyDecided) and _s(change.decision.get("outcome")) != "nothing pressed":
@@ -182,6 +185,9 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
     for event in events:
         kind = _s(event.get("kind"))
         place = _s(event.get("place"))
+        if kind == "sallied" and place:  # the hero's own part in it: only their sally is an event
+            words.changes += _fought(simulation, place, day, sides={_s(event.get("by")), sovereign_of(simulation, place)},
+                                     pending=words.changes)
         if kind not in WAR_ACTS or not place:
             continue
         names = {key: _name(simulation, value) if key in {"winner", "loser", "by"} else value
@@ -283,8 +289,9 @@ def outbreak_word(simulation: Mapping[str, Any], outbreak: Mapping[str, Any], *,
     name = Tl.name_of(simulation, settlement)
     here = hero_location(simulation)
     word_id = f"outbreak:{_s(outbreak.get('id'))}"
+    illness = sentence(kits.label(simulation, _s(outbreak.get("kind"))))
     made, heard = R.told(
-        simulation, word_id, f"There is {kits.label(simulation, _s(outbreak.get('kind')))} in {name}.", places[:1],
+        simulation, word_id, f"{illness} is going round in {name}.", places[:1],
         source="health", weight=R.BASE_WEIGHT["outbreak"], act="outbreak", subjects=[settlement], day=day,
         hero_at=places[0] if here in places else here)
     if not made or _s(outbreak.get("by")) != "hero" or outbreak.get("seen") is not True \

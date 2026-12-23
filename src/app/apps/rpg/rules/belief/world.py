@@ -27,6 +27,7 @@ CULTURE_TABOOS = (*SACRED_PLACE_TABOOS, "burial_disturbed")
 GOODS_TABOOS = ("eat:", "drink:")
 HARM_HOST = "harm_host"  # a culture's, by ``guest_right`` alone
 RITES = ("offering", "service", "initiation", "confession", "pilgrimage")
+LED_RITES = frozenset({"service", "initiation", "confession"})  # what an officiant leads (section 6.1)
 PENANCES = ("fast", "pilgrimage", "gift")
 HOSPITALITY = ("guest_right", "ordinary", "wary")
 OUTSIDERS = ("warm", "ordinary", "cold")
@@ -478,9 +479,13 @@ def creed_choices(raw: Any, locations: Mapping[str, Any] | None = None) -> list[
 
 
 def release_findings(cleaned: Mapping[str, Any]) -> list[str]:
-    """What a release reports without refusing (section 13): a creed with no observance place in the world."""
-    return [f"belief_release:creeds.{creed_id}:no_observance_place"
-            for creed_id, row in sorted(_d(cleaned.get("creeds")).items()) if not _l(_d(row).get("observance_places"))]
+    """What a release reports without refusing (section 13): a creed with no observance place in the world, and one
+    whose rites nobody could ever lead (its ``officiant_roles`` are empty)."""
+    creeds_ = sorted(_d(cleaned.get("creeds")).items())
+    return [*(f"belief_release:creeds.{creed_id}:no_observance_place"
+              for creed_id, row in creeds_ if not _l(_d(row).get("observance_places"))),
+            *(f"belief_release:creeds.{creed_id}:rites_without_officiants" for creed_id, row in creeds_
+              if not _l(_d(row).get("officiant_roles")) and LED_RITES & set(_l(_d(row).get("rites"))))]
 
 
 __all__ = ["creed_choices", "CREED_TABOOS", "CULTURE_TABOOS", "DEVOTIONS", "EVERYDAY_TABOOS", "FUNERALS", "GOODS_TABOOS", "HARM_HOST",

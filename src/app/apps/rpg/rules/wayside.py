@@ -33,6 +33,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged, StateChange, TradeRemembered, TripEventResolved,
 )
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.wording import whole_sentences
 from .wayside_cards import (
     _level, _lives_here, _name, _people, allowed, checked_card, creatures_live_in, deck, drawn, encounter_of, fold_card,
     KINDS, MOST_CARDS as MOST_CARDS, region_of, SETTING_OF, shape_of, SHAPES, usable, wanted,
@@ -48,6 +49,7 @@ SITUATION_DIFFICULTY = "moderate"
 HAZARD_DAMAGE = (2, 4)  # a hazard tried and failed: a seeded blow, never the last of the hero's health
 HELPED_REGARD = 20  # those the hero helped (a side joined and won, a person in trouble)
 STOOD_ASIDE_REGARD = -10  # the side that lost a fight the hero watched (Q-88: regard only, never a faction's)
+TALKED_DOWN_REGARD = 5  # those the hero talked out of a fight with each other
 HELP_XP = 20  # a fight joined and won against people, who yield and pay no experience of their own
 STAND_ASIDE_MINUTES = 10
 TRY_MINUTES = 10
@@ -256,14 +258,14 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
         people.append(made)
     encounter: dict[str, Any] = {
         "encounter_id": encounter_id, "card_id": card_id, "region_id": region_of(simulation, here), "place": here,
-        "kind": _s(card.get("kind")), "shape": shape, "title": _s(card.get("title")), "told": _s(card.get("told")),
+        "kind": _s(card.get("kind")), "shape": shape, "title": _s(card.get("title")), "told": whole_sentences(_s(card.get("told"))),
         "strangers": [npc_id for npc_id, _ in persons], "helped": [], "traded": [],
-        **({"sides": sides} if sides else {}),
+        **({"sides": sides} if sides else {}), **({"challenger": True} if card.get("challenger") else {}),
         **({"situation": {key: card.get(key) for key in ("check", "hazard", "try", "success", "failure")}}
            if shape == "situation" else {}),
         **{key: _s(card.get(key)) for key in ("faction_id", "pressure_id") if _s(card.get(key))}}
     present = routines.present_now(simulation)[1]
-    lines = [_s(card.get("told"))]
+    lines = [encounter["told"]]
     caravan = _caravan_side(simulation, sides, encounter["region_id"])
     if caravan:
         encounter["caravan"] = caravan
@@ -271,7 +273,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     changes: list[StateChange] = []
     minutes = 0
     if shape == "hostile" and persons:
-        toll = 0 if camp else toll_for(simulation)
+        toll = 0 if camp or card.get("challenger") else toll_for(simulation)  # a challenger wants a fight, no coin
         band = tuple(person_in_fight(npc_id, {"name": _s(person.get("name")), "role": _s(person.get("role"))},
                                      rank=band_rank(level))
                      for npc_id, person in persons)
@@ -340,7 +342,7 @@ def act(simulation: Mapping[str, Any], choice: str, target_id: str = "", *, turn
         return _try(simulation, encounter, turn_key=turn_key)
     if choice == "go_on":
         ended, said = end(simulation, encounter, "passed_on")
-        return Acted(ended, said or ["You go on your way."])
+        return Acted(ended, said or ["You leave it be; the way on is open."])
     if choice == "help":
         return Acted([], ["There is no one here who needs your help."], refused=True)
     return Acted([], ["That is not something this encounter asks of you."], refused=True)
@@ -423,6 +425,69 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
     return Acted([*turn.changes, EncounterAdvanced(encounter=joined)],
                  turn.lines, minutes=turn.minutes, fought=True, open_turn=turn.open,
                  rolls=tuple(turn.report.get("rolls") or ()))
+
+
+def _talkable(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """Others' fight under way where the hero stands, no side joined and no fight of the hero's, that words could
+    end: both sides are people, or creatures that speak (enemies.md). {} otherwise."""
+    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+
+    def speaks(side: Mapping[str, Any]) -> bool:
+        return bool(_l(side.get("strangers"))) or _d(
+            campaign_creature_definition(simulation, _s(side.get("creature_id")))).get("speaks") is True
+
+    encounter = encounter_of(simulation)
+    if (_s(encounter.get("shape")) != "skirmish" or encounter.get("joined") is not None
+            or _s(encounter.get("place")) != routines.hero_location(simulation)
+            or _d(_sections.combat_state_of(simulation)).get("active") is True
+            or not all(speaks(_d(side)) for side in _l(encounter.get("sides")))):
+        return {}
+    return encounter
+
+
+def talked_down(simulation: Mapping[str, Any], kind: str, target_id: str, band: str
+                ) -> tuple[list[StateChange], list[str]]:
+    """What words said to others' fight come to: persuading, cowing or deceiving those in it (the crowd, or one of
+    them) ends it with no blow of the hero's struck; words that fail leave it going. ([], []) when there is no such
+    fight here, or the words were for someone else. Those brought round by reason think a little better of the hero."""
+    encounter = _talkable(simulation)
+    if (not encounter or kind not in {"persuade", "intimidate", "deceive"}
+            or (target_id and target_id not in [*_l(encounter.get("strangers")),
+                                                *(_s(_d(side).get("creature_id")) for side in _l(encounter.get("sides")))])):
+        return [], []
+    first, second = (_s(_d(side).get("name")) for side in _l(encounter.get("sides")))
+    if band == "failure":
+        return [], [f"The fight between {first} and {second} goes on."]
+    changes: list[StateChange] = [
+        RegardChanged(npc_id=npc_id, name=_name(simulation, npc_id), delta=TALKED_DOWN_REGARD, reason="talked_down")
+        for npc_id in _l(encounter.get("strangers")) if kind == "persuade" and npc_id != target_id]
+    ended, said = end(simulation, encounter, "talked_down")
+    return [*changes, *ended], [f"The fight between {first} and {second} is over: they part without another blow.", *said]
+
+
+def can_be_talked_down(simulation: Mapping[str, Any]) -> bool:
+    """Whether words could end the fight others are having where the hero stands."""
+    return bool(_talkable(simulation))
+
+
+def under_way(simulation: Mapping[str, Any]) -> list[str]:
+    """What a look round tells of the encounter under way where the hero stands: what is happening, and what the hero
+    could do about it, in the words of the choices offered."""
+    encounter = encounter_of(simulation)
+    if not encounter or _s(encounter.get("place")) != routines.hero_location(simulation):
+        return []
+    told = _s(encounter.get("told"))
+    shape = _s(encounter.get("shape"))
+    if encounter.get("joined") is not None or _s(encounter.get("combat_id")):
+        return []  # a fight of the hero's own: its own lines say how it stands
+    if shape == "skirmish":
+        sides = [_s(_d(side).get("name")) for side in _l(encounter.get("sides")) if _l(_d(side).get("strangers"))]
+        ways = [f"help {side}" for side in sides] + (["talk them down"] if _talkable(simulation) else [])
+        return [f"Under way here, and not over: {told}", f"You could {', '.join(ways)}, or stand aside."]
+    if shape == "situation":
+        tried = _s(_d(encounter.get("situation")).get("try"))
+        return [f"Under way here: {told}", *([f"You could try this: {tried.casefold()}."] if tried else [])]
+    return [f"Under way here: {told}"] if told else []
 
 
 def _strength(simulation: Mapping[str, Any], side: Mapping[str, Any]) -> int:
@@ -537,7 +602,7 @@ def open_holdup(simulation: Mapping[str, Any], line: Mapping[str, Any], trip: Ma
     toll = toll_for(simulation)
     encounter: dict[str, Any] = {
         "encounter_id": encounter_id, "card_id": card_id, "region_id": region_id, "place": here, "kind": "hostile",
-        "shape": "holdup", "title": _s(card.get("title")), "told": _s(card.get("told")),
+        "shape": "holdup", "title": _s(card.get("title")), "told": whole_sentences(_s(card.get("told"))),
         "strangers": [npc_id for npc_id, _ in band], "guards": [npc_id for npc_id, _ in guards], "helped": [],
         "traded": [], "trip_id": _s(trip.get("trip_id")), "line_guards": int(line.get("guards") or 0), "toll": toll}
     people = [{"npc": _row(encounter_id, npc_id, person, here)} for npc_id, person in [*band, *guards]]
@@ -649,7 +714,7 @@ def end(simulation: Mapping[str, Any], encounter: Mapping[str, Any], outcome: st
     at, present = routines.present_now(simulation)
     if any(npc_id in gone for npc_id in present):
         changes.append(PresenceChanged(location_id=at, present_npc_ids=tuple(npc for npc in present if npc not in gone)))
-    peaceful = outcome in {"passed_on", "tried", "failed", "stood_aside"}
+    peaceful = outcome in {"passed_on", "tried", "failed", "stood_aside", "talked_down"}
     names = [_name(simulation, npc_id) for npc_id in gone if npc_id in present]
     said = [f"{_joined(names)} go{'es' if len(names) == 1 else ''} on their way."] if peaceful and names else []
     return changes, said
@@ -736,7 +801,7 @@ def strangers_here(simulation: Mapping[str, Any]) -> list[str]:
     return [_s(npc) for npc in _l(encounter_of(simulation).get("strangers")) if _s(npc) in present]
 
 
-__all__ = ["BASE_CHANCE", "KINDS", "SETTING_OF", "SHAPES", "Acted", "act", "allowed", "band_rank", "band_size", "band_within", "camp_due",
+__all__ = ["BASE_CHANCE", "KINDS", "SETTING_OF", "SHAPES", "Acted", "act", "allowed", "band_rank", "band_size", "band_within", "camp_due", "can_be_talked_down",
            "checked_card", "creatures_live_in", "deck", "drawn", "due", "encounter_of", "end", "fold_card", "holdup_card",
            "holdup_left", "in_the_wild", "kept", "open_encounter", "open_holdup",
-           "passed", "region_of", "settle", "shape_of", "strangers_here", "toll_for", "usable", "wanted"]
+           "passed", "region_of", "settle", "shape_of", "strangers_here", "talked_down", "toll_for", "under_way", "usable", "wanted"]

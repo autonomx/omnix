@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     ItemsReturned,
     Jailed,
     LocationChanged,
+    NeedsChanged,
     OffenceSettled,
     PresenceChanged,
     Released,
@@ -44,6 +45,8 @@ KILLING_DAYS = 14
 ESCAPE_DIFFICULTY = 19  # very hard
 ESCAPE_KINDS = ("pick_lock", "sneak")
 DAY = L.MINUTES_PER_DAY
+FED_FROM = MIN_HOURS * 60  # a wait this long has the cells' plain food and water, and the floor to sleep on
+KEPT_AT = 40  # and leaves no need above this: well under where one presses, never comfortable
 
 
 @dataclass(frozen=True)
@@ -110,7 +113,9 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
         changes.append(EscortChanged())
     if jail_id != here:
         changes += [LocationChanged(location_id=jail_id, location_name=place),
-                    PresenceChanged(location_id=jail_id, present_npc_ids=[])]
+                    # Whoever is there already: the hero is brought to them, they do not come up.
+                    PresenceChanged(location_id=jail_id, present_npc_ids=[
+                        npc for npc in routines.present_at(simulation, jail_id, now) if npc not in staying])]
     days, rest = divmod(hours, 24)
     told = " and ".join(part for part in (f"{days} day{'s' if days != 1 else ''}" if days else "",
                                           f"{rest} hour{'s' if rest != 1 else ''}" if rest else "") if part)
@@ -144,6 +149,17 @@ def left_to_serve(simulation: Mapping[str, Any]) -> int:
     return max(0, int(stay.get("until") or 0) - L.now(simulation)) if stay else 0
 
 
+def _kept(simulation: Mapping[str, Any], minutes: int) -> list[StateChange]:
+    """What the cells' food, water and floor ease of the hero's needs over a wait of ``minutes``."""
+    from app.apps.rpg.rules import survival
+
+    body = survival.body_of(simulation)
+    if minutes < FED_FROM or not body["enabled"]:
+        return []
+    eased = {need: min(0, KEPT_AT - int(body[need])) for need in ("hunger", "thirst", "fatigue")}
+    return [NeedsChanged(**eased)] if any(eased.values()) else []
+
+
 def serve(simulation: Mapping[str, Any], *, all_of_it: bool) -> Cells:
     """Wait out the day (at most a day), or serve the rest at once; the release comes with the time's end."""
     left = left_to_serve(simulation)
@@ -155,9 +171,10 @@ def serve(simulation: Mapping[str, Any], *, all_of_it: bool) -> Cells:
         return Cells(changes, lines)
     if minutes >= left:
         changes, lines = released(simulation)
-        return Cells(changes, ["The days pass on the cell's bench: plain food, water and the floor.", *lines], minutes)
+        return Cells([*_kept(simulation, minutes), *changes], ["The days pass on the cell's bench: plain food, water and the floor.", *lines], minutes)
     hours = minutes // 60
-    return Cells([], [f"You wait out the day in the cells: {hours} hours pass. "
+    return Cells(_kept(simulation, minutes), [f"You wait out the day in the cells: {hours} hours pass, with plain food "
+                      "and water. "
                       f"{-(-(left - minutes) // 60)} hours are still to serve."], minutes)
 
 

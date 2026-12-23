@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     CompanionEquipped,
     CompanionGearReturned,
+    CompanionHpChanged,
     ConditionsChanged,
     EffectEnded,
     HpChanged,
@@ -41,6 +42,7 @@ MIN_HEAL = 10
 _EDIBLE = survival.FOOD_KINDS | survival.DRINK_KINDS
 TREATS = ("dress", "set", "remedy")  # the ``treat`` rule's own (disease-and-medicine.md, 5): never in a fight
 _USABLE = ("nourish", "heal", "restore", "boost", "cure", *TREATS)  # the effects ``use_item`` carries out (section 8)
+_DRUNK = frozenset({"potion", "draught", "elixir", "tonic", "brew", "philtre", "flask", "vial", "phial", "cordial"})
 GIFT_REGARD = 5  # a gift warms its receiver a little
 GIFT_TRUST_CEILING = 25  # but gifts alone win no one's trust (dialogue's friendly stance is at 50)
 
@@ -104,12 +106,15 @@ def _quantity(quantity: int | None, everything: bool, held: int) -> int:
     return max(1, min(held, quantity)) if quantity else 1
 
 
-def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "") -> ItemOutcome:
+def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "", on: str = "") -> ItemOutcome:
+    """Something carried, used: by the hero, or ``on`` one who travels with them (what heals only)."""
     from app.apps.rpg.rules.powers import learning, wards
 
     item = _find(_pack(simulation), item_id)
     if not item:
         return ItemOutcome(lines=["You carry nothing like that."], refused=True)
+    if on and on != "player" and _s(_use_of(simulation, item).get("effect")) == "heal":  # else it is the hero's own to use
+        return _used_on(simulation, item, on)
     copied, told = wards.read(simulation, item)
     if copied:  # a copy of what a ward holds, read and kept (powers.md, section 10)
         return ItemOutcome(copied, told, minutes=wards.READ_MINUTES)
@@ -141,7 +146,7 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
 
     price = item_price(simulation, item)  # what it does follows its price in a fight, wherever it is used (Q-654)
     minutes = USE_MINUTES.get(kind, 1)  # gear-and-items.md section 8: food 10 minutes, a potion, drink or herb 1
-    verb = {"food": "eat", "herb": "take"}.get(kind, "drink")
+    verb = _verb(name, kind)
     player = _d(_sections.player_state_of(simulation))
     if effect == "nourish" or (not effect and kind in _EDIBLE):
         fed = survival.nourishment(simulation, {**item, "category": kind} if kind in _EDIBLE else item)
@@ -197,6 +202,44 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
     if effect == "throw":  # thrown at someone, in the fight rule's hands (ammunition.md, 8)
         return ItemOutcome(lines=[f"Throw the {name} at whom?"], refused=True)
     return ItemOutcome(lines=[f"The {name} is not something you can use like that."], refused=True)
+
+
+def _verb(name: str, kind: str) -> str:
+    """How a thing is taken: what heals isn't always drunk (a patch, a salve, an injector)."""
+    if kind == "potion" and not _DRUNK & set(name.casefold().split()):
+        return "use"
+    return {"food": "eat", "herb": "take"}.get(kind, "drink")
+
+
+def _used_on(simulation: Mapping[str, Any], item: Mapping[str, Any], npc_id: str) -> ItemOutcome:
+    """What heals, used on a companion who is with the hero, as a power that mends is (powers.md, section 8): the same
+    share, of their own health."""
+    from app.apps.rpg.rules.combat.fighters import companions
+    from app.apps.rpg.rules.combat.offers import item_price
+
+    name = _s(item.get("name")) or _id(item)
+    member = next((_d(row) for row in companions(simulation) if _s(_d(row).get("npc_id")) == npc_id), {})
+    if not member:
+        return ItemOutcome(lines=[f"You can use the {name} on yourself or on those who travel with you."], refused=True)
+    whom, use = _s(member.get("name")) or "them", _use_of(simulation, item)
+    maximum = int(member.get("max_hp") or 16)
+    raw = member.get("hp")
+    current = int(raw if raw is not None else maximum)
+    share = points.item_share(max(MIN_HEAL, maximum * int(use.get("share") or HEAL_PERCENT) // 100), item_price(simulation, item))
+    restored = min(max(0, maximum - current), healing(dict(simulation), npc_id, share))
+    held = conditions(member)
+    wounded = any(open_wound(condition) for condition in held)
+    if not restored and not wounded:
+        return ItemOutcome(lines=[f"{whom} is not hurt; you keep the {name}."], refused=True)
+    changes: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=1, definition_id=definition_id_of(item))]
+    lines = [f"You use the {name} on {whom}." + (f" It restores {restored} health." if restored else "")]
+    if restored:
+        changes.append(CompanionHpChanged(npc_id=npc_id, hp=current + restored))
+    if wounded:
+        changes.append(ConditionsChanged(actor_id=npc_id, conditions=tuple(
+            condition for condition in held if not open_wound(condition))))
+        lines.append(f"The wound {whom} carries closes.")
+    return ItemOutcome(changes, lines, minutes=1)
 
 
 def _use_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
@@ -363,6 +406,17 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
     return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location,
                                      owner=_s(item.get("owner")))],
                        [f"You pick up the {name} and stow it in your pack."])
+
+
+def each_of(act: Callable[..., ItemOutcome], simulation: Mapping[str, Any], item_id: str,
+            also: Iterable[tuple[str, int]], *, quantity: int | None = None, everything: bool = False) -> ItemOutcome:
+    """Several things picked up or put down by one line: what can be is, and what cannot is said beside it."""
+    rows = [act(simulation, item_id, quantity=quantity, everything=everything),
+            *(act(simulation, other, quantity=many or None, everything=everything) for other, many in also)]
+    done = [row for row in rows if not row.refused]
+    return ItemOutcome([change for row in done for change in row.changes],
+                       list(dict.fromkeys(line for row in [*done, *(row for row in rows if row.refused)] for line in row.lines)),
+                       refused=not done, minutes=sum(row.minutes for row in done))
 
 
 def floor_owner(simulation: Mapping[str, Any], location: str) -> str:
@@ -543,5 +597,5 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     return (*usable, *wearable, "drop", "sell")
 
 
-__all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "equip_item", "in_a_fight", "inventory_items", "is_worn", "kind_of", "pack_actions", "pick_up", "pools_after_leaving",
+__all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "each_of", "equip_item", "in_a_fight", "inventory_items", "is_worn", "kind_of", "pack_actions", "pick_up", "pools_after_leaving",
            "unequip_item", "use_item", "use_of"]

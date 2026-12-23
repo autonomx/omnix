@@ -112,6 +112,12 @@ def project_published_canon(
     if existing_documents:
         # Without a sentence of any secret outside the secrets' own fields (rules/secrets.py; the review: a world
         # compiled from lore kept each hidden truth in its facts and descriptions, and the lore panel showed them).
+        # Its people, places and things are the author's as a structured canon's are: without the mark, each newcomer
+        # got a built-in dossier over their own entry, and a place added after the lore a settlement's history.
+        bible["entities"] = {
+            entity_id: {**entity, "canon_source": AUTHORED_CANON} if isinstance(entity, Mapping) else entity
+            for entity_id, entity in _mapping(bible.get("entities")).items()
+        }
         return public_canon(bible)
 
     revision = int(bible["canon_revision"])

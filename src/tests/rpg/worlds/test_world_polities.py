@@ -89,8 +89,12 @@ def test_vesper_has_its_authority_and_its_corporations() -> None:
 
 def test_a_place_held_inside_another_sovereigns_region_needs_a_vassalage() -> None:
     canon, topology = _vesper()
-    rows = [{**row, "polity": {key: value for key, value in row["polity"].items() if key != "liege"}}
-            if row["id"] == "ent:groups:helix-meridian" else row for row in polity_rows(canon)]
+    crown, tower = "ent:regions:crown-spires", "ent:places:meridian-stack-77"  # the Authority's region, Helix's tower
+    ground = {"ent:groups:helix-meridian": lambda held: [tower],
+              "ent:groups:civic-continuity-authority": lambda held: [*held, crown]}
+    rows = [{**row, "polity": {**{key: value for key, value in row["polity"].items() if key != "liege"},
+                               "ground": ground[row["id"]](row["polity"]["ground"])}}
+            if row["id"] in ground else row for row in polity_rows(canon)]
     places = {str(row["id"]): str(row.get("region_id") or "") for row in lore_location_rows(canon, topology)}
     regions = {str(row.get("id") or "") for row in lore_rows(canon, "regions")} - {""}
     found = _politics_findings({"entities": [*canon["entities"], *()], "factions": rows}, places, regions)

@@ -212,8 +212,11 @@ def test_a_made_persons_day_keeps_its_work_home_and_sleep() -> None:
     assert [(step["from_hour"], step["to_hour"], step["kind"], step["state"]) for step in day] == [
         (22, 6, "home", "asleep"), (6, 18, "work", "awake"), (18, 21, "leisure", "awake"), (21, 22, "home", "awake")]
     at_home = marked_day([{"from_hour": 0, "to_hour": 24, "where": "home", "doing": "at home"}], "home")
-    assert {step["kind"] for step in at_home} == {"home"} and sum(
-        (step["to_hour"] - step["from_hour"]) for step in at_home if step["state"] == "asleep") == 8
+    assert [(step["from_hour"], step["to_hour"], step["kind"], step["state"]) for step in at_home] == [
+        (22, 6, "home", "asleep"), (6, 22, "home", "awake")]
+    # The Vesper-9 playthrough: an old man at home all day was "sleeping" awake from midnight and asleep from four.
+    written = marked_day([{"from_hour": 0, "to_hour": 24, "where": "home", "doing": "sleeping"}], "home")
+    assert [(step["activity"], step["state"]) for step in written] == [("asleep", "asleep"), ("at home", "awake")]
 
 
 def test_role_of_answers_for_work_and_the_world_role_is_never_written() -> None:

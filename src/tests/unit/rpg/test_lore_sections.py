@@ -46,6 +46,26 @@ def test_places_listed_by_bare_id_are_filled_in_and_roads_follow_the_regions() -
     assert all(road["travel_time"] == DERIVED_TRAVEL_TIME for road in lore_routes(rows, []))
 
 
+def test_regions_are_joined_street_to_street_and_never_through_a_ruin() -> None:
+    """The playtest: every way across Vesper-9 led through the Sealed Floors, a walled-off floor of a tower."""
+    rows = [{"id": "vault", "region_id": "r:a", "site_kind": "tower"}, {"id": "square", "region_id": "r:a"},
+            {"id": "ruin", "region_id": "r:b", "site_kind": "ruin"}, {"id": "quay", "region_id": "r:b"},
+            {"id": "gate", "region_id": "r:c"}, {"id": "palace", "region_id": "r:c"}]
+    regions = [{"id": "r:a"}, {"id": "r:b"}, {"id": "r:c", "capital": "palace"}]
+    region_of = {row["id"]: row["region_id"] for row in rows}
+    between = [(road["from"], road["to"]) for road in lore_routes(rows, regions)
+               if region_of[road["from"]] != region_of[road["to"]]]
+    assert between == [("square", "quay"), ("quay", "palace")]
+
+
+def test_a_place_s_inside_is_a_door_from_it_and_not_a_region_of_its_own() -> None:
+    """The playtest: the Undertone's inside was reached only from the Dead Mile, across the city."""
+    rows = [{"id": "bar", "region_id": "r:a"}, {"id": "bar:interior", "region_id": ""}, {"id": "quay", "region_id": "r:b"}]
+    regions = [{"id": "r:a"}, {"id": "r:b"}]
+    roads = joined_routes(lore_routes(rows, regions), rows, regions, start="bar")
+    assert {(road["from"], road["to"]) for road in roads} == {("bar", "quay"), ("bar", "bar:interior")}
+
+
 def test_a_place_the_world_s_roads_leave_unreached_is_joined_to_them() -> None:
     """The playtest: Aurelia's four roads never reached Valecourt or the Hollow Meridian, two of its quests' places."""
     places = [{"id": "grove", "region_id": "march"}, {"id": "ruins", "region_id": "deep"},
@@ -96,3 +116,19 @@ def test_a_lore_entitys_hidden_truth_stays_out_of_what_anyone_may_see() -> None:
     assert oren["biography"] == "A fixer at a booth. He keeps three lists." and oren["secrets"]
     [station] = lore_location_rows(canon, {})
     assert station["description"] == "An interchange of dark water."
+
+
+def test_what_a_place_and_a_region_say_of_how_they_play_reaches_their_rows() -> None:
+    """The playtest: a lore world's places could not say what ground they are, so nothing was ever met there."""
+    canon = {"entities": {
+        "r:sump": {"id": "r:sump", "kind": "region", "name": "The Sump", "wilds_terrain": "underground"},
+        "p:cistern": {"id": "p:cistern", "kind": "place", "name": "Old Cistern", "region_id": "r:sump",
+                      "habitat_terrain": "underground", "site_kind": "cave", "aliases": ["the cistern"]},
+        "p:market": {"id": "p:market", "kind": "place", "name": "Night Market", "region_id": "r:sump",
+                     "habitat_terrain": "underground"},
+    }}
+    assert lore_rows(canon, "regions")[0]["wilds_terrain"] == "underground"
+    [cistern, _] = lore_location_rows(canon, {})
+    assert (cistern["habitat_terrain"], cistern["site_kind"], cistern["aliases"]) == ("underground", "cave", ["the cistern"])
+    [market] = lore_location_rows(canon, {"locations": [{"id": "p:market", "habitat_terrain": "urban"}]})
+    assert market["habitat_terrain"] == "urban"  # the topology's own word stands

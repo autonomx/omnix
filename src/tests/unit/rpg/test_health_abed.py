@@ -73,7 +73,9 @@ def test_with_nobody_here_to_treat_one_journey_stays_open_to_the_nearest_known_t
     way = bed.way_open(document)
     assert (way.settlement, way.places) == ("Brack", ())
     assert bed.refusal(document, _go(way.place)) == "" and bed.refusal(document, _go(MOOR))
-    assert f"to {'Brack Square'}." in bed.refusal(document, _go(MOOR)) or "The Infirmary" in bed.refusal(document, _go(MOOR))
+    # the town is named by the place its stall stands at, where most of its sellers and people are
+    names = document["simulation_state"]["world_model"]["locations"]
+    assert names[way.place]["name"] in bed.refusal(document, _go(MOOR)) and names[way.place]["land"]["settlement"] == "Brack"
 
 
 def test_in_the_wild_the_way_is_to_the_nearest_settlement_and_none_is_refused_when_none_can_be_reached() -> None:

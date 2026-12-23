@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.rules import ambient_talk as talk
+from app.apps.rpg.rules.wording import first_sentences
 
 SUBJECTS = ("just_happened", "each_other", "own_life", "work", "the_hero", "old_news", "day", "everyday")
 _WEIGHTS = {"just_happened": 5, "each_other": 4, "own_life": 4, "work": 3, "the_hero": 2, "old_news": 2, "day": 1}
@@ -184,14 +185,6 @@ def withheld(simulation: Mapping[str, Any]) -> tuple[str, ...]:
 # -- what a person is -------------------------------------------------------------------------------------------------
 
 
-def _first_sentences(text: str, most: int) -> str:
-    if len(text) <= most:
-        return text
-    cut = text[:most]
-    end = max(cut.rfind(mark) for mark in ".!?")
-    return cut[:end + 1] if end > 40 else cut.rsplit(" ", 1)[0] + " ..."
-
-
 def habit(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The one habit of speech of someone nobody has written a manner for: always the same one."""
     rng = rng_for(_seed(simulation), 0, "chatter:habit", stable_sub_index(npc_id))
@@ -266,7 +259,7 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
     if not minor:
         has_work = bool(talk.offerable_ids(simulation, npc_id))  # an author's quest isn't tied to its goal (section 4)
         found |= {
-            "who": clean(_s(profile.get("bio")) or _first_sentences(_s(person.get("description")), WHO_MOST)),
+            "who": clean(_s(profile.get("bio")) or first_sentences(_s(person.get("description")), WHO_MOST)),
             "likes": [clean(_s(row)) for row in _l(profile.get("interests"))],
             "values": [clean(_s(row)) for row in _l(profile.get("values"))],
             "wants": "" if has_work else clean(_s(profile.get("wants"))),
@@ -530,7 +523,7 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
     return ChatterPlan(
         place_id=here.place, minute=here.minute, speakers=pair, names={npc: names[npc] for npc in pair}, subject=kind,
         about=about, material=material, thread=thread, minor=minor, place=_s(place_row.get("name")) or here.place,
-        place_is="" if minor else clean(_first_sentences(_s(place_row.get("description")), 200)),
+        place_is="" if minor else clean(first_sentences(_s(place_row.get("description")), 200)),
         hour=part_of_day(here.minute),
         voice={key: clean(_s(world.get(key))) for key in ("genre", "tone") if _s(world.get(key))},
         people=people, last_time=before, old_news=tuple(text for _, text in old[-2:]) if kind != "old_news" else (),

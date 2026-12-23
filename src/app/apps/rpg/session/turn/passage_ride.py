@@ -38,6 +38,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import lines as _lines
 from app.apps.rpg.rules import passage, routines
 from app.apps.rpg.rules.ways import K
+from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.world_tick import clock_minute
 
@@ -599,13 +600,14 @@ def _arrived(doc: dict[str, Any], changes: list[StateChange], told: list[str], s
     closing = [TripMoved(trip_id=_s(trip.get("trip_id")), fields={"fare_minutes_travelled": travelled,
                                                                     "delay_minutes": max(0, delay)}),
                TripClosed(trip_id=_s(trip.get("trip_id")), reason="arrived")]
-    here = routines.described(simulation, present, at, since=start, hero_at=target)
     passing = TimeAdvanced(ticks=max(1, math.ceil(minutes / 10)), minutes=minutes)
+    from app.apps.rpg.rules.politics.told import soldiers_here
     from app.apps.rpg.rules.population import crowd_line
 
     lines = [f"You take {_s(line.get('name'))} to {name}; the ride takes {_took(minutes)}.",
              *(f"On the way it passes {_joined(passed)}." for _ in [0] if passed), *told, *met_lines,
-             *([f"Here: {', '.join(here)}."] if here else []), *crowd_line(simulation, target, at), *quest_lines]
+             *routines.who_is_here(simulation, present, at, since=start, hero_at=target), *crowd_line(simulation, target, at),
+             *soldiers_here(simulation, target), *quest_lines]
     return TravelResolution([*changes, *moved, *quests, *closing, *met, passing], lines, minutes=minutes,
                             destination=target, quest_lines=quest_lines, target=target, verb="travel")
 
@@ -696,6 +698,21 @@ def _rejoin(document: Mapping[str, Any], counted: TurnCounted, trip: Mapping[str
 
 
 # -- a cab ----------------------------------------------------------------------------------------------------------
+def _cab_way(simulation: Mapping[str, Any], line: Mapping[str, Any], current: str, target: str, now: int) -> Any:
+    """The quickest way a cab of the line takes from ``current`` to ``target``, coming first, or None."""
+    from app.apps.rpg.session.turn.travel import _starts
+    from app.apps.rpg.session.turn.travel_search import Means, Memo, soonest
+    from app.apps.rpg.world.travel_graph import travel_graph_for_state
+
+    called = int(line.get("called_minutes") or _lines.CALLED_MINUTES)
+    pace = int(line.get("pace") or K)
+    graph = travel_graph_for_state(simulation)
+    means = Means(ways=frozenset(_s(way) for way in _l(line.get("ways"))), pace_on=lambda way: pace, own=False)
+    found = soonest(graph, simulation, _starts(graph, current), target, minute=now + called, awake=0, means=means,
+                    memo=Memo(), camps=False)
+    return found if found is not None and found.edges else None
+
+
 def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCounted) -> Any:
     """A cab called where the hero stands (section 10): it comes in its ``called_minutes``, takes the quickest way on
     its way within its range, carries no event; its trip opens and closes in the turn."""
@@ -705,9 +722,8 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.rides import rides_with_party
     from app.apps.rpg.rules.ways import minutes_of
-    from app.apps.rpg.session.turn.travel import _starts, _took
-    from app.apps.rpg.session.turn.travel_search import Means, Memo, routes_by_id, soonest
-    from app.apps.rpg.world.travel_graph import travel_graph_for_state
+    from app.apps.rpg.session.turn.travel import _took
+    from app.apps.rpg.session.turn.travel_search import routes_by_id
 
     simulation = _sim(document)
     current = _here(simulation)
@@ -733,14 +749,12 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
     now = clock_minute(document)
     called = int(line.get("called_minutes") or _lines.CALLED_MINUTES)
     pace = int(line.get("pace") or K)
-    graph = travel_graph_for_state(simulation)
-    means = Means(ways=frozenset(_s(way) for way in _l(line.get("ways"))), pace_on=lambda way: pace, own=False)
-    found = soonest(graph, simulation, _starts(graph, current), target, minute=now + called, awake=0, means=means,
-                    memo=Memo(), camps=False)
-    if found is None or not found.edges:
+    found = _cab_way(simulation, line, current, target, now)
+    if found is None:
         return _refused(counted, f"{name} cannot take you to {goal} from here.")
     if len(found.edges) > int(line.get("range") or 1):
-        return _refused(counted, f"{goal} is further than {name} goes.")
+        nearest = _place(simulation, _s(found.edges[int(line.get("range") or 1) - 1].to_location))
+        return _refused(counted, sentence(f"{goal} is further than {name} goes; on the way there it goes as far as {nearest}."))
     routes = routes_by_id(simulation)
     walking = sum(minutes_of(routes.get(edge.route_id) or {"travel_time": f"{edge.minutes} minutes"})
                   for edge in found.edges)
@@ -768,7 +782,7 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
             route = routes.get(edge.route_id) or {"travel_time": f"{edge.minutes} minutes"}
             from app.apps.rpg.rules.ways import edge_minutes
 
-            way = next((way for way in edge.ways if way in means.ways), edge.ways[0])
+            way = next((way for way in edge.ways if way in _l(line.get("ways"))), edge.ways[0])
             minutes, _ = edge_minutes(_sim(doc), route, edge.to_location, at, way=way, means_k=pace, own=False)
             region = weather.road_region(_sim(doc), route, edge.to_location)
         else:
@@ -818,6 +832,10 @@ def line_choices(document: Mapping[str, Any], exits: Sequence[str] = (), *, to: 
         if line.get("service") == "on_demand":
             for place in exits:
                 if _gates(simulation, current, place):
+                    continue
+                way = _cab_way(simulation, line, current, place, now)
+                if way is None or len(way.edges) > int(line.get("range") or 1):
+                    continue
                     continue
                 made = card(f"Call {name} to {_place(simulation, place)}",
                             f"I call {name} to {_place(simulation, place)}.", "move", place, group="go")

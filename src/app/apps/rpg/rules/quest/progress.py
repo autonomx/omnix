@@ -109,14 +109,30 @@ def given_for_a_quest(simulation: Mapping[str, Any], applied: Sequence[StateChan
         if quest.get("status") in _RUNNING:
             stage = int(_d(quest.get("progress")).get("stage") or 0)
             asking += steps[stage:stage + 1]
-        if any(condition.get("give") and _is_given(condition, change)
+        if any((condition.get("give") and _is_given(condition, change))
+               or (condition.get("hold") and _handed(way, [change], _s(condition["hold"])))
                for step in asking for way, _ in step_ways(step) for condition in way):
             return True
     return False
 
 
+def _handed(way: Sequence[Mapping[str, Any]], applied: Sequence[StateChange], wanted: str) -> dict[str, int]:
+    """How many of ``wanted`` the hero handed this turn to each person this way has them speak to. A step to bring a
+    thing to someone is written ``hold`` it and ``talk`` to them, and handing it over is the bringing: without this,
+    the thing left the pack and the step could never be done (the Vesper playthrough: a frame brought to Brother
+    Static, who took it and still waited for it)."""
+    people = {_s(condition.get("talk")) for condition in way} - {""}
+    handed: dict[str, int] = {}
+    for change in applied:
+        if (isinstance(change, ItemRemoved) and change.to_npc in people
+                and wanted in {change.definition_id, change.item_id} - {""}):
+            handed[change.to_npc] = handed.get(change.to_npc, 0) + change.quantity
+    return handed
+
+
 def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied: Sequence[StateChange],
-           counts: Mapping[str, int], address: str = "", gated: bool = False) -> bool:
+           counts: Mapping[str, int], address: str = "", gated: bool = False,
+           way: Sequence[Mapping[str, Any]] = ()) -> bool:
     if condition.get("reach"):
         return routines.hero_location(simulation) == _s(condition["reach"])
     if condition.get("talk"):
@@ -126,6 +142,9 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         # holds only on an exchange that carries its address, which the dialogue plan carries only when the person
         # gives, it is arranged, or their ask was met: never on "hello".
         about = [_s(word) for word in (_l(condition.get("about")) or [condition.get("about")]) if _s(word)]
+        if not gated and any(_s(condition["talk"]) in _handed(way, applied, _s(row["hold"]))
+                             for row in way if row.get("hold")):
+            return True  # what the step has the hero bring them, put in their hands, says what it is about
         return any(isinstance(change, DialogueExchanged) and change.npc_id == _s(condition["talk"])
                    and (not (about or gated) or change.step == address)
                    for change in applied)
@@ -134,6 +153,7 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         held = sum(max(1, int(_d(item).get("qty") or _d(item).get("quantity") or 1))
                    for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))
                    if wanted in {definition_id_of(_d(item)), _s(_d(item).get("item_id") or _d(item).get("id"))})
+        held += sum(_handed(way, applied, wanted).values())
         return held >= max(1, int(condition.get("count") or 1))
     if condition.get("defeat"):
         return counts.get(_s(condition["defeat"]), 0) >= max(1, int(condition.get("count") or 1))
@@ -198,6 +218,23 @@ class QuestNotice(str):
     __slots__ = ()
 
 
+def _stop(sentence: str) -> str:
+    """A step's own words, closed with a full stop where the author left none."""
+    return sentence if sentence.rstrip().endswith((".", "!", "?", "…")) else f"{sentence}."
+
+
+def _for_this(quest_id: str, simulation: Mapping[str, Any], applied: Sequence[StateChange],
+              used: Sequence[StateChange]) -> list[StateChange]:
+    """The turn's changes as one quest may count them: a try does one quest's step, not every step that asks for a try
+    of its kind at the place (lying for one account opened another quest's vault too). It is for the quest the line
+    named (``CheckResolved.subject``), else for the first that asks; ``used`` are those an earlier quest counted."""
+    asking = asked_here(simulation)
+    return [change for change in applied
+            if not isinstance(change, CheckResolved)
+            or not (any(change is row for row in used)
+                    or change.subject != quest_id and change.kind in asking.get(change.subject, ("", ()))[1])]
+
+
 def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange],
                    rewards: Any) -> tuple[list[StateChange], list[str]]:
     """What this turn did to the hero's stepped quests: stages done, quests completed (``rewards(quest)`` pays
@@ -207,6 +244,8 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
     felled = victories(applied)
     now = routines.clock(simulation)
     facts = _story_facts(simulation)
+    turn = applied  # the whole turn's changes
+    used: list[StateChange] = []  # and the tries an earlier quest's step counted
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         steps = [_d(step) for step in _l(quest.get("steps"))]
         quest_id = _s(quest.get("quest_id") or quest.get("id"))
@@ -222,6 +261,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
         if waiting:  # its next chapter is being written: only its deadlines and failure run (section 5)
             continue
         progress = _d(quest.get("progress"))
+        applied = _for_this(quest_id, simulation, turn, used)
         stage = int(progress.get("stage") or 0)
         counts = {key: int(value) for key, value in _d(progress.get("counts")).items()}
         for key, amount in felled.items():
@@ -235,7 +275,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             gated = [bool(way_marks(steps[stage], index).get("needs")) for index in range(len(ways))]
             branch = next((index for index, way, _ in hero_ways(simulation, steps[stage])
                            if way and all(_holds(condition, simulation, applied, counts,
-                                                 step_address(quest_id, step_id, index), gated[index])
+                                                 step_address(quest_id, step_id, index), gated[index], way)
                                           for condition in way)), None)
             if branch is None:
                 if stage == first and quest.get("story") is True:  # a failed check of the stage's fails forward
@@ -244,6 +284,8 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                     lines.extend(said_fell)
                 break
             told = ways[branch][1]
+            tries = {_s(condition["check"]) for condition in ways[branch][0] if condition.get("check")}
+            used += [change for change in applied if isinstance(change, CheckResolved) and change.kind in tries]
             if quest.get("story") is True:  # what the way taken leaves holds for the ending it may select
                 way = _l(steps[stage].get("any_of"))
                 taken = _d(way[branch]) if way and branch < len(way) else steps[stage]
@@ -265,7 +307,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             if told:  # what came of the way taken (an ending's branch: the gate made a guarded bridge)
                 lines.append(told)
             if stage < len(steps):  # the last step is told by the quest's completion
-                lines.append(QuestNotice(f"{title}: {done}. Next: {following}."))
+                lines.append(QuestNotice(f"{title}: {_stop(done)} Next: {_stop(following)}"))
         dead = _dead_end(simulation, steps[stage], counts) if stage < len(steps) else ""
         if dead:  # judged after the turn's own steps: what they gave before they died counts
             _fail(simulation, quest, facts, dead, changes, lines)
@@ -278,14 +320,14 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                 added = director.next_chapter(simulation, quest, facts)
                 if added is not None:
                     changes.append(added)
-                    lines.append(QuestNotice(f"{title}: {_s(steps[-1].get('summary')) or 'a chapter'}. "
-                                             f"Next: {_s(added.steps[0].get('summary'))}."))
+                    lines.append(QuestNotice(f"{title}: {_stop(_s(steps[-1].get('summary')) or 'a chapter')} "
+                                             f"Next: {_stop(_s(added.steps[0].get('summary')))}"))
                     continue
                 lines.append(QuestNotice(f"{title} cannot go on as it was written."))
             elif more and not story.ending_reached(quest, facts):
                 # A chapter's end, with the story not at an ending: its next chapter is written from here (section 5).
                 changes.append(QuestStatusChanged(quest_id=quest_id, status="awaiting_chapter"))
-                lines.append(QuestNotice(f"{title}: {_s(steps[-1].get('summary')) or 'a chapter'}. "
+                lines.append(QuestNotice(f"{title}: {_stop(_s(steps[-1].get('summary')) or 'a chapter')} "
                                          "What comes next is still to be seen."))
                 continue
             if quest.get("story") is True:  # the ending the facts select, its facts and its line (section 5)
@@ -293,7 +335,9 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                 changes.extend(ended)
                 lines.extend(said_end)
             changes.append(QuestStatusChanged(quest_id=quest_id, status="completed"))
-            paid, said = rewards(quest)
+            brought = sum(sum(_handed(way, applied, _s(condition["hold"])).values())
+                          for way, _ in step_ways(steps[-1]) for condition in way if condition.get("hold"))
+            paid, said = rewards({**quest, "handed": brought} if brought else quest)
             changes.extend(paid)
             changes.extend(giver_thanks(simulation, quest))
             lines.append(QuestNotice(f"Quest complete: {title}." + (f" {said}" if said else "")))
@@ -431,6 +475,10 @@ def fold_quest_offer(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("the hero already has it")
     if not quest_open(simulation, quest):
         return refused("its facts close it")
+    from app.apps.rpg.rules.party.stories import reserved
+
+    if quest_id in reserved(simulation):
+        return refused("it is someone's own story, theirs to ask of a friend")  # party.md, 7
     limit = allows(simulation, "quest", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
@@ -439,15 +487,60 @@ def fold_quest_offer(document: Mapping[str, Any], payload: Mapping[str, Any]):
                    counted(simulation, "quest", answering=_s(payload.get("direction")))])
 
 
+_TAKEN_ON = "taken"  # the step a line answers when it takes on a quest whose first step is no talk with its giver
+
+
+def _giver(quest: Mapping[str, Any]) -> str:
+    return _s(quest.get("giver_id") or quest.get("offered_by"))
+
+
+def _offered_step(quest: Mapping[str, Any], steps: Sequence[Mapping[str, Any]], speaker_id: str) -> str:
+    """How a line to its giver takes on a quest they offer: by its first step when that is to talk with them (the
+    one line does both), else by an address of its own."""
+    quest_id = _s(quest.get("quest_id") or quest.get("id"))
+    first = _d(steps[0]) if steps else {}
+    way = next((index for index, (conditions, _) in enumerate(step_ways(first))
+                if any(_s(condition.get("talk")) == speaker_id for condition in conditions)), None) if first else None
+    return step_address(quest_id, _TAKEN_ON, 0) if way is None else step_address(quest_id, _s(first.get("id")), way)
+
+
+def _taking_on(quest: Mapping[str, Any], steps: Sequence[Mapping[str, Any]]) -> str:
+    asked = _s(_d(steps[0]).get("summary")) if steps else ""
+    asked = asked or _s(quest.get("objective")) or _s(quest.get("summary"))
+    return (f"The hero tells them they will take on what they offered: {_s(quest.get('title'))}"
+            + (f" ({asked})" if asked else ""))
+
+
+def taken_on(simulation: Mapping[str, Any], speaker_id: str, step: str) -> str:
+    """The quest on offer from ``speaker_id`` that a line answering ``step`` takes on, else none (the Vesper
+    playthrough: "I'll find out why the speakers are singing", said to the man who had asked, was only talk)."""
+    if not step or step not in {address for address, _ in open_steps(simulation, speaker_id)}:
+        return ""
+    quest_id = step.split("|", 1)[0]
+    return next((quest_id for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+                 if quest.get("status") == "available" and _s(quest.get("quest_id") or quest.get("id")) == quest_id), "")
+
+
+def told_to(simulation: Mapping[str, Any], quest_id: str, step: str) -> str:
+    """Who a line that takes a quest on says it to, when it answers ``step``, the giver's own: they then answer it (the
+    Vesper playthrough: "Tell me about that voucher, Dex, I'll take it on" took the quest and left Dex silent)."""
+    quest = next((row for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+                  if quest_id and _s(row.get("quest_id") or row.get("id")) == quest_id), {})
+    return _giver(quest) if quest and taken_on(simulation, _giver(quest), step) == quest_id else ""
+
+
 def open_steps(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple[str, str]]:
     """The open steps of the hero's active quests a line to ``speaker_id`` may answer, each way of them (EV-3): its
     address, and what it asks, as the reading is told it (the step's summary, and its ``about``, which describes the
-    subject; no word is matched)."""
+    subject; no word is matched). A quest they offer is among them, for a line that takes it on (``taken_on``)."""
     found: list[tuple[str, str]] = []
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         steps = [_d(step) for step in _l(quest.get("steps"))]
         stage = int(_d(quest.get("progress")).get("stage") or 0)
         quest_id = _s(quest.get("quest_id") or quest.get("id"))
+        if quest.get("status") == "available" and quest_id and _giver(quest) == speaker_id:
+            found.append((_offered_step(quest, steps, speaker_id), _taking_on(quest, steps)))
+            continue
         if quest.get("status") not in _RUNNING or stage >= len(steps) or not quest_id:
             continue
         labels = [_s(_d(row).get("label")) for row in (_l(steps[stage].get("any_of")) or [steps[stage]])]
@@ -458,9 +551,43 @@ def open_steps(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple[str
             if talk is None:
                 continue
             about = [_s(word) for word in (_l(talk.get("about")) or [talk.get("about")]) if _s(word)]
-            asks = _s(steps[stage].get("summary")) + (f" (about: {', '.join(about)})" if about else "")
+            asks = _s(steps[stage].get("summary")) + (
+                f" (done by speaking with them about any of: {', '.join(about)})" if about else "")
             found.append((step_address(quest_id, _s(steps[stage].get("id")), index),
                           asks + (f"; this way: {told}" if told and len(step_ways(steps[stage])) > 1 else "")))
+    return found
+
+
+def check_asked(simulation: Mapping[str, Any], kind: str) -> str:
+    """The title of the running quest whose step asks for this check at the place the hero stands in now ("Search the
+    place at Lantern Street"), else none: a search of the area there is that search."""
+    asking = next((quest_id for quest_id, (_asks, checks) in asked_here(simulation).items() if kind in checks), "")
+    if not asking:
+        return ""
+    quests = map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+    return next((_s(quest.get("title")) for quest in quests
+                 if _s(quest.get("quest_id") or quest.get("id")) == asking), "") or "what you agreed to do"
+
+
+def asked_here(simulation: Mapping[str, Any]) -> dict[str, tuple[str, tuple[str, ...]]]:
+    """What each running quest's open step asks at the place the hero stands in now, by quest: its words, and the
+    checks aimed at no one that do it ("Keep the people at the vigil safe": persuade, or intimidate)."""
+    found: dict[str, tuple[str, tuple[str, ...]]] = {}
+    for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
+        steps = [_d(step) for step in _l(quest.get("steps"))]
+        stage = int(_d(quest.get("progress")).get("stage") or 0)
+        if quest.get("status") not in _RUNNING or stage >= len(steps):
+            continue
+        for _index, way, _told in hero_ways(simulation, steps[stage]):
+            others = [condition for condition in way if not condition.get("check")]
+            checks = [_s(condition["check"]) for condition in way
+                      if condition.get("check") and not condition.get("target")]
+            if (checks and any(condition.get("reach") for condition in others)
+                    and all(_holds(condition, simulation, (), {}, "") for condition in others)):
+                quest_id = _s(quest.get("quest_id") or quest.get("id"))
+                known = found.get(quest_id, ("", ()))[1]
+                found[quest_id] = (_s(steps[stage].get("summary")) or _s(quest.get("objective")),
+                                   tuple(dict.fromkeys((*known, *checks))))
     return found
 
 
@@ -470,5 +597,5 @@ def accepted_step(simulation: Mapping[str, Any], speaker_id: str, step: str) -> 
     return step if step and step in {address for address, _ in open_steps(simulation, speaker_id)} else ""
 
 
-__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "given_for_a_quest", "giver_failed", "fold_quest_offer", "giver_thanks", "hero_ways", "open_steps", "QuestNotice", "quest_progress",
+__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "asked_here", "check_asked", "given_for_a_quest", "giver_failed", "fold_quest_offer", "giver_thanks", "hero_ways", "open_steps", "QuestNotice", "quest_progress", "taken_on", "told_to",
            "step_address", "step_ways", "victories"]

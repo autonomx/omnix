@@ -24,7 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.rules.dialogue import asks, disposition
-from app.apps.rpg.rules.economy.trade import pay_ask
+from app.apps.rpg.rules.economy.asked_coin import pay_ask
 from app.apps.rpg.rules.party import join as joining
 from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.people_memory import witnessed
@@ -121,6 +121,11 @@ def test_a_stall_keeper_refuses_with_no_terms_and_a_gift_turns_it_into_an_ask_me
     assert made and made[0].kind == "recruit" and made[0].ways["favour"]["item"] == "item:lantern"
     assert "buy" not in made[0].ways and set(made[0].ways["checks"]) == {"persuade"}
     assert made[0].ways["coin"] == made[0].ways["wage"] == 3 * MEAL
+    # Their terms are said whole, in the world's own money: a day's wage, the favour, or being convinced.
+    assert asked.lines == ["Mara Venn would come with you for a wage of 1 silver, 8 copper a day, or if you bring them "
+                           "Lantern, or if you can convince them."]
+    given["world_model"]["currency"] = {"units": [{"id": "credit", "name": "credit", "plural": "credits", "worth": 1}]}
+    assert "for a wage of 18 credits a day" in joining.join(given, SELLER, revision=6).lines[0]
     # Bringing the lantern meets it; the party step brings them, free (greed 3).
     opened = _applied(given, asked.changes)
     changes, lines = joining.recruits_met(opened, [ItemRemoved(item_id="item:lantern", to_npc=SELLER)])
@@ -256,6 +261,24 @@ def test_an_unpaid_day_warns_and_the_next_they_leave_and_go_home() -> None:
     # A day paid in between clears the count.
     paid = _applied(warned, [CompanionPaid(npc_id=GUIDE, copper=30, day=2)])
     assert paid["player_state"]["party_state"]["companions"][0]["unpaid_days"] == 0
+
+
+def test_a_missed_wage_is_made_good_by_paying_what_is_owed() -> None:
+    # "Rhee, here are the twelve credits I owe you" was answered "You owe no one here", and the next day they left.
+    from app.apps.rpg.rules.economy import credit
+    from app.apps.rpg.rules.party.upkeep import pay_what_is_owed
+
+    poor = _simulation(silver=0, members=[_member(GUIDE, kind="hireling", wage=30, joined_at=600)])
+    assert not credit.owes(poor, GUIDE)
+    warned = _applied(poor, party_upkeep(poor, before=600, after=600 + DAY)[0])
+    assert credit.owes(warned, GUIDE)
+    changes, lines = pay_what_is_owed(warned, GUIDE)
+    assert not changes and "haven't that much" in lines[0]
+    earned = _applied(warned, [PurseChanged(delta_copper=50, reason="work", counterparty="sink:wages")])
+    outcome = credit._repay(earned, GUIDE, 0)
+    assert not outcome.refused and "wage you owed" in outcome.lines[0]
+    assert sum(change.delta_copper for change in outcome.changes if isinstance(change, PurseChanged)) == -30
+    assert not credit.owes(_applied(earned, outcome.changes), GUIDE)
 
 
 # -- story recruits and leaving -----------------------------------------------------------------------------------

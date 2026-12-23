@@ -16,6 +16,7 @@ family.md, sections 6 to 8). Pure; code decides every answer.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -26,6 +27,7 @@ from app.apps.rpg.foundation.state.changes import (
     ChildExpected, ClosenessChanged, HomeSet, KinTied, MarriageEnded, MemoryNoted, RegardChanged, StateChange, Wed,
 )
 from app.apps.rpg.rules.player.requests import RequestOutcome
+from app.apps.rpg.rules.wording import sentence
 
 TERM_DAYS = {"brisk": 60, "lifelike": 270}  # a season at Brisk, nine months at Lifelike (Q-386)
 LEAVER_COST, KIN_LEAVER_COST = -10, -5
@@ -313,6 +315,12 @@ BLOOD_PRICE_DAYS = 20  # a blood price, in days of the settlement's wage
 TALK_ROUND_TRUST, TALK_ROUND_AFFECTION = -20, 40
 
 
+def _coin(simulation: Mapping[str, Any], amount: int) -> str:
+    from app.apps.rpg.rules.economy import currency
+
+    return currency.say(_d(_sections.world_model_of(simulation)), amount)
+
+
 def _wage(simulation: Mapping[str, Any], settlement: str) -> int:
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.property import day_wage
@@ -334,6 +342,22 @@ def name_child(simulation: Mapping[str, Any], npc_id: str, words: str) -> Reques
     return RequestOutcome([ChildNamed(npc_id=npc_id, name=name)], [f"You name your child {name}."], minutes=0)
 
 
+_CARER_SOUGHT = re.compile(
+    r"\b(?:hire|pay|engage|take on)\b (?:for |us |me )?(?:(?:some(?:one|body)|a (?:hand|person|woman|man|neighbou?r)|help)\b.*\b(?:look after"
+    r"|mind|watch|care for|take care of|sit with)\b|an? (?:\w+ )?(?:carer|nurse(?:maid)?|nanny|minder|child[- ]?minder|sitter)\b)", re.I)
+
+
+def carer_sought(simulation: Mapping[str, Any], text: str) -> str:
+    """The child of the hero's care a line would hire somebody, unnamed, to look after ("I want to hire someone to look
+    after Marrow"): the one it names, else any; "" when it is no such line or there is no child or home."""
+    care = sorted(_d(K.family_of(simulation).get("care")))
+    if not care or not home_of(simulation) or not _CARER_SOUGHT.search(text):
+        return ""
+    called = {child: _s(_d(K.people(simulation).get(child)).get("name")).casefold().split() for child in care}
+    said = set(re.findall(r"[^\W_]+", text.casefold()))
+    return next((child for child in care if called[child] and called[child][0] in said), care[0])
+
+
 def hire_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     from app.apps.rpg.foundation.state.changes import CarerSet
 
@@ -351,10 +375,11 @@ def hire_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         if (_trust(simulation, npc_id) or 0) < CARER_TRUST:
             return RequestOutcome(lines=[f"{name} will not look after your children: they don't trust you."])
     if carer_id in _d(K.family_of(simulation).get("carers")):
-        return _no(f"{name.capitalize()} looks after your children already.")
+        return _no(f"{sentence(name)} looks after your children already.")
     return RequestOutcome([CarerSet(carer_id=carer_id, carer={"since": K.today(simulation), "wage": wage,
                                                               "settlement": settlement, "named": carer_id == npc_id})],
-                          [f"{name.capitalize()} will look after your children while you are away, for a weekly wage."])
+                          [f"{sentence(name)} will look after your children while you are away, for "
+                           f"{_coin(simulation, wage) if wage else 'a weekly wage'}{' a week' if wage else ''}."])
 
 
 def end_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:

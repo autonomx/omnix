@@ -31,8 +31,12 @@ STATEFUL_FAMILIES = frozenset(
     {"move", "buy", "attack", "take", "drop", "give", "use_item", "rest", "quest", "practice", "party"}
 )
 RestKind = Literal["while", "sleep", "camp"]
-StatusTopic = Literal["health", "progress", "inventory", "quests", "skills"]
-STATUS_TOPICS: tuple[str, ...] = ("health", "progress", "inventory", "quests", "skills")
+StatusTopic = Literal["health", "progress", "inventory", "quests", "skills", "standing", "wares",
+                      "food", "beds", "storyteller", "doings", "property", "holdings", "offers", "trade",
+                      "rule", "shares", "war", "sittings", "caravans", "goods", "news", "sickness",
+                      "healers", "places"]
+STATUS_TOPICS: tuple[str, ...] = ("health", "progress", "inventory", "quests", "skills", "standing", "wares",
+                                  "food", "beds", "storyteller", "doings")  # (what the model may name; the rest are code's)
 MOST_AT_ONCE = 10  # goods bought, or things dropped, in one go
 
 
@@ -45,6 +49,9 @@ class SceneEntity:
     topics: tuple[tuple[str, str], ...] = ()  # a person's: (topic id, what it is about) they may be asked of
     steps: tuple[tuple[str, str], ...] = ()  # a person's: (step address, what the step asks) a line may answer
     weaknesses: tuple[tuple[str, str], ...] = ()  # a creature's: (weakness, its names) a line may use (EV-2)
+    now: str = ""  # a quest's: what its open step asks here
+    checks: tuple[str, ...] = ()  # and the checks, aimed at no one, that do it
+    part: bool = False  # a place's: a room of a site that is somewhere else
     working: str = ""  # an ability's: the kind of working it is, which says what it may be for (powers.md, 10)
 
 
@@ -52,6 +59,7 @@ class SceneEntity:
 class SceneView:
     entities: tuple[SceneEntity, ...] = ()
     focus_id: str = ""  # the person the player is in conversation with, whom "him" or "her" means
+    place_id: str = ""  # where the hero stands (a place's ``here`` is a road straight to it)
 
     def of(self, *kinds: str, here: bool | None = None) -> list[SceneEntity]:
         return [
@@ -71,6 +79,12 @@ class ReadingSlots(BaseModel):
     quantity: int | None = Field(default=None, ge=1, le=99)
     bundles: bool = False  # the quantity counts bundles of shots, not shots ("two bundles of arrows"; ammunition.md, 5)
     everything: bool = False  # all of them ("drop all my bread")
+    # The other things one line takes up or puts down ("I take the page and the receipt"), each with how many (0 where
+    # the line did not say): code's own, never the model's.
+    also: tuple[tuple[str, int], ...] = ()
+    # A purchase paid in goods ("my cloak for a stim patch"): the thing carried that is given, and how many of it.
+    swap: str = ""
+    swap_quantity: int | None = Field(default=None, ge=1, le=99)
     wait_minutes: int | None = Field(default=None, ge=1, le=24 * 60)
     until_hour: int | None = Field(default=None, ge=0, le=23)  # the hour of the day to wait until
     tomorrow: bool = False  # that hour tomorrow, whatever the hour now
@@ -88,8 +102,9 @@ class ReadingSlots(BaseModel):
     # What the hero does with a quest of the log (dynamic-quests.md, 7); unset is taking on one offered.
     quest_action: Literal["", "inactive", "active", "abandon", "archive", "restore", "decline"] = ""
     weakness: str = ""  # the weakness of the foe an attack uses (EV-2), one the scene names for it
-    # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water.
-    provision: Literal["", "forage_food", "forage_water", "fill", "boil", "gather"] = ""
+    # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water. ``eat``
+    # is code's own, never the model's: an eating line with nothing at hand to eat.
+    provision: Literal["", "forage_food", "forage_water", "fill", "boil", "gather", "eat"] = ""
     # Care for someone hurt or ill (disease-and-medicine.md, 5), aimed at the patient (the hero when at no one; the
     # second target is the healer asked), and the illness or limb as the line names it.
     treatment: Literal["", "dress", "set", "nurse", "dose", "examine"] = ""
@@ -125,7 +140,7 @@ class ReadingSlots(BaseModel):
     kin_name: str = Field(default="", max_length=60)
     # Money (world-economy.md, 18 and 19): what the hero does with credit, with property, and the amount the line
     # names, as said ("50 silver"); code reads the amount in the world's money.
-    finance: Literal["", "borrow", "repay", "lend"] = ""
+    finance: Literal["", "borrow", "repay", "lend", "give"] = ""
     holding: Literal["", "rent_room", "rent_house", "buy_house", "buy_stall", "buy_workshop", "stock", "margin", "draw",
                      "sell", "sell_room", "sell_house", "sell_stall", "sell_workshop", "store", "fetch", "stake",
                      "cash_stake"] = ""

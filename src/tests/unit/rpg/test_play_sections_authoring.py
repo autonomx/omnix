@@ -139,6 +139,21 @@ def test_the_draft_is_the_whole_of_how_the_world_plays_once_written_into_canon()
     assert set(authorship(parse_play_sections(emptied)[0]).values()) == {"derived"}
 
 
+def test_a_draft_keeps_what_the_worlds_settlements_make() -> None:
+    settled = [{"settlement": "ent:regions:sump", "wealth": "poor", "makes": ["cloth"]}]
+    canon = {**CANON, "economy": {**CANON["economy"], "settlements": settled}}
+    document = play_sections_document(canon)
+    assert document["economy"]["settlements"] == settled
+    draft, findings = draft_findings(document)
+    assert draft is not None and findings == ()
+    assert with_play_sections(CANON, draft)["economy"]["settlements"] == settled
+    # A draft that says nothing of them leaves the canon's, and an empty one removes them.
+    silent = PlaySectionsDraft.model_validate({"economy": {}})
+    assert with_play_sections(canon, silent)["economy"]["settlements"] == settled
+    empty = PlaySectionsDraft.model_validate({"economy": {"settlements": []}})
+    assert "settlements" not in with_play_sections(canon, empty)["economy"]
+
+
 def test_findings_name_what_a_lore_world_lacks() -> None:
     draft = PlaySectionsDraft.model_validate({
         "economy": {"providers": [{"provider_id": "ent:actors:mara", "sells": [

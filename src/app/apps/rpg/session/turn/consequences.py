@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import JournalWritten, StateChange, TimeAdvanced
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.witnesses import WITNESSED
@@ -19,6 +19,15 @@ from app.apps.rpg.foundation.state import access as _sections
 # a turn leads to (quests, pressures) and the foes on the grid do not follow them.
 _NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "let_go", "grow", "note_preference", "settings",
                                         "story_arc"})
+# Turns that show the player something and do nothing else: what they show is no part of the hero's account of the day.
+_SHOWN_NOT_DONE = frozenset({"look", "status", "grow", "note_preference", "settings", "story_arc", "rewind"})
+
+
+def _to_do(document: Mapping[str, Any]) -> list[str]:
+    """What the hero's quests ask next, the newest first: what the day's journal page ends on."""
+    quests = _l(_d(_sections.quest_state_of(_sections.simulation_state_of(document))).get("quests"))
+    return [f"{_s(quest.get('title'))}: {_s(quest.get('objective')).rstrip('.')}." for quest in map(_d, reversed(quests))
+            if quest.get("status") == "active" and _s(quest.get("title")) and _s(quest.get("objective"))][:2]
 
 
 def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int, summary: str,
@@ -44,6 +53,7 @@ def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int,
         # With who was there and who missed something in it (conduct-and-character.md, step 1b).
         happened={"place": hero_location(_d(_sections.simulation_state_of(document))), "text": story,
                   WITNESSED: dict(witnessed or {})},
+        to_do=_to_do(document),
     )
     return JournalWritten(calendar=_d(_sections.campaign_calendar_of(runtime_state)),
                           journal=_d(_sections.player_journal_of(runtime_state)))
@@ -146,7 +156,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.ambient_talk import conversations
     from app.apps.rpg.rules.brokers.outcomes import outcomes as broker_outcomes
     from app.apps.rpg.rules.brokers.visits import visits as broker_visits
-    from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers
+    from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers, said_once
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
     from app.apps.rpg.rules.quest.layer_steps import bottoms, judged, layer_turn
@@ -250,14 +260,14 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # talked of and the turn's banter is a thread (ambient-talk.md, 8)
                  lambda simulation: conversations(simulation, [*applied, *changes], revision=revision,
                                                   player=player),
-                 lambda simulation: ([], causes_learned(simulation, facts.knew))):
+                 lambda simulation: ([], causes_learned(simulation, facts.knew, lines))):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made, owned=bool(changes))  # after its first change, this function's own copy
             facts.note(made)
         changes += made
         lines += said
-    return document, changes, lines
+    return document, changes, said_once(lines)
 
 
 def _people_changed(session: Mapping[str, Any], document: dict[str, Any], applied: list[StateChange], *, turn_id: str,

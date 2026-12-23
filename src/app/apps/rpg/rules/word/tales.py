@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import BoastTried, PurseChanged, StateChange
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import state as S
@@ -51,9 +52,13 @@ class Told:
 
 
 def _here(simulation: Mapping[str, Any]) -> tuple[str, str]:
-    from app.apps.rpg.rules.routines import hero_location
+    """Where the hero is and the settlement whose people would hear them; no settlement out in the wild with nobody
+    by, where there is no one to tell."""
+    from app.apps.rpg.rules.routines import is_wild, present_now
 
-    place = hero_location(simulation)
+    place, people = present_now(simulation)
+    if is_wild(simulation, place) and not people:
+        return place, ""
     return place, T.settlement_of(T.world_of(simulation), place)
 
 
@@ -89,8 +94,21 @@ def _has_crier(simulation: Mapping[str, Any], settlement: str) -> bool:
 
 
 def _label(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """A deed as the hero names it: "You did a service for Tamsin Rho", with the quest it ended, where it was one."""
     told = {"band": "here", "named": True}
-    return Tl.line(simulation, row, told, settlement="", day=int(row.get("day") or 0), hero_name="you").split(" (")[0]
+    said = Tl.line(simulation, row, told, settlement="", day=int(row.get("day") or 0), hero_name="you").split(" (")[0]
+    kind, _, rest = _s(row.get("id")).partition(":")
+    quest = next((_s(_d(item).get("title")) for item in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
+                  if _s(_d(item).get("quest_id")) == rest.rpartition(":")[0]), "") if kind == "quest" else ""
+    return f"{said}, in \"{quest}\"" if quest else said
+
+
+def _told_of(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> str:
+    """The same within a sentence, with when and where it was: the telling is here and now, the deed was there."""
+    said, place = _label(simulation, row), _s(row.get("place"))
+    name = _s(_d(_d(T.world_of(simulation).get("locations")).get(place)).get("name"))
+    said = said[:1].lower() + said[1:] if said.startswith("You ") else said
+    return f"{said}, {Tl.ago(max(0, day - int(row.get('day') or 0)))}" + (f" at {name}" if name else "")
 
 
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
@@ -179,7 +197,7 @@ def _claim(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement:
     if S.about_hero(row) and row.get("true") is not False:
         sent = R.transmit(simulation, word_id, kind="claimed", origin=settlement, day=day, weight=weight, named=True,
                           start_band="near", teller="hero")
-        return Told([sent], [f"You tell them it was you: {_label(simulation, row)}."], minutes=MINUTES)
+        return Told([sent], [f"You tell the people here it was you: {_told_of(simulation, row, day)}."], minutes=MINUTES)
     lie_id = f"claim:{word_id}"
     return _lie(simulation, lie_id, act=_s(row.get("act")), subjects=_l(row.get("subjects")), contradicts=word_id,
                 weight=weight, settlement=settlement, day=day, turn_key=turn_key, witnesses=_l(row.get("witnesses")),
@@ -242,7 +260,7 @@ def _carry(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement:
             return Told(lines=["They know that tale for a lie here."], refused=True)
         sent = R.transmit(simulation, word_id, kind="retold", origin=settlement, day=day, weight=_first_weight(row),
                           named=True, start_band="near", teller="hero")
-        return Told([sent], [f"You tell it again: {_label(simulation, row)}."], minutes=MINUTES)
+        return Told([sent], [f"You tell the tale again to the people here: {_told_of(simulation, row, day)}."], minutes=MINUTES)
     heard = S.heard(simulation, word_id)
     if not mine and not heard:
         return Told(lines=["You haven't heard that to pass on."], refused=True)
@@ -254,7 +272,8 @@ def _carry(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement:
         weight, band, named = _first_weight(row), _s(heard.get("band")) or "near", heard.get("named") is True
     sent = R.transmit(simulation, word_id, kind="carried", origin=settlement, day=day, weight=weight, named=named,
                       start_band=band, teller="hero")
-    return Told([sent], [f"You pass it on: {_label(simulation, row)}."], minutes=MINUTES)
+    return Told([sent], [f"You tell the people here {'of your own deed' if mine else 'what you heard'}: "
+                         f"{_told_of(simulation, row, day)}."], minutes=MINUTES)
 
 
 def _crier_name(simulation: Mapping[str, Any], *, bare: bool = False, start: bool = False) -> str:
@@ -362,7 +381,7 @@ def tale(simulation: Mapping[str, Any], act_name: str, subject: str, *, settleme
         weight = R.release_weight(simulation, act_name, [subject], onlookers=0, witnesses=0, counted=False)
         sent = T.transmission(simulation, kind="release", origin=settlement, day=day, weight=weight, named=True,
                               start_band="near", teller="hero")
-        return Told([R.made(row, [sent])], [f"You tell them how you beat {_label(simulation, row)}."], minutes=MINUTES)
+        return Told([R.made(row, [sent])], [f"You tell the people here of it: {_told_of(simulation, row, day)}."], minutes=MINUTES)
     weight = R.release_weight(simulation, act_name, [subject], onlookers=0, witnesses=0, counted=False)
     return _lie(simulation, f"tale:{act_name}:{subject}", act=act_name, subjects=[subject], contradicts="",
                 weight=weight, settlement=settlement, day=day, turn_key=turn_key, witnesses=[],

@@ -65,6 +65,28 @@ def test_a_member_told_to_wait_stays_there_out_of_the_active_count_and_comes_bac
     assert joining.join(left, DACE, revision=7).changes == [CompanionReturned(npc_id=DACE, limit=3)]
 
 
+def test_a_member_drinks_from_the_waterskin_before_a_night_and_beside_the_hero_at_a_well() -> None:
+    from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
+    from app.apps.rpg.rules import survival
+    from app.apps.rpg.session.turn.resolution import _lived
+
+    simulation = _simulation(members=[_member(DACE)], profiles={}, trust={DACE: 20})
+    simulation["survival"] = {"enabled": True, "waterskin": {"draughts": 5, "quality": "clean"}}
+    simulation["player_state"].setdefault("inventory_state", {})["items"] = [
+        {"item_id": "item:waterskin", "name": "Waterskin", "quantity": 1}]
+    simulation["world_model"]["locations"]["loc:square"]["land"] = {
+        "kind": "town", "size": "town", "setting": "plain", "terrain": "temperate", "settlement": "loc:square"}
+    document = reduce(_document(simulation), [MemberNeedsChanged(npc_id=DACE, thirst=70)])[0]
+    lived = _lived(document, 480, "asleep", stop_at="drain", segment="sleep")
+    assert lived.said == ["Dace drinks from your waterskin."] and not lived.stopped
+    after = reduce(document, lived.changes)[0]["simulation_state"]
+    assert survival.member_bodies(after)[0][2]["thirst"] < survival.NEED_WARNING_AT
+    at_the_well = survival.provision(document["simulation_state"], "fill", turn_key="t", now=600)
+    assert not at_the_well.refused and at_the_well.lines[-1] == "Dace drinks their fill too."
+    drunk = reduce(document, at_the_well.changes)[0]["simulation_state"]
+    assert survival.member_bodies(drunk)[0][2]["thirst"] == 0
+
+
 def test_the_party_size_counts_only_those_travelling_and_a_full_party_refuses_a_return() -> None:
     simulation = _simulation(members=[_member(DACE), _member(INES), _member(KIN)], profiles={},
                              trust={DACE: 20, INES: 20, KIN: 20})

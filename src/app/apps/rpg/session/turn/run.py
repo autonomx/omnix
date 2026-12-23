@@ -25,12 +25,12 @@ from app.apps.rpg.session.turn.request import TurnRequest
 from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, free_action, next_turn, resolve_turn, timed_changes
 from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
-from app.apps.rpg.session.turn.body import body_said, body_step, lived_through, members_said
+from app.apps.rpg.session.turn.body import body_said, body_step, drained_said, lived_through, members_said
 from app.apps.rpg.session.turn.world_tick import clock_minute, world_tick
 from app.apps.rpg.foundation.state import access as _sections
 from .consequences import (
-    _journal, _knowledge, _named_to_the_player, _NOTHING_DONE_IN_THE_WORLD, _offered, _paced, _people_changed, _story, turn_consequences,
-    turn_still_open,
+    _journal, _knowledge, _named_to_the_player, _NOTHING_DONE_IN_THE_WORLD, _offered, _paced, _people_changed, _SHOWN_NOT_DONE, _story,
+    turn_consequences, turn_still_open,
 )
 from .health_told import health_told, stops_at
 from .matter import matter_turn
@@ -92,9 +92,10 @@ def run_planned_turn(
         facts.note(lived.changes)
     minutes = resolution.minutes + lived.minutes
     # who saw the turn's deeds, before the world's tick moves anyone (news-and-reputation.md, section 3)
-    from app.apps.rpg.rules.word.deeds import presence as word_presence
+    from app.apps.rpg.rules.word.deeds import witnesses
 
-    witnessed_by = word_presence(_d(_sections.simulation_state_of(document)))
+    witnessed_by = witnesses(_d(_sections.simulation_state_of(session)), _d(_sections.simulation_state_of(document)),
+                             resolution.changes)
     if minutes:  # the world moves on only when time passed
         road = resolution.stepped if planned.mechanic == "travel" else 0  # the journey's minutes (undertakings, 11)
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road,
@@ -122,7 +123,8 @@ def run_planned_turn(
     if slipped:
         document, _ = reduce(document, slipped, owned=True)
         facts.note(slipped)
-    seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, document), *members_said(session, document), *seen]
+    seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, document), *drained_said(session, document),
+            *members_said(session, document), *seen]
     applied = [*folded.changes, *resolution.changes, *lived.changes, *slipped, *tick_changes]
     quested: list[StateChange] = []
     quest_lines: list[str] = []
@@ -191,7 +193,9 @@ def run_planned_turn(
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
     if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
-        journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join([*lines, *notices]),
+        shown = planned.mechanic in _SHOWN_NOT_DONE or (planned.mechanic, planned.reason) == ("broker", "board")
+        journal = _journal(document, request=request, turn_index=turn_index,
+                           summary=" ".join([*warnings, *seen, *quest_lines] if shown else [*lines, *notices]),
                            # what a person here is told of it holds no cause: the hero alone knows it
                            story=" ".join([*(line for line in _story(lines) if not isinstance(line, Cause)), *notices]),
                            witnessed=kept_of_it)
@@ -813,7 +817,7 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         end_joining()
         let_go()
     if resolution is None:  # the rule found nothing to do here: the attempt is told, and changes nothing
-        planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session)
+        planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session, text)
     offer = roll_offer(session, resolution, offer_card(planned, reading))
     if offer is not None:  # the player rolls it themselves (dice.md): offered, and nothing taken
         ctx.result = offer_result(ctx.session_id, text, offer, trace_id=_s(ctx.trace_id))
@@ -869,7 +873,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     text = _s(ctx.player_input)
     resolution = resolve_turn(planned, session, text)
     if resolution is None:
-        planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session)
+        planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session, text)
     # A card the player has not rolled yet (a suggestion, an answer) is offered first, as a typed line is (dice.md).
     offer = None if card.get("rolled") is True else roll_offer(session, resolution, offer_card(planned, reading))
     if offer is not None:

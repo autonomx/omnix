@@ -41,6 +41,9 @@ _PROJECTION_KEYS = (
 )
 
 
+SCENE_LORE_SOURCE = "runtime_scene_materialization_v1"  # the provenance of a dossier a turn wrote for a newcomer
+
+
 def _mapping(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
@@ -247,6 +250,37 @@ def _public_world_context(bible: Mapping[str, Any]) -> list[str]:
     return context
 
 
+def _without_stand_ins(bible: dict[str, Any], world_entities: Mapping[str, Any]) -> dict[str, Any]:
+    """A campaign's canon without the dossiers a turn wrote over an entity the published world's author wrote: the
+    author's entry is the canon, and the stand-in's pages, invented townsfolk and facts go with it."""
+    authored = {
+        str(key).casefold()
+        for entity_id, entity in world_entities.items()
+        if clean_text(_mapping(entity).get("canon_source"))
+        for key in (entity_id, clean_text(_mapping(entity).get("name")))
+        if key
+    }
+
+    def stands_in(row: Any) -> bool:
+        provenance = _mapping(_mapping(row).get("provenance"))
+        return (
+            clean_text(provenance.get("source_target_id")).casefold() in authored
+            and (provenance.get("provisional") is True or clean_text(provenance.get("source")) == SCENE_LORE_SOURCE)
+        )
+
+    dropped = {clean_text(row.get("document_id")) for row in _rows(bible.get("documents")) if stands_in(row)}
+    if isinstance(bible.get("entities"), Mapping):
+        bible["entities"] = {key: entity for key, entity in bible["entities"].items() if not stands_in(entity)}
+    for key in ("documents", "facts", "relationships"):
+        if isinstance(bible.get(key), list):
+            bible[key] = [row for row in bible[key] if not stands_in(row)]
+    discovery = _mapping(bible.get("discovery_state"))
+    if dropped and isinstance(discovery.get("pages"), Mapping):
+        pages = {page: status for page, status in discovery["pages"].items() if page not in dropped}
+        bible["discovery_state"] = {**discovery, "pages": pages}
+    return bible
+
+
 def _merge_published_world_canon(
     world_canon: Mapping[str, Any],
     campaign_bible: Mapping[str, Any],
@@ -256,7 +290,7 @@ def _merge_published_world_canon(
     """Backfill pinned world canon without losing campaign-owned discoveries."""
 
     merged = deepcopy(dict(world_canon))
-    current = deepcopy(dict(campaign_bible))
+    current = _without_stand_ins(deepcopy(dict(campaign_bible)), _mapping(world_canon.get("entities")))
     merged.update(
         {
             key: value

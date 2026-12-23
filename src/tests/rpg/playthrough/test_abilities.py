@@ -112,6 +112,12 @@ def test_the_hotbar_holds_the_heros_active_abilities(launch) -> None:
     assert play.revision() == revision + 1  # committed as a turn, with no time passing
     assert play.stored()["state"]["turn_count"] == state["turn_count"]
 
+    assert _ability(play, "assign_hotbar", ability_name="Make Camp", hotbar_slot="6").status_code == 200
+    _tired(play, 95)
+    by_slot = _ability(play, "hotbar", hotbar_slot="6")  # as the page sends it: by its number, told by its name
+    assert by_slot.status_code == 200, by_slot.text[:300]
+    assert by_slot.json()["event"]["title"] == "Use Make Camp"
+
     cleared = _ability(play, "remove_hotbar", hotbar_slot="7")
     assert cleared.status_code == 200
     assert "7" not in play.stored()["state"]["hotbar"]

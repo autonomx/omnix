@@ -133,6 +133,11 @@ def test_the_cells_hold_the_hero_their_things_and_let_them_out_when_served() -> 
     assert sim["player_state"]["location_id"] == SQUARE and not sim["player_state"]["inventory_state"]["items"]
     assert [row["item_id"] for row in sim["law"][LB.HELD]] == before
     assert [key for key, _ in dealings.choices(sim)] == ["law:wait_day", "law:serve", "law:pick_lock", "law:slip_out"]
+    starved = {**sim, "survival": {**(sim.get("survival") or {}), "enabled": True, "hunger": 82, "thirst": 10,
+                                   "fatigue": 70}}
+    [fed] = [change for change in dealings.deal(starved, "law:serve", turn_key="t2").changes
+             if isinstance(change, c.NeedsChanged)]  # plain food, water and the floor
+    assert (fed.hunger, fed.thirst, fed.fatigue) == (cells.KEPT_AT - 82, 0, cells.KEPT_AT - 70)
     served = dealings.deal(sim, "law:serve", turn_key="t2")
     assert served.minutes == jailed.hours * 60 and not served.refused
     doc["simulation_state"]["environment"]["absolute_minutes"] += served.minutes

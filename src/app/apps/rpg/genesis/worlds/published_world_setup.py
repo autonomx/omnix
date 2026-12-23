@@ -267,6 +267,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"economy_seasonal": list(sections.seasonal)} if sections.seasonal is not None else {}),
         **({"economy_fairs": [row.model_dump(mode="json") for row in sections.fairs]}
            if sections.fairs is not None else {}),
+        # What each settlement is to its trade: its class and the wares it makes (world-economy.md, 6 and 25).
+        **({"economy_settlements": [row.model_dump(mode="json", exclude_none=True) for row in sections.settlements]}
+           if sections.settlements else {}),
         # The game master's palette (EV-0, EV-10): what its areas hold and favour, as its author wrote it.
         **({"gm_guide": dict(_mapping(canon.get("gm_guide")))} if _mapping(canon.get("gm_guide")) else {}),
         # How its regions play (enemies.md, 7 and 10): an author's danger band and master, by region.
@@ -531,6 +534,8 @@ def world_quest_row(quest: Mapping[str, Any], start: str, *, hook: str = "") -> 
         "title": _to_the_hero(clean_text(quest.get("title") or quest.get("name"))) or _label_from_id(quest_id),
         "objective": _to_the_hero(clean_text(quest.get("objective"))),
         "hook": _to_the_hero(hook),
+        # What it is about, as the world tells it openly: with no hook of a seed's, its giver knows what they asked by it.
+        **({"premise": _to_the_hero(about)} if not hook and (about := clean_text(quest.get("summary"))) else {}),
         "rewards": [clean_text(reward) for reward in quest.get("rewards") or () if clean_text(reward)],
         "locations": places,
         # The player starts at the opening's place, so a quest that names it has already been there.

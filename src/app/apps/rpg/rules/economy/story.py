@@ -17,7 +17,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -52,11 +52,6 @@ def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.foundation.state import access as _sections
 
     return _d(_sections.world_model_of(simulation))
-
-
-def _place_name(simulation: Mapping[str, Any], market: str) -> str:
-    anchor = _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(market)).get("anchor"))
-    return _s(_d(_d(_world(simulation).get("locations")).get(anchor)).get("name")) or market
 
 
 def _group_name(group: str) -> str:
@@ -117,7 +112,7 @@ def told_news(simulation: Mapping[str, Any], market: str) -> list[dict[str, Any]
             level = _int(_d(row.get("levels")).get(definition))
             seen.append({"good": good_name(world, model, definition), "price": _int(price),
                          "was": "cheap" if level <= F.NEWS_CHEAP_K else "dear"})
-        out.append({"from": _place_name(simulation, origin), "ago": _ago(day - _int(row.get("day"))),
+        out.append({"from": market_trade.market_name(simulation, origin), "ago": _ago(day - _int(row.get("day"))),
                     "teller": _s(row.get("teller")) or "a carter", "seen": seen})
     return out
 
@@ -130,10 +125,124 @@ def news_line(simulation: Mapping[str, Any], market: str) -> str:
         return ""
     parts = []
     for row in told_news(simulation, market):
-        goods = "; ".join(f"{_s(seen['good']).casefold()} was {seen['was']} there ({coins(seen['price'], simulation)})"
+        goods = "; ".join(f"the price of {_s(seen['good']).casefold()} was {seen['was']} there ({coins(seen['price'], simulation)})"
                           for seen in row["seen"])
         parts.append(f"Word from {row['from']}, brought by {row['teller']} {row['ago']}: {goods}.")
     return " ".join(parts)
+
+
+_ASKS_TRADE = re.compile(r"\b(?:profits?|trade goods|resell|trade runs?|caravans?|"
+                         r"(?:goods|sell|sells|selling)\b.{0,60}\b(?:another|other|next|different) "
+                         r"(?:market|district|town|city|village|place|settlement)s?)\b", re.IGNORECASE | re.DOTALL)
+
+
+def asked_of_trade(text: str) -> bool:
+    """Whether a question is of trading between markets ("What could I sell for a profit in another district?")."""
+    return bool(text.rstrip(" \"\u201d").endswith("?") and _ASKS_TRADE.search(text))
+
+
+_ASKS_CARAVANS = re.compile(r"\bcaravans?\b.{0,40}\b(?:road|way|due|today|tomorrow|soon|coming|going|left|leaving|here|about)\b|"
+                            r"\b(?:when|any|next|which)\b.{0,30}\bcaravans?\b", re.IGNORECASE)
+_ASKS_PRICE = re.compile(r"\b(?:sells? for|costs?|fetch(?:es)?|price|going for|go(?:es)? for|worth|how much)\b", re.IGNORECASE)
+_ASKS_GOODS = re.compile(r"\b(?:prices?|goods|sells?|buys?|cheap|dear|profit|worth)\b", re.IGNORECASE)
+
+
+def caravans_told(simulation: Mapping[str, Any]) -> list[str]:
+    """The caravans on the road to and from this market, as its gate knows them: one that left here, or is due here."""
+    from app.apps.rpg.rules.economy.caravans import under_way
+    from app.apps.rpg.rules.economy.markets import good_name
+
+    market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
+    if not market:
+        return []
+    model, book, world = market_trade.model_of(simulation), market_trade.book_of(simulation), _world(simulation)
+    day, lines = market_trade.today(simulation), []
+    for row in under_way(book).values():
+        ends = [_s(row.get("origin")), _s(row.get("destination"))]
+        if market in ends:
+            there, days = market_trade.market_name(simulation, ends[ends[0] == market]), day - _int(row.get("departed"))
+            left = "today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago"
+            load = ", ".join(f"{count} {good_name(world, model, key).casefold()}" for key, count in sorted(_d(row.get("load")).items()))
+            lines.append(f"A caravan left {'here for ' + there if ends[0] == market else there + ' for here'} {left}"
+                         f"{f' with {load}' if load else ''}.")
+    return lines
+
+
+def asked_of_caravans(text: str) -> bool:
+    """Whether a question of trade is of the caravans alone, and is answered with them alone."""
+    return bool(asked_of_trade(text) and _ASKS_CARAVANS.search(text) and not _ASKS_GOODS.search(text))
+
+
+def goods_priced(simulation: Mapping[str, Any], text: str) -> tuple[str, ...]:
+    """The trade goods of this market whose price a question asks ("What does cloth sell for here?"), by key; ()
+    otherwise."""
+    from app.apps.rpg.rules.economy.markets import good_name
+
+    market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
+    if not market or not text.rstrip(" \"\u201d").endswith("?") or not _ASKS_PRICE.search(text):
+        return ()
+    model, world = market_trade.model_of(simulation), _world(simulation)
+    return tuple(key for key in sorted(_d(_d(_d(model.get("settlements")).get(market)).get("targets")))
+                 if re.search(rf"\b(?:do|does|is|are|of|for|sell|buy)\s+(?:the\s+|my\s+|a\s+|some\s+)?"
+                              rf"{re.escape(good_name(world, model, key))}\b\s*(?:\?|sells?\b|costs?\b|go(?:es|ing)?\b|"
+                              rf"fetch|worth\b|here\b|now\b|today\b|in\b)", text, re.IGNORECASE))
+
+
+def trade_told(simulation: Mapping[str, Any], *, caravans: bool = False, only: Collection[str] = ()) -> list[str]:
+    """What any trader here could say of the market's trade: its goods and today's prices, cheap or dear against what
+    they usually go for; what is made here and what is brought in; what the markets a road away make and buy in; and
+    the word of prices there, as the past with its age. Today's prices elsewhere are never told: no one has seen them.
+    ``only``: the goods a question of prices names, told alone, and ``caravans``, the caravans alone."""
+    from app.apps.rpg.rules.economy import routes
+    from app.apps.rpg.rules.economy.markets import good_name
+    from app.apps.rpg.rules.economy.trade import coins, offers_of, price_of, sellers_here, stock_left
+
+    market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
+    if not market:
+        return ["There is no market here to trade in."]
+    model, book, world = market_trade.model_of(simulation), market_trade.book_of(simulation), _world(simulation)
+    places = _d(model.get("settlements"))
+
+    def names(keys: Any) -> str:
+        return ", ".join(good_name(world, model, key).casefold() for key in sorted(keys))
+
+    def wares(sid: str) -> tuple[list[str], list[str]]:
+        accept, received = _d(_d(places.get(sid)).get("accept")), set(_l(_d(places.get(sid)).get("received")))
+        return ([key for group, keys in accept.items() if group not in received for key in _l(keys)],
+                [key for group, keys in accept.items() if group in received for key in _l(keys)])
+
+    asks: dict[str, int] = {}  # as the counters list them, taxes and all
+    for seller in sellers_here(simulation):
+        for offer in offers_of(simulation, seller):
+            if (good := _s(offer.get("market_good"))) and stock_left(simulation, offer) != 0:
+                price = price_of(simulation, seller, offer)[0]
+                asks[good] = min(price, asks.get(good, price))
+    news = news_line(simulation, market) or "No caravan has brought word of prices elsewhere lately."
+    if caravans:
+        return [*(caravans_told(simulation) or ["No caravan is on the road to or from here today."]), news]
+    rows = []
+    for definition in sorted(only or _d(_d(places.get(market)).get("targets"))):
+        paid = quotes.best_bid(model, book, market, definition)  # one sold here: without it every trip looks a gain
+        fetches = f"sells for {coins(paid, simulation)}" if paid else "nobody here is buying it"
+        if definition not in asks:
+            rows.append(f"{names([definition])} (none to be had now, {fetches})")
+            continue
+        level = quotes.factor(model, market, definition, quotes.held(model, book, market, definition))
+        how = " and cheap now" if level <= F.NEWS_CHEAP_K else " and dear now" if level >= F.NEWS_DEAR_K else ""
+        rows.append(f"{names([definition])} (costs {coins(asks[definition], simulation)}{how}, {fetches})")
+    if only:
+        return [f"In {market_trade.market_name(simulation, market)}: {', '.join(rows)}."]
+    made, brought = wares(market)
+    lines = [f"Trade goods in {market_trade.market_name(simulation, market)}: {', '.join(rows)}."
+             + (f" Made here: {names(made)}." if made else "") + (f" Brought in: {names(brought)}." if brought else "")]
+    ways = _d(model.get("routes"))
+    for other in routes.neighbours(ways, market):
+        makes, buys = wares(other)
+        days = _int(_d(ways.get(routes.route_id(market, other))).get("days"))
+        name = market_trade.market_name(simulation, other)
+        lines.append(f"{name[:1].upper()}{name[1:]}, {days} day{'' if days == 1 else 's'} off by caravan, makes "
+                     f"{names(makes) or 'nothing of its own'}" + (f" and buys in {names(buys)}." if buys else "."))
+    return [*lines, *caravans_told(simulation), news]
 
 
 def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -149,7 +258,7 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
     region = region_here(simulation)
     here = markets_of(simulation, region)
     counters = _d(book.get(_book.COUNTERS))
-    places = {sid: _place_name(simulation, sid) for sid in here}
+    places = {sid: market_trade.market_name(simulation, sid) for sid in here}
     short = [{"good": _group_name(group), "where": places[sid], "days": days}
              for sid in here for group, days in sorted(_shortages(book, sid).items())]
     plenty = [{"good": _group_name(_s(group)), "where": places[sid]}
@@ -159,7 +268,7 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
               if holder.startswith(f"{HOLDER_PREFIX}{sid}:") and _int(_d(row).get(_book.CASH)) <= 0
               and not any(_int(count) > 0 for count in _d(_d(_d(row).get(_book.COUNTS)).get(sid)).values())]
     conditions = routes.conditions(simulation, _world(simulation), model)
-    closed = [f"{_place_name(simulation, _s(_d(route).get('a')))} to {_place_name(simulation, _s(_d(route).get('b')))}"
+    closed = [f"{market_trade.market_name(simulation, _s(_d(route).get('a')))} to {market_trade.market_name(simulation, _s(_d(route).get('b')))}"
               for route_id, route in sorted(_d(model.get("routes")).items())
               if _d(conditions.get(route_id)).get("open") is False
               and ({_s(_d(route).get("a")), _s(_d(route).get("b"))} & set(here))]
@@ -363,7 +472,7 @@ def shortage_quest(simulation: Mapping[str, Any], asked: Mapping[str, Any], give
     definition, units, group, market = asked["definition"], asked["units"], asked["group"], asked["market"]
     name = good_name(world, model, definition)
     pay = int(asked.get("pay") or 0)
-    where = _place_name(simulation, market)
+    where = market_trade.market_name(simulation, market)
     giver_name = _s(_d(people.get(giver)).get("name")) or giver
     summary = f"Bring {units} × {name} to {giver_name}"
     hook = (f"{where} is short of {_group_name(group)}. {giver_name} would take {units} × {name} off your hands, "
@@ -443,7 +552,7 @@ def supplied(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[l
         return [], ""
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
     changes: list[Any] = []
-    left = units
+    left = units - _int(quest.get("handed"))  # what the hero already put in the giver's hands this turn
     for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items")):
         item = _d(item)
         if left <= 0:
@@ -466,5 +575,6 @@ def supplied(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[l
                      + ".")
 
 
-__all__ = ["NEWS", "SOURCE", "facts", "markets_of", "market_words", "news_line", "open_shortage", "region_here",
-           "shortage_giver", "shortage_offers", "shortage_quest", "supplied", "told_news", "wrong_claims"]
+__all__ = ["NEWS", "SOURCE", "asked_of_trade", "facts", "markets_of", "market_words", "news_line", "open_shortage", "region_here",
+           "shortage_giver", "shortage_offers", "shortage_quest", "supplied", "told_news", "trade_told",
+           "wrong_claims"]

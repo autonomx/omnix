@@ -92,7 +92,7 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
         changes = [*([counted] if counted is not None else []), *body,
                    LocationChanged(location_id=here, location_name=f"The road between {first} and {second}"),
                    PresenceChanged(location_id=here, present_npc_ids=()), passing]
-        return TravelResolution(changes, [*ride_lines, *_road_lines(walked)], minutes=minutes, destination=here,
+        return TravelResolution(changes, [*ride_lines, *_road_lines(walked.camps, walked.used)], minutes=minutes, destination=here,
                                 target=target, critical_at=walked.critical_at, ride_lines=ride_lines, halted=True)
     if walked.stopped or walked.ill:
         return _stopped(document, counted, body, passing, walked, current, (start_end, target), driven.along, name,
@@ -124,22 +124,22 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     customs, customs_lines = hero_customs(simulation, start_end, target,  # a region's border (world-economy.md, 12)
                                           turn_key=f"{turn_key}:{segment}")
     changes += customs
-    here = routines.described(simulation, present, now + minutes, since=now, hero_at=target)
     # The place's own description reaches the narrator with the scene (runtime_state.current_scene).
     verb = _verb(assignment)
     lines = [f"You {verb} to {name}; the road takes {_took(minutes)}.", *ride_lines]
     lines += _going_lines(going, paced, road)
     lines += ["You catch the rain in your waterskin on the way."] if caught else []
-    lines += _road_lines(walked)
+    lines += _road_lines(walked.camps, walked.used)
     lines += customs_lines
-    if here:
-        lines.append(f"Here: {', '.join(here)}.")
+    lines += routines.who_is_here(simulation, present, now + minutes, since=now, hero_at=target)
     from app.apps.rpg.rules.population import crowd_line
 
-    lines += crowd_line(simulation, target, now + minutes)
+    from app.apps.rpg.rules.politics.told import soldiers_here
+
+    lines += [*crowd_line(simulation, target, now + minutes), *soldiers_here(simulation, target)]
     return TravelResolution(changes, [*lines, *quest_lines], minutes=minutes, destination=target,
                             quest_lines=quest_lines, target=target, critical_at=walked.critical_at,
-                            ride_lines=ride_lines, verb=verb)
+                            ride_lines=ride_lines, verb=verb, camps=walked.camps, used=dict(walked.used), toll_lines=customs_lines)
 
 
 @dataclass(frozen=True)
@@ -288,12 +288,13 @@ def _night_day(minute: int) -> int:
 
 
 def _verb(assignment: Any) -> str:
-    """How the hero went (section 13): riding a mount, driving a wagon or vehicle, else travelling."""
+    """How the hero went (section 13): riding a mount, driving a wagon or vehicle, carried, or on foot: said, for a
+    ninety-minute walk told only as "you travel" was narrated as a long ride."""
     from app.apps.rpg.rules.assignment import HERO
 
     seat = assignment.seat_of(HERO)
     if seat.how != "operate":
-        return "travel"
+        return "travel" if seat.ride else "walk"
     return "ride" if assignment.role(seat.ride) == "mount" else "drive"
 
 
@@ -312,6 +313,21 @@ def _rejoined(simulation: Mapping[str, Any], current: str) -> list[StateChange]:
 
     return [RideMoved(item_id=_s(row.get("item_id")), place="with_party") for row in ride_rows(simulation)
             if place_of(row) == (WAITING, current)]
+
+
+def _brought_round(simulation: Mapping[str, Any], done: Sequence[StateChange], inside: str, step: str) -> list[StateChange]:
+    """The rides this journey left at a door, with the party again as it comes out of the building at ``step``: the
+    Vesper playthrough's e-bike was left behind at the way in, on a ride that only went through."""
+    from app.apps.rpg.foundation.state.changes import RideMoved
+    from app.apps.rpg.rules.rides import WAITING, place_of, ride_rows
+    from app.apps.rpg.rules.ways import indoors
+
+    world = _d(_sections.world_model_of(simulation))
+    if not indoors(world, inside) or indoors(world, step):
+        return []
+    left = {(change.item_id, change.place_id) for change in done if isinstance(change, RideMoved) and change.place == WAITING}
+    return [RideMoved(item_id=_s(row.get("item_id")), place="with_party") for row in ride_rows(simulation)
+            if place_of(row)[0] == WAITING and (_s(row.get("item_id")), place_of(row)[1]) in left]
 
 
 def _wait_at_door(simulation: Mapping[str, Any], outside: str, inside: str) -> tuple[list[StateChange], list[str]]:
@@ -385,7 +401,7 @@ def _stopped(document: Mapping[str, Any], counted: TurnCounted | None, body: lis
     worse_off = {2: " and weakened", 3: " and weakened", 4: ", weakened and failing"}.get(stages[need], "")
     lines = [f"On the road to {goal} you can go no further, {state}{worse_off}: you stop where you are, "
              f"{_took(walked.minutes)} on."]
-    lines += _road_lines(walked)
+    lines += _road_lines(walked.camps, walked.used)
     return TravelResolution(changes, lines, minutes=walked.minutes, destination=here, target=road[1],
                             critical_at=walked.critical_at, stopped=True)
 
@@ -415,11 +431,14 @@ def _going_lines(going: Any, paced: int, road: int) -> list[str]:
     return [f"{said}: the way takes {_took(road)}, not {_took(paced)}."]
 
 
-def _road_lines(walked: Walked) -> list[str]:
+def _road_lines(camps: int, used: Mapping[str, int]) -> list[str]:
     """What the road did, in words (needs.md): the nights camped, and what was eaten and drunk from the pack."""
     lines = []
-    if walked.camps:
-        lines.append(f"You camp {walked.camps} night{'s' if walked.camps > 1 else ''} on the way.")
-    if walked.used:
-        lines.append("From your pack: " + ", ".join(f"{name} x{count}" for name, count in walked.used.items()) + ".")
+    if camps:
+        lines.append(f"You camp {camps} night{'s' if camps > 1 else ''} on the way.")
+    if set(used) == {"waterskin"}:  # nothing was eaten: the narrator tells a meal where the line says one
+        draughts = used["waterskin"]
+        lines.append(f"You drink from your waterskin on the way ({draughts} draught{'s' if draughts > 1 else ''}).")
+    elif used:
+        lines.append("You eat and drink from your pack on the way: " + ", ".join(f"{name} x{count}" for name, count in used.items()) + ".")
     return lines

@@ -50,6 +50,32 @@ def model_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return effective_model(simulation, with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation)))))
 
 
+def market_name(simulation: Mapping[str, Any], market: str) -> str:
+    """A market as said in a sentence: a town by its own name, a district (a region whose venues trade as one) by
+    the region's, never by the venue its stalls stand at."""
+    anchor = _s(_d(_d(model_of(simulation).get("settlements")).get(market)).get("anchor")) or market
+    row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(anchor))
+    region = _s(row.get("region_name")) if anchor != market and _s(row.get("region_id")) == market else ""
+    if region:
+        return "the " + region[4:] if region.startswith("The ") else region
+    return _s(row.get("name")) or market
+
+
+def way_into(simulation: Mapping[str, Any], market: str) -> str:
+    """The place of a settlement the hero comes to first by the open ways ("I go to the Sump Levels", a district of
+    several venues); "" when they are in it, or no way leads there."""
+    from app.apps.rpg.rules.crime.law import route_minutes
+
+    world, here = _d(_sections.world_model_of(simulation)), market_here(simulation)
+    start = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
+    if not market or here == market:
+        return ""
+    ways = {place: minutes for place, row in _d(world.get("locations")).items()
+            if _s(_d(_d(row).get("land")).get("settlement")) == market and not _s(_d(row).get("site_id"))
+            and (minutes := route_minutes(world, start, str(place))) is not None}
+    return min(ways, key=lambda place: (ways[place], place)) if ways else ""
+
+
 def with_margins(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
     """The economy's model with the Trade margins setting's curve bounds (section 22): unchanged at normal."""
     from app.apps.rpg.rules.settings import amount
@@ -295,5 +321,5 @@ def stall_draw(simulation: Mapping[str, Any], stall: str, key: str, count: int, 
 
 __all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "asking_at", "book_of", "class_of_person", "holder_count",
            "household_of_person", "with_margins",
-           "is_market_offer", "licence_bought", "licence_due", "market_here", "model_of", "payee", "reward_paid",
+           "is_market_offer", "licence_bought", "licence_due", "market_here", "market_name", "model_of", "payee", "reward_paid",
            "service_level", "stall_draw", "stall_price", "taxed", "today"]

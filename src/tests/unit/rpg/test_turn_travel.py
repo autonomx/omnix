@@ -46,7 +46,7 @@ def test_a_journey_moves_the_party_says_who_is_there_and_takes_the_roads_time() 
     assert [change.type for change in travel.changes] == ["turn_counted", "needs_changed", "body_clocked",
                                                           "member_needs_changed", "location_changed", "presence_changed", "time_advanced",
                                                           "experience_gained"]
-    assert travel.lines == ["You travel to The Village; the road takes 20 minutes.", "Here: Orik, Liora.",
+    assert travel.lines == ["You walk to The Village; the road takes 20 minutes.", "Here: Orik.", "With you: Liora.",
                             "You gain 15 experience."]
     document, _ = reduce(campaign, travel.changes)
     simulation = document["simulation_state"]
@@ -62,9 +62,24 @@ def test_a_journey_moves_the_party_says_who_is_there_and_takes_the_roads_time() 
 def test_a_place_further_off_is_one_journey_by_each_place_on_the_way() -> None:
     far = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:ruins"), _campaign())
     assert not far.refused and far.destination == "loc:ruins" and far.minutes == 140  # one turn, both roads (EV-7)
-    assert far.lines[:2] == ["You travel to The Ruins; the way takes 140 minutes.", "Here: Liora."]
+    assert far.lines[:2] == ["You walk to The Ruins; the way takes 140 minutes.", "With you: Liora."]
     assert [change.location_id for change in far.changes if change.type == "location_changed"] == ["loc:village",
                                                                                                     "loc:ruins"]
+
+
+def test_the_way_to_a_place_is_told_when_asked() -> None:
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    campaign = _campaign()
+    campaign["simulation_state"]["world_model"]["locations"]["loc:island"] = {"name": "The Island", "exits": {}}
+    try:
+        for place, line in (("loc:village", "The Village is about 20 minutes from here."),
+                            ("loc:ruins", "The Ruins is about 140 minutes from here, by way of The Village first."),
+                            ("loc:island", "No road you know leads from here to The Island.")):
+            told = resolve_turn(PlannedAction(mechanic="look", target_id=place, reason="asks_the_way"), campaign, "Where is it?")
+            assert told is not None and told.refused and not told.told and told.lines == [line]
+    finally:
+        del campaign["simulation_state"]["world_model"]["locations"]["loc:island"]
 
 
 def test_a_journey_stops_where_a_quests_place_is_reached() -> None:
@@ -72,7 +87,7 @@ def test_a_journey_stops_where_a_quests_place_is_reached() -> None:
     campaign["simulation_state"]["quest_state"] = {"quests": [{"id": "quest:v", "title": "V", "status": "active",
                                                                 "locations": ["loc:village"]}]}
     far = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:ruins"), campaign)
-    assert far.destination == "loc:village" and far.lines[0] == "You set out for The Ruins and stop at The Village, 20 minutes on."
+    assert far.destination == "loc:village" and far.lines[0] == "You set out for The Ruins and stop at The Village, 20 minutes on. The Ruins is still ahead."
 
 
 def test_a_place_no_road_reaches_and_the_place_the_hero_is_in_are_refused_and_change_nothing_else() -> None:
@@ -110,3 +125,24 @@ def test_a_quest_finished_earns_its_givers_regard() -> None:
     changes, _ = arrival_changes(_campaign([quest])["simulation_state"], "loc:village")
     regard = [change for change in changes if change.type == "regard_changed"]
     assert [(change.npc_id, change.delta) for change in regard] == [("npc:orik", DONE_REGARD)]
+
+
+def test_a_journey_the_turns_roads_do_not_finish_says_the_place_is_still_ahead(monkeypatch) -> None:
+    """The Vesper playthrough: four roads ended a mile short of the station, and the hero looked around a station
+    they were not in; and four places found said "You gain 15 experience." four times."""
+    import app.apps.rpg.session.turn.travel as travel_turn
+    from app.apps.rpg.session.turn.resolvers import outcome_lines
+
+    whole = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:ruins"), _campaign())
+    assert whole.lines[-1] == "You gain 30 experience." and sum("experience" in line for line in whole.lines) == 1
+    monkeypatch.setattr(travel_turn, "MOST_ROADS", 1)
+    streets = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:ruins"), _campaign())
+    assert streets.destination == "loc:ruins"  # many short roads, a city's streets, are one way
+    monkeypatch.setattr(travel_turn, "A_SHORT_WAY", 1)
+    campaign = _campaign()
+    short = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:ruins"), campaign)
+    assert short.destination == "loc:village" and "The Ruins is still ahead" in short.lines[0]
+    [far] = outcome_lines(PlannedAction(mechanic="look", target_id="loc:village"), campaign)
+    assert "You are at The Grove, not there." in far and "Farms and gate scars." in far
+    here = outcome_lines(PlannedAction(mechanic="look", target_id="loc:grove"), campaign)
+    assert here[0] == "You look around The Grove."

@@ -56,6 +56,10 @@ def test_a_good_answer_is_kept_whole_with_prices_set_by_code() -> None:
     assert trader["sells"] == [{"kind": "drink", "name": "Pear cider", "description": "", "price": {"gold": 0, "silver": 0, "copper": 2}}]
     assert trader["id"] == pop.person_id(TOWN, "Dara Vell") and trader["id"].startswith("pop:")
     assert package["crowd"] == {TOWN: {"evening": 30}} and package["digest"]
+    # A made seller's goods are plain things: priced by what a meal costs, not by the world's arms and gear.
+    gear = {"offers": {"smith": [{"service_kind": "shop_goods", "price": {"gold": 3}}],
+                       "cook": [{"service_kind": "meal", "price": {"copper": 3}}]}}
+    assert pop.price_for(gear, "shop_goods") == {"gold": 0, "silver": 1, "copper": 0}
     assert pop.price_for({}, "lodging") == {"gold": 0, "silver": 5, "copper": 0}  # a world selling none: the fallback
 
 

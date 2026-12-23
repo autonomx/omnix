@@ -392,7 +392,7 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     rows = []
     for row in asking.unresolved_asks_of(simulation, npc_id):
         ways = row.get("ways") if isinstance(row.get("ways"), Mapping) else {}
-        coin = int(ways.get("coin") or 0)
+        coin = asking.coin_asked(row, simulation)
         ask: dict[str, Any] = {"id": str(row.get("ask_id") or ""), "about": str(row.get("about") or ""),
                                "status": str(row.get("status") or "")}
         if row.get("status") == "open":

@@ -32,6 +32,29 @@ LEFT_WAITING = "left_waiting"  # that bond move's reason
 WANT_BOND = -1  # each day a member with the hero starts with a need at its worst (party.md, 2 and 4)
 
 
+def wage_owed(simulation: Mapping[str, Any], npc_id: str) -> int:
+    """The coin a hireling in the party has been left without: the wage of each day missed since they were last paid."""
+    row = next((row for row in all_members(simulation) if _s(row.get("npc_id")) == npc_id), {})
+    return int(row.get("wage") or 0) * int(row.get("unpaid_days") or 0) if row.get("kind") == "hireling" else 0
+
+
+def pay_what_is_owed(simulation: Mapping[str, Any], npc_id: str) -> tuple[list[StateChange], list[str]]:
+    """The hero makes good a missed wage. The warning says they won't go another day without it, and "here are the
+    twelve credits I owe you" was answered that nothing is owed: the bond lost stays lost, the warning is answered."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.economy.market_trade import household_of_person
+    from app.apps.rpg.rules.economy.trade import coins, purse
+
+    owed = wage_owed(simulation, npc_id)
+    name = next((_s(row.get("name")) for row in all_members(simulation) if _s(row.get("npc_id")) == npc_id), "") or npc_id
+    if purse(simulation) < owed:
+        return [], [f"You owe {name} a wage of {coins(owed, simulation)}, and haven't that much."]
+    return ([PurseChanged(delta_copper=-owed, reason=f"{WAGE_REASON}{npc_id}",
+                          counterparty=household_of_person(simulation, npc_id, "sink:wages")),
+             CompanionPaid(npc_id=npc_id, copper=owed, day=routines.clock(simulation) // routines.MINUTES_PER_DAY)],
+            [f"You pay {name} the {coins(owed, simulation)} of wage you owed; they will go on with you."])
+
+
 def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
     """Wages for each day from the one after ``before`` to the one ``after`` is in (campaign minutes)."""
     from app.apps.rpg.rules import routines, survival
@@ -100,4 +123,4 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
     return changes, lines
 
 
-__all__ = ["LEFT_WAITING", "UNPAID_BOND", "UNPAID_LEAVES_AT", "WAGE_REASON", "WAITING_BOND", "party_upkeep"]
+__all__ = ["LEFT_WAITING", "UNPAID_BOND", "UNPAID_LEAVES_AT", "WAGE_REASON", "WAITING_BOND", "party_upkeep", "pay_what_is_owed", "wage_owed"]

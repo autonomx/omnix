@@ -196,21 +196,36 @@ def _manner_held(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def state_of_mind(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How they are right now, as someone who talks with the hero: ill first, as it shows (disease-and-medicine.md,
-    section 9), with their grief beside it; else their ``mood``."""
-    from app.apps.rpg.rules.health.talk import shows
+    section 9), then how they are hurt, with their grief beside it; else their ``mood``."""
+    from app.apps.rpg.rules.health.talk import hurts, shows
 
-    ill, held = shows(simulation, npc_id), mood(simulation, npc_id)
-    if not ill:
+    ill, hurt, held = shows(simulation, npc_id), hurts(simulation, npc_id), mood(simulation, npc_id)
+    if not ill and not hurt:
         return held
-    said = ill if ill.startswith(("ill ", "gravely ill", "recovering")) else f"ill: {ill}"
+    said = ill if not ill or ill.startswith(("ill ", "gravely ill", "recovering")) else f"ill: {ill}"
+    said = "; ".join(part for part in (said, hurt and f"hurt: {hurt}") if part)
     return said + (f"; {held}" if held.startswith("grieving") else "")
 
 
 def mood(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How they are right now, their health aside (section 4, version 2), by the first that holds: ``grieving`` (or ``grieving, angry``)
     while a death they heard of is fresh (family.md, section 5); ``worried`` when a pressure on their place has
-    escalated; ``busy`` when their day has them at work (where they sell); else ``at ease``. It shapes how
-    they answer, never what they grant."""
+    escalated; ``busy`` when their day has them at work (where they sell); else ``at ease``. At an hour their day has
+    them asleep, the hero's words woke them, and that is told first. It shapes how they answer, never what they
+    grant."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime.notice import asleep
+
+    mind = _mind(simulation, npc_id)
+    if not asleep(_d(_sections.world_model_of(simulation)), npc_id, routines.clock(simulation)):
+        return mind
+    return WOKEN if mind in {"busy", "at ease"} else f"{WOKEN}, {mind}"
+
+
+WOKEN = "asleep until the hero's words woke them"
+
+
+def _mind(simulation: Mapping[str, Any], npc_id: str) -> str:
     from app.apps.rpg.rules import routines
 
     grief = grief_of(simulation, npc_id)
@@ -248,6 +263,7 @@ def manner_landed(simulation: Mapping[str, Any], npc_id: str, manner: str) -> An
     label; code decides what it is worth."""
     from app.apps.rpg.foundation.state.changes import MANNERS, MannerLanded
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.family.kin import of_their_blood
 
     if manner not in MANNERS or manner == "plain" or conversation_ended(simulation, npc_id):
         return None
@@ -256,6 +272,8 @@ def manner_landed(simulation: Mapping[str, Any], npc_id: str, manner: str) -> An
     points = manner_points(profile_of(simulation, npc_id), manner)
     if manner == "flirting" and grief_of(simulation, npc_id):
         points = -1  # no flirting lands with someone grieving (family.md, section 5)
+    if manner == "flirting" and of_their_blood(simulation, npc_id):
+        points = -1  # nor with the hero's own family
     if not points:
         return None
     return MannerLanded(npc_id=npc_id, manner=manner, points=points,

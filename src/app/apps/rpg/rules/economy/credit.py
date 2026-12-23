@@ -32,7 +32,7 @@ from app.apps.rpg.rules.economy.livelihood import Outcome
 
 HERO = _book.HERO
 OPEN, REPAID, SEIZED, DEFAULTED = "open", "repaid", "seized", "defaulted"
-ACTIONS = ("borrow", "repay", "lend")
+ACTIONS = ("borrow", "repay", "lend", "give")
 # Who lends, and their weekly interest in thousandths.
 LENDERS = {
     "moneylender": (re.compile(r"\b(money.?lend|lender|banker|usurer|money.?changer|pawn)", re.I), 40),
@@ -126,7 +126,8 @@ _NUMBER = re.compile(r"\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|
 _WHOLE = re.compile(r"\b(?:all|every\w*|full|fully|whole|entire\w*|owe|owed|debts?|lot|rest)\b", re.I)
 
 
-def _money(simulation: Mapping[str, Any], text: str) -> int:
+def money_of(simulation: Mapping[str, Any], text: str) -> int:
+    """The coin a line's words name, in copper (0: none)."""
     from app.apps.rpg.rules.economy.currency import read
 
     amounts = read(_world(simulation), text) if text else []
@@ -156,10 +157,10 @@ def _open_with(simulation: Mapping[str, Any], person: str, *, hero_borrows: bool
 
 def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", money: str = "", days: int | None = None
         ) -> Outcome:
-    """The ``lend`` mechanic: borrow, repay or lend."""
-    if not market_trade.active(simulation):
+    """The ``lend`` mechanic: borrow, repay or lend, or give coin away."""
+    if not market_trade.active(simulation) and action != "give":
         return Outcome(lines=["Nobody lends or borrows coin here."], refused=True)
-    amount = _money(simulation, money)
+    amount = money_of(simulation, money)
     whole = (action == "repay" and bool(_WHOLE.search(money))  # "everything I owe him": the whole debt
              and not _PART.search(money) and not _NUMBER.search(money))
     if money.strip() and amount <= 0 and not whole:  # an amount named but not read: never move what was not asked
@@ -170,7 +171,45 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
         return _repay(simulation, target_id, amount)
     if action == "lend":
         return _lend(simulation, target_id, amount, days)
+    if action == "give":
+        return _give(simulation, target_id, amount)
     return _borrow(simulation, target_id, amount)
+
+
+def owes(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the hero still owes ``npc_id`` borrowed coin, or a wage they missed."""
+    from app.apps.rpg.rules.party.upkeep import wage_owed
+
+    return wage_owed(simulation, npc_id) > 0 or any(_s(row.get("borrower")) == HERO and _s(row.get("lender_id")) == npc_id
+               and _s(row.get("state")) in (OPEN, DEFAULTED) for row in loans(simulation).values())
+
+
+def dealings_told(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """What ``npc_id`` knows of coin between them and the hero: a debt open either way, else the terms they lend at
+    (``_borrow``'s own), else that they lend nobody any, and who here does."""
+    from app.apps.rpg.rules.economy.trade import coins
+
+    if not market_trade.active(simulation):
+        return ""
+    today, week = market_trade.today(simulation), market_trade.week(simulation)
+    for row in loans(simulation).values():
+        ends = (_s(row.get("borrower")), _s(row.get("lender_id")), _s(row.get("borrower_id")))
+        if _s(row.get("state")) not in (OPEN, DEFAULTED) or not (ends[:2] == (HERO, npc_id) or ends[2] == npc_id):
+            continue
+        owed, due = coins(owed_now(row, today, week)[0], simulation), _int(row.get("due")) + 1
+        when = "overdue" if today >= due else f"due by day {due}"
+        return (f"the hero owes them {owed}, {when}; they lend no more until it is paid" if ends[0] == HERO else
+                f"they owe the hero {owed}, {when}")
+    if not lender_kind(simulation, npc_id):
+        others = [_name(simulation, other) for other in lenders_here(simulation)]
+        return "they do not lend coin, to the hero or anyone" + (f"; here {', '.join(others)} does" if others else "")
+    if _trust(simulation, npc_id) < F.LEND_TRUST_LEAST:
+        return "they lend coin, but do not trust the hero enough to lend them any"
+    most = most_lent(simulation, npc_id)
+    if most <= 0:
+        return "they lend coin, but have none to spare just now"
+    return (f"they lend coin: to the hero up to {coins(most, simulation)}, at {rate_k(simulation, npc_id) / 10:g}% a "
+            f"week, to be repaid within {F.LOAN_DAYS} days")
 
 
 def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome:
@@ -221,6 +260,12 @@ def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcom
              if _s(row.get("borrower")) == HERO and _s(row.get("state")) in (OPEN, DEFAULTED)
              and (not target_id or _s(row.get("lender_id")) == target_id)]
     if not owing:
+        from app.apps.rpg.rules.party.upkeep import pay_what_is_owed, wage_owed
+
+        unpaid = sorted(who for who in ([target_id] if target_id else _present(simulation)) if wage_owed(simulation, who))
+        if len(unpaid) == 1:
+            changes, lines = pay_what_is_owed(simulation, unpaid[0])
+            return Outcome(changes, lines, refused=not changes)
         return Outcome(lines=["You owe no one here." if target_id else "You owe no one."], refused=True)
     lenders = sorted({_s(row.get("lender_id")) or _s(row.get("lender")) for _, row in owing})
     if not target_id and len(lenders) > 1:
@@ -287,6 +332,37 @@ def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int 
                     LoanChanged(loan_id=_loan_id(simulation, HERO, target_id, day), record=record)],
                    [f"{name} takes {coins(amount, simulation)} from you at {F.HERO_LEND_RATE_K / 10:g}% a week, to "
                     f"repay within {term} days."])
+
+
+def _give(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome:
+    """Coin given to someone here, to keep. Worth a meal or more, it warms them as a small gift does, up to the same
+    ceiling (``rules/interactions/items``). The Vesper 9 playthrough's "I give my mother 5 credits" was a loan she would
+    not take."""
+    from app.apps.rpg.foundation.state.changes import PurseChanged, RegardChanged
+    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.dialogue.asks import coin_asked, payable_asks
+    from app.apps.rpg.rules.economy.asked_coin import pay_ask
+    from app.apps.rpg.rules.interactions.items import GIFT_REGARD, GIFT_TRUST_CEILING
+
+    if not target_id or target_id not in {*_present(simulation), *routines.companions(simulation)}:
+        return Outcome(lines=["Give it to whom? Name someone here."], refused=True)
+    name = _name(simulation, target_id)
+    if amount <= 0:
+        return Outcome(lines=[f"How much would you give {name}?"], refused=True)
+    if amount > purse(simulation):
+        return Outcome(lines=[f"You don't have {coins(amount, simulation)} to give."], refused=True)
+    asked = next((row for row in payable_asks(simulation, target_id) if coin_asked(row, simulation) == amount), {})
+    if asked:  # just what they asked for: it pays the ask
+        paid = pay_ask(simulation, _s(asked.get("ask_id")))
+        return Outcome(paid.changes, paid.lines, refused=paid.refused)
+    to = market_trade.household_of_person(simulation, target_id, "sink:gift")
+    changes: list[Any] = [PurseChanged(delta_copper=-amount, reason=f"given to {name}", counterparty=to)]
+    warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - _trust(simulation, target_id)))
+    if warmed and amount >= median_meal(_world(simulation)):
+        changes.append(RegardChanged(npc_id=target_id, name=name, delta=warmed, reason="coin_given"))
+    return Outcome(changes, [f"You give {name} {coins(amount, simulation)}."])
 
 
 # -- the turn's consequences ------------------------------------------------------------------------------------------
@@ -544,5 +620,6 @@ def debts_told(simulation: Mapping[str, Any]) -> list[str]:
     return out
 
 
-__all__ = ["ACTIONS", "DEFAULTED", "LATE_STEPS", "LENDERS", "OPEN", "REPAID", "SEIZED", "act", "credit_turn",
-           "debts_told", "lender_kind", "lenders_here", "loans", "most_lent", "owed_now", "rate_k"]
+__all__ = ["ACTIONS", "DEFAULTED", "LATE_STEPS", "LENDERS", "OPEN", "REPAID", "SEIZED", "act", "credit_turn", "dealings_told",
+           "debts_told", "lender_kind", "lenders_here", "loans", "most_lent", "owed_now", "owes",
+           "rate_k"]

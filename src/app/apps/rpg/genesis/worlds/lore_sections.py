@@ -27,6 +27,7 @@ _KINDS = {
 }
 _PLACE_KINDS = frozenset({"location", "place", "settlement", "site"})
 DERIVED_TRAVEL_TIME = "30 minutes"
+ROOM_TRAVEL_TIME = "5 minutes"
 DERIVED_JOURNEY_TIME = "3 hours"  # a road the launch adds between two regions
 
 
@@ -138,7 +139,9 @@ def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
             # Never its hidden truth: a lore world keeps it inside the description (public_text).
             "summary": clean_text(entity.get("short_summary")) or public_text(entity),
             # Its danger band, where World Forge wrote one (enemies.md, 7); region_play checks it.
-            **({"danger": {"low": low, "high": high}} if isinstance(low, int) and isinstance(high, int) else {})}
+            **({"danger": {"low": low, "high": high}} if isinstance(low, int) and isinstance(high, int) else {}),
+            # The land round its places where no one lives (enemies.md, 1), for the outskirts an opening derives.
+            **({"wilds_terrain": wilds} if (wilds := clean_text(entity.get("wilds_terrain"))) else {})}
 
 
 # What World Forge's threats choose from the game's closed lists (enemies.md, 14), as a creature row names them;
@@ -154,6 +157,9 @@ def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:
             "threat": clean_text(entity.get("threat_level") or entity.get("threat")) or "medium",
             "traits": _texts(entity.get("traits") or entity.get("capabilities")),
             "weakness": ", ".join(_texts(entity.get("weaknesses") or entity.get("weakness"))),
+            # What anyone who meets it sees, for the narrator: its card's line, never its hidden truth.
+            **({"summary": seen} if (seen := clean_text(entity.get("short_summary")))
+               and clean_text(entity.get("visibility")) != "hidden_from_player" else {}),
             **({"region_ids": regions} if regions and isinstance(entity.get("region_ids"), list) else {}),
             **{key: clean_text(entity.get(field)) for field, key in _CREATURE_CHOICES if clean_text(entity.get(field))}}
 
@@ -287,6 +293,10 @@ def forge_kin(rows: list[dict[str, Any]], entities: list[Mapping[str, Any]]) -> 
     return out
 
 
+# What a place entity's author may say of how it plays, carried to its row as written.
+_PLACE_CHOICES = ("habitat_terrain", "site_kind", "aliases", "environment", "strongbox")
+
+
 def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The world's places as rows: the topology's (a bare id filled in from its entity), else its place entities."""
     places = {clean_text(entity.get("id")): entity for entity in lore_entities(canon)
@@ -304,17 +314,38 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
             filled["spots"] = entity["spots"]
         if entity.get("wards") and "wards" not in row:  # its wards, written with its lore (powers.md, 10)
             filled["wards"] = entity["wards"]
+        # What the place's author chose for it (enemies.md, 1 and 4; undertakings.md, 6): the launch checks each.
+        chosen = {key: entity[key] for key in _PLACE_CHOICES if entity.get(key) and not row.get(key)}
         if clean_text(row.get("id")):
-            rows.append({**row, **filled})
+            rows.append({**row, **filled, **chosen})
     return rows
+
+
+def _parent_of_room(place: str, places: Iterable[str]) -> str:
+    """The place whose inside this is (``{place}:interior``, an opening's own), or ``""``."""
+    parent = place.removesuffix(":interior")
+    return parent if parent != place and parent in places else ""
 
 
 def lore_routes(locations: Iterable[Mapping[str, Any]], regions: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Roads for a world that names none: within a region every place reaches the others, and the regions are joined
-    in the order the world lists them, through their first places."""
+    in the order the world lists them, each through its capital, else its first place that is no site: a road between
+    regions runs from a street, never through a sealed floor or a ruin (the playtest: every way across Vesper-9 led
+    through the Sealed Floors). A place's inside is left for ``joined_routes``: it has no region."""
+    rows = {clean_text(row.get("id")): row for row in locations}
+    rows = {place: row for place, row in rows.items() if not _parent_of_room(place, rows)}
+    regions = list(regions)
+    capitals = {clean_text(row.get("id")): clean_text(row.get("capital")) for row in regions}
     by_region: dict[str, list[str]] = {}
-    for row in locations:
-        by_region.setdefault(clean_text(row.get("region_id")), []).append(clean_text(row.get("id")))
+    for place, row in rows.items():
+        by_region.setdefault(clean_text(row.get("region_id")), []).append(place)
+
+    def hub(region: str) -> str:
+        places = by_region[region]
+        if capitals.get(region) in places:
+            return capitals[region]
+        return next((place for place in places if not clean_text(rows[place].get("site_kind"))), places[0])
+
     routes: list[dict[str, Any]] = []
     for region, places in by_region.items():
         for index, origin in enumerate(places):
@@ -323,7 +354,7 @@ def lore_routes(locations: Iterable[Mapping[str, Any]], regions: Iterable[Mappin
                                "travel_time": DERIVED_TRAVEL_TIME})
     order = [clean_text(row.get("id")) for row in regions if clean_text(row.get("id")) in by_region]
     order += [region for region in by_region if region not in order]
-    hubs = [by_region[region][0] for region in order if by_region[region]]
+    hubs = [hub(region) for region in order]
     for origin, target in zip(hubs, hubs[1:]):
         routes.append({"id": f"route:lore:{origin}:{target}", "from": origin, "to": target,
                        "travel_time": DERIVED_TRAVEL_TIME})
@@ -336,7 +367,8 @@ def joined_routes(routes: Iterable[Mapping[str, Any]], locations: Iterable[Mappi
     from a reached place of its own region, else of the nearest region in the order the world lists them, that
     region's capital when reached (a road leaves a town, not the wilds by it), else its first reached place (the
     playtest: Aurelia's four roads never reached Valecourt or the Hollow Meridian, where two of its quests, the finale
-    one, are done)."""
+    one, are done). A place's inside is a door from the place itself (the playtest: the Undertone's led only to the
+    Dead Mile, across the city)."""
     routes = [dict(route) for route in routes]
     rows = [row for row in locations if clean_text(row.get("id"))]
     region_of = {clean_text(row.get("id")): clean_text(row.get("region_id")) for row in rows}
@@ -350,6 +382,14 @@ def joined_routes(routes: Iterable[Mapping[str, Any]], locations: Iterable[Mappi
         if origin in neighbours and target in neighbours:
             neighbours[origin].add(target)
             neighbours[target].add(origin)
+
+    for room in region_of:
+        parent = _parent_of_room(room, region_of)
+        if parent and not neighbours[room]:
+            routes.append({"id": f"route:joined:{parent}:{room}", "from": parent, "to": room,
+                           "travel_time": ROOM_TRAVEL_TIME})
+            neighbours[parent].add(room)
+            neighbours[room].add(parent)
 
     def reach(first: str) -> list[str]:
         seen, queue = [first], [first]

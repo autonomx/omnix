@@ -34,8 +34,8 @@ KITS: dict[str, dict[str, Any]] = {
                    "grades": [{"id": grade.replace(" ", "-"), "label": grade, "renown": floor, "level": level}
                               for grade, floor, level in _FUTURE_GRADES]},
         "words": {"broker": "fixer", "keeper": "fixer", "job": "gig", "jobs": "gigs", "board": "gig list",
-                  "grade": "street cred", "renown": "cred", "join": "get on the books with", "member": "on the books",
-                  "report": "ping"},
+                  "grade": "street cred", "renown": "cred", "join": "sign on with", "member": "on the books",
+                  "report": "report back"},
     },
 }
 # What a word reads as where neither the broker nor its kit names it.

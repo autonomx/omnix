@@ -140,6 +140,27 @@ def rank_name(name: str, rank: str, kind: str) -> str:
     return f"{word} {name}" if word else name
 
 
+_NOT_PLURAL = ("ss", "us", "is", "as", "os", "ops")  # Colossus, Atlas, Cyclops: one of them already
+
+
+def one_named(name: str) -> str:
+    """What one of a creature is called when its lore names them all: "Licensed Debt Collectors" is met as a Licensed
+    Debt Collector, so that a fight reads "the Collector misses you". A name that isn't a plain plural stays."""
+    head, _, last = name.rpartition(" ")
+    word = last.casefold()
+    if len(word) < 5 or not word.endswith("s") or word.endswith(_NOT_PLURAL):
+        return name
+    if word.endswith("ies"):
+        last = last[:-3] + "y"
+    elif word.endswith("wolves"):
+        last = last[:-3] + "f"
+    elif word.endswith(("ches", "shes", "xes", "sses")):
+        last = last[:-2]
+    else:
+        last = last[:-1]
+    return f"{head} {last}" if head else last
+
+
 def champion_name(definition: Mapping[str, Any], used: Iterable[str], affixes: list[str]) -> tuple[str, bool]:
     """A champion's name (section 8): the next of its creature's ``champion_names`` not yet used, else code's ("the
     Brutal Wolf"); whether it came from the list (and so is now used)."""
@@ -177,5 +198,5 @@ def affix_line(affixes: Iterable[str]) -> str:
 __all__ = ["AFFIXES", "AFFIX_NUMBERS", "AFFIX_SAID", "Affix", "CHAMPION_ABOVE", "CHAMPION_ALLOWANCE",
            "CHAMPION_ODDS", "EARLY_LEVEL", "EARLY_RANK_ODDS", "ELDER_AFFIX_ODDS", "FLEE_SHARES", "GROUP_FACTOR", "LOWERED", "RANKS", "RANK_ODDS",
            "RANK_TABLE", "Rank", "XP_CAP_PER_LEVEL", "affix_line", "champion_name", "encounter_experience",
-           "flee_share", "rank_levels", "rank_name", "rank_of", "ranked", "rolled_affixes", "rolled_rank"]
+           "flee_share", "one_named", "rank_levels", "rank_name", "rank_of", "ranked", "rolled_affixes", "rolled_rank"]
 

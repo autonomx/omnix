@@ -10,7 +10,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules.arc import acts, threads
-from app.apps.rpg.rules.arc.choices import choose
+from app.apps.rpg.rules.arc.choices import choose, offered
 from app.apps.rpg.rules.arc.clock import arc_day, ground_changes
 from app.apps.rpg.rules.arc.setup import ArcRefused, MAIN_THREAD, begin_main_story, checked_main_story, withheld_offers
 from app.apps.rpg.rules.arc.turn import arc_turn
@@ -301,6 +301,19 @@ def test_an_act_from_another_timeline_or_out_of_turn_is_refused_and_a_failed_job
     assert _main(document)["status"] == "stalled"
     document, _ = _fold(document, 1, _act(1, "personal"))  # the retry's act resumes it
     assert _main(document)["status"] == "running"
+
+
+def test_retrying_a_stalled_story_is_offered_again_only_if_that_try_fails_too() -> None:
+    document = _begun()
+    for _ in range(3):
+        failed = acts.fold_act(document, {"thread_id": MAIN_THREAD, "act": 1, "revision": 0, "failed": True})
+        document = _apply(document, failed.changes)
+    assert offered(_main(document)) == ["retry", "let_go"]
+    document = _apply(document, choose(_sim(document), MAIN_THREAD, "retry", revision=9).changes)
+    assert offered(_main(document)) == [], "an act is being written: a second press would set it aside"
+    failed = acts.fold_act(document, {"thread_id": MAIN_THREAD, "act": 1, "revision": 9, "failed": True})
+    document = _apply(document, failed.changes)
+    assert offered(_main(document)) == ["retry", "let_go"]
 
 
 # -- the end and the sequel (section 6) ----------------------------------------------------------------------------

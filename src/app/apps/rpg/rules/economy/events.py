@@ -300,8 +300,7 @@ def place_name(simulation: Mapping[str, Any], scope: str, place: str) -> str:
             named = next((_s(_d(row).get("region_name")) for row in _d(world.get("locations")).values()
                           if _s(_d(row).get("region_id")) == place and _s(_d(row).get("region_name"))), "")
         return named or place
-    anchor = _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(place)).get("anchor")) or place
-    return _s(_d(_d(world.get("locations")).get(anchor)).get("name")) or place
+    return market_trade.market_name(simulation, place)
 
 
 def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):

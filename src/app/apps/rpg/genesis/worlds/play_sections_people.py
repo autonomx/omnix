@@ -8,6 +8,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 
 from app.apps.rpg.rules.deeds import DeedKind
 from app.apps.rpg.rules.economy.currency import MOST_UNITS, parse_units
+from app.apps.rpg.rules.routines import sleep_state as sleep_state
 
 # The canon's mark that its things name their prices in points (action-points.md, 3), set as a world is begun or
 # forged; only publishing reads it. A world without it plays at the kinds' prices.
@@ -120,16 +121,6 @@ class ProviderEconomy(_Section):
     location_id: str = ""
     sells: tuple[ShopOffer, ...] = ()
     buys: BuyBack | None = None
-
-
-SLEEP_WORDS = re.compile(r"\b(sleeps?|sleeping|asleep|in bed|abed|slumber(s|ing)?)\b", re.I)
-
-
-def sleep_state(activity: str) -> str:
-    """A routine step's state (crime-and-law.md, 6), as the world's derivation reads an authored activity: ``asleep``
-    for sleep ("sleeps", "asleep", "in bed"), else ``awake``. Read once, at launch and at the upgrade; after that
-    only the field is read."""
-    return "asleep" if SLEEP_WORDS.search(activity or "") else "awake"
 
 
 class RoutineStep(_Section):

@@ -14,6 +14,8 @@ site, and bounties paid from a treasury. Pure.
 """
 from __future__ import annotations
 
+import re
+
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -26,11 +28,16 @@ from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.markets import MAKER
 
 # What a maker of a group is called, as a place to work.
-WORKPLACES = {"food": "farms", "drink": "brewers", "fuel": "charcoal burners", "cloth": "weavers", "metal": "smelters",
+WORKPLACES = {"food": "growers", "drink": "brewers", "fuel": "fuel makers", "cloth": "weavers", "metal": "metalworkers",
               "timber": "woodcutters", "stone": "quarrymen", "tools": "toolmakers", "arms": "weaponsmiths",
-              "armour": "armourers", "medicine": "herbalists", "luxury": "craftsmen", "livestock": "herders",
+              "armour": "armourers", "medicine": "medicine makers", "luxury": "craftsmen", "livestock": "herders",
               "materials": "diggers"}
 COUNCIL = "council"  # the treasury's work: repairs
+_WORKPLACE_SAID = {group: re.compile(rf"\b{name.removesuffix('s')}", re.I) for group, name in WORKPLACES.items()} | {
+    "medicine": re.compile(r"\bmedicines?\b", re.I), "fuel": re.compile(r"\bfuel\b", re.I),
+    "drink": re.compile(r"\bbrewe(?:r|ry)", re.I), "cloth": re.compile(r"\bweav(?:er|ing)", re.I),
+    "stone": re.compile(r"\bquarr(?:y|ies)", re.I), "luxury": re.compile(r"\bcraftsm[ae]n\b", re.I),
+    COUNCIL: re.compile(r"\bcouncil\b|\brepairs\b", re.I)}
 GATHERED_GROUP = "materials"  # what a site yields (enemies.md: drops' materials are this group too)
 GATHER_SITES = (*F.MINE_SITES, *F.FOREST_SITES)
 
@@ -75,6 +82,23 @@ def _name(model: Mapping[str, Any], holder: str) -> str:
     return f"the {WORKPLACES.get(group, 'workshops')}"
 
 
+NO_WORK_HERE = "There is no work to be had here; it is found in a town or a village."
+NO_HANDS_WANTED = "No one here is taking on hands today."
+
+
+def workplace_said(text: str) -> str:
+    """The workplace a line about paid work names ("four hours for the brewers"): its group, ``COUNCIL``, or ""."""
+    return next((group for group, said in _WORKPLACE_SAID.items() if said.search(text)), "")
+
+
+def _group(simulation: Mapping[str, Any], employer: str) -> str:
+    if employer.startswith(_book.TREASURY_PREFIX):
+        return COUNCIL
+    model = market_trade.model_of(simulation)
+    row = _d(_d(model.get("holders")).get(employer))
+    return _s(_d(_d(model.get("goods")).get(_s(row.get("makes")))).get("group"))
+
+
 def openings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Today's openings where the hero stands: each employer, what it is, the hours left and the hourly wage."""
     market = market_trade.market_here(simulation)
@@ -99,8 +123,32 @@ def openings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
-def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str) -> Outcome:
-    """A stretch of paid work at the opening here with the most hours left (equal ones by employer id)."""
+def hands_wanted(simulation: Mapping[str, Any]) -> tuple[str, ...]:
+    """Today's openings in words: who takes on hands, how long, at what wage; those with the same terms in one line."""
+    from app.apps.rpg.rules.wording import listed
+    from app.apps.rpg.rules.economy.trade import coins
+
+    terms: dict[tuple[int, int], list[str]] = {}
+    for row in sorted(openings(simulation), key=lambda row: (-row["hours"], row["employer"])):
+        terms.setdefault((row["hours"], row["hourly_k"]), []).append(row["name"])
+    return tuple(f"Hands are wanted today for {listed(names)}: {'an hour' if hours == 1 else f'{hours} hours'} of work"
+                 f"{' each' if len(names) > 1 else ''}, for about {coins(max(1, F.half_up(hourly * hours, F.K)), simulation)}."
+                 for (hours, hourly), names in terms.items())
+
+
+def told(simulation: Mapping[str, Any]) -> list[str]:
+    """What paid work there is where the hero stands, for one who asks (``hands_wanted``), or why there is none."""
+    if not market_trade.market_here(simulation):
+        return [NO_WORK_HERE]
+    lines = list(hands_wanted(simulation)) or [NO_HANDS_WANTED]
+    if F.WORK_HOURS_A_DAY <= sum(worked_today(simulation).values()):
+        lines.append(f"You have already worked {F.WORK_HOURS_A_DAY} hours today; the work will have to wait for tomorrow.")
+    return lines
+
+
+def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str, workplace: str = "") -> Outcome:
+    """A stretch of paid work at the opening here with the most hours left (equal ones by employer id), or with the
+    ``workplace`` the hero names (``workplace_said``)."""
     from app.apps.rpg.foundation.state.changes import PurseChanged, WorkDone
     from app.apps.rpg.rules.checks import DIFFICULTIES
     from app.apps.rpg.rules.dice import die
@@ -108,14 +156,21 @@ def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str) -> 
     from app.apps.rpg.rules.settings import check_shift
 
     if not market_trade.market_here(simulation):
-        return Outcome(lines=["There is no work to be had here; it is found in a town or a village."], refused=True)
+        return Outcome(lines=[NO_WORK_HERE], refused=True)
     left_today = F.WORK_HOURS_A_DAY - sum(worked_today(simulation).values())
     if left_today <= 0:
         return Outcome(lines=[f"You have worked {F.WORK_HOURS_A_DAY} hours today; no one takes on a hand who can "
                               "barely stand. Rest, and look for work tomorrow."], refused=True)
     found = sorted(openings(simulation), key=lambda row: (-row["hours"], row["employer"]))
     if not found:
-        return Outcome(lines=["No one here is taking on hands today."], refused=True)
+        return Outcome(lines=[NO_HANDS_WANTED], refused=True)
+    if workplace:
+        named = [row for row in found if _group(simulation, row["employer"]) == workplace]
+        if not named:
+            asked = "the council" if workplace == COUNCIL else f"the {WORKPLACES[workplace]}"
+            return Outcome(lines=[f"{asked[0].upper()}{asked[1:]} take on no hands here today.", *hands_wanted(simulation)],
+                           refused=True)
+        found = named
     opening = found[0]
     span = max(1, min(hours or opening["hours"], opening["hours"], left_today))
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
@@ -241,5 +296,5 @@ def payer_for_place(simulation: Mapping[str, Any], location: str, amount: int) -
     return treasury, False
 
 
-__all__ = ["GATHERED_GROUP", "GATHER_SITES", "Outcome", "WORKPLACES", "bounty_payer", "gather", "hourly_k", "payer_for_place",
-           "openings", "work", "worked_today"]
+__all__ = ["GATHERED_GROUP", "GATHER_SITES", "Outcome", "WORKPLACES", "bounty_payer", "gather", "hands_wanted", "hourly_k",
+           "openings", "payer_for_place", "told", "work", "worked_today"]

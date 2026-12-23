@@ -61,7 +61,7 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
             if K.partner_free(simulation, K.HERO, "couple", other=npc) or K.partner_free(
                     simulation, npc, "couple", other=K.HERO):
                 continue  # romance's ask refuses this; a vow from elsewhere makes no second partner
-            made.append(KinTied(tie=couple_tie(npc, change.day)))
+            made.append(KinTied(tie=couple_tie(npc, K.today(simulation))))  # family's day, not romance's (one more)
         elif isinstance(change, RomanceEnded):
             npc = change.npc_id
             tie = K.partner_tie(simulation, K.HERO, npc)

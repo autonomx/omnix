@@ -186,6 +186,21 @@ def test_a_band_bars_the_way_asks_a_toll_and_paying_it_lets_the_hero_pass() -> N
     assert wayside.encounter_of(_sim(document)) == {}
 
 
+def test_a_challenger_is_met_though_no_deck_holds_them_and_asks_no_toll(monkeypatch) -> None:
+    """The turn a famous hero was challenged failed whole: the reducer looked for the challenger in the region's deck."""
+    from app.apps.rpg.rules.word import challengers
+
+    monkeypatch.setattr(challengers, "due", lambda _simulation, _here, turn_key: {
+        "card_id": "challenger:9", "kind": "hostile", "challenger": True, "title": "A challenger", "told": "Someone steps out.",
+        "strangers": [{"name": "The challenger", "calling": "a fighter", "line": "Show me."}]})
+    document = _campaign(coin=300)
+    card = wayside.due(_sim(document), turn_key="2")
+    changes, lines, _ = wayside.open_encounter(_sim(document), card, turn_key="2")
+    met = _sim(reduce(document, changes)[0])
+    assert met["combat_state"]["active"] is True and not met["combat_state"].get("toll")
+    assert wayside.encounter_of(met)["card_id"] == "challenger:9" and not any("let you pass" in line for line in lines)
+
+
 def test_a_toll_the_hero_cannot_pay_is_refused() -> None:
     document, _ = _met(_campaign(coin=5), BAND)
     refused = fight(_sim(document), action="pay", turn_key="3")
@@ -251,7 +266,8 @@ def test_one_who_offers_a_quest_is_kept() -> None:
 def test_joining_a_side_fights_beside_it_and_winning_earns_its_thanks(monkeypatch) -> None:
     monkeypatch.setattr(wayside, "band_rank", lambda level: "townsfolk")
     document, _ = _met(_campaign(), CARAVAN)
-    assert {row.label for row in suggestions(document)} >= {"Help the caravan", "Help the raiders", "Stand aside"}
+    assert {row.label for row in suggestions(document)} >= {"Help the caravan", "Help the raiders", "Talk them down",
+                                                           "Stand aside"}
     joined = wayside.act(_sim(document), "help", "way:r1:0:1", turn_key="3")
     assert joined.fought and joined.lines[0] == "You join the caravan against the raiders."
     document = reduce(document, joined.changes)[0]
@@ -290,6 +306,56 @@ def test_leaving_others_fight_unjoined_settles_it_behind_the_hero() -> None:
     document, changes, lines = _settled(document)
     assert lines and lines[0].startswith("Behind you, ")
     assert next(change for change in changes if isinstance(change, EncounterEnded)).outcome == "left"
+
+
+@pytest.mark.parametrize(("target", "band", "over"), [("", "cost", True), ("way:r1:0:2", "success", True),
+                                                      ("", "failure", False), ("npc:else", "success", False)])
+def test_words_that_reach_those_fighting_end_others_fight(target, band, over) -> None:
+    document, _ = _met(_campaign(), CARAVAN)
+    changes, lines = wayside.talked_down(_sim(document), "persuade", target, band)
+    ended = [change for change in changes if isinstance(change, EncounterEnded)]
+    assert [change.outcome for change in ended] == (["talked_down"] if over else [])
+    if over:
+        assert lines[0] == "The fight between the caravan and the raiders is over: they part without another blow."
+        assert wayside.encounter_of(_sim(reduce(document, changes)[0])) == {}
+    else:
+        assert lines == ([] if target else ["The fight between the caravan and the raiders goes on."])
+
+
+@pytest.mark.parametrize("speaks", [True, False])
+def test_creatures_that_speak_can_be_talked_out_of_others_fight_and_beasts_cannot(speaks) -> None:
+    document = _campaign()
+    _sim(document)["campaign_mechanics"]["creatures"]["creature:wolf"] = {**WOLF, "speaks": speaks}
+    card = {**CARAVAN, "sides": [CARAVAN["sides"][0], {"name": "the pack", "creature_id": "creature:wolf", "count": 2}]}
+    document, _ = _met(document, card)
+    assert wayside.can_be_talked_down(_sim(document)) is speaks
+    changes, _ = wayside.talked_down(_sim(document), "persuade", "", "success")
+    assert any(isinstance(change, EncounterEnded) for change in changes) is speaks
+
+
+def test_a_check_said_to_those_fighting_is_their_encounters() -> None:
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    document, _ = _met(_campaign(), CARAVAN)
+    ended = 0
+    for turn in range(12):  # seeded rolls: some of these reach them, some don't, and the encounter follows the roll
+        _sim(document)["turn_count"] = document["turn_count"] = 20 + turn
+        result = resolve_turn(PlannedAction(mechanic="check", reason="persuade", ticks=1), document, "")
+        over = any(isinstance(change, EncounterEnded) for change in result.changes)
+        assert over is (result.action_result["band"] != "failure")
+        ended += over
+    assert ended
+
+
+def test_a_look_round_tells_the_encounter_under_way_and_what_could_be_done() -> None:
+    from app.apps.rpg.session.turn.resolvers import outcome_lines
+
+    document, _ = _met(_campaign(), CARAVAN)
+    said = " ".join(outcome_lines(PlannedAction(mechanic="look"), document))
+    assert "Raiders fall on a caravan in the cut." in said
+    assert "You could help the caravan, help the raiders, talk them down, or stand aside." in said
+    document, _ = _met(_campaign(), FORD)
+    assert "You could try this: wade across." in " ".join(outcome_lines(PlannedAction(mechanic="look"), document))
 
 
 def test_foes_strike_those_beside_the_hero_too() -> None:
@@ -426,6 +492,9 @@ def test_the_wayside_family_plans_its_rule_and_in_a_fight_only_the_toll() -> Non
     reading = IntentCandidate(family="wayside", slots=ReadingSlots(wayside="stand_aside"))
     assert plan_action(reading).mechanic == "wayside" and plan_action(reading).reason == "stand_aside"
     paying = IntentCandidate(family="wayside", slots=ReadingSlots(wayside="pay"))
+    for handed in ("give", "repay"):  # "I pay them the 6 credits", read as coin given or a debt repaid
+        over = plan_action(IntentCandidate(family="lend", slots=ReadingSlots(finance=handed)), fighting=True)
+        assert over is not None and (over.mechanic, over.reason) == ("fight", "pay")
     assert (plan_action(paying, fighting=True).mechanic, plan_action(paying, fighting=True).reason) == ("fight", "pay")
     assert plan_action(reading, fighting=True).reason == "busy"
 

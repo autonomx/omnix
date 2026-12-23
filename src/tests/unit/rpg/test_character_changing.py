@@ -523,3 +523,18 @@ def test_what_has_become_of_them_reaches_their_line_their_small_talk_and_their_c
     assert "changed" not in _like(changed, ELARA)["like"]  # not before the hero has spoken with them again
     noticed = _apply({**_world(), "simulation_state": changed}, [c.CharacterNoted(day=10, noticed=[ELARA])])
     assert _like(_sim(noticed), ELARA)["like"]["changed"].startswith("Changed since ")
+
+
+def test_how_what_they_asked_came_out_is_truer_than_their_description() -> None:
+    """The Vesper-9 playthrough: a week after her sister's account was settled, Ines told the hero of the debt as if
+    no one had touched it. The facts their own finished quests set go to their lines."""
+    from app.apps.rpg.rules.character.telling import line
+
+    def told(status: str, giver: str = ELARA, known: bool = True) -> str:
+        return line({**_sim(_world()),
+                     "quest_state": {"quests": [{"quest_id": "quest:debt", "status": status, "giver_id": giver}]},
+                     "world_facts": {"debt": {"value": "struck", "told": "The debt is struck off.", "known": known,
+                                              "source": "quest:debt:tell", "value_order": 1}}}, ELARA, [])
+
+    assert told("completed").startswith("The debt is struck off.") and "truer" in told("completed")
+    assert told("active") == told("completed", giver=TOMAS) == told("completed", known=False) == ""

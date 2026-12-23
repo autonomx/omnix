@@ -317,6 +317,9 @@ class NarrativeValidator:
                 issues.append(ValidationIssue("legacy_label_prefix", "Visible prose contains a legacy presentation label.", block.block_id))
             if "�" in text or any(marker in text.casefold() for marker in _TRUNCATION_MARKERS):
                 issues.append(ValidationIssue("malformed_or_truncated", "Output contains malformed or truncated text.", block.block_id))
+            if block.metadata.get("empty_quote"):
+                issues.append(ValidationIssue("empty_quote", "A quote is marked to someone with no words in it; describe "
+                                              "them as anyone else, and mark only what is said aloud.", block.block_id))
             scripts = _scripts(text)
             if "latin" in scripts and len(scripts) > 1 and not block.metadata.get("allow_multiscript"):
                 issues.append(ValidationIssue("mixed_script_corruption", f"Unexpected mixed scripts: {sorted(scripts)}", block.block_id))
@@ -413,6 +416,7 @@ class NarrativeValidator:
         sequences = [block.sequence for block in blocks]
         if sequences != sorted(sequences) or len(sequences) != len(set(sequences)):
             issues.append(ValidationIssue("invalid_sequence", "Blocks are not in a unique ascending sequence."))
+        words = _word_count(blocks)
         words = _word_count(blocks)
         if words > plan.word_budget[1] * _LENGTH_SLACK:
             issues.append(ValidationIssue(TOO_LONG, f"It is {words} words long; at most {plan.word_budget[1]} are wanted."))

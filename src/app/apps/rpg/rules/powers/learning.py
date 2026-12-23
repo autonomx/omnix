@@ -36,6 +36,7 @@ TEACHER, WRITING = "teacher", "writing"
 PREFIX = "writing:"  # a plain writing's item id, before the power's
 TOPIC = "power:"  # a power as something to ask people about, before its id
 TOPICS_MOST = 6
+ANY = TOPIC + "any"  # asked what they could teach, or who could teach the hero something, with no power named
 
 
 class Way(NamedTuple):
@@ -78,7 +79,7 @@ def needs(simulation: Mapping[str, Any], ability_id: str) -> str:
     if ability_id not in to_find(_world(simulation)) or found(simulation, ability_id):
         return ""
     where = hint(simulation, ability_id)
-    return f"finding first: {where}" if where else "finding first"
+    return f"a source to learn it from ({where})" if where else "a source to learn it from"
 
 
 # -- teachers and writings ---------------------------------------------------------------------------------------------------
@@ -172,7 +173,7 @@ def learn(document: Mapping[str, Any], choice: str) -> ServiceOutcome:
     return ServiceOutcome(
         [PurseChanged(delta_copper=-asked, reason=f"taught {row['name']}", counterparty=payee(simulation, who, "sink:service")),
          _found(simulation, ability_id)],
-        [f"{name} teaches you {row['name']}, for {coins(asked, simulation)}. It takes a point to make it your own."],
+        [f"{name} teaches you {row['name']}, for {coins(asked, simulation)}. {_to_own(row)}"],
         minutes=minutes(row["tier"], terms), detail={"ability_id": ability_id, "teacher_id": who, "price": asked})
 
 
@@ -191,6 +192,31 @@ def writing_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> list[s
     return [ability_id for ability_id in held if ability_id in rows]
 
 
+def written_of(simulation: Mapping[str, Any], held: Iterable[str]) -> str:
+    """What a writing teaches, for one who looks at it or sells it ("how Ghost Door and Black Ice are done"); "" for
+    powers its world has not to find (the playtest: the manual's own seller couldn't say what it teaches)."""
+    rows = to_find(_world(simulation))
+    names = [rows[ability_id]["name"] for ability_id in held if ability_id in rows]
+    if not names:
+        return ""
+    return f"how {' and '.join(names)} {'is' if len(names) == 1 else 'are'} done"
+
+
+def _to_own(row: Mapping[str, Any]) -> str:
+    """What a power found still takes ("a point" was told of one that cost three)."""
+    from app.apps.rpg.rules.player.tree import ability_cost
+
+    points = ability_cost(row)
+    return f"It takes {'a point' if points == 1 else f'{points} points'} to make it your own."
+
+
+def offered_writing(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> str:
+    """What the writing an offer sells teaches; "" for anything else."""
+    held = [ability_id for added in map(_d, _l(_d(offer.get("effects")).get("items_added")))
+            for ability_id in _written_in(_world(simulation), added)]
+    return written_of(simulation, dict.fromkeys(held))
+
+
 def read(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """An hour's reading of a writing: what it finds, in changes and words; no change when the party knew it all."""
     rows = to_find(_world(simulation))
@@ -200,7 +226,7 @@ def read(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[list[S
         return [], [f"The {_s(item.get('name'))} has nothing in it you haven't found already; you keep it."]
     names = " and ".join(rows[ability_id]["name"] for ability_id in new)
     return ([_found(simulation, ability_id) for ability_id in new],
-            [f"You read the {_s(item.get('name'))} for an hour and find how {names} is done. It takes a point to make it your own."])
+            [f"You read the {_s(item.get('name'))} for an hour and find how {names} is done. " + " ".join(dict.fromkeys(_to_own(rows[key]) for key in new))])
 
 
 # -- where each can be found -------------------------------------------------------------------------------------------------
@@ -409,8 +435,19 @@ def topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple[str, st
     theirs = taught(_d(_people(world).get(speaker_id)))
     rows = [row for ability_id, row in to_find(world).items() if not found(simulation, ability_id)]
     rows.sort(key=lambda row: (row["ability_id"] not in theirs, row["path_id"] != path, row["level"], row["ability_id"]))
-    return [(TOPIC + row["ability_id"], f"learning {row['name']}: who teaches it, or where there is a writing of it")
-            for row in rows[:TOPICS_MOST]]
+    if not rows:
+        return []
+    return [(ANY, "what they could teach the hero, or who could teach them anything, with no power named")] + [
+        (TOPIC + row["ability_id"], f"learning {row['name']}: who teaches it, or where there is a writing of it")
+        for row in rows[:TOPICS_MOST]]
+
+
+def _any_of(simulation: Mapping[str, Any], speaker_id: str) -> list[str]:
+    """The powers a general question is about: what the speaker teaches, else what is taught by somebody here."""
+    unfound = [ability_id for ability_id in to_find(_world(simulation)) if not found(simulation, ability_id)]
+    theirs = taught(_d(_people(_world(simulation)).get(speaker_id)))
+    own = [ability_id for ability_id in unfound if ability_id in theirs]
+    return (own or [ability_id for ability_id in unfound if teacher_here(simulation, ability_id)[0]])[:TOPICS_MOST]
 
 
 def told_by(simulation: Mapping[str, Any], speaker_id: str, asked: Iterable[str]) -> tuple[list[dict[str, Any]], list[StateChange]]:
@@ -423,7 +460,14 @@ def told_by(simulation: Mapping[str, Any], speaker_id: str, asked: Iterable[str]
     world, known = _world(simulation), known_entries(simulation)
     said: list[dict[str, Any]] = []
     changes: list[StateChange] = []
-    for topic in asked:
+    topics_asked = list(asked)
+    general: list[str] = []
+    if ANY in topics_asked:
+        general = [TOPIC + ability_id for ability_id in _any_of(simulation, speaker_id)]
+        topics_asked = list(dict.fromkeys([*(topic for topic in topics_asked if topic != ANY), *general]))
+        if not topics_asked:
+            return [{"you_know": "of nobody here who teaches anything: say so"}], []
+    for topic in topics_asked:
         ability_id = topic.removeprefix(TOPIC)
         row = to_find(world).get(ability_id) if topic.startswith(TOPIC) else None
         if row is None:
@@ -441,6 +485,11 @@ def told_by(simulation: Mapping[str, Any], speaker_id: str, asked: Iterable[str]
             if met.who in world_entries(simulation) and met.who not in known and met.who != speaker_id:
                 changes.append(EntryMet(entry_id=met.who, kind="heard_of", source=speaker_id))
             continue
+        if topic in general and (here := teacher_here(simulation, ability_id)[0]):
+            # Asked who could teach the hero anything, with the teacher in the room: the hero's mother "knew nothing of
+            # who teaches that", three steps from the one who does.
+            said.append({"power": row["name"], "you_know": f"{_name(simulation, here)}, who is here, teaches it: ask them"})
+            continue
         home = _region(simulation, _s(_d(_people(world).get(speaker_id)).get("location_id")))
         near = next((way for way in ways if _region(simulation, way.place) == home), None)
         said.append({"power": row["name"], "you_have_only_heard": "that somebody teaches it, not who or where" if near.kind == TEACHER
@@ -449,5 +498,6 @@ def told_by(simulation: Mapping[str, Any], speaker_id: str, asked: Iterable[str]
     return said, changes
 
 
-__all__ = ["TOPIC", "TO_FIND", "Way", "carried", "choices", "for_sale", "found", "hint", "learn", "lessons_here", "minutes", "must_be_found", "needs",
+__all__ = ["ANY", "TOPIC", "TO_FIND", "Way", "carried", "choices", "for_sale", "found", "hint", "learn", "lessons_here", "minutes", "must_be_found", "needs",
+           "offered_writing", "written_of",
            "placed", "price", "read", "rows_of", "sellers_of", "taught", "teacher_here", "to_find", "told_by", "topics", "ways_to", "writing_of"]

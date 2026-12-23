@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[3]
 TABLE = ROOT / "docs" / "rpg" / "rules-coverage.md"
 BUNDLES = ROOT / "resources" / "examples" / "rpg" / "world-bundles"
 STATES = {"enforced", "partly", "narrated", "not built"}
-NO_TEST_YET = 7  # rows that claim a rule and name no test; it may only fall
+NO_TEST_YET = 5  # rows that claim a rule and name no test; it may only fall
 STORYS_ALONE = 0  # abilities of the bundled worlds none of whose effects a rule keeps (Q-631, Q-777): none, and none may come back
 
 

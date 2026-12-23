@@ -1006,7 +1006,8 @@ in hardcore too (Q-252). **Protected people** stay out of the band, as today.
   - everything else is kept in the evidence chest (`law.held`), returned on release;
   - quest items are kept too, and their quests run on.
 - **Served a day at a time.** The cells card offers "wait out the day", "serve the rest" and "try to escape". Each
-  waits as resting does (`rules/rest.py`, `waiting.py`): needs met at the floor with plain food and water, beats at
+  waits as resting does (`rules/rest.py`, `waiting.py`): needs met at the floor with plain food and water (after
+  a wait of 8 hours or more no need is above 40, `cells.KEPT_AT`), beats at
   most `DAYS_AT_ONCE` days of story, deadlines running. "Serve the rest" runs the whole remainder at once.
 - **Release:** `Released {law_id, served: true}` settles every open offence (`served`), a killing included, and gives
   the things back.

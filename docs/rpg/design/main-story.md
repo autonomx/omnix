@@ -462,6 +462,12 @@ series, so an act does not use the story quest's chapters.
   with no title or record. A hidden main thread's sequel offer shows there too, with Begin and Decline.) A success returns the thread to `running` (`ArcResumed`). Let it go ends the thread
   `faded` with the reason `let_go`. For a main thread, that also means no sequel.
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- A stage that asks only for facts an earlier stage set is refused, since the act would finish itself.
+- **Try again** on a stalled story is offered once: it is gone while the act is being written, and comes back only if
+  the new try fails too. A second press used to throw the work away.
+
 ### 4. The clock (Q-93)
 
 The force has **ground**, `arc.ground`, from 0 to 10. The clock is the arc's own and is not a world pressure: the

@@ -9,6 +9,7 @@ same place within two hours, has disadvantage.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
@@ -89,6 +90,8 @@ def _target(simulation: Mapping[str, Any], target_id: str) -> tuple[str, dict[st
         return "creature", _d(creatures.get(target_id))
     if target_id in _d(world.get("locations")):
         return "place", _d(_d(world.get("locations")).get(target_id))
+    if target_id in _d(world.get("groups")):
+        return "group", _d(_d(world.get("groups")).get(target_id))
     from app.apps.rpg.rules.quest.spots import keeps_spots, spot_here, within_reach
 
     spot = spot_here(simulation, target_id)
@@ -207,14 +210,26 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         if kind == "persuade" and delta > 0 and target_id in routines.companions(simulation):
             delta = 0  # a member gives anyway (Q-138): persuading them is no way to bond (party.md, 2)
         return ([regard(target_id, delta, f"{kind}:{band}")] if delta else []), [line], 0
+    if kind in {"persuade", "intimidate", "deceive"} and target_kind != "creature":  # a crowd, or the one a quest's step speaks of
+        said = {"persuade": ("They are won over.", "They are not persuaded."),
+                "intimidate": ("They back down.", "They stand their ground."),
+                "deceive": ("They believe you.", "They do not believe you.")}[kind]
+        return [], [f"You put it to them. {said[0] if won else said[1]}"], 0
     if kind in {"persuade", "intimidate", "deceive"}:  # a creature that speaks, talked to (encounters.md)
         return [], [f"The {name} gives way." if won else f"The {name} is not swayed."], 0
     if kind in {"sneak", "pick_lock"}:
         if won:
             done = "You slip by unseen." if kind == "sneak" else "The lock gives."
             return [], [done + (" It takes longer than it should." if band == "cost" else "")], MINUTES if band == "cost" else 0
-        seen = "You are seen." if kind == "sneak" else "The lock jams, and the noise carries."
-        return [regard(npc, -5 if kind == "sneak" else -2, f"{kind}:noticed") for npc in present if npc in people], [seen], 0
+        # Only someone awake sees it, and the hero's own companions think no less of them for it.
+        from app.apps.rpg.rules.crime.scene import awake_at
+
+        minute, party = routines.clock(simulation), set(routines.with_hero(simulation))
+        noticers = [npc for npc in present if npc in people and npc not in party and awake_at(simulation, npc, minute)]
+        seen = ("The lock jams, and the noise carries." if kind == "pick_lock" else
+                "You are seen." if noticers or target_id or not present else
+                "You are clumsy about it, though no one here is awake to see.")
+        return [regard(npc, -5 if kind == "sneak" else -2, f"{kind}:noticed") for npc in noticers], [seen], 0
     if kind == "climb":
         if band == "failure":
             return [HpChanged(delta=-6)], ["You fall, and the ground is hard."], MINUTES
@@ -227,7 +242,11 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         known = [_s(row) for row in _l(record.get("tags"))[:2]]
         weak = [", ".join(_s(alias) for alias in _l(_d(row).get("aliases"))) for row in _l(record.get("vulnerabilities"))]
         weak += harms.weaknesses(record)  # a kind of harm it is weak to (powers.md, 4)
-        lines = [f"You recall what is told of {name}" + (f": {'; '.join(known)}." if known else ".")]
+        lines = [f"You recall what is told of {name}" + (f": {'; '.join(known)}." if known else ".") if target_id else
+                 "What you know of it comes back to you."]
+        openly = _s(record.get("summary")) or _s(record.get("description"))
+        if target_kind in {"place", "group"} and openly:  # what the world says of it openly, as anyone may tell it
+            lines.append(openly)
         learned: list[StateChange] = []
         if weak and band in {"strong", "success"}:
             lines.append(f"Its weakness: {weak[0]}.")
@@ -242,7 +261,9 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         return learned, lines, 0
     # search, notice: what is here to be found
     here = routines.hero_location(simulation)
-    people_seen = routines.described(simulation, routines.present_now(simulation)[1], routines.clock(simulation))
+    beside = set(routines.with_hero(simulation))
+    others = [npc for npc in routines.present_now(simulation)[1] if npc not in beside]
+    people_seen = routines.described(simulation, others, routines.clock(simulation))
     from app.apps.rpg.rules.quest import searching, spots
 
     if target_kind == "spot":
@@ -258,7 +279,30 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         lines.append(f"Lying here: {', '.join(ground)}.")
     if kind == "notice" and people_seen:
         lines.append(f"You notice: {', '.join(people_seen)}.")
-    return [], lines or ["You look carefully, and there is nothing hidden here."], 0
+    heard, talk = _overheard(simulation, others, strong=band == "strong") if kind == "notice" else ([], [])
+    lines += talk
+    from app.apps.rpg.rules.quest.progress import check_asked
+
+    asking = check_asked(simulation, kind)
+    if asking:  # what a quest sent the hero here to find; a thing that happens to lie here is not it
+        lines = [f"You {'see what you came here to watch' if kind == 'notice' else 'find what you came here to look'}"
+                 f" for ({asking}).", *(f"Something else, not what you came for. {line}" if line.startswith("Lying here")
+                                        else line for line in lines)]
+    return heard, lines or ["You look carefully, and there is nothing hidden here."], 0
+
+
+def _overheard(simulation: Mapping[str, Any], others: Sequence[str], *, strong: bool) -> tuple[list[StateChange], list[str]]:
+    """What someone who listens well picks up of the talk around them: word going about here that the hero hasn't heard
+    (one piece; all there is on a strong success), else what is said of the hero. Nothing where no one is awake."""
+    from app.apps.rpg.rules.crime.scene import awake_at
+    from app.apps.rpg.rules.rumours import news_here, tell
+    from app.apps.rpg.rules.word.reputation import talk_of_you
+
+    if not any(awake_at(simulation, npc, routines.clock(simulation)) for npc in others):
+        return [], []
+    news = news_here(simulation, routines.hero_location(simulation))
+    changes, told = tell(simulation, news if strong else news[:1], source="overheard")
+    return changes, [f"You overhear: {line}" for line in told] or talk_of_you(simulation)
 
 
 def _care(treatment: str, record: Mapping[str, Any], target_id: str) -> str:
@@ -273,13 +317,14 @@ def _care(treatment: str, record: Mapping[str, Any], target_id: str) -> str:
 
 def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn_key: str = "",
           difficulty: int | None = None, ask_id: str = "", subject: str = "", treatment: str = "",
-          worked: Worked | None = None, bare: bool = False) -> CheckOutcome:
+          worked: Worked | None = None, bare: bool = False, named: str = "") -> CheckOutcome:
     """One check: the roll against the difficulty (the target's, or what the situation sets: ``difficulty``), and what
     it leads to. ``ask_id`` and ``subject``: the person's ask it is aimed at, or the subject whose ask it makes
     (``rules/dialogue/disposition.aim``); the ask step reads them from ``CheckResolved``. ``treatment``: the care a
     ``medicine`` check is for, whose outcome health's rule says (``rules/health/treat.py``). ``worked``: a working's
     own terms (powers.md, 10), whose hours are its whole time. ``bare``: the roll leads to nothing of its own (an
-    ending's check: only the ending's outcome does or says anything; deep-quests.md, 2)."""
+    ending's check: only the ending's outcome does or says anything; deep-quests.md, 2). ``named``: what the player
+    reads the target as, where the world has no record of it by its id (a ware on a stall)."""
     from app.apps.rpg.rules.settings import check_shift
 
     target_kind, record = _target(simulation, target_id)
@@ -315,7 +360,7 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     wanted = finding.wants_used(simulation, kind, target_id) if target_kind == "person" and not bare else []
     changes = [*held.spent, *wanted, *changes]
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
-    on = worked.on if worked else _name(record, target_id) if target_id and not treatment else ""
+    on = worked.on if worked else named or _name(record, "") if target_id and not treatment else ""
     tried = (_care(treatment, record, target_id) if treatment else "use what you know of medicine" if kind == "medicine"
              else kind.replace("_", " "))
     roll_line = ((f"You work {worked.name}" if worked else f"You try to {tried}")

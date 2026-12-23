@@ -65,6 +65,9 @@ def said(minutes: int) -> str:
     """A wait's length as the hero's line says it."""
     if minutes < 60:
         return f"{minutes} minutes"
+    hours, rest = divmod(minutes, 60)
+    if hours < 4 and rest:  # an hour and a half was told as two
+        return f"{hours} hour{'s' if hours != 1 else ''} and {rest} minutes"
     hours = round(minutes / 60)
     return f"{hours} hour{'s' if hours != 1 else ''}"
 

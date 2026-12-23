@@ -611,3 +611,36 @@ def test_a_written_dossier_keeps_its_targets_id() -> None:
     assert "npc:helix-the-supervisor" not in enriched["entities"]
     assert enriched["entities"]["npc:helix"]["backstory"] == "Helix survived the Seawall Collapse."
     assert any("npc:helix" in row.get("entity_refs", []) and row["title"] == "Helix of the Docks" for row in enriched["documents"])
+
+
+def test_a_world_compiled_from_lore_keeps_its_authors_people_and_places() -> None:
+    """The Vesper playthrough: a place added to the lore was told as a settlement founded after a border war, two
+    invented townsfolk lived in it, and each person met got a built-in page, one of them under Threats."""
+    from app.apps.rpg.genesis.forge.campaign_lore_store import _merge_published_world_canon
+    from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon
+
+    canon = {
+        "documents": [{"document_id": "doc:places:overview", "title": "Places", "visibility": "public"}],
+        "entities": {
+            "place:tunnel": {"kind": "location", "name": "The Tunnel", "description": "A sealed run of track."},
+            "npc:vale": {"kind": "npc", "name": "Vale", "description": "An inspector."},
+        },
+    }
+    session = {**_new_town_session(), "simulation_state": {"world_model": {"npcs": {
+        "person:hero_kin:1": {"name": "Tamsin Calder"}}}}}
+    session["state"]["current_location"] = {"id": "place:tunnel", "name": "The Tunnel"}
+    result = {"scene": {"location_id": "place:tunnel", "entities": ["Vale", "Tamsin Calder"],
+                        "present_npc_ids": ["npc:vale", "person:hero_kin:1"]}}
+    world = project_published_canon(canon, campaign_id="campaign:x", canon_revision=1)
+    bible, report = materialize_scene_lore(_merge_published_world_canon(world, {}, campaign_id="campaign:x"), session,
+                                           result, campaign_id="campaign:x", llm_gateway=False)
+    assert report["created_entity_ids"] == ["person:hero_kin:1"]
+    assert bible["entities"]["person:hero_kin:1"]["name"] == "Tamsin Calder"
+
+    # A campaign that already holds such stand-ins gets the author's entries back.
+    old, made = materialize_scene_lore({}, session, result, campaign_id="campaign:x", llm_gateway=False)
+    assert len(made["created_entity_ids"]) == 5
+    healed = _merge_published_world_canon(world, old, campaign_id="campaign:x")
+    assert healed["entities"]["place:tunnel"]["description"] == "A sealed run of track."
+    assert set(healed["entities"]) == {"place:tunnel", "npc:vale", "person:hero_kin:1"}
+    assert {row["title"] for row in healed["documents"]} == {"Places", "Tamsin Calder"}

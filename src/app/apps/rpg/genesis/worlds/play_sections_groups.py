@@ -168,6 +168,16 @@ class Broker(_Section):
         return self
 
 
+class EconomySettlement(_Section):
+    """What one of the world's settlements is to its trade (world-economy.md, sections 6 and 25): its wealth class and
+    the wares it makes. What it doesn't make, its people buy from the settlements its roads reach that do, so places
+    that make different wares are what trade between them comes from. ``makes`` left out: every ware its size makes."""
+
+    settlement: str = Field(min_length=1, max_length=200)
+    wealth: Literal["poor", "common", "prosperous", "rich"] | None = None
+    makes: tuple[Literal["cloth", "tools", "medicine", "luxury"], ...] | None = Field(default=None, max_length=4)
+
+
 class EconomyFair(_Section):
     """A fair of the world's (world-economy.md, section 11): where, the day of the year it opens and its days."""
 

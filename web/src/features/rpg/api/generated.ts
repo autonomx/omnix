@@ -8449,6 +8449,22 @@ export interface components {
              * @default []
              */
             providers: components["schemas"]["ProviderEconomy"][];
+            /** Settlements */
+            settlements?: components["schemas"]["EconomySettlement"][] | null;
+        };
+        /**
+         * EconomySettlement
+         * @description What one of the world's settlements is to its trade (world-economy.md, sections 6 and 25): its wealth class and
+         *     the wares it makes. What it doesn't make, its people buy from the settlements its roads reach that do, so places
+         *     that make different wares are what trade between them comes from. ``makes`` left out: every ware its size makes.
+         */
+        EconomySettlement: {
+            /** Makes */
+            makes?: ("cloth" | "tools" | "medicine" | "luxury")[] | null;
+            /** Settlement */
+            settlement: string;
+            /** Wealth */
+            wealth?: ("poor" | "common" | "prosperous" | "rich") | null;
         };
         /**
          * EffectEnded

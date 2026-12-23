@@ -33,6 +33,8 @@ _TREATMENT = ((re.compile(r"(?i)\bdress my wounds?\b"), "dress"),
               (re.compile(r"(?i)\bnurse (me|myself)\b"), "nurse"),
               (re.compile(r"(?i)\b(give me a|take my) remedy\b"), "dose"),
               (re.compile(r"(?i)\blook (me|myself) over\b"), "examine"))
+# A hunt for one more of a kind just beaten (enemies.md, 15): an explore reading, as the intent prompt has it.
+_ANOTHER = re.compile(r"(?i)\bhunt for another\b")
 CLARIFICATIONS = {
     "give_without_item": "What do you want to give, and to whom?",
     "attack_without_target": "Who or what do you want to attack?",
@@ -128,6 +130,11 @@ def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
                        if any(name and name.casefold() in text.casefold() for name in row.names)), "")
         return {"readings": [{"family": "treat", "target_id": "", "second_target_id": healer, "confidence": 0.95,
                               "slots": {"treatment": treatment}}]}
+    if _ANOTHER.search(text):
+        prey = next((row.entity_id for row in scene_of(document).of("creature")
+                     if any(name and name.casefold() in text.casefold() for name in row.names)), "")
+        return {"readings": [{"family": "explore", "target_id": prey, "second_target_id": "", "confidence": 0.95,
+                              "slots": {"hunt": True}}]}
     broker = broker_choice(document, text)
     if broker:
         return {"readings": [{"family": "broker", "target_id": broker, "second_target_id": "", "confidence": 0.95,

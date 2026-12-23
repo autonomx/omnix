@@ -255,6 +255,8 @@ def test_a_gift_is_measured_in_meals_and_what_is_asked_for_is_none() -> None:
     asking = {"quests": [{"quest_id": "q1", "status": "active", "progress": {"stage": 0},
                           "steps": [{"conditions": [{"give": "def:bread", "target": MARA}]}]}]}
     assert _kinds(_simulation(), gave(MEAL), before=_simulation(quest_state=asking)) == []
+    bringing = {"quests": [{**asking["quests"][0], "steps": [{"conditions": [{"hold": "def:bread"}, {"talk": MARA}]}]}]}
+    assert _kinds(_simulation(), gave(MEAL), before=_simulation(quest_state=bringing)) == []
     member = _simulation()
     member["player_state"]["party_state"]["companions"] = [{"npc_id": MARA, "name": "Mara Venn"}]
     assert _kinds(member, gave(10 * MEAL)) == []

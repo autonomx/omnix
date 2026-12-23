@@ -352,6 +352,40 @@ def test_there_is_no_slipping_past_an_arrest() -> None:
         assert tried is not None and tried.refused and "no slipping past" in tried.lines[0]
 
 
+def test_a_line_that_is_no_move_of_an_arrest_is_told_the_laws_ways() -> None:
+    from app.apps.rpg.rules.combat.ways_out import busy_said
+
+    from .test_crime_reach import ALDRIC, _arrested, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    combat = _sim(_arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,)))))["combat_state"]
+    said = busy_said({**combat, "payable": True, "talkable": True})
+    assert "pay what you owe, go quietly, talk it down, strike" in said and "slip past" not in said
+    assert "pay" not in busy_said({**combat, "payable": False})
+    assert "talk it down" not in busy_said({**combat, "talkable": True, "warned": True})
+    assert "go quietly" in busy_said({**combat, "hunters": "hunt:1"})
+
+
+def test_the_people_at_the_cells_do_not_arrive_when_the_hero_is_brought_there() -> None:
+    from app.apps.rpg.rules.crime import cells
+    from app.apps.rpg.session.turn.planning import PlannedAction
+    from app.apps.rpg.session.turn.resolvers import outcome_lines
+    from app.apps.rpg.session.turn.world_tick import world_tick
+
+    from .test_crime_places import FLAGON
+    from .test_crime_reach import _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _wanted(_at_minute(FLAGON), value=30)
+    doc, _ = reduce(doc, cells.jail(_sim(doc), TOWN, went_quietly=True)[0])
+    assert _sim(doc)["present_npc_state"]["present_npc_ids"]  # the square has its people
+    _, _, seen = world_tick(doc, minutes=1, turn_key="t")
+    assert not [line for line in seen if "arrives" in line]
+    # A look from the cell tells the sentence left, and no path to take.
+    looked = " ".join(outcome_lines(PlannedAction(mechanic="look"), doc))
+    assert f"{cells.left_to_serve(_sim(doc)) // 60} hours are still to serve" in looked and "Paths lead" not in looked
+
+
 def test_two_of_the_same_thing_from_a_strongbox_remit_and_keep_their_whole_worth() -> None:
     from .test_crime_places import HILDE
 
