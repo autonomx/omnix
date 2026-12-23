@@ -59,13 +59,14 @@ def player_session_view(session: Any) -> Any:
     simulation = raw_simulation_state if isinstance(raw_simulation_state := session.get("simulation_state"), Mapping) else {}
     runtime = raw_runtime_state if isinstance(raw_runtime_state := session.get("runtime_state"), Mapping) else {}
     from app.apps.rpg.edge.api.payloads.health_view import with_shown_bodies, with_shown_sheet
+    from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.world.looks import campaign_style
 
     style = campaign_style(session)  # how people, creatures and items look (looks.md)
     view = {key: value for key, value in session.items() if key not in _PRIVATE_TOP}
     if isinstance(view.get("state"), Mapping):
         view["state"] = {key: value for key, value in view["state"].items() if key not in _PRIVATE_STATE}
-        view["state"] = _with_pack_actions(view["state"], simulation, style)
+        view["state"] = _with_pack_actions(view["state"], simulation, style, turn=_sections.turn_count_of(session))
         view["state"] = _with_party_looks(view["state"], simulation, style)
         view["state"] = _with_powers_to_learn(view["state"], simulation)
         view["state"] = _with_hero_look(view["state"], simulation, style)
@@ -567,9 +568,11 @@ def _ammunition(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],
-                       style: str = "village") -> dict[str, Any]:
+                       style: str = "village", *, turn: int = 0) -> dict[str, Any]:
     """The sheet, each carried thing with what the item rules let the hero do with it, whether it is worn, its card
-    (gear-and-items.md section 9) and its look (looks.md): the play screen offers those actions and no others."""
+    (gear-and-items.md section 9), its look (looks.md) and the cards of the acts of a trade it is good for
+    (professions.md, 10.3): the play screen offers those actions and no others."""
+    from app.apps.rpg.edge.api.payloads.trades_view import pack_cards
     from app.apps.rpg.rules.interactions.gear_cards import card
     from app.apps.rpg.rules.interactions.items import is_worn, pack_actions, use_of
     from app.apps.rpg.rules.survival import nourishment
@@ -583,8 +586,13 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],
         eats = nourishment(simulation, item)
         return {key: eats[key] for key in ("kcal", "ml", "quality") if key in eats}
 
+    def acts(item: Mapping[str, Any]) -> dict[str, Any]:
+        offered = pack_actions(simulation, item)
+        cards = pack_cards(item, offered, turn)
+        return {"actions": list(offered), **({"turn_cards": cards} if cards else {})}
+
     inventory = [
-        {**item, "actions": list(pack_actions(simulation, item)), "worn": is_worn(simulation, item), **fed(item),
+        {**item, **acts(item), "worn": is_worn(simulation, item), **fed(item),
          "card": card(simulation, item, use=use_of(simulation, item)),
          "look": item_look(item, key=str(item.get("item_id") or item.get("id") or item.get("name") or ""), style=style)}
         if isinstance(item, Mapping) else item

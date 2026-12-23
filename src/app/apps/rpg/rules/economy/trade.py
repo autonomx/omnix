@@ -663,7 +663,8 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     eighth, gear-and-items.md section 4), and it stays worn if it was; it never passes its band."""
     from app.apps.rpg.foundation.state.changes import ItemImproved, ItemRemoved
     from app.apps.rpg.rules.interactions import gear
-    from app.apps.rpg.rules.interactions.gear_items import band_of, definition_id_of, hero_level
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of, hero_level
+    from app.apps.rpg.rules.interactions.improving import one_tier
 
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
     recipe = _d(offer.get("recipe"))
@@ -686,23 +687,10 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
         return TradeOutcome(lines=[f"The {item_name} can be improved no further."], refused=True, kind="refused")
     level = hero_level(simulation)
     before = _gear(simulation, item)
-    after = gear.improved(before, band_of(simulation), wearer_level=level)
-    # A tier is an eighth of the band, so in a narrow band one eighth may change no number: the work goes on to the
-    # next place where one changes, as one tier (gear-and-items.md section 4). Nothing changes anywhere (the top of
-    # its band, or numbers a running campaign's piece kept above it): refused, and nothing is paid.
-    def read(piece: Mapping[str, Any]) -> list[tuple[dict[str, int], dict[str, int]]]:
-        """What the hero reads of a piece now and as they grow to its own level: rows below them are past."""
-        return [(gear.row_for(piece, wearer), gear.bonuses_for(piece, wearer))
-                for wearer in range(level, max(level, int(piece.get("level") or 1)) + 1)]
-
-    while read(after) == read(before) and after.get("position") is not None and float(after["position"]) < 1.0:
-        after = gear.improved(after, band_of(simulation), wearer_level=level)
-    if read(after) == read(before):
+    after = one_tier(simulation, before)
+    if after is None:  # no number changes anywhere: refused, and nothing is paid
         return TradeOutcome(lines=[f"The {item_name} is as good as that work can make it."],
                             refused=True, kind="refused")
-    if int(after.get("tiers") or 0) != tier + 1:
-        after = {**{key: value for key, value in after.items() if key != "fingerprint"}, "tiers": tier + 1}
-        after["fingerprint"] = gear.fingerprint(after)
     # what the hero reads now: the row's numbers and its properties' strengths (a ring's grow by steps)
     old_row = {**gear.row_for(before, level), **gear.bonuses_for(before, level)}
     new_row = {**gear.row_for(after, level), **gear.bonuses_for(after, level)}
@@ -887,8 +875,10 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
 
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
     definition = definition_id_of(item)
-    if definition not in _d(model.get("goods")):
-        return None
+    if definition not in _d(model.get("goods")):  # one that no market knows, out of the ground (professions.md, 8.1)
+        from app.apps.rpg.rules.economy.ground_trade import sold
+
+        return sold(simulation, item, buyer_id, quantity)
     name, market = _s(item.get("name")), market_trade.market_here(simulation)
     holders = quotes.retail_holders(model, market, definition) if market else []
     providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
@@ -943,6 +933,7 @@ def _unlicensed(simulation: Mapping[str, Any], fee: int) -> TradeOutcome:
                         refused=True, kind="refused")
 
 
+known_stolen, unlicensed = _known_stolen, _unlicensed  # for a good no market knows (ground_trade.py)
 PAY_MINUTES = 2  # handing over the coin a person asked for
 
 
@@ -989,5 +980,5 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
 
 
 __all__ = ["MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
-           "discount_of", "full_skins", "haggled", "offers_of", "pay_ask", "price_of", "purse", "sell",
-           "sellers_here", "stock_left"]
+           "discount_of", "full_skins", "haggled", "known_stolen", "offers_of", "pay_ask", "price_of", "purse", "sell",
+           "sellers_here", "stock_left", "unlicensed"]

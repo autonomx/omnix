@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 72
+CURRENT_SCHEMA_VERSION = 73
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -839,6 +839,13 @@ def _to_v72_intrigue(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_intrigue(document)
 
 
+def _to_v73_trades(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 73 (docs/rpg/design/professions.md, section 10.1): the hero's trades (``session/upgrades/trades.py``)."""
+    from app.apps.rpg.session.upgrades.trades import upgrade_trades
+
+    return upgrade_trades(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -910,6 +917,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (70, _to_v70_health),
     (71, _to_v71_deep_quests),
     (72, _to_v72_intrigue),
+    (73, _to_v73_trades),
 )
 
 
@@ -977,18 +985,8 @@ def upcast_if_outdated(document: dict[str, Any]) -> dict[str, Any]:
 
 
 __all__ = [
-    "CREATION_ARTIFACT_PATHS",
-    "CURRENT_SCHEMA_VERSION",
-    "CampaignManifest",
-    "CampaignState",
-    "NewerCampaignDocumentError",
-    "UPCASTERS",
-    "creation_artifacts",
-    "load_campaign_save_package",
-    "merge_inventories",
-    "schema_version",
-    "split_creation_artifacts",
-    "stored_setup_payload",
-    "upcast_campaign_document",
+    "CREATION_ARTIFACT_PATHS", "CURRENT_SCHEMA_VERSION", "CampaignManifest", "CampaignState",
+    "NewerCampaignDocumentError", "UPCASTERS", "creation_artifacts", "load_campaign_save_package", "merge_inventories",
+    "schema_version", "split_creation_artifacts", "stored_setup_payload", "upcast_campaign_document",
     "upcast_if_outdated",
 ]

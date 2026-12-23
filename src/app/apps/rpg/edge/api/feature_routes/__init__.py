@@ -29,6 +29,7 @@ from .rpg_progression_tree_routes import register_rpg_progression_tree_routes
 from .rpg_progressive_map_routes import register_rpg_progressive_map_routes
 from .rpg_session_routes import register_rpg_session_routes
 from .rpg_tactical_spatial_routes import register_rpg_tactical_spatial_routes
+from .rpg_trades_routes import register_rpg_trades_routes
 from .rpg_world_authoring_routes import register_rpg_world_authoring_routes
 from .rpg_world_bundle_routes import register_rpg_world_bundle_routes
 from .rpg_world_deletion_routes import register_rpg_world_deletion_routes
@@ -62,6 +63,7 @@ def create_rpg_routes_router(context: FeatureContext) -> APIRouter:
         register_rpg_progression_tree_routes,
         register_rpg_bestiary_routes,
         register_rpg_picture_routes,
+        register_rpg_trades_routes,
         register_rpg_world_bundle_routes,
         register_rpg_world_sharing_routes,
         register_rpg_world_routes,

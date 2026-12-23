@@ -87,6 +87,29 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_crime_law.py", "src/tests/unit/rpg/test_intrigue_cells.py",
                 "src/tests/unit/rpg/test_intrigue_law.py"],
          docs=["docs/rpg/design/crime-and-law.md", "docs/rpg/design/stealth-and-intrigue.md"]),
+    node("crafts", "Trades and making", "rules",
+         "The hero's trades (professions.md): trades.py is practice, levels and the day's hours; recipes.py and "
+         "materials.py what a thing is made of and what the pack has for it; making.py and apart.py the two works at a "
+         "station; patterns.py and teachers.py who teaches what, for coin or as a favour; knowing.py what of the world "
+         "the hero knows of and can still come by; asking.py the questions asked before anything is spent; stands.py "
+         "what the ground gives; acts.py every act by name. rules/economy/crafting.py is the turn's door to them, "
+         "rules/interactions/improving.py a piece made a tier better, session/turn/crafts.py the readings and cards, "
+         "edge/api/payloads/trades_view.py the page.",
+         [A + "rules/crafts/", A + "foundation/state/crafts_book.py", A + "foundation/state/changes_crafts.py",
+          A + "foundation/state/reduce_crafts.py", A + "rules/interactions/improving.py", A + "session/turn/crafts.py",
+          A + "session/upgrades/trades.py", A + "edge/api/payloads/trades_view.py",
+          A + "edge/api/feature_routes/rpg_trades_routes.py"],
+         key_files=[A + "rules/crafts/acts.py", A + "rules/crafts/making.py", A + "rules/crafts/trades.py",
+                    A + "rules/crafts/knowing.py", A + "foundation/state/crafts_book.py"],
+         invariants=["Nothing is spent before every question of the work has been agreed to, and only a card agrees.",
+                     "What the hero has never heard of is named by no line, no card and no row of the page.",
+                     "Making never brings back more than went into it: apart gives less than the piece took.",
+                     "At most three trades, ten hours of work and five points of practice a day.",
+                     "What the ground gives is taken once: a stand comes back by the day, and is never read as fuller."],
+         tests=["src/tests/unit/rpg/test_crafts_book.py", "src/tests/unit/rpg/test_crafts_making.py",
+                "src/tests/unit/rpg/test_crafts_turn.py", "src/tests/unit/rpg/test_crafts_page.py",
+                "src/tests/unit/rpg/test_crafts_stands.py"],
+         docs=["docs/rpg/design/professions.md"]),
     node("intrigue", "Unseen, and as somebody else", "rules",
          "Who the hero is taken for, and what is done out of sight (stealth-and-intrigue.md). seen_as.py answers, for "
          "one person and one moment, whether they see the hero, a covered face or the one a look claims to be; "

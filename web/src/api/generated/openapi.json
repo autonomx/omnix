@@ -32671,6 +32671,36 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HandsUsed": {
+        "additionalProperties": false,
+        "description": "Minutes of the hero's own hands' work, counted whole on the ``day`` it was begun (section 3.5).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "minutes": {
+            "maximum": 1440,
+            "minimum": 1,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "type": {
+            "const": "hands_used",
+            "default": "hands_used",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "minutes",
+          "type"
+        ],
+        "title": "HandsUsed",
+        "type": "object"
+      },
       "HealthDayKept": {
         "additionalProperties": false,
         "description": "The health of the world's day at its close (section 7): each open outbreak's cases and how many are ill, the\npeople whose rows moved (an empty list: none left), and the ended outbreaks forgotten.",
@@ -48620,6 +48650,42 @@
         "title": "OptionQuote",
         "type": "object"
       },
+      "OrderMarked": {
+        "additionalProperties": false,
+        "description": "A shopkeeper of a settlement offered the hero an order, or one that was taken was ``broken`` (section 9).",
+        "properties": {
+          "broken": {
+            "default": false,
+            "title": "Broken",
+            "type": "boolean"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "settlement": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "order_marked",
+            "default": "order_marked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settlement",
+          "day",
+          "type",
+          "broken"
+        ],
+        "title": "OrderMarked",
+        "type": "object"
+      },
       "OtherActCommitted": {
         "additionalProperties": false,
         "description": "Another person's act (undertakings.md, section 7), into the law section's ``others``: the act (its id, law,\nplace, the account robbed, the coin taken, the minute), who noticed and what each decided, its doers. Never the\nhero's record: the hero's count of the past is theirs alone. The coin moves into the undertaking's pot beside it\n(``MarketGoodsMoved``).",
@@ -55432,6 +55498,63 @@
         "title": "PasswordResetRequest",
         "type": "object"
       },
+      "PatternLearned": {
+        "additionalProperties": false,
+        "description": "The hero knows how one thing is made (section 4): ``source`` is who or what taught it, ``quest`` what the favour\nwas for.",
+        "properties": {
+          "at": {
+            "default": 0,
+            "minimum": 0,
+            "title": "At",
+            "type": "integer"
+          },
+          "definition_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Definition Id",
+            "type": "string"
+          },
+          "how": {
+            "enum": [
+              "taught",
+              "favour",
+              "written",
+              "apart",
+              "before"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "quest": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Quest",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "pattern_learned",
+            "default": "pattern_learned",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition_id",
+          "how",
+          "type",
+          "source",
+          "quest",
+          "at"
+        ],
+        "title": "PatternLearned",
+        "type": "object"
+      },
       "PenanceDone": {
         "additionalProperties": false,
         "properties": {
@@ -56001,6 +56124,60 @@
           "told"
         ],
         "title": "PhaseEntered",
+        "type": "object"
+      },
+      "PieceMade": {
+        "additionalProperties": false,
+        "description": "The hero made one thing; ``counted`` when it gave practice (section 3.3).",
+        "properties": {
+          "counted": {
+            "default": false,
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "definition_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Definition Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "piece_made",
+            "default": "piece_made",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition_id",
+          "type",
+          "counted"
+        ],
+        "title": "PieceMade",
+        "type": "object"
+      },
+      "PieceTakenApart": {
+        "additionalProperties": false,
+        "description": "The hero took one thing apart (section 4.3).",
+        "properties": {
+          "definition_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Definition Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "piece_taken_apart",
+            "default": "piece_taken_apart",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition_id",
+          "type"
+        ],
+        "title": "PieceTakenApart",
         "type": "object"
       },
       "PilgrimageBegun": {
@@ -75921,6 +76098,474 @@
         "title": "RpgTalkLinesResponse",
         "type": "object"
       },
+      "RpgTradeAction": {
+        "additionalProperties": false,
+        "description": "What a button plays: the command its log keeps and the card; ``why_not`` it can't be done now, or \"\".",
+        "properties": {
+          "card": {
+            "additionalProperties": true,
+            "title": "Card",
+            "type": "object"
+          },
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "why_not": {
+            "title": "Why Not",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "command",
+          "card",
+          "why_not"
+        ],
+        "title": "RpgTradeAction",
+        "type": "object"
+      },
+      "RpgTradeGround": {
+        "additionalProperties": false,
+        "properties": {
+          "good": {
+            "title": "Good",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "room": {
+            "title": "Room",
+            "type": "integer"
+          },
+          "take": {
+            "$ref": "#/components/schemas/RpgTradeAction"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "good",
+          "name",
+          "units",
+          "room",
+          "take"
+        ],
+        "title": "RpgTradeGround",
+        "type": "object"
+      },
+      "RpgTradeHeld": {
+        "additionalProperties": false,
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "string"
+          },
+          "last_learned": {
+            "title": "Last Learned",
+            "type": "boolean"
+          },
+          "leave": {
+            "$ref": "#/components/schemas/RpgTradeAction"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "level_word": {
+            "title": "Level Word",
+            "type": "string"
+          },
+          "masterpiece": {
+            "title": "Masterpiece",
+            "type": "string"
+          },
+          "next_step": {
+            "title": "Next Step",
+            "type": "string"
+          },
+          "practice": {
+            "title": "Practice",
+            "type": "integer"
+          },
+          "trade": {
+            "title": "Trade",
+            "type": "string"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTradeWay"
+            },
+            "title": "Ways",
+            "type": "array"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trade",
+          "word",
+          "level",
+          "level_word",
+          "practice",
+          "next_step",
+          "ways",
+          "last_learned",
+          "masterpiece",
+          "closed",
+          "leave"
+        ],
+        "title": "RpgTradeHeld",
+        "type": "object"
+      },
+      "RpgTradeInput": {
+        "additionalProperties": false,
+        "properties": {
+          "have": {
+            "title": "Have",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "need": {
+            "title": "Need",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "need",
+          "have"
+        ],
+        "title": "RpgTradeInput",
+        "type": "object"
+      },
+      "RpgTradeKnownOf": {
+        "additionalProperties": false,
+        "properties": {
+          "definition_id": {
+            "title": "Definition Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "level_word": {
+            "title": "Level Word",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rarity": {
+            "title": "Rarity",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "trade": {
+            "title": "Trade",
+            "type": "string"
+          },
+          "trade_word": {
+            "title": "Trade Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition_id",
+          "name",
+          "trade",
+          "trade_word",
+          "rarity",
+          "level",
+          "level_word",
+          "sources"
+        ],
+        "title": "RpgTradeKnownOf",
+        "type": "object"
+      },
+      "RpgTradeLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "hours": {
+            "title": "Hours",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "lesson",
+              "pattern"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "take": {
+            "$ref": "#/components/schemas/RpgTradeAction"
+          },
+          "trade": {
+            "title": "Trade",
+            "type": "string"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          },
+          "who": {
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "who",
+          "kind",
+          "what",
+          "trade",
+          "price",
+          "hours",
+          "take"
+        ],
+        "title": "RpgTradeLesson",
+        "type": "object"
+      },
+      "RpgTradeMake": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "at_own": {
+            "title": "At Own",
+            "type": "boolean"
+          },
+          "definition_id": {
+            "title": "Definition Id",
+            "type": "string"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "integer"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTradeInput"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "make": {
+            "$ref": "#/components/schemas/RpgTradeAction"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "odds": {
+            "$ref": "#/components/schemas/RpgTradeOdds"
+          },
+          "rarity": {
+            "title": "Rarity",
+            "type": "string"
+          },
+          "rent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rent"
+          },
+          "shots": {
+            "title": "Shots",
+            "type": "boolean"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          },
+          "stations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stations",
+            "type": "array"
+          },
+          "trade": {
+            "title": "Trade",
+            "type": "string"
+          },
+          "trade_word": {
+            "title": "Trade Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition_id",
+          "name",
+          "amount",
+          "trade",
+          "trade_word",
+          "rarity",
+          "station",
+          "stations",
+          "hours",
+          "rent",
+          "at_own",
+          "note",
+          "odds",
+          "shots",
+          "inputs",
+          "make"
+        ],
+        "title": "RpgTradeMake",
+        "type": "object"
+      },
+      "RpgTradeOdds": {
+        "additionalProperties": false,
+        "description": "How many in a hundred tries come out so.",
+        "properties": {
+          "as_meant": {
+            "title": "As Meant",
+            "type": "integer"
+          },
+          "finer": {
+            "title": "Finer",
+            "type": "integer"
+          },
+          "rougher": {
+            "title": "Rougher",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rougher",
+          "as_meant",
+          "finer"
+        ],
+        "title": "RpgTradeOdds",
+        "type": "object"
+      },
+      "RpgTradeWay": {
+        "additionalProperties": false,
+        "description": "A way to learn the last of a trade that the hero knows of.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgTradeAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "action"
+        ],
+        "title": "RpgTradeWay",
+        "type": "object"
+      },
+      "RpgTradesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ground": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTradeGround"
+            },
+            "title": "Ground",
+            "type": "array"
+          },
+          "hours_left": {
+            "title": "Hours Left",
+            "type": "number"
+          },
+          "known_of": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTradeKnownOf"
+            },
+            "title": "Known Of",
+            "type": "array"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTradeLesson"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
+          "makes": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTradeMake"
+            },
+            "title": "Makes",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTradeHeld"
+            },
+            "title": "Trades",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "hours_left",
+          "trades",
+          "makes",
+          "known_of",
+          "lessons",
+          "ground"
+        ],
+        "title": "RpgTradesResponse",
+        "type": "object"
+      },
       "RpgTravelMeansChoice": {
         "additionalProperties": false,
         "properties": {
@@ -85455,6 +86100,65 @@
         "title": "StallKept",
         "type": "object"
       },
+      "StandWorked": {
+        "additionalProperties": false,
+        "description": "A ground gave goods (section 8): what is ``left`` of one good there, in sixtieths of a unit, since ``day``.\n``found``: a find that is there once, taken along or laid down; ``full``: other goods there whose stands are full\nagain, whose rows go.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "found": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Found",
+            "type": "string"
+          },
+          "full": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Full",
+            "type": "array"
+          },
+          "good": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Good",
+            "type": "string"
+          },
+          "left": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Left",
+            "type": "integer"
+          },
+          "place_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "stand_worked",
+            "default": "stand_worked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "good",
+          "left",
+          "day",
+          "type",
+          "found"
+        ],
+        "title": "StandWorked",
+        "type": "object"
+      },
       "StandingChanged": {
         "additionalProperties": false,
         "description": "A group's standing with the hero moved, from -100 to 100.",
@@ -93054,6 +93758,144 @@
         "title": "ToolResult",
         "type": "object"
       },
+      "TradeChanged": {
+        "additionalProperties": false,
+        "description": "How far the hero is in one trade (professions.md, section 3): begun, practised, a lesson taken, a level reached.\n``day_points`` are the trade's points of ``day``; ``repeat_day`` is the last day a repeat gave its point.\n``master_met`` and ``masterpiece`` are named once each, on the turn that brought them.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "day_points": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Day Points",
+            "type": "integer"
+          },
+          "lesson_day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Day"
+          },
+          "level": {
+            "enum": [
+              "learning",
+              "able",
+              "master"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "master_met": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Master Met",
+            "type": "string"
+          },
+          "masterpiece": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Masterpiece",
+            "type": "string"
+          },
+          "practice": {
+            "maximum": 100000,
+            "minimum": 0,
+            "title": "Practice",
+            "type": "integer"
+          },
+          "repeat_day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Day"
+          },
+          "trade": {
+            "enum": [
+              "smithing",
+              "carpentry",
+              "weaving",
+              "fine_work",
+              "healing",
+              "cooking",
+              "masonry"
+            ],
+            "title": "Trade",
+            "type": "string"
+          },
+          "type": {
+            "const": "trade_changed",
+            "default": "trade_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trade",
+          "level",
+          "practice",
+          "day",
+          "type",
+          "day_points",
+          "master_met",
+          "masterpiece"
+        ],
+        "title": "TradeChanged",
+        "type": "object"
+      },
+      "TradeLeft": {
+        "additionalProperties": false,
+        "description": "The hero gave a trade up (section 3.2). ``definitions``: the world's things of that trade, whose pieces count\nfrom the first again.",
+        "properties": {
+          "definitions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Definitions",
+            "type": "array"
+          },
+          "trade": {
+            "enum": [
+              "smithing",
+              "carpentry",
+              "weaving",
+              "fine_work",
+              "healing",
+              "cooking",
+              "masonry"
+            ],
+            "title": "Trade",
+            "type": "string"
+          },
+          "type": {
+            "const": "trade_left",
+            "default": "trade_left",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trade",
+          "type"
+        ],
+        "title": "TradeLeft",
+        "type": "object"
+      },
       "TradeLevelMoved": {
         "additionalProperties": false,
         "description": "What someone can do at a trade changed (npc-lives.md, section 4): ``level`` one of learning, able, master, or\nNone when the row goes (death, or a year unpractised while learning); ``why`` how (a teacher's id, the days).\nNever sent.",
@@ -93161,6 +94003,23 @@
           "copper"
         ],
         "title": "TradeRemembered",
+        "type": "object"
+      },
+      "TradesTold": {
+        "additionalProperties": false,
+        "description": "The first turn of a campaign from before the trades said what has changed (section 10.1).",
+        "properties": {
+          "type": {
+            "const": "trades_told",
+            "default": "trades_told",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "TradesTold",
         "type": "object"
       },
       "TradingAlert": {
@@ -97685,6 +98544,7 @@
                   "guise_made": "#/components/schemas/GuiseMade",
                   "guise_tied": "#/components/schemas/GuiseTied",
                   "guise_worn": "#/components/schemas/GuiseWorn",
+                  "hands_used": "#/components/schemas/HandsUsed",
                   "health_day_kept": "#/components/schemas/HealthDayKept",
                   "health_noted": "#/components/schemas/HealthNoted",
                   "hearing_closed": "#/components/schemas/HearingClosed",
@@ -97794,6 +98654,7 @@
                   "opportunity_claimed": "#/components/schemas/OpportunityClaimed",
                   "opportunity_ended": "#/components/schemas/OpportunityEnded",
                   "opportunity_registered": "#/components/schemas/OpportunityRegistered",
+                  "order_marked": "#/components/schemas/OrderMarked",
                   "other_act_committed": "#/components/schemas/OtherActCommitted",
                   "other_act_moved": "#/components/schemas/OtherActMoved",
                   "other_doer_moved": "#/components/schemas/OtherDoerMoved",
@@ -97807,6 +98668,7 @@
                   "owed_collected": "#/components/schemas/OwedCollected",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
+                  "pattern_learned": "#/components/schemas/PatternLearned",
                   "penance_done": "#/components/schemas/PenanceDone",
                   "penance_lapsed": "#/components/schemas/PenanceLapsed",
                   "penance_set": "#/components/schemas/PenanceSet",
@@ -97821,6 +98683,8 @@
                   "person_read": "#/components/schemas/PersonRead",
                   "person_recovered": "#/components/schemas/PersonRecovered",
                   "phase_entered": "#/components/schemas/PhaseEntered",
+                  "piece_made": "#/components/schemas/PieceMade",
+                  "piece_taken_apart": "#/components/schemas/PieceTakenApart",
                   "pilgrimage_begun": "#/components/schemas/PilgrimageBegun",
                   "pilgrimage_ended": "#/components/schemas/PilgrimageEnded",
                   "place_read": "#/components/schemas/PlaceRead",
@@ -97901,6 +98765,7 @@
                   "spot_added": "#/components/schemas/SpotAdded",
                   "spot_searched": "#/components/schemas/SpotSearched",
                   "stall_kept": "#/components/schemas/StallKept",
+                  "stand_worked": "#/components/schemas/StandWorked",
                   "standing_changed": "#/components/schemas/StandingChanged",
                   "standing_lost": "#/components/schemas/StandingLost",
                   "standing_recovered": "#/components/schemas/StandingRecovered",
@@ -97918,8 +98783,11 @@
                   "threat_answered": "#/components/schemas/ThreatAnswered",
                   "tie_moved": "#/components/schemas/TieMoved",
                   "time_advanced": "#/components/schemas/TimeAdvanced",
+                  "trade_changed": "#/components/schemas/TradeChanged",
+                  "trade_left": "#/components/schemas/TradeLeft",
                   "trade_level_moved": "#/components/schemas/TradeLevelMoved",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
+                  "trades_told": "#/components/schemas/TradesTold",
                   "trail_changed": "#/components/schemas/TrailChanged",
                   "treasury_requested": "#/components/schemas/TreasuryRequested",
                   "treatment_given": "#/components/schemas/TreatmentGiven",
@@ -99345,6 +100213,33 @@
                 },
                 {
                   "$ref": "#/components/schemas/HelpSpent"
+                },
+                {
+                  "$ref": "#/components/schemas/TradeChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/HandsUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/TradeLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/PatternLearned"
+                },
+                {
+                  "$ref": "#/components/schemas/PieceMade"
+                },
+                {
+                  "$ref": "#/components/schemas/PieceTakenApart"
+                },
+                {
+                  "$ref": "#/components/schemas/StandWorked"
+                },
+                {
+                  "$ref": "#/components/schemas/OrderMarked"
+                },
+                {
+                  "$ref": "#/components/schemas/TradesTold"
                 }
               ]
             },
@@ -127480,6 +128375,48 @@
           }
         },
         "summary": "Rpg Talk Lines",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/trades": {
+      "get": {
+        "operationId": "rpg_trades_api_rpg_sessions__session_id__trades_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgTradesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Trades",
         "tags": [
           "rpg-session"
         ]

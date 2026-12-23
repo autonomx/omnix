@@ -424,6 +424,15 @@ def _room(simulation: Mapping[str, Any], location_id: str) -> tuple[str, dict[st
     return site_id, room
 
 
+def site_room(simulation: Mapping[str, Any], location_id: str) -> tuple[str, dict[str, Any]]:
+    """The site a place is a room of, and that room's own row; ("", {}) for a place that is none."""
+    return _room(simulation, location_id)
+
+
+def cleared_room(simulation: Mapping[str, Any], site_id: str, room_id: str) -> bool:
+    return bool(_cleared(simulation, site_id, room_id))
+
+
 def room_loot(simulation: Mapping[str, Any], location_id: str) -> tuple[str, str, frozenset[str]]:
     """The site and room a place is, and its loot's item ids (empty where it is no room or has none): a crypt room's
     loot taken breaks a ``burial_disturbed`` taboo however the room was cleared (belief-and-culture.md, 5.1)."""
@@ -613,6 +622,6 @@ def site_maps(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             for room in map(_d, _l(_d(_d(_d(row).get("play")).get("site")).get("rooms"))) if _d(room.get("map"))]
 
 
-__all__ = ["DEFAULT_DIFFICULTY", "HUNT_DIFFICULTY", "Explored", "Hunted", "build_site", "explore", "hidden_here", "hunt",
+__all__ = ["DEFAULT_DIFFICULTY", "HUNT_DIFFICULTY", "Explored", "Hunted", "build_site", "cleared_room", "explore", "hidden_here", "hunt",
            "huntable", "master_ending", "room_encounter", "room_foe", "room_grid", "room_waits", "site_ending",
-           "room_hazard", "rooms_cleared", "site_maps"]
+           "room_hazard", "rooms_cleared", "site_maps", "site_room"]

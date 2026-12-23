@@ -45,6 +45,7 @@ class SceneEntity:
     topics: tuple[tuple[str, str], ...] = ()  # a person's: (topic id, what it is about) they may be asked of
     steps: tuple[tuple[str, str], ...] = ()  # a person's: (step address, what the step asks) a line may answer
     weaknesses: tuple[tuple[str, str], ...] = ()  # a creature's: (weakness, its names) a line may use (EV-2)
+    trade: bool = False  # a thing of the trades that can be made or learned here (professions.md, 12)
     working: str = ""  # an ability's: the kind of working it is, which says what it may be for (powers.md, 10)
 
 
@@ -98,6 +99,8 @@ class ReadingSlots(BaseModel):
     weakness: str = ""  # the weakness of the foe an attack uses (EV-2), one the scene names for it
     # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water.
     provision: Literal["", "forage_food", "forage_water", "fill", "boil", "gather"] = ""
+    # The goods a gathering is for, when the line says (professions.md, 8.2): what a ground can bear.
+    good: Literal["", "timber", "metal", "stone", "medicine", "materials", "fuel", "luxury"] = ""
     # Care for someone hurt or ill (disease-and-medicine.md, 5), aimed at the patient (the hero when at no one; the
     # second target is the healer asked), and the illness or limb as the line names it.
     treatment: Literal["", "dress", "set", "nurse", "dose", "examine"] = ""
@@ -151,6 +154,10 @@ class ReadingSlots(BaseModel):
     # What the hero does with the passage they hold on a line (travel-modes.md, section 10): go on with it (from a
     # night stop or a held stop), rejoin it where it was stopped, or give it up.
     trip: Literal["", "go_on", "rejoin", "give_up"] = ""
+    # What the hero does in a trade (professions.md, section 10); unset is making a thing. And the trade a lesson or a
+    # giving up is about.
+    craft: Literal["", "make", "take_apart", "study", "lesson", "pattern", "leave"] = ""
+    trade: Literal["", "smithing", "carpentry", "weaving", "fine_work", "healing", "cooking", "masonry"] = ""
 
 
 NO_SLOTS = ReadingSlots()

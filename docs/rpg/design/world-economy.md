@@ -1296,6 +1296,7 @@ Q-46 to Q-48).
      employer in the book's `work`). The hours pass on the clock.
    - **Gathering** (a `provision` kind, `gather`): at a mine or in a forest or grove, a Wisdom check finds 3 units
      of the `materials` group (4 on a strong result), once a day a site (`Foraged`, kind `materials`).
+     Replaced by the stands of [professions.md](professions.md), section 8.
    - **Bounties:** a pressure's quest names a treasury as `payer` (`livelihood.bounty_payer`): its settlement's,
      when it holds the reward; else the richest that does of the settlements in its region or a road away (a village
      keeps no tax, so its market town's council pays for the creatures on its roads); else, for a settlement that

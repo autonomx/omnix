@@ -121,7 +121,7 @@ def can_pay(simulation: Mapping[str, Any], law_id: str, due: int) -> bool:
         return True
     if not (market_trade.active(simulation) and market_trade.market_here(simulation)):
         return False
-    if not carrying.goods_carried(simulation):
+    if not carrying.goods_carried(simulation, traded=True):
         return False
     # the goods at the market's bid, sold as ``paid`` would sell them: what the collection would actually raise
     from app.apps.rpg.rules import routines

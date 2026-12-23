@@ -16,6 +16,7 @@ _DIRECTION = ("simulation_state", "direction")
 _FACTS = ("simulation_state", "world_facts")
 _WORLD = ("simulation_state", "world_model")
 _INTRIGUE = ("simulation_state", "intrigue")
+_CRAFTS = ("simulation_state", "crafts")
 _WORD = ("simulation_state", "word")  # word (news-and-reputation.md, section 13)
 
 

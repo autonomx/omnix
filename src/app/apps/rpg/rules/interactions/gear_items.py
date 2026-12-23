@@ -155,6 +155,11 @@ def definition(holder: Mapping[str, Any], definition_id: str, fallback: Mapping[
         from app.apps.rpg.rules.interactions.ammunition import definitions
 
         row = definitions(world).get(definition_id)
+    if row is None and definition_id.startswith("goods:"):  # a good of the ground that no market trades
+        from app.apps.rpg.rules.economy.markets import GOODS_NAMES, derived_good, plain_good
+
+        group = definition_id.removeprefix("goods:")
+        row = plain_good(derived_good(group)) if group in GOODS_NAMES else None
     if row is None and fallback:
         row = {**_d(fallback), "id": definition_id}
     if row is None:

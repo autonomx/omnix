@@ -1,9 +1,10 @@
 import type { RpgInventoryItemPreview, RpgItemCard } from './rpgUiTypes';
 
-export type RpgItemUiActionKind = 'use' | 'equip' | 'unequip' | 'drop' | 'sell' | 'hand';
+export type RpgItemUiActionKind = 'use' | 'equip' | 'unequip' | 'drop' | 'sell' | 'hand' | 'take_apart';
 
-/** A pack action taken from the item panel: a loadout turn (use, equip, take off, drop), or a typed turn (sell). */
-export type RpgItemUiActionMode = 'loadout' | 'turn';
+/** A pack action taken from the item panel: a loadout turn (use, equip, take off, drop), a typed turn (sell), or an act
+ *  of a trade, which sends the card the game put on the thing (professions.md, 10.3). */
+export type RpgItemUiActionMode = 'loadout' | 'turn' | 'card';
 
 export interface RpgItemUiAction {
   id: string;
@@ -41,6 +42,7 @@ const ACTIONS: Record<RpgItemUiActionKind, { label: string; detail: (name: strin
   unequip: { label: 'Unequip', detail: (name) => `Put the ${name} away; it stays in your inventory.` },
   drop: { label: 'Drop', detail: (name) => `Put the ${name} down here.` },
   sell: { label: 'Sell', detail: (name) => `Offer the ${name} to someone here who buys.` },
+  take_apart: { label: 'Take apart', detail: (name) => `Take the ${name} apart at a station, for what it is made of.` },
   hand: { label: 'Hand over', detail: (name) => `Hand the ${name} to a companion to wear or wield; it stays yours.` },
 };
 
@@ -57,7 +59,7 @@ export function buildSelectedItemActions({ item, selectedSessionId, members = []
     return [];
   }
   const name = item.label;
-  const kinds = item.actions ? item.actions.filter(isActionKind).filter((kind) => kind !== 'hand') : PREVIEW_ACTIONS;
+  const kinds = item.actions ? item.actions.filter(isActionKind).filter((kind) => kind !== 'hand' && (kind !== 'take_apart' || item.turnCards?.[kind])) : PREVIEW_ACTIONS;
   // A thing the hero can wear or wield can be handed to a member instead (party.md, 5); the rules say if it fits.
   const wearable = kinds.includes('equip') || kinds.includes('unequip');
   const handed: RpgItemUiAction[] = wearable ? members.map((member) => ({
@@ -70,7 +72,15 @@ export function buildSelectedItemActions({ item, selectedSessionId, members = []
     payload: { action: 'hand', item_name: name, target: member.npcId },
     disabled: !selectedSessionId,
   })) : [];
-  return [...kinds.map((kind): RpgItemUiAction => ({
+  return [...kinds.map((kind): RpgItemUiAction => {
+    const played = item.turnCards?.[kind];
+    if (played) {
+      return {
+        id: `${kind}:${item.itemId ?? name}`, kind, label: ACTIONS[kind].label, detail: ACTIONS[kind].detail(name),
+        mode: 'card', command: played.command, payload: played.card, disabled: !selectedSessionId,
+      };
+    }
+    return {
     id: `${kind}:${name}`,
     kind,
     label: ACTIONS[kind].label,
@@ -79,7 +89,8 @@ export function buildSelectedItemActions({ item, selectedSessionId, members = []
     command: kind === 'sell' ? `I sell the ${name}.` : `${ACTIONS[kind].label} ${name}`,
     payload: kind === 'sell' ? {} : { action: kind, item_name: name },
     disabled: !selectedSessionId,
-  })), ...handed];
+    };
+  }), ...handed];
 }
 
 /** What the world says of the selected item: its description, its kind, and whether it is worn. */

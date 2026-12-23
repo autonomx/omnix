@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import EntryMet, PowerFound, PurseChanged, StateChange
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.economy import offers as _offers
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.player.services import ServiceOutcome
 from app.apps.rpg.rules.powers import contract
@@ -211,17 +212,9 @@ def read(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[list[S
 
 # -- where each can be found -------------------------------------------------------------------------------------------------
 
-def _offered(world_model: Mapping[str, Any]) -> Iterable[tuple[str, dict[str, Any], dict[str, Any]]]:
-    """(the seller, the offer, what it adds) for everything the world's sellers sell."""
-    for provider, offers in sorted(_d(world_model.get("offers")).items()):
-        for offer in map(_d, _l(offers)):
-            for added in map(_d, _l(_d(offer.get("effects")).get("items_added"))):
-                yield str(provider), offer, added
-
-
 def sellers_of(world_model: Mapping[str, Any], item_id: str) -> list[str]:
     """Who sells a thing, in the world's order."""
-    return list(dict.fromkeys(seller for seller, _offer, added in _offered(world_model) if _s(added.get("item_id")) == item_id))
+    return list(dict.fromkeys(seller for seller, _offer, added in _offers.offered(world_model) if _s(added.get("item_id")) == item_id))
 
 
 def _written_in(world_model: Mapping[str, Any], added: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -241,7 +234,7 @@ def placed(world_model: Mapping[str, Any]) -> dict[str, list[Way]]:
             if ability_id in ways:
                 ways[ability_id].append(Way(TEACHER, str(npc_id), _s(_d(person).get("location_id")) or _mostly(days.get(str(npc_id)))))
     providers = _d(world_model.get("providers"))
-    for provider, _, added in _offered(world_model):
+    for provider, _, added in _offers.offered(world_model):
         for ability_id in _written_in(world_model, added):
             if ability_id in ways:
                 ways[ability_id].append(Way(WRITING, provider, _s(_d(providers.get(provider)).get("location_id")), _s(added.get("item_id"))))
@@ -260,18 +253,14 @@ def _mostly(day: Any) -> str:
 
 def _gone(simulation: Mapping[str, Any], way: Way) -> bool:
     """Whether a way is lost for good: its teacher or seller dead, or its writing sold out and never stocked again."""
-    from app.apps.rpg.rules.economy.trade import stock_left
-
     world = _world(simulation)
     person = _d(_people(world).get(way.who))
-    if person.get("dead") is True:
-        from app.apps.rpg.foundation.state import kinship
-
-        return way.kind == TEACHER or not _d(kinship.kept_stall(simulation, way.who)).get("runner")
     if way.kind == TEACHER:
-        return not person
-    offers = [offer for provider, offer, added in _offered(world) if provider == way.who and _s(added.get("item_id")) == way.item_id]
-    return all(stock_left(simulation, offer) == 0 and offer.get("restock_per_day") == 0 for offer in offers)
+        return not person or person.get("dead") is True
+    if person.get("dead") is True:
+        return _offers.seller_gone(simulation, way.who)
+    offers = [offer for provider, offer, added in _offers.offered(world) if provider == way.who and _s(added.get("item_id")) == way.item_id]
+    return all(_offers.sold_out(simulation, offer) for offer in offers)
 
 
 def ways_to(simulation: Mapping[str, Any], ability_id: str) -> list[Way]:
@@ -313,7 +302,7 @@ def _lost_today(simulation: Mapping[str, Any], ways: list[Way]) -> bool:
     stock, words = _d(_d(simulation.get("trade")).get("stock")), word_state.words(simulation)
     for way in ways:
         dated = [_d(words.get(f"{word}:{way.who}")).get("day") for word in ("death", "family:died")]
-        dated += [_d(stock.get(_s(offer.get("offer_id")))).get("day") for provider, offer, added in _offered(_world(simulation))
+        dated += [_d(stock.get(_s(offer.get("offer_id")))).get("day") for provider, offer, added in _offers.offered(_world(simulation))
                   if provider == way.who and _s(added.get("item_id")) == way.item_id] if way.kind == WRITING else []
         if today in dated:
             return True

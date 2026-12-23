@@ -19,6 +19,7 @@ from .changes import (
     StateChange, PersonBorn, LivesNamed,
 )
 
+from .reduce_crafts import _crafts, CRAFT_CHANGES
 from .reduce_intrigue import _intrigue, INTRIGUE_CHANGES
 from .reduce_writer import _book_moved, _ECONOMY, _WORLD, _Writer, ChangeRejected
 
@@ -300,6 +301,8 @@ def apply_people(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
         _homes(writer, change)
     elif isinstance(change, ConductMoved):
         _conduct(writer, change)
+    elif isinstance(change, CRAFT_CHANGES):
+        _crafts(writer, change)
     elif isinstance(change, INTRIGUE_CHANGES):
         _intrigue(writer, change)
     elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):

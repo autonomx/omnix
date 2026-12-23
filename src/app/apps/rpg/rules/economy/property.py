@@ -417,17 +417,32 @@ def _keep(simulation: Mapping[str, Any], action: str, target_id: str, quantity: 
     if not places:
         return Outcome(lines=["You keep nothing there." if place else "You have no room or house here to keep things in."],
                        refused=True)
+    from app.apps.rpg.rules.economy import carrying
+
     changes: list[Any] = []
     taken: list[str] = []
+    stays: list[str] = []  # what there is no room for (professions.md, 8.4), each row asked after the ones before it
+    bulk = 0
     for key in places:
         for item in (_d(item) for item in _l(floors.get(key))):
             if target_id and target_id not in (_s(item.get("item_id")), _s(item.get("id"))):
                 continue
-            changes.append(ItemPickedUp(item_id=_s(item.get("item_id") or item.get("id")),
-                                        quantity=max(1, _int(item.get("qty") or item.get("quantity"))), location_id=key))
-            taken.append(_s(item.get("name")))
+            there = max(1, _int(item.get("qty") or item.get("quantity")))
+            units = carrying.fits(simulation, item, there, taken=bulk)
+            if units < there:
+                stays.append(f"{there - units} × {_s(item.get('name'))}")
+            if not units:
+                continue
+            bulk += units * carrying.item_bulk(simulation, item)
+            changes.append(ItemPickedUp(item_id=_s(item.get("item_id") or item.get("id")), quantity=units,
+                                        location_id=key))
+            taken.append(_s(item.get("name")) if units == there else f"{units} × {_s(item.get('name'))}")
+        left = f"You have no room for {', '.join(stays)}, which stays there." if stays else ""
         if changes:
-            return Outcome(changes, [f"You take {', '.join(taken)} from {title(simulation, holdings(simulation)[key])}."])
+            return Outcome(changes, [f"You take {', '.join(taken)} from {title(simulation, holdings(simulation)[key])}.",
+                                     *([left] if left else [])])
+        if left:
+            return Outcome(lines=[left], refused=True)
     return Outcome(lines=["You keep nothing there by that name."], refused=True)
 
 

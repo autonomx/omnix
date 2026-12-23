@@ -65,15 +65,20 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                 "to fight (hunt), aimed at it when the line names one; or read the sky for what the weather will do "
                 "(forecast)", frozenset({"", "creature"})),
     "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), fill a waterskin, boil "
-                  "water clean, or gather materials at a mine or in a forest (dig ore, cut wood) to sell or craft with",
+                  "water clean, or gather goods out of the ground (dig ore, quarry stone, cut wood, pick herbs, look for "
+                  "materials) to sell or make things of",
                   frozenset({""})),
     "ride": ("do something with a ride of the hero's (a horse, a cart, a bike, a car): park it here, take it back "
              "from where it is parked, pour fuel or charge into its tank (fill), or hire it for longer (extend), aimed "
              "at the ride when the line names one; riding or driving somewhere is move", frozenset({"", "item"})),
     "work": ("work for pay here: take on hands' work, a few hours' labour or a day's (quantity: the hours)",
              frozenset({""})),
-    "craft": ("make an item from the trade goods the hero carries, at a forge, workbench or table here: aimed at the "
-              "thing to make (an offer here like it, or a thing carried)", frozenset({"item", "offer"})),
+    "craft": ("what the hero does in a trade, by the craft slot: make an item from the trade goods they carry, at a "
+              "forge, workbench, table or hearth here (aimed at the thing to make: one of a trade, an offer like it, or a "
+              "thing carried); take apart a thing carried; study a great piece carried (aimed at it); take a lesson in "
+              "a trade from someone here (aimed at them); learn a pattern, how one thing is made, from someone here "
+              "(aimed at the thing; second_target_id: who teaches it); or give up a trade. Asking what somebody could "
+              "teach is talk", frozenset({"", "item", "offer", "person"})),
     "lend": ("borrow money from a lender here (aimed at them), pay a debt back, or lend money to someone here (aimed "
              "at them); finance says which, money the amount the line names, quantity the days of a loan the hero "
              "makes", frozenset({"", "person"})),
@@ -142,7 +147,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "42",
+    "rpg.turn_intent.readings", "43",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -164,12 +169,16 @@ _PROMPT = prompt_template(
     "SCENE, only when the line plainly does what that step asks), pledge (true only when the hero plainly promises "
     "to help the person with one of the topics read: \"I'll help you get your home back\"), and weakness (of the "
     "target's weaknesses in SCENE, when an attack uses it), and provision (forage_food, forage_water, fill, boil or gather, for "
-    "the provision family), and hunt (true: the hero hunts or lures out a creature to fight, for the explore family; "
+    "the provision family) with good (for gather, what it is after: timber, metal, stone, medicine for herbs, "
+    "materials, fuel for coal or peat, or luxury for gems; unset when the line doesn't say), and hunt (true: the hero hunts or lures out a creature to fight, for the explore family; "
     "hunting for food is provision), and forecast (true: the hero reads the sky or asks themself what the weather "
     "will do, for the explore family; asking a person about it is talk), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
     "family), "
     "and treatment (dress, set, nurse, dose or examine, for the treat family) with ailment (the illness or the limb, as "
     "the line names it), "
+    "and craft (make, take_apart, study, lesson, pattern or leave, for the craft family) with trade (smithing, "
+    "carpentry, weaving, fine_work, healing, cooking or masonry: the trade a lesson or a giving up is about, when the "
+    "line names it), "
     "and ride_act (park, take, fill, extend or repair (a broken ride mended), for the ride family), and by (for move: how the hero goes, as the line words it: walk, a ride (\"the horse\", \"drive\", \"my "
     "bike\") or a line (\"the ferry\", \"a cab\", \"the night train\"); leave it out when the line names no means), "
     "and trip (go_on, rejoin or give_up, for the move family when the hero goes on with, rejoins or gives up the "
@@ -250,26 +259,40 @@ class ModelReading:
 SCENE_MOST = 80
 
 
-def _in_prompt(scene: SceneView) -> list[Any]:
+def _of_trades(scene: SceneView, text: str) -> frozenset[int]:
+    """Which things of the trades the model is shown, by their place in the scene: those that share a word with the
+    line, then the others, ``LISTED`` in all (professions.md, 12)."""
+    from app.apps.rpg.session.turn.crafts import LISTED
+
+    said = set(re.findall(r"\w{3,}", text.casefold()))
+    rows = [(not said & set(re.findall(r"\w{3,}", " ".join(entity.names).casefold())), index)
+            for index, entity in enumerate(scene.entities) if entity.trade]
+    return frozenset(index for _, index in sorted(rows)[:LISTED])
+
+
+def _in_prompt(scene: SceneView, text: str = "") -> list[Any]:
     """The entities the model is shown: past ``SCENE_MOST``, first what is sold elsewhere is left out, then the things
     that aren't here (a rich world lists some 70 offers, and they cut off the hero's quests, skills and abilities, so
     a power named in a typed line was never read)."""
-    left_out = [({"offer": 2, "item": 1}.get(entity.kind, 0) if not entity.here else 0, index)
-                for index, entity in enumerate(scene.entities)]
+    trades = _of_trades(scene, text)
+    left_out = [({"offer": 2, "item": 1}.get(entity.kind, 0) if not entity.here and index not in trades else 0, index)
+                for index, entity in enumerate(scene.entities) if not entity.trade or index in trades]
     return [scene.entities[index] for index in sorted(index for _, index in sorted(left_out)[:SCENE_MOST])]
 
 
-def _scene_rows(scene: SceneView) -> list[dict[str, Any]]:
+def _scene_rows(scene: SceneView, text: str = "") -> list[dict[str, Any]]:
     # A person's other names (what they do, what they are called) let the model read "the union leader" or "the
     # bartender" as the one meant; one present also says what a line may ask them about and the steps it may answer.
     rows = []
-    for entity in _in_prompt(scene):
+    for entity in _in_prompt(scene, text):
         row: dict[str, Any] = {"id": entity.entity_id, "kind": entity.kind,
                                "name": entity.names[0] if entity.names else entity.entity_id}
         if entity.kind == "person" and len(entity.names) > 1:
             row["also"] = list(entity.names[1:6])
         if entity.here:
             row["here"] = "yes"
+        if entity.trade:
+            row["trade"] = "yes"
         if entity.topics:
             row["topics"] = [{"id": topic, "about": about} for topic, about in entity.topics[:24]]
         if entity.steps:
@@ -402,6 +425,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
                    choices: list[str] | None = None) -> list[IntentCandidate]:
     """The readings the planner can carry out, best first: a family it runs, aimed at a thing really in the scene of a
     kind that family takes, with the slots the rules can take."""
+    from app.apps.rpg.session.turn.crafts import aimed
+
     kinds = {entity.entity_id: entity.kind for entity in scene.entities}
     here = {entity.entity_id for entity in scene.entities if entity.here}
     kept: list[IntentCandidate] = []
@@ -414,6 +439,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         kind = kinds.get(target, "") if target else ""
         if target and FAMILIES[family][1] == {""}:  # a family aimed at nothing ("how do I stand on this quest?"): its
             target, kind = "", ""  # target is dropped, not the reading
+        if family == "craft" and (not target or target in kinds):  # each act has targets of its own; without one, it asks
+            target, kind = aimed(_d(row.get("slots")).get("craft"), target, kind)
         own_home = family == "party" and not target and _s(_d(row.get("slots")).get("kin")) == "home"
         # The passage the hero holds is gone on with, rejoined or given up aimed at nothing (travel-modes.md, 10; the
         # planner carries it): until the owed intent gate of 2026-12-17 every such typed line was dropped here.
@@ -508,7 +535,7 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     simulation = _d(_sections.simulation_state_of(document))
     choices = _level_choices(simulation, document)
     held = _hero_rows(simulation)
-    context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()}, "SCENE": _scene_rows(scene),
+    context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()}, "SCENE": _scene_rows(scene, text),
                "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": dict(ORDERS),
                **({"LEVEL_CHOICES": choices} if choices else {}), **({"HERO": held} if held else {}),
                **({"talking_with": scene.focus_id} if scene.focus_id else {}),

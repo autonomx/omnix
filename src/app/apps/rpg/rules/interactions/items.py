@@ -266,6 +266,14 @@ def _gone(simulation: Mapping[str, Any], item: Mapping[str, Any], quantity: int)
 pools_after_leaving = _gone  # a worn piece sold (the trade rule): its slot empties and the pools follow
 
 
+def kept_where_laid(simulation: Mapping[str, Any], location: str) -> bool:
+    """On a floor someone owns, or one someone may own later (a building), the hero's things stay the hero's
+    (crime-and-law.md, 6): never claimed by whoever owns the floor afterwards."""
+    from app.apps.rpg.rules.crime.places import building
+
+    return bool(floor_owner(simulation, location)) or building(_d(_sections.world_model_of(simulation)), location)
+
+
 def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None = None,
               everything: bool = False) -> ItemOutcome:
     item = _find(_pack(simulation), item_id)
@@ -274,11 +282,7 @@ def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | No
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
-    # On a floor someone owns, or one someone may own later (a building), the hero's things stay the hero's
-    # (crime-and-law.md, 6): never claimed by whoever owns the floor afterwards.
-    from app.apps.rpg.rules.crime.places import building
-
-    kept = bool(floor_owner(simulation, location)) or building(_d(_sections.world_model_of(simulation)), location)
+    kept = kept_where_laid(simulation, location)
     return ItemOutcome([ItemDropped(item_id=_id(item), quantity=quantity, location_id=location,
                                     owner="hero" if kept else ""),
                         *_gone(simulation, item, quantity)],
@@ -358,11 +362,17 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
                                refused=True)
         item = mine
         location = next(place for place, row in reach if row is item)
-    quantity = _quantity(quantity, everything, _count(item))
+    from app.apps.rpg.rules.economy import carrying
+
+    wanted = _quantity(quantity, everything, _count(item))
+    quantity = carrying.fits(simulation, item, wanted)  # trade goods take room (professions.md, 8.4)
+    if not quantity:
+        return ItemOutcome(lines=[carrying.no_room(simulation, item)], refused=True)
     name = _s(item.get("name")) or _id(item)
     return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location,
                                      owner=_s(item.get("owner")))],
-                       [f"You pick up the {name} and stow it in your pack."])
+                       [f"You pick up the {name} and stow it in your pack." if quantity == wanted else
+                        f"You pick up {quantity} × {name}; you have no room for the other {wanted - quantity}."])
 
 
 def floor_owner(simulation: Mapping[str, Any], location: str) -> str:
@@ -528,8 +538,9 @@ def is_worn(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
 
 def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[str, ...]:
     """What these rules let the hero do with a carried thing: use it (food or drink, or a thing used up whose effect
-    works now; a bomb in a fight), put it on or away (it has a place), drop it, or
-    offer it for sale (the trade rule finds the buyer, or says there is none)."""
+    works now; a bomb in a fight), put it on or away (it has a place), drop it,
+    offer it for sale (the trade rule finds the buyer, or says there is none), or take it apart (professions.md, 4.1)."""
+    from app.apps.rpg.rules.crafts import apart
     from app.apps.rpg.rules.interactions.gear import used_up
     from app.apps.rpg.rules.powers import learning, wards
 
@@ -543,7 +554,7 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     wearable = (("unequip",) if is_worn(simulation, item) else ("equip",)) if slot else ()
     if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)):
         usable = ("use",)  # read it
-    return (*usable, *wearable, "drop", "sell")
+    return (*usable, *wearable, "drop", "sell", *(("take_apart",) if apart.can_be(simulation, item) else ()))
 
 
 __all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "equip_item", "in_a_fight", "inventory_items", "is_worn", "kind_of", "pack_actions", "pick_up", "pools_after_leaving",

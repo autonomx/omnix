@@ -285,6 +285,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
     for _, item in spots.within_reach(state):  # lying where the hero stands, to pick up
         item_id = _s(item.get("item_id") or item.get("id"))
         add(item_id, "item", _names(item.get("name"), _label(item_id)), True)
+    from app.apps.rpg.session.turn.crafts import things
+
+    for definition_id, name in things(state):  # what the hero can make, or be taught here (professions.md, 10)
+        add(definition_id, "item", _names(name, *_kind_names(name)), False, trade=True)
     for item in _l(world.get("items")):
         item = _d(item)
         add(_s(item.get("id")), "item", _names(item.get("name"), *_kind_names(_s(item.get("name")))), False)

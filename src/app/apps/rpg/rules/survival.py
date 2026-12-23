@@ -303,6 +303,13 @@ def land_of(place: Mapping[str, Any]) -> dict[str, Any]:
     return _safe_dict(place.get(LAND))
 
 
+def ground_word(land: Mapping[str, Any]) -> str:
+    """The word that says what a land without a listed site is: its setting where that names a land, else its region's
+    terrain."""
+    setting = str(land.get("setting") or "")
+    return setting if setting in _LANDS and setting not in _TERRAIN_ONLY else str(land.get("terrain") or "")
+
+
 def forage_table(place: Mapping[str, Any]) -> tuple[str, str, str]:
     """What a place gives by the table (needs.md), its first matching row: (water: "free", a difficulty or "";
     the water's quality; food: a difficulty, or "" when refused, "bought" in a settlement)."""
@@ -314,25 +321,22 @@ def forage_table(place: Mapping[str, Any]) -> tuple[str, str, str]:
     site = str(place.get("site") or "")
     if site in _SITES:
         return _SITES[site]
-    setting = str(place.get("setting") or "")
-    terrain = str(place.get("terrain") or "")
-    if setting in _LANDS and setting not in _TERRAIN_ONLY:
-        return _LANDS[setting]
-    return _LANDS.get(terrain, _DEFAULT_LAND)
+    return _LANDS.get(ground_word(place), _DEFAULT_LAND)
 
 
-def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: int) -> Provisioned:
+def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: int, good: str = "") -> Provisioned:
     """Foraging for food or water (a seeded Wisdom check, 90 minutes, twice a day a place for each), filling the
-    waterskin where water is free (10 minutes), or boiling its water clean (30 minutes)."""
+    waterskin where water is free (10 minutes), or boiling its water clean (30 minutes). ``good``: the goods a
+    gathering is for (professions.md, 8), any when not given."""
     from app.apps.rpg.foundation.state.changes import Foraged, WaterskinChanged
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import DIFFICULTIES
     from app.apps.rpg.rules.settings import check_shift
 
-    if how == "gather":  # materials at a mine or in a forest (world-economy.md, 13)
-        from app.apps.rpg.rules.economy.livelihood import gather
+    if how == "gather":  # goods out of the ground (professions.md, 8)
+        from app.apps.rpg.rules.crafts.stands import gather
 
-        got = gather(simulation, turn_key=turn_key, now=now)
+        got = gather(simulation, good, turn_key=turn_key, now=now)
         return Provisioned(got.changes, got.lines, minutes=got.minutes, refused=got.refused, rolls=got.rolls)
     here = routines.hero_location(simulation)
     water_how, water, food_how = forage_table(_place(simulation, here))

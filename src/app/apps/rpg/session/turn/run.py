@@ -19,6 +19,7 @@ from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
 from app.apps.rpg.rules.later import Cause
+from app.apps.rpg.session.turn import crafts
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
@@ -796,7 +797,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     simulation = _d(_sections.simulation_state_of(session))
     if _s(card.get("family")) == "spare":  # its own turn: not a reading, so no scene has it
         return _spare_turn(ctx, session, action, _s(card.get("target_id")))
-    scene = scene_view(simulation, _d(_sections.runtime_state_of(session)), hero_abilities(session))
+    scene = crafts.with_thing(scene_view(simulation, _d(_sections.runtime_state_of(session)), hero_abilities(session)),
+                              simulation, card)
     readings = valid_readings([{**card, "confidence": 1.0}], scene)
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     planned = None
@@ -805,6 +807,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
         planned = plan_action(reading, fighting=fighting)
         if planned is not None and card.get("confirm_supplies") is True:  # asked first, the player went on
             planned = planned.model_copy(update={"confirmed": True})
+        if planned is not None and planned.mechanic in {"craft", "give"} and isinstance(card.get("agreed"), list):
+            planned = planned.model_copy(update={"agreed": tuple(map(_s, card["agreed"]))})  # (professions.md, 6.1)
         if planned is not None and planned.mechanic == "fight" and isinstance(card.get("leaving"), list):
             planned = planned.model_copy(update={"leaving": tuple(map(_s, card["leaving"]))})  # struck as they go
         if planned is not None and planned.mechanic in {"travel", "ride"}:  # the means a card chose (travel-modes, 11)

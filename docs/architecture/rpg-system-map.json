@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 78,
-      "edges": 177,
+      "nodes": 79,
+      "edges": 180,
       "flows": 10
     }
   },
@@ -1328,6 +1328,47 @@
       "docs": [
         "docs/rpg/design/crime-and-law.md",
         "docs/rpg/design/stealth-and-intrigue.md"
+      ]
+    },
+    {
+      "id": "crafts",
+      "label": "Trades and making",
+      "layer": "rules",
+      "summary": "The hero's trades (professions.md): trades.py is practice, levels and the day's hours; recipes.py and materials.py what a thing is made of and what the pack has for it; making.py and apart.py the two works at a station; patterns.py and teachers.py who teaches what, for coin or as a favour; knowing.py what of the world the hero knows of and can still come by; asking.py the questions asked before anything is spent; stands.py what the ground gives; acts.py every act by name. rules/economy/crafting.py is the turn's door to them, rules/interactions/improving.py a piece made a tier better, session/turn/crafts.py the readings and cards, edge/api/payloads/trades_view.py the page.",
+      "paths": [
+        "src/app/apps/rpg/rules/crafts/",
+        "src/app/apps/rpg/foundation/state/crafts_book.py",
+        "src/app/apps/rpg/foundation/state/changes_crafts.py",
+        "src/app/apps/rpg/foundation/state/reduce_crafts.py",
+        "src/app/apps/rpg/rules/interactions/improving.py",
+        "src/app/apps/rpg/session/turn/crafts.py",
+        "src/app/apps/rpg/session/upgrades/trades.py",
+        "src/app/apps/rpg/edge/api/payloads/trades_view.py",
+        "src/app/apps/rpg/edge/api/feature_routes/rpg_trades_routes.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/crafts/acts.py",
+        "src/app/apps/rpg/rules/crafts/making.py",
+        "src/app/apps/rpg/rules/crafts/trades.py",
+        "src/app/apps/rpg/rules/crafts/knowing.py",
+        "src/app/apps/rpg/foundation/state/crafts_book.py"
+      ],
+      "invariants": [
+        "Nothing is spent before every question of the work has been agreed to, and only a card agrees.",
+        "What the hero has never heard of is named by no line, no card and no row of the page.",
+        "Making never brings back more than went into it: apart gives less than the piece took.",
+        "At most three trades, ten hours of work and five points of practice a day.",
+        "What the ground gives is taken once: a stand comes back by the day, and is never read as fuller."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_crafts_book.py",
+        "src/tests/unit/rpg/test_crafts_making.py",
+        "src/tests/unit/rpg/test_crafts_turn.py",
+        "src/tests/unit/rpg/test_crafts_page.py",
+        "src/tests/unit/rpg/test_crafts_stands.py"
+      ],
+      "docs": [
+        "docs/rpg/design/professions.md"
       ]
     },
     {
@@ -3074,6 +3115,27 @@
       "label": "StateChange values"
     },
     {
+      "id": "economy->crafts:calls",
+      "from": "economy",
+      "to": "crafts",
+      "kind": "calls",
+      "label": "the craft mechanic: make, take apart, study, a lesson, a pattern"
+    },
+    {
+      "id": "crafts->economy:uses",
+      "from": "crafts",
+      "to": "economy",
+      "kind": "uses",
+      "label": "stations and rents, prices, the world's sellers"
+    },
+    {
+      "id": "crafts->state:uses",
+      "from": "crafts",
+      "to": "state",
+      "kind": "uses",
+      "label": "the crafts part and its changes"
+    },
+    {
       "id": "crime->state:uses",
       "from": "crime",
       "to": "state",
@@ -4804,10 +4866,12 @@
     "src/app/apps/rpg/edge/api/feature_routes/rpg_progression_tree_routes.py": "world_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_progressive_map_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_tactical_spatial_routes.py": "map_routes",
+    "src/app/apps/rpg/edge/api/feature_routes/rpg_trades_routes.py": "crafts",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_world_*": "world_routes",
     "src/app/apps/rpg/edge/api/hermes_web_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/payloads/": "play_routes",
     "src/app/apps/rpg/edge/api/payloads/health_view.py": "health",
+    "src/app/apps/rpg/edge/api/payloads/trades_view.py": "crafts",
     "src/app/apps/rpg/edge/api/route_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/stale_view.py": "turn_route",
     "src/app/apps/rpg/edge/api/traced_response.py": "turn_route",
@@ -4839,12 +4903,15 @@
     "src/app/apps/rpg/foundation/state/": "state",
     "src/app/apps/rpg/foundation/state/aspirations_book.py": "aspirations",
     "src/app/apps/rpg/foundation/state/captives_book.py": "intrigue",
+    "src/app/apps/rpg/foundation/state/changes_crafts.py": "crafts",
     "src/app/apps/rpg/foundation/state/character_book.py": "character",
     "src/app/apps/rpg/foundation/state/conduct_book.py": "conduct",
+    "src/app/apps/rpg/foundation/state/crafts_book.py": "crafts",
     "src/app/apps/rpg/foundation/state/health_book.py": "health",
     "src/app/apps/rpg/foundation/state/intrigue_book.py": "intrigue",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
+    "src/app/apps/rpg/foundation/state/reduce_crafts.py": "crafts",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
     "src/app/apps/rpg/foundation/state/witnesses.py": "conduct",
@@ -4914,6 +4981,7 @@
     "src/app/apps/rpg/rules/chronicle.py": "chronicle",
     "src/app/apps/rpg/rules/combat/": "combat",
     "src/app/apps/rpg/rules/conduct/": "conduct",
+    "src/app/apps/rpg/rules/crafts/": "crafts",
     "src/app/apps/rpg/rules/creature_kinds.py": "combat",
     "src/app/apps/rpg/rules/crime/": "crime",
     "src/app/apps/rpg/rules/crime/quarantine.py": "health",
@@ -4929,6 +4997,7 @@
     "src/app/apps/rpg/rules/groups.py": "combat",
     "src/app/apps/rpg/rules/health/": "health",
     "src/app/apps/rpg/rules/interactions/": "hero",
+    "src/app/apps/rpg/rules/interactions/improving.py": "crafts",
     "src/app/apps/rpg/rules/intrigue/": "intrigue",
     "src/app/apps/rpg/rules/inventions.py": "quests",
     "src/app/apps/rpg/rules/loot.py": "combat",
@@ -5006,6 +5075,7 @@
     "src/app/apps/rpg/session/survival_persistence.py": "campaign_store",
     "src/app/apps/rpg/session/turn/": "turn_pipeline",
     "src/app/apps/rpg/session/turn/bed.py": "health",
+    "src/app/apps/rpg/session/turn/crafts.py": "crafts",
     "src/app/apps/rpg/session/turn/dialogue.py": "dialogue",
     "src/app/apps/rpg/session/turn/health_told.py": "health",
     "src/app/apps/rpg/session/turn/intent.py": "intent",
@@ -5018,6 +5088,7 @@
     "src/app/apps/rpg/session/upgrades/health.py": "health",
     "src/app/apps/rpg/session/upgrades/intrigue.py": "intrigue",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
+    "src/app/apps/rpg/session/upgrades/trades.py": "crafts",
     "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",
     "src/app/apps/rpg/session/world_voices.py": "voice_cast",

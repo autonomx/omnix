@@ -256,6 +256,8 @@ CHANGE_SECTIONS: dict[str, str] = {
                                    "outbreak_peopled", "outbreak_ended", "health_day_kept")},
     "home_moved": "homes", "goods_held": "homes",
     "conduct_moved": "conduct",
+    **{kind: "crafts" for kind in ("trade_changed", "hands_used", "trade_left", "pattern_learned", "piece_made",
+                                   "piece_taken_apart", "stand_worked", "order_marked", "trades_told")},
     "guise_made": "intrigue",
     "guise_worn": "intrigue",
     "guise_dropped": "intrigue",

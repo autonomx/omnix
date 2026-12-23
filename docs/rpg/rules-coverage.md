@@ -57,7 +57,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.wayside` | What bars the way is answered by the hero's choice | enforced | `rules/wayside.py` | `playthrough/test_encounters.py::test_on_a_dangerous_road_something_bars_the_way_and_can_be_slipped_past` |  |
 | `mechanic.story_arc` | A stalled story is tried again or let go | enforced | `rules/arc/choices.py` | `unit/rpg/test_story_arc.py::test_a_stalled_thread_retries_each_day_and_after_three_failed_days_offers_retry_and_let_go` |  |
 | `mechanic.work` | Work for an employer here pays the market's wage | enforced | `rules/economy/livelihood.py` | `unit/rpg/test_world_economy_livelihood.py::test_the_hero_works_for_an_employer_here_at_the_markets_wage` |  |
-| `mechanic.craft` | Making a thing from trade goods | enforced | `rules/economy/crafting.py` | `unit/rpg/test_world_economy_livelihood.py::test_a_strong_craft_makes_the_piece_finer_and_a_unique_is_never_made` |  |
+| `mechanic.craft` | An act of a trade: making a thing, taking one apart, studying, a lesson, a pattern, giving a trade up | enforced | `rules/economy/crafting.py` | `unit/rpg/test_world_economy_livelihood.py::test_a_strong_craft_makes_the_piece_finer_and_a_unique_is_never_made` |  |
 | `mechanic.lend` | A loan bears interest each week | enforced | `rules/economy/credit.py` | `unit/rpg/test_world_economy_property.py::test_a_moneylender_lends_at_their_rate_and_interest_is_added_each_week_exactly` |  |
 | `mechanic.own` | Property, business and stakes | enforced | `rules/economy/property.py` | none yet |  |
 | `mechanic.steal` | A pocket picked unseen gives coin, and once a day | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_a_pocket_unseen_gives_coin_and_a_second_try_that_day_is_refused` |  |
@@ -694,6 +694,35 @@ The reasons are in [stealth-and-intrigue.md](design/stealth-and-intrigue.md).
 | `captive.jail` | A law's prisoner is visited, paid for, taken out by dress or lock; failing is an arrest | enforced | `rules/crime/visiting.py` | `unit/rpg/test_intrigue_freeing.py::test_a_failed_lock_is_an_arrest_and_the_cell_stays_shut` |  |
 | `captive.author` | A world or its fact may have somebody held, and a step may ask that they are freed | enforced | `rules/intrigue/captives.py` | `unit/rpg/test_intrigue_held_by_world.py::test_a_quest_waits_until_somebody_is_free_and_not_for_being_held_nowhere` |  |
 | `intrigue.private` | The browser is sent nothing that says who was fooled, who knows, or where somebody not yet spoken of is held | enforced | `rules/undertakings/view.py` | `unit/rpg/test_intrigue_reported.py::test_every_change_of_the_plan_is_sent_whole_in_part_or_not_at_all` |  |
+
+## Trades and making
+
+The reasons are in [professions.md](design/professions.md).
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `trade.begins` | A trade begins with a plain piece made or a first lesson; the hero has three at most | enforced | `rules/crafts/trades.py` | `unit/rpg/test_crafts_book.py::test_a_trade_begins_grows_and_no_fourth_is_begun` |  |
+| `trade.given_up` | A trade given up loses its practice and keeps the patterns; it is asked about first | enforced | `rules/crafts/acts.py` | `unit/rpg/test_crafts_making.py::test_giving_up_a_trade_is_asked_and_keeps_the_patterns` |  |
+| `trade.practice` | Work brings practice by what the piece is, five points a day at most | enforced | `rules/crafts/trades.py` | `unit/rpg/test_crafts_making.py::test_no_more_than_five_points_a_day` |  |
+| `trade.hours` | A day has ten hours of work in it, whatever the trade | enforced | `rules/crafts/trades.py` | `unit/rpg/test_crafts_making.py::test_a_day_has_ten_hours_of_work_in_it` |  |
+| `trade.levels` | Forty points make the hero able; two hundred and a masterpiece, a master | enforced | `rules/crafts/trades.py` | `unit/rpg/test_crafts_making.py::test_the_masterpiece_is_the_last_step_to_master` |  |
+| `trade.lesson` | One of a higher level teaches for coin, once a day | enforced | `rules/crafts/teachers.py` | `unit/rpg/test_crafts_making.py::test_a_lesson_costs_two_hours_and_coin_and_there_is_one_a_day` |  |
+| `trade.last_of_it` | The last of a trade comes from a master, a named work, or three hundred points | enforced | `rules/crafts/trades.py` | `unit/rpg/test_crafts_making.py::test_three_hundred_points_teach_the_last_alone_and_a_named_work_teaches_it_in_two_hours` |  |
+| `trade.last_piece` | The last piece a masterpiece would need is asked about before it goes | enforced | `rules/crafts/knowing.py` | `unit/rpg/test_crafts_making.py::test_the_last_piece_a_masterpiece_would_need_is_asked_about` |  |
+| `pattern.needed` | Anything finer than common asks for its pattern and the level, before anything is spent | enforced | `rules/crafts/making.py` | `unit/rpg/test_crafts_making.py::test_a_finer_thing_asks_for_a_pattern_and_a_level_before_anything_is_spent` |  |
+| `pattern.taught` | A maker teaches what they sell once the hero is ready, for coin or as one favour each | enforced | `rules/crafts/patterns.py` | `unit/rpg/test_crafts_making.py::test_a_smith_teaches_what_they_sell_and_only_when_the_hero_is_ready` |  |
+| `pattern.apart` | A piece taken apart shows its pattern on a check, and surely the second time | enforced | `rules/crafts/apart.py` | `unit/rpg/test_crafts_making.py::test_a_piece_taken_apart_shows_its_pattern_on_a_check_and_surely_the_second_time` |  |
+| `craft.apart_less` | Taking apart gives back less than went in | enforced | `rules/crafts/apart.py` | `unit/rpg/test_crafts_making.py::test_taking_apart_gives_back_less_than_went_in` |  |
+| `craft.unique` | A unique thing is neither made nor taken apart | enforced | `rules/crafts/recipes.py` | `unit/rpg/test_crafts_making.py::test_a_unique_thing_is_never_made_or_taken_apart` |  |
+| `craft.asked` | What a work spends is asked first, and a question that has changed is asked again | enforced | `rules/crafts/asking.py` | `unit/rpg/test_crafts_making.py::test_a_question_that_was_not_the_one_asked_is_asked_again` |  |
+| `craft.unknown` | What the hero never heard of is on no page and no card | enforced | `rules/crafts/knowing.py` | `unit/rpg/test_crafts_page.py::test_what_the_hero_never_heard_of_is_in_no_part_of_the_page` |  |
+| `gather.stand` | A place bears what its ground does, or what its author says; what is taken comes back day by day | enforced | `rules/crafts/stands.py` | `unit/rpg/test_crafts_stands.py::test_a_go_takes_from_the_stand_and_the_stand_comes_back` |  |
+| `gather.season` | Medicine grows by the season, and not in winter | enforced | `rules/crafts/stands.py` | `unit/rpg/test_crafts_stands.py::test_medicine_grows_by_the_season` |  |
+| `gather.dark` | A mine or a cave asks for a light, open ground for the day | enforced | `rules/crafts/stands.py` | `unit/rpg/test_crafts_stands.py::test_a_mine_asks_for_a_light_and_a_forest_for_the_day` |  |
+| `gather.trade` | The trade that works a good finds more of it, and is better at the check | enforced | `rules/crafts/stands.py` | `unit/rpg/test_crafts_stands.py::test_a_trade_finds_more_and_is_better_at_it` |  |
+| `gather.find` | A natural 20 comes upon one thing more; an author's find that is there once is found once | enforced | `rules/crafts/stands.py` | `unit/rpg/test_crafts_stands.py::test_a_natural_twenty_finds_a_thing_once` |  |
+| `gather.room` | No more of a good is gathered or taken up than there is room for | enforced | `rules/economy/carrying.py` | `unit/rpg/test_crafts_stands.py::test_no_more_is_taken_than_there_is_room_for_and_none_is_refused_unspent` |  |
+| `gather.sold` | A good no market knows is sold for half its price, and no price moves | enforced | `rules/economy/ground_trade.py` | `unit/rpg/test_crafts_stands.py::test_a_good_no_market_knows_is_sold_for_half_and_no_price_moves` |  |
 
 ## Not our rules
 

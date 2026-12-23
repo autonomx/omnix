@@ -59,6 +59,10 @@ from .changes_law import (
     OtherActCommitted, OtherActMoved, OtherDoerMoved, PersonDelivered, PocketTried, Released, ReportMade, StandingLost,
     StandingRecovered, StopMade, StrongboxRolled, StrongboxTaken, VisitChanged, WarnedOff, WatchAlerted, WatchArrived,
 )
+from .changes_crafts import (
+    HandsUsed, OrderMarked, PatternLearned, PieceMade, PieceTakenApart, StandWorked, TradeChanged, TradeLeft,
+    TradesTold,
+)
 from .changes_lives import (
     AspirationLearned, AspirationMoved, ChangesSeen, CharacterChanged, CharacterKept, CharacterNoted,
     CharacterTheft as CharacterTheft, CompanionSaw, CompanionTally as CompanionTally, ConductDeed as ConductDeed,
@@ -193,7 +197,10 @@ StateChange = Annotated[
     # stealth and intrigue's, grouped (stealth-and-intrigue.md, section 16)
     | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard
        | HearingSet | HearingMoved | HearingClosed | LieFound | CaptiveTaken | CaptiveTold | CaptiveFreed | CaptiveLed
-       | CaptorsGone | HelpAsked | HelpBrought | HelpSpent),
+       | CaptorsGone | HelpAsked | HelpBrought | HelpSpent)
+    # the hero's trades, grouped (professions.md, section 10)
+    | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
+       | TradesTold),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

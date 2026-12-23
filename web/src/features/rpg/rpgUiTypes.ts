@@ -343,6 +343,8 @@ export interface RpgInventoryItemPreview {
   label: string;
   /** What the item rules let the hero do with it (use, equip, unequip, drop, sell), as the game says. */
   actions?: string[];
+  /** The cards of the acts of a trade it is good for, by the kind of action, sent back as they are. */
+  turnCards?: Record<string, { command: string; card: Record<string, unknown> }>;
   category?: string;
   description?: string;
   worn?: boolean;

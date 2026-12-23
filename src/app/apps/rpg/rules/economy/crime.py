@@ -25,7 +25,7 @@ from typing import Any
 from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
+from app.apps.rpg.rules.economy import carrying, figures as F, market_trade, quotes
 
 FENCES = re.compile(r"\b(fence|smuggler|thief|thieves|cutpurse|receiver|black.?market|fixer|underworld)", re.I)
 SMUGGLING = "smuggling"
@@ -54,16 +54,15 @@ def _settlement_of(simulation: Mapping[str, Any], location: str) -> str:
 def is_contraband(simulation: Mapping[str, Any], market: str, definition: str) -> bool:
     from app.apps.rpg.rules.economy.laws import is_banned
 
-    model = market_trade.model_of(simulation)
-    group = _s(_d(_d(model.get("goods")).get(definition)).get("group"))
-    return bool(market) and is_banned(model, market, group, definition)
+    group = _s(carrying.good_of(simulation, definition).get("group"))
+    return bool(market) and is_banned(market_trade.model_of(simulation), market, group, definition)
 
 
-def _banned_entering(model: Mapping[str, Any], market: str, region: str, definition: str) -> bool:
+def _banned_entering(simulation: Mapping[str, Any], market: str, region: str, definition: str) -> bool:
     """Contraband where the hero arrives: banned in its market, or (a place that is none) by a ban on its region."""
     from app.apps.rpg.rules.economy.laws import is_banned
 
-    group = _s(_d(_d(model.get("goods")).get(definition)).get("group"))
+    model, group = market_trade.model_of(simulation), _s(carrying.good_of(simulation, definition).get("group"))
     if market:
         return is_banned(model, market, group, definition)
     return any(_s(_d(row).get("kind")) == "ban" and _s(_d(row).get("region")) == region
@@ -161,7 +160,6 @@ def at_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, tu
     """Crossing into ``entering``'s region from ``leaving``'s: customs paid on the goods declared, and what rides
     hidden (contraband, and goods the purse can't pay customs on) smuggled past the post, or seized."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged
-    from app.apps.rpg.rules.economy import carrying
     from app.apps.rpg.rules.economy.laws import customs_on, treasury_of_faction
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.settings import amount
@@ -181,7 +179,7 @@ def at_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, tu
     carried = carrying.goods_carried(simulation)
     if not carried:
         return collected, collected_said
-    hidden = [row for row in carried if _banned_entering(model, market, region, row[1])]
+    hidden = [row for row in carried if _banned_entering(simulation, market, region, row[1])]
     declared = [row for row in carried if row not in hidden]
     left = purse(simulation) + sum(change.delta_copper for change in collected if isinstance(change, PurseChanged))
     changes: list[Any] = list(collected)
@@ -328,7 +326,7 @@ def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
 
 def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     from app.apps.rpg.foundation.state.changes import ItemRemoved, LoanChanged, PurseChanged
-    from app.apps.rpg.rules.economy import carrying, credit
+    from app.apps.rpg.rules.economy import credit
     from app.apps.rpg.rules.economy.markets import good_name
     from app.apps.rpg.rules.economy.trade import coins, purse
 
@@ -345,7 +343,7 @@ def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str
     today = market_trade.today(simulation)
     left = purse(simulation)
     marked = {_s(_d(row).get("item_id")) for row in _hero_items(simulation) if _s(_d(row).get("act_id"))}
-    goods = [list(row) for row in carrying.goods_carried(simulation) if row[0] not in marked]
+    goods = [list(row) for row in carrying.goods_carried(simulation, traded=True) if row[0] not in marked]
     spent: dict[str, int] = {}  # what this turn's sales took from each buyer
     sold: dict[str, int] = {}  # and how many of each good they sold
     changes: list[Any] = []

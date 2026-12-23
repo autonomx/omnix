@@ -517,7 +517,7 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
         sold: dict[str, int] = {}
         marked = {_s(row.get("item_id") or row.get("id")) for row in _pack(simulation) if _s(row.get("act_id"))}
         raised = 0
-        for item_id, definition, count, _ in carrying.goods_carried(simulation):
+        for item_id, definition, count, _ in carrying.goods_carried(simulation, traded=True):
             if rest - raised <= 0:
                 break
             if item_id in marked:
