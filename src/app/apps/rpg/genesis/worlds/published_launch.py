@@ -619,9 +619,22 @@ def _apply_published_opening_state(
     session["simulation_state"] = simulation
     _politics(simulation, _record(getattr(revision, "canon", None)),
               day=int(environment.get("absolute_minutes") or 0) // (24 * 60))
+    _held(simulation, minute=int(environment.get("absolute_minutes") or 0))
     # The day scheduler's mark (politics.md, section 10): its first day is the world's own, as the economy's is.
     session["runtime_state"] = {**_record(session.get("runtime_state")),
                                 "day_turned": int(environment.get("absolute_minutes") or 0) // (24 * 60)}
+
+
+def _held(simulation: dict[str, Any], *, minute: int) -> None:
+    """Whom the world holds as the campaign opens (stealth-and-intrigue.md, 15): a world with none keeps no section."""
+    from app.apps.rpg.foundation.state.captives_book import apply
+    from app.apps.rpg.rules.intrigue.captives_taken import authored
+
+    part = _record(simulation.get("intrigue"))
+    for change in authored(_record(simulation.get("world_model")), minute):
+        part = apply(part, change)
+    if part:
+        simulation["intrigue"] = part
 
 
 def _politics(simulation: dict[str, Any], canon: Mapping[str, Any], *, day: int) -> None:

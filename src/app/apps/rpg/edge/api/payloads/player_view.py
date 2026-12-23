@@ -112,6 +112,14 @@ def player_session_view(session: Any) -> Any:
     hearing = hearing_card(simulation)  # the hearing set for the hero, or going on (section 13)
     if hearing:
         view["hearing"] = hearing
+    from app.apps.rpg.rules.intrigue.captives_card import captives_card, help_card
+
+    taken = captives_card(simulation)  # those held, as far as the hero knows (section 18)
+    if taken:
+        view["captives"] = taken
+    came = help_card(simulation)  # who came by the cells, and what they brought
+    if came:
+        view["help"] = came
     reputation = _reputation(simulation)
     if reputation:
         view["reputation"] = reputation

@@ -486,6 +486,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "personal_story": clean_text(character.get("personal_story")),
                 # the law that wants them, and its reward (crime-and-law.md, 14)
                 "wanted_by": dict(_mapping(character.get("wanted_by"))),
+                "captive": dict(_mapping(character.get("captive"))),  # who holds them (stealth-and-intrigue.md, 15)
                 # the creed and devotion its author gave them (belief-and-culture.md, section 4, step 1.2): "none" is
                 # a choice too; a minor's is never read (they follow their guardian's)
                 "creed": clean_text(character.get("creed")),

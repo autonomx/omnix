@@ -288,6 +288,8 @@ class _QuestCards:
             if name and _s(condition["guise"]) in passes_for(self.simulation):
                 self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk", target,
                                          group="story", quest=title, reason=why, step=address))
+        elif condition.get("freed"):  # the road there once the hero knows where; the ways to free them have their cards
+            self.seek(_s(condition["freed"]), title, quest_places, why)
         elif condition.get("give") and _s(condition["give"]) in self.held:
             target, item = _s(condition.get("target")), self.held[_s(condition["give"])] or "it"
             name = self.seek(target, title, quest_places, why) if target else ""

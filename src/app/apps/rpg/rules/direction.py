@@ -276,7 +276,7 @@ def protected(simulation: Mapping[str, Any], *, offers: bool = True) -> set[str]
         for step in map(_d, _l(quest.get("steps"))):
             for way, _ in step_ways(step):
                 found.update(_s(condition.get("talk") or condition.get("companion") or condition.get("regard")
-                                or ((condition.get("give") or condition.get("guise")) and condition.get("target"))) for condition in way)
+                                or condition.get("freed") or ((condition.get("give") or condition.get("guise")) and condition.get("target"))) for condition in way)
     found |= minors(simulation)  # every child and youth (family.md, section 4, Q-387)
     return {npc for npc in found if npc and npc != "anyone"}
 

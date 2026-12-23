@@ -332,6 +332,9 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
                 found.extend(_s(place) for place in _l(quest.get("locations")))
             elif condition.get("companion") and _s(condition["companion"]) != ANYONE:
                 found.append(_s(_d(people.get(_s(condition["companion"]))).get("location_id")))
+            elif condition.get("freed"):  # the hero knows where they are held
+                where = now.get(_s(condition["freed"]))
+                found.append(where.location_id if where else "")
             elif (condition.get("give") or condition.get("guise")) and condition.get("target"):  # where to find them
                 where = now.get(_s(condition["target"]))
                 found.append(where.location_id if where else _s(_d(people.get(_s(condition["target"]))).get("location_id")))
@@ -411,7 +414,7 @@ def _names_in_step(simulation: Mapping[str, Any], quest: Mapping[str, Any], spea
     if stage >= len(steps):
         return False
     return any(speaker_id in {_s(value) for key, value in condition.items() if key in {"talk", "give", "target",
-                                                                                       "companion", "regard"}}
+                                                                                       "companion", "regard", "freed"}}
                for _, way, _told in hero_ways(simulation, steps[stage]) for condition in way)
 
 

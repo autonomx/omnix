@@ -114,6 +114,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
         # The law that wants them (crime-and-law.md, 14), as the editor writes it: checked at publication.
         **({"wanted_by": dict(entity["wanted_by"])} if isinstance(entity.get("wanted_by"), Mapping) else {}),
+        # Who holds them, where and for how much (stealth-and-intrigue.md, 15), as the editor writes it.
+        **({"captive": dict(entity["captive"])} if isinstance(entity.get("captive"), Mapping) else {}),
         # Their kin, birth and age (family.md, 14), as the editor writes them: checked at publication.
         **({"kin": [dict(row) for row in entity["kin"] if isinstance(row, Mapping)]}
            if isinstance(entity.get("kin"), list) else {}),

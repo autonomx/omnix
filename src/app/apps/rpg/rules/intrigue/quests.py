@@ -46,6 +46,22 @@ def won_t_come(simulation: Mapping[str, Any], npc_id: str) -> str:
     return f"{name} would come with somebody they knew. They only know {called(simulation, npc_id)}."
 
 
+def too_late(simulation: Mapping[str, Any], quest: Mapping[str, Any], steps: Sequence[Mapping[str, Any]]) -> str:
+    """Why nobody can do a quest's step any more ("" when somebody can): every way of it asks for the freedom of someone
+    who died held (section 15)."""
+    from app.apps.rpg.rules.intrigue.captives import was_freed
+    from app.apps.rpg.rules.quest.progress import step_ways
+
+    stage = int(_d(quest.get("progress")).get("stage") or 0)
+    if stage >= len(steps):
+        return ""
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    gone = [next((_s(condition["freed"]) for condition in way if condition.get("freed")
+                  and _d(people.get(_s(condition["freed"]))).get("dead") is True
+                  and not was_freed(simulation, _s(condition["freed"]))), "") for way, _ in step_ways(steps[stage])]
+    return f"{_s(_d(people[gone[0]]).get('name')) or gone[0]} is dead" if gone and all(gone) else ""
+
+
 def held_off(simulation: Mapping[str, Any], ask: Mapping[str, Any], whom: Reading | None = None) -> bool:
     """Whether an ask is that its person join the hero, and they take the hero for somebody else: no coin, check or gift
     meets it meanwhile, and it stays open."""
@@ -123,4 +139,5 @@ def _remembered(simulation: Mapping[str, Any], people: set[str], dead: set[str])
     return False
 
 
-__all__ = ["held_off", "killed_by_the_hero", "spoken_to_as", "stays", "taken_in", "takes_for_another", "there", "won_t_come"]
+__all__ = ["held_off", "killed_by_the_hero", "spoken_to_as", "stays", "taken_in", "takes_for_another", "there",
+           "too_late", "won_t_come"]

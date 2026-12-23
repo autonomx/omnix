@@ -132,6 +132,10 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         from app.apps.rpg.rules.intrigue.quests import spoken_to_as
 
         return spoken_to_as(simulation, applied, _s(condition["guise"]), _s(condition.get("target")), whom)
+    if condition.get("freed"):  # one of the world's captives, got out alive (section 15)
+        from app.apps.rpg.rules.intrigue.captives import was_freed
+
+        return was_freed(simulation, _s(condition["freed"]))
     if condition.get("hold"):  # ``count``: so many of it at least (a hauled load, world-economy.md 13)
         wanted = _s(condition["hold"])
         held = sum(max(1, int(_d(item).get("qty") or _d(item).get("quantity") or 1))
@@ -207,7 +211,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
     them) or failed, and how to say it. ``whom``: whom each person took the hero for; a way whose person would come
     with the hero isn't taken while they think the hero somebody else (stealth-and-intrigue.md, 7)."""
     from app.apps.rpg.rules.intrigue.as_seen import has_dealt
-    from app.apps.rpg.rules.intrigue.quests import stays, won_t_come
+    from app.apps.rpg.rules.intrigue.quests import stays, too_late, won_t_come
 
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -222,6 +226,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             continue
         title = _s(quest.get("title")) or quest_id
         failed, late = _failed(quest, steps, now, facts)
+        failed = failed or ("" if waiting else too_late(simulation, quest, steps))
         if failed:
             if _is_act(quest):  # a failed act still ends: its ending applies, with no reward (main-story.md, 3)
                 ended, said_end = story.ending_changes(simulation, quest, facts)

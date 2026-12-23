@@ -164,3 +164,75 @@ def test_a_player_s_page_never_says_what_coat_opens_a_door() -> None:
                                         {"id": "t", "summary": "Or ask", "any_of": [talk, {"id": "g", "all_of": [ASK]}]}]}
     shown = _without_guised_ways(copy.deepcopy(quest))
     assert shown["steps"] == [{"id": "s", "summary": "Hear the roll"}, {"id": "t", "summary": "Or ask", "any_of": [talk]}]
+
+# -- those held ----------------------------------------------------------------------------------------------------
+
+HELD = {"at": "loc:hall", "by": WATCH, "ransom": 40, "until_day": 9, "then": {"moved": "loc:cave"}}
+
+
+def _holding(field: Any = None, ask: dict[str, Any] | None = None, effect: dict[str, Any] | None = None,
+             **road: Any) -> tuple[dict[str, Any], list[dict], list[str]]:
+    """A world whose Oda is held as ``field`` says, a cave down a road, and what a release says of it."""
+    canon, places = _world(ask=ask)
+    places.append({"id": "loc:cave", "name": "The Cave", "region_id": "region:town"})
+    if field is not None:
+        canon["characters"][0]["captive"] = field
+    if effect:
+        canon["fact_effects"] = [{"when": {"gone": True}, "captive": effect}]
+    route = {"id": "road:1", "from": "loc:hall", "to": "loc:cave", **road}
+    document = WorldRevisionDocument(world_id="world:x", revision=1, title="X", canon=canon, entity_manifest={},
+                                     topology={"locations": places, "routes": [route]})
+    return canon, places, [row.removeprefix("play_section_") for row in play_section_release_findings(document)]
+
+
+@pytest.mark.parametrize(("field", "why"), [
+    (HELD, []), ({"at": "loc:hall"}, []), ({**HELD, "then": "dead"}, []),
+    ({**HELD, "by": "faction:none"}, ["unknown_group:characters:faction:none"]),
+    ({**HELD, "at": "loc:none"}, ["unknown_place:characters:loc:none"]),
+    ({**HELD, "then": {"moved": "loc:none"}}, ["unknown_place:characters:loc:none"]),
+    *[({**HELD, **wrong}, [f"bad_captive:characters:{ODA}"])
+      for wrong in ({"ransom": -1}, {"until_day": -2}, {"until_day": 0}, {"then": "gone"}, {"at": ""}, {"ransom": True})],
+])
+def test_somebody_held_is_held_by_somebody_somewhere(field: dict[str, Any], why: list[str]) -> None:
+    assert _holding(field)[2] == why
+
+
+def test_a_captive_can_be_come_to() -> None:
+    back = {"from": "loc:cave", "to": "loc:hall", "one_way": True}
+    assert _holding(HELD, **back)[2] == [f"unreachable_captive:characters:{ODA}"]
+    assert _holding(HELD, one_way=True)[2] == []
+    assert _holding(effect={"npc": ODA, "at": "loc:cave"}, **back)[2] == [f"unreachable_captive:fact_effects:{ODA}"]
+
+
+def test_a_quest_frees_somebody_the_world_or_a_fact_holds() -> None:
+    ask = {"freed": ODA}
+    assert _holding(ask=ask)[2] == [f"not_a_captive:quests:{ODA}"]
+    assert _holding(HELD, ask=ask)[2] == [] == _holding(ask=ask, effect={"npc": ODA, "at": "loc:hall"})[2]
+    assert _holding(HELD, ask={"freed": "npc:none"})[2] == ["unknown_person:quests:npc:none"]
+    wrong = _holding(effect={"npc": "npc:none", "at": "loc:none", "by": "faction:none"})[2]
+    assert wrong == ["unknown_group:fact_effects:faction:none", "unknown_person:fact_effects:npc:none",
+                     "unknown_place:fact_effects:loc:none"]
+
+
+def test_an_author_is_told_of_a_captive_who_dies_and_whom_no_quest_names() -> None:
+    dying = {**HELD, "then": "dead"}
+    assert _notes(*_holding(dying)[:2]) == [f"play_section_captive_dies_unnamed:characters:{ODA}"]
+    assert _notes(*_holding(dying, ask={"freed": ODA})[:2]) == [] == _notes(*_holding(HELD)[:2])
+
+
+def test_who_is_held_stays_off_the_page_and_needs_the_newest_install() -> None:
+    from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
+    from app.apps.rpg.genesis.worlds.published_canon_projection import _LEARNED_IN_PLAY, _NOT_ON_THE_PAGE
+
+    assert "captive" in _LEARNED_IN_PLAY and "captive" in _NOT_ON_THE_PAGE
+    canon = _holding(HELD, ask={"freed": ODA})[0]
+    document = play_sections_document(canon)
+    draft, wrong = draft_findings(document)
+    assert not wrong and with_play_sections(canon, draft)["quests"][0]["steps"][0]["all_of"] == [{"freed": ODA}]
+    assert _without_guised_ways(canon["quests"][0])["steps"] == [{"id": "s", "summary": "Hear the roll"}]
+    for held in (canon, _holding(HELD)[0], _holding(ask={"freed": ODA})[0],
+                 _holding(effect={"npc": ODA, "at": "loc:hall"})[0]):
+        assert bundle_version({"canon": held}) == 5
+    assert bundle_version({"canon": {"regions": [{"id": "region:x", "captive": {"at": "a gull"}}]}}) == 2
+    entity = {"id": ODA, "kind": "npc", "name": "Oda", "captive": HELD}
+    assert lore_rows({"entities": [entity]}, "characters")[0]["captive"] == HELD

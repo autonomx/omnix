@@ -61,6 +61,11 @@ def _living(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return bool(person) and person.get("dead") is not True
 
 
+def was_freed(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether one of the world's own captives was got out alive: what a quest's ``freed`` asks."""
+    return npc_id in CB.freed(part(simulation))
+
+
 def of_the_road(row: Mapping[str, Any]) -> bool:
     """Whether the road's captors hold them, who have no days of their own."""
     return "others" in row
@@ -218,4 +223,4 @@ def ransom_of(simulation: Mapping[str, Any], npc_id: str) -> int:
 
 
 __all__ = ["GUARD", "HELD", "Held", "captors", "group_of", "held", "holders", "is_held", "keeping", "led", "of_the_road", "part", "places",
-           "ransom_for", "ransom_of", "row_of", "rows", "sought_out", "speaker", "unknown_place", "watching"]
+           "ransom_for", "ransom_of", "row_of", "rows", "sought_out", "speaker", "unknown_place", "was_freed", "watching"]

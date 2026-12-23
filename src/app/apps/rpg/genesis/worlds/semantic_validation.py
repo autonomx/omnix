@@ -146,14 +146,15 @@ def play_section_release_findings(world_revision: WorldRevisionDocument) -> tupl
     # Its lines and routes (travel-modes.md, section 19): every line inside its role's bands, its legs joined up on
     # roads the world has; every water, rail and air route used by a line.
     travel = canon.get("travel") if isinstance(canon.get("travel"), dict) else {}
-    lines = tuple(line_findings(travel, {"routes": published_routes(world_revision, canon, locations)}))
+    routes = published_routes(world_revision, canon, locations)
+    lines = tuple(line_findings(travel, {"routes": routes}))
     return play_section_findings(
         canon,
         location_ids={str(row["id"]) for row in locations},
         region_ids=regions,
     ) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
                                 regions) + _kin_findings(canon) + ward_findings(canon, locations) + intrigue_findings(
-                                    canon, parse_play_sections(canon)[0], locations)
+                                    canon, parse_play_sections(canon)[0], locations, routes)
 
 
 def belief_release_notes(world_revision: WorldRevisionDocument) -> tuple[str, ...]:

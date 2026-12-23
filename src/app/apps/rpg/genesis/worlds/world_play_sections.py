@@ -628,7 +628,7 @@ class BestiaryPlay(BaseModel):
 
 # ``member``: the hero is a member of a broker, at ``grade`` or above when named (guilds-and-fixers.md, 14).
 ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard", "member",
-                        "guise"]
+                        "guise", "freed"]
 _CONDITION_KINDS: tuple[str, ...] = get_args(ConditionKind)
 
 
@@ -638,7 +638,7 @@ class QuestCondition(_Section):
     against ``target`` when named), have a ``companion`` (someone, or ``anyone``) in the party, ``give`` an item (to
     ``target`` when named), have a world ``fact`` hold ``value``, or be thought of by someone (``regard``) at least
     ``at_least`` (dynamic-quests.md, 8), or talk to ``target`` while they take the hero for one of a group or a trade
-    (``guise``: stealth-and-intrigue.md, 7)."""
+    (``guise``: stealth-and-intrigue.md, 7), or someone held be free (``freed``: section 15)."""
 
     kind: ConditionKind
     subject: str = Field(min_length=1, max_length=120)
@@ -776,7 +776,17 @@ class CharacterEffect(_Section):
         return self
 
 
-_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure", "character")
+class CaptiveEffect(_Section):
+    """Somebody taken and held, once the condition comes to hold (stealth-and-intrigue.md, 15): at a place, by a group or
+    by people of none, for a price or for one by their level. Whoever a law holds is kept by the law."""
+
+    npc: str = Field(min_length=1)
+    at: str = Field(min_length=1)
+    by: str = ""
+    ransom: int = Field(default=0, ge=0)
+
+
+_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure", "character", "captive")
 
 
 class FactEffect(_Section):
@@ -793,13 +803,14 @@ class FactEffect(_Section):
     quest: QuestEffect | None = None
     pressure: PressureEffect | None = None
     character: CharacterEffect | None = None
+    captive: CaptiveEffect | None = None
     told: str = Field(default="", max_length=600)
 
     @model_validator(mode="after")
     def _one_effect(self) -> "FactEffect":
         if sum(getattr(self, effect) is not None for effect in _EFFECTS) != 1:
             raise ValueError("fact_effect_has_one_effect")
-        if (self.standing or self.quest or self.pressure or self.character) and not self.when:
+        if (self.standing or self.quest or self.pressure or self.character or self.captive) and not self.when:
             raise ValueError("fact_effect_once_needs_a_condition")
         return self
 
@@ -1281,7 +1292,7 @@ def play_section_findings(
     unknown += creature_findings(canon, sections)
     known = {"reach": (location_ids, "place"), "talk": (npc_ids, "person"), "hold": (item_ids, "item"),
              "defeat": (creature_ids, "creature"), "companion": (npc_ids | {ANYONE}, "person"),
-             "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"),
+             "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"), "freed": (npc_ids, "person"),
              "member": ({broker.id for broker in sections.brokers}, "broker")}
     group_ids = group_ids_of(canon)
     for effect in sections.fact_effects:

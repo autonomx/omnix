@@ -59,6 +59,39 @@ def accomplice(npc_id: str, *, law_id: str, jail_id: str, now: int) -> CaptiveTa
                         known=True)
 
 
+def authored(world: Mapping[str, Any], minute: int) -> list[CaptiveTaken]:
+    """Whom the world holds as a campaign opens, by a person's ``captive`` field: from here on these rows alone say who
+    is held."""
+    people, places = _d(world.get("npcs")), _d(world.get("locations"))
+    found = []
+    for npc_id, person in sorted(people.items()):
+        field = _d(_d(person).get("captive"))
+        if _s(field.get("at")) in places and _d(person).get("dead") is not True:
+            found.append(CaptiveTaken(npc_id=npc_id, place_id=_s(field.get("at")), by=_s(field.get("by")), since=minute,
+                                      why="authored", ransom=_price(field)))
+    return found
+
+
+def _price(row: Mapping[str, Any]) -> int:
+    price = row.get("ransom")
+    return price if isinstance(price, int) and not isinstance(price, bool) and price > 0 else 0
+
+
+def by_fact(simulation: Mapping[str, Any], effect: Mapping[str, Any]) -> list[StateChange]:
+    """Somebody a quest's fact has taken. Nothing for one who is dead or held already: whoever holds them keeps them, a
+    law most of all."""
+    from app.apps.rpg.rules.crime import law as L
+
+    world = _d(_sections.world_model_of(simulation))
+    npc_id, place = _s(effect.get("npc")), _s(effect.get("at"))
+    person = _d(_d(world.get("npcs")).get(npc_id))
+    if not person or person.get("dead") is True or place not in _d(world.get("locations")) \
+            or npc_id in captives.held(simulation):
+        return []
+    return [CaptiveTaken(npc_id=npc_id, place_id=place, by=_s(effect.get("by")), since=L.now(simulation), why="fact",
+                         ransom=_price(effect))]
+
+
 def taken(simulation: Mapping[str, Any], combat: Mapping[str, Any], companion: Mapping[str, Any]
           ) -> tuple[list[StateChange], str]:
     """Who takes a companion left behind, and what is told of it; nothing when only beasts are left there."""
@@ -93,4 +126,4 @@ def taken(simulation: Mapping[str, Any], combat: Mapping[str, Any], companion: M
             f"{name} was left behind, alive, and they carried them off.")
 
 
-__all__ = ["LET_GO_AT", "accomplice", "lair", "morning", "taken"]
+__all__ = ["LET_GO_AT", "accomplice", "authored", "by_fact", "lair", "morning", "taken"]

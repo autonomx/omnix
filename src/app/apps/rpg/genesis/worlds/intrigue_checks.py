@@ -17,7 +17,7 @@ from app.apps.rpg.world.looks.people import work_words
 from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_rows, polity_rows
 from .world_play_sections import QuestCondition, WorldPlaySections, group_ids_of
 
-CONDITIONS = frozenset({"guise"})
+CONDITIONS = frozenset({"guise", "freed"})
 GUARDED = frozenset({"when_trusted", "never"})
 COURT = ("court_id", "judge_id", "judge_office", "court_name")
 
@@ -64,14 +64,18 @@ def _who(canon: Mapping[str, Any], named: str, others: Iterable[str]) -> str:
 
 
 def intrigue_findings(canon: Mapping[str, Any], sections: WorldPlaySections,
-                      locations: Sequence[Mapping[str, Any]]) -> tuple[str, ...]:
-    """What refuses a release, each as ``play_section_<what>:<section>:<which>``."""
+                      locations: Sequence[Mapping[str, Any]], routes: Sequence[Mapping[str, Any]] = ()) -> tuple[str, ...]:
+    """What refuses a release, each as ``play_section_<what>:<section>:<which>``; ``routes`` as a campaign has them."""
     people, passes = ids(canon, "characters"), _passes(canon)
     calling = {_s(trade) for place in locations for trade in _l(place.get("callers"))} - {""}
     found = [f"play_section_{wrong}:items:{named}" for named in passes.values() if (wrong := _who(canon, named, calling))]
     found += [f"play_section_unknown_trade:places:{trade}" for trade in calling
               if not is_a_trade(canon, trade, passes.values())]
+    held = {npc for npc, row in people.items() if row.get("captive")} | {
+        effect.captive.npc for effect in sections.fact_effects if effect.captive is not None}
     for condition in _asked(sections):
+        if condition.kind == "freed" and condition.subject in people and condition.subject not in held:
+            found.append(f"play_section_not_a_captive:quests:{condition.subject}")
         if condition.kind == "guise":
             if ":" in condition.subject and condition.subject not in group_ids_of(canon):
                 found.append(f"play_section_unknown_group:quests:{condition.subject}")
@@ -79,7 +83,76 @@ def intrigue_findings(canon: Mapping[str, Any], sections: WorldPlaySections,
                 found.append(f"play_section_no_guise_for:quests:{condition.subject}")
             if condition.target not in people:
                 found.append(f"play_section_unknown_person:quests:{condition.target or condition.subject}")
-    return tuple(sorted({*found, *_courts(canon, sections, people)}))
+    return tuple(sorted({*found, *_courts(canon, sections, people), *_captives(canon, sections, people, locations, routes)}))
+
+
+def _whole(value: Any) -> bool:
+    """A number an author may write for a price or a day: whole, and not below nothing."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _well_written(field: Any) -> bool:
+    """Whether a person's ``captive`` has the shape play reads: a place, a price and a day from 0, and what the day
+    does (``dead``, or ``moved`` to a place), which needs a day."""
+    if not isinstance(field, Mapping) or not _s(field.get("at")):
+        return False
+    if not all(_whole(field.get(key) or 0) for key in ("ransom", "until_day")):
+        return False
+    then = field.get("then")
+    if not then:
+        return True
+    return bool(field.get("until_day")) and (then == "dead" or bool(isinstance(then, Mapping) and _s(then.get("moved"))))
+
+
+def _captives(canon: Mapping[str, Any], sections: WorldPlaySections, people: Mapping[str, Mapping[str, Any]],
+              locations: Sequence[Mapping[str, Any]], routes: Sequence[Mapping[str, Any]]) -> list[str]:
+    """What is wrong with those held: by whom, where, and whether anybody could get there to free them."""
+    groups, places = group_ids_of(canon), {_s(place.get("id")) for place in locations}
+    reached = _reached(locations, routes)
+    rows = []
+    found = []
+    for npc, person in people.items():
+        field = person.get("captive")
+        if not field:
+            continue
+        if not _well_written(field):
+            found.append(f"bad_captive:characters:{npc}")
+            continue
+        moved = _s(_d(field.get("then")).get("moved"))
+        rows.append(("characters", npc, _s(field.get("by")), [at for at in (_s(field["at"]), moved) if at]))
+    rows += [("fact_effects", effect.captive.npc, effect.captive.by, [effect.captive.at])
+             for effect in sections.fact_effects if effect.captive is not None]
+    for section, npc, by, stays in rows:
+        if npc not in people:
+            found.append(f"unknown_person:{section}:{npc}")
+        if by and by not in groups:
+            found.append(f"unknown_group:{section}:{by}")
+        found += [f"unknown_place:{section}:{at}" for at in stays if at not in places]
+        if any(at in places and at not in reached for at in stays):
+            found.append(f"unreachable_captive:{section}:{npc}")
+    return [f"play_section_{row}" for row in found]
+
+
+def _reached(locations: Sequence[Mapping[str, Any]], routes: Sequence[Mapping[str, Any]]) -> set[str]:
+    """The places the world's roads lead to from its first one, as they are travelled: a road of one way only leaves a
+    place nobody can come to."""
+    from app.apps.rpg.rules.ways import one_way
+
+    places = [_s(place.get("id")) for place in locations if _s(place.get("id"))]
+    if not routes:
+        return set(places)
+    onward: dict[str, set[str]] = {}
+    for route in routes:
+        start, end = _s(route.get("from")), _s(route.get("to"))
+        onward.setdefault(start, set()).add(end)
+        if not one_way(route):
+            onward.setdefault(end, set()).add(start)
+    seen, queue = set(places[:1]), places[:1]
+    while queue:
+        for place in onward.get(queue.pop(), set()) - seen:
+            seen.add(place)
+            queue.append(place)
+    return seen
 
 
 def _courts(canon: Mapping[str, Any], sections: WorldPlaySections, people: Mapping[str, Mapping[str, Any]]) -> list[str]:
@@ -117,7 +190,16 @@ def intrigue_notes(canon: Mapping[str, Any], sections: WorldPlaySections,
     passes = set(_passes(canon).values())
     return [*(f"play_section_no_dress_for:places:{_s(place.get('id'))}" for place in locations
               if _s(place.get("access")) == "restricted" and _s(place.get("group_id"))
-              and _s(place.get("group_id")) not in passes), *_unheard(sections), *_no_court(sections)]
+              and _s(place.get("group_id")) not in passes), *_unheard(sections), *_no_court(sections),
+            *_dies_unnamed(canon, sections)]
+
+
+def _dies_unnamed(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
+    """The captives who die on a day no quest speaks of: the hero would never know there was a day."""
+    named = {name for quest in sections.quests for step in quest.steps for way in step.ways for condition in way.conditions
+             for name in (condition.subject, condition.target)}
+    return [f"play_section_captive_dies_unnamed:characters:{npc}" for npc, person in ids(canon, "characters").items()
+            if _d(person.get("captive")).get("then") == "dead" and npc not in named]
 
 
 def _no_court(sections: WorldPlaySections) -> list[str]:
@@ -203,6 +285,8 @@ def uses_intrigue(data: Any) -> bool:
                 section == "items" or _of_kind(kind, _KINDS["items"])):
             return True
         if _l(row.get("callers")) and (section == "locations" or _of_kind(kind, _PLACE_KINDS)):
+            return True
+        if _d(row.get("captive")) and (section in ("characters", "fact_effects") or _of_kind(kind, _KINDS["characters"])):
             return True
         if section == "watch" and any(_s(row.get(key)) for key in COURT):
             return True
