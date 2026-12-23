@@ -1,6 +1,7 @@
 """The balance run of buildings and works (docs/rpg/design/building-and-places.md, section 16): worlds run two years with
 no hero, day by day as the world's tick has it (the economy's day, the political close, then the places'), once with
-their works, those the councils choose included, and once with the same fires and nobody mending or raising anything.
+their works, those the councils choose included, and once with the same fires and nobody mending or raising anything and
+no settlement growing.
 
 The worlds are the campaign fixtures that have an economy and a test world of ten settlements with six buildings each or
 more. A world with few buildings passes without having been tried, so each says how many it has and how many were hit;
@@ -10,9 +11,11 @@ a council, and the towns of the south have a treasury and no polity. The bands:
 - conservation, exact: every day the coin book balances;
 - no settlement (none is at war here) has more than a tenth of its buildings shut or ruined on more than 100 days in
   1,000;
-- no settlement's staples are short on more days than without the works, but for one day in a hundred, and its wages
+- no settlement's staples are short on more days than without the works and the growth, but for one day in a hundred, and its wages
   are within 5% of that run's;
-- in the test world, between two and six public works are opened a year.
+- in the test world, between two and six public works are opened a year;
+- a settlement grows and shrinks between 700 and 1,300 thousandths of its size, and in the test world over a year and
+  more they don't all end at the same one.
 
 Run: ``python scripts/rpg_places_sim.py`` from the repository root, ``--days N`` to shorten, ``--world NAME`` for one.
 Exit 1 when a band is broken.
@@ -35,7 +38,7 @@ from app.apps.rpg.foundation.state import changes as c, coin_book  # noqa: E402
 from app.apps.rpg.foundation.state.reducer import reduce  # noqa: E402
 from app.apps.rpg.foundation.state.sections import copper_in  # noqa: E402
 from app.apps.rpg.genesis.worlds.published_opening_state import _politics  # noqa: E402
-from app.apps.rpg.rules.economy import figures as F, market_trade, markets, works as W  # noqa: E402
+from app.apps.rpg.rules.economy import figures as F, growth, market_trade, markets, works as W  # noqa: E402
 from app.apps.rpg.rules.economy.world import economy_day  # noqa: E402
 from app.apps.rpg.rules.places import condition as C  # noqa: E402
 from app.apps.rpg.rules.places import public_works, works as places  # noqa: E402
@@ -124,6 +127,7 @@ def run(document: dict[str, Any], days: int, *, works: bool) -> dict[str, Any]:
     """One world run ``days``: what was hit and mended, and how each settlement did."""
     if not works:
         with (mock.patch.object(places, "ordered", lambda simulation, day: []),
+              mock.patch.object(growth.Growth, "grow", lambda *_: None),
               mock.patch.object(public_works, "councils_choose", lambda simulation, day, ahead=0: []),
               mock.patch.object(public_works, "pick", lambda *_: ("", "", ""))):
             return run(document, days, works=True)
@@ -168,6 +172,7 @@ def run(document: dict[str, Any], days: int, *, works: bool) -> dict[str, Any]:
     return {"buildings": sum(map(len, towns.values())), "hits": hits, "opened": opened, "public": public, "done": len(took),
             "days_each": round(sum(took) / len(took), 1) if took else 0, "unbalanced": unbalanced,
             "left": len(C.conditions(document["simulation_state"])), "waiting": len(W.open_rows(book)),
+            "grown_k": growth.sizes(market_trade.book_of(document["simulation_state"])),
             "out_k": {market: count * F.K // days for market, count in out.items() if count},
             "short": short, "wages": wages}
 
@@ -184,6 +189,10 @@ def judged(name: str, document: dict[str, Any], days: int) -> dict[str, Any]:
             broken.append(f"{market}: staples short on {short} days, {without['short'][market]} without")
         if abs(with_works["wages"][market] - without["wages"][market]) * F.K > without["wages"][market] * WAGES_WITHIN_K:
             broken.append(f"{market}: wages more than 5% from the run without")
+    sizes = with_works["grown_k"]
+    broken += [f"{market}: grown to {k}" for market, k in sizes.items() if not growth.LEAST_K <= k <= growth.MOST_K]
+    if name.startswith("ten") and days >= YEAR and len({sizes.get(market, F.K) for market in with_works["short"]}) == 1:
+        broken.append(f"every settlement came to the same size: {sizes}")
     if name.startswith("ten") and days >= YEAR:
         raised = sum(with_works["public"].values())
         if not PUBLIC_A_YEAR[0] * days <= raised * YEAR <= PUBLIC_A_YEAR[1] * days:

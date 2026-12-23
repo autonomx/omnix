@@ -152,6 +152,14 @@ def _nobodys(simulation: Mapping[str, Any], place_id: str, town: _Town) -> bool:
             and not P.sleepers(world, place_id) and not P.workers(world, place_id))
 
 
+def missed(simulation: Mapping[str, Any], settlement: str, ruins: Sequence[str]) -> list[str]:
+    """The ruins a settlement would have standing again: not what an author left a ruin, nor the hero's, nor an empty
+    shell nobody rebuilds."""
+    town = _Town(simulation, settlement) if ruins else None
+    return [place for place in ruins if town and not place_row(simulation, place).get("no_repair")
+            and not heros_place(simulation, place) and not _nobodys(simulation, place, town)]
+
+
 # -- the week's queue -------------------------------------------------------------------------------------------------
 def _kit_of(simulation: Mapping[str, Any], settlement: str) -> str:
     """The kit of whoever holds the town: its occupier, else its sovereign; "" for nobody."""
@@ -351,5 +359,5 @@ def said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, he
     return [f"There is no more work to do on {name}.{rest}" if whole else f"The work on {name} has been given up.{rest}"]
 
 
-__all__ = ["AT_ONCE", "Task", "answered", "given_up", "heros_place", "holder_at", "needs_at", "ordered", "places_day",
+__all__ = ["AT_ONCE", "Task", "answered", "given_up", "heros_place", "holder_at", "missed", "needs_at", "ordered", "places_day",
            "queue", "said", "station_at", "task_of"]

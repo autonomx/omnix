@@ -595,6 +595,9 @@ In [deep-quests.md](design/deep-quests.md), section 2.
 | `place.arson` | A fire set succeeds by the check a break-in uses: one step worse, two on a strong success, never a sound building ruined, a spared one damaged at worst; the sleepers get out | enforced | `rules/crime/arson.py` | `unit/rpg/test_building_arson.py::test_whoever_sleeps_there_wakes_and_gets_out` | Needs something to burn it with; not the hero's own building |
 | `place.arson_out` | A building shut by a fire is left at once, by the hero first, before an arrest or a fight over it | enforced | `session/turn/building.py` | `unit/rpg/test_building_arson.py::test_the_turn_puts_the_hero_and_everybody_out_of_a_building_that_is_shut` |  |
 | `place.arson_found` | A fire nobody saw set is found by anyone awake in the settlement, with nobody named | enforced | `rules/crime/discover.py` | `unit/rpg/test_building_arson.py::test_those_who_saw_it_hold_it_against_the_hero_and_those_who_did_not_find_it` |  |
+| `place.growth` | At a season's end a settlement's households grow or shrink by at most 20 in 1,000 (10 when slow, none when off), by how its staples, wages, wars and plagues went, never beyond 0.7 to 1.3 of what the world wrote | enforced | `rules/economy/growth.py` | `unit/rpg/test_growth.py::test_a_good_season_adds_a_fiftieth_and_starts_the_count_again` |  |
+| `place.growth_figures` | Everything that goes by households is what the world would have been derived with at that size, worked out from the base each time | enforced | `rules/economy/households.py` | `unit/rpg/test_growth.py::test_a_region_grown_by_a_tenth_is_what_it_would_have_been_derived_as` |  |
+| `place.growth_coin` | Those who come bring coin from beyond the map and those who leave take an equal part, both counted in the ledger | enforced | `rules/economy/growth.py` | `unit/rpg/test_growth.py::test_who_comes_brings_coin_and_who_leaves_takes_some` |  |
 
 ## What the hero did, some days later
 

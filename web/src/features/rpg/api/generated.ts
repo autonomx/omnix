@@ -8513,6 +8513,12 @@ export interface components {
             } | null;
             /** From Day */
             from_day: number;
+            /** Growth */
+            growth?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
             /** Holders */
             holders?: {
                 [key: string]: {

@@ -454,6 +454,8 @@ creates none.
 - **Households** are a count, not people: a size's base (hamlet 20, village 60, town 300, city 1,500, district 400;
   first values) times the region's `population_index` / 50. The index stays the causal runtime's 0-100 measure, 50
   being the size's normal. So the index is a relative scale, and households are the number economic demand reads.
+  Since step 8 of [building-and-places.md](building-and-places.md) (10.5) they grow and shrink with a settlement's seasons, and who comes or
+  goes carries coin in or out of the map.
 - **Demand** per household per day, by group: `food` 1, `drink` 1, `fuel` 0.5, `cloth` 0.05, `tools` 0.01, `medicine`
   0.01, `luxury` by class. Households buy what they can afford from their account.
 - **Labour, a finite pool.** Wages are the households' income, so making things is what pays for using them. But a

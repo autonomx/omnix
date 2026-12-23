@@ -973,6 +973,23 @@ The last step, and only after the rest has run in the balance run for two years 
 - Every one of these figures is worked out from the base and `k` each time, never from yesterday's, so roundings don't add up over the years.
 - The people the hero can meet aren't changed by it. Population is peopled on first arrival, and stays.
 
+*As built:*
+
+- **Those who come bring coin, and those who leave take some.** The balance run over five years showed why: with the same coin
+  spread over more households, a growing town's people ran out of money, and after one bad harvest it couldn't buy the fuel its own makers
+  had (832 days short instead of 192). A new household now brings what one had when the world began, in its purse and in the trades it owns, and
+  a leaving one takes an equal part of what the households there hold. Both are counted in the ledger as coin that came in or
+  went out (`in`, `out`), so the conservation equation holds as before. With it a settlement that grows is short on no more days than
+  one that doesn't.
+- What is dug up (ore, stone and the like) isn't scaled: `derive` works it out from the settlement's size and the site, not from its households.
+- "Wages were paid" is a day on which nine in ten of its places of work are staffed; "a season of shortage" is one with the staples met on
+  fewer than half of its days; a plague counts when it is grave (it takes a fifth or more of what is made); war is a siege under way or a storming that season.
+- "Has room" is a plot left inside its outline (8.1). The ruins that count are those the settlement would have standing again: not an author's own ruin, the hero's,
+  or an empty shell nobody rebuilds, which would empty a small village for good.
+- A season is judged only if at least half of its days were counted. With the setting off nothing is counted and nobody comes or goes, and a
+  settlement keeps the size it had come to.
+- In a world at peace and with no hero, settlements grow until they are at 1.3 or have no plot left. The towns, which are short of bread more often, grow more slowly than the villages.
+
 Whether to have it at all is Q-924. Without it `households` is what the world wrote, always.
 
 ## 11. War and its marks
@@ -1188,7 +1205,7 @@ broken, `learned` also walks the rows of `conditions` and `hero_knows`, which ar
 | 5 | Rooms; bought houses get a place; the hero's damage and upkeep | intent |
 | 6 | Public works, the matter of public works, a public work given by the hero (the balance run holds, 2026-12-23: about four a year in ten settlements) | intent |
 | 7 | Arson (Q-917) | intent |
-| 8 | Growth (Q-924), only if the balance run is steady | none |
+| 8 | Growth (Q-924), only if the balance run is steady (it is, 2026-12-23, once those who come bring coin: 10.5) | none |
 
 Steps 1 and 2 go together to `main`: without repair, damage only piles up. The web's part of a step is made in that step and not after it, with the contract generated again and the web's tests and build run (section 14).
 

@@ -55,11 +55,14 @@ CLEARING = Needs(CLEARING_DAYS, 0, (1000, 0, 0))
 @dataclass(frozen=True)
 class Grounds:
     """What the economy's day reads of places, fixed for the days it runs: ``seed`` and ``develop_k`` for the chance
-    of a fire (hundredths of the normal one), the days no work is done and why, and the settlements with a council."""
+    of a fire (hundredths of the normal one), the days no work is done and why, and the settlements with a council. For
+    growth (10.5), when the last of the days ends a season: those a war or ruins cost people, and those with no room."""
     seed: int = 0
     develop_k: int = 0
     idle: Mapping[int, Mapping[str, str]] = field(default_factory=dict)
     councils: frozenset[str] = frozenset()
+    losing: frozenset[str] = frozenset()
+    full: frozenset[str] = frozenset()
 
 
 def _int(value: Any) -> int:

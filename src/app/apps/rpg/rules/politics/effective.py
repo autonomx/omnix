@@ -197,13 +197,15 @@ def _with_closed(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[s
 
 
 def effective_model(simulation: Mapping[str, Any], model: dict[str, Any], day: int | None = None) -> dict[str, Any]:
-    """The economy's model with today's laws over it (section 8), what the public works standing on ``day`` do to it
-    (building-and-places.md, 10.1), and the holders whose place can't be used closed; ``model`` itself where nothing
-    overlays it."""
+    """The economy's model with each settlement as it has grown (building-and-places.md, 10.5), the holders whose place
+    can't be used closed, what the public works standing on ``day`` do to it (10.1), and today's laws over it all
+    (section 8); ``model`` itself where nothing overlays it."""
+    from app.apps.rpg.rules.economy.growth import with_growth
     from app.apps.rpg.rules.places.standing import with_public_works
 
     if not model:
         return model
+    model = with_growth(_d(_sections.world_economy_of(simulation)), model)
     model = with_public_works(simulation, _with_closed(simulation, model), day)
     if not _touched(simulation):
         return model

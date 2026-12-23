@@ -106,6 +106,7 @@ class EconomyAdvanced(_Change):
     works: dict[str, dict[str, Any]] = Field(default_factory=dict)  # the building works a day moved (building, 6.4)
     works_dropped: list[str] = Field(default_factory=list)  # finished works no longer kept (building, 6.3)
     surplus: dict[str, int] = Field(default_factory=dict)  # the councils' running surplus that moved (building, 10.2)
+    growth: dict[str, dict[str, int]] = Field(default_factory=dict)  # each settlement's size and season (building, 10.5)
     counters: dict[str, Any] = Field(default_factory=dict)
     ledger: dict[str, Any] = Field(default_factory=dict)
     notable: list[dict[str, Any]] = Field(default_factory=list)

@@ -495,9 +495,12 @@ RULE_NODES = [
          "ordered down (clearing.py); raising.py makes the place it becomes, midnight.py puts it up or takes it down, "
          "and world/map_raised.py draws it after the world's own places, so that nothing else moves. standing.py says "
          "which public works a settlement has and lays them over the economy's model; public_works.py says what a council "
-         "can bear and raises (politics/works_matter.py is its vote), gifts.py is one the hero gives.",
+         "can bear and raises (politics/works_matter.py is its vote), gifts.py is one the hero gives. "
+         "economy/growth.py counts how each settlement's season went and lets its households grow or shrink, laid over the "
+         "economy's model with economy/households.py's figures.",
          [A + "rules/places/", A + "foundation/state/places_book.py", A + "foundation/state/works_book.py",
           A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "rules/economy/obligations_day.py",
+          A + "rules/economy/growth.py",
           A + "session/turn/building.py", A + "session/turn/plots.py", A + "world/map_raised.py",
           "scripts/rpg_places_sim.py", A + "session/upgrades/place_works.py",
           A + "world/map_condition.py", A + "edge/api/payloads/places_view.py"],
@@ -520,7 +523,7 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_building_works.py", "src/tests/unit/rpg/test_building_causes.py",
                 "src/tests/unit/rpg/test_building_told.py", "src/tests/unit/rpg/test_building_dealings.py",
                 "src/tests/unit/rpg/test_building_orders.py", "src/tests/unit/rpg/test_building_map.py",
-                "src/tests/unit/rpg/test_building_turn.py", "src/tests/unit/rpg/test_public_works.py",
+                "src/tests/unit/rpg/test_building_turn.py", "src/tests/unit/rpg/test_public_works.py", "src/tests/unit/rpg/test_growth.py",
                 "src/tests/persistence/test_rpg_world_place_works_integration.py"],
          docs=["docs/rpg/design/building-and-places.md"]),
     node("conduct", "The hero's conduct, and who noticed", "rules",

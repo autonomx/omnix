@@ -20,7 +20,8 @@ The day's steps (no calendar yet):
 7. caravans' departures (``caravans.depart``), after local demand, so a caravan takes only what is left over; then the
    building works' day (``works_day.py``), which takes its part of a treasury's or a holder's surplus first;
 8. settlements: every holder's cash above its working capital goes to its owner, and every treasury's above its
-   reserve to repairs (paid to its households, or a faction's to its markets' households);
+   reserve to repairs (paid to its households, or a faction's to its markets' households); each settlement's day is
+   counted for its growth, judged at a season's end (``growth.py``);
 9. counters and notable moves.
 
 Before all of it, the calendar (section 11, ``rules/economy/events.py``): the events that begin today (the season's
@@ -50,6 +51,7 @@ from app.apps.rpg.rules.economy import caravans, figures as F, quotes
 from app.apps.rpg.rules.economy import events as _events
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
+from app.apps.rpg.rules.economy.growth import Growth, spans
 from app.apps.rpg.rules.economy.markets import MAKER, RETAIL
 from app.apps.rpg.rules.economy.obligations_day import Obligations
 from app.apps.rpg.rules.economy.works import RAISE, Grounds, open_rows
@@ -63,7 +65,7 @@ def _int(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
-class _Day(Obligations, Works):
+class _Day(Obligations, Works, Growth):
     """One run of days over a working copy of the book (mutated in place; the caller's book is never touched)."""
 
     def __init__(self, model: Mapping[str, Any], book: Mapping[str, Any],
@@ -119,7 +121,7 @@ class _Day(Obligations, Works):
                 borrower = _s(row.get("borrower"))
                 self.owes[borrower] = self.owes.get(borrower, 0) + _int(row.get("owed"))
         self.sunk_today = 0
-        self.out_today = 0
+        self.out_today = self.in_today = 0
 
     def keep_abroad(self, holder: str, market: str, definition: str) -> None:
         """``holder`` keeps ``definition`` in ``market``, away from home: it sells there like the market's own. At home
@@ -710,12 +712,25 @@ class _Day(Obligations, Works):
         moved[line] = _int(moved.get(line)) + amount
         self.out_today += amount
 
+    def into(self, payee: str, amount: int) -> None:
+        """Coin brought from beyond the map (what new households own), counted as come in."""
+        if amount <= 0:
+            return
+        row = self._row(payee)
+        row[_book.CASH] = _int(row.get(_book.CASH)) + amount
+        ledger = self.book.setdefault(_book.LEDGER, {})
+        ledger[_book.IN] = _int(ledger.get(_book.IN)) + amount
+        moved = ledger.setdefault(_book.MOVED, {})
+        line = f"outside>{_book.part_of(self.book, payee)}"
+        moved[line] = _int(moved.get(line)) + amount
+        self.in_today += amount
+
     def coin(self) -> int:
         return sum(_int(_d(row).get(_book.CASH)) for part in self._parts() for row in self._accounts(part).values())
 
     def day(self, day: int) -> None:
         before = self.coin()
-        self.sunk_today = self.out_today = 0
+        self.sunk_today = self.out_today = self.in_today = 0
         markets = sorted(self.places)
         counters = _d(self.book.get(_book.COUNTERS))
         notable: list[dict[str, Any]] = []
@@ -744,13 +759,14 @@ class _Day(Obligations, Works):
         self.works_day(day, notable)
         for market in markets:
             self.draws(market)
+        self.grow(day, staffed, met)
         self.factions_spend()
         for market in markets:
             self.count(market, day, met[market], over[market], notable)
         after = self.coin()
         ledger = self.book.setdefault(_book.LEDGER, {})
         rows = [row for row in _l(ledger.get(_book.DAYS)) if _int(_d(row).get("day")) > day - F.LEDGER_DAYS]
-        rows.append({"day": day, "before": before, "after": after, "minted": 0, "sunk": self.sunk_today, "in": 0,
+        rows.append({"day": day, "before": before, "after": after, "minted": 0, "sunk": self.sunk_today, "in": self.in_today,
                      "out": self.out_today, "shortages": sum(1 for market in markets for units, bought in met[market].values()
                                                 if units and bought * F.K < units * F.SHORTAGE_MET_K)})
         ledger[_book.DAYS] = rows
@@ -855,13 +871,12 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
                        grounds=grounds(at, held, from_book, first, to, festivals))
 
     moved: dict[str, Any] = book
-    if any(row.get("kind") == RAISE for row in open_rows(book).values()):
-        # a public work finished on one of these days changes the days after it (building-and-places.md, 10.1)
-        for day in range(last + 1, today + 1):
-            at = {**simulation, "world_economy": moved}
-            moved = days(at, model_of(at, day), moved, day, day)
-    else:
-        moved = days(simulation, model, book, last + 1, today)
+    # a public work finished on one of these days, or a season's growth, changes the days after it
+    # (building-and-places.md, 10.1 and 10.5)
+    for first, to in spans(last + 1, today, model, growing=amount(simulation, "settlements_develop") > 0,
+                           daily=any(row.get("kind") == RAISE for row in open_rows(book).values())):
+        at = {**simulation, "world_economy": moved}
+        moved = days(at, model if moved is book else model_of(at, first), moved, first, to)
     convoys = _d(moved.get(_book.CARAVANS))
     kept = _d(moved.get(_book.EVENTS))
     return [EconomyAdvanced(from_day=last + 1, to_day=today, holders=_changed(book, moved, _book.HOLDERS),
@@ -872,7 +887,7 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
                             contracts=_changed(book, moved, _book.CONTRACTS),
                             works=_changed(book, moved, _book.WORKS),
                             works_dropped=sorted(set(_d(book.get(_book.WORKS))) - set(_d(moved.get(_book.WORKS)))),
-                            surplus=_changed(book, moved, _book.SURPLUS),
+                            surplus=_changed(book, moved, _book.SURPLUS), growth=_changed(book, moved, _book.GROWTH),
                             counters=_d(moved.get(_book.COUNTERS)), ledger=_d(moved.get(_book.LEDGER)),
                             notable=[_d(row) for row in _l(moved.get(_book.NOTABLE))])], []
 

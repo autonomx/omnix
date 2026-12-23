@@ -24037,6 +24037,16 @@
             "title": "From Day",
             "type": "integer"
           },
+          "growth": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Growth",
+            "type": "object"
+          },
           "holders": {
             "additionalProperties": {
               "additionalProperties": true,

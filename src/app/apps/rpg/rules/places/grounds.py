@@ -1,5 +1,6 @@
 """What the economy's day reads of places, worked out before the days are run (docs/rpg/design/building-and-places.md,
-sections 4, 6.4 and 7): the chance of a fire, the days no building work is done and why, and who has a council. Pure.
+sections 4, 6.4 and 7): the chance of a fire, the days no building work is done and why, who has a council, and what a season's end asks of
+growth (10.5). Pure.
 """
 from __future__ import annotations
 
@@ -9,12 +10,14 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import weather
-from app.apps.rpg.rules.economy import works as W
+from app.apps.rpg.rules.economy import growth, works as W
+from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules.politics import authority as _authority, state as _politics
 
 DAY = 1440
 WORK_FROM, WORK_TO = 6 * 60, 18 * 60  # the hours a storm has to take more than half of
 STORMS = frozenset({"storm", "blizzard"})
+RUINED_PART = 10  # one building in so many ruined, and people leave
 
 
 def market_of(model: Mapping[str, Any], place: str) -> str:
@@ -82,12 +85,43 @@ def held_up(simulation: Mapping[str, Any], model: Mapping[str, Any], market: str
                     market in festival_markets(simulation, [market], day))
 
 
+def losing(simulation: Mapping[str, Any], model: Mapping[str, Any], day: int) -> frozenset[str]:
+    """The settlements people leave at the end of the season ``day`` closes (10.5): under siege, stormed within the
+    season, or with a tenth of their buildings in ruins that they miss: a shell nobody needs would empty a village for
+    good."""
+    from app.apps.rpg.rules.places.works import missed
+
+    since = growth.season_begins(day, model)
+    found = set(besieged(simulation, model))
+    for war in _politics.part(simulation, _politics.WARS).values():
+        found |= {market_of(model, _s(place)) for place, stormed in _d(_d(war).get("stormed")).items()
+                  if isinstance(stormed, int) and since <= stormed <= day}
+    if C.any_hurt(simulation):
+        for market in _d(model.get("settlements")):
+            stands = C.buildings_of(simulation, market)
+            ruins = missed(simulation, market, [place for place in stands if C.ruined(simulation, place)])
+            if ruins and len(ruins) * RUINED_PART >= len(stands):
+                found.add(market)
+    return frozenset(found - {""})
+
+
+def full(simulation: Mapping[str, Any], model: Mapping[str, Any]) -> frozenset[str]:
+    """The settlements with no plot left to build on."""
+    from app.apps.rpg.rules.places import plots
+
+    return frozenset(market for market in _d(model.get("settlements")) if plots.left(simulation, market) <= 0)
+
+
 def grounds(simulation: Mapping[str, Any], model: Mapping[str, Any], book: Mapping[str, Any], first: int, last: int,
             festivals: Mapping[int, Any]) -> W.Grounds:
     from app.apps.rpg.rules.settings import amount
 
-    return W.Grounds(seed=int(_sections.rng_seed_of(simulation) or 0), develop_k=amount(simulation, "settlements_develop"),
-                     idle=idle(simulation, model, book, first, last, festivals), councils=councils(simulation, model))
+    develop_k = amount(simulation, "settlements_develop")
+    judged = develop_k > 0 and growth.season_ends(last, model)
+    return W.Grounds(seed=int(_sections.rng_seed_of(simulation) or 0), develop_k=develop_k,
+                     idle=idle(simulation, model, book, first, last, festivals), councils=councils(simulation, model),
+                     losing=losing(simulation, model, last) if judged else frozenset(),
+                     full=full(simulation, model) if judged else frozenset())
 
 
-__all__ = ["besieged", "councils", "grounds", "held_up", "idle", "market_of", "stormy"]
+__all__ = ["besieged", "councils", "full", "grounds", "held_up", "idle", "losing", "market_of", "stormy"]
