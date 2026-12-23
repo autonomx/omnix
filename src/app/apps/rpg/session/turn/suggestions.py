@@ -345,6 +345,9 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     from app.apps.rpg.session.turn.passage_ride import line_choices, trip_choices
 
     offered += trip_choices(document)  # the open trip's ticket (travel-modes.md, section 10)
+    from app.apps.rpg.session.turn.stealth_cards import asked_cards, stealth_cards
+
+    offered = asked_cards(simulation) + offered  # a guard who waits to see a face (stealth-and-intrigue.md, 18)
     offered += _growth(document)
     from app.apps.rpg.session.turn.power_cards import power_cards
 
@@ -386,7 +389,7 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         roads += (travel_choices(document, places.get(place, ""), memo=memo)
                   or [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")])
     roads += line_choices(document, [places.get(place, "") for place in _exits(simulation) if places.get(place)])
-    return _once([*spared, *story, *scene, *roads, *standing_cards(False)])
+    return _once([*spared, *story, *scene, *_once(stealth_cards(simulation)), *roads, *standing_cards(False)])
 
 
 MEANS_KEYS = ("means", "ride_id", "ride_act", "line_id", "trip_act")

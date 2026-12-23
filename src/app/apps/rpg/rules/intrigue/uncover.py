@@ -58,9 +58,23 @@ def asked(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> tupl
     return [], []
 
 
+def waiting(simulation: Mapping[str, Any]) -> bool:
+    """Whether a guard here has asked the hero today to show their face, and still waits for it."""
+    from app.apps.rpg.rules.crime.law import law_at, today
+    from app.apps.rpg.rules.crime.reach import here_now
+    from app.apps.rpg.rules.routines import present_now
+
+    worn, law_id = S.worn(simulation), law_at(simulation)
+    if not worn or not law_id or _d(S.part_of(simulation).get("hidden")).get("place_id"):
+        return False
+    here, day = present_now(simulation)[1], today(simulation)
+    rows = [S.looked(simulation, npc, worn) for npc in here_now(simulation, law_id) if npc in here]
+    return any(row.get("seen") == B.WARY and int(row.get("day") or 0) == day for row in rows)
+
+
 def words(simulation: Mapping[str, Any]) -> str:
     """What somebody says who finds a covered face where it has no business."""
     return "\"Show your face, and get out.\"" if covered(simulation) else "\"You've no business in here. Out.\""
 
 
-__all__ = ["asked", "covered", "words"]
+__all__ = ["asked", "covered", "waiting", "words"]
