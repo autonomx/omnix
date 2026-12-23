@@ -11,7 +11,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import LocationChanged, PlaceCleared, PresenceChanged, StateChange
+from app.apps.rpg.foundation.state.changes import ItemAdded, LocationChanged, PlaceCleared, PresenceChanged, StateChange
 from app.apps.rpg.rules.places import condition as C, spared
 
 
@@ -42,6 +42,20 @@ def _kept_things(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
     return any(_l(floors.get(place)) for place in kept)
 
 
+def _in_business(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
+    """Whether a business of the hero's there has takings or stock."""
+    from app.apps.rpg.foundation.state import coin_book as _book
+    from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.economy.property import HELD, holdings
+
+    book = market_trade.book_of(simulation)
+    records = [_d(_book.record(book, _s(row.get("business")))) for row in holdings(simulation).values()
+               if _s(row.get("place_id")) in rooms and _s(row.get("state")) == HELD and _s(row.get("business"))]
+    return any(int(record.get(_book.CASH) or 0) > 0 or any(
+        int(count or 0) > 0 for goods in _d(record.get(_book.COUNTS)).values() for count in _d(goods).values())
+        for record in records)
+
+
 def _lived_in(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
     family = _d(_sections.family_of(simulation))
     homes = [_d(family.get("home")).get("place"), *(_d(care).get("home") for care in _d(family.get("care")).values())]
@@ -60,8 +74,10 @@ def _planned(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
     return any(name in rooms for name in spared.strings([under_way, lessons(simulation), planned(simulation)]))
 
 
-def in_the_way(simulation: Mapping[str, Any], place_id: str, minute: int, *, own_work: str = "") -> str:
-    """Why a building can't be taken down now, "" when it can. ``own_work``: the clearing itself."""
+def in_the_way(simulation: Mapping[str, Any], place_id: str, minute: int, *, own_work: str = "",
+               heros: bool = True) -> str:
+    """Why a building can't be taken down now, "" when it can. ``own_work``: the clearing itself. ``heros``: whether the
+    hero has it done; what their business there has comes to them then, and is in the way of anybody else's clearing."""
     from app.apps.rpg.rules.economy import market_trade, works as W
     from app.apps.rpg.rules.rides import place_of, ride_rows
 
@@ -69,7 +85,7 @@ def in_the_way(simulation: Mapping[str, Any], place_id: str, minute: int, *, own
     somebody = _somebody(simulation, rooms, minute)
     if somebody:
         return f"{somebody} is inside."
-    if _kept_things(simulation, rooms):
+    if _kept_things(simulation, rooms) or not heros and _in_business(simulation, rooms):
         return "There are things in it still."
     if any(place_of(row)[1] in rooms for row in ride_rows(simulation)):
         return "An animal or a vehicle is kept there."
@@ -94,13 +110,17 @@ def ordered(simulation: Mapping[str, Any], place_id: str, *, since: Any = None) 
                for row in W.rows(market_trade.book_of(simulation)).values())
 
 
-def taken_down(simulation: Mapping[str, Any], place_id: str, day: int) -> list[StateChange]:
+def taken_down(simulation: Mapping[str, Any], place_id: str, day: int, spent: dict[str, int], *, heros: bool
+               ) -> tuple[list[StateChange], list[str]]:
     """The building goes: whoever of the hero's party is in it is put outside, the holding the hero has of it ends, and
-    then the place."""
+    then the place. When the hero has it done (``heros``), a business there is settled as at a sale; ``spent`` is what
+    holders, and the hero, paid already in the same go, and what they pay here is added to it."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy import property as own
+    from app.apps.rpg.rules.economy.trade import coins
 
     changes: list[StateChange] = []
+    lines: list[str] = []
     if routines.hero_location(simulation) in rooms_of(simulation, place_id):
         ground = C.open_ground(simulation, C.settlement_of(simulation, place_id))
         minute = day * C.DAY
@@ -109,8 +129,15 @@ def taken_down(simulation: Mapping[str, Any], place_id: str, day: int) -> list[S
                         routines.present_at(simulation, ground, minute, since=minute - C.DAY)))]
     for key, row in sorted(own.holdings(simulation).items()):
         if _s(row.get("place_id")) == place_id and _s(row.get("state")) == own.HELD:
-            changes += own.ended(simulation, key, row, own.ENDED)
-    return [*changes, PlaceCleared(place_id=place_id, day=day)]
+            if heros:
+                settled, takings, paid = own.settled(simulation, row, spent)
+                changes += settled
+                lines += [f"{coins(takings, simulation)} from its takings and stock comes to you."] if takings else []
+                lines += [f"You pay the {coins(paid, simulation)} it owed for its hand and upkeep."] if paid else []
+                if any(isinstance(change, ItemAdded) for change in settled):
+                    lines.append("What nobody here could pay for is in your pack.")
+            changes += own.ended(simulation, key, row, own.ENDED, spent=spent)
+    return [*changes, PlaceCleared(place_id=place_id, day=day)], lines
 
 
 __all__ = ["in_the_way", "ordered", "rooms_of", "taken_down"]

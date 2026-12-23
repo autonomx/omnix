@@ -10036,7 +10036,7 @@
       },
       "BuildingGiven": {
         "additionalProperties": false,
-        "description": "Somebody puts coin, goods or hours into a work. ``coin`` leaves the account of ``by``; the hero's leaves the\npurse by a ``PurseChanged`` of its own. ``goods`` their worth by group, ``stock`` the units; ``worth`` what the\ngoods and the unpaid hours are remembered as.",
+        "description": "Somebody puts coin, goods or hours into a work. ``coin`` leaves the account of ``by``; the hero's leaves the\npurse by a ``PurseChanged`` of its own. ``goods`` their worth by group, ``stock`` the units; ``worth`` what the\ngoods and the unpaid hours are remembered as; ``rest`` the part of a copper the work owes for paid hours.",
         "properties": {
           "by": {
             "minLength": 1,
@@ -10061,6 +10061,18 @@
             "minimum": 0,
             "title": "Hours",
             "type": "integer"
+          },
+          "rest": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest"
           },
           "stock": {
             "additionalProperties": {

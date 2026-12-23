@@ -38,7 +38,7 @@ def _ruins(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[str, Any]
         if not key or not raising.built_of(simulation, place) or any(work.get("state") == W.OPEN for work in here) \
                 or clearing.ordered(simulation, place, since=row.get("since")):
             continue
-        since = max(_int(_d(C.row_of(simulation, place)).get("day")), _int(row.get("since")), _int(row.get("kept")),
+        since = max(_int(_d(C.row_of(simulation, place)).get("since")), _int(row.get("since")), _int(row.get("kept")),
                     *(_int(work.get("closed")) for work in here))
         out.append((place, key, row, since))
     return out
@@ -105,7 +105,7 @@ def ruins_day(simulation: Mapping[str, Any], day: int, number: int) -> tuple[lis
                              pending=changes)
         changes += made
         lines += heard
-        if day < since + year or clearing.in_the_way(simulation, place, day * C.DAY):
+        if day < since + year or clearing.in_the_way(simulation, place, day * C.DAY, heros=False):
             continue
         payer = (_book.treasury_of if market in governed else _book.households_of)(market)
         work = W.new_row(model, kind=W.CLEAR, settlement=market, payer=payer, needs=W.CLEARING, day=day, place_id=place,

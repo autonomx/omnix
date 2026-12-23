@@ -195,7 +195,8 @@ class Works:
 
     def _arrived(self, key: str, row: dict[str, Any], market: str, group: str, bee: bool) -> bool:
         """What was being fetched and is a whole unit by now, or the last piece of its group, paid for as it comes."""
-        coming = _int(row["fetching"].get(group))
+        coming = min(_int(row["fetching"].get(group)), W.missing(row, group))
+        row["fetching"][group] = coming  # what somebody gave meanwhile is neither fetched nor paid for
         if not coming:
             return False
         prices = _d(_d(row.get("base")).get(group))

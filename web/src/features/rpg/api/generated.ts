@@ -6021,7 +6021,7 @@ export interface components {
          * BuildingGiven
          * @description Somebody puts coin, goods or hours into a work. ``coin`` leaves the account of ``by``; the hero's leaves the
          *     purse by a ``PurseChanged`` of its own. ``goods`` their worth by group, ``stock`` the units; ``worth`` what the
-         *     goods and the unpaid hours are remembered as.
+         *     goods and the unpaid hours are remembered as; ``rest`` the part of a copper the work owes for paid hours.
          */
         BuildingGiven: {
             /** By */
@@ -6040,6 +6040,8 @@ export interface components {
              * @default 0
              */
             hours: number;
+            /** Rest */
+            rest?: number | null;
             /** Stock */
             stock?: {
                 [key: string]: number;

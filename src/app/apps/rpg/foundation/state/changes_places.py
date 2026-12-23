@@ -48,7 +48,7 @@ class BuildingOpened(_Change):
 class BuildingGiven(_Change):
     """Somebody puts coin, goods or hours into a work. ``coin`` leaves the account of ``by``; the hero's leaves the
     purse by a ``PurseChanged`` of its own. ``goods`` their worth by group, ``stock`` the units; ``worth`` what the
-    goods and the unpaid hours are remembered as."""
+    goods and the unpaid hours are remembered as; ``rest`` the part of a copper the work owes for paid hours."""
 
     type: Literal["building_given"] = "building_given"
     work_id: str = Field(min_length=1)
@@ -58,6 +58,7 @@ class BuildingGiven(_Change):
     stock: dict[str, int] = Field(default_factory=dict)
     hours: int = Field(default=0, ge=0)
     worth: int = Field(default=0, ge=0)
+    rest: int | None = Field(default=None, ge=0)
 
 
 class BuildingRevised(_Change):

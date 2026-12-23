@@ -13,8 +13,11 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.aspirations import lessons as L
-from app.apps.rpg.rules.economy import figures as F, property as own, works as W, world as economy_world
-from app.apps.rpg.rules.places import condition as C, dealings as D, grounds, known as K, raising, works as P
+from app.apps.rpg.rules.economy import figures as F, livelihood, property as own, works as W, world as economy_world
+from app.apps.rpg.rules.economy.works_day import Works
+from app.apps.rpg.rules.places import (
+    authored, condition as C, dealings as D, grounds, known as K, lying, midnight, raising, works as P,
+)
 from app.apps.rpg.rules.places.orders import OF_KIND
 from app.apps.rpg.rules.word.world import places_word
 from app.apps.rpg.session.campaign_state import CURRENT_SCHEMA_VERSION, upcast_campaign_document
@@ -22,7 +25,8 @@ from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX, region_map_i
 from app.apps.rpg.world.map_drawn import drawn_maps
 from tests.unit.rpg import places_world as w
 from tests.unit.rpg.test_aspirations_getting_there import _lesson
-from tests.unit.rpg.test_building_dealings import _hurt, _played, _rich
+from tests.unit.rpg.test_building_bought import _bought
+from tests.unit.rpg.test_building_dealings import _funded, _hurt, _played, _rich
 from tests.unit.rpg.test_building_orders import LOTS, _act, _asking, _money, _ordered
 from tests.unit.rpg.test_building_told import _begun, _there
 from tests.unit.rpg.test_building_works import COUNCIL, FIRST, _opened, _with_work
@@ -233,6 +237,45 @@ def test_hours_worked_a_few_a_day_are_paid_what_they_are_paid_at_once() -> None:
     assert W.wages_for({"wage": 5 * F.K}, 90)[0] <= W.cost_of({"hands": 90, "goods": {}}, 5 * F.K)
 
 
+@pytest.mark.parametrize("rest", [0, 7000])
+def test_the_hero_is_paid_by_the_hour_what_they_are_paid_for_the_day(monkeypatch, rest: int) -> None:
+    monkeypatch.setattr(livelihood, "went", lambda *_: (F.K, "as usual", {}))
+    ends = []
+    for hours in (8, 1):
+        doc, key = _begun(TREASURY, 0)
+        doc = _funded(doc, key)
+        doc = w.made(doc, c.BuildingRevised(work_id=key, row={**w.works(doc)[key], "rest": rest}))
+        cash = w.works(doc)[key]["cash"]
+        for _ in range(8 // hours):
+            doc, done = _played(doc, f"{D.WORK}{key}", quantity=hours)
+            assert not done.refused and w.balanced(doc)
+        row = w.works(doc)[key]
+        ends.append((cash - row["cash"], row["rest"], row["done"]))
+    assert ends[0] == ends[1] and ends[0][0] > 0
+
+
+def test_what_was_given_while_it_was_being_fetched_is_not_paid_for() -> None:
+    class Account(Works):
+        def __init__(self) -> None:
+            self.paid = 0
+
+        def cash(self, _key: str) -> int:
+            return 1000
+
+        def pay(self, _payer: str, _payee: str, amount: int) -> None:
+            self.paid += amount
+
+    def row(brought: int) -> dict:
+        return {"needs": {"goods": {"timber": 100}}, "base": {"timber": {"goods:timber": 5}}, "stock": {},
+                "brought": {"timber": brought}, "fetching": {"timber": 10}}
+
+    for brought, came in ((50, 10), (94, 6), (100, 0)):
+        works, now = Account(), row(brought)
+        assert works._arrived(FIRST, now, "town", "timber", False) is bool(came)
+        assert now["brought"]["timber"] == brought + came and not now["fetching"]["timber"]
+        assert works.paid == W.CEILING_K * came // F.K
+
+
 # -- an outcome and the work on the same place (scenario 17) -----------------------------------------------------------
 def test_a_place_an_author_makes_sound_ends_its_repair_and_the_hero_has_their_coin_back() -> None:
     doc = _hurt()
@@ -243,6 +286,95 @@ def test_a_place_an_author_makes_sound_ends_its_repair_and_the_hero_has_their_co
     changes, _ = P.answered(w.sim(begun), [sound], 4)
     after = w.made(begun, *changes)
     assert w.balanced(after) and w.sim(after)["player_state"]["currency"] == w.sim(doc)["player_state"]["currency"]
+
+
+# -- a building that goes (sections 6.1 and 9.4) ------------------------------------------------------------------------
+def test_the_year_of_a_ruin_is_counted_from_the_day_it_fell() -> None:
+    doc, _, place = _bought()
+    year = lying._year(w.sim(doc))
+    fell = 12 + year + 100
+    doc = w.made(doc, c.PlaceConditionChanged(place_id=place, condition="ruined", cause="war", day=fell))
+    assert lying.ruins_day(w.sim(doc), fell + 1, 0) == ([], [])
+    assert not lying.warned(w.sim(doc), fell + year - lying.WARNED_DAYS - 1)
+    assert lying.warned(w.sim(doc), fell + year - lying.WARNED_DAYS) == [place]
+    assert not any(isinstance(one, c.BuildingOpened) for one in lying.ruins_day(w.sim(doc), fell + year - 1, 0)[0])
+    assert any(isinstance(one, c.BuildingOpened) for one in lying.ruins_day(w.sim(doc), fell + year, 0)[0])
+
+
+def _stall(*, coin: int = 0, units: int = 0) -> tuple[dict, str, str, str, str]:
+    """The hero's stall with ``coin`` in its till and ``units`` of a good on it."""
+    doc, key, place = _bought("stall")
+    business = own.holdings(w.sim(doc))[key]["business"]
+    if coin:
+        doc = w.made(doc, c.PurseChanged(delta_copper=-coin, reason="its float", counterparty=business))
+    holder, good = next((holder, good) for holder, row in sorted(w.book(doc)["holders"].items())
+                        for good, count in sorted(row.get("counts", {}).get(w.TOWN, {}).items())
+                        if holder != business and count >= max(1, units))
+    if units:
+        doc = w.made(doc, c.MarketGoodsMoved(moves=[
+            {"holder": holder, "market": w.TOWN, "definition": good, "delta": -units},
+            {"holder": business, "market": w.TOWN, "definition": good, "delta": units}]))
+    return doc, key, place, business, good
+
+
+def _cleared(doc: dict, place: str, payer: str, day: int = 13) -> tuple[dict, list, list[str]]:
+    """The midnight after a clearing ``payer`` had done is over."""
+    model = w.sim(doc)["world_model"]["economy"]
+    row = W.new_row(model, kind=W.CLEAR, settlement=w.TOWN, payer=payer, needs=W.CLEARING, day=12, place_id=place)
+    w.book(doc).setdefault("works", {})["work:t:clear"] = {**W.short({**row, "state": W.DONE, "closed": day}), "cash": 0}
+    doc = w.at_minute(doc, day * w.DAY)
+    _, changes, lines = midnight.take_down(w.sim(doc), day)
+    return w.made(doc, *changes), changes, lines
+
+
+def _purse(doc: dict) -> int:
+    return copper_in(w.sim(doc)["player_state"]["currency"])
+
+
+def test_a_stall_the_hero_has_taken_down_leaves_its_takings_and_stock_to_them() -> None:
+    doc, key, place, business, good = _stall(coin=3000, units=1)
+    after, changes, lines = _cleared(doc, place, B.HERO)
+    left = w.book(after)["holders"][business]
+    assert own.holdings(w.sim(after))[key]["state"] == own.ENDED and not raising.built_of(w.sim(after), place)
+    assert not left["cash"] and not left["counts"][w.TOWN].get(good) and w.balanced(after)
+    assert _purse(after) - _purse(doc) >= 3000 and "from its takings and stock" in lines[0]
+
+
+def test_what_a_stall_that_is_taken_down_owes_is_paid_first_and_never_twice_from_one_purse() -> None:
+    doc, _, place, business, _ = _stall(coin=10)
+    w.book(doc)["holders"][business]["wage_owed"] = 25
+    after, _, lines = _cleared(doc, place, B.HERO)
+    assert _purse(doc) - _purse(after) == 15 and w.balanced(after) and "it owed for its hand" in lines[0]
+    row = own.holdings(w.sim(doc))[next(iter(own.holdings(w.sim(doc))))]
+    spent = {B.HERO: _purse(doc) - 4}  # nearly all of it went in the same midnight
+    assert own.settled(w.sim(doc), row, spent)[1:] == (0, 4) and spent[B.HERO] == _purse(doc)
+
+
+@pytest.mark.parametrize("left", [{"coin": 5}, {"units": 1}])
+def test_nobody_else_clears_a_stall_with_takings_or_stock_in_it(left: dict) -> None:
+    doc, key, place, _, _ = _stall(**left)
+    after, changes, lines = _cleared(doc, place, TREASURY)
+    assert not changes and own.holdings(w.sim(after))[key]["state"] == own.HELD and "things in it" in lines[0]
+    doc = w.made(doc, c.PlaceConditionChanged(place_id=place, condition="ruined", cause="war", day=12))
+    late = 12 + lying._year(w.sim(doc))
+    assert not any(isinstance(one, c.BuildingOpened) for one in lying.ruins_day(w.sim(doc), late, 0)[0])
+
+
+def test_an_empty_stall_is_cleared_by_the_council_and_nothing_is_paid() -> None:
+    doc, key, place, _, _ = _stall()
+    after, changes, _ = _cleared(doc, place, TREASURY)
+    assert own.holdings(w.sim(after))[key]["state"] == own.ENDED and _purse(after) == _purse(doc)
+    assert not any(isinstance(change, c.PurseChanged) for change in changes)
+
+
+def test_a_public_work_that_is_wrong_twice_takes_no_other_with_it() -> None:
+    village = {"kind": "town", "size": "village", "setting": "plain", "settlement": "loc:v"}
+    world = {"locations": {"loc:v": {"name": "V", "land": village},
+                           "loc:v:inn": {"name": "Inn", "land": {**village, "kind": "building"}}}}
+    wrong = {"kind": "market_hall", "place_id": "loc:gone"}
+    section = {"settlements": {"loc:v": {"public_works": [wrong, {"kind": "granary"}, {"kind": "watch_house"}]}}}
+    kept = authored.held(section, world)["settlements"]["loc:v"]["public_works"]
+    assert [row["kind"] for row in kept] == ["granary", "watch_house"]
 
 
 # -- names (scenario 30) ------------------------------------------------------------------------------------------------

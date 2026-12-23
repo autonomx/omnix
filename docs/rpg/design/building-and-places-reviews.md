@@ -386,3 +386,18 @@ Verdict: not satisfied, for one major point.
 | F7, minor. A clearing still waiting for its place could be dropped from the book as old | Fixed: such a row stays. There are few, and the book can't tell whether its place is gone |
 
 The scenarios of section 16 that no test covered (12, 14, 17, 26, 27, 30, 35, 36, 37) are in `test_building_scenarios.py` now.
+
+## Round 2, 2026-12-23
+
+Verdict: not satisfied, for two major points. Round 1's fixes held. Each fix has its tests in `test_building_scenarios.py`.
+
+| Review point | What was done |
+|---|---|
+| N1, major. The year of a ruin was never counted from the day it fell, so a holding older than a year had its ruin cleared at once | Fixed: the day the condition began is read by its right name (`places/lying.py`) |
+| N2, minor. Goods the hero gave while the same were being fetched were still paid for by the work | Fixed: what is no longer missing is dropped, unpaid, as 6.4 says (`economy/works_day.py`) |
+| N3, minor. Hours worked one at a time were paid less, or more, than the same hours at once | Fixed: the part of a copper left over is kept in the work's row (`BuildingGiven.rest`) |
+| N4, major. A stall that was taken down took its takings and its stock with it | Fixed: the hero's own clearing settles it as a sale does (`property.settled`), and the council clears no stall with coin or goods in it (9.4) |
+| N5, minor. A public work in a world's file that was wrong in two ways took the next, good one with it | Fixed: a row is taken out once (`places/authored.py`) |
+
+One lead was left open: whether two repairs ordered on one midnight could count the same shopkeeper's coin twice. They can't: a
+seller has one place, and only the seller at a place adds to its repair.

@@ -356,7 +356,7 @@ def held(section: Any, world: Mapping[str, Any]) -> dict[str, Any]:
     the world as it was launched."""
     kept, _ = clean(section)
     kept = json.loads(json.dumps(kept))
-    gone = [at for _, at in _wrong(kept, world)]
+    gone = dict.fromkeys(tuple(at) for _, at in _wrong(kept, world))  # one row can be wrong twice
     for at in sorted(gone, key=lambda at: at[-1] if isinstance(at[-1], int) else -1, reverse=True):
         part: Any = kept
         for key in at[:-1]:

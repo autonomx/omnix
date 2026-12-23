@@ -499,11 +499,15 @@ def labour(simulation: Mapping[str, Any], work_id: str, hours: int | None, *, un
     span = max(1, min(hours or F.OPENING_HOURS, most))
     rate, roll, rolled = livelihood.went(simulation, work_id, turn_key)
     done = min(room, F.half_up(span * rate, F.K)) if rate > F.K else span
-    paid = 0 if free else min(_free_cash(row), F.half_up(wage * span * rate, F.K * F.K), W.wages_for(row, done)[0])
+    # never more than the work's own wage for what was done; the part of a copper left over waits for the next hours
+    paid, rest = (0, None) if free else divmod(
+        min(W.HOURS * wage * span * rate // F.K, done * _int(row.get("wage"))) + _int(row.get("rest")), W.HOURS * F.K)
+    paid = min(_free_cash(row), paid)
     how = {F.WORK_WELL_K: f"; the work goes well: you do as much as {done} hours of it" if done > span else
            "; the work goes well", F.WORK_POORLY_K: "" if free else "; the work goes badly, and you are paid less"}.get(rate, "")
     lines = [f"You work {span} hour{'s' if span != 1 else ''} on {name} ({roll}){how}."
-             + ("" if free else f" You earn {said(simulation, paid)}.")]
+             + ("" if free else f" You earn {said(simulation, paid)}." if paid else
+                " What you earned isn't a whole coin yet; it counts with your next hours.")]
     if span < (hours or 0):
         lines.append("That is all there is to do on it for now." if span == room else
                      "That is all it can pay for today." if not free and span < left_today else
@@ -511,7 +515,7 @@ def labour(simulation: Mapping[str, Any], work_id: str, hours: int | None, *, un
     changes: list[StateChange] = [
         WorkDone(employer_id=work_id, hours=span, day=market_trade.today(simulation)),
         BuildingGiven(work_id=work_id, by=_book.HERO, hours=done,
-                      worth=done * _int(row.get("wage")) // (W.HOURS * F.K) if free else 0)]
+                      worth=done * _int(row.get("wage")) // (W.HOURS * F.K) if free else 0, rest=rest)]
     if paid:
         changes.append(PurseChanged(delta_copper=paid, reason=f"worked on {name}", counterparty=work_id))
     return Outcome(changes, lines, span * 60, rolls=(rolled,))

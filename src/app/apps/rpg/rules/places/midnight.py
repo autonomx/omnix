@@ -62,8 +62,10 @@ def take_down(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = 
     """The buildings whose clearing is done, today or before, whoever ordered it. One with somebody or something in the
     way stands until a midnight that finds it empty, and the hero is told so once."""
     from app.apps.rpg.rules.economy.property import holding_at
+    from app.apps.rpg.rules.places.works import poorer
 
     after = dict(simulation)
+    paid = 0  # by the hero, less what came to them, in this midnight's clearings
     changes: list[StateChange] = []
     lines: list[str] = []
     at = hero_location(simulation)
@@ -79,15 +81,19 @@ def take_down(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = 
             continue  # the hero is on their way out of it; it goes at the next midnight
         name = C.place_name(after, place)
         name = name[:1].upper() + name[1:]
-        why = clearing.in_the_way(after, place, day * C.DAY, own_work=work_id)
+        by_hero = _s(row.get("payer")) == _book.HERO
+        why = clearing.in_the_way(after, place, day * C.DAY, own_work=work_id, heros=by_hero)
         if why:
             if heros and row.get("closed") == day:
                 lines.append(f"{name} is ready to be taken down, and stands until it can be. {why}")
             continue
-        changes += clearing.taken_down(after, place, day)
-        after = with_place(after, place, None)
+        spent = {_book.HERO: paid}
+        made, told = clearing.taken_down(after, place, day, spent, heros=by_hero)
+        changes += made
+        paid = spent[_book.HERO]
+        after = with_place(poorer(after, spent), place, None)  # whoever bought the stock hasn't that coin any more
         if heros:
-            lines.append(f"{name} has been taken down.")
+            lines.append(" ".join([f"{name} has been taken down.", *told]))
     return after, changes, lines
 
 

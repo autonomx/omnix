@@ -808,6 +808,9 @@ to the hero as victim only as far as they do already. Thieves who come to the he
   calendar with no work open on it, the council clears it (6.1): word goes to the hero 30 days before, and an order to
   rebuild, or a visit to ask for another year, stops it. The council never clears a building that is only shut, one with
   anything of the hero's in it, or one that 6.1 would refuse for another reason. The holding is closed and nothing is paid.
+- *As built:* what a stall has in its till and on its shelves counts as something of the hero's in it, so nobody else clears it
+  while there is any. When the hero has their own stall taken down, it is settled at that midnight as at a sale: what it owes is paid
+  first, the rest of its takings comes to them, its stock is sold to the market at its bid, and what nobody can pay for goes to the pack.
 - Selling a damaged holding gives the price less the repair.
 
 ## 10. Settlements develop
