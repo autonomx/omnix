@@ -211,7 +211,8 @@ def apply_told(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - on
             writer.get(("simulation_state", "environment", "absolute_minutes")) or 0)
         held.update(day=at // 1440, at=at)
         if change.location_id or change.gone:
-            held.update(location_id=change.location_id, activity=change.activity, gone=change.gone)
+            # The move's own minute: a later step that moves nobody gives the goal a new date, not the move.
+            held.update(location_id=change.location_id, activity=change.activity, gone=change.gone, moved_at=at)
         writer.set(_GOALS + (change.person_id, change.goal_id), held)
     elif isinstance(change, RumourSpread):
         rumours = [dict(row) for row in writer.get(_RUMOURS) or () if isinstance(row, dict) and row.get("rumour_id")]

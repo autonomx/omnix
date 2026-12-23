@@ -266,8 +266,6 @@ def protected(simulation: Mapping[str, Any], *, offers: bool = True) -> set[str]
     """The people the game master may not take from the hero: companions, givers of open quests, and anyone an open
     quest's step needs. With ``offers`` false a quest still on offer protects no one: a story may start with its giver
     (a lead, ``rules/quest/leads.py``; owner decision 2026-12-06), though the game master still may not move them."""
-    from app.apps.rpg.rules.quest.director import people_needed
-    from app.apps.rpg.rules.quest.progress import step_ways
     from app.apps.rpg.rules.routines import companions
 
     statuses = (_TAKEN_UP | {"available"}) if offers else _TAKEN_UP
@@ -277,13 +275,22 @@ def protected(simulation: Mapping[str, Any], *, offers: bool = True) -> set[str]
         taken = _s(quest.get("director")) == "player" and _s(quest.get("status")) == "held"
         if _s(quest.get("status")) not in statuses and not taken:
             continue
-        found.add(_s(quest.get("giver_id") or quest.get("offered_by")))
-        found.update(people_needed(quest))  # a director quest's chapters to come
-        for step in map(_d, _l(quest.get("steps"))):
-            for way, _ in step_ways(step):
-                found.update(_s(condition.get("talk") or condition.get("companion") or condition.get("regard")
-                                or (condition.get("give") and condition.get("target"))) for condition in way)
+        found |= needed_by(quest)
     found |= minors(simulation)  # every child and youth (family.md, section 4, Q-387)
+    return {npc for npc in found if npc and npc != "anyone"}
+
+
+def needed_by(quest: Mapping[str, Any]) -> set[str]:
+    """The people a quest needs itself: its giver, and whom a step of it has the hero talk to, bring or give to."""
+    from app.apps.rpg.rules.quest.director import people_needed
+    from app.apps.rpg.rules.quest.progress import step_ways
+
+    found = {_s(quest.get("giver_id") or quest.get("offered_by"))}
+    found.update(people_needed(quest))  # a director quest's chapters to come
+    for step in map(_d, _l(quest.get("steps"))):
+        for way, _ in step_ways(step):
+            found.update(_s(condition.get("talk") or condition.get("companion") or condition.get("regard")
+                            or (condition.get("give") and condition.get("target"))) for condition in way)
     return {npc for npc in found if npc and npc != "anyone"}
 
 

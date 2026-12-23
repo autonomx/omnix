@@ -58,7 +58,7 @@ def _people(document: Mapping[str, Any], environment: Mapping[str, Any]
     changes: list[StateChange] = []
     if moved:
         changes.append(WhereaboutsChanged(people=tuple(
-            PersonWhereabouts(npc_id=npc_id, location_id=where.location_id, activity=where.activity)
+            PersonWhereabouts(npc_id=npc_id, location_id=where.location_id, activity=where.activity, lent=where.lent)
             for npc_id, where in moved.items())))
     here = routines.hero_location(simulation)
     last_at, before = routines.present_now(simulation)

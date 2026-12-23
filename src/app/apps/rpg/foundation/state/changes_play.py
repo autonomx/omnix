@@ -30,6 +30,7 @@ class PersonWhereabouts(BaseModel):
     npc_id: str = Field(min_length=1)
     location_id: str = Field(min_length=1)
     activity: str = ""
+    lent: bool = False  # only while something holds them there: no place to stay in after (life-stories.md)
 
 
 class WhereaboutsChanged(_Change):
