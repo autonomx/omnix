@@ -23,7 +23,7 @@ belong to, and it ends.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import (
     MarketGoodsMoved,
+    OtherActCommitted,
     StateChange,
     TroubleSettled,
     UndertakingEnded,
@@ -317,8 +318,15 @@ def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], min
     open the lock; a box already emptied gives nothing. Each but the watch leaves its people wondering about the
     hero, if they had reason to. ``hero``: ``part`` when the hero is there in it, ``watching`` when they lie in wait
     (section 11)."""
-    changes = _settled_at(simulation, undertaking, minute, since)
+    changes = seen_by(_settled_at(simulation, undertaking, minute, since), hero)
     return [*changes, *_with_hero(simulation, undertaking, changes, minute, hero)]
+
+
+def seen_by(changes: Sequence[StateChange], hero: str) -> list[StateChange]:
+    """The act marked as one the hero saw, when they were there for it: they may speak at its doer's hearing
+    (stealth-and-intrigue.md, section 13)."""
+    return [change.model_copy(update={"act": {**change.act, "hero_saw": True}})
+            if hero and isinstance(change, OtherActCommitted) else change for change in changes]
 
 
 def _settled_at(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], minute: int, since: int

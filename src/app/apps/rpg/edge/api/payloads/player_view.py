@@ -89,6 +89,15 @@ def player_session_view(session: Any) -> Any:
     guise = guise_card(simulation)  # the look worn and the false name in use (stealth-and-intrigue.md, 18)
     if guise:
         view["guise"] = guise
+    from app.apps.rpg.rules.crime.court_card import hearing_card
+    from app.apps.rpg.rules.intrigue.view import hidden_card
+
+    hidden = hidden_card(simulation)  # out of everybody's sight, and how well
+    if hidden:
+        view["hidden"] = hidden
+    hearing = hearing_card(simulation)  # the hearing set for the hero, or going on (section 13)
+    if hearing:
+        view["hearing"] = hearing
     reputation = _reputation(simulation)
     if reputation:
         view["reputation"] = reputation

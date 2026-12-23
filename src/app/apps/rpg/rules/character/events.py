@@ -84,7 +84,7 @@ class _Noting:
         for change in changes:
             if isinstance(change, KinLearned) and change.delivered and change.grief:
                 self._death(change.record_id)
-            elif isinstance(change, OtherDoerMoved) and change.state == "served":
+            elif isinstance(change, OtherDoerMoved) and change.state in {"served", "acquitted"}:
                 self._freed(change.npc_id)
             elif isinstance(change, YieldedSettled) and not change.finished and change.npc_id not in taken_in:
                 self.add(T.YIELDED, change.npc_id, self.turn_id, look=change.look)  # who beat them, as they saw it

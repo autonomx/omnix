@@ -12,6 +12,18 @@ HOLDS = {B.STRONG: "It looks right from every side.", B.SUCCESS: "It holds, if n
          B.COST: "It holds from a distance."}
 
 
+HIDDEN = {B.STRONG: "Nobody would look here.", B.SUCCESS: "Out of sight, if you keep still.",
+          B.COST: "Barely out of sight."}
+
+
+def hidden_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """That the hero is hidden, and how well; {} for one in plain sight."""
+    from app.apps.rpg.rules.intrigue.hiding import concealed
+
+    now = concealed(simulation)
+    return {"how": HIDDEN.get(now.band, HIDDEN[B.COST])} if now else {}
+
+
 def told_name(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The false name the hero gave ``npc_id`` as they go now, in the same way whether they believe it or not, until
     they show that they know: then "" ."""

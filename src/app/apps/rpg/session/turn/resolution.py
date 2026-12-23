@@ -609,7 +609,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         if dealt.refused:
             return Resolution([next_turn(session)], dealt.lines, refused=True, told=False)
         return Resolution(timed_changes(session, dealt.changes, dealt.minutes), dealt.lines, minutes=dealt.minutes,
-                          needs=None if planned.reason in {"wait_day", "serve"} else "standard_turn",
+                          needs=None if planned.reason in {"wait_day", "serve", "appear"} else "standard_turn",
                           rolls=dealt.rolls)
     if mechanic == "broker":  # a broker of paid work: its board, joining, taking, reporting (guilds-and-fixers.md, 8)
         from app.apps.rpg.rules.brokers.dealings import MINUTES, deal

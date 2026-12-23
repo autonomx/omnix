@@ -314,7 +314,7 @@ def stopped_by_hero(simulation: Mapping[str, Any], *, act_id: str, undertaking: 
     act = {"id": act_id, "kind": "theft", "law_id": scene.law_id, "place_id": place, "account": account(place),
            "from": "", "coins": 0, "minute": minute, "day": minute // DAY, "undertaking": _s(undertaking.get("id")),
            "victim": victim, "band": "failure", "cover": scene.cover, "doers": doers, "looks_at": [], "seen": [],
-           "evidence": [], "state": "unknown"}
+           "evidence": [], "state": "unknown", "hero_saw": True}
     return [OtherActCommitted(act=act)]
 
 
@@ -325,9 +325,11 @@ def _witness(row: Mapping[str, Any], day: int) -> dict[str, Any]:
 
 
 def _held(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day: int) -> OtherDoerMoved:
+    from app.apps.rpg.rules.crime.others_court import heard_on
+
     jail, _ = L.jail_for(_world(simulation), _s(act.get("law_id")), _s(act.get("place_id")))
     return OtherDoerMoved(act_id=_s(act.get("id")), npc_id=npc, state="held", place_id=jail or _s(act.get("place_id")),
-                          until=day + stay_days(_s(act.get("kind"))), day=day)
+                          until=day + stay_days(_s(act.get("kind"))), day=day, hearing=heard_on(simulation, act, day))
 
 
 # -- what follows, in the scheduler's pieces ---------------------------------------------------------------------------
@@ -574,12 +576,15 @@ def watch_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The law's day with other people's acts: each watch works on its oldest reported case; the cells release; the
     sought are dropped in time; a case whose every doer is accounted for is settled, and one nobody can charge is
     closed after its days."""
-    out: list[StateChange] = []
+    from app.apps.rpg.rules.crime.others_court import findings
+
+    out: list[StateChange] = findings(simulation, day)
     spent: dict[str, int] = {}
     worked: set[str] = set()
     for row in sorted(acts(simulation).values(), key=lambda row: (int(row.get("minute") or 0), _s(row.get("id")))):
         act_id, law_id, state = _s(row.get("id")), _s(row.get("law_id")), _s(row.get("state"))
-        out += _doers_day(simulation, row, day)
+        out += [change for change in _doers_day(simulation, row, day) if not any(
+            (change.act_id, change.npc_id) == (one.act_id, one.npc_id) for one in out if one.type == change.type)]
         if state != "reported":
             continue
         free = [npc for npc, doer in _d(row.get("doers")).items() if _s(_d(doer).get("state")) == "free"]

@@ -98,7 +98,10 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
               "(aimed at it)", frozenset({"person", "offer", "item", "strongbox"})),
     "law": ("deal with the law, aimed at one of its choices listed in SCENE: pay the fines, turn yourself in, go "
             "quietly or bribe a guard at an arrest; surrender to or bribe bounty hunters; in the cells, wait out the "
-            "day, serve the rest, pick the lock or slip past the turnkey; read the wanted board, take in a wanted "
+            "day, serve the rest, ask for a hearing, pay bail, pick the lock or slip past the turnkey; give yourself "
+            "up to the court on your day; before the court, plead guilty, speak for yourself, tell it a lie, argue "
+            "from the law, question a witness, call somebody, offer the judge money or hear the finding; speak for "
+            "or against somebody else at their hearing; read the wanted board, take in a wanted "
             "person who yielded, hand them over, or claim a reward", frozenset({"law"})),
     "broker": ("deal with a broker of paid work (a guild, a fixer, a notice board), aimed at one of its choices listed "
                "in SCENE: look at its board, join or leave it, take a job posted there, report a job done, collect "

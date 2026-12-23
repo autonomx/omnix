@@ -2751,6 +2751,7 @@ class PersonDelivered(_Change):
     # brought in again for a later crime. Without an act, held for good as before.
     act_id: str = ""
     until: int = Field(default=0, ge=0)
+    hearing: int = Field(default=0, ge=0)  # the day a court hears them, where the law has one
 
 
 class EscortChanged(_Change):
@@ -2864,14 +2865,19 @@ class OtherActMoved(_Change):
 
 class OtherDoerMoved(_Change):
     """One doer of another person's act (section 7): ``charged``, ``held`` (where, until a day), ``sought`` (where
-    they hide, the reward in meals, since when), ``dropped``, ``served``, ``dead``."""
+    they hide, the reward in meals, since when), ``dropped``, ``served``, ``acquitted``, ``dead``. Where the law has a
+    court (stealth-and-intrigue.md, 13): the day of their ``hearing``, what the hero ``spoke`` there, what it
+    ``found``."""
 
     type: Literal["other_doer_moved"] = "other_doer_moved"
     act_id: str = Field(min_length=1)
     npc_id: str = Field(min_length=1)
-    state: Literal["free", "charged", "held", "sought", "dropped", "served", "dead"]
+    state: Literal["free", "charged", "held", "sought", "dropped", "served", "acquitted", "dead"]
     place_id: str = ""
     until: int = Field(default=0, ge=0)
+    hearing: int = Field(default=0, ge=0)
+    spoke: Literal["", "for", "against", "nothing"] = ""
+    found: Literal["", "acquitted", "lesser", "proved"] = ""
     reward: int = Field(default=0, ge=0)
     day: int = Field(default=0, ge=0)
 

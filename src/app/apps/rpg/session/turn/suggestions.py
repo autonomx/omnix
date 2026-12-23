@@ -345,6 +345,12 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         from app.apps.rpg.session.turn.fight_cards import fight_cards
 
         return [*fight_cards(document, written), *standing_cards(True)]
+    from app.apps.rpg.rules.crime import cells
+
+    if cells.held(simulation):  # in the cells, or before the court: nothing else is open (stealth-and-intrigue.md, 18)
+        from app.apps.rpg.session.turn.stealth_cards import law_cards
+
+        return [*law_cards(simulation, held=True), *standing_cards(True)]
     people = _people_here(simulation)
     spared = _yielded(simulation)  # who yielded in the fight just won: outside the scene's six, before all else
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
@@ -352,9 +358,9 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     from app.apps.rpg.session.turn.passage_ride import line_choices, trip_choices
 
     offered += trip_choices(document)  # the open trip's ticket (travel-modes.md, section 10)
-    from app.apps.rpg.session.turn.stealth_cards import asked_cards, stealth_cards
+    from app.apps.rpg.session.turn.stealth_cards import asked_cards, law_cards, stealth_cards
 
-    offered = asked_cards(simulation) + offered  # a guard who waits to see a face (stealth-and-intrigue.md, 18)
+    offered = asked_cards(simulation) + law_cards(simulation, held=False) + offered  # a guard who waits to see a face (stealth-and-intrigue.md, 18)
     offered += _growth(document)
     from app.apps.rpg.session.turn.power_cards import power_cards
 

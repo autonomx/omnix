@@ -5,7 +5,8 @@ Its choices are scene entities of kind ``law`` (``law:<choice>``), offered only 
 
 - **in the cells:** wait out the day, serve the rest, pick the cell's lock, slip past the turnkey; where the law has a
   court, bail, asking for a hearing, and paying what it set (stealth-and-intrigue.md, section 13);
-- **before the court:** the moves of ``court_moves``; on bail there on its day, giving oneself up;
+- **before the court:** the moves of ``court_moves``; on bail there on its day, giving oneself up; at somebody else's
+  hearing, the hero's word about what they saw (``others_court``);
 - **at an arrest** (a fight with the watch): go quietly, and bribe a guard when one would take it;
 - **where a guard of the law is on duty here:** pay the fines due (coin first, then the hero's own goods where there
   is a market), and turn yourself in (every act of the hero's under the law that its record hasn't identified is
@@ -79,7 +80,7 @@ def unconfessed(simulation: Mapping[str, Any], law_id: str) -> list[dict[str, An
 
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The ``law`` entities on offer now: (id, name)."""
-    from app.apps.rpg.rules.crime import bribe, cells, perjury, reach
+    from app.apps.rpg.rules.crime import bribe, cells, others_court, perjury, reach
     from app.apps.rpg.rules.crime.arrest import can_pay
     from app.apps.rpg.rules.economy.trade import purse
 
@@ -110,6 +111,7 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     out = _wanted_choices(simulation)
     if _appearing(simulation):
         out.append((PREFIX + "appear", COURT_CHOICES["appear"]))
+    out += [(PREFIX + key, name) for key, name in others_court.choices(simulation)]
     law_id = L.law_at(simulation)
     if not law_id or not reach.here_now(simulation, law_id):
         return out
@@ -219,7 +221,7 @@ def _wanted_deal(simulation: Mapping[str, Any], choice: str) -> Dealt:
 
 def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dealt:
     """The ``law`` mechanic's turn, out of a fight: the cells' choices, paying, turning oneself in."""
-    from app.apps.rpg.rules.crime import cells, court, court_moves
+    from app.apps.rpg.rules.crime import cells, court, court_moves, others_court
 
     choice = choice_of(target_id)
     offered = {key for key, _ in choices(simulation)}
@@ -228,6 +230,9 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
     if court.standing_for(simulation):
         done = court_moves.move(simulation, choice, turn_key=turn_key)
         return Dealt(done.changes, done.lines, 0 if done.refused else court_moves.MINUTES, done.refused, done.rolls)
+    if choice.partition(":")[0] in {others_court.SPEAK_FOR, others_court.SPEAK_AGAINST}:
+        changes, lines, rolls = others_court.speak(simulation, choice, turn_key=turn_key)
+        return Dealt(changes, lines, MINUTES, rolls=rolls)
     if choice == "appear":  # the day's tick opens it at its hour
         return Dealt([], ["You tell them who you are, and wait to be called."], _appearing(simulation))
     if cells.held(simulation) and choice in {"bail", "ask_hearing", "pay"}:

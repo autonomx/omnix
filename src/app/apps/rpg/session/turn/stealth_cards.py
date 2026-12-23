@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.apps.rpg.session.turn.suggestions import Suggestion
 
 MOST = 4  # of the looks one could put on
+ROLLED = ("pick_lock", "slip_out", "speak:", "question:", "speak_for:")  # the law's choices that need a roll
 STRIKES = 3  # of the people a hidden hero could strike first
 
 
@@ -27,6 +28,21 @@ def asked_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
     if not waiting(simulation):
         return []
     return [card("Show your face", "I show my face.", "stealth", OFF)]
+
+
+def law_cards(simulation: Mapping[str, Any], *, held: bool) -> list[Suggestion]:
+    """What the hero can do in the cells and before the court (``held``); or, free, on the day of a hearing: give
+    themself up, or say what they saw."""
+    from app.apps.rpg.rules.crime.dealings import PREFIX, choices as law_choices
+    from app.apps.rpg.rules.crime.others_court import SPEAK_AGAINST, SPEAK_FOR
+    from app.apps.rpg.session.turn.suggestions import card
+
+    def words(choice: str, name: str) -> str:
+        return f"{name} (a roll)" if choice.removeprefix(PREFIX).startswith(ROLLED) else name
+
+    now = (PREFIX + "appear", f"{PREFIX}{SPEAK_AGAINST}:", f"{PREFIX}{SPEAK_FOR}:")
+    return [card(name, f"I {name[:1].lower()}{name[1:]}.".replace("yourself", "myself").replace("for you.", "for me."), "law", choice)
+            for choice, name in law_choices(simulation) if held or choice.startswith(now)]
 
 
 def stealth_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
@@ -60,4 +76,4 @@ def _hiding(simulation: Mapping[str, Any]) -> list[Suggestion]:
               for npc_id, name in names)]
 
 
-__all__ = ["MOST", "asked_cards", "stealth_cards"]
+__all__ = ["MOST", "asked_cards", "law_cards", "stealth_cards"]
