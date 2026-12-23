@@ -33,7 +33,7 @@ from app.apps.rpg.foundation.state.quest_layers import (
     standing,
 )
 from app.apps.rpg.rules.quest import spots
-from app.apps.rpg.rules.secrets import meaning_words
+from app.apps.rpg.rules.secrets import QuestLine, meaning_words
 
 RUNNING = frozenset({"active", "inactive"})  # set aside by the player, it still runs (Q-19)
 AGAINST = -50  # regard as low as this is against the hero, as a hostile group is (section 8)
@@ -118,7 +118,7 @@ def withheld_lines(simulation: Mapping[str, Any]) -> list[str]:
             out.append(_s(_d(layer.get("loose_end")).get("because")))
             if not loose_state(layer):
                 out.append(_s(_d(layer.get("loose_end")).get("line")))
-    return list(dict.fromkeys(filter(None, out)))
+    return [QuestLine(line) for line in dict.fromkeys(filter(None, out))]
 
 
 def out_of_world(simulation: Mapping[str, Any], npc_id: str) -> bool:

@@ -313,7 +313,10 @@ def scored(other: Other, quest: dict[str, Any], layer: dict[str, Any], found: di
            others: list[dict[str, Any]]) -> dict[str, Any]:
     shown = {key: layer.get(key) for key in ("question", "answer", "parts", "loose_end")}
     shown["clues"] = [{**found[clue["id"]], "shows": clue.get("shows")} for clue in layer["clues"]]
-    shown["endings"] = [{key: ending.get(key) for key in ("label", "told", "changed", "pays")} for ending in layer["endings"]]
+    # What an ending does is in what it sets and its effects. (Until 2026-12-22 the judge was shown neither.)
+    shown["endings"] = [{"label": ending.get("label"), "told": ending.get("told"), "pays": ending.get("pays"),
+                         "changed": [row.get("told") for row in map(_d, ending.get("sets") or [])],
+                         "effects": ending.get("effects") or []} for ending in layer["endings"]]
     verdict = other.json(JUDGE.format(before=_text(before_of(quest)), layer=_text(shown), others=_text(others)))
     return {**{key: int(verdict[key]) for key in (*SCORES, "spread")}, "weakness": str(verdict.get("weakness") or "")}
 

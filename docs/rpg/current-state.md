@@ -50,9 +50,9 @@ The four strict xfails in the playthrough suite:
 - A spot check of the intent held-out set's labels: most of M2's remaining misses are label questions
   ([rpg-intent-label-review-2026-10-26.md](../measurements/rpg-intent-label-review-2026-10-26.md): 22 items).
 - Permission to run the web typecheck.
-- Deep quests, Q-843: read what the models wrote in step 0's trials
-  ([Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md), the best of three) and say whether layers written in play
-  may be turned on. They are built and off.
+- Written layers, Q-965 to Q-969 and Q-973 to Q-975 ([written-layers.md](design/written-layers.md), second draft): how
+  layers written in play get good enough, and whether the second question of *The Missing Guards* is mended now. Q-843,
+  turning them on, waits for a trial that passes. They are built and off.
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
 - Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, committed d11f6dec3a;
@@ -371,6 +371,10 @@ The four strict xfails in the playthrough suite:
   scenes 2 had one ([results](../measurements/rpg-oddities-ordinary-haiku-2026-12-22.md)), under the 1 in 50 that would
   have called for the check on every turn. No model passed the trials of written layers (target 4 of
   5; [Haiku](../measurements/rpg-layers-haiku-2026-12-22.md), [Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md)).
+  Our own five layers were measured the same way
+  ([results](../measurements/rpg-layer-measure-2026-12-22.md)): four of five pass the cold read, and the second question
+  of *The Missing Guards* fails it whole. A withheld quest line's short sentences no longer match on one ordinary word
+  (`rules/secrets.py`), which had refused good drafts and thinned small talk.
   Four agent review rounds, the last satisfied; what was changed after it wasn't reviewed again. Gates: the targeted
   tests, the published-world golden, ruff and lint. Owed: the full suites (the owner's to run), and the merge.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568

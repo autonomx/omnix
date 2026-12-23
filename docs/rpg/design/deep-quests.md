@@ -1085,8 +1085,11 @@ Q-843 is the owner's.
 | Truths spread over the world | 4 | 4.0 | 3.2 | 4.0 |
 
 - The deciding fault is the deduction. A reader who has one smallest set of clues seldom gets the whole answer from it.
-- The judge's most frequent complaint is the endings: one is plainly right and costs nobody much. The next is somebody
-  who says the answer outright, so nothing is left to work out.
+- **The scores for endings are void.** The trial script never showed the judge what an ending changes. Shown it, another
+  judge gave the endings of Sonnet's questions 3.7 and those of our own 3.9. The judge's other complaint stands: somebody
+  says the answer outright, so nothing is left to work out.
+- Our own five questions were read and judged afterwards. The cold read tells good from bad, the judge's target of 4
+  doesn't: our own miss it too. See [written-layers.md](written-layers.md), section 4.
 - A stronger writer helps and isn't enough. The files are `docs/measurements/rpg-layers-*.md`, and each written
   question can be read there as a player would meet it.
 
