@@ -35,6 +35,7 @@ from app.apps.rpg.foundation.state.changes import (
     CharacterKept,
     CharacterNoted,
     CompanionSaw,
+    CombatAdvanced,
     ConductMoved,
     DecisionDelayed,
     DecisionSetAside,
@@ -123,6 +124,8 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           ActNoticed, ReportMade, DecisionSetAside, DecisionDelayed, IncidentKnown, KinNewsSent, KinLearned,
           KinNewsNamed, NewsHeard,
           CaptorsGone)  # and that those who held somebody have left (the same, section 15)
+# What of a fight the hero isn't shown: which look the watch wants, and the one a foe was let go by (the same, 16).
+FIGHT_PRIVATE = frozenset({"guise", "settled_look"})
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
@@ -174,6 +177,10 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
             continue
         if isinstance(change, ActCommitted):  # who saw it and what they mean to do is theirs
             out.append(change.model_copy(update={"decisions": [], "present": [], "guise": {}}))
+            continue
+        if isinstance(change, CombatAdvanced) and FIGHT_PRIVATE & change.combat_state.keys():
+            out.append(change.model_copy(update={"combat_state": {
+                key: value for key, value in change.combat_state.items() if key not in FIGHT_PRIVATE}}))
             continue
         if isinstance(change, OffenceIdentified):  # "by a witness" would say that somebody there wasn't fooled
             out.append(change.model_copy(update={"how": "witness"}))
@@ -269,4 +276,4 @@ def _one_tick(ticked: Sequence[WorldTicked]) -> WorldTicked:
     return WorldTicked(simulation=simulation, runtime=runtime, summary=summary)
 
 
-__all__ = ["HIDDEN", "OPENED_BY_OTHERS", "SENT", "reported"]
+__all__ = ["FIGHT_PRIVATE", "HIDDEN", "OPENED_BY_OTHERS", "SENT", "reported"]
