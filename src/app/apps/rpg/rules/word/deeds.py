@@ -47,10 +47,12 @@ def presence(simulation: Mapping[str, Any]) -> dict[str, Any]:
     document the resolution left, before the world's tick moves anyone (section 3)."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import present
+    from app.apps.rpg.rules.intrigue.hiding import concealed
 
     who = present(simulation, "")
+    awake = sorted(who.awake) if concealed(simulation) is None else []  # nobody knows the hero is there
     return {"place": routines.hero_location(simulation), "day": R.day_of(simulation),
-            "minute": R.minute_of(simulation), "awake": sorted(who.awake)}
+            "minute": R.minute_of(simulation), "awake": awake}
 
 
 def _fight_foes(changes: Sequence[StateChange]) -> list[dict[str, Any]]:

@@ -237,6 +237,11 @@ def writer_payload(
             payload["forbidden_rules"].append(
                 "unaware_of_lie people heard what the hero said this turn and do not know that it was a lie: they may "
                 "answer it as the truth, and show no doubt, knowing look or suspicion.")
+        if request.metadata.get("hero_hidden"):  # stealth-and-intrigue.md, 18
+            payload["hero_hidden"] = True
+            payload["forbidden_rules"].append(
+                "hero_hidden: the hero is hidden. Nobody there but the hero's own companions has seen them or knows that "
+                "they are there: nobody looks at them, speaks to them, or stops for them.")
         guise = request.metadata.get("hero_guise")
         if isinstance(guise, Mapping) and guise.get("goes_as"):  # stealth-and-intrigue.md, 18
             payload["hero_guise"] = {key: guise[key] for key in ("goes_as", "taken_in") if guise.get(key)}

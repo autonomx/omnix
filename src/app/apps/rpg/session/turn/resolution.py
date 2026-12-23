@@ -19,6 +19,7 @@ from app.apps.rpg.rules.checks import check
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.fighters import blow_price
+from app.apps.rpg.rules.intrigue import hiding
 from app.apps.rpg.rules.interactions.items import (
     best_of_its_name,
     drop_item,
@@ -249,6 +250,7 @@ def trespassed(session: Mapping[str, Any], went: Resolution, planned: PlannedAct
     from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime import trespass
     from app.apps.rpg.rules.intrigue.doors import counts
+    from app.apps.rpg.session.turn.hidden import arrive_hidden
 
     if went.refused:
         return went
@@ -262,7 +264,7 @@ def trespassed(session: Mapping[str, Any], went: Resolution, planned: PlannedAct
     arrived = _d(_sections.simulation_state_of(after))
     place = routines.hero_location(arrived)
     if place != goal or not trespass.trespassing(arrived, place):
-        return replace(went, changes=changes) if left else went
+        return arrive_hidden(session, replace(went, changes=changes) if left else went, planned, goal)
     turn_key = str(next_turn(session).turn_count)
     if not planned.entering and counts(arrived, place, minute=L.now(arrived) + went.minutes):
         # their dress got them in: whoever keeps the place has looked, on the road's last step
@@ -436,6 +438,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
     in the cells only their choices and the game's own are open, waiting and resting wait out the day; elsewhere a
     pending arrest or a wanted hero's stop opens before the action."""
     from app.apps.rpg.rules.crime import cells
+    from app.apps.rpg.session.turn.hidden import out_first
 
     simulation = _d(_sections.simulation_state_of(session))
     if cells.held(simulation):
@@ -448,7 +451,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return _resolve_turn(planned, session, text)
     if planned.mechanic in _THE_LAW_WAITS:
         return _resolve_turn(planned, session, text)
-    return law_around(planned, session, lambda current: _resolve_turn(planned, current, text))
+    return out_first(planned, session, lambda out: law_around(  # what can't be done unseen comes out of hiding first
+        planned, out, lambda current: _resolve_turn(planned, current, text)))
 
 
 def law_around(planned: PlannedAction, session: Mapping[str, Any],
@@ -660,15 +664,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         offered = tuple(card(label, command, "rite", target) for label, command, target in kept.cards)
         return Resolution(timed_changes(session, kept.changes, kept.minutes), kept.lines, minutes=kept.minutes,
                           choices=offered)
-    if mechanic == "stealth":  # a guise put on or taken off (stealth-and-intrigue.md, 4)
-        from app.apps.rpg.rules.intrigue.moves import act as stealth_act
+    if mechanic == "stealth":  # a guise, hiding, following (stealth-and-intrigue.md, 4, 10, 11)
+        from app.apps.rpg.session.turn.hidden import stealth
 
-        done = stealth_act(_d(_sections.simulation_state_of(session)), planned.target_id,
-                           turn_key=f"turn:{next_turn(session).turn_count}")
-        if done.refused:
-            return Resolution([next_turn(session)], done.lines, refused=True, told=False)
-        return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
-                          rolls=done.rolls)
+        return stealth(session, planned)
     if mechanic == "trade" and planned.reason == "pay":  # paying what a person asks (real-people.md, 2)
         from app.apps.rpg.rules.crime.hush import HUSH_PREFIX, pay_hush
         from app.apps.rpg.rules.economy.trade import pay_ask
@@ -795,6 +794,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
 
         if joins(simulation, aimed.subject) and (stranger := only_knows(simulation, target)):
             return Resolution([next_turn(session)], [stranger], refused=True, told=False)  # stealth-and-intrigue.md, 7
+        if planned.reason == "sneak" and not target and hiding.worth_hiding(simulation):
+            return _resolve_turn(PlannedAction(mechanic="stealth", target_id=hiding.HIDE), session, text)
         turn_key = str(next_turn(session).turn_count)
         tried = check(simulation, planned.reason, target, turn_key=turn_key,
                       difficulty=aimed.difficulty, ask_id=aimed.ask_id, subject=aimed.subject)

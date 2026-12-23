@@ -12,7 +12,8 @@ from typing import Any, Iterable, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import (
-    DeviceUsed, GuiseDropped, GuiseMade, GuiseWorn, ItemRemoved, RegardChanged, StateChange,
+    CompanionLevelled, DeviceUsed, ExperienceGained, GuiseDropped, GuiseMade, GuiseWorn, ItemRemoved, LevelReached,
+    RegardChanged, SkillProgressed, StateChange,
 )
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.looks import Looked, written
@@ -25,6 +26,8 @@ DIFFICULTY = {B.DRESSED: 10, B.MADE_UP: 13, B.BOTH: 13}
 FACE_SLOTS = frozenset({"head", "cloak"})
 NEVER_BACK = 10 ** 12  # a kit's use is paint and hair, and no dawn brings it back
 CHILD = "It wouldn't fool a child."
+# What a check earns, which the same look put on again the same day does not.
+_EARNED = (ExperienceGained, LevelReached, SkillProgressed, CompanionLevelled)
 
 
 @dataclass(frozen=True)
@@ -135,8 +138,9 @@ def watchers(simulation: Mapping[str, Any]) -> list[str]:
     """Who sees the hero change: anybody awake here who isn't of the party, unless the hero is hidden from them."""
     from app.apps.rpg.rules.crime.notice import present
 
-    part = _d(S.part_of(simulation).get("hidden"))
-    if _s(part.get("place_id")) and _s(part.get("place_id")) == _place(simulation):
+    from app.apps.rpg.rules.intrigue.hiding import concealed
+
+    if concealed(simulation) is not None:
         return []
     return [npc for npc in present(simulation).awake if not knows_whom(simulation, npc)]
 
@@ -257,6 +261,10 @@ def _tried(simulation: Mapping[str, Any], way: str, look: str, turn_key: str) ->
     band = rolled.band
     if way == B.BOTH and band in B.HOLDS:
         band = B.HOLDS[max(0, B.HOLDS.index(band) - 1)]
+    before = S.guise(simulation, look)
+    if before and int(before.get("made") or 0) == _clock(simulation)[0]:  # the same look again the same day: no practice
+        return _Tried(band, [change for change in rolled.changes if not isinstance(change, (RegardChanged, *_EARNED))],
+                      list(rolled.lines[:1]), tuple(rolled.rolls))
     return _Tried(band, [change for change in rolled.changes if not isinstance(change, RegardChanged)],
                   [*rolled.lines[:1], *rolled.lines[2:]], tuple(rolled.rolls))  # this rule says what it came to
 

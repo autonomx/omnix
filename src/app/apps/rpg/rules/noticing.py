@@ -28,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     BribeTaken,
     CheckResolved,
     ConversationJoined,
+    HeroFound,
     DialogueExchanged,
     LieExposed,
     OtherActCommitted,
@@ -63,6 +64,8 @@ def _noticers(changes: Sequence[StateChange]) -> set[str]:
             found |= deciders(change)
         elif isinstance(change, ActNoticed):
             found.add(change.npc_id)
+        elif isinstance(change, HeroFound):  # hiding, and seen at it
+            found |= set(change.by)
         elif isinstance(change, RegardChanged) and (change.reason.endswith(":noticed") or change.reason == "attacked"):
             found.add(change.npc_id)
     return found

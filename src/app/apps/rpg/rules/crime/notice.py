@@ -123,6 +123,18 @@ def present(simulation: Mapping[str, Any], victim_id: str = "") -> Present:
                    victim_asleep=bool(victim_id) and asleep(world, victim_id, minute))
 
 
+def arrived(simulation: Mapping[str, Any], place_id: str, *, before: int, after: int) -> list[str]:
+    """Who came to a place between two minutes, or woke there: awake there at ``after`` and not at ``before``. Read
+    from the clock; the party is never among them."""
+    from app.apps.rpg.rules import routines
+
+    world, party = L.world_of(simulation), set(routines.companions(simulation))
+    then, now = routines.whereabouts(simulation, before), routines.whereabouts(simulation, after, since=before)
+    return [npc for npc, at in now.items()
+            if at.location_id == place_id and npc not in party and not asleep(world, npc, after)
+            and (npc not in then or then[npc].location_id != place_id or asleep(world, npc, before))]
+
+
 def companions_at(simulation: Mapping[str, Any]) -> list[str]:
     """The active members with the hero, who witness and judge an act but never report it (party.md decides who)."""
     from app.apps.rpg.rules import routines
@@ -164,10 +176,12 @@ def hero_scene(simulation: Mapping[str, Any], who: Present, *, law_id: str) -> S
                  cover=cover(simulation), present=who, regard=None)
 
 
-def notices_in(simulation: Mapping[str, Any], scene: Scene, *, band: str, kind: str, turn_key: str) -> list[str]:
+def notices_in(simulation: Mapping[str, Any], scene: Scene, *, band: str, kind: str, turn_key: str,
+               others: str = "") -> list[str]:
     """Who noticed, in order: each person present for the roll rolls ``crime:notice:<turn>:<kind>:<npc>`` against the
     notice table at the action check's band, scaled by the Law setting and the row's strictness and lessened by cover
-    (``watched``: night halves it) except for the victim; on a failure everyone notices, the sleepers too."""
+    (``watched``: night halves it) except for the victim; on a failure everyone notices, the sleepers too. ``others``:
+    the band anybody but the victim notices it at, where that isn't the act's own (a theft from hiding)."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 
     world = L.world_of(simulation)
@@ -176,16 +190,17 @@ def notices_in(simulation: Mapping[str, Any], scene: Scene, *, band: str, kind: 
     seen: list[str] = []
     for npc in who.awake:
         col = column(world, npc, victim_id=who.victim, law_id=law_id)
-        chance = NOTICE.get(band, NOTICE["failure"])[col]
-        if band != "failure":
+        held = band if col == "victim" else others or band
+        chance = NOTICE.get(held, NOTICE["failure"])[col]
+        if held != "failure":
             chance = min(100, int(round(chance * scale)))
             if col != "victim":
                 chance = watched(chance, step)
             if col == "victim" and who.victim_asleep:  # a sleeping victim notices only as anyone else would
-                chance = min(chance, NOTICE.get(band, NOTICE["failure"])["other"])
+                chance = min(chance, NOTICE.get(held, NOTICE["failure"])["other"])
         if chance >= 100 or deterministic_roll(f"crime:notice:{turn_key}:{kind}:{npc}", 1, 100) <= chance:
             seen.append(npc)
-    if band == "failure":
+    if (others or band) == "failure":
         seen += [npc for npc in who.sleepers if npc not in seen]
     return seen
 
@@ -276,17 +291,17 @@ class Seen:
     companions: tuple[str, ...] = ()
 
 
-def seen_in(simulation: Mapping[str, Any], scene: Scene, *, band: str, kind: str, turn_key: str, took: bool
-            ) -> tuple[tuple[str, ...], tuple[dict[str, Any], ...]]:
+def seen_in(simulation: Mapping[str, Any], scene: Scene, *, band: str, kind: str, turn_key: str, took: bool,
+            others: str = "") -> tuple[tuple[str, ...], tuple[dict[str, Any], ...]]:
     """Who noticed an act and what each decided, for any doer: the shared rules on one context."""
-    noticed = notices_in(simulation, scene, band=band, kind=kind, turn_key=turn_key)
+    noticed = notices_in(simulation, scene, band=band, kind=kind, turn_key=turn_key, others=others)
     return tuple(noticed), tuple(decisions_in(simulation, scene, noticed, took=took))
 
 
 def seen(simulation: Mapping[str, Any], who: Present, *, band: str, kind: str, turn_key: str, law_id: str,
-         took: bool) -> Seen:
+         took: bool, others: str = "") -> Seen:
     noticed, made = seen_in(simulation, hero_scene(simulation, who, law_id=law_id), band=band, kind=kind,
-                            turn_key=turn_key, took=took)
+                            turn_key=turn_key, took=took, others=others)
     return Seen(present=who, noticed=noticed, decisions=made, companions=tuple(companions_at(simulation)))
 
 
@@ -298,6 +313,6 @@ def named(world: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
-__all__ = ["DECISIONS", "DONE_BANDS", "NOTICE", "Present", "Scene", "Seen", "asleep", "column", "cover", "decide",
+__all__ = ["DECISIONS", "DONE_BANDS", "NOTICE", "Present", "Scene", "Seen", "arrived", "asleep", "column", "cover", "decide",
            "decide_in", "decisions", "decisions_in", "hero_scene", "is_night", "named", "next_step_minute", "notices",
            "notices_in", "present", "seen", "seen_in"]

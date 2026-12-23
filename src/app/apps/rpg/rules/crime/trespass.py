@@ -232,10 +232,8 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
     """The tick's part (it opens nothing): those who came to the place where the hero stays, since the clock last
     moved, each noticing (always, for an open visit; else at the visit's band) and deciding once. A guard who notices
     leaves a pending arrest for the hero's next turn; a call raises the watch; one of the household asks the hero to
-    leave."""
+    leave. Whoever comes to a hero hidden there looks once, as they come in."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.reach import alert
-    from app.apps.rpg.rules.intrigue import claims, looks, marks, uncover
 
     current = visit(simulation)
     place_id = _s(current.get("place_id"))
@@ -245,24 +243,50 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
     if not act:
         return [], []
     world = L.world_of(simulation)
-    law_id = _s(act.get("law_id"))
-    owner = _s(act.get("victim_id"))
     party = set(routines.companions(simulation))
-    known = {*(_s(npc) for npc in act.get("present") or ()),
-             *(_s(_d(row).get("npc_id")) for row in act.get("decisions") or ())}
-    where = routines.whereabouts(simulation, after, since=before)
-    came = [npc for npc, at in where.items() if at.location_id == place_id and npc not in party and npc not in known
-            and not N.asleep(world, npc, after)]
+    known = decided(act)
+    if current.get("manner") == "hidden":
+        if before <= int(act.get("minute") or 0):  # whoever was there as the hero slipped in has had their look
+            known |= {_s(npc) for npc in act.get("present") or ()}
+        came = [npc for npc in N.arrived(simulation, place_id, before=before, after=after) if npc not in known]
+    else:
+        known |= {_s(npc) for npc in act.get("present") or ()}
+        where = routines.whereabouts(simulation, after, since=before)
+        came = [npc for npc, at in where.items() if at.location_id == place_id and npc not in party
+                and npc not in known and not N.asleep(world, npc, after)]
+    return found_by(simulation, current, came, minute=after, turn=turn, pending=pending)
+
+
+def decided(act: Mapping[str, Any]) -> set[str]:
+    """Who has seen the hero at an act, and made up their mind about it."""
+    return {_s(_d(row).get("npc_id")) for row in act.get("decisions") or ()}
+
+
+def found_by(simulation: Mapping[str, Any], current: Mapping[str, Any], people: Sequence[str], *, minute: int,
+             turn: int = 0, pending: Sequence[StateChange] = (), coming: bool = True
+             ) -> tuple[list[StateChange], list[str]]:
+    """What each of ``people`` makes of the hero on their visit (``current``): one hidden is noticed at the visit's
+    band, one in a coat is looked at, and whoever notices the trespass decides once. ``coming``: they came to the
+    place just now; else they were there, and the hero came out in front of them."""
+    from app.apps.rpg.rules.crime.reach import alert
+    from app.apps.rpg.rules.intrigue import claims, looks, marks, uncover
+
+    act = LB.act(L.state(simulation), _s(current.get("act_id")))
+    world, after = L.world_of(simulation), minute
+    place_id, law_id, owner = _s(current.get("place_id")), _s(act.get("law_id")), _s(act.get("victim_id"))
+    came_in = " comes in and" if coming else ""
     changes: list[StateChange] = []
     lines: list[str] = []
     warned = bool(current.get("warned"))  # asked to leave on an earlier turn: back again, or still here, is a call
     warned_now = False  # asked this tick, by another of the household coming in with them
-    for npc in came:
+    seen_hiding = False
+    for npc in people:
         if current.get("manner") == "hidden":
             who = N.Present(awake=(npc,), victim=owner if npc == owner else "")
             if not N.notices(simulation, who, band=_s(current.get("band")) or "success", kind="trespass",
                              turn_key=f"{act.get('act_id')}:{after}", law_id=law_id):
                 continue
+            seen_hiding = True
         if current.get("manner") == "guised":  # they look at the coat instead (stealth-and-intrigue.md, 4)
             found = claims.takes_it_so(simulation, npc, _s(current.get("claim")))
             changes += looks.written(simulation, found, told=not found.fooled)
@@ -277,12 +301,13 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
         name = _name(world, npc)
         incident = R.incident_of(_s(act.get("act_id")))
         if decision == WARN and warned_now:
-            lines.append(f"{name} comes in behind them.")
+            lines.append(f"{name} comes in behind them." if coming else f"{name} sees you too.")
         elif decision == WARN:
             warned_now = True
             changes += [WarnedOff(place_id=place_id, day=after // L.MINUTES_PER_DAY),
-                        VisitChanged(visit=_warned_visit(current, turn))]
-            lines.append(f"{name} comes in and finds you: {uncover.words(simulation)}")
+                        VisitChanged(visit=_warned_visit(opened(simulation, current) if seen_hiding else current,
+                                                         turn))]
+            lines.append(f"{name}{came_in or ' looks round and'} finds you: {uncover.words(simulation)}")
         elif decision in {"arrest", "call"} and law_id:
             changes += R.reported(simulation, act, how="witness", pending=[*pending, *changes])  # once a tick
             guards = [npc] if decision == "arrest" else []
@@ -292,7 +317,7 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
                 changes += alerted
                 lines.append(f"{name} finds you, and shouts for the watch.")
             else:
-                lines.append(f"{name} comes in and sees you.")
+                lines.append(f"{name}{came_in} sees you.")
             if guards:
                 changes.append(WatchArrived(law_id=law_id, place_id=place_id, npc_ids=guards, incident_ids=[incident],
                                             since=after))
@@ -300,10 +325,21 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
             assessed, _ = R.fine_of(simulation, law_id, _s(act.get("kind")) or "trespass", 0)
             changes.append(HushAsked(act_id=_s(act.get("act_id")), npc_id=npc, coins=max(1, assessed // 5),
                                      due_day=after // L.MINUTES_PER_DAY))
-            lines.append(f"{name} comes in and sees you, and will want something to keep quiet.")
+            lines.append(f"{name}{came_in} sees you, and will want something to keep quiet.")
         else:
-            lines.append(f"{name} comes in and sees you.")
+            lines.append(f"{name}{came_in} sees you.")
+    if seen_hiding and not warned_now:  # found: the visit goes on in the open (a warning has set it so)
+        changes.append(VisitChanged(visit=opened(simulation, current)))
     return changes, lines
+
+
+def opened(simulation: Mapping[str, Any], current: Mapping[str, Any]) -> dict[str, Any]:
+    """The visit of a hero who is no longer hidden: in the coat that let them in, while they wear it, else open."""
+    from app.apps.rpg.rules.intrigue import state as S
+
+    act = LB.act(L.state(simulation), _s(current.get("act_id")))
+    dressed = act.get("kind") == "impersonation" and bool(S.worn(simulation))
+    return {**current, "manner": "guised" if dressed else "open"}
 
 
 def still_there(simulation: Mapping[str, Any], *, turn: int, going_to: str = "") -> tuple[list[StateChange], list[str]]:

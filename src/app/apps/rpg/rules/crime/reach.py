@@ -200,6 +200,10 @@ def law_first(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[Sta
         return None
     here = routines.hero_location(simulation)
     from app.apps.rpg.rules.belief.law import sanctuary_held
+    from app.apps.rpg.rules.intrigue.hiding import concealed
+
+    if concealed(simulation) is not None:  # nobody stops one they don't see (stealth-and-intrigue.md, 10)
+        return None
 
     if sanctuary_held(simulation, here, L.now(simulation)):  # the watch waits outside (belief-and-culture.md, 10.1)
         return None

@@ -4345,6 +4345,26 @@ class GuiseDropped(_Change):
     reason: Literal["taken_off", "slept", "fight", "item_gone", "uncovered", "custody"] = "taken_off"
 
 
+class HeroHid(_Change):
+    """The hero is out of sight at a public place, as well as the check went (section 10). Where they may not be, the
+    visit says so instead (``VisitChanged``)."""
+
+    type: Literal["hero_hid"] = "hero_hid"
+    place_id: str = Field(min_length=1, max_length=200)
+    band: Literal["strong", "success", "cost"]
+    minute: int = Field(default=0, ge=0)
+
+
+class HeroFound(_Change):
+    """The hero is hidden no longer: seen by those named in ``by``, come out by themself, or gone from there."""
+
+    type: Literal["hero_found"] = "hero_found"
+    place_id: str = Field(min_length=1, max_length=200)
+    by: list[str] = Field(default_factory=list, max_length=40)
+    reason: Literal["seen", "heard", "came_out", "struck", "left"] = "came_out"
+    day: int = Field(default=0, ge=0)
+
+
 class GuiseTied(_Change):
     """A law or a settlement (``to``) knows the look for the hero's (section 8). Never sent to the player's screen."""
 
@@ -4522,7 +4542,7 @@ StateChange = Annotated[
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared
        | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered)
-    | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor),
+    | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

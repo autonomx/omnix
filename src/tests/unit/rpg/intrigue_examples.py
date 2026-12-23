@@ -10,6 +10,7 @@ def intrigue_examples(doc: dict, npc: str) -> list:
     look = "covered:item:hood"
     made = c.GuiseMade(look=look, kind="covered", words="a hooded stranger", items=["item:hood"], hold="success", day=1)
     worn = reduce(doc, [made])[0]
+    hidden = reduce(doc, [c.HeroHid(place_id="location:x", band="success", minute=5)])[0]
     told = {"id": f"news:killed:npc:x:{npc}:4", "about": "npc:x", "event": "killed", "day": 4, "to": npc, "due": 5,
             "blamed": False, "guise": {"look": look, "name": "Tam"}}
     sent = reduce(worn, [c.KinNewsSent(records=[told])])[0]
@@ -21,6 +22,8 @@ def intrigue_examples(doc: dict, npc: str) -> list:
         (made, doc),
         (c.GuiseWorn(look=look, name="Tam", minute=5), worn),
         (c.GuiseDropped(look=look), worn),
+        (c.HeroHid(place_id="location:x", band="success", minute=5), doc),
+        (c.HeroFound(place_id="location:x", by=[npc], reason="seen", day=1), hidden),
         (c.GuiseTied(look=look, to="region:aurelia", how="seen", day=1), worn),
         (c.GuiseLooked(npc_id=npc, look=look, seen="fooled", name="Tam", day=1), worn),
         (c.TakenFor(npc_id=npc, look="face", name="Tam", day=1, settlement="region:aurelia"), doc),

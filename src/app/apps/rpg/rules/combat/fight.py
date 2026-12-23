@@ -112,7 +112,7 @@ class FightTurn:
 def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str, confronted: bool = False,
            left: Mapping[str, Any] | None = None, others: tuple[dict[str, Any], ...] = (),
            allies: tuple[dict[str, Any], ...] = (), toll: int = 0, surprised: bool = False,
-           expected: bool = False) -> dict[str, Any]:
+           expected: bool = False, unready: bool = False) -> dict[str, Any]:
     """A fight begins, in its initiative order; a foe that bars the hero's way (``confronted``) waits on them; a boss
     left in an earlier fight comes back as the hero left it, less what it regained (``left``, EV-2). A band comes
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
@@ -148,7 +148,10 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     hunting = _s(enemy.get("context")) == "hunting" and deterministic_roll(
         f"{encounter_id}|hunting", 1, HUNTING_ODDS) == 1
     swift = "swift" in _l(enemy.get("affixes")) and _s(enemy.get("context")) != "passing"
-    if surprised:
+    if unready:  # struck from hiding (stealth-and-intrigue.md, 10): the hero, those beside them, then any foe
+        order.sort(key=lambda row: 0 if _s(_d(row).get("actor_id")) == "player" else 1 if _s(participants.get(
+            _s(_d(row).get("actor_id")), {}).get("side")) == "party" else 2)
+    elif surprised:
         order.sort(key=lambda row: _s(participants.get(_s(_d(row).get("actor_id")), {}).get("side")) != "enemy")
     elif (_s(enemy.get("behaviour")) == "ambushes" or swift or hunting) and not expected:  # a power read it (powers.md, 6)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != _s(enemy["actor_id"]))
@@ -227,11 +230,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
     An ``encounter`` a rule composed (a road's, a room's, a hunt's: enemies.md 15) starts the fight with its creature
     and what it is doing, or its people; a creature the hero names comes in the encounter composed for it. A party that
-    saw the foe first (``seen_first``) starts with no one beside them.
+    saw the foe first (``seen_first``) starts with no one beside them. A fight the hero opens from hiding finds its foes
+    unready: the party comes before any of them, every round of it.
 
     Whoever yielded in the last fight and is still unsettled is let go as this one opens, since its record is written
     over the last one's (``yielded.left_over``); ``settled`` names those the same answer has settled already."""
     from app.apps.rpg.rules.combat import yielded as gave_up_in
+    from app.apps.rpg.rules.intrigue import hiding
 
     existing = _d(_sections.combat_state_of(simulation))
     fighting = existing.get("active") is True
@@ -249,13 +254,18 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     if not fighting and action in {"close_in", "charge", "keep_striking"}:
         action = "attack"  # going for a foe not yet fought opens the fight on it
     shoots = hero_acts.shoots(simulation, ability if action == "ability" else None)
+    unready = False
+    if not fighting and (hidden := hiding.struck(simulation)):
+        recorded.extend(hidden)
+        unready = action in {"attack", "ability", "throw"} and not (started_by_them or surprised or law)
     reason = "combat_started"
     if not fighting and band:  # a wayside encounter's band, with those beside the hero (encounters.md)
         room_of = _s(_d(encounter).get("room"))  # a room's own keepers (rules/exploration.rooms_cleared)
         combat = _start(simulation, in_fight_size(band[0]), turn_key=turn_key, confronted=action == "confront" and not surprised,
                         others=tuple(in_fight_size(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
-                        toll=toll, left=_d(existing.get("left")), surprised=surprised, expected=danger_read(simulation, room_of))
-        distance.begin(combat, seen_first=seen_first)
+                        toll=toll, left=_d(existing.get("left")), surprised=surprised, expected=danger_read(simulation, room_of),
+                        unready=unready)
+        distance.begin(combat, seen_first=seen_first or unready)
         if (fine and toll > 0) or (law and not hunters):
             combat["fine"] = True  # the watch's fine, not a band's toll (a talked-down arrest's half too)
         if law:
@@ -317,8 +327,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if kept is not None:  # a boss left in an earlier fight: as the hero left it, less what it regained
             enemy = {**enemy, "hp": max(1, min(int(enemy.get("max_hp") or 1), int(kept)))}
         combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left,
-                        expected=danger_read(simulation, room_of))
-        distance.begin(combat, seen_first=seen_first,
+                        expected=danger_read(simulation, room_of), unready=unready)
+        distance.begin(combat, seen_first=seen_first or unready,
                        opened_on=_s(enemy["actor_id"]) if action in {"attack", "ability"} and not shoots else "")
         if room_of:
             combat["room"] = room_of

@@ -26,7 +26,7 @@ RPG = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg"
 REASONS = {
     A.SEEN_NOW: {"REASON", "reason", "'saw_an_attack'", "'attacked'", "'crime:bribe_refused'", "f'crime:{kind}'",
                  "f'crime:{change.kind}'", "'crime:warned_off'", "'crime:returned'", "f'gift:{_id(item)}'",
-                 "'stood_aside'", "'helped'"},
+                 "'stood_aside'", "'helped'", "'found_hiding'", "'followed'"},
     A.HEROS_OWN: {"'fought_beside'", "'a debt seized'", "'a debt unpaid'", "'collectors sent'", "'marriage_left'",
                   "'funeral'", "'child_taken_in'", "f'kin_{event}'", "'kin_word'", "'in_law'", "SEEN_THROUGH",
                   "FOUND_OUT", "JOINED", "BREAKING_DEED", "TURN_CAP", "DEED", "DEED_BOND", "STEP", "END", "'unpaid'",

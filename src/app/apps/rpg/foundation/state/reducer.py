@@ -306,6 +306,8 @@ from .changes import (
     FactLearned,
     FactSet,
     GuiseDropped,
+    HeroFound,
+    HeroHid,
     GuiseLooked,
     GuiseMade,
     GuiseTied,
@@ -2263,7 +2265,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _homes(writer, change)
     elif isinstance(change, ConductMoved):
         _conduct(writer, change)
-    elif isinstance(change, (GuiseMade, GuiseWorn, GuiseDropped, GuiseTied, GuiseLooked, TakenFor)):
+    elif isinstance(change, (GuiseMade, GuiseWorn, GuiseDropped, GuiseTied, GuiseLooked, TakenFor, HeroHid, HeroFound)):
         _intrigue(writer, change)
     elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):
         _characters(writer, change)

@@ -8,7 +8,9 @@ deceived. Written through the reducer alone; what a change does to the part is h
 - ``face``: the false names given with a bare face, by settlement;
 - ``looks``: by look, what each person saw: ``day``, ``seen``, ``names`` (what they made of each name) and ``told``;
 - ``taken``: by person, whom they take the hero for: ``look``, ``name``, ``trust``, ``day``, ``settlement``;
-- ``held``: how trust has moved with somebody who has seen through a look and hasn't shown it.
+- ``held``: how trust has moved with somebody who has seen through a look and hasn't shown it;
+- ``hidden``: where the hero is hidden now, at what ``band`` and ``since`` when (section 10), at a public place alone;
+- ``found``: who found the hero hidden, and on which day: the word they have for it is once a day.
 
 **None of it is sent to the player's screen as it stands** (section 18): it says who was fooled.
 """
@@ -222,6 +224,12 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         row = _guise(part, change.look)
         row["tied"] = {**_d(row.get("tied")), change.to: change.day}
         out["guises"] = {**_rows(out, "guises"), change.look: row}
+    elif kind == "hero_hid":
+        out["hidden"] = {"place_id": change.place_id, "band": change.band, "since": change.minute}
+    elif kind == "hero_found":
+        out.pop("hidden", None)
+        today = {npc: day for npc, day in _rows(part, "found").items() if day == change.day}
+        _put(out, "found", {**today, **{npc: change.day for npc in change.by}})
     else:  # pragma: no cover - the reducer sends only these
         raise IntrigueRefused(f"not a change of the intrigue part: {kind}")
     return out

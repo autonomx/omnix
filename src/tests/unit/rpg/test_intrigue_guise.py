@@ -52,9 +52,10 @@ def held(sim: dict[str, Any], starts: str, band: str):
 
 
 def test_only_what_is_carried_is_offered_and_nothing_without_it() -> None:
-    assert choices(simulation()) == []
+    assert [row[0] for row in choices(simulation())] == ["hide"]  # nothing to put on; one can always try to hide
     ids = [row[0] for row in choices(simulation(HOOD, COAT, KIT))]
-    assert ids == ["guise:covered:hood", "guise:dressed:coat", "guise:dressed_and_made_up:coat", "guise:made_up:kit"]
+    assert ids == ["guise:covered:hood", "guise:dressed:coat", "guise:dressed_and_made_up:coat", "guise:made_up:kit",
+                   "hide"]
     assert not any(row.startswith("guise:dressed_and") for row in [one[0] for one in choices(simulation(COAT))])
 
 

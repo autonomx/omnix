@@ -197,6 +197,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.undertakings.kinds.revenge import warned as undertakings_warned
     from app.apps.rpg.rules.intrigue.as_seen import as_seen, names_heard, read
     from app.apps.rpg.rules.intrigue.guise import ends as guise_ends
+    from app.apps.rpg.rules.intrigue.hiding import concealed, ends as hiding_ends
     from app.apps.rpg.rules.intrigue.tie import due as guise_tied
     from app.apps.rpg.rules.intrigue.uncover import asked as asked_to_uncover
     from app.apps.rpg.rules.wayside import settle as settle_wayside
@@ -207,6 +208,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
     facts = facts or FactPass.after(_d(_sections.simulation_state_of(document)), applied)
     whom = whom or read(_d(_sections.simulation_state_of(document)))
+    # nobody comes up to a hero they don't know is there (stealth-and-intrigue.md, 10)
+    met = concealed(_d(_sections.simulation_state_of(document))) is None
     for step in (lambda simulation: settle_wayside(simulation, applied),
                  # those who yielded in the fight won, let go by a turn that did something else (Q-182)
                  lambda simulation: let_go(simulation, applied),
@@ -226,21 +229,21 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: lever_pulls(simulation, [*applied, *changes],
                                                 pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls,
                                                                                                cause=cause)),
-                 pressure_offers,
+                 lambda simulation: pressure_offers(simulation) if met else ([], []),
                  # hauling contracts: offered, lapsed, or their surety forfeit (world-economy.md, 13)
-                 haul_offers,
+                 lambda simulation: haul_offers(simulation) if met else ([], []),
                  # goods asked for where a market runs short (world-economy.md, 17)
-                 shortage_offers,
+                 lambda simulation: shortage_offers(simulation) if met else ([], []),
                  # brokers of paid work where the hero is: a first board, a keeper, workers, a promotion taken
                  # (guilds-and-fixers.md, 9)
-                 lambda simulation: broker_visits(simulation, [*applied, *changes]),
+                 lambda simulation: broker_visits(simulation, [*applied, *changes]) if met else ([], []),
                  # loans' interest, notices and seizures, and the hero's loans repaid (world-economy.md, 18)
                  credit_turn,
                  # rent run out, upkeep paid or owed (world-economy.md, 19)
                  property_turn,
                  # the watch collects smuggling debts and unpaid loans where the hero stands (world-economy.md, 15;
                  # crime-and-law.md, 0b)
-                 law_turn,
+                 lambda simulation: law_turn(simulation) if met else ([], []),
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the
@@ -252,9 +255,9 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
                  # a member of someone's plan who trusts the hero, just spoken with, asks them in (undertakings.md,
                  # section 8: being told), after the quests and before crime's (section 14)
-                 lambda simulation: undertakings_told(simulation, [*applied, *changes], whom),
+                 lambda simulation: undertakings_told(simulation, [*applied, *changes], whom) if met else ([], []),
                  # word that someone has been asking about the hero: revenge's sign (section 10)
-                 lambda simulation: undertakings_warned(simulation, [*applied, *changes], whom),
+                 lambda simulation: undertakings_warned(simulation, [*applied, *changes], whom) if met else ([], []),
                  # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)
                  lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
                  # a look put to the hero by a law (stealth-and-intrigue.md, 8.2), once every report of the turn is in
@@ -291,6 +294,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # the guise worn ends where the turn took it off the hero (stealth-and-intrigue.md, 4); after every
                  # step that reads whom the hero was taken for
                  lambda simulation: guise_ends(simulation, [*applied, *changes]),
+                 # and the hiding place left, or fought from (the same, 10)
+                 lambda simulation: (hiding_ends(simulation), []),
                  # the talk within the hero's earshot, after every other step, so a deed done this turn can be
                  # talked of and the turn's banter is a thread (ambient-talk.md, 8)
                  lambda simulation: conversations(simulation, [*applied, *changes], revision=revision,
@@ -415,7 +420,8 @@ def run_planned_turn(
 
     witnessed_by = word_presence(_d(_sections.simulation_state_of(document)))
     if minutes:  # the world moves on only when time passed
-        road = resolution.stepped if planned.mechanic == "travel" else 0  # the journey's minutes (undertakings, 11)
+        road = resolution.stepped if planned.mechanic == "travel" else (  # the journey's minutes (undertakings, 11)
+            resolution.minutes if planned.reason == "follow" and resolution.stepped else 0)  # and what led up to it
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road,
                                                 facts=facts)
         document, _ = reduce(document, tick_changes, owned=True)
@@ -1028,6 +1034,7 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
     """A journey chosen on the world map: the travel rule's, its lines the game's own; a road that cannot be taken
     refuses the request, with no turn taken."""
     from app.apps.rpg.rules.intrigue.doors import map_line
+    from app.apps.rpg.session.turn.hidden import out_first
     from app.apps.rpg.session.turn.resolution import journey, law_around, trespassed, went_to
     from app.apps.rpg.session.turn.travel import resolve_travel
 
@@ -1068,8 +1075,8 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
     from app.apps.rpg.rules.routines import hero_location
 
     # A visit left behind ends; the law comes first, as on any turn (an arrest waiting, a stop, a report).
-    resolution = law_around(planned, session, lambda current: trespassed(current, journey(current, travel, told=False),
-                                                                         planned))
+    resolution = out_first(planned, session, lambda out: law_around(
+        planned, out, lambda current: trespassed(current, journey(current, travel, told=False), planned)))
     if resolution is None:  # never: a journey always resolves
         return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
     ended, _ = reduce(dict(session), resolution.changes)  # where the hero is: arrived, or taken in after a death
@@ -1432,6 +1439,13 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
 
     name = _s(action.get("move"))
     simulation = _d(_sections.simulation_state_of(session))
+    out: list[StateChange] = []
+    said: list[str] = []
+    if name != "listen":  # said or done to somebody's face: out of hiding first (stealth-and-intrigue.md, 10)
+        from app.apps.rpg.rules.intrigue.hiding import come_out
+
+        out, said = come_out(simulation, turn=count)
+        simulation = _d(_sections.simulation_state_of(reduce(dict(session), out)[0])) if out else simulation
     if name == "listen":
         done = listen(simulation, conversation_id=_s(action.get("conversation_id")),
                       speakers=[_s(npc) for npc in _l(action.get("speakers"))][:2], turn_key=f"turn:{count}")
@@ -1444,8 +1458,8 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
     if done.refused:
         return {"ok": False, "error": "undertaking_refused", "status_code": 409, "detail": " ".join(done.lines)}
     minutes = F.MOVE_MINUTES[name]
-    resolution = Resolution(timed_changes(session, done.changes, minutes), done.lines, minutes=minutes,
-                            needs="standard_turn", paced=True, rolls=done.rolls,
+    resolution = Resolution(timed_changes(session, [*out, *done.changes], minutes), [*said, *done.lines],
+                            minutes=minutes, needs="standard_turn", paced=True, rolls=done.rolls,
                             action_result={"kind": "undertaking", "move": name, "detail": " ".join(done.lines)})
     planned = PlannedAction(mechanic="undertaking", ticks=1, reason=name)
     reading = IntentCandidate(family="status", confidence=1.0, reason="undertaking")

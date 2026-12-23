@@ -194,6 +194,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         if fighting:
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="guise")
+    if reading.family == "stealth" and reading.target_id:
+        # Hiding, coming out of it, or going after somebody unseen (the same, 10 and 11).
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        if reading.target_id in {"hide", "hide:out"}:
+            return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="hide")
+        return PlannedAction(mechanic="stealth", target_id=f"follow:{reading.target_id}", ticks=0, reason="follow")
     if not fighting and (reading.family == "steal" or (reading.family == "check" and reading.reason == "check:steal")):
         # A pocket or a stall (crime-and-law.md, 6 and 7): the crime rules own the try and what it comes to.
         if not reading.target_id:
