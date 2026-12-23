@@ -121,7 +121,7 @@ def _town(*troubles_: dict) -> dict:
 
 def _following(document: dict, who: str) -> dict:
     """Whose life the story follows."""
-    _sim(document).setdefault("quest_state", {})["life_stories"] = {"open": {"npc_id": who}}
+    _sim(document)["life_stories"] = {"open": {"npc_id": who}}
     return document
 
 

@@ -79,7 +79,10 @@ def card(simulation: Mapping[str, Any], undertaking_id: str, row: Mapping[str, A
     over = {}
     if end:
         cause = next((key for key in WHY_ENDED if key in _d(end.get("cause"))), "")
-        over = {"result": ENDED.get(_s(end.get("result")), "It is over."), "why": WHY_ENDED.get(cause, "")}
+        why = WHY_ENDED.get(cause, "")
+        if cause == "missed" and _d(end.get("cause"))["missed"] == "hero":
+            why = "You were there, and they never found their moment."
+        over = {"result": ENDED.get(_s(end.get("result")), "It is over."), "why": why}
     from app.apps.rpg.rules.undertakings.doubts import asking
     from app.apps.rpg.rules.undertakings.moves import offers
 

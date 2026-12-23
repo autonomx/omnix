@@ -36,6 +36,17 @@ def sides(done: Sequence[Mapping[str, Any]]) -> list[str]:
     return list(dict.fromkeys(_s(one.get("side")) for one in done if one.get("side")))
 
 
+def sided(story: Mapping[str, Any]) -> list[str]:
+    """The sides they were on, over the whole of a story, from what its chapters tell. One that is over keeps only its
+    last chapter, and these."""
+    events = [_d(event) for row in _l(story.get("chapters")) for event in _l(_d(row).get("told"))]
+    events += [_d(one) for event in events for one in _l(event.get("parts"))]
+    found = {_s(one) for one in _l(story.get("sides"))}
+    found |= {_s(_d(deed).get("side")) for deed in _l(_d(story.get("opened")).get("deeds"))}
+    found |= {_s(side) for event in events for side in _l(_d(event.get("hero")).get("sides"))}
+    return sorted(found - {""})
+
+
 def caused(undertaking: Mapping[str, Any], cause: Mapping[str, Any], *, spoiled: Collection[str] = ()) -> str:
     """What the hero did that ended it, or "". ``spoiled`` are the steps marked as the hero's doing."""
     did = {_s(_d(one).get("move")): _d(one) for one in _l(_d(undertaking.get("hero")).get("did"))}
@@ -84,4 +95,4 @@ def _plain(event: Mapping[str, Any], sided: Sequence[str]) -> list[str]:
     return [words[side] for side in sided if side in words]
 
 
-__all__ = ["AGAINST", "FOR", "SIDES", "acts", "caused", "says", "side_of", "sides"]
+__all__ = ["AGAINST", "FOR", "SIDES", "acts", "caused", "says", "side_of", "sided", "sides"]

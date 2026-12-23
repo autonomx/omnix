@@ -227,17 +227,9 @@ def _title(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping
     return (text or "What Came of It").format(name=named(simulation, whose))
 
 
-def _sided(story: Mapping[str, Any]) -> set[str]:
-    """The sides the hero was on, over the whole of a story, from what its chapters tell."""
-    events = [_d(event) for row in _l(story.get("chapters")) for event in _l(_d(row).get("told"))]
-    events += [_d(one) for event in events for one in _l(event.get("parts"))]
-    return {_s(deed.get("side")) for deed in _l(_d(story.get("opened")).get("deeds"))} | {
-        _s(side) for event in events for side in _l(_d(event.get("hero")).get("sides"))}
-
-
 def look_back(story: Mapping[str, Any]) -> str:
     """What the hero did in it, for the last chapter."""
-    sides = _sided(story)
+    sides = part.sided(story)
     return BACK[(part.FOR in sides, part.AGAINST in sides)]
 
 

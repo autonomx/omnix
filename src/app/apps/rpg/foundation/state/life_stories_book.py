@@ -1,4 +1,6 @@
-"""The ``life_stories`` part of the quest state (docs/rpg/design/life-stories.md, section 4): its shape and its limits.
+"""The ``life_stories`` part of the state (docs/rpg/design/life-stories.md, section 4): its shape, its limits and its
+writes. It is a part of its own, not the quest log's: the player's view carries that log, and what the hero hasn't heard
+of is in here.
 
 - ``open``: the one story the player follows, {} when there is none. ``aside``: those put aside, the one left longest
   first. ``over``: those that ended, the oldest first, with their ``last`` chapter, the ``day`` and why they ended
@@ -15,9 +17,12 @@ was put aside, ``quiet`` the day from which nothing of it was open. ``events`` a
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+
+if TYPE_CHECKING:
+    from .changes import StateChange
 
 OPEN, ASIDE, OVER, DEEDS = "open", "aside", "over", "deeds"
 DEEDS_EACH = 3
@@ -48,5 +53,31 @@ def story_of(part: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return next((row for row in stories(part) if _s(row.get("npc_id")) == npc_id), {})
 
 
-__all__ = ["ASIDE", "ASIDE_MOST", "CHAPTERS_MOST", "DEEDS", "DEEDS_EACH", "DEEDS_PEOPLE", "LED_MOST", "OPEN", "OVER",
-           "OVER_MOST", "PEOPLE_MOST", "UNHEARD_MOST", "UNHEARD_OVER", "UNTOLD_ASIDE", "part_of", "stories", "story_of"]
+
+class LifeStoriesRefused(ValueError):
+    """A record that could not be one."""
+
+
+def _checked(part: Mapping[str, Any]) -> None:
+    held = stories(part)
+    if any(not _s(row.get("id")) or not _s(row.get("npc_id")) for row in [*held, *part[OVER]]):
+        raise LifeStoriesRefused("a life story is somebody's, by its id")
+    if len({_s(row.get("npc_id")) for row in held}) != len(held):
+        raise LifeStoriesRefused("nobody has two stories that aren't over")
+    if len(part[ASIDE]) > ASIDE_MOST:
+        raise LifeStoriesRefused(f"at most {ASIDE_MOST} stories are put aside")
+
+
+def apply(raw: Any, change: StateChange) -> dict[str, Any]:
+    from .changes import LifeStoriesKept
+
+    if not isinstance(change, LifeStoriesKept):
+        raise LifeStoriesRefused(f"{change.type} is no change of the life stories")
+    moved = {key: getattr(change, key) for key in (OPEN, ASIDE, OVER, DEEDS) if getattr(change, key) is not None}
+    part = part_of({**_d(raw), **moved})
+    _checked(part)
+    return part
+
+
+__all__ = ["ASIDE", "ASIDE_MOST", "CHAPTERS_MOST", "DEEDS", "DEEDS_EACH", "DEEDS_PEOPLE", "LED_MOST", "LifeStoriesRefused", "OPEN", "OVER",
+           "OVER_MOST", "PEOPLE_MOST", "UNHEARD_MOST", "UNHEARD_OVER", "UNTOLD_ASIDE", "apply", "part_of", "stories", "story_of"]

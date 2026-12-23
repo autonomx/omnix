@@ -390,15 +390,18 @@ RULE_NODES = [
          "says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open "
          "days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a "
          "debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and "
-         "later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, not called by a turn yet): what a "
+         "later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a "
          "turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each "
          "(learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes "
-         "(chapters.py), within the limits of foundation/state/life_stories_book.py.",
+         "(chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting "
+         "(turns.py); a chapter in code's plain words (plain.py); the card in the Quests tab (card.py).",
          [A + "rules/life_stories/", A + "foundation/state/life_stories_book.py"],
          key_files=[A + "rules/life_stories/moves.py", A + "rules/life_stories/road.py", A + "rules/life_stories/causes.py",
                     A + "rules/undertakings/settled_life.py", A + "rules/undertakings/need.py",
                     A + "rules/undertakings/giving.py", A + "rules/undertakings/leaves.py",
-                    A + "rules/undertakings/confiding.py", A + "rules/life_stories/record.py"],
+                    A + "rules/undertakings/confiding.py", A + "rules/life_stories/record.py",
+                    A + "rules/life_stories/turns.py", A + "rules/life_stories/card.py",
+                    "web/src/features/rpg/RpgLifeStoryCards.tsx"],
          invariants=["Every rule that asks whether somebody with a settled life may do a thing asks settled_life, and "
                      "every rule that would move a person asks moves.",
                      "The hero never gives or lends more for a trouble than is still needed that day.",
@@ -407,7 +410,8 @@ RULE_NODES = [
                      "before it is told."],
          tests=["src/tests/unit/rpg/test_settled_life.py", "src/tests/unit/rpg/test_life_stories_moves.py",
                 "src/tests/unit/rpg/test_life_stories_need.py", "src/tests/unit/rpg/test_life_stories_road.py",
-                "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_lives_ways.py",
+                "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_life_stories_turns.py",
+                "src/tests/unit/rpg/test_life_stories_card.py", "src/tests/unit/rpg/test_lives_ways.py",
                 "src/tests/unit/rpg/test_life_stories_pace.py", "src/tests/unit/rpg/test_confiding.py",
                 "src/tests/rpg/playthrough/test_lives_first_act.py"],
          docs=["docs/rpg/design/life-stories.md"]),

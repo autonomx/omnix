@@ -33,7 +33,7 @@ from .consequences import (
     turn_still_open,
 )
 from .health_told import health_told, stops_at
-from .matter import matter_turn
+from .matter import life_story_turn, matter_turn
 from .player_text import card_action as card_action, command_for, plan_player_text, present_addressee, replace_reading
 from .told import (
     _ACTION_TYPE, _chronicled, _FAMILY, _reported, _returned_last, _still_waiting, _told_cause, _your_character,
@@ -181,8 +181,9 @@ def run_planned_turn(
     # On every turn but a rewind (which puts an earlier game back, and in which nothing happened): the world's day may
     # have passed on a refused one, and a death noted by no one is lost.
     if planned.mechanic != "rewind":
-        document, changed_people = _people_changed(session, document, applied, turn_id=turn_id, facts=facts.first)
+        document, changed_people, told_of = _people_changed(session, document, applied, turn_id=turn_id, facts=facts.first)
         applied += changed_people
+        notices += told_of
     # who was there, and who missed something in it, for what is told of this turn later (conduct-and-character.md, 1b)
     from app.apps.rpg.rules.noticing import kept
 
@@ -193,7 +194,7 @@ def run_planned_turn(
     if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
         journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join([*lines, *notices]),
                            # what a person here is told of it holds no cause: the hero alone knows it
-                           story=" ".join([*(line for line in _story(lines) if not isinstance(line, Cause)), *notices]),
+                           story=" ".join([*(line for line in _story(lines) if not isinstance(line, Cause)), *_story(notices)]),
                            witnessed=kept_of_it)
         document, _ = reduce(document, [journal], owned=True)
         applied.append(journal)
@@ -370,8 +371,9 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     document, ailing, told_of = health_told(document)
     changes.extend(ailing)
     notices += told_of
-    document, changed_people = _people_changed(session, document, changes, turn_id=turn_id, facts=facts.first)
+    document, changed_people, told_of = _people_changed(session, document, changes, turn_id=turn_id, facts=facts.first)
     changes.extend(changed_people)
+    notices += told_of
     place = outcome_lines(PlannedAction(mechanic="look"), document)[0].removeprefix("You look around ").rstrip(".")
     waiting = "" if asked else _still_waiting(session, document)
     if asked:
@@ -729,6 +731,8 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
         return _undertaking_turn(ctx, session, action, count)
     if action.get("type") == "matter":
         return matter_turn(ctx, session, action)
+    if action.get("type") == "life_story":
+        return life_story_turn(ctx, session, action)
     try:
         _, snapshot = map_for_turn(_s(action.get("map_instance_id")), campaign_id=ctx.session_id)
         turn, resolution = grid_command(session, snapshot, action=action,

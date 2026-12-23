@@ -1102,6 +1102,14 @@ Found while building, and decided by what the code or the runs showed:
 - **Bran is reached only once *Rats in the Cellar* is over,** since that quest needs him.
 - **People are known by the world's own list,** not by an id that begins with `npc:`. Vesper-9's ids begin otherwise,
   and rules that looked at the id had passed over everybody in it. That was a fault of today's game too.
+- **The record is a part of the campaign of its own,** `life_stories`, not in the quest log: the player's view carries
+  that log, and the record holds what the hero hasn't heard.
+- **Coming back shows what waited:** the change the hero is shown on returning after 14 days or more is what teaches
+  them that somebody moved.
+- **The hero's sides are kept when a story ends,** so its last words can look back on every chapter.
+- **The card's coin moves give all that is needed,** and only when the purse covers it. A smaller sum is typed, and the
+  card says so.
+- **The moves of a plan stand on both cards,** the story's and the plan's own.
 - **Naia of the Open Hand,** Aurelia's twelfth written person, belongs to no town, so nothing reaches her.
 
 ## 11. What the owner decided

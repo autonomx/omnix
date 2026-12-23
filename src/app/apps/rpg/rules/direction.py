@@ -71,7 +71,7 @@ Activity = Literal["idle", "neither", "busy"]
 ACTIVITY: dict[str, Activity] = {
     **dict.fromkeys(("look", "wait", "clarify"), "idle"),
     **dict.fromkeys(("status", "hotbar", "let_go", "equip", "unequip", "drop", "settings", "note_preference", "rewind", "grow",
-                     "story_arc"), "neither"),
+                     "story_arc", "life_story"), "neither"),
     **dict.fromkeys(("travel", "trade", "use_item", "give", "take", "rest", "quest", "practice", "party", "order",
                      "talk", "fight", "ability", "check", "growth_service", "learn_power", "act", "explore", "provision", "wayside",
                      "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "kin",

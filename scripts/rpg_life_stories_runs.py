@@ -140,7 +140,7 @@ class Run:
         was = self.book["open"]
         self.book = record.kept_after(self.book, before, self.sim, applied, day=self.day, follow=follow)
         self._noted(was)
-        self.sim.setdefault("quest_state", {})["life_stories"] = self.book  # the choice reads whom they follow
+        self.sim["life_stories"] = self.book  # the choice reads whom they follow
 
     def _noted(self, was: dict[str, Any]) -> None:
         now = self.book["open"]

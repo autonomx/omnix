@@ -31,7 +31,7 @@ def _held(document: dict, who: str, thread: str = "side-1", status: str = "runni
 
 
 def _follow(document: dict, who: str) -> dict:
-    _sim(document)["quest_state"]["life_stories"] = {"open": {"npc_id": who}}
+    _sim(document)["life_stories"] = {"open": {"npc_id": who}}
     return document
 
 

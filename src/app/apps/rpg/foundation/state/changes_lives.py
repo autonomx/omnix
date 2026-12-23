@@ -337,6 +337,18 @@ class ChangesSeen(_Change):
     day: int = Field(ge=0)
 
 
+class LifeStoriesKept(_Change):
+    """The life stories' record after a turn (life-stories.md, section 4): the parts that changed, whole. It holds
+    what the hero hasn't heard of. Never sent."""
+
+    type: Literal["life_stories_kept"] = "life_stories_kept"
+    day: int = Field(ge=0)
+    open: dict[str, Any] | None = None  # {}: they follow nobody now
+    aside: list[dict[str, Any]] | None = None
+    over: list[dict[str, Any]] | None = None
+    deeds: dict[str, list[dict[str, Any]]] | None = None
+
+
 class HomeMoved(_Change):
     """Someone of the world moves to another settlement (lives-that-change.md, section 3): their home there from
     ``day``, read before the world's rows by whoever asks where they live. Never sent."""

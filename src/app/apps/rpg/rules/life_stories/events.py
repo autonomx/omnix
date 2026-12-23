@@ -35,7 +35,7 @@ def event(kind: str, of: str, how: str, day: int, who: Sequence[str], ids: Itera
           hero: Mapping[str, Any] | None = None, **more: Any) -> dict[str, Any]:
     return {"id": f"{kind}:{of}:{how}:{day}", "kind": kind, "how": how, "day": day, "of": of,
             "who": [npc for npc in dict.fromkeys(who) if npc and npc != HERO],
-            "ids": [one for one in dict.fromkeys(ids) if one], "cause": {key: _s(cause[key]) for key in ("kind", "id")}
+            "ids": [one for one in dict.fromkeys(ids) if one], "cause": {key: _s(cause.get(key)) for key in ("kind", "id")}
             if cause.get("kind") else {}, "hero": dict(hero or {}), **{key: value for key, value in more.items() if value not in ("", None, {})}}
 
 

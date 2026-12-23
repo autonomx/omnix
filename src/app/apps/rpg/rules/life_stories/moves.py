@@ -20,7 +20,7 @@ By = Literal["game_master", "force", "act", "written"]
 
 def followed(simulation: Mapping[str, Any]) -> str:
     """The person the open life story follows, or ""."""
-    return _s(_d(_d(_d(_sections.quest_state_of(simulation)).get("life_stories")).get("open")).get("npc_id"))
+    return _s(_d(_d(_sections.life_stories_of(simulation)).get("open")).get("npc_id"))
 
 
 def held_by(simulation: Mapping[str, Any], npc_id: str) -> set[str]:

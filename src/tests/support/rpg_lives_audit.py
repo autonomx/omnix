@@ -77,7 +77,7 @@ def in_state(document: dict, state: str, who_: list[str]) -> dict:
         polities["polity:audit"] = {"id": "polity:audit", "offices": {
             f"seat-{at}": {"id": f"seat-{at}", "kind": "seat", "holder": npc} for at, npc in enumerate(who_)}}
     elif state == "followed":
-        simulation.setdefault("quest_state", {})["life_stories"] = {"open": {"npc_id": who_[0]}}
+        simulation["life_stories"] = {"open": {"npc_id": who_[0]}}
     return document
 
 

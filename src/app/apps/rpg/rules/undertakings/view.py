@@ -48,6 +48,7 @@ from app.apps.rpg.foundation.state.changes import (
     ConductMoved,
     GoodsHeld,
     HomeMoved,
+    LifeStoriesKept,
     LaterFactSet,
     LaterFactSettled,
     OthersPetitioned,
@@ -104,7 +105,7 @@ HIDDEN = (TroubleBegan, TroubleSettled, TroubleEased, RoadWatched, UndertakingBe
           MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed,
           WindowOpened, TieMoved, MeetingsPlanned,  # social life's too (social-life.md, section 11)
           AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
-          SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
+          SettlementLeft, ChangesSeen, LifeStoriesKept,  # and npc-lives.md's, but AspirationLearned (section 10)
           CaravanRobbed, OthersPetitioned, HomeMoved, GoodsHeld,  # and the later kinds' (rob; organize, lives-that-change.md)
           LaterFactSet, LaterFactSettled,  # and what waits for its day (delayed-consequences.md, section 3)
           DeedCounted,  # a deed that will lead to something, by its author's name for it (section 5)

@@ -18,7 +18,7 @@ from app.apps.rpg.foundation.state.changes import ChangesSeen, StateChange
 from app.apps.rpg.rules.life_stories import chapters as C
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.life_stories import learning as L
-from app.apps.rpg.rules.life_stories import opening, ties
+from app.apps.rpg.rules.life_stories import opening, part, ties
 
 
 WISH_DAYS = 30  # with no chapter for so long, a story about a wish takes in another trouble of theirs
@@ -185,6 +185,7 @@ def _over(story: Mapping[str, Any], day: int, end: str) -> dict[str, Any]:
     chapters = _l(story.get("chapters"))
     return {**{key: story[key] for key in ("id", "npc_id", "since", "opened", *ties.KEYS, "goal", "base", "events")},
             "wording": _l(story.get("wording"))[-1:], "day": day, "end": end, "chapters_told": len(chapters),
+            "sides": part.sided(story),
             "last": dict(chapters[-1]) if chapters else {}, **({"closed": True} if end == C.ROOM else {})}
 
 

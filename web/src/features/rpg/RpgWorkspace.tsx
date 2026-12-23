@@ -217,7 +217,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     activeQuests,
     storyCards,
     brokerCards,
-    undertakingCards,
+    undertakingCards, lifeStoryCards, following,
     quickActions,
     storyMessages,
     recentEvents,
@@ -646,6 +646,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             bestiary, journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents,
             worldChanges,
             stories: storyCards, onStoryChanged: refreshAfterTurn, brokers: brokerCards, undertakings: undertakingCards,
+            lifeStories: lifeStoryCards,
             sessionId: selectedLiveSessionId || undefined,
             // A log action is a turn like any other: the card names the quest and what to do with it.
             onQuestAction: selectedLiveSessionId && !createJobMutation.isPending
@@ -659,7 +660,8 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           onTurnApplied={refreshAfterTurn}
           panel={openPanel} tableThemeFollows={tableTheme.worldTheme}
           survival={survival}
-          world={{ family, loreReturn, npcRelationships, partyMembers, politics, talk: { ...talk, pick: pickPerson }, worldStateRows }}
+          world={{ family, loreReturn, npcRelationships, partyMembers, politics, talk: { ...talk, pick: pickPerson }, worldStateRows,
+            follow: { following, sessionId: selectedLiveSessionId || undefined, onChanged: refreshAfterTurn } }}
           worldHere={worldRail}
         />
       </RpgPlayPanels>
