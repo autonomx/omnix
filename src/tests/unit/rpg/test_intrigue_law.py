@@ -286,3 +286,12 @@ def test_a_ward_a_trail_a_search_and_a_confession_name_the_hero_whatever_they_we
     doc, _ = reduce(doc, [act])
     changes = tie.at_once(_sim(doc), LB.act(L.state(_sim(doc)), "act:x"), how=how)
     assert [change.how for change in _of(changes, c.OffenceIdentified)] == [how] and _of(changes, c.GuiseTied)
+
+
+def test_the_card_says_what_the_look_worn_is_looked_for_here_and_no_other_look() -> None:
+    from app.apps.rpg.rules.intrigue.view import guise_card
+
+    doc = _case(_hooded(_at(present=(ALDRIC,))))
+    assert any("theft" in one for one in guise_card(_sim(doc))["wanted"])
+    assert "wanted" not in guise_card(_sim(_hooded(_at(present=(ALDRIC,)))))
+    assert "wanted" not in guise_card(_sim(_case(_hooded(_at(present=(ALDRIC,))), look=OTHER)))

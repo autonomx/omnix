@@ -2,6 +2,7 @@ import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgW
 import { BROKERS } from './rpgBrokerSectionFields';
 import { conductProblem } from './rpgConductSectionFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
+import { INTRIGUE_WORDS, NOTHING_SHARED, WATCH, watchRow } from './rpgWatchSectionFields';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
 
 export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
@@ -14,7 +15,7 @@ export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
 export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
-  | 'fact_effects' | 'deed_facts' | 'brokers' | 'word';
+  | 'fact_effects' | 'deed_facts' | 'brokers' | 'word' | 'watch';
 export type NameOf = (id: unknown) => string;
 
 /**
@@ -32,6 +33,7 @@ type PlayFieldKind =
   | { key: string; label: string; kind: 'number'; min?: number; max?: number; step?: number; nullable?: boolean }
   | { key: string; label: string; kind: 'select'; options: Array<[string, string]>; nullable?: string }
   | { key: string; label: string; kind: 'ref'; refs: RefKind[]; optional?: string }
+  | { key: string; label: string; kind: 'refs'; refs: RefKind[]; max?: number }
   | { key: string; label: string; kind: 'tags' }
   | { key: string; label: string; kind: 'facts' }
   | { key: string; label: string; kind: 'bool' }
@@ -541,7 +543,7 @@ const EFFECT_KINDS: Array<[string, string]> = [
   ['price', 'Prices move'], ['waive', 'An offer given free once'], ['closes', 'A seller stops trading'],
   ['place', 'A line added to a place'], ['whereabouts', 'A person keeps to one place, or is gone'],
   ['standing', 'A group’s standing moves'], ['quest', 'A quest opens or closes'],
-  ['character', 'A person changes, one step'],
+  ['character', 'A person changes, one step'], ['captive', 'A person is taken and held'],
 ];
 
 const TRAIT_OPTIONS: Array<[string, string]> = [
@@ -562,11 +564,12 @@ const FACT_EFFECTS: PlayRows = {
     { key: 'region', label: 'Region (price)', kind: 'ref', refs: ['regions'], optional: 'None' },
     { key: 'percent', label: 'Percent (price)', kind: 'number', min: -90, max: 500 },
     { key: 'offer', label: 'Offer key (free offer)', kind: 'text' },
-    { key: 'location', label: 'Place (a line, whereabouts)', kind: 'ref', refs: ['places'], optional: 'None' },
+    { key: 'location', label: 'Place (a line, whereabouts, where they are held)', kind: 'ref', refs: ['places'], optional: 'None' },
     { key: 'line', label: 'The line (place)', kind: 'textarea' },
-    { key: 'npc', label: 'Person (whereabouts, a person changes)', kind: 'ref', refs: ['people'], optional: 'None' },
+    { key: 'npc', label: 'Person (whereabouts, a person changes or is held)', kind: 'ref', refs: ['people'], optional: 'None' },
     { key: 'activity', label: 'Doing (whereabouts)', kind: 'text' },
-    { key: 'group', label: 'Group (standing)', kind: 'text' },
+    { key: 'group', label: 'Group (standing, or who holds them)', kind: 'ref', refs: ['groups'], optional: 'None' },
+    { key: 'ransom', label: 'Ransom in the smallest coin (held; blank: by their level)', kind: 'number', min: 0, nullable: true },
     { key: 'delta', label: 'By (standing; 1 or -1 for a trait)', kind: 'number', min: -100, max: 100 },
     { key: 'trait', label: 'Trait (a person changes)', kind: 'select', options: TRAIT_OPTIONS },
     { key: 'leaning', label: 'Or leaning (a person changes)', kind: 'select', options: LEANING_OPTIONS },
@@ -589,15 +592,21 @@ const EFFECT_FIELDS: Record<string, string[]> = {
   price: ['provider', 'region', 'percent'], waive: ['provider', 'offer'], closes: ['provider'],
   place: ['location', 'line'], whereabouts: ['npc', 'location', 'activity'], standing: ['group', 'delta'],
   quest: ['opens', 'closes_quest'], character: ['npc', 'trait', 'delta', 'leaning', 'stance'],
+  captive: ['npc', 'location', 'group', 'ransom'],
+};
+/** The fields the form keeps under another name than the stored effect's. */
+const STORED_AS: Record<string, Record<string, string>> = {
+  quest: { closes_quest: 'closes' }, captive: { location: 'at', group: 'by' },
 };
 
 /** A stored fact effect (``{when, <kind>: {...}, told}``) as the form's flat row, and back. */
 export function effectRow(stored: PlayRow): PlayRow {
   const effect = Object.keys(EFFECT_FIELDS).find((kind) => stored[kind] && typeof stored[kind] === 'object') ?? 'place';
   const fields = { ...(stored[effect] as Record<string, unknown>) };
-  if (effect === 'quest' && 'closes' in fields) {
-    fields.closes_quest = fields.closes;
-    delete fields.closes;
+  for (const [shown, kept] of Object.entries(STORED_AS[effect] ?? {})) {
+    if (!(kept in fields)) continue;
+    fields[shown] = fields[kept];
+    delete fields[kept];
   }
   return { when: stored.when ?? {}, effect, told: stored.told ?? '', ...fields };
 }
@@ -608,7 +617,7 @@ export function storedEffect(row: PlayRow): PlayRow {
   for (const key of EFFECT_FIELDS[effect] ?? []) {
     const value = row[key];
     if (value === '' || value === null || value === undefined) continue;
-    fields[key === 'closes_quest' ? 'closes' : key] = value;
+    fields[STORED_AS[effect]?.[key] ?? key] = value;
   }
   return { when: row.when ?? {}, [effect]: fields, told: row.told ?? '' };
 }
@@ -669,6 +678,12 @@ export const PLAY_SECTIONS: PlaySection[] = [
     rows: BROKERS,
     read: (draft) => rowsOf((draft as Record<string, unknown>).brokers),
     write: (draft, rows) => ({ ...draft, brokers: rows as never }),
+  },
+  {
+    id: 'watch', label: 'Watch', summary: 'Who keeps the peace, where their cells are, and the court that hears a case. Empty: nobody is the law.',
+    rows: WATCH,
+    read: (draft) => rowsOf((draft as Record<string, unknown>).watch).map(watchRow),
+    write: (draft, rows) => ({ ...draft, watch: rows as never }),
   },
   {
     id: 'word', label: 'Word', summary: 'What the world\u2019s people call fame and the hero\u2019s traits, its crier, and how fast its news travels. Empty: the era\u2019s words.',
@@ -740,7 +755,9 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_no_one_sells_a_shooter: 'has an ability that needs a weapon that shoots, which no one sells; stalls sell a plain bow (a note: it can be published)',
     play_section_broker_not_member: 'is kept by someone who does not answer for its group',
     play_section_unknown_fact: 'has a later fact stopped by one nothing in the world writes',
+    ...INTRIGUE_WORDS,
   };
+  if (code === 'play_section_nothing_shared') return NOTHING_SHARED;
   if (code === 'play_section_bad_ward' || code === 'play_section_ward_no_other_way') return describeWard(finding);
   const later: Record<string, string> = {  // a row's whole name (``quest:step#row``) follows the code
     play_section_repeated_deed_fact: 'Two deeds have the same name',

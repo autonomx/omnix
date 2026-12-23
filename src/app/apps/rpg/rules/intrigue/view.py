@@ -46,9 +46,21 @@ def on_card(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return {"told_name": name} if name else {}
 
 
+def _wanted(simulation: Mapping[str, Any]) -> list[str]:
+    """What this look is looked for, as the notices where the hero stands say: "theft"."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import court, law
+    from app.apps.rpg.rules.intrigue.arrests import sought_for
+
+    here = routines.hero_location(simulation)
+    law_id = law.law_at(simulation, here)
+    cases = sought_for(simulation, law_id, here) if law_id else []
+    return list(dict.fromkeys(court.offence_words(simulation, case) for case in cases))
+
+
 def guise_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The status row's guise: the look, the name in use, how it holds, and who has shown that they see through it;
-    {} for a hero who goes as themself. Never who was fooled."""
+    """The status row's guise: the look, the name in use, how it holds, what it is looked for where the hero is, and
+    who has shown that they see through it; {} for a hero who goes as themself. Never who was fooled."""
     from app.apps.rpg.rules.intrigue.names import in_use
     from app.apps.rpg.rules.party.members import person
 
@@ -60,6 +72,9 @@ def guise_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
         row = S.guise(simulation, look)
         if row.get("kind") != B.COVERED:
             out["holds"] = HOLDS.get(_s(row.get("hold")), HOLDS[B.COST])
+        wanted = _wanted(simulation)
+        if wanted:
+            out["wanted"] = wanted
         seen = sorted({_s(person(simulation, npc).get("name")) for npc, one in
                        _d(_d(S.part_of(simulation).get("looks")).get(look)).items()
                        if _d(one).get("told") and _d(one).get("seen") == B.KNOWS} - {""})

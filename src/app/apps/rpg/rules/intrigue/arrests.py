@@ -45,20 +45,22 @@ def opening(simulation: Mapping[str, Any], law_id: str, band: Sequence[str], pen
     return Opening(base, tie.reading(base, law_id, worn), tuple(tie.rest(pending)), looked, worn)
 
 
-def sought_here(simulation: Mapping[str, Any], law_id: str, place_id: str) -> bool:
-    """Whether the watch at ``place_id`` looks for the look worn: an open case under it, not yet given up, whose
+def sought_for(simulation: Mapping[str, Any], law_id: str, place_id: str) -> list[dict[str, Any]]:
+    """What the watch at ``place_id`` looks for the look worn for: the open cases under it, not yet given up, whose
     notice has come."""
     from app.apps.rpg.rules.crime.tick import sought
 
     worn = S.worn(simulation)
     if not worn or not tie.unknown_in(simulation, law_id):
-        return False
+        return []
     today = L.today(simulation)
-    for row in tie.cases_of(simulation, law_id, worn):
-        known = int(row.get("known_day") or 0)
-        if sought(simulation, {**row, "guise": {"look": worn}}) and today >= known + L.notice_days(simulation, row, place_id):
-            return True
-    return False
+    return [row for row in tie.cases_of(simulation, law_id, worn)
+            if sought(simulation, {**row, "guise": {"look": worn}})
+            and today >= int(row.get("known_day") or 0) + L.notice_days(simulation, row, place_id)]
+
+
+def sought_here(simulation: Mapping[str, Any], law_id: str, place_id: str) -> bool:
+    return bool(sought_for(simulation, law_id, place_id))
 
 
 def who_stops(simulation: Mapping[str, Any], law_id: str, place_id: str, guards: Sequence[str], *, wanted: bool

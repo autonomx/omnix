@@ -34,6 +34,18 @@ describe('RpgPlayerRail', () => {
     expect(screen.queryByText('Longbow of the Boreal Wind')).not.toBeInTheDocument();
   });
 
+  it('shows the guise under the name, a held companion on their line, and what waits beside the quests', () => {
+    const [first, ...others] = partyMembers;
+    const intrigue = { guise: { look: 'a hooded stranger', name: '', holds: '', wanted: [], seenThrough: [] },
+      captives: [{ npcId: 'npc:held', name: first.name, companion: true, by: 'the Ash Band', where: 'the mill' }],
+      help: { name: 'Mira', brought: 'a second key' } };
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} heroSummary={{ ...previewHeroSummary, intrigue }}
+      partyMembers={[{ ...first, npcId: 'npc:held' }, ...others]} />);
+    expect(screen.getByLabelText('Your guise')).toHaveTextContent('Going as a hooded stranger');
+    expect(screen.getByRole('region', { name: 'Party members' })).toHaveTextContent('Held by the Ash Band at the mill');
+    expect(screen.getByRole('region', { name: 'Waiting on you' })).toHaveTextContent('They brought you a second key.');
+  });
+
   it('says when growth points wait and opens where they are spent', () => {
     const onOpenLevelChoice = vi.fn();
     const { rerender } = renderWithProviders(<RpgPlayerRail {...baseRailProps} onOpenLevelChoice={onOpenLevelChoice} />);

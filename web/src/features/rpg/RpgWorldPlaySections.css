@@ -199,7 +199,8 @@
   }
 
   .rpg-play-price,
-  .rpg-play-lever {
+  .rpg-play-lever,
+  .rpg-play-refs {
     align-items: center;
     display: flex;
     flex-wrap: wrap;
@@ -221,7 +222,8 @@
     font-size: 0.75rem;
   }
 
-  .rpg-play-lever select {
+  .rpg-play-lever select,
+  .rpg-play-refs select {
     flex: 1 1 10rem;
     width: auto;
   }

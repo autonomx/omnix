@@ -5,6 +5,7 @@ import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgLocalMap } from './rpgLocalMap';
 import { PersonBadge } from './figures/PersonBadge';
 import { useRpgLoreLinks } from './rpgLoreLinks';
+import { RpgToldName } from './RpgIntrigueCards';
 import { RpgMapDialog } from './RpgMapDialog';
 import { RpgMapThumbnail, useRpgCardMapChain } from './RpgMapThumbnail';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
@@ -279,6 +280,7 @@ export function RpgWorldRail({
             ))}
           </div>
         ) : <p className="rpg-here-empty">No one else is here.</p>}
+        {(here.talkTo ?? []).map((person) => <RpgToldName key={`told-${person.id}`} name={person.name} told={person.toldName} />)}
         {(here.talkTo ?? []).map((person) => <RpgHereAsks key={`asks-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
         {(here.talkTo ?? []).map((person) => <RpgHereMemories key={`remembers-${person.id}`} person={person} />)}
         {(here.talkTo ?? []).map((person) => <RpgHereHeardOf key={`heard-${person.id}`} person={person} />)}
