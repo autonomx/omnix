@@ -1,9 +1,11 @@
 # Written layers: making the deeper questions good enough to turn on
 
-Status: **proposal, second draft, 2026-12-22.** It continues [deep-quests.md](deep-quests.md), step 3. Built so far, on
-branch `rpg-deep-quests`: the secret-matcher fix (section 3) and step 1's measurement (section 4). **Nothing after step 1
-is built, and nothing will be until the owner has seen section 4.** This draft takes in the first review. Functions are
-named rather than lines, since the branch is being merged elsewhere.
+Status: **paused, 2026-12-22, by the owner's decision, once the small fixes under way are done.** Second draft; its
+eight questions were decided the same day, all as recommended, and stand for whoever takes it up again. It continues
+[deep-quests.md](deep-quests.md), step 3. Built, on branch `rpg-deep-quests`: the secret-matcher fix (section 3) and
+step 1's measurement (section 4). **Steps 2 to 7 aren't started.** What comes first instead is
+[life-stories.md](life-stories.md), a way for a quest to grow that needs no hidden truth. Functions are named rather
+than lines, since the branch is being merged elsewhere.
 
 ## In short
 
@@ -19,7 +21,8 @@ Step 1 measured the measure itself, on our own hand-written questions as well:
   103, sets without it 8 of 71. Our own questions hang on no single clue.
 - **The judge can't be trusted yet.** Our own questions fail its bar too. And through a fault in the trial script it
   never saw what an ending does, so the first draft's case against the endings was wrong.
-- **One of our own questions fails completely**: the second of *The Missing Guards*. That one is in the game today.
+- **One of our own questions failed completely**: the second of *The Missing Guards*. Its question has since been
+  reworded, which helps by half; its answer's parts need rewording too (section 4).
 
 The rest of the plan: write in stages, have a reader who doesn't know the answer test the clues before a draft is taken,
 repeat the trial on new quests too, and stop if it fails again. Written layers stay off throughout, and turning them on
@@ -176,8 +179,23 @@ question is wrong for its answer:
 - Parts B and C say why that order was given, and that Aldric didn't know who was at the mill. Nobody who is asked why
   the guards stayed away thinks to say that.
 
-This is in the game now. A player who found the clues would be told two things that don't answer what they were asked.
-The mend is small: ask something the whole answer replies to, or split it. It is the author's text, so it is Q-975.
+A player who found the clues would be told two things that don't answer what they were asked.
+
+**Mended (Q-975).** The question is now *Why wouldn't they trust the town, and did the town mean them harm?* Its
+sets were read again ([results](../../measurements/rpg-missing-guards-order-2026-12-22.md)):
+
+| | Sets passing, Opus | Sets passing, Sonnet |
+|---|---|---|
+| The old question | 0 of 16 | 0 of 16 |
+| The new question, same parts | 10 | 0 |
+| The new question, with parts B and C reworded (on the branch now): the readings it was written from | 15 | 16 |
+| **The same, read afresh** | **14** | **11** |
+
+The last row is the fair one. What is still missed is part C, that the town meant no harm.
+
+**What it teaches step 2:** the wording of the parts matters as much as the question. A part has to be one thing, said as
+a reader would conclude it. With two facts in one part, or with what somebody *didn't* know, readers who had understood
+the story were marked as missing it. Much of what looked like Sonnet reading worse than Opus was this.
 
 ### The judge
 
@@ -209,9 +227,18 @@ The mend is small: ask something the whole answer replies to, or split it. It is
 | | Outcome |
 |---|---|
 | Cold reading | Holds. It becomes the gate, over **every** set that can bring the answer |
-| The bar for it | "Always, by every reader" is more than our own questions manage. Proposed: Q-965 |
+| The bar for it | "Always, by every reader" is more than our own questions manage. Decided: Q-965 |
 | The judge | Can't decide as it is. It is mended before the next trial (Q-973) |
-| Our own questions | One needs mending (Q-975) |
+| Our own questions | One needed mending (Q-975): question and parts are done |
+
+**Three things to carry into step 2,** from the owner's review of the six sets and what followed:
+
+- **Say what must be established and what may only be suspected.** A clue set can prove one part of an answer and make
+  another likely. Today both count as shown. The writer should mark which is which, and the game shouldn't announce a
+  suspicion as a finding.
+- **When a reader misses something, check the answer and the clue before blaming the reader.** Both real faults found so
+  far were in our wording.
+- **A cold reading says whether a mystery is fair, and nothing more.** It can't say whether a story is any good.
 
 ## 5. The proposal from here
 
@@ -233,7 +260,8 @@ The mend is small: ask something the whole answer replies to, or split it. It is
 If none is chosen, that try ends and the loose end is kept. The writer isn't made to take the least bad one.
 
 **The question comes last in this stage, and is checked against the parts:** every part must be something a person would
-say in reply to it. *The Missing Guards* shows why.
+say in reply to it. Each part is one thing, in the words of somebody who has worked it out. *The Missing Guards* shows
+why.
 
 The result is put together into **the same single draft as today**. `written.check` reads it whole, and it is read again
 when it comes back and when its question opens. No stage gets around a rule. A stage that is refused is written again by
@@ -376,7 +404,11 @@ shipped quest that four rounds of review had missed.
 
 ## 8. Questions for the owner
 
-| Q | Question | Recommendation | Needed before |
+**All eight were decided as recommended, by the owner, on 2026-12-22.** One thing in Q-965 is still the owner's to do:
+read the [six sets](../../measurements/rpg-layer-cold-reading-2026-12-22.md) the readers disagree on. That settles which
+reader the bar is measured with.
+
+| Q | Question | Decided | Needed before |
 |---|---|---|---|
 | Q-965 | What must a question's clue sets pass? | **Every set that can bring the answer is solved in at least two of three readings.** With Opus reading, four of our five pass, and the fifth has a real fault. With Sonnet only one does. The readers disagree on about six sets: read those yourself, without the answers, and use the reader who is more like you | step 2 |
 | Q-966 | May a written clue show the whole answer? | Yes, one in a question, never told freely by a person, and only when the sets without it can be solved too | step 2 |
@@ -387,14 +419,17 @@ shipped quest that four rounds of review had missed.
 | Q-974 | If a player has only one model set up, may it read its own clues? | Yes, in a separate call that never sees the answer, but only if the trial shows that such a reader agrees with the outside one. Otherwise written layers need a second model | step 3 |
 | Q-975 | Is the second question of *The Missing Guards* changed now? | Yes, on its own, whatever is decided here. Ask something its whole answer replies to, then read its sets again | nothing waits for it |
 
-The next free number is Q-976. Q-843, whether to turn written layers on, stays closed until step 7 has passed and the
-owner has read its results.
+Q-976 to Q-1009 are [life stories'](life-stories.md); the next free number is Q-1010. Q-843, whether to turn written
+layers on, stays closed until step 7 has passed and the owner has read its results.
 
 ## 9. Order of work
 
 1. ~~Section 3's fix, with its tests.~~ Done.
-2. ~~Step 1, the measurement.~~ Done. **Stopped here, for the owner.**
-3. *The Missing Guards*, if Q-975 is yes.
+2. ~~Step 1, the measurement.~~ Done.
+3. *The Missing Guards*: ~~the question, then parts B and C~~ done, and read afresh.
+
+**Paused here (2026-12-22).** What follows is for when it is taken up again.
+
 4. **Steps 2 and 3** together, then steps 4 to 6.
 5. **Step 7**, and the report. Then Q-843, separately.
 

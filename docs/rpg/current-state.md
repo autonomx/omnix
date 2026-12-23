@@ -50,9 +50,9 @@ The four strict xfails in the playthrough suite:
 - A spot check of the intent held-out set's labels: most of M2's remaining misses are label questions
   ([rpg-intent-label-review-2026-10-26.md](../measurements/rpg-intent-label-review-2026-10-26.md): 22 items).
 - Permission to run the web typecheck.
-- Written layers, Q-965 to Q-969 and Q-973 to Q-975 ([written-layers.md](design/written-layers.md), second draft): how
-  layers written in play get good enough, and whether the second question of *The Missing Guards* is mended now. Q-843,
-  turning them on, waits for a trial that passes. They are built and off.
+- Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
+  are built and off, and Q-843, turning them on, stays closed. If the work is taken up again, six clue sets are to be
+  read cold first ([the page](../measurements/rpg-layer-cold-reading-2026-12-22.md)), which settles the reader (Q-965).
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
 - Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, committed d11f6dec3a;
@@ -373,7 +373,9 @@ The four strict xfails in the playthrough suite:
   5; [Haiku](../measurements/rpg-layers-haiku-2026-12-22.md), [Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md)).
   Our own five layers were measured the same way
   ([results](../measurements/rpg-layer-measure-2026-12-22.md)): four of five pass the cold read, and the second question
-  of *The Missing Guards* fails it whole. A withheld quest line's short sentences no longer match on one ordinary word
+  of *The Missing Guards* failed it whole. Reworded, it passes for 10 of 16 sets with Opus reading and none with Sonnet;
+  with two parts of its answer reworded as well, 15 and 16
+  ([results](../measurements/rpg-missing-guards-order-2026-12-22.md)), which waits for the owner. A withheld quest line's short sentences no longer match on one ordinary word
   (`rules/secrets.py`), which had refused good drafts and thinned small talk.
   Four agent review rounds, the last satisfied; what was changed after it wasn't reviewed again. Gates: the targeted
   tests, the published-world golden, ruff and lint. Owed: the full suites (the owner's to run), and the merge.

@@ -1,0 +1,157 @@
+# Reviews of Life stories
+
+What each review of [life-stories.md](life-stories.md) found and what was done about it. The plan alone says what is to
+be built. Section numbers are the plan's, as the draft that was read had them.
+
+The owner forwarded five reviews on 2026-12-22, of the first to the fifth draft. Each led to the next draft, and no
+record of them was kept point by point. This page begins with the sixth.
+
+## Sixth draft, 2026-12-23
+
+**Codex wasn't asked.** Its first round stopped at the account's usage limit, which resets on 2027-01-20, and the owner
+said to go on without it. So the review from here on is a Claude agent's alone, beside what the owner forwards.
+
+**The owner's sixth review.** Verdict: the direction is approved; ready for a seventh draft, not for building.
+
+| Review point | Seventh draft |
+|---|---|
+| 1. The end of a seven-day move doesn't bring everybody back | Taken. It holds for somebody with no written day: the move also writes their last place. That place is now marked as lent, and a fact's move is mended with it (section 4, *Who may move them*) |
+| 2. The rule on who may move somebody must cover every path | Taken. Five places instead of four, with a layer written during play. Two more ways are named that need no check, and why |
+| 3. Loans and gifts don't match the game's rules | Taken. One number for what is still needed, *found* on the trouble, the trouble's id on a loan, and a covering loan that stops the plan (section 4, *Turning points*) |
+| 4. A paused wish must be paused everywhere | Taken. Every place that acts on one is named. A word for or against isn't recorded, since it would use up 90 days |
+| 5. The return report needs the real move | Taken. The story writes down each move as it happens |
+| 6. A chapter must use up only the events it tells | Taken (section 4, *Turning points*) |
+| 7. Bran's first chapter says things no record shows | Taken. New title and text, from his being short, his goal, his character and Tomas's debt. The road may be told, never that the hero did it for him |
+| 8. What is kept has no limit | Taken as an open question with a recommended table (Q-1006) |
+| 9. World lives and people with a seat | Taken. The code already leaves out every office holder, so nothing changes. The audit must show that |
+| 10. Nine checks before the Bran scripts | Taken, among the eleven things tried in step 1. Those on moves and coin must pass before the owner reads anything of Bran |
+
+**Agent review, round 1.** Verdict: not satisfied. Nothing blocking, 6 major and 10 minor points. It read the code and
+ran nothing.
+
+| Review point | Seventh draft |
+|---|---|
+| A1-1, major. Tomas's debt can't be written in a bundle, lapses after 60 days, and Tomas may pay it himself; a way once tried is never tried again | Taken: section 5 and a row in section 6. Trying again is a new rule for everybody, so it is a question (Q-1007) |
+| A1-2, major. A part loan records nothing, a covering loan doesn't stop the plan, and a gift needs a plan under way | Taken as in point 3 above. A gift without a plan is Q-1009 |
+| A1-3, major. The Journal's card already shows how a plan came out | Taken: its own row in *How the hero learns*, and what happens if the fourth group is large |
+| A1-4, major. Dropping a plan "before its next step" misses one with no step left, and those made for a wish | Taken: *How a plan is dropped* (section 4) |
+| A1-5, major. Most changes carry no cause | Taken: an optional cause on three changes, and a closed table for the hero's own act |
+| A1-6, major. Step 1 tries rules that are built in step 2, and the sample act is only a text | Taken: the rules are written in their final place behind a switch, and the act is written so that it loads |
+| A1-7. A story opening on something settled in the same act | Taken (*Opening*) |
+| A1-8. A layer written in play can move anybody | Taken: the fifth place |
+| A1-9. The game master can bring an author's step forward | Taken: it counts as the author's step |
+| A1-10. The end of a move, asked at two minutes; an older step uncovered; a quarantine | Taken, with a table of which move counts, and trial 3 |
+| A1-11. A teacher reads a pupil's paused wish | Taken |
+| A1-12. The cells had no turning point | Taken |
+| A1-13. Only ten settled troubles are kept, and deaths are written in several ways | Taken: a copy is kept, and a death is read from who is dead before and after |
+| A1-14. The pace of shortage by the road | Taken as Q-1008 |
+| A1-15. Three people in Vesper-9 have a wish, not four, and nothing says that Tomas eats at the Flagon | Taken. Both were wrong |
+| A1-16. More things move people than the note lists | Taken: they are in the audit's second list |
+
+Found while checking, beyond both reviews:
+
+- **A fault on `main`.** A plan to raise coin that is stopped by the hero with coin in its pot never ends. A scratch run
+  of 200 days left it under way, its person busy and the trouble neither answered nor lapsed. It isn't fixed; the note
+  puts it first in step 1.
+- Putting coin in a plan gives everything the hero carries, up to what is missing, so "three silver" couldn't be chosen
+  (Q-1009).
+- A goal's date is renewed by every step, also one that moves nobody, so an old move could win over a later one.
+
+What the agent didn't check: how many people are left out in a campaign that has been launched; how a hero hears of a
+trouble in ordinary talk; the trade figures; how often character changes; whether runs of 100 and 250 days are
+practical; the story job's queue, `for_the_model` and the web card; and work on other branches, Vesper-9's new content
+among it.
+
+## Seventh draft, 2026-12-23
+
+**Agent review, round 2.** Verdict: not satisfied. Nothing blocking, 3 major and 8 minor points. All sixteen points of
+round 1 are closed. It read the code and ran nothing. It would answer yes to all four open questions, Q-1006 with the
+changes below, and wants them answered before the runs.
+
+| Review point | Eighth draft |
+|---|---|
+| A2-1, major. The hero's stake is counted as paid and then handed back: of 100 needed, 90 in the pot and a last 10, the 90 returns | Taken. The pot is part of what was paid. What came in beyond the sum goes back, and nothing else (section 4, *Turning points*; trial 5) |
+| A2-2, major. The plan that never ends is a wider fault than described, and each way of stopping it does something else | Taken. Run again for each way, with and without coin; a table of what happens; one mend for every kind (section 4, *Turning points*). Section 5 says what a chapter tells when he gives up over doubts of the hero |
+| A2-3, major. The limit on what is kept can drop what the hero has learned or done | Taken. It is only for events they haven't heard of (section 4, *The continuing concern*) |
+| A2-4. Leaving somebody else's plan leaves the step and the meeting behind; a plan already done can't be dropped | Taken (section 4, *How a plan is dropped*; trial 8) |
+| A2-5. Where the switch lives, what the mend does to old campaigns, and which step changes the document | Taken (section 10, steps 1 and 2) |
+| A2-6. The questions are needed before the runs | Taken (sections 10 and 11) |
+| A2-7. A finished story that is forgotten could be told again; one closed by the limit isn't over | Taken, both in the table of Q-1006 |
+| A2-8. A quarantine's gates drop the mark on a lent place | Taken (section 4, *How the seven days end*) |
+| A2-9. The closed table misses four ends | Taken: a row for each (section 4, *Turning points*) |
+| A2-10. A plan fixes its sum when it begins, a friend is measured against the whole, and other pots aren't this sum's | Taken (section 4, *Turning points*) |
+| A2-11. In an old save, a place left by a fact that has ended can't be told | Taken: said, and accepted |
+
+Found while checking, beyond the review:
+
+- **The fault on `main` is wider than the round before says.** Its line there mixed two cases. A scratch run of 200 days
+  for raising coin gave: with coin in the pot, a gift of it all leaves the person busy for good; talking the leader out
+  of it leaves the trouble stuck; a leader who calls it off over doubts of the hero does both, and that one needs no
+  coin in the pot. It isn't fixed.
+
+What the agent didn't check: how often a burglary finds a partner, or a seat is won, in those few days; the trade
+figures once the road is open again; the story job's queue, the text sent to the model, the web card and the routes; and
+work on other branches, Vesper-9's new content among it.
+
+## Eighth draft, 2026-12-23
+
+**Agent review, round 3.** Verdict: not satisfied. Nothing blocking, 2 major and 5 minor points. All eleven points of
+round 2 are closed. It read the code and ran nothing. It would answer yes to all four open questions, Q-1006 with the
+fold spelled out and Q-1008 with the plan stopping too.
+
+| Review point | Ninth draft |
+|---|---|
+| A3-1, major. A stall whose step the hero spoiled unseen never settles, so a mend for settled plans misses it | Taken, and run: still under way after 200 days, with 60 coins in the pot. A second rule fails such a stall (section 4, *Turning points*) |
+| A3-2, major. Nothing says what becomes of a plan, and of the hero's coin in it, when the road's recovery ends the need | Taken. The plan stops that day and the whole stake comes back (section 4, *Turning points*; section 5; Q-1008; trial 5) |
+| A3-3. A hero who isn't in the plan, but stands there when it is to happen, is named as the cause, and the closed table has no row | Taken: a row |
+| A3-4. The fold for older events could lose the hero's part | Taken: what a fold keeps (section 4, *The continuing concern*; trial 11) |
+| A3-5. "They no longer trusted the hero" is more than the card tells | Taken: only to a hero who saw them ask about the hero, which the story writes down (section 4; section 5) |
+| A3-6. A plan stuck in an old save may have outlived its trouble | Taken: the sum is read from the plan and what was paid from its cause (section 4, *Turning points*) |
+| A3-7. "Nothing left to follow" also describes a burglary that is keeping its haul | Taken: the mend goes by kind |
+
+Found while checking, beyond the review:
+
+- **A stall that opens leaves its trouble open,** on `main` too. The run without a spoiled step showed it, and nothing
+  in the code settles it. Learning a trade and a petition leave theirs open on purpose, and their notes say so; the
+  stall's says nothing. Added to the mends of step 1.
+- When a need ended by itself, the table of the hero's part gave "You helped, and it wasn't enough", which is wrong.
+  There is now a line for it.
+
+What the agent didn't check: how often a stall's sum is really raised; how fast trade recovers; the runs of 200 days,
+which it didn't repeat; the story job's queue, the text sent to the model, the web card and the routes; and work on
+other branches, Vesper-9's new content among it.
+
+## Ninth draft, 2026-12-23
+
+**Agent review, round 4.** Verdict: satisfied. Nothing blocking or major, 8 minor points. All seven points of round 3
+are closed. It read the code and ran nothing. It would answer yes to all four open questions, and has none to add.
+
+| Review point | Tenth draft |
+|---|---|
+| A4-1. The hero's stake is added up from the last 16 things they did, so coin put in earlier is forgotten | Taken: the list never drops an entry with coin in it. Not as a sum of its own, which would change saved games in step 1 (section 4, *Turning points*) |
+| A4-2. Not only the road ends a need without coin: a meeting can settle that somebody wants out. And a stall may open on a trouble that is no longer open | Taken: only the road stops a plan, and an opened stall settles only what is still open |
+| A4-3. A stall's sum is the price of a stall, not what its owner needs | Taken: its pot never counts toward the need, and the whole stake comes back |
+| A4-4. When in the day the road ends the trouble decides who gets the coin | Taken: with the day's troubles, before coin is raised, as answered; nothing is settled twice |
+| A4-5. The cause of a plan stopped by a covering loan has no name | Taken: *what they needed was given*, with the loan's id |
+| A4-6. The hero can't know that their being there kept the others away | Taken: the card gets a line for it |
+| A4-7. The road is tried in step 1 and built in step 2 | Taken: the rule is among those behind the switch in step 1 |
+| A4-8. Wording of section 8, and a test that will need changing | Taken |
+
+What the agent didn't check: it ran no tests and no days of play; it didn't read the bundles, the web side and the game
+master's prompts again; and it named one test that will change but didn't look for all of them.
+
+## Tenth draft, 2026-12-23
+
+**Agent review, round 5.** Verdict: satisfied. Nothing blocking or major, 2 minor points. All eight points of round 4
+are closed. It read the code and ran nothing. It would still answer yes to all four open questions, and has none to
+add. Both changes below are the ones it suggested, and it asked for no further round, so none was run.
+
+| Review point | Eleventh draft |
+|---|---|
+| A5-1. The list of new stored fields leaves out what the road's rule and a way tried again need: a week of trade and 60 days of a keeper's troubles can't be read back later | Taken: three days are named, the third only if Q-1007 is yes (section 6; section 10, step 2). A dip under 40 starts the seven days over (section 5; Q-1008) |
+| A5-2. "Whatever has coin in it" also keeps coin the hero was paid or took, and many gifts could push everything else off the list | Taken: only the hero's gifts are kept, one entry a day, and the 16 count everything else (section 4, *Turning points*) |
+
+What the agent didn't check: it ran no tests and no days of play, and didn't repeat the runs of 200 days. It didn't
+measure how often trade crosses 40 or how fast ten troubles settle. It didn't read the web card, the game master's
+prompts, the story job or the bundles again, didn't list every test that will change, and didn't look at other
+branches, Vesper-9's new content among them.
