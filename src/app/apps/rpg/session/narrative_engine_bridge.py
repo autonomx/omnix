@@ -460,6 +460,7 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
         family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
     )
     from app.apps.rpg.rules.dialogue.asks import person_name
+    from app.apps.rpg.rules.intrigue.telling import for_the_narrator
     from app.apps.rpg.rules.noticing import here_now, in_the_dark
     from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why, witnesses_of
 
@@ -477,6 +478,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
             told[key] = [{"npc_id": npc_id, "name": person_name(simulation, npc_id)} for npc_id in who]
     if quiet:
         told["quiet_members"] = quiet
+    guise = for_the_narrator(simulation)
+    if guise:
+        told["hero_guise"] = guise  # stealth-and-intrigue.md, 18: both names, and who takes the hero for whom
     reaction = member_reaction(simulation)
     if reaction and reaction["speaker_id"] not in quiet:
         told["member_reaction"] = reaction

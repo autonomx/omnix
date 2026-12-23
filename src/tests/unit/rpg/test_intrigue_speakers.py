@@ -19,6 +19,7 @@ from app.apps.rpg.rules.dialogue.scene import exchanges_shown, scene_context
 from app.apps.rpg.rules.economy.trade import dealings_with
 from app.apps.rpg.rules.intrigue import rows
 from app.apps.rpg.rules.intrigue.reading import read
+from app.apps.rpg.rules.intrigue.telling import for_the_narrator
 from app.apps.rpg.session.scene_telling import scene_so_far
 from app.apps.rpg.session.turn import dialogue as turn_dialogue
 from app.apps.rpg.session.turn.seen import before_the_fooled
@@ -224,3 +225,13 @@ def test_a_keeper_who_knows_and_keeps_quiet_gives_a_member_work_as_to_anybody() 
         assert taken.open is as_anybody and bool(taken.hero_grade) is not as_anybody
         looks = [change.look for change in done.changes if isinstance(change, QuestStatusChanged)]
         assert all(bool(look) is as_anybody for look in looks)
+
+
+def test_the_narrator_is_told_whom_each_takes_the_hero_for_and_no_quiet_knower() -> None:
+    told = for_the_narrator(_sim(_doc()))
+    assert told["hero"] and told["goes_as"] and TOMAS in {row["npc_id"] for row in told["taken_in"]}
+    assert for_the_narrator(_sim(_at(SQUARE, 10 * 60, (TOMAS, ALDRIC)))) == {}
+    # who sees that something is wrong is told of as that; who knows and hasn't shown it, in the words for the fooled
+    assert [row["npc_id"] for row in for_the_narrator(_sim(_doc(B.WARY)))["uneasy"]] == [TOMAS]
+    quiet = _with(_doc(B.KNOWS), c.GuiseLooked(npc_id=TOMAS, look=LOOK, seen=B.KNOWS, name="", day=0, told=False))
+    assert not for_the_narrator(_sim(quiet))["uneasy"]

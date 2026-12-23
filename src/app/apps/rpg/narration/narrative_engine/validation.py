@@ -240,6 +240,22 @@ def _word_count(blocks: Sequence[NarrativeBlock]) -> int:
     return sum(len(block.text.split()) for block in blocks)
 
 
+def _said_the_hidden_name(request: TurnPresentationRequest, block: NarrativeBlock) -> bool:
+    """Whether somebody who takes the hero for another says the hero's own name in a quote marked theirs, or in a line
+    of theirs (stealth-and-intrigue.md, 18)."""
+    guise = request.metadata.get("hero_guise")
+    if not isinstance(guise, Mapping) or not guise.get("hero"):
+        return False
+    from app.apps.rpg.rules.dialogue.names import names_the_hero
+
+    fooled = {str(row.get("npc_id") or "") for row in guise.get("taken_in") or () if isinstance(row, Mapping)}
+    said = [block.text[int(quote["start"]):int(quote["end"])] for quote in block.metadata.get("quotes") or ()
+            if isinstance(quote, Mapping) and str(quote.get("speaker_id") or "") in fooled]
+    if block.kind is BeatKind.DIALOGUE and block.speaker_id in fooled:
+        said.append(block.text)
+    return any(names_the_hero(words, str(guise["hero"])) for words in said)
+
+
 class NarrativeValidator:
     """Validate structure, evidence, knowledge, claims, agency, and output quality."""
 
@@ -289,6 +305,9 @@ class NarrativeValidator:
                 issues.append(ValidationIssue("quiet_member_quoted", "Someone who says nothing this turn (a companion who did "
                                               "not react, someone asleep, someone who noticed nothing) is quoted; "
                                               "describe them instead.", block.block_id))
+            if _said_the_hidden_name(request, block):
+                issues.append(ValidationIssue("fooled_names_hero", "Someone who takes the hero for somebody else says "
+                                              "the hero's own name; they know only whom they take them for.", block.block_id))
             unknown_evidence = set(block.evidence_refs).difference(evidence_ids)
             if unknown_evidence:
                 issues.append(ValidationIssue("unknown_evidence", f"Unknown evidence references: {sorted(unknown_evidence)}", block.block_id))
