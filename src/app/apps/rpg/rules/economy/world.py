@@ -521,6 +521,8 @@ class _Day:
         refs = self.references(market) if any(self.stakes.get(holder) for holder in self.by_market.get(market, [])) else {}
         for holder in self.by_market.get(market, []):
             row = self.profiles[holder]
+            if row.get("shut"):
+                continue  # its place can't be used: its coin waits with its stock (building-and-places.md, 3.3)
             owner = _s(row.get("owner"))
             stakes = self.stakes.get(holder, [])
             held_for = sum(_int(self._row(contract).get("capital")) for contract in stakes) + self.owes.get(holder, 0)

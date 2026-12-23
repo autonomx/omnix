@@ -228,7 +228,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     bestiary,
     inventoryItems,
     hotbarAbilities,
-    worldStateRows, politics, family,
+    worldStateRows, politics, family, placeState,
     npcRelationships,
     sessionSummaries,
     selectedSessionSummary,
@@ -547,6 +547,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             developerTools={developerTools}
             heroSummary={heroSummary}
             onRoll={rollWith(createJobMutation, selectedLiveSessionId, isReconcilingTimedOutTurn)}
+            placeState={placeState}
             recentEvents={recentEvents}
             selectedSessionSummary={selectedSessionSummary}
             stage={fight ? (

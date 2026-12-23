@@ -103,9 +103,10 @@ def arrangement(simulation: Mapping[str, Any], *, teacher: str, pupil: str, trad
     six days of the week by the seed; None when they share no free hour."""
     from app.apps.rpg.rules.aspirations.nature import roll
     from app.apps.rpg.rules.occupation import free_hours
+    from app.apps.rpg.rules.places.condition import out_of_use
 
     common = sorted(set(free_hours(simulation, teacher)) & set(free_hours(simulation, pupil)))
-    if not common or not place:
+    if not common or not place or out_of_use(simulation, place):
         return None
     hour = next((one for one in common if 17 <= one <= 21), common[0])
     pick = roll(simulation, "lesson_days", f"{teacher}|{pupil}", day)
@@ -127,12 +128,15 @@ def _work_of_trade(simulation: Mapping[str, Any], npc_id: str, trade: str) -> An
 
 
 def _together_at_work(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[int]:
-    """Two minutes in the hours both work the same place at work of the lesson's trade, or []."""
+    """Two minutes in the hours both work the same place at work of the lesson's trade, or []: none at a workplace
+    that is shut or ruined (building-and-places.md, 3.2)."""
     from app.apps.rpg.rules.occupation import work_of
+    from app.apps.rpg.rules.places.condition import out_of_use
 
     trade = _s(row.get("trade"))
     theirs, mine = _work_of_trade(simulation, _s(row.get("teacher")), trade), work_of(simulation, _s(row.get("pupil")))
-    if theirs is None or mine is None or mine.guessed or mine.place != theirs.place:
+    if theirs is None or mine is None or mine.guessed or mine.place != theirs.place or (
+            out_of_use(simulation, theirs.place)):
         return []
     hours = [hour for hour in range(24) if theirs.covers(hour + 0.5) and mine.covers(hour + 0.5)]
     return hours[:WORK_TOGETHER_HOURS] if len(hours) >= WORK_TOGETHER_HOURS else []
@@ -143,6 +147,7 @@ def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     arrangements that end."""
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.places.condition import stand_in
 
     ended_day = day - 1
     rows = lessons(simulation)
@@ -152,7 +157,8 @@ def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
             continue
         if _on(row, ended_day):
             start = ended_day * DAY + int(row.get("hour") or 0) * 60
-            looks[lesson_id] = [(start + offset, _s(row.get("at"))) for offset in (0, 30, 59)]
+            at = stand_in(simulation, _s(row.get("at")))  # held elsewhere while its place can't be used
+            looks[lesson_id] = [(start + offset, at) for offset in (0, 30, 59)]
         else:
             hours = _together_at_work(simulation, row) if ended_day > int(row.get("since") or 0) else []
             if hours:

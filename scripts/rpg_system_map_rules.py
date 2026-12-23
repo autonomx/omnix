@@ -479,6 +479,27 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_health_quarantine.py", "src/tests/unit/rpg/test_health_gates.py",
                 "src/tests/unit/rpg/test_chatter_sickness.py", "src/tests/rpg/playthrough/test_health.py"],
          docs=["docs/rpg/design/disease-and-medicine.md"]),
+    node("places", "Buildings and works", "rules",
+         "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place "
+         "has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, "
+         "lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all "
+         "that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets "
+         "an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and "
+         "authored.py checks an author's section place_works (plots, public works, ruins, names).",
+         [A + "rules/places/", A + "foundation/state/places_book.py", A + "session/upgrades/place_works.py",
+          A + "world/map_condition.py", A + "edge/api/payloads/places_view.py"],
+         key_files=[A + "rules/places/condition.py", A + "rules/places/known.py", A + "rules/places/authored.py",
+                    A + "rules/places/aftermath.py", A + "foundation/state/places_book.py",
+                    A + "world/map_condition.py"],
+         invariants=["A place with no row is sound; a settlement itself, a gate and a road's end never have one.",
+                     "What the hero does not know is not on a map, a card, a prompt that speaks for them, or a turn's "
+                     "report.",
+                     "A place that shuts or falls while the hero is in it puts them, and whoever is with them, out on "
+                     "the open ground."],
+         tests=["src/tests/unit/rpg/test_places_condition.py", "src/tests/unit/rpg/test_places_authored.py",
+                "src/tests/unit/rpg/test_places_map.py", "src/tests/unit/rpg/test_places_telling.py",
+                "src/tests/persistence/test_rpg_world_place_works_integration.py"],
+         docs=["docs/rpg/design/building-and-places.md"]),
     node("conduct", "The hero's conduct, and who noticed", "rules",
          "What the hero's own deeds say of them (conduct-and-character.md, sections 3 to 5). One reader says what the "
          "hero did in a turn from its committed changes (rules/deeds.py; the party's deeds_in is built on it). "

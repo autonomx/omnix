@@ -24,6 +24,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state.places_book import OUT_OF_USE, RUINED
 from app.apps.rpg.rules.crime import law as L
 
 ACCESS = ("public", "shop", "private", "restricted")
@@ -225,6 +226,20 @@ def shut(simulation: Mapping[str, Any], target_id: str) -> bool:
     a shop outside its hours; a private place while none of its household is there awake."""
     if strongbox_place(target_id):
         return True
+    return _shut(simulation, target_id, _condition(simulation, target_id))
+
+
+def _condition(simulation: Mapping[str, Any], place_id: str) -> str:
+    from app.apps.rpg.rules.places.condition import condition_of
+
+    return condition_of(simulation, place_id)
+
+
+def _shut(simulation: Mapping[str, Any], target_id: str, condition: str) -> bool:
+    """``shut`` for a place in ``condition``: a ruin has no door to lock, a place boarded up is always locked
+    (building-and-places.md, 3.1)."""
+    if condition in OUT_OF_USE:
+        return condition != RUINED
     world = L.world_of(simulation)
     kind = access(world, target_id)
     if kind == "restricted":
@@ -238,8 +253,11 @@ def shut(simulation: Mapping[str, Any], target_id: str) -> bool:
 
 def locked(simulation: Mapping[str, Any], target_id: str) -> bool:
     """Whether the lock holds now: shut by its rule, not opened (``LockOpened``) until later, and no key carried."""
-    if not shut(simulation, target_id):
-        return False
+    return shut(simulation, target_id) and _holds(simulation, target_id)
+
+
+def _holds(simulation: Mapping[str, Any], target_id: str) -> bool:
+    """Whether a shut lock holds: not opened until later, and no key carried."""
     if opened_until(simulation, target_id) > L.now(simulation):
         return False
     return not key_for(simulation, target_id)
@@ -280,6 +298,14 @@ def let_in(simulation: Mapping[str, Any], place_id: str) -> str:
 
 def may_be_in(simulation: Mapping[str, Any], place_id: str) -> bool:
     """Whether the hero may be in the place now (section 6's table)."""
+    return _may_be_in(simulation, place_id, _condition(simulation, place_id))
+
+
+def _may_be_in(simulation: Mapping[str, Any], place_id: str, condition: str) -> bool:
+    """``may_be_in`` for a place in ``condition``: a ruin is open ground, a place boarded up is as a closed shop
+    (building-and-places.md, 3.1)."""
+    if condition in OUT_OF_USE:
+        return condition == RUINED or bool(let_in(simulation, place_id))
     world = L.world_of(simulation)
     kind = access(world, place_id)
     if kind == "public" or (kind == "shop" and open_at(world, place_id, L.now(simulation), days=days_now(simulation))):
@@ -287,12 +313,15 @@ def may_be_in(simulation: Mapping[str, Any], place_id: str) -> bool:
     return bool(let_in(simulation, place_id))
 
 
-def described(world: Mapping[str, Any], place_id: str) -> str:
-    """How the place is named when the hero is asked first: "Orik's home", "Tilda's shop"."""
+def described(world: Mapping[str, Any], place_id: str, condition: str = "") -> str:
+    """How the place is named when the hero is asked first: "Orik's home", "Tilda's shop"; one in a ``condition``
+    that keeps everyone out by that."""
     name = _s(_place(world, place_id).get("name")) or "this place"
     owner = owner_of(world, place_id)
     who = _s(_d(_people(world).get(owner)).get("name"))
     kind = access(world, place_id)
+    if condition in OUT_OF_USE:
+        return f"{f'{who}{chr(39)}s ' if who and kind in ('private', 'shop') else ''}{name}, boarded up and out of use"
     if kind == "private" and who:
         return f"{who}'s home, {name}"
     if kind == "shop" and who:
@@ -302,12 +331,16 @@ def described(world: Mapping[str, Any], place_id: str) -> str:
 
 def mark(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
     """What the town map shows of a place (section 6): its access, whether it is shut now, and whether its lock
-    holds; {} for a public place."""
-    world = L.world_of(simulation)
-    kind = access(world, place_id)
-    if kind == "public":
+    holds; {} for a public place. As the hero knows it: a place they haven't heard burned is marked by its hours
+    (building-and-places.md, 3.5)."""
+    from app.apps.rpg.rules.places.known import known_condition
+
+    condition = known_condition(simulation, place_id)
+    kind = access(L.world_of(simulation), place_id)
+    if condition == RUINED or (kind == "public" and condition not in OUT_OF_USE):
         return {}
-    return {"access": kind, "shut": not may_be_in(simulation, place_id), "locked": locked(simulation, place_id)}
+    return {"access": kind, "shut": not _may_be_in(simulation, place_id, condition),
+            "locked": _shut(simulation, place_id, condition) and _holds(simulation, place_id)}
 
 
 __all__ = ["ACCESS", "access", "building", "days_now", "described", "group_of_place", "box_owner", "has_strongbox", "has_strongbox_at", "home_awake", "hours", "household",

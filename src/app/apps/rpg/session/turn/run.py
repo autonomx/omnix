@@ -156,8 +156,8 @@ def run_planned_turn(
     if warned:
         document, _ = reduce(document, warned, owned=True)
         applied += warned
-    if planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused:  # what the hero now knows
-        document, known = _knowledge(document, applied)
+    if planned.mechanic != "rewind":  # what the hero now knows
+        document, known = _knowledge(document, applied, session=session, met_any=seen_taken)
         applied += known
     # The story's pace (takes-inspector-pacing-settings.md, part 3), for every turn of the hero's: one refused, or
     # that asked back, is play standing still too.
@@ -365,7 +365,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
                                                            before=_d(_sections.simulation_state_of(session)))
         changes.extend(quested)
         seen = [*seen, *quest_lines]
-    document, known = _knowledge(document, changes)
+    document, known = _knowledge(document, changes, session=session)
     changes.extend(known)
     document, ailing, told_of = health_told(document)
     changes.extend(ailing)

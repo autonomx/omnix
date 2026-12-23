@@ -69,6 +69,7 @@ from .changes_party import (
     PartyReacted, PersonFinished, RegardChanged, RomanceEnded, RomanceScene, RomanceStageChanged, UltimatumAnswered,
     UltimatumOpened, YieldedSettled,
 )
+from .changes_places import PlaceConditionChanged, PlaceConditionKnown
 from .changes_play import (
     AreaDetailed, BeatAdvanced, BoastTried, ChallengerMet, CombatAdvanced, CombatantHpChanged, CombatEnded,
     CombatStarted, DayBegan, DeedCounted, DialogueExchanged, DirectionAnswered, DirectionGiven, DirectionTracked,
@@ -183,7 +184,9 @@ StateChange = Annotated[
        | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered)
     # illness, outbreaks and medicine, grouped (disease-and-medicine.md, section 10)
     | (PersonFellSick | PersonCourseChanged | PersonRecovered | HealthNoted | TreatmentGiven | OutbreakBegan
-       | OutbreakSpread | OutbreakExposed | OutbreakPeopled | OutbreakEnded | HealthDayKept),
+       | OutbreakSpread | OutbreakExposed | OutbreakPeopled | OutbreakEnded | HealthDayKept)
+    # the world's buildings (building-and-places.md, section 14)
+    | (PlaceConditionChanged | PlaceConditionKnown),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

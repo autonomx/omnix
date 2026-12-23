@@ -2,6 +2,7 @@ import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgW
 import { BROKERS } from './rpgBrokerSectionFields';
 import { ILLNESS_ROWS, readIllnesses, writeIllnesses } from './rpgIllnessSectionFields';
 import { conductProblem } from './rpgConductSectionFields';
+import { describePlaceWorks } from './rpgPlaceWorksFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
 
@@ -753,6 +754,8 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_unknown_fact: 'has a later fact stopped by one nothing in the world writes',
   };
   if (code === 'play_section_bad_ward' || code === 'play_section_ward_no_other_way') return describeWard(finding);
+  const building = describePlaceWorks(finding, name);
+  if (building) return building;
   const later: Record<string, string> = {  // a row's whole name (``quest:step#row``) follows the code
     play_section_repeated_deed_fact: 'Two deeds have the same name',
     play_section_repeated_later_fact: 'Two later facts have the same name',

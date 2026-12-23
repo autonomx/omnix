@@ -28,6 +28,7 @@ from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.economy import carrying
 from app.apps.rpg.rules.economy.world import economy_day
 from app.apps.rpg.rules.later import FactPass, landings
+from app.apps.rpg.rules.places.aftermath import aftermath
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
 from app.apps.rpg.foundation.state import access as _sections
@@ -131,9 +132,11 @@ class _Working:
             self.facts.note(changes)
         self.lines.extend(lines)
 
-    def lead_on(self) -> None:
+    def lead_on(self, hero_at: str | None = None) -> None:
         """What the facts changed since the last pass lead to, that day (delayed-consequences.md, 3)."""
-        self.fold(*facts_lead_on(self.facts, self.simulation))
+        made, said = facts_lead_on(self.facts, self.simulation)
+        self.fold(made, said)
+        self.fold(*aftermath(self.simulation, made, routines.clock(self.simulation), hero_at=hero_at))
 
 
 def facts_lead_on(facts: FactPass, simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
@@ -152,10 +155,10 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     before, after = (day - 1) * routines.MINUTES_PER_DAY, day * routines.MINUTES_PER_DAY
     for made, said in landings(lambda: work.simulation, day, hero_at=hero_at):
         work.fold(made, said)
-    work.lead_on()
+    work.lead_on(hero_at)
     for made, said in routines.daily_beats(lambda: work.simulation, day, hero_at=hero_at):
         work.fold(made, said)
-        work.lead_on()
+        work.lead_on(hero_at)
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(work.document)) or 0)
     work.fold(*arc_day(work.simulation, before=before, after=after, revision=revision))
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
@@ -176,7 +179,7 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     from app.apps.rpg.rules.health.outbreaks import daily as health_daily
 
     work.fold(*health_daily(work.simulation, day=day))  # the sick towns' day (disease-and-medicine.md, 10)
-    work.lead_on()
+    work.lead_on(hero_at)
 
 
 def _undertakings_day(work: _Working, day: int) -> None:
@@ -335,12 +338,16 @@ def world_tick(
             # the close of the day that ends here, then the next day's turn-over: one guarded unit (section 10)
             from app.apps.rpg.rules.politics.day import close
 
-            work.fold(*close(work.simulation, day=turned - 1))
+            hero_at = "" if segment_end < before + max(0, on_road) else None
+            work.fold(*close(work.simulation, day=turned - 1, hero_at=hero_at))
             from app.apps.rpg.rules.belief.day import prune as belief_prune
 
             work.fold(belief_prune(work.simulation, day=turned))  # the belief section's bounds (belief, 15)
             work.fold([DayBegan(day=turned)])
-            _turn_over(work, turned, hero_at="" if segment_end < before + max(0, on_road) else None)
+            _turn_over(work, turned, hero_at=hero_at)
+            from app.apps.rpg.rules.places.known import learned
+
+            work.fold(learned(start, work.simulation, work.changes, hero_at))  # (building-and-places.md, 3.5)
     seen: list[str] = []
     final = work.simulation
     at, present = routines.present_now(final)

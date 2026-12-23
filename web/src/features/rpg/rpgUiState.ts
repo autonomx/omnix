@@ -15,6 +15,7 @@ import { abilityPowerLines, growthPower } from './rpgGrowthModel';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
 import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
+import { buildPlaceState, type RpgPlaceStatePreview } from './rpgPlaces';
 import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
 import { yourCharacterOf } from './RpgYourCharacter';
 
@@ -43,6 +44,8 @@ export interface RpgWorkspaceState {
   politics?: RpgPoliticsPreview;
   /** The hero's household and family acts (family.md, step 7); undefined with no household or kin. */
   family?: RpgFamilyCardPreview;
+  /** How the place the hero is in stands (building-and-places.md, section 14); undefined when it is sound. */
+  placeState?: RpgPlaceStatePreview;
   npcRelationships: RpgNpcRelationshipPreview[];
   sessionSummaries: RpgSessionSummaryPreview[];
   selectedSessionSummary: RpgSessionSummaryPreview;
@@ -134,6 +137,7 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     worldStateRows,
     politics: buildPolitics(selectedSession),
     family: buildFamilyCard(selectedSession),
+    placeState: buildPlaceState(selectedSession),
     npcRelationships: buildNpcRelationships(selectedSession),
     sessionSummaries,
     selectedSessionSummary,

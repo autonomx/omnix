@@ -239,4 +239,17 @@
   .rpg-play-remove {
     margin-top: 0.6rem;
   }
+
+  .rpg-play-settlement {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 24%, transparent);
+    border-radius: 12px;
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0.9rem;
+  }
+
+  .rpg-play-settlement input[type='checkbox'] {
+    width: auto;
+  }
 }

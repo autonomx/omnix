@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.rules import ambient_talk as talk
+from app.apps.rpg.rules.places.condition import described
 
 SUBJECTS = ("just_happened", "each_other", "own_life", "work", "the_hero", "old_news", "day", "everyday")
 _WEIGHTS = {"just_happened": 5, "each_other": 4, "own_life": 4, "work": 3, "the_hero": 2, "old_news": 2, "day": 1}
@@ -530,7 +531,8 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
     return ChatterPlan(
         place_id=here.place, minute=here.minute, speakers=pair, names={npc: names[npc] for npc in pair}, subject=kind,
         about=about, material=material, thread=thread, minor=minor, place=_s(place_row.get("name")) or here.place,
-        place_is="" if minor else clean(_first_sentences(_s(place_row.get("description")), 200)),
+        place_is="" if minor else clean(_first_sentences(
+            described(simulation, here.place, _s(place_row.get("description"))), 200)),
         hour=part_of_day(here.minute),
         voice={key: clean(_s(world.get(key))) for key in ("genre", "tone") if _s(world.get(key))},
         people=people, last_time=before, old_news=tuple(text for _, text in old[-2:]) if kind != "old_news" else (),

@@ -548,6 +548,21 @@ In [deep-quests.md](design/deep-quests.md), section 2.
 | `health.told` | The story is told symptoms, never a waiting illness, and may not make or cure one | enforced | `rules/health/claims.py` | `unit/rpg/test_health_told.py::test_an_illness_nobody_has_is_refused` |  |
 | `health.small_talk` | Small talk speaks of sickness only as it is, and never of a cure | enforced | `narration/chatter_sickness.py` | `unit/rpg/test_chatter_sickness.py::test_a_cure_is_never_told` |  |
 
+## Buildings and works: building-and-places.md
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `place.condition` | A building is sound, damaged, shut or ruined; its rooms stand as it does | enforced | `rules/places/condition.py` | `unit/rpg/test_places_condition.py::test_a_place_with_no_row_is_sound_and_a_room_takes_its_building_s` |  |
+| `place.closed` | Nobody sells, serves, teaches or makes in a place out of use; its stock is kept | enforced | `rules/economy/markets.py` | `unit/rpg/test_places_condition.py::test_a_closed_holder_keeps_its_stock_and_sells_nothing` |  |
+| `place.who_may_be_in` | Nobody goes into a shut place, and whoever lived or worked in one is somewhere else | enforced | `rules/places/condition.py` | `unit/rpg/test_places_condition.py::test_who_may_be_in_a_place_that_is_shut_or_ruined` |  |
+| `place.bed` | A room in a damaged inn rests one band less; a shut one lets none | enforced | `rules/rest.py` | `unit/rpg/test_places_condition.py::test_a_room_in_a_broken_inn_rests_one_band_less_and_a_shut_one_rents_none` |  |
+| `place.outdoors` | A ruin has no roof: weather and nights in it are out of doors | enforced | `rules/weather.py` | `unit/rpg/test_places_condition.py::test_a_ruin_is_outdoors` |  |
+| `place.out_of_work` | Sixty days shut leaves its keeper out of work | enforced | `rules/occupation.py` | `unit/rpg/test_places_condition.py::test_a_workplace_shut_sixty_days_leaves_its_keeper_out_of_work` |  |
+| `place.known` | The hero knows how a place stands only where they saw or heard of it | enforced | `rules/places/known.py` | `unit/rpg/test_places_condition.py::test_the_report_tells_what_the_hero_knows_and_not_the_rest` |  |
+| `place.told` | The story may not say of a building what the hero has not learnt or what is not so | enforced | `rules/places/claims.py` | `unit/rpg/test_places_telling.py::test_the_narrators_claims_are_held_to_what_the_hero_knows` |  |
+| `place.outcome` | An author's fact breaks or mends a place once, when it comes to hold | enforced | `rules/places/outcomes.py` | `unit/rpg/test_places_authored.py::test_an_outcome_comes_about_once_when_its_facts_come_to_hold` |  |
+| `place.falls` | A place that shuts or falls with people in it puts them out, the hero and party first | enforced | `rules/places/aftermath.py` | `unit/rpg/test_places_authored.py::test_the_hero_and_everyone_else_get_out_of_a_place_that_falls` |  |
+
 ## What the hero did, some days later
 
 | Id | Rule | State | Where | Test | Note |

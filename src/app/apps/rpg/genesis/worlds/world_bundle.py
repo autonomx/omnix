@@ -237,12 +237,12 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 def bundle_version(data: Any) -> int:
     """The oldest bundle version that holds the world (its exported data, as JSON): 5 when a quest's way or the world
     itself has a conduct, or a fact changes who someone is (conduct-and-character.md), or it uses powers anywhere
-    (powers.md); 4 when it names a price in points,
+    (powers.md), or its author wrote of its buildings and works (building-and-places.md, 12); 4 when it names a price in points,
     a creature's attacks, a limit a turn, or has the mark that it names them (action-points.md, 3), or names or sells
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
-    if _has_conduct(data) or _uses_powers(data):
+    if _has_conduct(data) or _uses_powers(data) or _has_place_works(data):
         return 5
     return 4 if _names_points(data) else 3 if _uses_real_people(data) else 2
 
@@ -261,6 +261,17 @@ def _uses_powers(value: Any) -> bool:
     if isinstance(rows, list) and any(isinstance(row, Mapping) and {"source", "power"} & set(row) for row in rows):
         return True
     return any(_uses_powers(row) for row in value.values() if isinstance(row, (list, Mapping)))
+
+
+def _has_place_works(value: Any) -> bool:
+    """Whether an author wrote of the world's buildings and works (building-and-places.md, section 12)."""
+    if isinstance(value, list):
+        return any(_has_place_works(row) for row in value)
+    if not isinstance(value, Mapping):
+        return False
+    if isinstance(value.get("place_works"), Mapping) and value["place_works"]:
+        return True
+    return any(_has_place_works(row) for row in value.values() if isinstance(row, (list, Mapping)))
 
 
 def _has_conduct(value: Any) -> bool:

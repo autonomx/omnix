@@ -170,7 +170,7 @@ def _authored_market_goods(world_model: Mapping[str, Any], goods: Mapping[str, A
     own, or a derived one by its id)."""
     out: dict[str, list[str]] = {}
     for provider_id, rows in sorted(_d(world_model.get("offers")).items()):
-        if _is_derived(provider_id):
+        if is_derived(provider_id):
             continue
         named = sorted(key for key in {_s(_d(offer).get("market_good")) for offer in _l(rows)} if _group_of(key, goods))
         if named:
@@ -193,7 +193,7 @@ def is_made_seller(provider_id: str) -> bool:
     return is_made(provider_id)
 
 
-def _is_derived(provider_id: str) -> bool:
+def is_derived(provider_id: str) -> bool:
     return (provider_id.startswith((HOLDER_PREFIX, MAKER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX, PERMITS_PREFIX))
             or is_stall(provider_id))
 
@@ -352,7 +352,7 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre:
                        "wage_k": wage_k}
     for provider_id, provider in sorted(providers.items()):
         provider_id = _s(provider_id)
-        if provider_id in holders or _is_derived(provider_id) or is_made_seller(provider_id):
+        if provider_id in holders or is_derived(provider_id) or is_made_seller(provider_id):
             continue  # a made seller is opened from its households, keeping its profile in its record
         sid = _settlement_of(world_model, _d(provider))
         holders[provider_id] = {"kind": SELLER, "settlement": sid,

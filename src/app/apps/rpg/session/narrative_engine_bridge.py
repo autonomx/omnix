@@ -121,6 +121,17 @@ def _fact_claims(session: Mapping[str, Any]) -> dict[str, Any]:
     return {"fact_claims": found} if found else {}
 
 
+def _places(session: Mapping[str, Any]) -> dict[str, Any]:
+    """How the place the hero is in stands, for the writer, and what the hero knows of the buildings with something to
+    say, for the claim check (building-and-places.md, section 13)."""
+    from app.apps.rpg.rules.places.claims import facts
+    from app.apps.rpg.rules.places.telling import telling
+
+    simulation = _mapping(_sections.simulation_state_of(session))
+    told, known = telling(simulation), facts(simulation)
+    return {**({"place_told": told} if told else {}), **({"place_facts": known} if known else {})}
+
+
 def _minor_names(session: Mapping[str, Any]) -> dict[str, Any]:
     """The names of the campaign's children and youths, for the claim check that refuses claimed harm to them
     (family.md, section 4, Q-387)."""
@@ -426,6 +437,7 @@ def _request(
             **_life_facts(_mapping(result.get("session"))),
             **_health(_mapping(result.get("session"))),
             **_fact_claims(_mapping(result.get("session"))),
+            **_places(_mapping(result.get("session"))),
             **_known_stories(result),
             **_looked_into(result),
             **_reputation_here(result),

@@ -13,6 +13,7 @@ interface FormContext {
 
 const REF_LABELS: Record<RefKind, string> = {
   people: 'People', places: 'Places', items: 'Items', creatures: 'Creatures', regions: 'Regions', quests: 'Quests', shots: 'Ammunition',
+  settlements: 'Settlements',
 };
 
 /** A condition on the world's facts (EV-1), ``{fact: value}``, as an author writes it: ``fact=value, …``. */

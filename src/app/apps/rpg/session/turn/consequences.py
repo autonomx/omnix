@@ -81,14 +81,19 @@ def _named_to_the_player(session: Mapping[str, Any], planned: PlannedAction, ref
     return "act", focus or None
 
 
-def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange]]:
-    """What the turn showed the hero, in the record of what they know (``rules/hero_knowledge.py``, EV-1)."""
+def _knowledge(document: dict[str, Any], applied: list[StateChange], *, session: Mapping[str, Any],
+               met_any: bool = True) -> tuple[dict[str, Any], list[StateChange]]:
+    """What the turn showed the hero, in the record of what they know (``rules/hero_knowledge.py``, EV-1; not on a
+    turn in which they did nothing, ``met_any`` false), and what they learned of the world's buildings
+    (``rules/places/known.py``), against ``session``, the campaign as the turn found it."""
     from app.apps.rpg.rules.exploration import rooms_cleared
     from app.apps.rpg.rules.hero_knowledge import entries_met
+    from app.apps.rpg.rules.places.known import learned
 
     simulation = _d(_sections.simulation_state_of(document))
     met: list[StateChange] = [*entries_met(simulation, applied),
-                              *rooms_cleared(simulation, applied)]  # a site's room beaten or looted (EV-10)
+                              *rooms_cleared(simulation, applied)] if met_any else []  # a site's room beaten or looted (EV-10)
+    met += learned(_d(_sections.simulation_state_of(session)), simulation, applied)
     if met:
         document, _ = reduce(document, met)
     return document, met
@@ -146,6 +151,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.ambient_talk import conversations
     from app.apps.rpg.rules.brokers.outcomes import outcomes as broker_outcomes
     from app.apps.rpg.rules.brokers.visits import visits as broker_visits
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.places.aftermath import aftermath
     from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
@@ -184,6 +191,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: turn_facts(simulation, [*applied, *changes]),
                  # what the facts changed since the last pass lead to (delayed-consequences.md, 3)
                  lambda simulation: facts_lead_on(facts, simulation),
+                 # a building that fell or was shut by them: whoever was in it gets out (building-and-places.md, 4.1)
+                 lambda simulation: aftermath(simulation, changes, routines.clock(simulation)),
                  lambda simulation: ([], epilogue(simulation, [*applied, *changes])),
                  # the hero's deeds, after the hunts others took from a broker's board (guilds-and-fixers.md, 7)
                  lambda simulation: lever_pulls(simulation, [*applied, *changes],

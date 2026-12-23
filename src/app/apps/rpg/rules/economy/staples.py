@@ -61,10 +61,12 @@ def _coins(total: int) -> dict[str, int]:
 
 def settlements(world_model: Mapping[str, Any]) -> dict[str, str]:
     """Each settlement of the world model and the place its stall stands at: the town itself, else the first of the
-    district's places."""
+    district's places; never one built since (building-and-places.md, 3.4)."""
     found: dict[str, str] = {}
     locations = _d(world_model.get("locations"))
     for location_id in sorted(locations):
+        if _d(locations.get(location_id)).get("built"):
+            continue
         settlement = _s(_d(_d(locations.get(location_id)).get(LAND)).get("settlement"))
         if settlement and settlement not in found:
             found[settlement] = settlement if settlement in locations else location_id

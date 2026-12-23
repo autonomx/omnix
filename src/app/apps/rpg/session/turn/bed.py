@@ -177,9 +177,11 @@ def to_help(document: Mapping[str, Any]) -> bool:
 
 def _beds(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     """The places of a settlement with rooms to sleep in."""
+    from app.apps.rpg.rules.places.condition import out_of_use
+
     providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
     found = [_s(_d(row).get("location_id")) for row in providers.values() if "lodging" in _l(_d(row).get("service_kinds"))]
-    return sorted({place for place in found if place and _settlement(simulation, place) == settlement})
+    return sorted({place for place in found if place and not out_of_use(simulation, place) and _settlement(simulation, place) == settlement})
 
 
 def _may_go(simulation: Mapping[str, Any], way: Way, target: str) -> bool:

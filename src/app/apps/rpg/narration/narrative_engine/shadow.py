@@ -90,6 +90,16 @@ def _speaker(result: Mapping[str, Any]) -> tuple[str | None, str]:
     return (speaker or None, name)
 
 
+def _as_it_stands(result: Mapping[str, Any], scene: Mapping[str, Any], summary: str) -> str:
+    """The scene's description with how the place is now (building-and-places.md, 3.1)."""
+    from app.apps.rpg.rules.places.condition import described
+
+    simulation = _mapping(_sections.simulation_state_of(result)
+                          or _sections.simulation_state_of(_mapping(result.get("session"))))
+    place_id = _first_text(scene.get("location_id"), _mapping(_sections.player_state_of(simulation)).get("location_id"))
+    return described(simulation, place_id, summary)
+
+
 def runtime_evidence(result: Mapping[str, Any]) -> tuple[EvidenceRecord, ...]:
     records: list[EvidenceRecord] = []
     scene = _scene(result)
@@ -100,6 +110,7 @@ def runtime_evidence(result: Mapping[str, Any]) -> tuple[EvidenceRecord, ...]:
         place = _world_place(result, scene)
         location = location or _first_text(place.get("name"))
         summary = _first_text(place.get("description"))
+    summary = _as_it_stands(result, scene, summary)
     if location or summary:
         records.append(
             EvidenceRecord(

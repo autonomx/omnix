@@ -65,7 +65,7 @@ from .play_sections_quests import (
 )
 
 SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "deed_facts",
-            "group_members", "budgets")
+            "group_members", "budgets", "place_works")
 
 
 class WorldPlaySections(_Section):
@@ -90,6 +90,7 @@ class WorldPlaySections(_Section):
     conduct: ConductLabel | None = None  # its own scale for the hero's conduct (conduct-and-character.md, 5)
     belief: dict[str, Any] | None = None  # its creeds and cultures (belief-and-culture.md, 13), checked by rules/belief
     illnesses: dict[str, Any] | None = None  # its kinds of illness in its words (disease-and-medicine.md, 13), by kind
+    place_works: dict[str, Any] | None = None  # its buildings and public works (building-and-places.md, 12)
     authored: tuple[str, ...] = ()
 
 
@@ -224,6 +225,10 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     if illnesses:  # checked by ``play_section_findings``, with the kits' own rule
         parsed["illnesses"] = dict(_mapping(illnesses))
         authored.append("illnesses")
+    place_works = canon.get("place_works")
+    if place_works:  # checked against the world's grounded places by ``semantic_validation``
+        parsed["place_works"] = dict(_mapping(place_works))
+        authored.append("place_works")
     return WorldPlaySections(**parsed, authored=tuple(authored)), tuple(findings)
 
 
@@ -483,6 +488,8 @@ class PlaySectionsDraft(_Section):
     belief: dict[str, Any] | None = None
     # Its illnesses in its own words, by kind (disease-and-medicine.md, 13); None leaves the canon's, empty removes them.
     illnesses: dict[str, Any] | None = None
+    # Its buildings and public works (building-and-places.md, 12); None leaves the canon's, empty removes them.
+    place_works: dict[str, Any] | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -532,6 +539,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         **({"conduct": _dump(sections.conduct)} if sections.conduct else {}),
         **({"belief": dict(sections.belief)} if sections.belief else {}),
         **({"illnesses": dict(sections.illnesses)} if sections.illnesses else {}),
+        **({"place_works": dict(sections.place_works)} if sections.place_works else {}),
     }
 
 
@@ -588,11 +596,12 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["belief"] = dict(draft.belief)
         else:
             canon.pop("belief", None)
-    if draft.illnesses is not None:  # the world's illnesses (disease-and-medicine.md, section 13)
-        if draft.illnesses:
-            canon["illnesses"] = dict(draft.illnesses)
-        else:
-            canon.pop("illnesses", None)
+    for section in ("illnesses", "place_works"):  # disease-and-medicine.md, 13; building-and-places.md, 12
+        written = getattr(draft, section)
+        if written:
+            canon[section] = dict(written)
+        elif written is not None:
+            canon.pop(section, None)
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

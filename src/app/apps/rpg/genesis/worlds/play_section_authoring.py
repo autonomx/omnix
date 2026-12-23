@@ -28,7 +28,7 @@ from .power_checks import tree_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
-from .semantic_validation import belief_release_notes, play_section_release_findings
+from .semantic_validation import belief_release_notes, place_works_release_notes, play_section_release_findings
 from .ward_checks import ward_notes
 from .world_readiness import world_readiness
 from .world_play_sections import (
@@ -105,11 +105,11 @@ def _shots(canon: Mapping[str, Any]) -> list[dict[str, str]]:
             for kind in ammunition.types_of({"gear_words": canon.get("gear_words") or {}}).values()]
 
 
-def _references(revision: WorldRevisionDocument | None) -> dict[str, list[dict[str, str]]]:
+def _references(revision: WorldRevisionDocument | None, world: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """What a section may name, for the editor's choices: the world's people, places, items, creatures, regions and
-    quests as launch reads them."""
+    quests as launch reads them, and its settlements with what may be built in each (building-and-places.md, 12)."""
     if revision is None:
-        return {key: [] for key in ("people", "places", "items", "creatures", "regions", "quests", "shots")}
+        return {key: [] for key in ("people", "places", "items", "creatures", "regions", "quests", "shots", "settlements")}
     canon = dict(revision.canon)
 
     def named(rows: Any) -> list[dict[str, str]]:
@@ -127,7 +127,31 @@ def _references(revision: WorldRevisionDocument | None) -> dict[str, list[dict[s
         "regions": named(lore_rows(canon, "regions")),
         "quests": named(lore_rows(canon, "quests")),
         "shots": named(_shots(canon)),
+        "settlements": _settlements(revision, world),
     }
+
+
+def _settlements(revision: WorldRevisionDocument, world: Mapping[str, Any]) -> list[dict[str, Any]]:
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+    from app.apps.rpg.rules.places import authored
+    from app.apps.rpg.rules.places.condition import buildings_of
+    from app.apps.rpg.rules.word.travel import places_of, settlements
+
+    from .published_opening_state import grounded_world
+
+    model = grounded_world(revision, world)
+    places = {place: clean_text(dict(row).get("name")) for place, row in dict(model.get("locations") or {}).items()}
+    roads = {route_id_of(route): " to ".join(places.get(clean_text(route.get(end)), "") or clean_text(route.get(end))
+                                                      for end in ("from", "to")) for route in model.get("routes") or ()}
+    rows = []
+    for settlement in settlements(model):
+        size = authored.size_of(model, settlement)
+        rows.append({"id": settlement, "name": places.get(settlement) or settlement, "size": size,
+                     "plots": authored.PLOTS[size], "buildings": buildings_of({"world_model": model}, settlement),
+                     "places": [place for place in places_of(model, settlement) if place != settlement],
+                     "works": [kind for kind in authored.PUBLIC_WORKS if authored.big_enough(size, kind)],
+                     "roads": [{"id": road, "name": roads.get(road) or road} for road in authored.roads_out(model, settlement)]})
+    return sorted(rows, key=lambda row: (row["name"].casefold(), row["id"]))
 
 
 def _places(revision: WorldRevisionDocument) -> list[dict[str, Any]]:
@@ -145,12 +169,13 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
     drafted_canon = with_play_sections(revision.canon if revision is not None else {}, draft)
     findings = (
         [*unknown_creatures(revision.canon, draft),
-         *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon}))]
+         *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon}), world)]
         if revision is not None else []
     )
     notes = (  # what a release reports without refusing
         [# a creed with no observance place (belief-and-culture.md, 13)
          *belief_release_notes(revision.model_copy(update={"canon": drafted_canon})),
+         *place_works_release_notes(revision.model_copy(update={"canon": drafted_canon}), world),
          *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world)),
          *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
          *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world)),
@@ -177,7 +202,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
         },
         "findings": findings,
         "notes": notes,
-        "references": _references(revision),
+        "references": _references(revision, world),
     }
 
 

@@ -113,10 +113,15 @@ def take(simulation: Mapping[str, Any], ride_id: str) -> Done:
 
 def repairer_in(simulation: Mapping[str, Any], settlement: str) -> str:
     """A provider in ``settlement`` who does repairs (its service kinds or offers), by id; "" for none."""
+    from app.apps.rpg.rules.places.condition import closed_providers
+
     world = _d(_sections.world_model_of(simulation))
     offers = _d(world.get("offers"))
+    closed = closed_providers(simulation)  # nobody mends anything at a place that can't be used
     for provider_id, provider in sorted(_d(world.get("providers")).items()):
         row = _d(provider)
+        if provider_id in closed:
+            continue
         kinds = {_s(kind) for kind in _l(row.get("service_kinds"))}
         kinds |= {_s(_d(offer).get("service_kind")) for offer in _l(offers.get(provider_id))}
         if REPAIR_SERVICE not in kinds:

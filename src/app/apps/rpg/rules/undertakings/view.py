@@ -61,6 +61,8 @@ from app.apps.rpg.foundation.state.changes import (
     OtherActCommitted,
     OtherActMoved,
     OtherDoerMoved,
+    PlaceConditionChanged,
+    PlaceConditionKnown,
     PlanChanged,
     SettlementWoke,
     StandingChanged,
@@ -107,7 +109,8 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           LaterFactSet, LaterFactSettled,  # and what waits for its day (delayed-consequences.md, section 3)
           DeedCounted,  # a deed that will lead to something, by its author's name for it (section 5)
           ConductMoved,  # the hero's conduct holds the numbers (conduct-and-character.md, section 4)
-          CharacterChanged, CharacterNoted, CompanionSaw)  # and what changes people says why (section 8)
+          CharacterChanged, CharacterNoted, CompanionSaw,  # and what changes people says why (section 8)
+          PlaceConditionChanged)  # and a fire far off, before its news (building-and-places.md, section 14)
 # deep-quests.md, 6; and what the game master is asked for: a growth is asked for once a quest has no more under it
 DEEPER = (QuestionHeard, PushedBack, LayerAdded, LayerWriting, SpotAdded, QuestBottomReached, ClueLost, LooseEndCold, SightSeen,
           KnowledgeForgotten, ArcJobWanted)
@@ -137,8 +140,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     told = _d(_sections.simulation_state_of(_d(after)))
     facts = _d(_sections.world_facts_of(told))
     unheard = {_s(change.word.get("id")) for change in changes if isinstance(change, WordMade)
-               and change.word.get("facts")} | {word_id for document in (before, after) for word_id, word in words(
-                   _d(_sections.simulation_state_of(_d(document)))).items() if word.get("facts")}
+               and _holds_news(change.word)} | {word_id for document in (before, after) for word_id, word in words(
+                   _d(_sections.simulation_state_of(_d(document)))).items() if _holds_news(word)}
     unheard = {word_id for word_id in unheard if not heard(told, word_id)}
     out: list[StateChange] = []
     ticked: list[WorldTicked] = []
@@ -146,6 +149,10 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     for change in changes:
         if isinstance(change, (*HIDDEN, *DEEPER)) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
                 isinstance(change, PrivateHeard) and change.npc_id != "hero"):  # another's private thing
+            continue
+        if isinstance(change, PlaceConditionKnown):  # what the hero knows of the buildings, not when they left
+            if change.places or change.seen_sound:
+                out.append(change.model_copy(update={"left": {}}))
             continue
         if isinstance(change, StandingChanged) and any(
                 fact in facts and not known_as_it_is(facts[fact]) for fact in change.source.split(",")):
@@ -177,6 +184,11 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     if ticked:
         out.insert(tick_at, _one_tick(ticked))
     return out
+
+
+def _holds_news(word: Mapping[str, Any]) -> bool:
+    """Whether a word gives away what the hero hasn't heard: a fact, or what became of a building."""
+    return bool(word.get("facts") or word.get("place_told"))
 
 
 def _of_words_known(change: WordMade | WordTransmitted | WordDropped | WordCaravansRead, unheard: set[str]

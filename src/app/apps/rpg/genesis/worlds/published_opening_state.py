@@ -4,6 +4,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.state import places_book
 from app.apps.rpg.foundation.state.bond import tier
 from app.apps.rpg.foundation.state.quest_layers import begun
 from .published_world_setup import (
@@ -181,24 +182,32 @@ def ground_places(world_model: dict[str, Any], revision: Any, world: Mapping[str
             locations[location_id][LAND_KEY] = land
 
 
-def opening_creeds(revision: Any, start: str, world: Mapping[str, Any]) -> list[str]:
-    """The creeds a new hero may hold at an opening (belief-and-culture.md, section 4, Q-471): those held where it
-    starts, its world's places grounded as the launch grounds them before anyone is placed in them. The wizard offers
-    these and the launch accepts these, one reading for both; a world whose roads can't be drawn reads its places
-    ungrounded (its launch fails on them anyway)."""
+def grounded_world(revision: Any, world: Mapping[str, Any], start: str = "") -> dict[str, Any]:
+    """The world model as a launch at ``start`` grounds it, before anyone is placed in it: what the wizard, the editor
+    and a release's checks read a place's land from. A world whose roads can't be drawn keeps its places ungrounded
+    (its launch fails on them anyway)."""
     from types import SimpleNamespace
 
-    from app.apps.rpg.rules.belief.world import creed_choices
     from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
 
-    belief = _record(getattr(revision, "canon", None)).get("belief")
-    if not belief or not start:
-        return []
     world_model = session_world_model(revision, SimpleNamespace(starting_location_id=start))
     try:
         ground_places(world_model, revision, world)
     except MapWorldIntegrationError:
         pass
+    return world_model
+
+
+def opening_creeds(revision: Any, start: str, world: Mapping[str, Any]) -> list[str]:
+    """The creeds a new hero may hold at an opening (belief-and-culture.md, section 4, Q-471): those held where it
+    starts, its world's places grounded as the launch grounds them before anyone is placed in them. The wizard offers
+    these and the launch accepts these, one reading for both."""
+    from app.apps.rpg.rules.belief.world import creed_choices
+
+    belief = _record(getattr(revision, "canon", None)).get("belief")
+    if not belief or not start:
+        return []
+    world_model = grounded_world(revision, world, start)
     return [str(row["id"]) for row in creed_choices(belief, _record(world_model.get("locations")))
             if start in row["held_at"]]
 
@@ -243,6 +252,12 @@ def _apply_published_opening_state(
     illnesses, _unfit = illnesses_checked(canon.get("illnesses"))  # disease-and-medicine.md, section 13
     if illnesses:
         world_model["illnesses"] = illnesses
+    from app.apps.rpg.rules.places import authored as buildings_authored
+
+    # its buildings and public works (building-and-places.md, 12), held to the world's ground as it is launched
+    place_works = buildings_authored.held(canon.get("place_works"), world_model)
+    if place_works:
+        world_model["place_works"] = place_works
     from app.apps.rpg.rules.brokers.world import households_of, with_default_broker
 
     # every world has a broker of paid work: its own, else its genre's (guilds-and-fixers.md, 15; Q-310)
@@ -463,6 +478,9 @@ def _apply_published_opening_state(
             },
         }
     )
+    if world_model.get("place_works"):  # the ruins its author wrote, and that the hero knows of them
+        minute = int(_record(environment).get("absolute_minutes") or 0)
+        simulation["place_works"] = {**places_book.empty(), **buildings_authored.opening(world_model["place_works"], minute)}
     lying = spot_things(revision)
     if lying:  # what the world's spots hold (deep-quests.md, 2): on the ground, each row naming its spot
         items = _record(simulation.get("world_items"))

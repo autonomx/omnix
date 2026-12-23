@@ -57,9 +57,12 @@ def deepen(session_id: str, document: Mapping[str, Any], npc_id: str, *, revisio
         return {"proposed": 0, "dropped": [], "reason": "no model"}
     world = _d(_sections.world_model_of(simulation))
     person = _d(_d(world.get("npcs")).get(npc_id))
-    place = _d(_d(world.get("locations")).get(_s(person.get("location_id"))))
+    place_id = _s(person.get("location_id"))
+    from app.apps.rpg.rules.places.telling import place_read
+
+    place = place_read(simulation, place_id, _d(world.get("locations")).get(place_id))
     context = {"PERSON": {key: person.get(key) for key in ("name", "role", "description", "household")},
-               "PLACE": {key: place.get(key) for key in ("name", "description")}}
+               "PLACE": place}
     prompt = world_prompt(_PROMPT, context, v0="the one named in PERSON")  # their name only as world data
     try:
         raw = gateway.generate(prompt, timeout_s=DEEPEN_TIMEOUT_SECONDS,

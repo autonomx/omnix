@@ -78,8 +78,10 @@ def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_i
                 + (f": {about}." if about else "."))
     place = _d(_d(world.get("locations")).get(target_id))
     if place:
-        return f"You look toward {_s(place.get('name')) or target_id}" + (
-            f": {_s(place.get('description'))}" if _s(place.get("description")) else ".")
+        from app.apps.rpg.rules.places.known import described
+
+        about = described(simulation, target_id, _s(place.get("description")))
+        return f"You look toward {_s(place.get('name')) or target_id}" + (f": {about}" if about else ".")
     creature = _d(_d(_d(simulation.get("campaign_mechanics")).get("creatures")).get(target_id))
     if creature:
         return f"You study the {_s(creature.get('name')) or target_id}."

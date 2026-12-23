@@ -147,6 +147,7 @@ def fact_scope(simulation: Mapping[str, Any], fact: str, value: Any, epic: set[s
     """A fact is judged by what reads it (section 2b): the highest scope among the fact effects, the world's and the
     packages', whose ``when`` it could satisfy; an epic fact is Epic."""
     from app.apps.rpg.rules.consequences import fact_effects
+    from app.apps.rpg.rules.places.authored import section_of
 
     if fact in epic:
         return _threads.rank("epic")
@@ -155,6 +156,9 @@ def fact_scope(simulation: Mapping[str, Any], fact: str, value: Any, epic: set[s
         when = _d(row.get("when"))
         if when.get(fact, object()) == value:
             found = max(found, effect_scope(simulation, row, epic))
+    for row in map(_d, _l(section_of(simulation).get("place_outcomes"))):  # a building it breaks or mends
+        if _d(row.get("when")).get(fact, object()) == value:
+            found = max(found, _threads.rank("local"))
     return found
 
 

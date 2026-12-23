@@ -134,15 +134,17 @@ def word_row(*, word_id: str, act: str, day: int, minute: int, source: str, acto
              subjects: Iterable[str] = (), place: str = "", settlement: str = "", base_weight: int = 1,
              witnesses: Iterable[str] = (), described: str = "", true: bool = True, contradicts: str = "",
              home: str = "", text: str = "", text_id: str = "", facts: Iterable[Mapping[str, Any]] = (),
-             told_at: Iterable[str] = (), incident: str = "") -> dict[str, Any]:
+             told_at: Iterable[str] = (), incident: str = "",
+             place_told: Mapping[str, str] | None = None) -> dict[str, Any]:
     """A word's record, every field present (section 3); ``incident``: the law's case an offence's word belongs to,
-    for its ``identified`` transmission."""
+    for its ``identified`` transmission. ``place_told``, only on a word that tells of a building: the place and what
+    became of it (building-and-places.md, 3.5)."""
     return {"id": word_id, "act": act, "actor": actor, "subjects": sorted(dict.fromkeys(s for s in subjects if s)),
             "place": place, "settlement": settlement, "day": day, "minute": minute, "base_weight": base_weight,
             "witnesses": sorted(dict.fromkeys(w for w in witnesses if w)), "described": described, "true": true,
             "contradicts": contradicts, "home": home, "source": source, "text": text[:600], "text_id": text_id,
             "facts": [dict(fact) for fact in facts], "told_at": list(dict.fromkeys(p for p in told_at if p)),
-            "incident": incident, "transmissions": []}
+            "incident": incident, "transmissions": [], **({"place_told": dict(place_told)} if place_told else {})}
 
 
 def hero_known_at(simulation: Mapping[str, Any], settlement: str, day: int) -> bool:
@@ -219,7 +221,8 @@ def told(simulation: Mapping[str, Any], word_id: str, text: str, places: Iterabl
          text_id: str = "", weight: int = 1, facts: Iterable[Mapping[str, Any]] = (), act: str = "told",
          actor: str = "", subjects: Iterable[str] = (), day: int | None = None, minute: int | None = None,
          named: bool = True, hero_hears: bool = True, pending: Sequence[StateChange] = (),
-         hero_at: str | None = None) -> tuple[list[StateChange], list[str]]:
+         hero_at: str | None = None, place_told: Mapping[str, str] | None = None
+         ) -> tuple[list[StateChange], list[str]]:
     """A source's word (section 10): ``text`` told at ``places``, released at their settlements (a place in none at the
     nearest, due later), travelling by ``weight``. Heard at once when the hero is at one of the places. [] when the
     word is made already (one occurrence, one word)."""
@@ -234,7 +237,7 @@ def told(simulation: Mapping[str, Any], word_id: str, text: str, places: Iterabl
     first = places[0]
     row = word_row(word_id=word_id, act=act, day=day, minute=minute, source=source, actor=actor, subjects=subjects,
                    place=first, settlement=T.settlement_of(world, first), base_weight=BASE_WEIGHT.get(act, 1),
-                   text=text, text_id=text_id, facts=facts, told_at=places)
+                   text=text, text_id=text_id, facts=facts, told_at=places, place_told=place_told)
     sent, due = releases(simulation, row, places, day=day, weight=weight, named=named, minute=minute, always=True)
     changes: list[StateChange] = [made(row, sent, due=due)]
     if not hero_hears:

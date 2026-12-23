@@ -85,6 +85,7 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.word.day",  # held word, releases due, lies exposed (news-and-reputation.md, 13)
                "app.apps.rpg.rules.belief.day",  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
                "app.apps.rpg.rules.health.day",  # illness, injuries and outbreaks (disease-and-medicine.md, 3 and 7)
+               "app.apps.rpg.rules.places.known",  # what the hero learned of the buildings (building-and-places.md, 3.5)
                "app.apps.rpg.rules.later",  # facts whose day has come (delayed-consequences.md, 3)
                "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 
@@ -118,6 +119,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes",
                       "app.apps.rpg.rules.later",  # what a deed leaves, now or on a later day (delayed-consequences.md)
                       "app.apps.rpg.rules.word.deeds",  # the hero's deeds as word (news-and-reputation.md, 3)
+                      "app.apps.rpg.rules.places.known",  # the buildings the hero saw or heard of (building-and-places.md)
                       # the talk within the hero's earshot, last of all (ambient-talk.md, 8)
                       "app.apps.rpg.rules.ambient_talk")
 

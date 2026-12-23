@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 77,
-      "edges": 170,
+      "nodes": 78,
+      "edges": 175,
       "flows": 10
     }
   },
@@ -1776,6 +1776,42 @@
       ]
     },
     {
+      "id": "places",
+      "label": "Buildings and works",
+      "layer": "rules",
+      "summary": "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and authored.py checks an author's section place_works (plots, public works, ruins, names).",
+      "paths": [
+        "src/app/apps/rpg/rules/places/",
+        "src/app/apps/rpg/foundation/state/places_book.py",
+        "src/app/apps/rpg/session/upgrades/place_works.py",
+        "src/app/apps/rpg/world/map_condition.py",
+        "src/app/apps/rpg/edge/api/payloads/places_view.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/places/condition.py",
+        "src/app/apps/rpg/rules/places/known.py",
+        "src/app/apps/rpg/rules/places/authored.py",
+        "src/app/apps/rpg/rules/places/aftermath.py",
+        "src/app/apps/rpg/foundation/state/places_book.py",
+        "src/app/apps/rpg/world/map_condition.py"
+      ],
+      "invariants": [
+        "A place with no row is sound; a settlement itself, a gate and a road's end never have one.",
+        "What the hero does not know is not on a map, a card, a prompt that speaks for them, or a turn's report.",
+        "A place that shuts or falls while the hero is in it puts them, and whoever is with them, out on the open ground."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_places_condition.py",
+        "src/tests/unit/rpg/test_places_authored.py",
+        "src/tests/unit/rpg/test_places_map.py",
+        "src/tests/unit/rpg/test_places_telling.py",
+        "src/tests/persistence/test_rpg_world_place_works_integration.py"
+      ],
+      "docs": [
+        "docs/rpg/design/building-and-places.md"
+      ]
+    },
+    {
       "id": "conduct",
       "label": "The hero's conduct, and who noticed",
       "layer": "rules",
@@ -3267,6 +3303,41 @@
       "label": "whose sickness may be talked of, and as what"
     },
     {
+      "id": "turn_pipeline->places:calls",
+      "from": "turn_pipeline",
+      "to": "places",
+      "kind": "calls",
+      "label": "outcomes and what follows in the world tick; what the hero sees, the last step"
+    },
+    {
+      "id": "places->state:uses",
+      "from": "places",
+      "to": "state",
+      "kind": "uses",
+      "label": "PlaceConditionChanged, PlaceConditionKnown; the place_works section"
+    },
+    {
+      "id": "economy->places:uses",
+      "from": "economy",
+      "to": "places",
+      "kind": "uses",
+      "label": "a holder whose place is out of use sells and makes nothing"
+    },
+    {
+      "id": "people_rules->places:uses",
+      "from": "people_rules",
+      "to": "places",
+      "kind": "uses",
+      "label": "routines: where somebody goes whose place is out of use"
+    },
+    {
+      "id": "narrative_engine->places:uses",
+      "from": "narrative_engine",
+      "to": "places",
+      "kind": "uses",
+      "label": "how the scene's place stands, and claims about the town's buildings"
+    },
+    {
       "id": "quests->state:uses",
       "from": "quests",
       "to": "state",
@@ -4714,6 +4785,7 @@
     "src/app/apps/rpg/edge/api/hermes_web_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/payloads/": "play_routes",
     "src/app/apps/rpg/edge/api/payloads/health_view.py": "health",
+    "src/app/apps/rpg/edge/api/payloads/places_view.py": "places",
     "src/app/apps/rpg/edge/api/route_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/stale_view.py": "turn_route",
     "src/app/apps/rpg/edge/api/traced_response.py": "turn_route",
@@ -4749,6 +4821,7 @@
     "src/app/apps/rpg/foundation/state/health_book.py": "health",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
+    "src/app/apps/rpg/foundation/state/places_book.py": "places",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
     "src/app/apps/rpg/foundation/state/witnesses.py": "conduct",
@@ -4840,6 +4913,7 @@
     "src/app/apps/rpg/rules/occupation.py": "occupation",
     "src/app/apps/rpg/rules/party/": "party",
     "src/app/apps/rpg/rules/people_memory.py": "people_rules",
+    "src/app/apps/rpg/rules/places/": "places",
     "src/app/apps/rpg/rules/player/": "hero",
     "src/app/apps/rpg/rules/politics/": "politics",
     "src/app/apps/rpg/rules/population.py": "people_rules",
@@ -4919,6 +4993,7 @@
     "src/app/apps/rpg/session/upgrades/aspirations.py": "aspirations",
     "src/app/apps/rpg/session/upgrades/conduct.py": "conduct",
     "src/app/apps/rpg/session/upgrades/health.py": "health",
+    "src/app/apps/rpg/session/upgrades/place_works.py": "places",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",
@@ -4929,6 +5004,7 @@
     "src/app/apps/rpg/world/grid_runtime_performance*": "maps",
     "src/app/apps/rpg/world/looks/": "looks",
     "src/app/apps/rpg/world/map_*": "maps",
+    "src/app/apps/rpg/world/map_condition.py": "places",
     "src/app/apps/rpg/world/memory/": "social",
     "src/app/apps/rpg/world/npc_biography_registry.py": "social",
     "src/app/apps/rpg/world/npc_evolution_state.py": "social",

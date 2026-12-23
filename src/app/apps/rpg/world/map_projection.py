@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from app.apps.rpg.world.map_condition import condition_markers
 from app.apps.rpg.world.map_contracts import (
     MapActionCapability,
     MapMarker,
@@ -17,7 +18,7 @@ from app.apps.rpg.world.map_world_integration import (
     map_repository_for_session,
 )
 from app.apps.rpg.foundation.safe_values import stripped_text
-from app.apps.rpg.foundation.state.access import turn_count_of
+from app.apps.rpg.foundation.state.access import simulation_state_of, turn_count_of
 
 MAP_STATE_SCHEMA_VERSION = 1
 
@@ -101,7 +102,8 @@ def project_session_map_overlay(
     discovered = _known_ids(map_state.get("discovered_object_ids"), {item.id for item in definition.objects})
     visible = _known_ids(map_state.get("visible_object_ids"), set(discovered))
     routes = _route_overlays(definition.route_geometry, _mapping(map_state.get("route_states")))
-    markers = _markers(state, player_object.id, player_object.x, player_object.y, visible)
+    markers = (*_markers(state, player_object.id, player_object.x, player_object.y, visible),
+               *condition_markers(definition, simulation_state_of(session) or {}, visible, current_location_id))
     capabilities = _capabilities(session, definition.objects, visible, current_location_id, routes)
     environment = _environment(state)
     return MapOverlay(

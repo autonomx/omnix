@@ -101,6 +101,7 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
     from app.apps.rpg.rules.aspirations.view import text_goals
+    from app.apps.rpg.rules.places.telling import place_read
     from app.apps.rpg.rules.routines import goals, next_beat
 
     view = {
@@ -112,7 +113,7 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
                    "next": _s(next_beat(simulation, npc_id, goal).get("id"))}
                   for npc_id, goal in goals(simulation)
                   if goal.get("hidden") is not True and next_beat(simulation, npc_id, goal)],  # a story's opposition is its own
-        "places": {place_id: {key: _d(row).get(key) for key in ("name", "description", "region_name")}
+        "places": {place_id: place_read(simulation, place_id, row, ("name", "description", "region_name"))
                    for place_id, row in _d(world.get("locations")).items()},
         "quests": {quest_id: {key: _d(row).get(key) for key in ("title", "objective", "giver_id")}
                    for quest_id, row in _d(world.get("quests")).items()},

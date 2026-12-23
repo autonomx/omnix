@@ -326,6 +326,7 @@ def _transform_releases(
             revision_document,
             WorldReleaseDocument.model_validate(raw),
             pinned,
+            replace_identifiers(dict(payload.world), replacements),
         )
         rows.append(
             {

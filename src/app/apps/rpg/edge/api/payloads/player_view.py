@@ -95,7 +95,9 @@ def player_session_view(session: Any) -> Any:
     known = cards(simulation)  # what the world's people are up to, as far as the hero knows (undertakings.md, 12)
     if known:
         view["undertakings"] = known
-    return _without_marks(view, simulation)
+    from app.apps.rpg.edge.api.payloads.places_view import with_places
+
+    return _without_marks(with_places(simulation, view), simulation)
 
 
 def _without_marks(view: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:

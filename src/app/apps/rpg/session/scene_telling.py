@@ -106,14 +106,16 @@ def _label(speaker: str) -> str:
 
 def moment(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The part of the day and whether the hero is indoors, so ambient detail fits them (no sun at midnight, no wind
-    in a cellar)."""
+    in a cellar); a ruin has no indoors."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue.scene import part_of_day
+    from app.apps.rpg.rules.places.condition import ruined
     from app.apps.rpg.rules.survival import BUILDINGS, land_of
 
-    place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(routines.hero_location(simulation)))
+    here = routines.hero_location(simulation)
+    place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(here))
     return {"part_of_day": part_of_day(routines.clock(simulation)),
-            "indoors": _s(land_of(place).get("kind")) in BUILDINGS}
+            "indoors": _s(land_of(place).get("kind")) in BUILDINGS and not ruined(simulation, here)}
 
 
 __all__ = ["SO_FAR", "moment", "scene_so_far", "told_why", "witnesses_of"]

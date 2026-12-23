@@ -274,6 +274,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "quest_step_completed": "quests", "quest_progressed": "quests", "pressures_moved": "world",
     "local_map_entered": "location", "map_state_projected": "location",
     "entry_met": "knowledge", "fact_set": "facts", "fact_learned": "facts", "fact_claimed": "facts",
+    "place_condition_changed": "place_works", "place_condition_known": "place_works",
     "later_fact_set": "later_facts", "later_fact_settled": "later_facts",
     "deed_counted": "later_facts", "standing_changed": "facts",
     "phase_entered": "combat", "guard_set": "combat", "direction_tracked": "direction", "preference_noted": "direction",

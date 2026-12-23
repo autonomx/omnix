@@ -216,8 +216,10 @@ def announced_ahead(row: Mapping[str, Any]) -> int:
     return max(1, min(I.ANNOUNCE_DAYS, _int(row.get("sits"), 7) - 1))
 
 
-def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange], list[str]]:
-    """Every polity's close of ``day``: its changes, and the word the hero hears of those whose ground they're in."""
+def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
+          ) -> tuple[list[StateChange], list[str]]:
+    """Every polity's close of ``day``: its changes, and the word the hero hears of those whose ground they're in.
+    ``hero_at``: ``""`` while the hero is on the road, where no word told in a town reaches them."""
     if not S.has_politics(simulation):
         return [], []
     from app.apps.rpg.rules.economy.market_trade import week
@@ -311,7 +313,7 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
     # travelling by weight; the lines above stay as they are and mark nothing heard.
     from app.apps.rpg.rules.word.world import politics_word
 
-    changes += politics_word(simulation, state.now, changes, said, day=day)
+    changes += politics_word(simulation, state.now, changes, said, day=day, hero_at=hero_at)
     return changes, lines
 
 

@@ -349,6 +349,7 @@ def _examples(doc: dict) -> list:
         *_travel_examples(doc),
         *_talk_examples(doc),
         *_health_examples(doc, npc),
+        *_places_examples(doc, here),
         *_belief_examples(doc, npc),
         *_broker_examples(doc, npc),
         *_family_examples(doc, npc),
@@ -793,6 +794,16 @@ def _health_examples(doc: dict, npc: str) -> list:
         (c.OutbreakPeopled(outbreak_id=outbreak["id"], basis=60, cases=1), begun),
         (c.OutbreakEnded(outbreak_id=outbreak["id"], day=22), begun),
         (c.HealthDayKept(day=3, outbreaks={outbreak["id"]: {"cases": 1, "ill": 1, "last_day": 3}}, people={npc: []}), begun),
+    ]
+
+
+def _places_examples(doc: dict, here: str) -> list:
+    """The condition of the world's buildings, and what the hero knows of it (building-and-places.md, section 3)."""
+    burnt = c.PlaceConditionChanged(place_id=here, condition="damaged", cause="fire", day=3)
+    return [
+        (burnt, doc),
+        (c.PlaceConditionChanged(place_id=here, condition="sound", cause="repair", day=9), reduce(doc, [burnt])[0]),
+        (c.PlaceConditionKnown(places={here: {"condition": "damaged", "minute": 4400}}, left={"x": 4300}), doc),
     ]
 
 

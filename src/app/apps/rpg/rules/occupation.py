@@ -31,6 +31,7 @@ WHOLE_DAY_FREE = (18, 21)  # free from six to nine in the evening,
 WHOLE_DAY_SLEEP = (22, 6)  # and asleep from ten to six
 FREE_EVENING = (18, 21)  # a written day with no free hour is given the evening, as a whole-day step is
 JOBS_CAP = 150
+SHUT_DAYS = 60  # how long a workplace can't be used before its people are out of work
 LEFT_KEPT = 3  # the last places left, and how they parted
 NONE = "none"  # a row whose work is gone: the work hours are spent at home until they find something
 
@@ -199,7 +200,21 @@ def _raw(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
     home = moved_to(simulation, npc_id)
     if work is not None and home and settlement_of(_world(simulation), work.place) != home:
         return None
+    if work is not None and _long_shut(simulation, work.place):
+        return None
     return work
+
+
+def _long_shut(simulation: Mapping[str, Any], place_id: str) -> bool:
+    """Whether a workplace can't be used and hasn't been for so long that its people are out of work
+    (building-and-places.md, 3.2)."""
+    from app.apps.rpg.rules.places.condition import any_hurt, out_of_use, row_of
+    from app.apps.rpg.rules.routines import MINUTES_PER_DAY, clock
+
+    if not any_hurt(simulation) or not out_of_use(simulation, place_id):
+        return False
+    since = row_of(simulation, place_id).get("since")
+    return isinstance(since, int) and clock(simulation) // MINUTES_PER_DAY - since >= SHUT_DAYS
 
 
 def _raw_written(simulation: Mapping[str, Any], npc_id: str) -> Work | None:

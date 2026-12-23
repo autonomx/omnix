@@ -54782,6 +54782,128 @@
         "title": "PilgrimageEnded",
         "type": "object"
       },
+      "PlaceConditionChanged": {
+        "additionalProperties": false,
+        "description": "A building was damaged, shut, ruined or made whole (building-and-places.md, 3). ``by`` who did it, when somebody\ndid; ``line`` an author's own sentence; ``outcome`` which of the author's outcomes it was (``authored.outcome_key``).",
+        "properties": {
+          "by": {
+            "default": "",
+            "title": "By",
+            "type": "string"
+          },
+          "cause": {
+            "enum": [
+              "fire",
+              "war",
+              "arson",
+              "author",
+              "pulled_down",
+              "repair"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "condition": {
+            "enum": [
+              "sound",
+              "damaged",
+              "shut",
+              "ruined"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "line": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Line",
+            "type": "string"
+          },
+          "outcome": {
+            "default": "",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "place_condition_changed",
+            "default": "place_condition_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "condition",
+          "cause",
+          "day",
+          "type",
+          "by",
+          "line",
+          "outcome"
+        ],
+        "title": "PlaceConditionChanged",
+        "type": "object"
+      },
+      "PlaceConditionKnown": {
+        "additionalProperties": false,
+        "description": "What the hero now knows of these buildings and since which minute it is true, the rows that go because they saw\nthe place whole, and the minute they last left a settlement or a lone building (section 3.5).",
+        "properties": {
+          "left": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Left",
+            "type": "object"
+          },
+          "places": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Places",
+            "type": "object"
+          },
+          "seen_sound": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Seen Sound",
+            "type": "array"
+          },
+          "type": {
+            "const": "place_condition_known",
+            "default": "place_condition_known",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "seen_sound"
+        ],
+        "title": "PlaceConditionKnown",
+        "type": "object"
+      },
       "PlaceEffect": {
         "additionalProperties": false,
         "properties": {
@@ -55263,6 +55385,18 @@
             },
             "title": "Knowledge",
             "type": "array"
+          },
+          "place_works": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Works"
           },
           "pressures": {
             "default": [],
@@ -72253,6 +72387,14 @@
             "title": "Knowledge",
             "type": "string"
           },
+          "place_works": {
+            "enum": [
+              "authored",
+              "derived"
+            ],
+            "title": "Place Works",
+            "type": "string"
+          },
           "pressures": {
             "enum": [
               "authored",
@@ -72288,7 +72430,8 @@
           "fact_effects",
           "deed_facts",
           "group_members",
-          "budgets"
+          "budgets",
+          "place_works"
         ],
         "title": "RpgPlaySectionsReadiness",
         "type": "object"
@@ -72343,7 +72486,7 @@
         "type": "object"
       },
       "RpgPlaySectionsReferences": {
-        "description": "What a section may name: the world's people, places, items, creatures, regions and quests, and the types of\nshots a seller may sell.",
+        "description": "What a section may name: the world's people, places, items, creatures, regions, quests and settlements, and the\ntypes of shots a seller may sell.",
         "properties": {
           "creatures": {
             "items": {
@@ -72387,6 +72530,13 @@
             "title": "Regions",
             "type": "array"
           },
+          "settlements": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsSettlement"
+            },
+            "title": "Settlements",
+            "type": "array"
+          },
           "shots": {
             "items": {
               "$ref": "#/components/schemas/RpgPlaySectionsReference"
@@ -72402,7 +72552,8 @@
           "creatures",
           "regions",
           "quests",
-          "shots"
+          "shots",
+          "settlements"
         ],
         "title": "RpgPlaySectionsReferences",
         "type": "object"
@@ -72479,6 +72630,85 @@
           "references"
         ],
         "title": "RpgPlaySectionsResponse",
+        "type": "object"
+      },
+      "RpgPlaySectionsRoad": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "RpgPlaySectionsRoad",
+        "type": "object"
+      },
+      "RpgPlaySectionsSettlement": {
+        "description": "A town or a district as the world's map has it: its size, how many plots its size gives a hero to build on, its\nbuildings and its places, by id, and the roads that leave it (building-and-places.md, 12).",
+        "properties": {
+          "buildings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Buildings",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "plots": {
+            "title": "Plots",
+            "type": "integer"
+          },
+          "roads": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsRoad"
+            },
+            "title": "Roads",
+            "type": "array"
+          },
+          "size": {
+            "title": "Size",
+            "type": "string"
+          },
+          "works": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Works",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "plots",
+          "buildings",
+          "places",
+          "works",
+          "roads"
+        ],
+        "title": "RpgPlaySectionsSettlement",
         "type": "object"
       },
       "RpgPlayerOptions": {
@@ -96370,6 +96600,8 @@
                   "phase_entered": "#/components/schemas/PhaseEntered",
                   "pilgrimage_begun": "#/components/schemas/PilgrimageBegun",
                   "pilgrimage_ended": "#/components/schemas/PilgrimageEnded",
+                  "place_condition_changed": "#/components/schemas/PlaceConditionChanged",
+                  "place_condition_known": "#/components/schemas/PlaceConditionKnown",
                   "place_read": "#/components/schemas/PlaceRead",
                   "plan_changed": "#/components/schemas/PlanChanged",
                   "pocket_tried": "#/components/schemas/PocketTried",
@@ -97819,6 +98051,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/HealthDayKept"
+                },
+                {
+                  "$ref": "#/components/schemas/PlaceConditionChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/PlaceConditionKnown"
                 }
               ]
             },

@@ -244,7 +244,12 @@ def fronts(simulation: Mapping[str, Any], region: str, first: int, last: int) ->
 
 
 def sheltered(simulation: Mapping[str, Any], place: str) -> bool:
-    """Whether the sky reaches the place (2.1): not indoors, in a building or in a site's rooms."""
+    """Whether the place is out of the sky's reach (2.1): indoors, in a building or in a site's rooms. A ruin has no
+    roof (building-and-places.md, 3.1)."""
+    from app.apps.rpg.rules.places.condition import ruined
+
+    if ruined(simulation, place):
+        return False
     row = _d(_places(simulation).get(place))
     if _s(_d(row.get("environment")).get("exposure")) in _SHELTERED_EXPOSURES:
         return True

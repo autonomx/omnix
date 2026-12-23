@@ -49,7 +49,10 @@ def _sovereign(row: Mapping[str, Any]) -> bool:
 
 
 class _Words:
-    def __init__(self, simulation: Mapping[str, Any], day: int) -> None:
+    """``hero_at``: where the hero is when it is told, ``""`` while they are on the road; where the campaign has them
+    when not given."""
+
+    def __init__(self, simulation: Mapping[str, Any], day: int, hero_at: str | None = None) -> None:
         from app.apps.rpg.rules.politics import government
         from app.apps.rpg.rules.routines import hero_location
 
@@ -57,7 +60,7 @@ class _Words:
         self.day = day
         self.minute = (day + 1) * T.MINUTES_PER_DAY - 1
         self.ruled = {pid for pid, _ in government.rules(simulation)}
-        self.here = hero_location(simulation)
+        self.here = hero_location(simulation) if hero_at is None else hero_at
         self.changes: list[StateChange] = []
 
     def tell(self, word_id: str, text: str, place: str | Sequence[str], *, weight: int, act: str = "told",
@@ -109,12 +112,12 @@ def sitting_line(simulation: Mapping[str, Any], polity_id: str, decision: Mappin
 
 
 def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange],
-                  events: Sequence[Mapping[str, Any]], *, day: int) -> list[StateChange]:
+                  events: Sequence[Mapping[str, Any]], *, day: int, hero_at: str | None = None) -> list[StateChange]:
     """The day's politics and war as word. ``before``: the campaign as the close began (who held a vacated office);
     ``simulation``: as the close leaves it; ``events``: war's day's (``war.day``)."""
     from app.apps.rpg.rules.politics.day import CHALLENGE_WORDS, ISSUE_WORDS, WAR_WORDS, proposal_words
 
-    words = _Words(simulation, day)
+    words = _Words(simulation, day, hero_at)
     world = T.world_of(simulation)
     places = {key: _s(_d(row).get("name")) or key for key, row in _d(world.get("locations")).items()}
     for change in changes:
