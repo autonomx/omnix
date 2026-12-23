@@ -6,8 +6,10 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.state.bond import tier
 from app.apps.rpg.foundation.state.quest_layers import begun
+from app.apps.rpg.foundation.state.sections import copper_in
+from .beginning import Hero, begun_economy, begun_world, ground_places
 from .published_world_setup import (
-    bestiary_mechanics, companion_candidates, creator_setup, location_label, opening_kit, opening_quests,
+    companion_candidates, creator_setup, location_label, opening_kit, opening_quests,
     picked_starting_items, session_world_model, spot_things,
 )
 
@@ -162,25 +164,6 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
     session["state"] = state
 
 
-def ground_places(world_model: dict[str, Any], revision: Any, world: Mapping[str, Any]) -> None:
-    """Each place's ground for the needs (needs.md): from the atlas the world's author adopted, else the one its
-    revision carries, else the one its lore implies, kept on the world model's places (rules never read the atlas). The
-    wizard's creed choices read their places through it too, so it offers what the launch accepts."""
-    from app.apps.rpg.genesis.worlds.map_atlas_source import ATLAS_KEY, atlas_inputs_from_revision
-    from app.apps.rpg.world.map_atlas import LAND_KEY, place_fields, stored_atlas, world_model_graph
-
-    published, lore = atlas_inputs_from_revision(
-        {"canon": _record(getattr(revision, "canon", None)), "topology": _record(getattr(revision, "topology", None)),
-         "blueprint_requirements": list(getattr(revision, "blueprint_requirements", None) or ())},
-        genre=str(world.get("genre") or ""))
-    adopted = _record(_record(world.get("metadata")).get(ATLAS_KEY))
-    atlas = stored_atlas(adopted or published, world_model_graph(world_model), lore)
-    locations = _record(world_model.get("locations"))
-    for location_id, land in place_fields(atlas, world_model).items():
-        if isinstance(locations.get(location_id), dict) and land:
-            locations[location_id][LAND_KEY] = land
-
-
 def opening_creeds(revision: Any, start: str, world: Mapping[str, Any]) -> list[str]:
     """The creeds a new hero may hold at an opening (belief-and-culture.md, section 4, Q-471): those held where it
     starts, its world's places grounded as the launch grounds them before anyone is placed in them. The wizard offers
@@ -219,49 +202,6 @@ def _apply_published_opening_state(
     ``starting_items`` are the world's things the player picked for the hero's pack (Q-59), added to the kit."""
 
     location_id = str(scenario.starting_location_id)
-    from app.apps.rpg.rules.economy.staples import with_stalls
-
-    world_model = session_world_model(revision, scenario, present_at_start=present_at_start)
-    ground_places(world_model, revision, world)
-    world_model = with_stalls(world_model)  # a provisions stall in every settlement (needs.md, Q-82)
-    from app.apps.rpg.rules.belief.world import checked as belief_checked
-    from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
-
-    canon = _record(getattr(revision, "canon", None))
-    try:
-        calendar = world_calendar(canon.get("calendar"))
-    except CalendarError:
-        calendar = {}
-    # the world's creeds and cultures (belief-and-culture.md, sections 3 and 5.2), checked again on its grounded places
-    belief, _refused = belief_checked(canon.get("belief"), calendar=calendar,
-                                      locations=_record(world_model.get("locations")),
-                                      regions=list(_record(world_model.get("regions"))))
-    if belief:
-        world_model["belief"] = belief
-    from app.apps.rpg.rules.health.kits import checked as illnesses_checked
-
-    illnesses, _unfit = illnesses_checked(canon.get("illnesses"))  # disease-and-medicine.md, section 13
-    if illnesses:
-        world_model["illnesses"] = illnesses
-    from app.apps.rpg.rules.brokers.world import households_of, with_default_broker
-
-    # every world has a broker of paid work: its own, else its genre's (guilds-and-fixers.md, 15; Q-310)
-    world_model = with_default_broker(world_model, str(world.get("genre") or ""), households_of(world_model))
-    from app.apps.rpg.rules.ecology import kind_habitats, with_bands
-
-    if with_bands(world_model):  # each region's danger band, its author's or derived once (enemies.md, 7)
-        world_model["region_play"] = with_bands(world_model)
-    from app.apps.rpg.rules.survival import graded_items
-
-    world_model["items"] = graded_items(world_model)  # food's and drink's quality, from their prices (needs.md)
-    from app.apps.rpg.genesis.worlds.gear_kit import outfitted, starting_pack, starting_uniques, with_definitions
-
-    world_model = with_definitions(world_model)  # each item's kind; the kit and staples beside them (gear-and-items.md)
-    locations = _record(world_model.get("locations"))
-    location = _record(locations.get(location_id))
-    location_name = location_label(revision, location_id)
-    description = str(location.get("description") or f"You arrive at {location_name}.")
-    epoch = str(scenario.starting_epoch or "Day 1, 08:00")
     state = _record(session.get("state"))
     player = _record(state.get("player"))
     # The gear the player chose, as the new game keeps it (its metadata; the hero's sheet has the items themselves).
@@ -296,22 +236,16 @@ def _apply_published_opening_state(
             else:
                 held["quantity"] = int(held.get("quantity") or 1) + 1
         kit = {**kit, "inventory": pack}
-    # The starting pack as instances, made at the kit's level (gear-and-items.md section 3).
-    world_model, pack = starting_pack(world_model, kit["inventory"])
-    # What the hero's abilities and weapons shoot, and the stalls that sell it (ammunition.md, 4 and 5).
     from app.apps.rpg.rules import ability_use
-    from app.apps.rpg.rules.economy.ammunition_trade import with_ammunition
-    from app.apps.rpg.genesis.worlds.power_kit import with_things
     from app.apps.rpg.rules.player.progression import growth_of
-    from app.apps.rpg.rules.player.tree import abilities
-    from app.apps.rpg.rules.powers.world import with_powers
 
-    pack = [*pack, *outfitted(world_model, pack, ability_use.known(session), level=max(1, int(player.get("level") or 1)))]
-    world_model = with_ammunition(world_model, pack=pack, abilities=abilities(_record(state.get("ability_tree"))).values())
-    world_model = with_powers(world_model, _record(state.get("ability_tree")))  # what a foe's own power is called
-    world_model, tools = with_things(world_model, _record(state.get("ability_tree")), path_id=growth_of(player)["path_id"],
-                                     known=ability_use.known(session), pack=pack)  # what powers ask to have to hand
-    pack = [*pack, *tools]
+    world_model, pack = begun_world(revision, world, scenario, Hero(
+        pack=kit["inventory"], level=max(1, int(player.get("level") or 1)), tree=_record(state.get("ability_tree")),
+        path_id=growth_of(player)["path_id"], known=ability_use.known(session)), present_at_start)
+    location = _record(_record(world_model.get("locations")).get(location_id))
+    location_name = location_label(revision, location_id)
+    description = str(location.get("description") or f"You arrive at {location_name}.")
+    epoch = str(scenario.starting_epoch or "Day 1, 08:00")
     kit = {**kit, "inventory": pack}
     if kit["equipment"]:
         player["equipment"] = kit["equipment"]
@@ -326,6 +260,7 @@ def _apply_published_opening_state(
     if kit["knowledge"]:
         player["knowledge"] = kit["knowledge"]
     present = [_record(npc) for npc in location.get("present_npcs") or ()]
+    locations = _record(world_model.get("locations"))
     exits = sorted(
         str(_record(locations.get(target)).get("name") or target)
         for target in _record(location.get("exits")).values()
@@ -437,6 +372,8 @@ def _apply_published_opening_state(
     simulation = _record(session.get("simulation_state"))
     player_state = _record(simulation.get("player_state"))
     player_state["location_id"] = location_id
+    from app.apps.rpg.genesis.worlds.gear_kit import starting_uniques
+
     uniques = starting_uniques(_record(state.get("player")).get("inventory") or ())
     if uniques:  # a unique the hero sets out with is made (gear-and-items.md section 5)
         player_state["inventory_state"] = {**_record(player_state.get("inventory_state")), "uniques_made": uniques}
@@ -480,50 +417,7 @@ def _apply_published_opening_state(
             party_join_eligibility={"eligible": True, "requires_player_trust": trust, "reason": "published_companion"},
             tick=0,
         )
-    # The world's creatures fight as themselves, not as the starter town's bandits.
-    mechanics = bestiary_mechanics(revision)
-    if mechanics:
-        simulation["campaign_mechanics"] = {**_record(simulation.get("campaign_mechanics")), **mechanics}
-    # The world's clock: its pressures (or the danger of its creatures) tick from the first turn (RQ-4.2).
-    from .published_pressures import published_causal_runtime
-
-    causal_runtime = published_causal_runtime(_record(getattr(revision, "canon", None)))
-    if causal_runtime:
-        simulation["causal_world_runtime"] = causal_runtime
-    # A creature whose habitats name nothing lives where its kind usually does, and where the world puts it (16).
-    placed = kind_habitats(simulation)
-    if placed:
-        creatures = _record(_record(simulation.get("campaign_mechanics")).get("creatures"))
-        simulation["campaign_mechanics"] = {**_record(simulation.get("campaign_mechanics")), "creatures": {
-            key: {**_record(row), "habitats": placed[key]} if key in placed else row for key, row in creatures.items()}}
-    # What its creatures leave when they fall, defined as they enter the campaign (enemies.md, 11).
-    from app.apps.rpg.rules.loot import all_drop_definitions
-
-    drops = all_drop_definitions(_record(_record(simulation.get("campaign_mechanics")).get("creatures")))
-    if drops:
-        model = _record(simulation.get("world_model"))
-        simulation["world_model"] = {**model, "item_definitions": {**_record(model.get("item_definitions")), **drops}}
-    # The world's economy, founded from its world model (world-economy.md, phase 2): its markets, their stalls and
-    # stock, every account's starting coin; the hero's purse the ledger's base. The upgrade founds it the same way.
-    from app.apps.rpg.foundation.state.sections import copper_in
-    from app.apps.rpg.rules.economy.markets import founded
-
-    # The world's rides, era and fuel resolved into the campaign (travel-modes.md, section 3): its sellers sell them.
-    from app.apps.rpg.rules.rides import resolved
-
-    model = _record(simulation.get("world_model"))
-    simulation["world_model"] = {**model, "travel": resolved(world, model)}
-    # Where the licences for a forbidden power are sold (powers.md, section 9): an office is made with the economy.
-    from app.apps.rpg.genesis.worlds.lore_sections import polity_rows
-    from app.apps.rpg.rules.crime.licences import with_offices
-
-    simulation["world_model"] = with_offices(simulation["world_model"], distrusting=any(
-        _record({**row, **_record(row.get("metadata"))}.get("polity")).get("distrusts")
-        for row in map(_record, polity_rows(_record(getattr(revision, "canon", None))))))
-    # The simulation has no clock of its own yet; its economy is founded on the opening's (the world's own year).
-    simulation["world_model"], simulation["world_economy"] = founded(
-        _record(simulation.get("world_model")), {**simulation, "environment": environment}, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
-        purse=copper_in(kit["currency"]), genre=str(world.get("genre") or ""))
+    begun_economy(revision, world, simulation, environment, copper_in(kit["currency"]))
     session["simulation_state"] = simulation
     _politics(simulation, _record(getattr(revision, "canon", None)),
               day=int(environment.get("absolute_minutes") or 0) // (24 * 60))

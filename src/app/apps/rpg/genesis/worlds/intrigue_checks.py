@@ -229,7 +229,7 @@ def grounded_model(revision: Any, world: Mapping[str, Any]) -> dict[str, Any] | 
 
     from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
 
-    from .published_opening_state import ground_places
+    from .beginning import ground_places
     from .published_world_setup import session_world_model
 
     model = session_world_model(revision, SimpleNamespace(starting_location_id=""))
