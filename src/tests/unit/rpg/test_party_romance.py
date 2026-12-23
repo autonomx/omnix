@@ -564,8 +564,8 @@ def test_an_extension_fills_a_field_the_author_wrote_wrongly_and_is_not_asked_ag
 
 def test_a_launched_relation_row_carries_affection_and_a_romance() -> None:
     from app.apps.rpg.foundation.state.affection import romance_default
-    from app.apps.rpg.genesis.worlds import published_launch
+    from app.apps.rpg.genesis.worlds import published_opening_state
 
-    source = published_launch.__file__
+    source = published_opening_state.__file__
     text = open(source, encoding="utf-8").read()
     assert '"affection": 0,' in text and "romance_default()" in text and romance_default()["stage"] == "none"

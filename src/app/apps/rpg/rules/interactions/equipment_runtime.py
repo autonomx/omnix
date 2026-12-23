@@ -19,7 +19,8 @@ _SUMMED = ("armor", "accuracy_bonus", "defense_bonus", "initiative_bonus", "stea
 _WEAPON_ONLY = ("damage_min", "damage_max", "range", "armor_pierce")
 FOCUS_MANA = 10  # a focus held in the tool slot raises mana's factor by a tenth (section 6)
 # The tools a rule reads, by the check each helps while carried (section 6, Q-214): +2, +3 at rare and better.
-TOOL_HELPS = {"pick_lock": "lockpicks", "climb": "rope", "notice": "spyglass", "recall_lore": "book"}
+TOOL_HELPS = {"pick_lock": "lockpicks", "climb": "rope", "notice": "spyglass", "recall_lore": "book",
+              "medicine": "healer_kit"}
 TOOL_HELP, TOOL_HELP_RARE = 2, 3
 
 

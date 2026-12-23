@@ -265,6 +265,13 @@ class FactPass:
         made.note(applied)
         return made
 
+    def copy(self) -> "FactPass":
+        """The same pass as it stands now: a turn that may be played again (disease-and-medicine.md, 3) plays on a
+        copy, so that nothing the first playing noted is there for the second."""
+        made = FactPass({})
+        made.first, made.knew, made._before, made._since = self.first, self.knew, self._before, list(self._since)
+        return made
+
     def note(self, changes: Iterable[StateChange]) -> None:
         self._since.extend(changes)
 

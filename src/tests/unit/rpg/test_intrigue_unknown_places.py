@@ -26,13 +26,14 @@ RPG = Path(__file__).resolve().parents[3] / "app" / "apps" / "rpg"
 # Every file that reads where people are, and why somebody held somewhere unknown isn't given away by it.
 ASKS = {  # asks ``captives.unknown_place`` itself, or is handed it
     "rules/routines.py", "rules/dialogue/plan.py", "rules/powers/workings.py", "session/turn/resolution.py",
-    "session/turn/suggestions.py", "rules/intrigue/captives.py"}
+    "session/turn/suggestions.py", "rules/intrigue/captives.py", "rules/quest/record.py"}
 HERE = {  # only who is at the hero's own place, or at a place somebody already stands in
-    "rules/ambient_talk.py", "rules/arc/acts.py", "rules/crime/court_moves.py", "rules/crime/discover.py",
+    "rules/ambient_talk_topics.py", "rules/arc/acts.py", "rules/crime/court_moves.py", "rules/crime/discover.py",
     "rules/crime/notice.py", "rules/crime/places.py", "rules/crime/reach.py", "rules/crime/scene.py",
     "rules/crime/trespass.py", "rules/dialogue/disposition.py", "rules/dialogue/threats.py",
-    "rules/intrigue/following.py", "rules/undertakings/window.py", "session/turn/run.py", "world/map_people.py",
-    "edge/api/feature_routes/rpg_npc_spatial_routes.py", "rules/word/brought.py"}
+    "rules/intrigue/following.py", "rules/undertakings/window.py", "session/turn/told.py", "world/map_people.py",
+    "edge/api/feature_routes/rpg_npc_spatial_routes.py", "rules/word/brought.py",
+    "rules/health/healers.py"}  # and healers: nobody held is one who could be asked
 OWN = {  # the world's own days: who meets, learns, works and tells whom, nothing of it said with a place
     "rules/aspirations/day.py", "rules/aspirations/lessons.py", "rules/social/together.py",
     "rules/undertakings/doubts.py", "rules/undertakings/moves.py", "rules/undertakings/played.py",

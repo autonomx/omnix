@@ -250,6 +250,10 @@ CHANGE_SECTIONS: dict[str, str] = {
     "lessons_counted": "aspirations", "lessons_ended": "aspirations", "aspiration_learned": "aspirations",
     "settlement_left": "aspirations",
     "changes_seen": "aspirations",
+    # Illness, outbreaks and medicine (disease-and-medicine.md, section 10).
+    **{kind: "health" for kind in ("person_fell_sick", "person_course_changed", "person_recovered", "health_noted",
+                                   "treatment_given", "outbreak_began", "outbreak_spread", "outbreak_exposed",
+                                   "outbreak_peopled", "outbreak_ended", "health_day_kept")},
     "home_moved": "homes", "goods_held": "homes",
     "conduct_moved": "conduct",
     "guise_made": "intrigue",
@@ -307,6 +311,13 @@ CHANGE_SECTIONS: dict[str, str] = {
     "lead_noted": "direction", "lead_used": "direction", "quest_added": "quests", "quest_chapter_added": "quests",
     "secret_added": "world", "secret_revealed": "world", "goal_added": "world", "knowledge_added": "world",
     "fact_effects_added": "world",
+    # A quest's layers (deep-quests.md): its own row, the spots and things its clues lie in, what a person knows.
+    "question_opened": "quests", "clue_found": "quests", "clue_lost": "quests", "question_answered": "quests",
+    "question_lost": "quests", "question_let_lie": "quests", "loose_end_taken": "quests", "loose_end_cold": "quests",
+    "layer_added": "quests", "layer_settled": "quests", "ending_shut": "quests", "quest_bottom_reached": "quests",
+    "layer_writing": "quests", "spot_added": "world",
+    "question_heard": "quests", "pushed_back": "quests", "mark_seen": "quests", "offer_moved": "quests",
+    "quest_paid": "quests", "spot_searched": "world", "sight_seen": "inventory", "knowledge_forgotten": "world",
     # A town's made people (population.md): the world's rows, and a light person made full.
     "population_folded": "world", "person_deepened": "world",
     "person_profiled": "npcs", "profile_extended": "npcs", "ask_made": "npcs", "ask_met": "npcs", "ask_granted": "npcs", "ask_closed": "npcs",

@@ -50,6 +50,12 @@ The four strict xfails in the playthrough suite:
 - A spot check of the intent held-out set's labels: most of M2's remaining misses are label questions
   ([rpg-intent-label-review-2026-10-26.md](../measurements/rpg-intent-label-review-2026-10-26.md): 22 items).
 - Permission to run the web typecheck.
+- Disease and medicine ([disease-and-medicine.md](design/disease-and-medicine.md), section 19): play it, outbreaks included
+  (they were built without waiting for the play of steps 1 to 3), and review what Claude wrote for the shipped worlds:
+  their illnesses, carriers, healers and the blocs' stances on sickness.
+- Deep quests, Q-843: read what the models wrote in step 0's trials
+  ([Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md), the best of three) and say whether layers written in play
+  may be turned on. They are built and off.
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
 - Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, committed d11f6dec3a;
@@ -352,13 +358,15 @@ The four strict xfails in the playthrough suite:
 ## Open engineering work
 
 - **Stealth and intrigue** (`design/stealth-and-intrigue.md`; every recommendation taken, owner 2026-12-22; all seven steps built
-  on branch `rpg-stealth` by 2026-12-23, not on `main`; document version 70 there, which `main` has given to something else since,
-  so the merge renumbers it). Guises and false names, whom each person takes the hero for, hiding that lasts, following and
+  on branch `rpg-stealth` and on `main` since 2026-12-23; document version 72). Guises and false names, whom each person takes the hero for, hiding that lasts, following and
   listening in, a hearing before the cells with bail and other people's hearings, more ways out of the cells, visiting, jailbreaks,
   captives and leading them home; its cards on the play screen, its fields in the world editor, a watch and its cells drafted by World
-  Forge, a court for Aurelia. Run: the focused unit tests, the feature's web tests, types and build, the published-world golden
-  (re-recorded, and to be run again after the review's fixes). Three agents reviewed it, satisfied in the third round. Owed: the full unit and playthrough suites (the owner's), and the intent, narration, dialogue and latency gates, since
-  the intent and dialogue prompts and the narrator's facts changed.
+  Forge, a court for Aurelia. Run on the merged tree: the focused unit tests, the feature's web tests, types and build, and the
+  published-world golden (re-recorded: only the documents' hashes differ). Three agents reviewed the branch before the merge,
+  satisfied in the third round; how it meets disease and medicine and deep quests was settled in the merge (a deep quest is
+  between its people and the hero: nobody who takes them for somebody else settles it, offers them coin for it or is asked
+  in it) and has had no review of its own. Owed: the full unit and playthrough suites (the owner's), and the intent,
+  narration, dialogue and latency gates, since the intent and dialogue prompts and the narrator's facts changed.
 - **Powers** (`design/powers.md`; every recommendation taken, owner 2026-12-21; built 2026-12-22, reviewed by agents in
   two rounds and satisfied, on `main` since the same day; document version 69, unchanged by it).
   Step 1, built: a world's powers and its two to six kinds of harm in its ability tree, a power's own roll and damage,
@@ -410,11 +418,30 @@ The four strict xfails in the playthrough suite:
   time away did the same) and two minor, fixed: the narrator is now told in so many words that the cause is the hero's
   alone (a rule sent only on such a turn and the two after it); round 3: SATISFIED, its two minor points fixed (a gift
   that completed one step and was what the next asked for counted as unasked). **Owed**: the narration
-  gate (for the new check), latency, and the owner's full run of the suites. **At their merges**: `rpg-deep-quests` and `rpg-disease` take
-  the document versions after 69.
+  gate (for the new check), latency, and the owner's full run of the suites. `rpg-disease` took document
+  version 70 and `rpg-deep-quests` 71.
 - **A long journey is slow** (found 2026-12-22, on `main` before the branch above). `world/causal_runtime.py`
   (`advance_causal_runtime`) goes over everything again at each tick of a turn, so the time grows with the square of
   the days: a 6-day journey took about 6 s, 12 days over 20 s, 28 days minutes and much memory.
+- **Deep quests** (`design/deep-quests.md`, Q-818 to Q-838, Q-842, Q-843 and Q-848 taken on the recommended answers,
+  owner 2026-12-21; built on branch `rpg-deep-quests`, on `main` since 2026-12-22; document version
+  71, 68 on that branch). A quest can be a question with a true
+  answer that may have another under it. Step 1, built: authored layers (`rules/quest/layers.py`, `spots.py`,
+  `asking.py`, `telling.py`): parts learnable without any one person or spot, endings that turn on what the hero knows,
+  pay that is full once, a loose end to take up again, the log as questions, the setting *How deep stories go*. Juno's
+  *A Shift Nobody Worked* has three layers. Step 2, built: whoever minds being asked about pushes back
+  (`minding.py`), never past the point where the question could still be answered. Step 3, built and **off**: the next
+  layer written in play (`written.py`, `record.py`, `layer_checks.py`, `narration/game_master/layer_call.py`), read by
+  the rules and by a second call. Step 4, built: a quest at its bottom may grow into a thread, and the Market Road's
+  *The Missing Guards* has two layers. A deep quest's scenes are read
+  by a second call before they are shown (`narration/odd_check.py`): 160 model-told scenes of Juno's quest with nothing
+  odd off the record and no leak ([results](../measurements/rpg-oddities-haiku-2026-12-22.md)), so by Q-848 it may ship;
+  the check adds 3.7 s (median) to such a turn. In 200 ordinary
+  scenes 2 had one ([results](../measurements/rpg-oddities-ordinary-haiku-2026-12-22.md)), under the 1 in 50 that would
+  have called for the check on every turn. No model passed the trials of written layers (target 4 of
+  5; [Haiku](../measurements/rpg-layers-haiku-2026-12-22.md), [Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md)).
+  Four agent review rounds, the last satisfied; what was changed after it wasn't reviewed again. Gates: the targeted
+  tests, the published-world golden, ruff and lint. Owed: the full suites (the owner's to run), and the merge to `main`.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its
@@ -523,6 +550,15 @@ The four strict xfails in the playthrough suite:
   heir is not hired away; hires keep spans the jobs book takes; two at odds each at home are not kept apart, and
   keeping apart walks active settlements only. Q-737 (owner, 2026-12-21, yes): the one told an
   overheard private thing learns it too, bounded by their room, and isn't told again what they keep. The RPG bundle's budget is 674000 bytes (measured 672058).
+- **Disease and medicine** (`design/disease-and-medicine.md`, ninth draft, every question decided; built 2026-12-21 on branch
+  `rpg-disease`, all six steps; document version 70). Illnesses as courses rolled once and read from the clock; lasting
+  injuries and wounds that turn; the `treat` act (dress, set, nurse, dose, look over), supplies at the medicine stalls
+  and healers for a fee; gravely ill, only the way to help stays open, and a wait or a journey stops where a grave stage
+  begins; outbreaks in a settlement with named people laid up, carried by the hero and by caravans, and the gates shut by
+  councils; illnesses in worlds, the editor and the World Forge; the play screen's lines. Gates run: the focused files
+  (`test_health_*.py`, `test_chatter_sickness.py`, `test_illness_forge.py`), the published-world golden, one playthrough
+  file (`test_health.py`), web tests and build. Owed: the full suites, the model gates (intent, narrator, chatter, World
+  Forge), the bands of the plan's section 12 other than the hero's level (measured, inside its band), the owner's review of the shipped worlds' illnesses.
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, on `main` since 2026-12-21; document
   version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,
@@ -585,8 +621,8 @@ The four strict xfails in the playthrough suite:
   setting at the gateway's start would move (`gc.freeze` once it is up; every subsystem's, so not decided here). For the
   statements: the features since October read and write their own rows; the budget of 20 or those reads need a decision.
 - Ratchets in `resources/architecture/metrics-baseline.json` the feature work has passed (2026-12-22): contract-bypass imports
-  2,904 against 929, word-list constants 167 against 116, Python files over 1,200 lines 7 against 1 (with one test file, 8 fail
-  `check_rpg_file_lines.py`; `changes.py` 4,412 and `reducer.py` 4,231 are the largest). Not raised; the splits are to come.
+  2,904 against 929, word-list constants 167 against 116. Not raised. The files too long are split: every RPG file is under
+  1,000 lines, and `check_rpg_file_lines.py` fails on one that is not.
 - Rerun N1 after the eval fix; near-duplicates (35%) and the correct speaker are the gaps.
 - Rerun M2 once the labels are checked (and for the lore-world reading in `46fb76145c`, not yet measured).
 - EV-9's idiom set: 11 of 844 lines acted on, upper 2.3%, against ≤ 0.5%. A prompt rule for reported advice brought it

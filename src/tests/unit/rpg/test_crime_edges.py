@@ -91,7 +91,7 @@ def test_no_one_here_to_sell_to_reports_nothing() -> None:
 
 def test_map_travel_is_refused_in_the_cells() -> None:
     from app.apps.rpg.rules.combat.fight import fight
-    from app.apps.rpg.session.turn.run import _map_travel_turn
+    from app.apps.rpg.session.turn.map_travel import map_travel_turn
 
     from .test_crime_reach import ALDRIC, _arrested, _wanted
     from .test_crime_reach import _at as _at_minute
@@ -99,7 +99,7 @@ def test_map_travel_is_refused_in_the_cells() -> None:
     doc = _arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,))))
     went = fight(_sim(doc), action="go_quietly", turn_key="t-quiet")
     doc, _ = reduce(doc, went.changes)
-    refused = _map_travel_turn(None, doc, {"location_id": "location:market-road:rusty-flagon"})
+    refused = map_travel_turn(None, doc, {"location_id": "location:market-road:rusty-flagon"})
     assert refused["status_code"] == 409 and "cells" in refused["detail"]
 
 

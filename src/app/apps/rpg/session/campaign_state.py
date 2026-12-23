@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 70
+CURRENT_SCHEMA_VERSION = 72
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -816,8 +816,23 @@ def _to_v69_later_facts(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_later_facts(document)
 
 
-def _to_v70_intrigue(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 70 (docs/rpg/design/stealth-and-intrigue.md, section 16): the plain hood on the stalls that may sell it
+def _to_v70_health(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 70 (docs/rpg/design/disease-and-medicine.md, section 10): outbreaks and the world's people's illnesses,
+    empty, and medicine to be bought at the settlements' stalls (``session/upgrades/health.py``)."""
+    from app.apps.rpg.session.upgrades.health import upgrade_health
+
+    return upgrade_health(document)
+
+
+def _to_v71_deep_quests(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 71 (docs/rpg/design/deep-quests.md, section 8): a quest's row may carry layers, a place spots, and a thing
+    the key of what is in it. A campaign keeps the quests it has (Q-829): the version alone keeps an older Omnix from
+    playing a quest it would finish by a visit."""
+    return document
+
+
+def _to_v72_intrigue(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 72 (docs/rpg/design/stealth-and-intrigue.md, section 16): the plain hood on the stalls that may sell it
     (``session/upgrades/intrigue.py``)."""
     from app.apps.rpg.session.upgrades.intrigue import upgrade_intrigue
 
@@ -892,7 +907,9 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (67, _to_v67_homes),
     (68, _to_v68_conduct),
     (69, _to_v69_later_facts),
-    (70, _to_v70_intrigue),
+    (70, _to_v70_health),
+    (71, _to_v71_deep_quests),
+    (72, _to_v72_intrigue),
 )
 
 

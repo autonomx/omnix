@@ -49,5 +49,10 @@ describe('the parts kit (docs/rpg/design/looks.md)', () => {
     const icon = renderToStaticMarkup(<ItemIcon label="Battle Axe" look={item} />);
     expect(icon).toContain('aria-label="Battle Axe"');
     expect(icon).toContain('-glow)');
+    const markup = ['dagger', 'bandage', 'splint', 'remedy'].map((kind) => {
+      const look = itemLookOf({ style: 'village', kind, material: 'cloth', colour: 'white' });
+      return look ? renderToStaticMarkup(<ItemIcon label={kind} look={look} />).replaceAll(kind, '') : '';
+    });
+    expect(new Set(markup).size).toBe(4); // a care supply has its own drawing
   });
 });

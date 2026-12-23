@@ -406,7 +406,9 @@ def _keep(simulation: Mapping[str, Any], action: str, target_id: str, quantity: 
                        [f"You leave {units} × {_s(item.get('name'))} at {title(simulation, holdings(simulation)[place])}."])
     # things left at a room or house here are fetched whatever became of it since (a room let out, a house sold)
     market = market_trade.market_here(simulation)
-    floors = _d(_d(simulation.get("world_items")).get("by_location"))
+    from app.apps.rpg.rules.quest.spots import shown_ground
+
+    floors = shown_ground(simulation)  # nothing that lies in a part of the place the hero hasn't been through
     places = [key for key, row in sorted(holdings(simulation).items())
               if _s(row.get("settlement")) == market and _s(row.get("kind")) in (HOUSE, ROOM) and _l(floors.get(key))]
     if place in places:

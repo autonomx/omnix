@@ -58,6 +58,7 @@ def player_session_view(session: Any) -> Any:
         return session
     simulation = raw_simulation_state if isinstance(raw_simulation_state := session.get("simulation_state"), Mapping) else {}
     runtime = raw_runtime_state if isinstance(raw_runtime_state := session.get("runtime_state"), Mapping) else {}
+    from app.apps.rpg.edge.api.payloads.health_view import with_shown_bodies, with_shown_sheet
     from app.apps.rpg.world.looks import campaign_style
 
     style = campaign_style(session)  # how people, creatures and items look (looks.md)
@@ -68,15 +69,17 @@ def player_session_view(session: Any) -> Any:
         view["state"] = _with_party_looks(view["state"], simulation, style)
         view["state"] = _with_powers_to_learn(view["state"], simulation)
         view["state"] = _with_hero_look(view["state"], simulation, style)
+        view["state"] = with_shown_sheet(simulation, view["state"])
     view["simulation_state"] = {key: value for key, value in simulation.items() if key in SIMULATION_VIEW}
     view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
                                                    simulation, style)
+    view["simulation_state"] = with_shown_bodies(simulation, view["simulation_state"])
     from app.apps.rpg.rules.undertakings.view import FIGHT_PRIVATE
 
     fight = view["simulation_state"].get("combat_state")
     if isinstance(fight, Mapping):  # which look the watch wants, and the one a foe was let go by, stay the law's own
         view["simulation_state"]["combat_state"] = {key: value for key, value in fight.items() if key not in FIGHT_PRIVATE}
-    _redact_quests(view)
+    _redact_quests(view, simulation, session)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
         view["simulation_state"]["player_state"] = _without_unknown_places(
@@ -133,6 +136,20 @@ def player_session_view(session: Any) -> Any:
     known = cards(simulation)  # what the world's people are up to, as far as the hero knows (undertakings.md, 12)
     if known:
         view["undertakings"] = known
+    return _without_marks(view, simulation)
+
+
+def _without_marks(view: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The view with nothing in it that says which thing holds a clue, nor what lies in a spot the hero hasn't
+    searched (deep-quests.md, 6)."""
+    from app.apps.rpg.rules.quest import spots
+
+    ground = view["simulation_state"].get("world_items")
+    if isinstance(ground, Mapping) and isinstance(ground.get("by_location"), Mapping):
+        view["simulation_state"]["world_items"] = {**ground, "by_location": spots.shown_ground(simulation)}
+    for part in ("state", "simulation_state", "runtime_state"):
+        if part in view and spots.marked(view[part]):
+            view[part] = spots.unmarked(view[part])
     return view
 
 
@@ -249,10 +266,17 @@ def _purse(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return said
 
 
-def _redact_quests(view: dict[str, Any]) -> None:
+def _redact_quests(view: dict[str, Any], simulation: Mapping[str, Any], session: Mapping[str, Any]) -> None:
     """Both copies of the quest log, a game master's story as its player may see it: held ones left out, and of the
-    rest only the stages done and the current one by its ways' labels (dynamic-quests.md, 4)."""
-    from app.apps.rpg.rules.quest.story import public_rows
+    rest only the stages done and the current one by its ways' labels (dynamic-quests.md, 4). A deep quest shows its
+    log, with what can be done about it now (deep-quests.md, 4)."""
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.rules.quest.story import public_rows as redacted
+
+    played = _sections.played_turns_of(session)
+
+    def public_rows(rows: Any) -> list[Any]:
+        return redacted(rows, simulation, played=played)
 
     state = view.get("state")
     if isinstance(state, Mapping) and isinstance(state.get("quests"), list):
@@ -281,6 +305,7 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
     ``talk_to`` names the same people with their ids and looks (looks.md), for the play screen to say a line to one of
     them, and what each remembers of the hero."""
     from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.edge.api.payloads.health_view import ailing
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.intrigue.view import on_card
     from app.apps.rpg.world.looks import person_look
@@ -292,7 +317,8 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
     talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""),
                 "look": person_look(person, key=str(npc_id), style=style), **_remembers(simulation, str(npc_id)),
                 **_asks(simulation, str(npc_id)), **_like(simulation, str(npc_id)),
-                **_heard_of_you(simulation, str(npc_id)), **on_card(simulation, str(npc_id))}
+                **_heard_of_you(simulation, str(npc_id)), **on_card(simulation, str(npc_id)),
+                **ailing(simulation, str(npc_id))}
                for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in dict.fromkeys(present))
                if isinstance(person, Mapping) and str(person.get("name") or "")]
     return {"people": list(dict.fromkeys(row["name"] for row in talk_to)), "talk_to": talk_to,

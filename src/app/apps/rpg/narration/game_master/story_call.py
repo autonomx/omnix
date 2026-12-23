@@ -302,12 +302,17 @@ def write_story(session_id: str, document: Mapping[str, Any], lead_id: str) -> d
     if lead is None or lead.get("status") != "pending":
         return {"proposed": 0, "dropped": [], "reason": "no pending lead"}
     from app.apps.rpg.rules.arc.growth import weave_for
+    from app.apps.rpg.rules.quest.writing import layered_lead
 
     proposal_id = f"story:{session_id}:{lead_id}"
     gateway = build_app_llm_gateway()
     package: dict[str, Any] = {}
     weave = weave_for(simulation, lead_id, lead)  # 1 in 3, a reveal lead's story ties into a thread (Q-95)
-    if gateway is not None:
+    if gateway is not None and layered_lead(simulation, lead):  # a question, with more under it (deep-quests.md, Q-819)
+        from app.apps.rpg.narration.game_master.layer_call import write_first
+
+        package = write_first(document, lead_id, lead, gateway, weave)
+    elif gateway is not None:
         prompt = world_prompt(
             _PROMPT, {**with_chronicle(_context(document), document), "LEAD": _lead_view(simulation, lead),
              **_weaving(simulation, weave)})

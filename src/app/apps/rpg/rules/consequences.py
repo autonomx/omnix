@@ -38,7 +38,10 @@ from typing import TYPE_CHECKING, Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, facts_book
 from app.apps.rpg.foundation.state.changes import (
+    EndingShut,
+    LayerSettled,
     MarketGoodsMoved,
+    QuestionLetLie,
     QuestOffered,
     QuestStatusChanged,
     QuestStepCompleted,
@@ -143,10 +146,20 @@ def closed_providers(simulation: Mapping[str, Any]) -> set[str]:
     return {_s(effect.get("provider")) for effect in holding(simulation, "closes") if _s(effect.get("provider"))}
 
 
-def moved_people(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
-    """The people whose day the world's facts replaced: where they keep to now, and doing what ("" place: gone)."""
+def moved_people(simulation: Mapping[str, Any], minute: int | None = None) -> dict[str, tuple[str, str]]:
+    """The people whose day the world's facts replaced: where they keep to now, and doing what ("" place: gone). At a
+    ``minute`` outside the hours an effect names, nobody finds them."""
     return {_s(effect.get("npc")): (_s(effect.get("location")), _s(effect.get("activity")))
+            if minute is None or _within(effect, minute) else ("", "")
             for effect in holding(simulation, "whereabouts") if _s(effect.get("npc"))}
+
+
+def _within(effect: Mapping[str, Any], minute: int) -> bool:
+    start, end = effect.get("from_hour"), effect.get("to_hour")
+    if not isinstance(start, int) or not isinstance(end, int):
+        return True
+    hour = minute // 60 % 24
+    return start <= hour < end if start < end else hour >= start or hour < end
 
 
 def place_lines(simulation: Mapping[str, Any], location_id: str) -> list[str]:
@@ -162,7 +175,16 @@ def quest_open(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
     if quest_id in {_s(effect.get("closes")) for effect in holding(simulation, "quest")}:
         return False
     requires, forbids = _d(quest.get("requires")), _d(quest.get("forbids"))
-    return holds(requires, facts) and not (forbids and holds(forbids, facts))
+    return holds(requires, facts) and not (forbids and holds(forbids, facts)) and _askable(simulation, quest)
+
+
+def _askable(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
+    """Whether a deep quest's first question can still be answered: nobody sends the hero after one that can't
+    (deep-quests.md, 2). Every other quest can be asked."""
+    from app.apps.rpg.rules.quest import layers
+
+    rows = layers.layers_of(quest)
+    return not rows or bool(rows[0].get("state")) or layers.answerable(simulation, quest, rows[0])
 
 
 def group_members(simulation: Mapping[str, Any]) -> dict[str, str]:
@@ -210,6 +232,22 @@ def _sets_of_way(quest: Mapping[str, Any], step_id: str, branch: int | None) -> 
     return [_d(row) for row in _l(way.get("sets")) if _s(_d(row).get("fact"))]
 
 
+def _layer_sets(quest: Mapping[str, Any], change: LayerSettled | EndingShut | QuestionLetLie) -> tuple[list[dict[str, Any]], str]:
+    """What a deep quest's ending writes, one whose check failed by its failure's outcome, or a question let lie; the
+    world's own closing of one writes nothing. Their lines were told where they happened (deep-quests.md, 8)."""
+    from app.apps.rpg.rules.quest.layers import endings_of, layer_named
+
+    layer = layer_named(quest, change.layer_id)
+    if isinstance(change, QuestionLetLie):
+        fact = "" if change.by_world else _s(_d(layer.get("let_lie")).get("fact"))
+        told = _s(_d(layer.get("let_lie")).get("line"))
+        return [{"fact": fact, "told": told}] if fact else [], f"{change.quest_id}:{change.layer_id}:let_lie"
+    ending = next((row for row in endings_of(layer) if _s(row.get("id")) == change.ending_id), {})
+    failed = isinstance(change, EndingShut) or change.failed
+    rows = _l((_d(ending.get("failure")) if failed else ending).get("sets"))
+    return [_d(row) for row in rows if _s(_d(row).get("fact"))], f"{change.quest_id}:{change.layer_id}:{change.ending_id}"
+
+
 def turn_facts(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
     """The facts the turn's quest steps and endings write, claim or leave for their day (delayed-consequences.md, 3),
     then those the world's author hung on its other deeds (``deed_facts``, 5), then the waivers it used up; and what
@@ -225,11 +263,14 @@ def turn_facts(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
         elif isinstance(change, QuestStatusChanged) and change.status == "completed":
             rows = [_d(row) for row in _l(quests.get(change.quest_id, {}).get("sets")) if _s(_d(row).get("fact"))]
             source = change.quest_id
+        elif isinstance(change, (LayerSettled, EndingShut, QuestionLetLie)):
+            rows, source = _layer_sets(quests.get(change.quest_id, {}), change)
         else:
             continue
         made, said = later.sort_rows(simulation, rows, source=source, known=True, facts=so_far)
         changes += made
-        lines += said
+        # a deep quest's ending was told where it happened, in a line of its own (deep-quests.md, 8)
+        lines += said if isinstance(change, (QuestStepCompleted, QuestStatusChanged)) else later.claims_told(made, said)
     for source, rows, counted_once in deed_facts(simulation, applied):
         made, said = later.sort_rows(simulation, rows, source=source, known=True, facts=so_far)
         changes += [counted_once, *made]
@@ -308,6 +349,14 @@ def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str
             act = isinstance(logged.get(closes, {}).get("arc"), Mapping)
             if act and closing in {"active", "inactive"}:
                 pass  # an act the hero has taken up is theirs: no effect closes it (main-story.md, 3; Q-120)
+            elif _l(logged.get(closes, {}).get("layers")) and closing in {"active", "inactive", "completed"}:
+                from app.apps.rpg.rules.quest.settling import closed_by_world
+
+                # One that never finished fails; one that has keeps what it settled (deep-quests.md, 8).
+                ended = closed_by_world(logged[closes])
+                changes += ended
+                if any(isinstance(change, QuestStatusChanged) for change in ended):
+                    lines.append(f"{_s(logged[closes].get('title')) or closes} is closed to you now.")
             elif act and closing in {"held", "available"}:  # closed: its thread writes a replacement (Q-120)
                 changes.append(QuestStatusChanged(quest_id=closes, status="expired"))
             elif closes in logged and closing in {"available", "active", "inactive", "awaiting_chapter"}:

@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
+from app.apps.rpg.rules.health.effects import abed, healing_share
 from app.apps.rpg.rules.party.members import (
     WAITING_BOND_AFTER,
     active_members,
@@ -76,7 +77,9 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
                 gone.add(npc_id)
             else:
                 lines.append(f"{name} warns you: their wage of {coins(pay, simulation)} is unpaid, and they won't go another "
-                             "day without it.")
+                             "day without it."
+                             + (" They are gravely ill, and would be left to look after themselves."
+                                if abed(simulation, npc_id) else ""))
         for row in active_members(simulation):  # going without, with the hero (party.md, 4)
             npc_id = _s(row.get("npc_id"))
             if npc_id not in gone and survival.at_worst(row) and survival.member_bodies(simulation):
@@ -91,9 +94,11 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
                 changes.append(RegardChanged(npc_id=npc_id, name=_s(row.get("name")) or npc_id, delta=WAITING_BOND,
                                              reason=LEFT_WAITING))
     if last >= first:  # a waiting member rests where they are: health back by the day's start
-        changes += [CompanionHpChanged(npc_id=_s(row.get("npc_id")), hp=int(row.get("max_hp") or 0))
-                    for row in waiting_members(simulation) if _s(row.get("npc_id")) not in gone
-                    and int(row.get("hp") or 0) < int(row.get("max_hp") or 0)]
+        for row in waiting_members(simulation):  # what an illness allows of it (disease-and-medicine.md, 3)
+            hp, most = int(row.get("hp") or 0), int(row.get("max_hp") or 0)
+            healed = hp + (most - hp) * healing_share(row.get("conditions") or (), routines.clock(simulation)) // 100
+            if _s(row.get("npc_id")) not in gone and hp < healed:
+                changes.append(CompanionHpChanged(npc_id=_s(row.get("npc_id")), hp=healed))
         for row in waiting_members(simulation):  # and fed and rested where they wait: nothing from the pack
             needs = {need: -int(value or 0) for need, value in dict(row.get("needs") or {}).items()
                      if need in ("hunger", "thirst", "fatigue") and int(value or 0) > 0}

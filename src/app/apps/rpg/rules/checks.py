@@ -16,12 +16,14 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.changes import (
     EcologyAdvanced,
     CheckResolved,
+    ConditionsChanged,
     HpChanged,
     RegardChanged,
     StateChange,
 )
 from app.apps.rpg.rules import held_abilities, rolls, routines, survival
 from app.apps.rpg.rules.dice import check_label, die
+from app.apps.rpg.rules.health import effects, injuries
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.powers import finding, harm as harms
@@ -35,6 +37,7 @@ _RESTS_ON = {
     "persuade": "charisma", "intimidate": "strength", "deceive": "charisma", "haggle": "charisma", "sneak": "dexterity",
     "climb": "strength", "pick_lock": "dexterity", "recall_lore": "intelligence", "search": "wisdom", "notice": "wisdom",
     "steal": "dexterity",  # theft and pockets (crime-and-law.md, 7, Q-257)
+    "medicine": "wisdom",  # care of wounds, limbs and the sick (disease-and-medicine.md, 5)
 }
 # What a quest's step may ask a check of (world_play_sections.QuestCondition), and a world's check skills cover.
 CHECK_KINDS = growth_tree.CHECK_KINDS
@@ -67,7 +70,7 @@ class CheckOutcome:
     rolls: tuple[dict[str, Any], ...] = ()  # the roll as its die shows it (dice.md)
 
 
-def _band(margin: int, natural: int) -> str:
+def band_of(margin: int, natural: int) -> str:
     band = "strong" if margin >= 5 else "success" if margin >= 0 else "cost" if margin >= -4 else "failure"
     if natural == 20 and band in {"cost", "failure"}:
         return "success"
@@ -86,7 +89,18 @@ def _target(simulation: Mapping[str, Any], target_id: str) -> tuple[str, dict[st
         return "creature", _d(creatures.get(target_id))
     if target_id in _d(world.get("locations")):
         return "place", _d(_d(world.get("locations")).get(target_id))
-    return ("item", {}) if target_id else ("", {})
+    from app.apps.rpg.rules.quest.spots import keeps_spots, spot_here, within_reach
+
+    spot = spot_here(simulation, target_id)
+    if spot:  # a part of the place the hero is at, at its own difficulty (deep-quests.md, 2)
+        return "spot", spot
+    here = routines.hero_location(simulation)
+    if not target_id and keeps_spots(simulation, here):  # the place as a whole, at its own
+        return "", {"check_difficulty": _d(_d(world.get("locations")).get(here)).get("check_difficulty")}
+    if not target_id:
+        return "", {}
+    lying = next((row for _, row in within_reach(simulation) if target_id in {row.get("item_id"), row.get("id")}), {})
+    return "item", {"name": _s(lying.get("name"))} if _s(lying.get("name")) else {}  # its name, never its id
 
 
 def _difficulty(record: Mapping[str, Any], kind: str) -> int:
@@ -144,11 +158,13 @@ def _gear_help(simulation: Mapping[str, Any], kind: str) -> tuple[int, list[str]
     return worn + tool, [*([tool_name] if tool_name else []), *pieces]
 
 
-def retried(simulation: Mapping[str, Any], kind: str, target_id: str, here: str, subject: str = "") -> bool:
+def retried(simulation: Mapping[str, Any], kind: str, target_id: str, here: str, subject: str = "",
+            treatment: str = "") -> bool:
     """Whether the same try was made here within two hours; a working's ``subject`` is the ability worked."""
     tick = int(simulation.get("tick") or 0)
     return any(_s(_d(row).get("kind")) == kind and _s(_d(row).get("target_id")) == target_id
                and (not subject or _s(_d(row).get("subject")) == subject)
+               and _s(_d(row).get("treatment")) == treatment  # another treatment of the same person is another try
                and _s(_d(row).get("location_id")) == here and tick - int(_d(row).get("tick") or 0) <= RETRY_WINDOW_TICKS
                for row in _l(_d(simulation.get("checks")).get("history")))
 
@@ -167,6 +183,8 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     # The crime rules own what a theft comes to (rules/crime/steal.py; crime-and-law.md, 7), the powers' a working's.
     if kind in {"steal", WORKING}:
         return [], [], 0
+    if kind == "medicine":  # what care comes to is health's own (rules/health/treat.py); this is knowing the craft
+        return [], ["You see what a healer would see in it." if won else "It is beyond what you know of medicine."], 0
 
     def regard(npc_id: str, delta: int, reason: str) -> RegardChanged:
         return RegardChanged(npc_id=npc_id, name=_name(_d(people.get(npc_id)), npc_id), delta=delta, reason=reason)
@@ -228,11 +246,17 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         return learned, lines, 0
     # search, notice: what is here to be found
     here = routines.hero_location(simulation)
+    people_seen = routines.described(simulation, routines.present_now(simulation)[1], routines.clock(simulation))
+    from app.apps.rpg.rules.quest import searching, spots
+
+    if target_kind == "spot":
+        return *searching.search_spot(simulation, target_id, band), 0
+    if spots.keeps_spots(simulation, here):
+        return *searching.look_around(simulation, here, band, noticing=kind == "notice", people=", ".join(people_seen)), 0
     if not won:
         return [], ["You find nothing of note."], 0
     lying = _l(_d(_d(simulation.get("world_items")).get("by_location")).get(here))
     ground = [_s(_d(item).get("name")) for item in lying if _s(_d(item).get("name"))]
-    people_seen = routines.described(simulation, routines.present_now(simulation)[1], routines.clock(simulation))
     lines = []
     if ground:
         lines.append(f"Lying here: {', '.join(ground)}.")
@@ -241,19 +265,33 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     return [], lines or ["You look carefully, and there is nothing hidden here."], 0
 
 
+def _care(treatment: str, record: Mapping[str, Any], target_id: str) -> str:
+    """A treatment as its roll's line says it: whose wound, whom."""
+    if target_id == effects.HERO:
+        return {"dress": "dress your wound", "set": "set your broken bone", "nurse": "nurse yourself",
+                "examine": "see what ails you"}[treatment]
+    name = _name(record, "them")
+    return {"dress": f"dress {name}'s wound", "set": f"set {name}'s broken bone", "nurse": f"nurse {name}",
+            "examine": f"see what ails {name}"}[treatment]
+
+
 def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn_key: str = "",
-          difficulty: int | None = None, ask_id: str = "", subject: str = "", worked: Worked | None = None) -> CheckOutcome:
+          difficulty: int | None = None, ask_id: str = "", subject: str = "", treatment: str = "",
+          worked: Worked | None = None, bare: bool = False) -> CheckOutcome:
     """One check: the roll against the difficulty (the target's, or what the situation sets: ``difficulty``), and what
     it leads to. ``ask_id`` and ``subject``: the person's ask it is aimed at, or the subject whose ask it makes
-    (``rules/dialogue/disposition.aim``); the ask step reads them from ``CheckResolved``. ``worked``: a working's own
-    terms (powers.md, 10), whose hours are its whole time."""
+    (``rules/dialogue/disposition.aim``); the ask step reads them from ``CheckResolved``. ``treatment``: the care a
+    ``medicine`` check is for, whose outcome health's rule says (``rules/health/treat.py``). ``worked``: a working's
+    own terms (powers.md, 10), whose hours are its whole time. ``bare``: the roll leads to nothing of its own (an
+    ending's check: only the ending's outcome does or says anything; deep-quests.md, 2)."""
     from app.apps.rpg.rules.settings import check_shift
 
     target_kind, record = _target(simulation, target_id)
     here = routines.hero_location(simulation)
     worth = _difficulty(record, kind) if difficulty is None else int(difficulty)  # what a success pays by
     difficulty = worth + check_shift(simulation)  # the campaign's check difficulty (settings.md)
-    causes = ("tried_again",) if (worked.again if worked else retried(simulation, kind, target_id, here)) else ()
+    again = worked.again if worked else retried(simulation, kind, target_id, here, treatment=treatment)
+    causes = ("tried_again",) if again else ()
     terms, skill = _terms(simulation, kind, target_kind, target_id, worked)
     helped, pieces = _gear_help(simulation, kind)  # the tool used and what is worn (gear-and-items.md)
     running = survival.check_help(simulation, kind)  # a boost or a rite kept, the larger
@@ -262,17 +300,29 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     terms = [*terms, *([rolls.term("Gear", geared)] if geared else []),
              *([rolls.term(held.name, held.amount)] if held.amount else [])]
     bonus = rolls.total(terms)
-    rolled = rolls.d20(worked.seed if worked else f"check.{kind}.{target_id or here}.{turn_key}", causes=causes)
+    seed = worked.seed if worked else f"check.{kind}.{target_id or here}.{turn_key}{f'.{treatment}' if treatment else ''}"
+    rolled = rolls.d20(seed, causes=causes)
     natural = rolled.natural
     total = natural + bonus
     margin = total - difficulty
-    band = _band(margin, natural)
-    changes, lines, extra = _consequence(simulation, kind, band, target_kind, target_id, record)
+    band = band_of(margin, natural)
+    changes, lines, extra = ([], [], 0) if treatment or bare else _consequence(simulation, kind, band, target_kind,
+                                                                               target_id, record)
+    if kind == "climb" and band == "failure" and not bare:  # a fall may break a limb (disease-and-medicine.md, 4)
+        ails = effects.rows_of(simulation)
+        broken = injuries.roll(simulation, effects.HERO, seed, ails, injuries.FALLEN, at=routines.clock(simulation),
+                               source="fall")
+        if broken is not None:
+            changes = [*changes, ConditionsChanged(actor_id=effects.HERO, conditions=(*ails, broken))]
+            lines = [*lines, f"You have {injuries.INJURIES[broken['kind']].label}."]
     # Pass or fail, the readied ability that helped is spent (Q-632), and so is what a power read of them.
-    changes = [*held.spent, *(finding.wants_used(simulation, kind, target_id) if target_kind == "person" else []), *changes]
+    wanted = finding.wants_used(simulation, kind, target_id) if target_kind == "person" and not bare else []
+    changes = [*held.spent, *wanted, *changes]
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
-    on = worked.on if worked else _name(record, target_id) if target_id else ""
-    roll_line = ((f"You work {worked.name}" if worked else f"You try to {kind.replace('_', ' ')}")
+    on = worked.on if worked else _name(record, target_id) if target_id and not treatment else ""
+    tried = (_care(treatment, record, target_id) if treatment else "use what you know of medicine" if kind == "medicine"
+             else kind.replace("_", " "))
+    roll_line = ((f"You work {worked.name}" if worked else f"You try to {tried}")
                  + (f" ({on})" if on else "")
                  + (f", with your {' and '.join(pieces)}" if pieces else "")
                  + (f", {'spending' if held.spent else 'holding'} {held.name}" if held.amount else "")
@@ -287,7 +337,8 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     result: dict[str, Any] = {"kind": kind, "target_id": target_id, "location_id": here, "natural": natural, "bonus": bonus,
               "total": total, "difficulty": difficulty, "margin": margin, "band": band, "skill": skill,
               "minute": routines.clock(simulation), **({"ask_id": ask_id} if ask_id else {}),
-              **({"subject": worked.ability_id if worked else subject} if worked or subject else {}), **rolls.edge_record(rolled)}
+              **({"subject": worked.ability_id if worked else subject} if worked or subject else {}),
+              **({"treatment": treatment} if treatment else {}), **rolls.edge_record(rolled)}
     shown = die(worked.name if worked else check_label(kind, _name(record, "") if target_id else ""), natural, bonus=bonus, against=difficulty,
                 result=band, chosen=True, terms=terms, rolled=rolled, causes=causes)
     return CheckOutcome([CheckResolved(**result), *changes], [roll_line, *lines], minutes=0 if worked else MINUTES + extra, band=band,

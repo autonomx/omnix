@@ -6,7 +6,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-from app.apps.rpg.genesis.worlds.published_launch import _held, _not_held_elsewhere
+from app.apps.rpg.genesis.worlds.published_opening_state import _held, _not_held_elsewhere
 from app.apps.rpg.rules.crime import cells
 from app.apps.rpg.rules.economy import trade
 from app.apps.rpg.rules.intrigue import captives, captives_taken, freeing

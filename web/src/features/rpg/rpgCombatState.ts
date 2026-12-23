@@ -62,6 +62,7 @@ const CONDITIONS: Record<string, string> = {
 /** One condition as the fight's row shows it: its name, what it does, and the turns it has left. */
 function conditionWords(effect: unknown): string {
   const row = record(effect);
+  if (typeof row.label === 'string' && row.label) return row.label; // an illness or an injury, in the world's words
   const kind = String(row.kind ?? row.name ?? (typeof effect === 'string' ? effect : ''));
   const turns = number(row.duration_turns);
   const does = CONDITIONS[kind] ?? (['burning', 'bleeding', 'poisoned'].includes(kind) && number(row.magnitude) > 0

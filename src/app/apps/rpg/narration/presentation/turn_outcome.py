@@ -93,6 +93,9 @@ class PresentationHints(_Frozen):
     choices: tuple[Suggestion, ...] = ()
     # The hero's rolls this turn, as their dice show them (dice.md, Q-123): never an enemy's or the world's.
     rolls: tuple[DiceRoll, ...] = ()
+    # The game's own fixed lines, shown word for word beside the story: a grave illness that has come, a death of one
+    # (disease-and-medicine.md, section 3).
+    notices: tuple[str, ...] = ()
 
 
 class ModelCalls(_Frozen):
@@ -200,11 +203,12 @@ def build_turn_outcome(
             changed_sections=tuple(dict.fromkeys(CHANGE_SECTIONS[change.type] for change in shown)),
             location_name=str(_mapping(after_doc.get("state")).get("current_location_name") or ""),
             refused=outcome in {"failure", "refused", "blocked"} or root.get("ok") is False,
-            facts=outcome_facts(changes, after_doc),
+            facts=outcome_facts(changes, after_doc, before=before),
             suggestions=tuple(Suggestion(**row) for row in _mapping(planned.get("presentation")).get("suggestions") or ()),
             choices=tuple(Suggestion(**row) for row in _mapping(planned.get("presentation")).get("choices") or ()),
             rolls=tuple(DiceRoll(**row) for row in _mapping(planned.get("presentation")).get("rolls") or ()
                         if isinstance(row, Mapping)),
+            notices=tuple(str(line) for line in _mapping(planned.get("presentation")).get("notices") or ()),
         ),
         timings=_timings(timings),
         model_calls=ModelCalls(total=used_calls(calls), by_kind=calls),  # a discarded reply counted apart (EV-9)

@@ -36,6 +36,7 @@ from app.apps.rpg.rules.family.told_of import (
     Told, heard_as, its_id, of_a_killing, of_a_quest_done, of_a_rescue, of_an_attack, turned_out,
 )
 from app.apps.rpg.rules.intrigue.reading import Reading
+from app.apps.rpg.rules.quest.layers import served
 
 WORD_SHARE, WORD_MOST = 5, 10
 HEARERS_MOST = 12
@@ -161,7 +162,7 @@ def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen:
         elif isinstance(change, QuestStatusChanged) and change.status == "completed":
             quests = _d(_sections.quest_state_of(simulation)).get("quests") or ()
             quest = next((_d(row) for row in quests if _s(_d(row).get("quest_id")) == change.quest_id), {})
-            giver = _s(quest.get("giver_id") or quest.get("offered_by"))
+            giver = _s(quest.get("giver_id") or quest.get("offered_by")) if served(quest) else ""
             if giver and giver in _people(simulation) and giver not in found:
                 found[giver] = ("quest", of_a_quest_done(simulation, giver, change.quest_id, whom))
     return [(person, event, told) for person, (event, told) in found.items() if person]

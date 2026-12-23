@@ -141,20 +141,23 @@ def conditions(simulation: Mapping[str, Any], world_model: Mapping[str, Any], mo
     closed_roads = {_s(_d(row).get("id")) for row in _l(world_model.get("routes"))
                     if _s(_d(row).get("status")).casefold() in CLOSED}
     places = _d(model.get("settlements"))
+    from app.apps.rpg.rules.politics.effective import quarantined
     from app.apps.rpg.rules.politics.war import blockaded
 
     besieged = blockaded(simulation)  # a siege closes every route into the place (politics.md, 16)
+    shut = quarantined(simulation)  # and so does a quarantine (disease-and-medicine.md, 7)
     out: dict[str, dict[str, Any]] = {}
     for key, row in sorted(routes.items()):
         row = _d(row)
         danger = max((danger_of.get(_s(region), 0) for region in _l(row.get("regions"))), default=0)
         is_open = danger < BLOCKED_AT and not (set(_l(row.get("roads"))) & closed_roads) and not (
-            {_s(row.get("a")), _s(row.get("b"))} & besieged)
+            {_s(row.get("a")), _s(row.get("b"))} & (besieged | shut))
+        gates = sorted({_s(row.get("a")), _s(row.get("b"))} & shut)
         journeys = {}
         for end in (_s(row.get("a")), _s(row.get("b"))):
             access = _measure(simulation, _s(_d(places.get(end)).get("region")), "trade_access")
             journeys[end] = max(1, access * F.JOURNEYS_AT_NORMAL // F.NORMAL_MEASURE)
-        out[key] = {"danger": danger, "open": is_open, "journeys": journeys}
+        out[key] = {"danger": danger, "open": is_open, "journeys": journeys, **({"shut": gates} if gates else {})}
     return out
 
 

@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `5735a70e26fa80ddc9408a99e464cbef8387ea65d76a34acdfeaeace7f2d9b50`
+Bundle SHA-256: `25c4393f3add6a945dbe2b2de74e97ba1adb3d05fbf749123b3855ebaa17f4b9`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -27,7 +27,9 @@ Three files beside the catalogue are applied when the bundle is built (`material
   consumables (the Stim Patch and the Ration Bar) and the Clean Licence Frame Oren Pike sells. A gentle opening for new players, Last Call at the Undertone, and
   its intro quest, A Clean Signal. The first quests of the main story for the other two openings: A Day for a Bunk
   (Dex Marlowe was paid with a certified day of a stranger's life, at Black Rain Station) and A Shift Nobody Worked
-  (one of Juno Rask's crane hands remembers a shift he never worked, at Tidebreak Docks).
+  (one of Juno Rask's crane hands remembers a shift he never worked, at Tidebreak Docks). That one is a question with
+  two more under it (`docs/rpg/design/deep-quests.md`, section 3): its layers, the five people of the docks who know
+  something of it, the five spots of Tidebreak Docks that can be searched, a child's red mitten, and the Union Meal Chit she pays with.
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
   Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the
   steps of every quest: A Clean Signal, and the six contracts (Contract Zero, Borrowed Face, The Last Honest Backup,
@@ -64,6 +66,8 @@ What its people believe (belief-and-culture.md, section 13; `play-sections.json`
 Its powers (powers.md; `powers` in `progression-tree.json`, with `lore-additions.json` and `play-sections.json`): Netcraft, learned by study and done through gear. Everything the veil diver does needs a veiljack deck in their pack; the coroners' overlay is studied alone. It is quiet, and going past the pool leaves a trail its owner can follow. Tamsin Rho teaches the diver's programs and Brother Static the overlay; Pell Sato sells the burned dive manual and the coroners' notes, Oren Pike the ghosthand's. The watch at Saint Voltage Market forbids Netcraft without the Authority's Mesh-work Permit, sold in the Sump Levels. The teaching, the writings and the law are Claude's, and wait for the owner's review.
 
 Whom its people know, what they can do and what they want from life (social-life.md, section 3; npc-lives.md, sections 3 and 4). `lore-additions.json`'s `amend` gives thirteen pairs their ties, each side its own word and warmth, and four people their trades: Brother Static and Dr. Selene Kade master healers, Dex Marlowe able in cooking, Ines Okoro in guarding. `play-sections.json` marks three goals as wishes: Brother Static would teach somebody to mend a body, Ines Okoro would learn enough medicine to keep a client alive, and Pell Sato would show somebody how to run a counter. Nobody else has one: their goals are the story's, or they hold an office, run gigs or keep the watch, which the rules leave alone. Every line rests on what the lore says openly, never on a hidden truth (what Dr. Kade is to Mara, or Tamsin's suspicion about Ilya). All of it is Claude's, and waits for the owner's review.
+
+What makes its people ill (disease-and-medicine.md, section 13). `play-sections.json`'s `illnesses` names drift flu, condenser lung, canal gut, the Sump Rot and septic wounds. `lore-additions.json` adds one crisis, the Sump Rot, in the Sump Levels: a sickness that breaks out in a settlement there once it grows bad enough. Brother Static and Dr. Selene Kade treat the sick (`heals`), and every bloc has a leaning on sickness, which decides whether its council shuts a stricken district. No creature here carries an illness in its bite. All of it is Claude's, and waits for the owner's review.
 
 ## Included content
 

@@ -10,8 +10,6 @@ from app.persistence.unit_of_work import unit_of_work
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
 
 from .generation_coordinator import (
-    _graph_from_payload,
-    _settings_from_payload,
     reconcile_world_generation,
     start_world_generation,
 )
@@ -26,6 +24,7 @@ from .generation_jobs import (
     topic_generation_fingerprint,
 )
 from .generation_contract_receipt import contract_descriptor_from_candidate
+from .generation_payloads import graph_from_payload as _graph_from_payload, settings_from_payload as _settings_from_payload
 from .generation_worker import kick_world_generation_worker
 from .lifecycle_service import require_world_writable
 from .profile_authoring import require_approved_profile

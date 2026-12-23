@@ -287,9 +287,9 @@ def test_belief_runs_in_its_slots_of_the_turns_consequences() -> None:
     """Section 15: ``taboos`` between crime's consequences and witnessing; ``judging`` after it, before the party."""
     from pathlib import Path
 
-    import app.apps.rpg.session.turn.run as run
+    from app.apps.rpg.session.turn import consequences
 
-    text = Path(run.__file__).read_text(encoding="utf-8")
+    text = Path(consequences.__file__).read_text(encoding="utf-8")
     steps = ["crime_consequences(simulation", "taboos_broken(simulation", "(witnessed(simulation",
              "belief_judging(simulation", "belief_course(simulation", "party_deeds(simulation"]
     at = [text.index(step) for step in steps]

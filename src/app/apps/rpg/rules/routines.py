@@ -215,9 +215,10 @@ def clock(simulation: Mapping[str, Any]) -> int:
 def _lent() -> frozenset[str]:
     from app.apps.rpg.rules.crime.others import HELD, HIDING
     from app.apps.rpg.rules.aspirations.lessons import LEARNING, TEACHING
+    from app.apps.rpg.rules.health.sick import ILL_IN_BED
     from app.apps.rpg.rules.undertakings.steps import INNOCENT, ON_THE_ROAD
 
-    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, *INNOCENT})
+    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, ILL_IN_BED, *INNOCENT})
 
 
 def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None = None,
@@ -240,7 +241,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
               for npc in _l(_d(place).get("present_npcs")) if _s(_d(npc).get("id"))}  # where the world put them
     party = set(with_hero(simulation))
     left = waiting(simulation)
-    moved = {**moved_people(simulation),  # a day the world's facts replaced (rules/consequences.py, EV-1)
+    moved = {**moved_people(simulation, minute),  # a day the world's facts replaced (rules/consequences.py, EV-1)
              **beat_moves(simulation)}  # and one a beat of their goals did (EV-4)
     here = hero_at or hero_location(simulation)
     scene_at, scene = present_now(simulation)
@@ -279,6 +280,15 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # Those held by people who are no law, and the road's captors who stand by them (stealth-and-intrigue.md, 15).
     captive, freed = _captives.places(simulation), _captives.led(simulation)
+    from app.apps.rpg.rules.health import sick as _sick
+
+    # The sick keep to their beds from the day's start (disease-and-medicine.md, 7): above a step, a service, a day.
+    abed = _sick.off_work(simulation, minute // MINUTES_PER_DAY)
+    abed_since = (abed if since // MINUTES_PER_DAY == minute // MINUTES_PER_DAY
+                  else _sick.off_work(simulation, since // MINUTES_PER_DAY))
+    from app.apps.rpg.rules.politics.effective import quarantined
+
+    shut = quarantined(simulation, minute // MINUTES_PER_DAY)  # no one's day takes them through its gates
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -312,6 +322,10 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         if npc_id in moved:  # where the world's facts put them; gone, nowhere
             found[npc_id] = Whereabouts(*moved[npc_id])
             continue
+        if npc_id in abed:  # where they sleep, which may be no place of the world's (a made person's home)
+            found[npc_id] = Whereabouts(_sick.bed_of(simulation, npc_id, schedules.get(npc_id) or []),
+                                        _sick.ILL_IN_BED)
+            continue
         schedule = schedules.get(npc_id) or []
         now = _step(schedule, minute)
         step = _d(schedule[now]) if now is not None else {}
@@ -328,6 +342,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             turned = True
         lesson = taught.get(npc_id)
         if lesson != taught_since.get(npc_id):  # and a lesson's
+            turned = True
+        if npc_id in abed_since:  # up again: their day has them back
             turned = True
         if npc_id in in_scene and not turned:
             # In the scene with the hero: they stay, doing what their day says if this is where it has them.
@@ -352,7 +368,33 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             kept = {} if _s(kept.get("activity")) in _lent() else kept
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
+        if shut and (turned or npc_id not in in_scene):
+            found[npc_id] = _within_gates(simulation, shut, npc_id, schedule, found[npc_id])
     return found
+
+
+def _within_gates(simulation: Mapping[str, Any], shut: frozenset[str], npc_id: str, schedule: Sequence[Any],
+                  going: Whereabouts) -> Whereabouts:
+    """``going``, or where they were last put when a quarantine's gates stand between the two (disease-and-medicine.md,
+    section 7): someone away stays away, and no one comes in."""
+    from app.apps.rpg.rules.health.sick import bed_of
+    from app.apps.rpg.rules.word.travel import settlement_of
+
+    world = _d(_sections.world_model_of(simulation))
+    kept = _d(_d(_sections.npc_index_of(simulation)).get(npc_id))
+    last = _s(kept.get("location_id"))
+    home = bed_of(simulation, npc_id, schedule) if not last or not going.location_id else ""
+    one, other = settlement_of(world, last or home), settlement_of(world, going.location_id or home)
+    if one == other or not {one, other} & shut:
+        return going
+    return Whereabouts(last, "" if _s(kept.get("activity")) in _lent() else _s(kept.get("activity")))
+
+
+def _shut_out(simulation: Mapping[str, Any], npc_id: str, place: str, day: int) -> bool:
+    """Whether a quarantine stands between where someone is and ``place`` ("": away from the world's places)."""
+    from app.apps.rpg.rules.politics.effective import quarantined, shut_between
+
+    return bool(quarantined(simulation, day)) and bool(shut_between(simulation, _home(simulation, npc_id), place, day))
 
 
 def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
@@ -372,6 +414,8 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     limit = allows(simulation, "move", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
+    if _shut_out(simulation, npc_id, place, clock(simulation) // MINUTES_PER_DAY):
+        return refused("a quarantine stands between them and that place")
     # Kept as a beat's move is (``beat_moves``), so the person's day does not take them back at the next hour.
     from app.apps.rpg.rules.word.brought import moved as brought_by
 
@@ -444,7 +488,11 @@ def _ready(simulation: Mapping[str, Any], npc_id: str, beat: Mapping[str, Any], 
         return False
     if _s(beat.get("quest_open")) and not _quest_open(simulation, _s(beat["quest_open"])):
         return False  # a story's opposition acts only while the hero has the quest (dynamic-quests.md, 5)
-    return not (isinstance(beat.get("move"), Mapping) and npc_id in protected(simulation))
+    move = beat.get("move")
+    if not isinstance(move, Mapping):
+        return True
+    # A beat that would take them through a quarantine's gates waits for them to open.
+    return npc_id not in protected(simulation) and not _shut_out(simulation, npc_id, _s(move.get("location")), day)
 
 
 def _quest_open(simulation: Mapping[str, Any], quest_id: str) -> bool:

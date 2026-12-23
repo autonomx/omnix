@@ -95,7 +95,7 @@ def shared(simulation: Mapping[str, Any], people: Sequence[str], *, present: fro
     """What any two of ``people`` (awake, and none of the hero's party) could be heard speaking of now, one for each
     pair, by who they are: nothing about somebody in ``present`` but the two."""
     from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.ambient_talk import _named_in, _people_named
+    from app.apps.rpg.rules.ambient_talk_topics import _named_in, _people_named
     from app.apps.rpg.rules.routines import with_hero
 
     world = _d(_sections.world_model_of(simulation))

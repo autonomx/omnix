@@ -67,6 +67,23 @@ describe('RpgPlayerRail', () => {
     expect(onSelectCommand).toHaveBeenCalledWith('I rest');
   });
 
+  it('says what ails the hero and a companion, and a grave illness plainly (disease-and-medicine.md, 9)', () => {
+    const { rerender } = renderWithProviders(<RpgPlayerRail {...baseRailProps} />);
+    expect(screen.queryByRole('group', { name: /What ails/ })).toBeNull();
+
+    rerender(<RpgPlayerRail {...baseRailProps} heroSummary={{ ...previewHeroSummary, conditions: [{ label: 'hurt with a broken arm, set' }] }}
+      partyMembers={[{ ...partyMembers[0], conditions: [{ label: 'feverish and weak', grave: true }] }]} />);
+    const hero = screen.getByRole('group', { name: `What ails ${previewHeroSummary.name}` });
+    expect(hero).toHaveTextContent('hurt with a broken arm, set');
+    expect(hero).not.toHaveTextContent('Gravely ill');
+    const member = screen.getByRole('group', { name: `What ails ${partyMembers[0].name}` });
+    expect(member).toHaveTextContent('Gravely ill');
+    expect(member).toHaveTextContent('feverish and weak');
+
+    rerender(<RpgPlayerRail {...baseRailProps} heroSummary={{ ...previewHeroSummary, conditions: [{ label: 'gravely ill with a fever', grave: true }] }} />);
+    expect(screen.getByRole('group', { name: `What ails ${previewHeroSummary.name}` }).textContent).toBe('gravely ill with a fever');
+  });
+
   it('shows the hero large: painted when ready, else drawn from their look, else their initial', () => {
     const look = { style: 'village', skin: 'tan', hair: 'tied', hairColour: 'auburn', beard: 'none', build: 'average', age: 'adult',
       outfit: 'rogue', colour: 'ink', trim: 'bone', headwear: 'hood', accessory: 'none' } as const;

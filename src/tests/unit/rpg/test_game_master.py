@@ -148,6 +148,9 @@ def test_the_areas_ahead_are_queued_at_launch(monkeypatch) -> None:
                         lambda session_id, revision, why, **kwargs: asked.append((why, kwargs.get("priority", 5))))
     monkeypatch.setattr("app.apps.rpg.session.persistence.session_records.load_session_from_postgres",
                         lambda session_id: document)
+    # The people's profiles are launched after the areas and asked of the database; this is about the areas.
+    monkeypatch.setattr("app.apps.rpg.genesis.worlds.person_profile_authoring.profiles_at_launch", lambda *_: 0)
+    monkeypatch.setattr(job, "queue_profiles", lambda *_: None)
     job.fill_areas_at_launch("rpg_session")
     areas = open_areas(document)
     assert [why for why, _ in asked] == [f"fill:{area}" for area in areas] and areas

@@ -23,17 +23,17 @@ from .test_crime_reach import ALDRIC, SQUARE, TOMAS, TOWN, _at, _sim
 from .test_intrigue_law import LOOK, _case, _hooded
 from .test_party_joining import SELLER, _applied, _profile, _simulation
 
-RUN = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg" / "session" / "turn" / "run.py"
+RUN = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg" / "session" / "turn" / "consequences.py"
 STEP = {"id": "s1", "all_of": [{"talk": TOMAS}], "joins": TOMAS}
 # Each step of ``turn_consequences`` by how it answers "whom did they take the hero for" (section 7).
 ASKS = {"recruits_met", "quest_progress", "story_turn", "ask_consequences", "join_consequences", "undertakings_told",
-        "undertakings_warned", "romance_consequences", "family_consequences"}  # handed the turn's reading
+        "undertakings_warned", "romance_consequences", "family_consequences", "minding"}  # handed the turn's reading
 MARKED = {"settle_wayside", "captives_turn", "let_go", "arc_turn", "crime_consequences", "names_heard", "taboos_broken", "witnessed",
           "belief_judging", "lever_pulls", "personal_stories"}  # what they write is marked as it was seen
 READS_ITSELF = {"law_turn", "guise_tied", "broker_outcomes", "word_deeds", "asked_to_uncover", "guise_ends", "hiding_ends",
                 "conversations", "broker_visits", "pressure_offers", "haul_offers", "shortage_offers"}
 NOBODY = {"moved_on", "turn_facts", "facts_lead_on", "epilogue", "credit_turn", "property_turn", "belief_course",
-          "party_deeds", "company", "conduct_moved", "causes_learned"}  # the hero's own, or those who know them
+          "party_deeds", "company", "conduct_moved", "causes_learned", "layer_turn", "opening", "judged", "asking", "bottoms"}  # the hero's own, or those who know them
 
 
 def _masked(seen: str = B.FOOLED, told: bool = False) -> dict:

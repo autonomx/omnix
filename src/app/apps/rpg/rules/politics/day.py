@@ -61,9 +61,9 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "vassalage": "offering vassalage", "sovereignty_sale": "an offer to buy ground", "revoke":
                   "revoking a vassal's ground", "appease": "appeasing a vassal", "war": "war", "levy": "raising a levy",
                   "excommunicate": "an anathema", "pardon": "lifting an anathema",
-                  "forbid_power": "forbidding a power", "allow_power": "allowing a power again"}
+                  "forbid_power": "forbidding a power", "allow_power": "allowing a power again", "quarantine": "a quarantine"}
 ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal",
-                    "faith": "a matter of the faith"})
+                    "faith": "a matter of the faith", "sickness": "the sickness"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
                    "no_confidence": "votes no confidence in its ruler", "schism": "splits in schism"}
 
@@ -105,12 +105,15 @@ def _forbidden_power(simulation: Mapping[str, Any], polity_id: str, proposal: st
 
 
 def _policies(simulation: Mapping[str, Any], polity_id: str, proposal: I.Proposal, day: int = 0) -> dict[str, dict[str, Any]]:
-    """What the proposal sets, scope by scope, where the polity holds its authority."""
+    """What the proposal sets, scope by scope, where the polity holds its authority. A quarantine is set at each
+    settlement whose law it keeps as the ``day`` of its decree, so it holds only for the outbreaks begun by then."""
     if proposal.name in I.OF_POWER:
         return _forbidden_power(simulation, polity_id, proposal.name, day)
     world = _d(_sections.world_model_of(simulation))
     out: dict[str, dict[str, Any]] = {}
     law = {policy: value for policy, value in proposal.policies.items() if A.POLICY_AUTHORITY.get(policy) == A.LAW}
+    if law.pop("quarantine", None):
+        return {sid: {"quarantine": day} for sid in I.law_settlements(simulation, polity_id)}
     for place in I.law_places(simulation, polity_id) if law else ():  # the law's policies, where it keeps the law
         out.setdefault(place, {}).update(law)
     for sid in G.ground_settlements(simulation, polity_id):

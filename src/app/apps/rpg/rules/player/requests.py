@@ -18,6 +18,9 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules.economy import currency as _currency
+from app.apps.rpg.rules.quest.layers import ever_finished
+from app.apps.rpg.rules.health import words as health_words
+from app.apps.rpg.rules.routines import clock
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 
@@ -42,10 +45,11 @@ def _for_the_hero_alone(simulation: Mapping[str, Any], quest: Mapping[str, Any])
     """Why the giver of a main story's act or a deep quest, here and taking the hero for somebody else, won't have them
     take it on (stealth-and-intrigue.md, 7): it is meant for the hero. "" for an ordinary one, or a giver elsewhere."""
     from app.apps.rpg.rules.intrigue.gate import only_knows
+    from app.apps.rpg.rules.quest.layers import layered
     from app.apps.rpg.rules.routines import present_now
 
     giver = _s(quest.get("giver_id"))
-    if not (isinstance(quest.get("arc"), Mapping) or quest.get("deep")) or giver not in present_now(simulation)[1]:
+    if not (isinstance(quest.get("arc"), Mapping) or layered(quest)) or giver not in present_now(simulation)[1]:
         return ""
     return only_knows(simulation, giver)
 
@@ -86,8 +90,9 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
         return RequestOutcome(lines=[f"{title} is already under way."], refused=True, minutes=0)
     if stranger := _for_the_hero_alone(simulation, quest):
         return RequestOutcome(lines=[stranger], refused=True, minutes=0)
-    if _limited(quest) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
-        return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
+    full = no_room(simulation, quest)
+    if full:
+        return RequestOutcome(lines=[full], refused=True, minutes=0)
     objective = _s(quest.get("objective"))
     taken: list[StateChange] = []
     said: list[str] = []
@@ -139,6 +144,18 @@ def _active_stories(quests: list[dict[str, Any]]) -> int:
     return sum(1 for row in quests if under_way(row) and not isinstance(row.get("arc"), Mapping))
 
 
+def no_room(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
+    """Why a quest can't be under way now: too many stories are, each named (deep-quests.md, 2). "" when it can."""
+    from app.apps.rpg.rules.quest.director import under_way
+
+    quests = _quests(simulation)
+    if not _limited(quest) or _active_stories(quests) < MAX_ACTIVE_STORIES:
+        return ""
+    names = [_s(row.get("title")) or _quest_id(row) for row in quests
+             if under_way(row) and not isinstance(row.get("arc"), Mapping)]
+    return f"{_STORY_LIMIT} Under way: {', '.join(names)}."
+
+
 def _act_ending(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[StateChange]:
     """A story thread's act given up still ends: its last ending applies, with no reward (main-story.md, 3)."""
     from app.apps.rpg.rules.consequences import world_facts
@@ -168,6 +185,9 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
                "archive": "has not ended" if status not in QUEST_ENDED else "is already archived",
                "restore": "is not archived", "decline": "is not offered to you"}[action]
         return RequestOutcome(lines=[f"{title} {why}."], refused=True, minutes=0)
+    if action == "abandon" and ever_finished(quest):  # what it settled stands (deep-quests.md, section 2)
+        return RequestOutcome(lines=[f"{title} is finished, and what you settled stands. You can set the rest aside."],
+                              refused=True, minutes=0)
     if action == "decline":
         if quest.get("story") is not True:
             return RequestOutcome(lines=[f"{title} is not a story offered to you."], refused=True, minutes=0)
@@ -181,8 +201,9 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
         return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="inactive", by_log=True)],
                               [f"You set {title} aside."], minutes=0)
     if action == "active":
-        if _limited(quest) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
-            return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
+        full = no_room(simulation, quest)
+        if full:
+            return RequestOutcome(lines=[full], refused=True, minutes=0)
         return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="active", by_log=True)],
                               [f"You take up {title} again."], minutes=0)
     from app.apps.rpg.rules.quest.progress import giver_failed
@@ -230,7 +251,7 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
     lines = []
     if "health" in topics:
         hp = _d(_d(player.get("resources")).get("hp"))
-        conditions = [_s(_d(condition).get("kind")) for condition in _l(player.get("conditions"))]
+        conditions = health_words.told(simulation, _l(player.get("conditions")), clock(simulation))
         lines.append(f"You have {int(hp.get('current') or 0)} of {int(hp.get('max') or 0)} health"
                      + (f"; you are {' and '.join(conditions)}." if conditions else "."))
     if "progress" in topics:
@@ -276,4 +297,4 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
     return RequestOutcome(lines=lines, minutes=0)
 
 
-__all__ = ["MAX_ACTIVE_STORIES", "RequestOutcome", "accept_quest", "manage_quest", "practise", "status"]
+__all__ = ["MAX_ACTIVE_STORIES", "RequestOutcome", "accept_quest", "manage_quest", "no_room", "practise", "status"]

@@ -287,9 +287,9 @@ def brought_for_an_ask(simulation: Mapping[str, Any], applied: Sequence[StateCha
 
 
 def _person_facts(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules.dialogue.plan import _facts
+    from app.apps.rpg.rules.dialogue.plan import facts_of
 
-    return _facts(_d(_sections.world_model_of(simulation)), npc_id)
+    return facts_of(simulation, npc_id)
 
 
 __all__ = ["PAY_REASON", "UNRESOLVED", "ask", "ask_consequences", "ask_id_for", "ask_name", "asks_to_grant", "brought_for_an_ask",

@@ -6,7 +6,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.genesis.worlds.published_launch import _held
+from app.apps.rpg.genesis.worlds.published_opening_state import _held
 from app.apps.rpg.rules.consequences import effects_come
 from app.apps.rpg.rules.intrigue import captives, captives_day, freeing
 from app.apps.rpg.rules.intrigue.captives_card import captives_card, help_card

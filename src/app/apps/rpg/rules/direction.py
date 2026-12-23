@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.kinship import minors  # re-exported: the set itself (family.md, section 4)
 from app.apps.rpg.foundation.state.changes import (
     ArcEnded,
+    ClueFound,
     CombatEnded,
     CombatStarted,
     CombatAdvanced,
@@ -39,12 +40,16 @@ from app.apps.rpg.foundation.state.changes import (
     DirectionGiven,
     DirectionTracked,
     DirectionWithdrawn,
+    EndingShut,
     FactLearned,
     FactSet,
     ItemAdded,
+    LayerSettled,
     PreferenceNoted,
     PresenceChanged,
     PurseChanged,
+    QuestionAnswered,
+    QuestionOpened,
     QuestOffered,
     QuestStatusChanged,
     QuestStepCompleted,
@@ -70,7 +75,7 @@ ACTIVITY: dict[str, Activity] = {
     **dict.fromkeys(("travel", "trade", "use_item", "give", "take", "rest", "quest", "practice", "party", "order",
                      "talk", "fight", "ability", "check", "growth_service", "learn_power", "act", "explore", "provision", "wayside",
                      "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "kin",
-                     "word", "rite", "undertaking", "spare", "stealth"), "busy"),
+                     "word", "rite", "undertaking", "spare", "stealth", "treat", "settle"), "busy"),
 }
 MINUTES_PER_DAY = 24 * 60
 # The wishes a player may note, and the values each takes; a person or a thread names an entry (``entry:<id>``).
@@ -102,7 +107,8 @@ def meaningful(applied: Iterable[StateChange], *, before_present: Iterable[str] 
         if isinstance(change, FactSet) and changed_by(change, picture) and (
                 change.order is None or change.known or change.fact_id in heard):
             return True
-        if isinstance(change, (QuestOffered, QuestStepCompleted, CombatStarted)) or _beat(change):
+        if isinstance(change, (QuestOffered, QuestStepCompleted, CombatStarted, ClueFound, QuestionOpened,
+                               QuestionAnswered, LayerSettled, EndingShut)) or _beat(change):
             return True
         if isinstance(change, QuestStatusChanged) and change.status in {"active", "completed", "failed"} and not change.by_log:
             return True

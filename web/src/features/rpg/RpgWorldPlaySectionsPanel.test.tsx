@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgWorldPlaySectionsPanel } from './RpgWorldPlaySectionsPanel';
+import { readIllnesses, writeIllnesses } from './rpgIllnessSectionFields';
 import { createTestQueryClient } from '../../test/renderWithProviders';
 
 // The world's own stories have their own tests (RpgDirectorPanel.test.tsx); these mock only the play sections' calls.
@@ -312,5 +313,43 @@ describe('RpgWorldPlaySectionsPanel word', () => {
     await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
     const put = JSON.parse(String(calls.find((call) => call.init?.method === 'PUT')?.init?.body));
     expect(put.document.word).toEqual({ crier: 'the herald', levels: { famous: 'a legend' } });
+  });
+});
+
+describe('RpgWorldPlaySectionsPanel illnesses', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("writes the world's illnesses by kind, and what a creature's bite carries (disease-and-medicine.md, 13)", async () => {
+    const wolf = { id: 'creature:wolf', stats: null };
+    const calls = renderPanel((_url, init) => jsonResponse(view({
+      saved: init?.method === 'PUT', document: { ...EMPTY, bestiary: [wolf] },
+      references: { people: [], places: [], items: [], creatures: [{ id: 'creature:wolf', name: 'Fen wolf' }], regions: [], quests: [], shots: [] },
+    })));
+    expect(await screen.findByRole('heading', { name: 'How It Plays' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Bestiary/ }));
+    fireEvent.change(screen.getByLabelText('Its bite carries'), { target: { value: 'bite' } });
+    fireEvent.click(screen.getByRole('tab', { name: /Illnesses/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Name an illness' }));
+    fireEvent.change(screen.getByLabelText(/^Called, with its article/), { target: { value: 'the grey fever' } });
+    fireEvent.change(screen.getByLabelText(/^Turns grave/), { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
+    const put = JSON.parse(String(calls.find((call) => call.init?.method === 'PUT')?.init?.body));
+    expect(put.document.illnesses).toEqual({ fever: { name: 'the grey fever', grave_chance: 15 } });
+    expect(put.document.bestiary).toEqual([{ ...wolf, carries: 'bite' }]);
+  });
+});
+
+describe('the illnesses a world names', () => {
+  it('reads and writes them by kind, and never lets two rows share one', () => {
+    const stored = { fever: { name: 'the grey fever', sick: [5, 9] }, rot: { symptoms: 'grey at the fingers' } };
+    const draft = { illnesses: stored } as never;
+    const rows = readIllnesses(draft);
+    expect(rows.map((row) => row.kind)).toEqual(['fever', 'rot']);
+    expect(rows[0].sick).toEqual({ from: 5, to: 9 });
+    expect(writeIllnesses(draft, rows)).toEqual({ illnesses: stored });
+    const clashing = writeIllnesses(draft, [{ ...rows[0], kind: 'rot' }, rows[1]]) as unknown as { illnesses: Record<string, unknown> };
+    expect(clashing.illnesses).toEqual({ rot: stored.fever, fever: stored.rot });
+    expect(writeIllnesses(draft, [])).toEqual({ illnesses: {} });
   });
 });

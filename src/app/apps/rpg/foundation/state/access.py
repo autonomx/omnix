@@ -306,6 +306,18 @@ def aspirations_of(simulation: Any) -> Any:
     return _kept(simulation, "aspirations")
 
 
+def health_of(simulation: Any) -> Any:
+    """Outbreaks, the world's people's illnesses and what healers gave today (disease-and-medicine.md, section 10):
+    ``{"outbreaks", "ended", "people", "served", "caravans_through", "pressures_through"}``
+    (``foundation/state/health_book.py``). Read through ``rules/health``."""
+    return _kept(simulation, "health")
+
+
+def with_health(simulation: Mapping[str, Any], part: Mapping[str, Any]) -> dict[str, Any]:
+    """The simulation read with ``part`` for its health: a rule's own working copy, never the document."""
+    return {**simulation, "health": part}
+
+
 def homes_of(simulation: Any) -> Any:
     """Where the world's people live now and the goods they hold (lives-that-change.md, section 3): ``{"goods",
     "living"}`` (``foundation/state/homes_book.py``). Read through ``rules/homes.py``."""
@@ -425,7 +437,7 @@ FIELD_ACCESSORS = {
     "arc": arc_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
     "wayside": wayside_of, "ecology": ecology_of, "law": law_of, "brokers": brokers_of, "family": family_of, "passage": passage_of, "powers": powers_of,
-    "ambient_talk": ambient_talk_of, "word": word_of, "belief": belief_of, "jobs": jobs_of, "undertakings": undertakings_of, "social": social_of, "aspirations": aspirations_of, "homes": homes_of, "conduct": conduct_of, "intrigue": intrigue_of,
+    "ambient_talk": ambient_talk_of, "word": word_of, "belief": belief_of, "jobs": jobs_of, "undertakings": undertakings_of, "social": social_of, "aspirations": aspirations_of, "health": health_of, "homes": homes_of, "conduct": conduct_of, "intrigue": intrigue_of,
     "characters": characters_of,
     "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
@@ -438,7 +450,7 @@ __all__ = [
     "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "ambient_talk_of", "arc_of", "belief_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of", "with_simulation",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "causal_applied_hour_of", "day_turned_of", "climate_survival_of",
     "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "family_of", "goal_state_of", "group_standing_of",
-    "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "jobs_of", "undertakings_of", "social_of", "aspirations_of", "homes_of", "later_facts_of", "conduct_of", "intrigue_of", "characters_of", "law_of", "lore_layer_of", "passage_of", "powers_of", "memory_state_of", "needs_of",
+    "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "jobs_of", "undertakings_of", "social_of", "aspirations_of", "health_of", "homes_of", "later_facts_of", "conduct_of", "intrigue_of", "characters_of", "law_of", "lore_layer_of", "passage_of", "powers_of", "memory_state_of", "needs_of",
     "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "played_turns_of", "player_journal_of", "player_state_of", "politics_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
     "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "wayside_of",

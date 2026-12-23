@@ -2,10 +2,11 @@ import type { AssetListResponse, JobListResponse, ReportListResponse } from '../
 import { jobProgressPercent } from '../../api/jobProgress';
 import { buildInteractionStoryMessages, buildJournalDetail, buildJournalEntries, buildRecentEvents, buildRpgTurnJobTimelineEvents, buildStoryMessages, buildTimelineEvents } from './rpgStoryState';
 import { NOT_TRACKED, activeQuests, heroStats, hotbarAbilities, inventoryItems, npcRelationships, partyMembers, previewHere, previewHeroSummary, previewJobs, previewSessionSummary, previewSurvival, previewWorldStateRows, quickActions } from './rpgUiPreview';
-import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
+import { compactTimestamp, conditionsOf, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
 import { buildBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
+import { questQuestions } from './RpgQuestQuestions';
 import { buildUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgMemberPower, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
@@ -278,6 +279,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const gold = firstString(recordValue(session?.purse)?.said) ?? formatCurrency(player.currency, player.gold, player.money, resources?.gold, resources?.currency);
   const pointsWaiting = firstNumber(player.unspent_points) ?? 0;
   const gearSheet = buildGearSheet(session);
+  const ails = conditionsOf(player.conditions);
   const yourCharacter = yourCharacterOf(session);
   const intrigue = intrigueOf(session);
   const carried = recordValue(recordValue(session?.purse)?.load);
@@ -288,7 +290,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
     origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
-    ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(intrigue ? { intrigue } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
+    ...(ails.length ? { conditions: ails } : {}), ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(intrigue ? { intrigue } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
   };
 }
 
@@ -496,8 +498,9 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
     const look = personLookOf(recordValue(row)?.look);
     const heardOfYou = names(recordValue(row)?.heard_of_you);
     const toldName = firstString(recordValue(row)?.told_name);
+    const ailing = firstString(recordValue(row)?.ailing);
     return id && name ? [{ id, name, ...(remembers.length ? { remembers } : {}), ...(asks.length ? { asks } : {}),
-      ...(heardOfYou.length ? { heardOfYou } : {}), ...(toldName ? { toldName } : {}),
+      ...(heardOfYou.length ? { heardOfYou } : {}), ...(toldName ? { toldName } : {}), ...(ailing ? { ailing } : {}),
       ...(like ? { like } : {}), ...(look ? { look } : {}) }] : [];
   });
   const focus = firstString(recordValue(recordValue(session.runtime_state)?.dialogue_focus)?.target_id) ?? '';
@@ -553,7 +556,8 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
     const hp = readMetric([record, recordValue(record.stats), recordValue(record.resources)], ['hp', 'health'], ['max_hp', 'max_health', 'health_max']);
     const wage = firstString(record.kind) === 'hireling' ? firstNumber(record.wage) : undefined;
     const bond = firstString(record.bond);
-    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}), ...partyPowers(record), ...partyLook(record) };
+    const ails = conditionsOf(record.conditions);
+    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(ails.length ? { conditions: ails } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}), ...partyPowers(record), ...partyLook(record) };
   });
 }
 
@@ -569,7 +573,9 @@ function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
     // A story the game master made but no one has offered yet is not the hero's to see (dynamic-quests.md, 3).
     if (firstString(record.status) === 'held') return [];
     const title = firstString(record.title, record.name, record.id) ?? `Quest ${index + 1}`;
-    const detail = firstString(record.detail, record.description, record.objective, record.next_step, record.summary) ?? '';
+    const asked = questQuestions(record);
+    const detail = firstString(...(asked.questions ? [record.objective] : []), record.detail, record.description,
+      record.objective, record.next_step, record.summary) ?? '';
     const id = firstString(record.quest_id, record.id);
     const giverId = firstString(record.giver_id, record.offered_by);
     const giver = firstString(record.giver_name, record.offered_by_name) ?? (giverId ? people.get(giverId) : undefined);
@@ -584,6 +590,7 @@ function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
       ...(where.length ? { places: where } : {}),
       ...questProgress(record),
       ...questRewards(record),
+      ...asked,
     }];
   });
 }

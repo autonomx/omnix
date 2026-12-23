@@ -15,8 +15,8 @@ YES, NO, PART, NOBODY = "yes", "no", "part", "nobody"
 # in ``REFUSED`` and no other), or ``nobody`` (it is done to nobody, or only to one who travels with the hero)
 GATE: dict[str, str] = {
     "look": YES, "talk": YES, "use_item": YES, "ability": YES, "steal": YES, "fight": YES, "spare": YES, "law": YES,
-    "stealth": YES, "word": YES, "wayside": YES, "ride": YES, "give": YES,
-    "check": PART, "trade": PART, "quest": PART, "undertaking": PART, "broker": PART,
+    "stealth": YES, "word": YES, "wayside": YES, "ride": YES, "give": YES, "treat": YES,
+    "check": PART, "trade": PART, "quest": PART, "undertaking": PART, "broker": PART, "settle": PART,
     "party": NO, "romance": NO, "kin": NO, "lend": NO, "own": NO, "politics": NO, "rite": NO, "growth_service": NO,
     "learn_power": NO,
     "order": NOBODY, "wait": NOBODY, "clarify": NOBODY, "travel": NOBODY, "drop": NOBODY, "take": NOBODY,
@@ -29,6 +29,7 @@ REFUSED: dict[str, frozenset[str]] = {
     "trade": frozenset({"join"}),  # paying for an ask to join
     "quest": frozenset({"main", "deep"}),
     "undertaking": frozenset({"ask_in", "turn", "advise", "answer_need"}),
+    "settle": frozenset({"settle", "take"}),  # an ending told to somebody, and coin for leaving a question alone
     "broker": frozenset({"join", "take"}),  # ``take``: a job for members only; open work is given to a stranger
 }
 # mechanic -> the functions that find whom it is about; none for a mechanic whose act names nobody a guise could fool
@@ -50,6 +51,8 @@ FINDERS: dict[str, tuple[str, ...]] = {
     "trade": ("rules.economy.trade.sellers_here", "rules.economy.trade.pay_ask"),
     "quest": ("rules.player.requests.accept_quest", "rules.player.requests.manage_quest"),
     "undertaking": ("rules.undertakings.moves._member_here",),
+    "treat": ("rules.health.treat.may_ask",),
+    "settle": ("rules.quest.settling.settle", "rules.quest.minding.offers"),
     "broker": ("rules.brokers.world.keeper_here",),
     "party": ("rules.party.join.join",),
     "romance": ("rules.party.romance.ask", "rules.party.romance.part"),

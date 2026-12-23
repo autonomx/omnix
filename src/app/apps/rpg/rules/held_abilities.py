@@ -29,6 +29,7 @@ CHECK_WORDS = {  # what an ability's help to a check is called
     "persuade": "persuading", "deceive": "deceiving", "intimidate": "intimidating", "haggle": "haggling",
     "pick_lock": "picking locks", "search": "searching", "sneak": "sneaking and stealing", "steal": "stealing",
     "climb": "climbing", "recall_lore": "recalling lore", "notice": "noticing", "check": "any check",
+    "medicine": "treating the hurt and sick",
     growth_tree.MELEE_BLOW: "blows up close", growth_tree.RANGED_BLOW: "shots", "blows": "blows of any kind"}
 ENDED_WORDS = {
     "let_go": "You let go of {}.", "replaced": "{} ends as you turn to another.", "stunned": "You lose hold of {}, stunned.",
@@ -80,8 +81,11 @@ def uses(ability: Mapping[str, Any]) -> Uses:
             kept = amount < 0 and growth_tree.FOE_BLOW in growth_tree.counts_on(_s(op.get("check")))
         elif kind == "quicken":
             kept = amount > 0  # points in a fight's turns (combat/quickened.py)
+        elif kind == "clear_status":
+            # A wound closed or a dose for an illness (disease-and-medicine.md, 8), or a fight's condition ended.
+            kept = bool(growth_tree.clears(op)) or contract.kept_effect(ability, op)
         else:
-            kept = contract.kept_effect(ability, op)  # a weakness, a condition laid or ended, and what a power finds or opens
+            kept = contract.kept_effect(ability, op)  # a weakness, a condition laid, and what a power finds or opens
         if passive or not kept:
             story.append(index)
     return Uses(readied={} if passive else readied, sustained={} if passive else sustained, story=tuple(story),

@@ -16,7 +16,7 @@ from app.apps.rpg.rules import ambient_talk
 from app.apps.rpg.rules.dialogue import plan as plans
 from app.apps.rpg.rules.dialogue.names import hero_as_known
 from app.apps.rpg.rules.dialogue.scene import exchanges_shown, scene_context
-from app.apps.rpg.rules.economy.trade import dealings_with
+from app.apps.rpg.rules.economy.dealings import dealings_with
 from app.apps.rpg.rules.intrigue import rows
 from app.apps.rpg.rules.intrigue.reading import read
 from app.apps.rpg.rules.intrigue.telling import for_the_narrator
@@ -43,7 +43,7 @@ NOT_BY_THE_LOOK = {
     "speaker", "who_they_are", "voice", "role", "brushes_the_hero_off", "how_the_hero_came_across", "wants_first",
     "will_not_tell", "gives_for_what_was_met", "personality", "goals", "background", "now", "powers_asked_about",
     "records_asked_about", "may_reveal", "weather_ahead", "keeps_back_until_trusted", "offers_quest",
-    "what_these_words_do", "wares"} - ABOUT_THE_HERO
+    "what_these_words_do", "wares", "on_what_the_hero_asks"} - ABOUT_THE_HERO
 SCENE = {"mood", "this_scene", "earlier_with_them", "just_happened"}
 
 
@@ -83,7 +83,7 @@ def test_who_reads_what_was_said_and_bought() -> None:
     assert read_in <= said, read_in - said
     traded = {str(path.relative_to(RPG)).replace("\\", "/") for path in RPG.rglob("*.py")
               if re.search(r"dealings_with\(", path.read_text(encoding="utf-8"))}
-    assert traded == {"rules/economy/trade.py", "rules/dialogue/plan.py", "narration/lore_links.py"}
+    assert traded == {"rules/economy/dealings.py", "rules/dialogue/plan.py", "narration/lore_links.py"}
 
 
 def test_a_fooled_speaker_knows_only_the_talk_they_had_with_this_look() -> None:

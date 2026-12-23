@@ -1,4 +1,31 @@
 {
+  "illnesses": {
+    "fever": {
+      "name": "drift flu",
+      "description": "It rides the recycled air of the towers and burns for days.",
+      "symptoms": "flushed and shivering"
+    },
+    "cough": {
+      "name": "condenser lung",
+      "description": "It comes of breathing what the old coolers breathe out, and it is slow to leave.",
+      "symptoms": "coughing and short of breath"
+    },
+    "enteric": {
+      "name": "canal gut",
+      "description": "It comes with unfiltered water and leaves the body dry.",
+      "symptoms": "cramped and unable to keep water down"
+    },
+    "rot": {
+      "name": "the Sump Rot",
+      "description": "It passes by touch on the lower decks, and nothing heals while it lasts.",
+      "symptoms": "covered in sores that will not close"
+    },
+    "infection": {
+      "name": "a septic wound",
+      "description": "A wound left undressed turns fast in the damp.",
+      "symptoms": "hot and aching around a wound"
+    }
+  },
   "economy": {
     "currency": {"units": [{"id": "credit", "name": "credit", "plural": "credits", "worth": 1}]},
     "providers": [
@@ -65,6 +92,11 @@
     ]
   },
   "routines": [
+    {"npc_id": "ent:actors:dell-lomax", "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:tidebreak-docks", "activity": "asleep in the crew bunks", "kind": "home"}, {"from_hour": 7, "to_hour": 19, "location_id": "ent:places:tidebreak-docks", "activity": "standing the picket under crane four", "kind": "work"}, {"from_hour": 19, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "over a bowl in the union shed, going back through last night", "kind": "leisure"}], "goals": []},
+    {"npc_id": "ent:actors:wil-tarrow", "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:tidebreak-docks", "activity": "on the night picket, over a lamp", "kind": "work"}, {"from_hour": 7, "to_hour": 14, "location_id": "ent:places:tidebreak-docks", "activity": "asleep in the crew bunks", "kind": "home"}, {"from_hour": 14, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "in the union shed, keeping count of the crew", "kind": "leisure"}], "goals": []},
+    {"npc_id": "ent:actors:sefa-hask", "schedule": [{"from_hour": 0, "to_hour": 6, "location_id": "ent:places:tidebreak-docks", "activity": "asleep in a net loft under the seawall", "kind": "home"}, {"from_hour": 6, "to_hour": 18, "location_id": "ent:places:tidebreak-docks", "activity": "sorting salvage below the seawall", "kind": "work"}, {"from_hour": 18, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "mending gloves at the far end of the shed", "kind": "leisure"}], "goals": []},
+    {"npc_id": "ent:actors:imre", "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:tidebreak-docks", "activity": "asleep on a skiff in the channel", "kind": "home"}, {"from_hour": 7, "to_hour": 22, "location_id": "ent:places:tidebreak-docks", "activity": "beside a folding stool on the seawall road, with his case", "kind": "work"}, {"from_hour": 22, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "counting the day's reels on his skiff", "kind": "leisure"}], "goals": []},
+    {"npc_id": "ent:actors:oda-brandt", "schedule": [{"from_hour": 0, "to_hour": 5, "location_id": "ent:places:tidebreak-docks", "activity": "asleep over the union kitchen", "kind": "home"}, {"from_hour": 5, "to_hour": 16, "location_id": "ent:places:tidebreak-docks", "activity": "running the union kitchen", "kind": "work"}, {"from_hour": 16, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "at the end of the long table in the union shed", "kind": "leisure"}], "goals": []},
     {"npc_id": "ent:actors:brother-static",
      "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:undertone", "activity": "asleep on a cot behind the repair bench", "kind": "home"}, {"from_hour": 7, "to_hour": 20, "location_id": "ent:places:undertone", "activity": "mending donated machines at the back of the Undertone", "kind": "work"}, {"from_hour": 20, "to_hour": 24, "location_id": "ent:places:undertone", "activity": "sharing tea with whoever is left in the back", "kind": "leisure"}],
      "goals": [{"goal_id": "brother-static-goal-1", "summary": "Protect rejected bodies and identities", "priority": 4, "beats": [{"id": "word-of-it", "chance": 0.3, "after_day": 1, "rumour": "Brother Static is said to be working to protect rejected bodies and identities."}]},
@@ -109,6 +141,11 @@
      "goals": []}
   ],
   "knowledge": [
+    {"npc_id": "ent:actors:dell-lomax", "facts": [{"fact_id": "dell-lomax-strike-pay", "text": "Strike pay buys four days' food in a week, and he has two at home.", "shares": "freely", "topics": ["strike", "pay", "money", "home"]}]},
+    {"npc_id": "ent:actors:wil-tarrow", "facts": [{"fact_id": "wil-tarrow-quiet-day", "text": "Somebody in the city pays good money for a quiet day. He has heard it from three hands who sold one, and none of them could say who.", "shares": "freely", "topics": ["quiet day", "selling a day", "money", "broker"], "hook": true}]},
+    {"npc_id": "ent:actors:sefa-hask", "facts": [{"fact_id": "sefa-hask-came-down", "text": "She was a crane operator, and came down two winters ago. She sorts salvage now.", "shares": "freely", "topics": ["cranes", "salvage", "work"]}]},
+    {"npc_id": "ent:actors:imre", "facts": [{"fact_id": "imre-prices", "text": "He pays for days on the spot, gives a receipt, and says every one is certified.", "shares": "freely", "topics": ["selling a day", "price", "certified", "receipt"]}]},
+    {"npc_id": "ent:actors:oda-brandt", "facts": [{"fact_id": "oda-brandt-union", "text": "The union has nearly died four times in forty years, and each time it was from being in a hurry.", "shares": "freely", "topics": ["union", "old guard", "strike", "history"]}]},
     {"npc_id": "ent:actors:mara-vey",
      "facts": [{"fact_id": "mara-vey-ways", "text": "She refuses any job involving children's memories, after one delivery she never explains.", "shares": "freely", "topics": ["jobs", "courier", "children", "memories"]},
                {"fact_id": "mara-vey-traced", "text": "Someone at Helix has been tracing her courier routes; two drops this month had watchers waiting.", "shares": "freely", "topics": ["helix", "routes", "deliveries", "watchers"], "hook": true}]},
@@ -120,7 +157,8 @@
      "facts": [{"fact_id": "nadi-vale-warrants", "text": "She keeps paper warrants outside the official systems, because files on the net change.", "shares": "freely", "topics": ["warrants", "paper", "evidence"]},
                {"fact_id": "nadi-vale-closure", "text": "Her superiors want the memory-theft cases closed as unrelated, and she is sure they are coordinated.", "shares": "freely", "topics": ["thefts", "cases", "superiors", "closure"], "hook": true}]},
     {"npc_id": "ent:actors:juno-rask",
-     "facts": [{"fact_id": "juno-rask-claims", "text": "She remembers every injury claim on the docks and treats solidarity as practical discipline.", "shares": "freely", "topics": ["docks", "injuries", "union", "red knives"]},
+     "facts": [{"fact_id": "juno-rask-lomax", "text": "Dell Lomax, her crane hand, swears he ran last night's shift on crane four. The slate in the cab says nobody did, and so does his crew.", "shares": "freely", "topics": ["lomax", "crane four", "shift", "log", "job"]},
+               {"fact_id": "juno-rask-claims", "text": "She remembers every injury claim on the docks and treats solidarity as practical discipline.", "shares": "freely", "topics": ["docks", "injuries", "union", "red knives"]},
                {"fact_id": "juno-rask-provocation", "text": "Kestrel is preparing something to break the strike: extra security crews were seen rehearsing at the cranes.", "shares": "freely", "topics": ["kestrel", "strike", "cranes", "security"], "hook": true}]},
     {"npc_id": "ent:actors:selene-kade",
      "facts": [{"fact_id": "selene-kade-care", "text": "She reduces trauma for patients who cannot pay, and has made compromises to keep that care funded.", "shares": "freely", "topics": ["clinic", "patients", "trauma", "funding"]},
@@ -332,12 +370,7 @@
        {"id": "worth", "summary": "Find out what a certified day is worth (Pell at his kiosk, or Ines the guide)", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:pell-sato", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}]}, {"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}]}]},
        {"id": "answer", "summary": "Tell Dex what the voucher is worth", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:dex-marlowe", "about": ["voucher", "worth", "price", "day", "value"]}]}]}
      ]},
-    {"id": "ent:quests:a-shift-nobody-worked", "giver_id": "ent:actors:juno-rask",
-     "steps": [
-       {"id": "hand", "summary": "Hear Juno Rask out about the crane hand who remembers a shift he never worked", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["shift", "crane", "hand", "log", "crew", "remember", "job"]}]}]},
-       {"id": "log", "summary": "Look at the shift log in the cab of crane four", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:tidebreak-docks"}, {"kind": "check", "subject": "search"}], "told": "Tucked behind the slate, in the crane hand's own scrawl: a broker's receipt for one day, certified and sold, paid in strike scrip."}]},
-       {"id": "tell", "summary": "Tell Juno what you found", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["receipt", "broker", "day", "sold", "shift", "log"]}]}]}
-     ]},
+    {"id": "ent:quests:a-shift-nobody-worked", "giver_id": "ent:actors:juno-rask"},
     {"id": "ent:quests:okoro-debt", "giver_id": "ent:actors:ines-okoro",
      "steps": [
        {"id": "hear", "summary": "Hear from Ines what her sister owes, at Black Rain Station", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:black-rain-station"}, {"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["sister", "debt", "helix", "owe"]}], "told": "Ines turns her rate placard over and shows you the running total, crossed out and rewritten smaller every month."}]},

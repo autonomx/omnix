@@ -99,6 +99,30 @@
         "delta": -25
       },
       "told": ""
-    }
+    },
+    {"when": {"lomax_day": "closed"}, "place": {"location": "ent:places:tidebreak-docks", "line": "A chalked notice on the union shed says what a day fetches on the seawall road, and what it costs."}, "told": ""},
+    {"when": {"imre_stool": "folded"}, "whereabouts": {"npc": "ent:actors:imre", "location": "ent:places:tidebreak-docks", "activity": "on his skiff in the channel, with his case across his knees", "from_hour": 17, "to_hour": 24}, "told": ""},
+    {"when": {"imre_stool": "folded"}, "place": {"location": "ent:places:tidebreak-docks", "line": "The spot on the seawall road where a man kept a folding stool is empty. He works off a skiff in the channel now, evenings only."}, "told": ""},
+    {"when": {"patient_margin_night": "returned"}, "place": {"location": "ent:places:tidebreak-docks", "line": "Sefa Hask eats her dinner under crane four now, looking up at the cab."}, "told": ""},
+    {"when": {"patient_margin_night": "taken"}, "standing": {"group": "ent:groups:helix-meridian", "delta": 10}, "told": ""},
+    {"when": {"patient_margin_night": "broker_gone"}, "whereabouts": {"npc": "ent:actors:imre", "location": ""}, "told": ""},
+    {"when": {"patient_margin_night": "broker_gone"}, "place": {"location": "ent:places:tidebreak-docks", "line": "The spot on the seawall road where a man kept a folding stool is empty, and hands who lived on what he paid go short."}, "told": ""},
+    {"when": {"rask_case": "told_with_her"}, "standing": {"group": "ent:groups:red-knives-union", "delta": 25}, "told": ""},
+    {"when": {"rask_case": "told_with_her"}, "standing": {"group": "ent:groups:kestrel-dynamics", "delta": -30}, "told": ""},
+    {"when": {"rask_case": "told_with_her"}, "pressure": {"id": "ent:pressures:red-knives-strike", "delta": 15}, "told": "Kestrel doubles its patrols on the docks."},
+    {"when": {"rask_case": "told_without_her"}, "standing": {"group": "ent:groups:red-knives-union", "delta": -15}, "told": ""},
+    {"when": {"rask_case": "told_without_her"}, "standing": {"group": "ent:groups:kestrel-dynamics", "delta": -30}, "told": ""},
+    {"when": {"rask_case": "told_without_her"}, "pressure": {"id": "ent:pressures:red-knives-strike", "delta": 15}, "told": "Kestrel doubles its patrols on the docks."},
+    {"when": {"rask_case": "told_with_her"}, "place": {"location": "ent:places:tidebreak-docks", "line": "A red mitten is chalked on every crane. Kestrel's patrols walk in fours now, and nobody on the docks believes in accidents."}, "told": ""},
+    {"when": {"rask_case": "told_without_her"}, "place": {"location": "ent:places:tidebreak-docks", "line": "The crews argue in low voices about what Juno Rask kept from them, while Kestrel's patrols walk past in fours."}, "told": ""},
+    {"when": {"rask_case": "traded"}, "standing": {"group": "ent:groups:kestrel-dynamics", "delta": 25}, "told": ""},
+    {"when": {"rask_case": "traded"}, "standing": {"group": "ent:groups:red-knives-union", "delta": 15}, "told": ""},
+    {"when": {"rask_case": "traded"}, "pressure": {"id": "ent:pressures:red-knives-strike", "delta": -25}, "told": ""},
+    {"when": {"rask_case": "traded"}, "pressure": {"id": "ent:pressures:red-knives-strike", "delta": -25}, "told": ""},
+    {"when": {"rask_case": "traded"}, "pressure": {"id": "ent:pressures:red-knives-strike", "delta": -25}, "told": ""},
+    {"when": {"rask_case": "traded"}, "place": {"location": "ent:places:tidebreak-docks", "line": "The pickets are down and the cranes are working. A signed contract hangs framed in the union shed, and Juno Rask never looks at it."}, "told": ""},
+    {"when": {"rask_case": "offered"}, "standing": {"group": "ent:groups:kestrel-dynamics", "delta": 15}, "told": ""},
+    {"when": {"rask_case": "offered"}, "standing": {"group": "ent:groups:red-knives-union", "delta": -25}, "told": ""},
+    {"when": {"rask_case": "offered"}, "place": {"location": "ent:places:tidebreak-docks", "line": "The strike goes on. The pickets watch you all the way in and all the way out."}, "told": ""}
   ]
 }

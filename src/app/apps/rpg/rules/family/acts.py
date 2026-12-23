@@ -223,6 +223,7 @@ def set_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 def keep_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     from app.apps.rpg.foundation.state.changes import CompanionLeft
+    from app.apps.rpg.rules.health.effects import abed
     from app.apps.rpg.rules.routines import companions
 
     name, home = _name(simulation, npc_id), home_of(simulation)
@@ -230,6 +231,8 @@ def keep_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         return _no("You have no home for anyone to keep.")
     if K.current_partner(simulation, K.HERO) != npc_id:
         return _no(f"{name} is not your partner, to keep your home.")
+    if npc_id in companions(simulation) and abed(simulation, npc_id):  # disease-and-medicine.md, section 8
+        return _no(f"{name} is gravely ill, and can't leave your party like this.")
     made: list[StateChange] = [HomeSet(home={**home, "keeper": npc_id})]
     if npc_id in companions(simulation):
         made.insert(0, CompanionLeft(npc_id=npc_id, reason="dismissed", home_id=_s(home.get("place"))))

@@ -19,11 +19,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     ActNoticed,
+    ArcJobWanted,
     AspirationLearned,
     AspirationMoved,
     CaptiveFreed,
@@ -35,8 +38,9 @@ from app.apps.rpg.foundation.state.changes import (
     CharacterChanged,
     CharacterKept,
     CharacterNoted,
-    CompanionSaw,
+    ClueLost,
     CombatAdvanced,
+    CompanionSaw,
     ConductMoved,
     DecisionDelayed,
     DecisionSetAside,
@@ -53,11 +57,15 @@ from app.apps.rpg.foundation.state.changes import (
     KinLearned,
     KinNewsNamed,
     KinNewsSent,
+    KnowledgeForgotten,
     LaterFactSet,
     LaterFactSettled,
+    LayerAdded,
+    LayerWriting,
     LessonsAgreed,
     LessonsCounted,
     LessonsEnded,
+    LooseEndCold,
     MarketGoodsMoved,
     MeetingsPlanned,
     MemberChanged,
@@ -72,10 +80,15 @@ from app.apps.rpg.foundation.state.changes import (
     PersonDied,
     PlanChanged,
     PrivateHeard,
+    PushedBack,
+    QuestBottomReached,
+    QuestionHeard,
     RegardChanged,
     ReportMade,
     SettlementLeft,
     SettlementWoke,
+    SightSeen,
+    SpotAdded,
     StandingChanged,
     StateChange,
     StepPlanned,
@@ -128,6 +141,9 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           CaptorsGone)  # and that those who held somebody have left (the same, section 15)
 # What of a fight the hero isn't shown: which look the watch wants, and the one a foe was let go by (the same, 16).
 FIGHT_PRIVATE = frozenset({"guise", "settled_look"})
+# deep-quests.md, 6; and what the game master is asked for: a growth is asked for once a quest has no more under it
+DEEPER = (QuestionHeard, PushedBack, LayerAdded, LayerWriting, SpotAdded, QuestBottomReached, ClueLost, LooseEndCold, SightSeen,
+          KnowledgeForgotten, ArcJobWanted)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
@@ -164,7 +180,7 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     ticked: list[WorldTicked] = []
     tick_at = -1
     for change in changes:
-        if isinstance(change, HIDDEN) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
+        if isinstance(change, (*HIDDEN, *DEEPER)) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
                 isinstance(change, PrivateHeard) and change.npc_id != "hero") or (  # another's private thing
                 isinstance(change, Overheard) and not change.won):  # nor that there was something to hear
             continue
@@ -294,4 +310,4 @@ def _one_tick(ticked: Sequence[WorldTicked]) -> WorldTicked:
     return WorldTicked(simulation=simulation, runtime=runtime, summary=summary)
 
 
-__all__ = ["FIGHT_PRIVATE", "HIDDEN", "OPENED_BY_OTHERS", "SENT", "reported"]
+__all__ = ["DEEPER", "FIGHT_PRIVATE", "HIDDEN", "OPENED_BY_OTHERS", "SENT", "reported"]

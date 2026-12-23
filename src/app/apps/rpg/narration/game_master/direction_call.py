@@ -177,7 +177,23 @@ def _economy(simulation: Mapping[str, Any]) -> dict[str, Any]:
         return {}
     regions = sorted({_s(_d(row).get("region")) for row in _d(market_trade.model_of(simulation).get("settlements")).values()
                       if _s(_d(row).get("region"))})
-    return {**told, "event_kinds": sorted(events.KINDS), "regions": regions}
+    return {**told, "event_kinds": sorted(events.KINDS), "regions": regions, **_outbreaks(simulation)}
+
+
+def _outbreaks(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The outbreaks where the hero is and in the towns of that region, and how bad each is (1 to 5), as data
+    (disease-and-medicine.md, section 9); no key for none."""
+    from app.apps.rpg.rules.economy.story import region_here
+    from app.apps.rpg.rules.economy.market_trade import model_of
+    from app.apps.rpg.rules.health.kits import DAY
+    from app.apps.rpg.rules.health.outbreaks import running
+    from app.apps.rpg.rules.routines import clock
+
+    region, towns = region_here(simulation), _d(model_of(simulation).get("settlements"))
+    here = [{"place": _s(row.get("settlement")), "kind": _s(row.get("kind")), "severity": int(row.get("severity") or 0)}
+            for row in running(simulation, clock(simulation) // DAY).values()
+            if not region or _s(_d(towns.get(_s(row.get("settlement")))).get("region")) in {"", region}]
+    return {"outbreaks": here} if here else {}
 
 
 def _economic_event_wrong(simulation: Mapping[str, Any], payload: Mapping[str, Any]) -> str:

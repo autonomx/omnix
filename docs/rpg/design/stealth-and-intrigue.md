@@ -1,7 +1,7 @@
 # Stealth and intrigue: you can be somebody else, stay unseen, and be judged for it
 
-Status: **all seven steps built on branch `rpg-stealth` by 2026-12-23** (document version 70 there; not on `main`). What the
-build settled where this note left room is in section 24. **Twenty-second draft, 2026-12-22, checked against `main` at document
+Status: **all seven steps built on branch `rpg-stealth` by 2026-12-23** (document version 70 there), and on `main` since
+the same day as document version 72. What the build settled where this note left room is in section 24. **Twenty-second draft, 2026-12-22, checked against `main` at document
 version 69 by reading the code. Reviews: [stealth-and-intrigue-reviews.md](stealth-and-intrigue-reviews.md);
 the Claude agent was satisfied with the tenth draft. The owner then had the web side, World Forge and the world bundles
 reviewed, and it was satisfied with the twenty-first. This one takes that round's four minor points. Three Claude agents then
@@ -329,6 +329,8 @@ this table says:
 | `word` | The place, by talk or by its crier | Carrying word, a tale, a denial and a boast of what the guise did, all under the guise's name. Claiming a deed of the hero's is allowed, and ties the two (section 9) |
 | `wayside`, `ride` | Who is met on the road; who lets or minds the ride | Yes, for coin |
 | `party`, `romance`, `kin`, `lend`, `own`, `politics`, `rite`, `growth_service`, `learn_power` | The person asked, the lender, the owner who sells or lets, the office's holder, the priest, the teacher | No |
+| `treat` | The healer who is asked | Yes, for coin. During an outbreak at a stranger's price, whatever the hero's creed or friends |
+| `settle` | Whoever a deep quest's ending is told to, or offers coin to leave a question alone | No. Letting a question lie, and looking into one, deals with nobody and isn't asked |
 | `order` | A companion | Not asked: whoever travels with the hero always sees the hero (section 3) |
 | `wait`, `clarify`, `travel`, `drop`, `take`, `rest`, `practice`, `status`, `equip`, `unequip`, `let_go`, `hotbar`, `grow`, `rewind`, `act`, `note_preference`, `explore`, `settings`, `provision`, `story_arc`, `craft`, `work` | Nobody | Not asked. What it costs or records is the hero's |
 
@@ -360,6 +362,8 @@ them today, and the gate is asked as soon as they are found, before anything is 
 | `learn_power` | `powers/learning.teacher_here` |
 | `rite` | `belief/acts.officiant_here`. A prayer or an offering at a shrine finds nobody and isn't asked |
 | `politics` | `politics/acts.holders_here`: the holder of the office |
+| `treat` | `health/treat.may_ask` |
+| `settle` | `quest/settling.settle`: those the ending needs here, or whose regard it needs. `quest/minding.offers`: whoever offers |
 | `kin` | The person that `family/acts.act` is given. A funeral has a rule of its own (below) |
 | `word` | Nobody. `word/tales.act` tells the *place*, and the crier has no person's id. What the guise changes there is under whose name it goes (section 9) |
 
@@ -374,7 +378,7 @@ included, and another that every row with a person has an entry in the table of 
 answer both questions.
 
 **The gate holds as well for what a turn leads to.** After the mechanics the turn runs its consequence steps
-(`turn_consequences` in `session/turn/run.py`), and some of them begin something between a person and the hero without anybody
+(`turn_consequences` in `session/turn/consequences.py`), and some of them begin something between a person and the hero without anybody
 having asked for it that turn. For somebody who is fooled they don't. For one who has seen through the look and hasn't shown it, `guise.shown`
 comes first, since what they then say or do tells it anyway. The steps that ask:
 
@@ -385,6 +389,7 @@ comes first, since what they then say or do tells it anyway. The steps that ask:
 | `quest_progress`, for a way that `joins` somebody (`party/join.join_consequences` acts on it) | While they are here and fooled, `quest_progress` doesn't take that way, and neither does the plan of their own line (`DialoguePlan.way`). The way itself stays in `open_ways`: an ask that belongs to it and is met already would be closed as `moot` if it went. When the hero deals with them in that turn and the way would have been taken, the player is told: "She'd come with somebody she knew. She only knows Tam." |
 | `quest_progress` and whatever else ends a quest: its giver's thanks or displeasure | By the rule for a quest's end below, which also holds when the giver is far away |
 | `story_turn` | An act of the main story and a deep or a director's quest stay held while their giver is fooled. An ordinary quest is offered to Tam |
+| `quest/minding.minding`: whoever minds a deep quest's question comes to the hero with an offer or a threat | They let it wait. What a person was asked by a guise is no asking of the hero's either, so nobody hears of it and minds |
 | `brokers/visits`: a promotion | It waits while every keeper here is fooled. The step asks again on each visit, so it comes later by itself. One who works by message sees nobody and isn't asked |
 | `economy/crime.law_turn`: an unpaid loan taken in coin and goods ("The watch knows you here") | While a look is worn it waits, unless a guard on duty here takes the hero for the hero or the look is tied with that law. The guards on duty *now* look for this, as at a stop (section 8): it is a look of its own and not the turn's reading, since the tick may have changed the watch. Collecting takes down the name, so it ties the look, and that law's cases with it are named `tied` (8.2). Where no law holds there is no guard, and a masked debtor pays only when they come bare-faced. A false name on a bare face changes nothing |
 | `brokers/outcomes`: the hero expelled for good for killing one of the broker's group | With a look worn as the action left it, not before the group knows that it was the hero. That is when the killing is identified (`OffenceIdentified` for a case that is a killing then counts as `killed` and not only as `wronged`), or by what one of the group's people remembers: a `SAW_KILLING` of that look whose victim is one of the group, once whoever has it openly takes the hero for the hero or the look is tied where they live. A `SAW_KILLING` without a mark counts at once: whoever has it, a companion of the hero's among them, knew the hero and let it show. The memory is written with a law or without one, while an act is stored only under a law (`crime/acts.killing`), so this holds on any ground, for as long as they remember. It is asked in the turn of the killing, and in one in which a look is tied, found out or shown. A bare face is judged as today, seen or not |

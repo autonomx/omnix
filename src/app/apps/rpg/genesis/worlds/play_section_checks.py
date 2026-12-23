@@ -5,6 +5,7 @@ memberships a draft from before brokers keeps for the canon's brokers.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any, Mapping
 
 from app.apps.rpg.rules.quest.marks import way_marks
@@ -272,6 +273,10 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
             found.append(f"play_section_bad_recruitable:characters:{character.get('id')}:{recruitable}")
         if own and own not in quest_ids:  # party.md, 7: one of the world's quests
             found.append(f"play_section_unknown_quest:characters:{character.get('id')}:{own}")
+        if not isinstance(character.get("roams", False), bool):  # encounters.md: whether they live nowhere
+            found.append(f"play_section_bad_roams:characters:{character.get('id')}")
+        if character.get("heals") is not None and not isinstance(character.get("heals"), bool):
+            found.append(f"play_section_bad_heals:characters:{character.get('id')}")  # disease-and-medicine.md, 6
         wanted_by = character.get("wanted_by")
         if wanted_by is not None and not _wanted_by_ok(wanted_by, sections):  # crime-and-law.md, 14
             found.append(f"play_section_bad_wanted_by:characters:{character.get('id')}")
@@ -285,6 +290,40 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
         pardon = _mapping(quest).get("pardon")
         if pardon is not None and pardon not in laws:
             found.append(f"play_section_bad_pardon:quests:{_s_id(quest)}")
+    return found
+
+
+def layer_findings(canon: Mapping[str, Any], locations: Iterable[Mapping[str, Any]], *, npc_ids: set[str],
+                   location_ids: set[str]) -> list[str]:
+    """What is wrong with the places' spots and the quests' layers (deep-quests.md, sections 2 and 5)."""
+    from app.apps.rpg.rules.quest.layer_checks import Known, layer_problems, spot_problems, spots_and_things
+
+    rows = [_mapping(row) for row in locations]
+    spots, things = spots_and_things(rows)
+    known = Known(people=frozenset(npc_ids), places=frozenset(location_ids), spots=spots, things=things)
+    found = [f"play_section_bad_spot:places:{problem}" for row in rows if row.get("spots")
+             for problem in spot_problems(_s_id(row), row["spots"], known)]
+    ids = [str(_mapping(spot).get("id") or "") for row in rows for spot in _rows(row.get("spots"))]
+    found += [f"play_section_bad_spot:places:{spot_id}: another place has a spot of that id"
+              for spot_id in sorted(set(ids)) if ids.count(spot_id) > 1]
+    groups = {_s_id(row) for row in lore_rows(canon, "groups")}
+    keeping = {_s_id(row) for row in lore_rows(canon, "characters") if row.get("secrets")}
+    return found + [f"play_section_bad_layers:quests:{_s_id(quest)}: {problem}"
+                    for quest in map(_mapping, lore_rows(canon, "quests")) if quest.get("layers")
+                    for problem in [*layer_problems(quest, known),
+                                    *_writing_problems(quest, {*npc_ids, *location_ids, *groups}, keeping)]]
+
+
+def _writing_problems(quest: Mapping[str, Any], known: set[str], keeping: set[str]) -> list[str]:
+    """What would leave a layer written in play nothing true to say. Its writer isn't told what somebody keeps, unless
+    the author lets it (``may_use``), and so may not explain what is odd about them."""
+    allowed = [str(entry_id) for entry_id in quest.get("may_use") or ()]
+    found = [f"its writer may use {entry_id}, who is nobody" for entry_id in allowed if entry_id not in known]
+    if quest.get("open") is True:
+        end = _mapping(_mapping(quest["layers"][-1]).get("loose_end"))
+        found += [f"it is open and its last loose end is about {who}, who keeps a secret its writer isn't told: name "
+                  "them in may_use, or leave another loose end" for who in map(str, end.get("about") or ())
+                  if who in keeping and who not in allowed]
     return found
 
 

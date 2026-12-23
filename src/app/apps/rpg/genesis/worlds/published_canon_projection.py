@@ -22,7 +22,8 @@ _OF_POWERS = frozenset({"power_user", "powers", "harm", "teaches_powers", "wards
 # a ward's row says what it holds, and from whom it may be had (powers.md, 10).
 _LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "wards", "captive"})
 _LEARNED_BY_ASKING = frozenset({"guise", "freed"})  # a quest's conditions (stealth-and-intrigue.md, 7 and 15)
-_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "captive"}) | _OF_POWERS
+_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "captive",
+                              "roams"}) | _OF_POWERS
 
 
 def _mapping(value: Any) -> dict[str, Any]:

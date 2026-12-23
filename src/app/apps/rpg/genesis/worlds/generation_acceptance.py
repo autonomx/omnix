@@ -24,8 +24,6 @@ from .generation_authorship_policy_signing import (
 from .generation_authorship_runtime import generation_artifact
 from .generation_authorship_signing import attach_signed_human_authorship, sign_record
 from .generation_coordinator import (
-    _graph_from_payload,
-    _settings_from_payload,
     reconcile_world_generation,
 )
 from .generation_jobs import (
@@ -33,6 +31,7 @@ from .generation_jobs import (
     canonical_hash,
     topic_generation_fingerprint,
 )
+from .generation_payloads import graph_from_payload as _graph_from_payload, settings_from_payload as _settings_from_payload
 from .generation_review_state import accepted_review_report
 from .generation_contract_receipt import (
     canonical_candidate_content_hash,

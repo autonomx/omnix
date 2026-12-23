@@ -64,7 +64,7 @@ def _stored(world: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def _plays(row: Any) -> bool:
-    return isinstance(row, Mapping) and any(row.get(key) for key in ("stats", "behaviour", "loot", "points", "attacks", "harm", "powers", "power_user"))
+    return isinstance(row, Mapping) and any(row.get(key) for key in ("stats", "behaviour", "loot", "points", "attacks", "harm", "powers", "power_user", "carries"))
 
 
 def _quest_plays(row: Any) -> bool:

@@ -11,7 +11,7 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.genesis.worlds.play_section_generation import generate_play_sections
-from app.apps.rpg.rules import ambient_talk, checks
+from app.apps.rpg.rules import ambient_talk, ambient_talk_topics, checks
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.dialogue.plan import speaker_topics
 from app.apps.rpg.rules.intrigue import hiding, overhearing
@@ -55,7 +55,7 @@ def test_a_never_fact_is_heard_from_hiding_and_is_in_no_prompt_before(monkeypatc
     open_ground, _ = _keeping(hid=False)
     assert KEPT not in json.dumps([change.model_dump(mode="json") for change in
                                    ambient_talk.conversations(_sim(open_ground), [], revision=7)[0]])
-    [before] = ambient_talk._guarded(_sim(doc), ambient_talk.people_here(
+    [before] = ambient_talk_topics._guarded(_sim(doc), ambient_talk.people_here(
         _sim(doc), _sim(doc)["location_id"], L.now(_sim(doc)), hearing="room", addressee=""))
     assert not before.must_say and not before.about  # nothing of it before the roll
     for band, won in (("failure", False), ("success", True)):

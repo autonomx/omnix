@@ -66,7 +66,7 @@ def world_readiness(world: Mapping[str, Any], revision: WorldRevisionDocument | 
                         sections.get("bestiary") == "authored",
                         lambda row: any(row.get(key) for key in ("stats", "behaviour", "terrains", "terrain", "kind"))))
     rows.append(_listed("quests", lore_rows(canon, "quests") if revision is not None else [],
-                        sections.get("quests") == "authored", lambda row: bool(row.get("steps"))))
+                        sections.get("quests") == "authored", lambda row: bool(row.get("steps") or row.get("layers"))))
     rows.append(_row("main_story", "written" if isinstance(metadata.get(MAIN_STORY_KEY), Mapping) and metadata[MAIN_STORY_KEY]
                      else "missing"))
     # A world with no tree plays the generic one, with no atlas the maps drawn from its places.

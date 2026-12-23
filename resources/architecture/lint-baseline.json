@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "policy_digest": "8b1d6a845ea10d1c27780076be320eeff1341fb9639c98f21416ccb15b89e681",
+  "policy_digest": "67d932f6cf506f89aa2dc9773701bdb5a3c0f5991ac9b4f2e497567176f68789",
   "rules": [
     "AL001",
     "AL002",
@@ -148,33 +148,6 @@
       "rule": "AL022"
     },
     {
-      "count": 1,
-      "fingerprint": "copper",
-      "lines": [
-        304
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_payloads.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "gold",
-      "lines": [
-        304
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_payloads.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "silver",
-      "lines": [
-        304
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_payloads.py",
-      "rule": "AL022"
-    },
-    {
       "count": 2,
       "fingerprint": "gold",
       "lines": [
@@ -212,11 +185,38 @@
       "rule": "AL022"
     },
     {
+      "count": 1,
+      "fingerprint": "copper",
+      "lines": [
+        101
+      ],
+      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_text.py",
+      "rule": "AL022"
+    },
+    {
+      "count": 1,
+      "fingerprint": "gold",
+      "lines": [
+        101
+      ],
+      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_text.py",
+      "rule": "AL022"
+    },
+    {
+      "count": 1,
+      "fingerprint": "silver",
+      "lines": [
+        101
+      ],
+      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_text.py",
+      "rule": "AL022"
+    },
+    {
       "count": 2,
       "fingerprint": "gold",
       "lines": [
-        64,
-        64
+        65,
+        65
       ],
       "path": "src/app/apps/rpg/narration/campaign_journal_runtime.py",
       "rule": "AL022"
@@ -225,8 +225,8 @@
       "count": 2,
       "fingerprint": "copper",
       "lines": [
-        151,
-        151
+        153,
+        153
       ],
       "path": "src/app/apps/rpg/narration/game_master/arc_call.py",
       "rule": "AL022"
@@ -235,8 +235,8 @@
       "count": 2,
       "fingerprint": "silver",
       "lines": [
-        44,
-        172
+        46,
+        174
       ],
       "path": "src/app/apps/rpg/narration/game_master/arc_call.py",
       "rule": "AL022"
@@ -245,8 +245,8 @@
       "count": 2,
       "fingerprint": "copper",
       "lines": [
-        33,
-        105
+        35,
+        107
       ],
       "path": "src/app/apps/rpg/narration/game_master/story_call.py",
       "rule": "AL022"
@@ -255,8 +255,8 @@
       "count": 2,
       "fingerprint": "copper",
       "lines": [
-        64,
-        73
+        67,
+        76
       ],
       "path": "src/app/apps/rpg/narration/narrative_engine/validation.py",
       "rule": "AL022"
@@ -265,8 +265,8 @@
       "count": 2,
       "fingerprint": "gold",
       "lines": [
-        64,
-        73
+        67,
+        76
       ],
       "path": "src/app/apps/rpg/narration/narrative_engine/validation.py",
       "rule": "AL022"
@@ -275,8 +275,8 @@
       "count": 2,
       "fingerprint": "silver",
       "lines": [
-        64,
-        73
+        67,
+        76
       ],
       "path": "src/app/apps/rpg/narration/narrative_engine/validation.py",
       "rule": "AL022"
@@ -341,8 +341,8 @@
       "count": 2,
       "fingerprint": "copper",
       "lines": [
-        143,
-        212
+        148,
+        231
       ],
       "path": "src/app/apps/rpg/rules/inventions.py",
       "rule": "AL022"
@@ -351,7 +351,7 @@
       "count": 1,
       "fingerprint": "copper",
       "lines": [
-        392
+        480
       ],
       "path": "src/app/apps/rpg/rules/player/tree.py",
       "rule": "AL022"
@@ -360,11 +360,11 @@
       "count": 3,
       "fingerprint": "copper",
       "lines": [
-        378,
-        624,
-        858
+        322,
+        568,
+        805
       ],
-      "path": "src/app/apps/rpg/rules/quest/story.py",
+      "path": "src/app/apps/rpg/rules/quest/story_package.py",
       "rule": "AL022"
     },
     {
@@ -380,7 +380,7 @@
       "count": 1,
       "fingerprint": "silver",
       "lines": [
-        76
+        129
       ],
       "path": "src/app/apps/rpg/session/turn/intent.py",
       "rule": "AL022"

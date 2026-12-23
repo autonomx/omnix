@@ -59,7 +59,7 @@ def against(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str) -> 
 
 def _defence(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day: int) -> int:
     """What their own plain words do to the points: a d20 at 13, by the bands of a speech."""
-    from app.apps.rpg.rules.checks import _band as band_of
+    from app.apps.rpg.rules.checks import band_of
     from app.apps.rpg.rules.crime.court_moves import OFF
 
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64

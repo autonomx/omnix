@@ -26,9 +26,11 @@ from app.apps.rpg.foundation.state.changes import (
     ArcStarted,
     ArcWoven,
     QuestAdded,
+    QuestBottomReached,
     QuestStatusChanged,
     StateChange,
 )
+from app.apps.rpg.foundation.state.quest_layers import layered, layers_of, loose_state
 from app.apps.rpg.rules.arc import threads as _threads
 
 WEAVE_ODDS = 3  # 1 in 3 (Q-95)
@@ -93,7 +95,7 @@ def weave_free(simulation: Mapping[str, Any], thread_id: str, changes: Sequence[
     return not any(_threads.names_in(text, names) for text in _written(changes))
 
 
-_WRITTEN_QUEST_KEYS = ("title", "objective", "description", "premise", "stakes", "truth", "steps", "endings")
+_WRITTEN_QUEST_KEYS = ("title", "objective", "description", "premise", "stakes", "truth", "steps", "endings", "layers")
 
 
 def _written(changes: Sequence[StateChange]) -> list[str]:
@@ -124,12 +126,15 @@ def woven_thread(simulation: Mapping[str, Any], quest_id: str) -> dict[str, Any]
 def stories_ended(simulation: Mapping[str, Any], applied: Sequence[StateChange], *, revision: int,
                   now: int) -> list[StateChange]:
     """A story quest's end, for the threads: a woven one's ending recorded (and, completed, the force pushed back by
-    1); any other finished story, not an act, asked whether it grows into a thread (sections 5 and 7)."""
+    1); any other finished story, not an act, asked whether it grows into a thread (sections 5 and 7). A quest of
+    layers is asked at its bottom instead, once, and an author's too (Q-833)."""
     from app.apps.rpg.rules.arc.clock import ground_changes
     from app.apps.rpg.rules.quest.story import story_fact
 
     made: list[StateChange] = []
     for change in applied:
+        if isinstance(change, QuestBottomReached):
+            made += _bottom_grown(simulation, change.quest_id, revision, now)
         if not isinstance(change, QuestStatusChanged) or change.status not in {"completed", "failed"}:
             continue
         quest = _threads.quest_row(simulation, change.quest_id)
@@ -141,18 +146,44 @@ def stories_ended(simulation: Mapping[str, Any], applied: Sequence[StateChange],
                 from app.apps.rpg.rules.consequences import fact_value
 
                 key = _s(fact_value(simulation, story_fact(change.quest_id, "ending")))
-                ending = next((_d(row) for row in _l(quest.get("endings")) if _s(_d(row).get("key")) == key), {})
+                ending = settled_ending(quest) if layered(quest) else next(
+                    (_d(row) for row in _l(quest.get("endings")) if _s(_d(row).get("key")) == key), {})
                 made.append(ArcRecorded(thread_id=_s(owner["id"]), entry={
                     "kind": "woven", "quest_id": change.quest_id, "title": _s(quest.get("title")), "status": change.status,
                     "ending": {"title": _s(ending.get("title")), "told": _s(ending.get("told"))}, "minute": now}))
                 if change.status == "completed":
                     made += ground_changes(owner, WOVEN_GROUND, minute=now, reason="woven story", revision=revision)
             continue  # woven or grown, never both (Q-121)
+        if layered(quest):
+            continue
         grown_id = f"grown-{_threads_slug(change.quest_id)}"
         if _threads.thread(simulation, grown_id) is None:
             made.append(ArcJobWanted(thread_id=grown_id, job="grow", revision=revision, minute=now,
                                      quest_id=change.quest_id))
     return made
+
+
+def settled_ending(quest: Mapping[str, Any]) -> dict[str, Any]:
+    """The deepest ending taken in a quest of layers, as a story's ending is told."""
+    for layer in reversed(layers_of(quest)):
+        ending = next((_d(row) for row in _l(layer.get("endings"))
+                       if _s(layer.get("settled_by")) and _s(_d(row).get("id")) == _s(layer.get("settled_by"))), None)
+        if ending is not None:
+            how = _d(ending.get("failure")) if layer.get("settled_failed") is True else ending
+            return {"title": _s(ending.get("label")), "told": _s(how.get("told"))}
+    return {}
+
+
+def _bottom_grown(simulation: Mapping[str, Any], quest_id: str, revision: int, now: int) -> list[StateChange]:
+    """A quest of layers at its bottom with something in it that never added up: whether that becomes a thread."""
+    quest = _threads.quest_row(simulation, quest_id)
+    if (_s(quest.get("status")) != "completed" or _threads.is_act(quest) or woven_thread(simulation, quest_id) is not None
+            or not any(loose_state(layer) in {"shown", "cold"} for layer in layers_of(quest))):
+        return []
+    grown_id = f"grown-{_threads_slug(quest_id)}"
+    if _threads.thread(simulation, grown_id) is not None:
+        return []
+    return [ArcJobWanted(thread_id=grown_id, job="grow", revision=revision, minute=now, quest_id=quest_id)]
 
 
 def _threads_slug(quest_id: str) -> str:
@@ -197,7 +228,8 @@ def fold_grow(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("no growth is waited for, or it was asked for in another timeline")
     quest_id = _s(wanted.get("quest_id"))
     quest = _threads.quest_row(simulation, quest_id)
-    if quest.get("story") is not True or _threads.is_act(quest) or woven_thread(simulation, quest_id) is not None:
+    grows = bool(quest.get("bottom")) if layered(quest) else quest.get("story") is True
+    if not grows or _threads.is_act(quest) or woven_thread(simulation, quest_id) is not None:
         return refused("only a finished story that is neither an act nor woven grows (Q-121)")
     if payload.get("failed") is True or payload.get("grows") is False:  # it stays an ordinary finished story
         return Folded([ArcCandidateDropped(quest_id=quest_id)])
@@ -218,7 +250,8 @@ def fold_grow(document: Mapping[str, Any], payload: Mapping[str, Any]):
         from app.apps.rpg.rules.consequences import fact_value
 
         key = _s(fact_value(simulation, _story.story_fact(quest_id, "ending")))
-        ending = next((_s(_d(row).get("title")) for row in _l(quest.get("endings")) if _s(_d(row).get("key")) == key), "")
+        ending = _s(settled_ending(quest).get("title")) or next(
+            (_s(_d(row).get("title")) for row in _l(quest.get("endings")) if _s(_d(row).get("key")) == key), "")
         return Folded([ArcCandidateKept(candidate={"quest_id": quest_id, "loose_end": notes[0] if notes else "",
                                                    "ending": ending, "kept_at_minute": now,
                                                    "needs": [*cast[:6], *places[:4]]})])
@@ -235,4 +268,4 @@ def fold_grow(document: Mapping[str, Any], payload: Mapping[str, Any]):
         ArcJobWanted(thread_id=thread_id, job="act", act=2, revision=revision, minute=now)])
 
 
-__all__ = ["WEAVE_ODDS", "candidate_asked", "fold_grow", "stories_ended", "weave_for", "weave_free", "woven", "woven_thread"]
+__all__ = ["WEAVE_ODDS", "candidate_asked", "fold_grow", "settled_ending", "stories_ended", "weave_for", "weave_free", "woven", "woven_thread"]

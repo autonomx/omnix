@@ -30,7 +30,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines, survival
 from app.apps.rpg.rules.combat import points, quickened
-from app.apps.rpg.rules.combat.stakes import WOUNDED, conditions, healing
+from app.apps.rpg.rules.combat.stakes import conditions, healing
+from app.apps.rpg.rules.health.injuries import open_wound
 from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of, value_of
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -38,7 +39,8 @@ HEAL_PERCENT = 30  # a common potion's share (gear-and-items.md section 8's tabl
 USE_MINUTES = {"food": 10}  # out of a fight: food 10 minutes; a potion, a drink, a herb 1
 MIN_HEAL = 10
 _EDIBLE = survival.FOOD_KINDS | survival.DRINK_KINDS
-_USABLE = ("nourish", "heal", "restore", "boost", "cure")  # the effects ``use_item`` carries out (section 8)
+TREATS = ("dress", "set", "remedy")  # the ``treat`` rule's own (disease-and-medicine.md, 5): never in a fight
+_USABLE = ("nourish", "heal", "restore", "boost", "cure", *TREATS)  # the effects ``use_item`` carries out (section 8)
 GIFT_REGARD = 5  # a gift warms its receiver a little
 GIFT_TRUST_CEILING = 25  # but gifts alone win no one's trust (dialogue's friendly stance is at 50)
 
@@ -49,6 +51,11 @@ class ItemOutcome:
     lines: list[str] = field(default_factory=list)
     refused: bool = False
     minutes: int = 0
+    rolls: tuple[dict[str, Any], ...] = ()  # a treatment's roll as its die shows it, and as the outcome's card has it
+    record: dict[str, Any] = field(default_factory=dict)
+
+
+NO_TIME = "There is no time for that in a fight: you can take a weapon or a shield in hand, and the rest waits."
 
 
 def _pack(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -122,6 +129,14 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
         return ItemOutcome([*used, *read], told, minutes=learning.READ_MINUTES) if read else ItemOutcome(lines=told, refused=True)
     use = _use_of(simulation, item)
     effect, _, target = _s(use.get("effect")).partition(":")
+    if effect in TREATS:  # a bandage, a splint, a remedy: a treatment of the hero's own (disease-and-medicine.md, 5)
+        if _d(_sections.combat_state_of(simulation)).get("active") is True:
+            return ItemOutcome(lines=[NO_TIME], refused=True)
+        from app.apps.rpg.rules.health.treat import used as treated_with
+
+        done = treated_with(simulation, item, effect, turn_key)
+        return ItemOutcome(list(done.changes), list(done.lines), refused=done.refused, minutes=done.minutes,
+                           rolls=done.rolls, record=done.record)
     from app.apps.rpg.rules.combat.offers import item_price
 
     price = item_price(simulation, item)  # what it does follows its price in a fight, wherever it is used (Q-654)
@@ -143,14 +158,14 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
         restored = min(max(0, maximum - current), healing(
             dict(simulation), "player", points.item_share(max(MIN_HEAL, maximum * share // 100), price)))
         held = conditions(player)
-        wounded = any(condition.get("kind") == WOUNDED for condition in held)
+        wounded = any(open_wound(condition) for condition in held)
         if not restored and not wounded:  # nothing used up for nothing
             return ItemOutcome(lines=[f"You are not hurt; you keep the {name}."], refused=True)
         lines = [f"You {verb} the {name}." + (f" It restores {restored} health." if restored else "")]
         changes = [*used, *([HpChanged(delta=restored)] if restored else [])]
         if wounded:
             changes.append(ConditionsChanged(actor_id="player", conditions=tuple(
-                condition for condition in held if condition.get("kind") != WOUNDED)))
+                condition for condition in held if not open_wound(condition))))
             lines.append("Your wound closes.")
         return ItemOutcome(changes, lines, minutes=minutes)
     if effect == "restore" and target in {"mana", "stamina"}:
@@ -222,11 +237,12 @@ def in_a_fight(simulation: Mapping[str, Any], verb: str, item_id: str) -> str:
     """Why something may not be done with gear while a fight is on (Q-648): only a weapon or a shield is taken in hand;
     everything else waits. "" for what may."""
     item = _find(_pack(simulation), item_id)
-    if verb == "use" or verb == "equip" and _slot(simulation, item) in {"main_hand", "off_hand"}:
+    if verb == "use" and _s(_use_of(simulation, item).get("effect")).partition(":")[0] not in TREATS or verb == "equip" and _slot(simulation, item) in {"main_hand", "off_hand"}:
         return ""
-    return "There is no time for that in a fight: you can take a weapon or a shield in hand, and the rest waits."
+    return NO_TIME
 
 
+kind_of = _kind
 use_of = _use_of  # what using a carried thing does, for its card (gear-and-items.md section 9)
 
 
@@ -325,17 +341,23 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
 def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None = None,
             everything: bool = False) -> ItemOutcome:
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
-    ground = [_d(item) for item in _l(_d(_d(simulation.get("world_items")).get("by_location")).get(location))]
+    from app.apps.rpg.rules.quest import spots
+
+    reach = spots.within_reach(simulation)  # the open floor and the searched spots (deep-quests.md, 2)
+    ground = [row for _, row in reach]
     item = _find(ground, item_id)
     if not item:
         return ItemOutcome(lines=["Nothing by that name lies here to pick up."], refused=True)
-    owner = floor_owner(simulation, location)
-    if owner:  # an owned floor (crime-and-law.md, 6): the hero's own things back freely; the owner's are theirs
+    location = next(place for place, row in reach if row is item)
+    owner = spots.owner_of_thing(simulation, location, item)
+    if owner:  # an owned floor or spot (crime-and-law.md, 6): the hero's own things back freely; the owner's are theirs
         mine = next((row for row in ground if _id(row) == _id(item) and _s(row.get("owner")) == "hero"), None)
         if mine is None:
-            return ItemOutcome(lines=[f"The {_s(item.get('name')) or _id(item)} is {owner}'s, not yours."],
+            whose = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(owner)).get("name")) or owner
+            return ItemOutcome(lines=[f"The {_s(item.get('name')) or _id(item)} is {whose}'s, not yours."],
                                refused=True)
         item = mine
+        location = next(place for place, row in reach if row is item)
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
     return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location,
@@ -512,10 +534,11 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     from app.apps.rpg.rules.powers import learning, wards
 
     kind, slot = _kind(simulation, item), _slot(simulation, item)
+    fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
+    works = [effect for effect in _USABLE if effect not in TREATS] + ["throw"] if fighting else _USABLE
     usable = ("use",) if kind in _EDIBLE or _id(item) == survival.WATERSKIN or used_up(kind) and _s(
-        _use_of(simulation, item).get("effect")).partition(":")[0] in (*_USABLE, *(("throw",) if _d(_sections.combat_state_of(simulation)).get("active") is True
-                                                 else ())) else ()
-    if _d(_sections.combat_state_of(simulation)).get("active") is True:  # only what a fight allows (Q-648)
+        _use_of(simulation, item).get("effect")).partition(":")[0] in works else ()
+    if fighting:  # only what a fight allows (Q-648)
         return (*usable, *(("equip",) if slot in {"main_hand", "off_hand"} and not is_worn(simulation, item) else ()))
     wearable = (("unequip",) if is_worn(simulation, item) else ("equip",)) if slot else ()
     if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)):
@@ -523,5 +546,5 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     return (*usable, *wearable, "drop", "sell")
 
 
-__all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "equip_item", "in_a_fight", "inventory_items", "is_worn", "pack_actions", "pick_up", "pools_after_leaving",
+__all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "equip_item", "in_a_fight", "inventory_items", "is_worn", "kind_of", "pack_actions", "pick_up", "pools_after_leaving",
            "unequip_item", "use_item", "use_of", "wearing_slot"]

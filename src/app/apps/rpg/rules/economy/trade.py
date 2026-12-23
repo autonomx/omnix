@@ -45,7 +45,6 @@ CHOKED_TRADE, CHOKED_MARKUP = 40.0, 1.20
 TRUSTED, TRUSTED_DISCOUNT = 50, 0.90
 HAGGLE_DISCOUNT = 0.90
 MOST_AT_ONCE = 10  # goods bought in one go (the playtest: "two Healing Potions" bought one)
-DEALINGS_TOLD = 3  # the most of the hero's past trades with someone that their line's writer is told
 
 
 def copper(price: Mapping[str, Any]) -> int:
@@ -55,24 +54,6 @@ def copper(price: Mapping[str, Any]) -> int:
 def coins(total: int, simulation: Any = None) -> str:
     """A sum as the play screen says it, in the campaign's world's money: "1 gold, 2 silver", "150 credits"."""
     return currency.say(_sections.world_model_of(simulation) if isinstance(simulation, Mapping) else None, total)
-
-
-def dealings_with(simulation: Mapping[str, Any], provider_id: str, *, met: bool = False) -> tuple[str, ...]:
-    """The hero's last trades with ``provider_id`` from the campaign's ledger (``TradeRemembered``), oldest first, as
-    their line's writer is told them: "the hero bought 2 × Healing Potion from them for 6 silver". ``met``: those with the one they take the hero for now
-    (stealth-and-intrigue.md, 18), not all the hero knows of."""
-    from app.apps.rpg.rules.intrigue.rows import same_one
-
-    rows = [_d(row) for row in _l(_d(simulation.get("trade")).get("ledger"))
-            if _s(_d(row).get("provider_id")) == provider_id and _s(_d(row).get("what"))
-            and (not met or same_one(simulation, provider_id, _d(row)))]
-    told: list[str] = []
-    for row in rows[-DEALINGS_TOLD:]:
-        what, paid = _s(row.get("what")), int(row.get("copper") or 0)
-        price = f"for {coins(paid, simulation)}" if paid else "for nothing"
-        told.append(f"the hero sold them {what} {price}" if _s(row.get("deal")) == "sold"
-                    else f"the hero bought {what} from them {price}")
-    return tuple(told)
 
 
 @dataclass(frozen=True)
@@ -120,11 +101,14 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
 
     from app.apps.rpg.rules.belief.days import stall_shut
+    from app.apps.rpg.rules.health.sick import off_work
 
     people, today = _d(world.get("npcs")), _today(simulation)
+    ill = off_work(simulation, today)  # a counter whose keeper is ill in bed is shut (disease-and-medicine.md, 7)
     # A believer's stall is shut on a no-work day of their creed (belief-and-culture.md, 8, Q-526); others trade.
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
             if here(provider_id, _d(provider)) and provider_id not in closed
+            and not (provider_id in people and ill and (handed(simulation, provider_id) or provider_id) in ill)
             and not (provider_id in people and stall_shut(simulation, handed(simulation, provider_id) or provider_id,
                                                           today))]  # the heir's creed, for a counter handed on
 
@@ -827,8 +811,10 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         return known
     from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
 
-    rewards = {_s(reward) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
-               for reward in _l(_d(quest).get("rewards"))}
+    from app.apps.rpg.rules.quest.arrival import reward_item_id
+
+    rewards = {reward_item_id(simulation, _s(reward)) or _s(reward)
+               for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")) for reward in _l(_d(quest).get("rewards"))}
     item_id, definition_id = _s(item.get("item_id") or item.get("id")), definition_id_of(item)
     if item_id in rewards or definition_id in rewards:  # a reward made at the quest's level is still its reward
         return TradeOutcome(lines=[f"{buyer} will not buy the {name}: it was earned, not bought."], refused=True,
@@ -1002,6 +988,6 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
                    [f"You pay {name} {coins(amount, simulation)}."])
 
 
-__all__ = ["DEALINGS_TOLD", "MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
-           "dealings_with", "discount_of", "full_skins", "haggled", "offers_of", "pay_ask", "price_of", "purse", "sell",
+__all__ = ["MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
+           "discount_of", "full_skins", "haggled", "offers_of", "pay_ask", "price_of", "purse", "sell",
            "sellers_here", "stock_left"]

@@ -157,6 +157,34 @@ offered only when someone is asked about it by its name. For example, from The M
 A quest without steps advances as the hero reaches its places, and is done on reaching the last: write steps for
 any quest whose objective asks more than travel (a fight, a choice, a word with someone).
 
+### A quest that is a question
+
+A quest can have `layers` in place of steps. Each layer is a **question** with a true **answer**, and the hero works the
+answer out from clues instead of being told where to go next. The answer may leave a **loose end**: something true that it
+doesn't explain, which leads to the next layer. A quest has one to four layers, and the hero may settle it at any of them.
+World Forge and the editor's forms don't write layers: they go in a world source file. *The Missing Guards* in
+`the-market-road/world.source.json` is a whole one to copy from, with two layers.
+
+A layer has:
+
+- `question`, `about` (what the hero asks about, in plain words) and `answer`, which the player reads only once they
+  have worked it out.
+- `parts`: two to four things the answer is made of, `A` to `D`.
+- `clues`: each has a `line` (what the hero sees or hears), a shorter `log` line if you want one, its `sources` (a person
+  who says it, a spot that is searched, a place where it is noticed) and `shows`, the parts it proves and why. **Every
+  part must still be provable with any one person or spot gone.**
+- `endings`: what the hero can do with the answer. Each `needs` who or what must be there, says what is `told`, what it
+  `sets` in the world and its `effects`, and `pays` `full`, `experience` or `none`. A quest pays once. An ending can hang
+  on a `check`, tried once, with its own `failure`.
+- `loose_end`, if there is more below, and `minds`, if somebody doesn't want the question asked.
+
+A **spot** is something in a place that can be searched. It belongs to the place (`spots` on the location), not to the
+quest, and may be there with nothing to find before the quest is known.
+
+`"open": true` lets the game write another layer under your last one, in campaigns whose player has turned on *Deeper
+questions written in play*. The writer isn't told your people's secrets. List in `may_use` the ids of those whose secrets
+it may use. If your last loose end is about somebody with a secret, they must be in `may_use`, and publication says so.
+
 Every place should be reachable by your roads; a place none reaches is joined to them at launch, from its region's
 capital, by a road of three hours.
 

@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: Have a written plan reviewed and revised, first by Codex and then by a Claude agent, round after round until each is satisfied and no blocking or major finding is open. Use when the owner asks to review a plan or design note, or to run the Codex and Claude review of one. Not for reviewing code changes.
+description: Have a written plan reviewed and revised, first by Codex and then by a Claude agent, round after round until each is satisfied and no blocking or major finding is open; when Codex has no usage left, by the agent alone. Use when the owner asks to review a plan or design note, or to run the Codex and Claude review of one. Not for reviewing code changes.
 argument-hint: <path to the plan> [codex | agent] [what to look at above all]
 ---
 
@@ -8,6 +8,9 @@ argument-hint: <path to the plan> [codex | agent] [what to look at above all]
 
 Two stages, in order: Codex, then a Claude agent. In each, a reviewer reads the plan against the code, you check what it
 says and revise the plan, and it reads again. `codex` or `agent` in the arguments runs only that stage.
+
+**When Codex has no usage left, go on without it.** The agent's stage is then the whole review (see *When Codex has no
+usage left*).
 
 **There is no limit on rounds.** A stage ends when its reviewer is satisfied and no blocking or major finding is open.
 Never stop early, summarize the rest as "good enough" or ask whether to go on because many rounds have passed.
@@ -54,8 +57,24 @@ The first round uses `max` effort and the later ones `high`. When a later one en
 that settles the review needs no other to confirm it.
 
 `NO REVIEW` means the round failed and wasn't counted. Read the reason. Run the same command again after a passing
-fault. If the account's usage limit was reached, tell the owner when it resets, if the message says so, and stop there:
-the review goes on later from the same place.
+fault. If the reason is that the account's usage limit was reached, go on as below.
+
+### When Codex has no usage left
+
+Skip what is left of the Codex stage, without asking and whenever the limit resets, and start the agent's stage. It
+makes no difference whether the limit was reached in the first round or a later one. Say so to the owner in one line,
+and go on.
+
+- **What Codex had already found still counts.** Finish the replies and revisions to its last round, and record them. For
+  any blocking or major finding it left open, say in the review record what was done about it, and ask the agent in its
+  second round whether that settles it.
+- **The review is done when the agent is satisfied** and no blocking or major finding is open, from either reviewer.
+  There is no last Codex round, and nothing is owed later.
+- **Say it was the agent alone,** in the review record, in the plan's Status line and in the report. Never write that
+  Codex was satisfied when it wasn't.
+
+If the owner asked for `codex` alone, there is no other stage to go on with: tell them when the limit resets, if the
+message says so, and stop.
 
 ## Stage 2: a Claude agent
 
@@ -71,6 +90,8 @@ sections that changed. If it can no longer be reached, start a new one and give 
 If the agent's stage changed a rule in the plan after Codex was satisfied, run one more Codex round with those changes
 as its replies. If it finds something blocking or major, fix it, and send that change back to the agent too. You are
 done when both are satisfied with the plan as it stands. Changes of wording alone need no further round.
+
+Without Codex, or if its usage runs out here, the agent's verdict on the plan as it stands is enough.
 
 ## What goes to the owner
 
@@ -116,7 +137,8 @@ A heading names the draft that was read, and the table says what the next one di
 
 Tell the owner, briefly:
 
-- the verdict of each reviewer, with the number of rounds and the final draft's number;
+- the verdict of each reviewer, with the number of rounds and the final draft's number, and that Codex was skipped if it
+  was;
 - what changed in the plan that matters;
 - the questions they have to decide, each with your recommendation;
 - what was not taken, if it was blocking or major, and what no reviewer checked.

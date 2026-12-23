@@ -325,6 +325,24 @@ def test_a_characters_party_fields_reach_play_and_are_checked() -> None:
     assert "recruitable" not in brindle  # a value the rules do not know is left out
 
 
+def test_a_place_with_only_someone_who_roams_there_is_still_wild() -> None:
+    """encounters.md: a world's own person who keeps to a wild place lives nowhere, and takes nothing from it."""
+    from app.apps.rpg.rules import routines
+
+    canon = _canon()
+    canon["characters"][1].update(roams=True)
+    canon["characters"][0].update(roams="often")
+    findings = play_section_findings(canon, location_ids={"loc:hearth", "loc:market"}, region_ids={"region:vale"})
+    assert [row for row in findings if "roams" in row] == ["play_section_bad_roams:characters:npc:brindle"]
+    world = session_world_model(_revision(canon), SimpleNamespace(starting_location_id="loc:hearth"))
+    liora = {**world["npcs"]["npc:liora"], "location_id": "loc:market"}
+    assert liora["roams"] is True and "roams" not in world["npcs"]["npc:brindle"]
+    alone = {"world_model": {**world, "npcs": {"npc:liora": liora}}}
+    assert routines.is_wild(alone, "loc:market")
+    liora.pop("roams")
+    assert not routines.is_wild(alone, "loc:market")
+
+
 def test_whom_a_person_knows_and_what_they_can_do_reach_play_and_are_checked() -> None:
     """social-life.md, 3, and npc-lives.md, 4: a world's own ``ties`` and ``trades``, from its lore or its canon."""
     ties = [{"with": "npc:brindle", "how": ["regular", "business"], "warmth": 2}]
@@ -400,3 +418,18 @@ def test_vesper_9s_people_know_each_other_and_want_things_the_world_allows() -> 
     assert len(written) == 26 and all(written[two, one]["how"] == written[one, two]["how"] for one, two in written)
     assert ("ent:actors:selene-kade", "ent:actors:mara-vey") not in written
     assert written["ent:actors:tamsin-rho", "ent:actors:ilya-sorn"]["warmth"] == 0
+
+
+def test_a_fact_may_move_a_pressure_the_worlds_lore_plays_and_no_other() -> None:
+    def findings(pressure: str, **sections) -> list[str]:
+        canon = _canon(fact_effects=[{"when": {"mill": "burned"}, "pressure": {"id": pressure, "delta": 10}, "told": "x"}],
+                       **sections)
+        found = play_section_findings(canon, location_ids={"loc:hearth", "loc:market"}, region_ids={"region:vale"})
+        assert not [row for row in found if "invalid" in row], found
+        return [row for row in found if "unknown_pressure" in row]
+
+    unknown = "play_section_unknown_pressure:fact_effects:pressure:"
+    assert not findings("pressure:roads:vale")
+    assert findings("pressure:nothing") == [f"{unknown}nothing"]
+    assert not findings("pressure:wolves", pressures=_PRESSURES)
+    assert findings("pressure:roads:vale", pressures=_PRESSURES) == [f"{unknown}roads:vale"]

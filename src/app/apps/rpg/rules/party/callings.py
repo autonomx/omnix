@@ -20,6 +20,8 @@ CALLINGS: dict[str, frozenset[str]] = {
                         "sentry", "warden"}),
     "merchant": frozenset({"merchant", "trader", "pedlar", "peddler", "fixer", "broker", "quartermaster"}),
     "scholar": frozenset({"scholar", "sage", "archivist", "librarian", "historian", "loremaster", "researcher"}),
+    "healer": frozenset({"healer", "physician", "doctor", "surgeon", "medic", "nurse", "herbalist", "apothecary",
+                         "midwife", "leech", "ripperdoc"}),
 }
 # calling: the checks it helps on (party.md, 3: the first table)
 HELPS: dict[str, frozenset[str]] = {
@@ -28,6 +30,7 @@ HELPS: dict[str, frozenset[str]] = {
     "guard": frozenset({"intimidate"}),
     "merchant": frozenset({"haggle"}),
     "scholar": frozenset({"recall_lore", "working"}),  # a hand at a working (powers.md, 10)
+    "healer": frozenset({"medicine"}),  # disease-and-medicine.md, 5
 }
 SCOUT_SEARCH = 1  # a member scouting ahead adds this to the hero's search (party.md, 3)
 # percent: a member on watch sees what comes at the camp (Q-184), by calling, else ``WATCH_ELSE``

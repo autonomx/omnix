@@ -370,7 +370,8 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
     (Q-128), what they remember of the hero (Q-75), the hero's trades with them, what they sell, and the quests they
     gave. Never their trust as a number, a secret, or a quest the log does not hold."""
     from app.apps.rpg.rules.dialogue.names import knows_hero_name
-    from app.apps.rpg.rules.economy.trade import dealings_with, stock_left
+    from app.apps.rpg.rules.economy.dealings import dealings_with
+    from app.apps.rpg.rules.economy.trade import stock_left
     from app.apps.rpg.rules.intrigue.esteem import shown_to_hero
     from app.apps.rpg.rules.intrigue.view import on_card
     from app.apps.rpg.rules.secrets import for_the_model

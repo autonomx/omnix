@@ -318,9 +318,12 @@ def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> st
     when it does something."""
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
     fighting = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(document)))).get("active") is True
+    if fighting and (waits := waits_for_peace(ability)):
+        return waits
     if fighting and (contract.only_finds_or_opens(ability) or contract.working_of(ability)[0]):
         return f"There is no time for {_s(ability.get('name'))} in a fight."
-    if not fighting and ops and all(_s(op.get("op")) == "clear_status" for op in ops) and contract.clears(ability):
+    if (not fighting and ops and all(_s(op.get("op")) == "clear_status" for op in ops) and contract.clears(ability)
+            and not any(map(growth_tree.clears, ops))):  # a wound or an illness is there to end with no fight on
         return f"There is nothing here for {_s(ability.get('name'))} to end."
     only = bool(ops) and all(_s(op.get("op")) == "resource_delta" and _s(op.get("resource")) in {"stamina", "mana"} for op in ops)
     return (f"You lack nothing {_s(ability.get('name'))} would give back." if only and restored(document, ability) is None
@@ -393,8 +396,11 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
                         if isinstance(change, (AbilityUsed, ItemRemoved, DeviceUsed))],
                        [f"You use {name}.", *found.lines, *(["What it would have cost you stays with you."] if costs(ability, document) else [])],
                        used=as_used(simulation, "player", power))
+    eased, said, unneeded = _cleared(document, ability, _companion(simulation, target))
+    if unneeded:
+        return _refused(unneeded)
     spent = spend(document, ability, turn_key=turn_key)
-    changes = [*spent, *found.changes]
+    changes = [*spent, *found.changes, *eased]
     if mended:
         maximum, current = int(mended.get("max_hp") or 16), int(mended.get("hp") or 0)
     else:
@@ -410,7 +416,7 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
         changes.append(CompanionHpChanged(npc_id=_s(mended.get("npc_id")), hp=current + healed) if mended
                        else HpChanged(delta=healed))
         lines[0] = f"You use {name}, and {healed} health comes back to {_s(mended.get('name')) or 'you'}."
-    lines += [*paying.told(spent), *([found.refused] if found.refused else found.lines)]
+    lines += [*said, *paying.told(spent), *([found.refused] if found.refused else found.lines)]
     opened = opening.use(simulation, way, power, turn_key=turn_key) if way and power else opening.Opened()
     changes += opened.changes
     lines += opened.lines
@@ -421,6 +427,36 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
     return Outcome(changes, [*lines, *held_abilities.told(changes)], arrest=opened.arrest, attacker=opened.attacker,
                    used=as_used(simulation, "player", power, found=bool(finds) and not found.refused and not found.nothing,
                                 opened=way.place if way else "", turn_key=turn_key))
+
+
+def _cleared(document: Mapping[str, Any], ability: Mapping[str, Any],
+             companion: Mapping[str, Any]) -> tuple[list[StateChange], list[str], str]:
+    """What the wounds and illnesses it takes off come to for the hero (disease-and-medicine.md, 8): the changes and
+    lines, or why it is refused when ending things is all it does and there is nothing for it to act on. One used on a
+    ``companion`` eases nobody: only the hero's own are eased by an ability."""
+    from app.apps.rpg.rules.health.treat import eased_by
+
+    ops = [_d(op) for op in _l(ability.get("effect_ops"))]
+    named = list(dict.fromkeys(filter(None, map(growth_tree.clears, ops))))
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    refusal = f"{_s(ability.get('name'))} eases no one but you." if companion else ""
+    for status in named if not companion else ():
+        simulation = _d(_sections.simulation_state_of(reduce(dict(document), changes)[0] if changes else document))
+        eased = eased_by(simulation, status)
+        if eased.refused:
+            refusal = refusal or " ".join(eased.lines)
+        else:
+            changes += eased.changes
+            lines += eased.lines
+    nothing = bool(named) and not changes and all(_s(op.get("op")) == "clear_status" for op in ops)
+    return changes, lines, refusal if nothing else ""
+
+
+def waits_for_peace(ability: Mapping[str, Any]) -> str:
+    """Why it can't be used in a fight: all it does is close a wound or ease an illness, which is no work for one."""
+    ops = [_d(op) for op in _l(ability.get("effect_ops"))]
+    return (f"There is no time for {_s(ability.get('name'))} in a fight." if ops and all(map(growth_tree.clears, ops)) else "")
 
 
 def set_hotbar(document: Mapping[str, Any], slot: str, ability_ref: str = "") -> Outcome:
