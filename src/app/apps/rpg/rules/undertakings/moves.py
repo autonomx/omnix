@@ -479,8 +479,8 @@ def inform(at: _At, target: str, *, price: bool = False) -> Moved:
 
 
 def turn(at: _At, target: str) -> Moved:
-    """Talk a member round, alone with them: they want no more of it, and without its leader it is over; if not,
-    they know what the hero tried."""
+    """Talk a member round, alone with them: they say what it was and want no more of it, and without its leader it
+    is over; if not, they know what the hero tried."""
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     npc = _member_here(at, target)
@@ -495,8 +495,9 @@ def turn(at: _At, target: str) -> Moved:
         return Moved([*tried.changes, at.hero("turn", with_=npc, refused=True),
                       *D.raised(at.row, npc, "turning", at.event("turn"), at.day)],
                      [*tried.lines, f"{name} hears you out, and says nothing."], rolls=tried.rolls)
-    out: list[StateChange] = [*tried.changes, MemberChanged(undertaking_id=at.undertaking_id, npc_id=npc, joined=False,
-                                                            day=at.day), at.hero("turn", with_=npc)]
+    out: list[StateChange] = [*tried.changes, *_tells(at, npc, ("what",)),
+                              MemberChanged(undertaking_id=at.undertaking_id, npc_id=npc, joined=False, day=at.day),
+                              at.hero("turn", with_=npc)]
     if npc == D.leader(at.row) or not set(at.members) - {npc}:
         out += _ended(at, "stopped", {"turned": npc})
     return Moved(out, [*tried.lines, f"{name} wants no more of it."], rolls=tried.rolls)

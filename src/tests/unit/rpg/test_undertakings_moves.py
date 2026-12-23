@@ -7,7 +7,7 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import ChangeRejected
 from app.apps.rpg.rules import checks
-from app.apps.rpg.rules.undertakings import card, doubts, moves, view, window
+from app.apps.rpg.rules.undertakings import card, doubts, finding, moves, view, window
 from tests.unit.rpg.test_undertakings_finding import U, _begun, _rolled
 from tests.unit.rpg.test_undertakings_law import DEBT, GUILD, MIRI, ORIK, TOMAS, _apply, _sim
 
@@ -209,13 +209,24 @@ def test_a_leader_talked_out_of_it_alone_ends_it_and_a_failure_is_known(monkeypa
     document = _knows(_begun(members=(ORIK,)), WHAT)
     monkeypatch.setattr(checks, "check", _rolled("success"))
     turned = _move(document, "turn", target=ORIK)
-    assert [type(change) for change in turned.changes] == [c.MemberChanged, c.HeroPartChanged, c.UndertakingSettled,
-                                                           c.UndertakingEnded]
-    assert turned.changes[2].cause == {"turned": ORIK}
+    assert [type(change) for change in turned.changes] == [c.UndertakingLearned, c.MemberChanged, c.HeroPartChanged,
+                                                           c.UndertakingSettled, c.UndertakingEnded]
+    assert turned.changes[3].cause == {"turned": ORIK}
     monkeypatch.setattr(checks, "check", _rolled("failure"))
     assert [change.what for change in _move(document, "turn", target=ORIK).changes
             if isinstance(change, c.DoubtRaised)] == ["turning"]
     assert _move(_knows(_begun(), WHAT), "turn", target=MIRI).lines == ["Not with the others there."]
+
+
+def test_one_talked_out_of_it_says_what_it_was_and_one_who_wasnt_does_not(monkeypatch) -> None:
+    """A hero who knew only who was in it was told "you turned them from it" and "you don't know what it was"."""
+    document = _knows(_begun(members=(ORIK,)), WHO)
+    monkeypatch.setattr(checks, "check", _rolled("failure"))
+    assert not [one for one in _move(document, "turn", target=ORIK).changes if isinstance(one, c.UndertakingLearned)]
+    monkeypatch.setattr(checks, "check", _rolled("success"))
+    after = _apply(document, _move(document, "turn", target=ORIK).changes)
+    assert [(row["value"], row["how"], row["source"]) for row in finding.known_facts(_sim(after), U)
+            if row["fact"] == "what"] == [("burgle", "told", ORIK)]
 
 
 def test_the_hero_settles_the_debt_and_the_plan_ends_at_once_with_that_as_its_cause() -> None:
