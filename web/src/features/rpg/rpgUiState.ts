@@ -15,7 +15,7 @@ import { abilityPowerLines, growthPower } from './rpgGrowthModel';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
 import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
-import { buildPlaceState, type RpgPlaceStatePreview } from './rpgPlaces';
+import { buildPlaceState, buildWorksHere, type RpgPlaceStatePreview } from './rpgPlaces';
 import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
 import { yourCharacterOf } from './RpgYourCharacter';
 
@@ -514,7 +514,7 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
       knownFor: names(record?.known_for), said: names(record?.said), ...(record?.here === true ? { here: true } : {}) }] : [];
   });
   return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith,
-    ...(saidOfYou.length ? { saidOfYou } : {}) };
+    ...(saidOfYou.length ? { saidOfYou } : {}), works: buildWorksHere(session as Record<string, unknown>) };
 }
 
 /** A member's needs in words ("Hungry, weary"), as the party card shows them (party.md, 4). */

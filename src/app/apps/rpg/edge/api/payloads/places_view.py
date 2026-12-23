@@ -19,9 +19,21 @@ def place_state(simulation: Mapping[str, Any]) -> dict[str, Any]:
             **({"work": {key: work[key] for key in ("what", "far", "waits", "pays") if key in work}} if work else {})}
 
 
+def works_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The work to be done where the hero is: who pays for it, what it still lacks, and the readings its buttons play."""
+    from app.apps.rpg.rules.places.dealings import to_be_done
+
+    return [{**row, "offers": [{"label": card.label, "command": card.command,
+                                "card": {"family": "build", "target_id": card.target}} for card in row["offers"]]}
+            for row in to_be_done(simulation)]
+
+
 def with_places(simulation: Mapping[str, Any], view: dict[str, Any]) -> dict[str, Any]:
     """The player's view with the rows here that have something to say."""
-    return {**view, **{key: said for key, row in (("place_state", place_state),) if (said := row(simulation))}}
+    return {**view, **{key: said for key, row in _ROWS if (said := row(simulation))}}
 
 
-__all__ = ["place_state", "with_places"]
+_ROWS = (("place_state", place_state), ("works_here", works_here))
+
+
+__all__ = ["place_state", "with_places", "works_here"]

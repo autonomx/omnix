@@ -46,3 +46,52 @@ function buildWork(row: Record<string, unknown> | undefined): RpgPlaceWorkPrevie
     pays: firstString(row.pays) ?? '',
   };
 }
+
+/** What a player can press for a work: its label, the line the log keeps and the reading it plays as a turn. */
+export interface RpgBuildOfferPreview {
+  label: string;
+  command: string;
+  card?: Record<string, unknown>;
+}
+
+/** A work to be done where the hero is (building-and-places.md, 6.6 and 14). */
+export interface RpgWorkHerePreview {
+  id: string;
+  name: string;
+  far: string;
+  pays: string;
+  waits?: string;
+  /** The coin and the goods it still lacks, in words. */
+  coin?: string;
+  goods?: string;
+  offers: RpgBuildOfferPreview[];
+}
+
+/** The campaign view's ``works_here``. */
+export function buildWorksHere(session: Record<string, unknown> | undefined): RpgWorkHerePreview[] {
+  return records(session?.works_here).flatMap((row) => {
+    const id = firstString(row.id);
+    const name = firstString(row.name);
+    if (!id || !name) return [];
+    return [{
+      id, name, far: firstString(row.far) ?? '', pays: firstString(row.pays) ?? '',
+      waits: firstString(row.waits) || undefined, coin: firstString(row.coin) || undefined,
+      goods: firstString(row.goods) || undefined, offers: buildOffers(row.offers),
+    }];
+  });
+}
+
+export function buildOffers(value: unknown): RpgBuildOfferPreview[] {
+  return records(value).flatMap((row) => {
+    const label = firstString(row.label);
+    const command = firstString(row.command);
+    return label && command ? [{ label, command, card: recordValue(row.card) }] : [];
+  });
+}
+
+function records(value: unknown): Record<string, unknown>[] {
+  return (Array.isArray(value) ? value : []).flatMap((row) => {
+    const record = recordValue(row);
+    return record ? [record] : [];
+  });
+}

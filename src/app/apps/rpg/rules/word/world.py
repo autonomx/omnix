@@ -375,7 +375,7 @@ def _heros_part(simulation: Mapping[str, Any], work_id: str, row: Mapping[str, A
     gave, cost = _d(row.get("given")).get(S.HERO), row.get("cost")
     word_id = f"repaired:{work_id}"
     if (row.get("state") != works.DONE or row.get("kind") not in works.MENDS or not place
-            or S.HERO in (_s(row.get("for")), _s(row.get("payer"))) or not isinstance(gave, int)
+            or _s(row.get("for")) == S.HERO or not isinstance(gave, int)
             or not isinstance(cost, int) or gave * 1000 < cost * DEED_K or R.exists(simulation, word_id)):
         return []
     world = T.world_of(simulation)

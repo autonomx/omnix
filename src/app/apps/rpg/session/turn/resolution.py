@@ -748,6 +748,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, searched.changes, searched.minutes), searched.lines,
                           minutes=searched.minutes, needs="standard_turn", told=bool(searched.changes), paced=True,
                           rolls=searched.rolls)
+    if mechanic == "build" or mechanic == "work" and planned.target_id:  # a building (building-and-places.md, 6.6)
+        from app.apps.rpg.session.turn.building import building
+
+        return building(session, planned)
     if mechanic in {"work", "craft"}:  # a livelihood (rules/economy/livelihood.py, crafting.py; world-economy.md)
         from app.apps.rpg.rules.economy import crafting, livelihood
 

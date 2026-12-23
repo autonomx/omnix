@@ -404,6 +404,9 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     from app.apps.rpg.session.turn.power_cards import power_cards
 
     offered += power_cards(document)  # a working that could be begun here, a ward in reach (powers.md, section 10)
+    from app.apps.rpg.session.turn.building import building_cards
+
+    offered += building_cards(simulation)  # the buildings being mended or put up here (building-and-places.md, 14)
     focus, name = _talking_to(document, people)
     # Only to the one the hero is still talking with, here (``replying_to``: their id).
     said = [Suggestion(label=reply, command=reply, group="story", reply_to=name)

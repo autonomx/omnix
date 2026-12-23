@@ -120,6 +120,10 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it", frozenset({"undertaking"})),
+    "build": ("a building being mended, rebuilt or put up, aimed at one of its choices listed in SCENE: work on it for "
+              "some hours, give coin (in the money slot) or goods to it, pay for a hurt building to be repaired (the "
+              "money slot when a sum is named), or give up one the hero pays for; other work for wages is work",
+              frozenset({"build"})),
     "settle": ("close a matter the hero has found out about, aimed at one of its choices listed in SCENE: settle a "
                "quest one of those ways, let a question lie, or look into what never added up; only when the line "
                "plainly does that and names or fits one choice: telling somebody, asking them, accusing them or "
@@ -132,7 +136,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "41",
+    "rpg.turn_intent.readings", "42",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -141,7 +145,7 @@ _PROMPT = prompt_template(
     "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
     "archer\"), or whom or what a power of theirs is for; for something thrown, the foe it is thrown at; for "
     "treat, the healer here who is asked to do it (never the one treated: that is target_id, left out when it is the "
-    "hero); for an ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
+    "hero); for build, the thing of the hero's given to the work; for an ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
     "with a working in SCENE is hours of work: seek is for the person or thing the line would have found, here or "
     "not; open, for the ward; mend, for the companion or the hero's broken ride; ward guards the camp, for nothing. "
     "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
@@ -185,7 +189,8 @@ _PROMPT = prompt_template(
     "(borrow, repay or lend, for lend), holding (rent_room, rent_house, buy_house, buy_stall, buy_workshop, stock, "
     "margin, draw, sell_room, sell_house, sell_stall or sell_workshop (the holding it names; sell when it names none), "
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
-    "and coin; also an offering's, for rite), and manner "
+    "and coin; also an offering's, for rite, and what is put into a building, for build), unpaid (true: the hero says "
+    "they work or give goods for nothing, for build; quantity there is the hours worked or the number given), and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out). A check to "
     "persuade, intimidate or deceive a person is aimed at them, with the topics or step it is about when the line "
@@ -418,7 +423,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         elif family == "move" and _s(row.get("check")) == "sneak":  # going in unseen (crime-and-law.md, 6)
             reason = "check:sneak"
         second = _s(row.get("second_target_id"))
-        allowed = {"person", "creature"} if family in {"ability", "order", "use_item"} else {"person"}
+        allowed = ({"person", "creature"} if family in {"ability", "order", "use_item"} else
+                   {"item"} if family == "build" else {"person"})  # what is given to a building work is a thing
         # What an ability opens (powers.md, 6), the hero's or a companion's, is a door a road away, or a strongbox: the
         # rule says whether it is in reach.
         opened = (family in {"ability", "order"}) and kinds.get(second) in {"place", "strongbox", "ward"}

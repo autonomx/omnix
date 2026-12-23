@@ -269,7 +269,7 @@ def answered(simulation: Mapping[str, Any], applied: Iterable[Any], day: int) ->
             ended = given_up(simulation, work_id, day)
             changes += ended
             back = sum(change.delta_copper for change in ended if isinstance(change, PurseChanged))
-            lines += _said(simulation, {**row, "state": W.ABANDONED}, back, hero_at=None)
+            lines += said(simulation, {**row, "state": W.ABANDONED}, back, hero_at=None)
             continue
         kind, needs, scale_k, _ = needs_at(simulation, place, now)
         grown = W.grown(row, needs, scale_k, day, kind=kind if kind == W.REBUILD else "")
@@ -302,7 +302,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
         if back:
             changes.append(PurseChanged(delta_copper=back, reason="building", counterparty=key))
         if row["state"] == W.DONE or not place or C.condition_of(simulation, place) in W.CONDITION_K:
-            lines += _said(simulation, row, back, hero_at=hero_at)  # one the place no longer needed was told of then
+            lines += said(simulation, row, back, hero_at=hero_at)  # one the place no longer needed was told of then
     for change in causes.damage(after, day, mended=whole):
         changes.append(change)
         after = causes.with_condition(after, change)
@@ -311,7 +311,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
     return [*changes, *words], [*lines, *heard]
 
 
-def _said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, hero_at: str | None) -> list[str]:
+def said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, hero_at: str | None) -> list[str]:
     """What the hero is told of a work that ended when it is theirs or they gave to it: where they are at the time,
     the town's own word tells of one that is done."""
     from app.apps.rpg.rules.economy.trade import coins
@@ -332,4 +332,4 @@ def _said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, h
 
 
 __all__ = ["AT_ONCE", "Task", "answered", "given_up", "heros_place", "holder_at", "needs_at", "ordered", "places_day",
-           "queue", "station_at", "task_of"]
+           "queue", "said", "station_at", "task_of"]

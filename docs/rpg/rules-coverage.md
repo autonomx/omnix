@@ -63,6 +63,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.steal` | A pocket picked unseen gives coin, and once a day | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_a_pocket_unseen_gives_coin_and_a_second_try_that_day_is_refused` |  |
 | `mechanic.law` | Fines, bribes, turning oneself in and the cells | enforced | `rules/crime/dealings.py` | `unit/rpg/test_crime_reach.py::test_a_bribe_drops_one_offence_or_adds_bribery` |  |
 | `mechanic.broker` | Paid work taken and reported through a broker | enforced | `rules/brokers/dealings.py` | `unit/rpg/test_brokers.py::test_a_workers_wage_rises_with_their_grade` |  |
+| `mechanic.build` | Coin or goods given to a building's repair, a repair ordered and paid for, and one given up; the hours are `mechanic.work` | enforced | `rules/places/dealings.py` | `unit/rpg/test_building_dealings.py::test_an_order_without_a_sum_is_answered_with_the_price` |  |
 | `mechanic.politics` | Petitions, favours, backing and government | enforced | `rules/politics/acts.py` | none yet |  |
 | `mechanic.kin` | Weddings, homes and children | enforced | `rules/family/acts.py` | `unit/rpg/test_family_home.py::test_a_couple_weds_and_the_marriage_can_end` |  |
 | `mechanic.word` | Deeds are told, and reach a town with their witnesses | enforced | `rules/word/tales.py` | `playthrough/test_word.py::test_a_fight_won_in_the_wild_is_the_heros_word_released_when_its_witnesses_reach_a_town` |  |
@@ -571,6 +572,10 @@ In [deep-quests.md](design/deep-quests.md), section 2.
 | `place.who_mends` | A holder mends its own, the households their homes, the council the rest, one after another | enforced | `rules/places/works.py` | `unit/rpg/test_building_works.py::test_a_damaged_shop_is_its_keepers_a_house_its_peoples_and_a_shut_shop_the_towns` |  |
 | `place.bee` | A repair nobody can pay for is done by the neighbours, for no coin | enforced | `rules/economy/works.py` | `unit/rpg/test_building_works.py::test_a_bee_takes_no_coin_and_no_goods_from_anyone` |  |
 | `place.work_told` | A work is told by how far it is and what it waits for, never by a sum | enforced | `rules/places/works_told.py` | `unit/rpg/test_building_told.py::test_the_screen_shows_the_work_where_the_hero_stands_and_no_sum` |  |
+| `place.hero_order` | A repair the hero orders needs a third of its price put in, and gives back only what the hero paid | enforced | `rules/places/dealings.py` | `unit/rpg/test_building_dealings.py::test_less_than_a_third_begins_nothing_and_the_rest_may_follow` |  |
+| `place.hero_labour` | Hours on a building are paid out of its own account, or given, and never get ahead of its goods | enforced | `rules/places/dealings.py` | `unit/rpg/test_building_dealings.py::test_paid_hours_come_out_of_the_works_own_account` |  |
+| `place.hero_goods` | A work buys goods of the hero with the coin it has, and takes them as a gift when it has none | enforced | `rules/places/dealings.py` | `unit/rpg/test_building_dealings.py::test_goods_are_sold_to_a_work_that_has_the_coin_and_given_to_one_that_has_none` |  |
+| `place.hero_deed` | A repair the hero had a real part in is told as their deed, once, when it is done | enforced | `rules/word/world.py` | `unit/rpg/test_building_dealings.py::test_a_repair_the_hero_paid_for_is_told_as_their_deed_once` |  |
 | `place.turn` | A turn over many midnights breaks and mends a town as the same days one by one do | enforced | `session/turn/world_tick.py` | `unit/rpg/test_building_told.py::test_ten_days_in_one_turn_are_ten_days_one_by_one` |  |
 
 ## What the hero did, some days later

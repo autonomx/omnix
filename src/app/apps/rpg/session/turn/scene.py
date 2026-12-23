@@ -228,6 +228,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in political_choices(state):  # the hero's work on a polity (politics.md, 18)
         add(act_id, "politics", (name,), True)
+    from app.apps.rpg.rules.places.dealings import choices as building_choices
+
+    for act_id, name in building_choices(state):  # the hero's hand in a building (building-and-places.md, 6.6)
+        add(act_id, "build", (name,), True)
     from app.apps.rpg.rules.word.tales import choices as word_choices, tale_choices
 
     for act_id, name in [*word_choices(state), *tale_choices(state)]:  # the hero's hand in word (news, 9)

@@ -60,12 +60,26 @@ def idle(simulation: Mapping[str, Any], model: Mapping[str, Any], book: Mapping[
     out: dict[int, dict[str, str]] = {}
     for day in range(first, last + 1):
         for market in markets:
-            reason = (W.SIEGE if market in held else W.FESTIVAL if market in (festivals.get(day) or ())
-                      else W.WEATHER if stormy(simulation, _s(_d(model["settlements"][market]).get("anchor")) or market, day)
-                      else "")
+            reason = _held_up(simulation, model, market, day, market in held, market in (festivals.get(day) or ()))
             if reason:
                 out.setdefault(day, {})[market] = reason
     return out
+
+
+def _held_up(simulation: Mapping[str, Any], model: Mapping[str, Any], market: str, day: int, besieged_: bool,
+             festival: bool) -> str:
+    anchor = _s(_d(model["settlements"][market]).get("anchor")) or market
+    return (W.SIEGE if besieged_ else W.FESTIVAL if festival else W.WEATHER if stormy(simulation, anchor, day) else "")
+
+
+def held_up(simulation: Mapping[str, Any], model: Mapping[str, Any], market: str, day: int) -> str:
+    """Why no building work is done in a settlement on a day, "" when it is."""
+    from app.apps.rpg.rules.belief.days import festival_markets
+
+    if market not in _d(model.get("settlements")):
+        return ""
+    return _held_up(simulation, model, market, day, market in besieged(simulation, model),
+                    market in festival_markets(simulation, [market], day))
 
 
 def grounds(simulation: Mapping[str, Any], model: Mapping[str, Any], book: Mapping[str, Any], first: int, last: int,
@@ -76,4 +90,4 @@ def grounds(simulation: Mapping[str, Any], model: Mapping[str, Any], book: Mappi
                      idle=idle(simulation, model, book, first, last, festivals), councils=councils(simulation, model))
 
 
-__all__ = ["besieged", "councils", "grounds", "idle", "market_of", "stormy"]
+__all__ = ["besieged", "councils", "grounds", "held_up", "idle", "market_of", "stormy"]

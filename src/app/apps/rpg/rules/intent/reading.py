@@ -20,11 +20,11 @@ Family = Literal[
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
     "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "word",
-    "rite", "undertaking", "treat", "settle",
+    "rite", "undertaking", "treat", "settle", "build",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
                      "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking", "spot",
-                     "matter"]
+                     "matter", "build"]
 
 # Families that change the campaign's state when carried out.
 STATEFUL_FAMILIES = frozenset(
@@ -130,6 +130,8 @@ class ReadingSlots(BaseModel):
                      "sell", "sell_room", "sell_house", "sell_stall", "sell_workshop", "store", "fetch", "stake",
                      "cash_stake"] = ""
     money: str = Field(default="", max_length=60)
+    # Work on a building, or goods brought to one, for nothing (building-and-places.md, 6.6).
+    unpaid: bool = False
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",

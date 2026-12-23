@@ -1,6 +1,7 @@
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
 import type { PersonLook } from './figures/PersonFigure';
 import type { ItemLook } from './figures/ItemIcon';
+import type { RpgWorkHerePreview } from './rpgPlaces';
 
 export interface RpgHeroSummaryPreview {
   avatar: string;
@@ -211,6 +212,8 @@ export interface RpgHerePreview {
   talkingWith?: string;
   /** What people say of the hero, place by place (docs/rpg/design/news-and-reputation.md, 7): hearsay, never numbers. */
   saidOfYou?: RpgSaidOfYouPreview[];
+  /** The building work at hand (docs/rpg/design/building-and-places.md, 14). */
+  works?: RpgWorkHerePreview[];
 }
 
 export interface RpgSaidOfYouPreview {

@@ -18,7 +18,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare", "treat", "settle"]
+                           "undertaking", "spare", "treat", "settle", "build"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
@@ -167,6 +167,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="politics", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.removeprefix("politics:").partition(":")[0])
+    if reading.family == "build" and reading.target_id.startswith("build:"):
+        # A building being mended or put up (building-and-places.md, 6.6): hours on it are ``work`` like any other.
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        verb = reading.target_id.removeprefix("build:").partition(":")[0]
+        return PlannedAction(mechanic="work" if verb == "work" else "build", target_id=reading.target_id, ticks=0,
+                             second_target_id=reading.second_target_id or "", reason=verb)
     if reading.family == "word" and reading.target_id.startswith("word:"):
         # The hero's hand in word (news-and-reputation.md, 9): claim, boast, deny, a tale, carrying word, a crier.
         if fighting:

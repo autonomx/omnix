@@ -1779,7 +1779,7 @@
       "id": "places",
       "label": "Buildings and works",
       "layer": "rules",
-      "summary": "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and authored.py checks an author's section place_works (plots, public works, ruins, names). At each midnight works.py's places_day runs after the economy's day: causes.py lets fire, a storming and a siege harm buildings (spared.py holds some back), and each week whose task a repair is, is opened as a work with its own account in the coin book (economy/works.py its sums, economy/works_day.py its day, state/works_book.py its steps). works_told.py puts a work into words.",
+      "summary": "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and authored.py checks an author's section place_works (plots, public works, ruins, names). At each midnight works.py's places_day runs after the economy's day: causes.py lets fire, a storming and a siege harm buildings (spared.py holds some back), and each week whose task a repair is, is opened as a work with its own account in the coin book (economy/works.py its sums, economy/works_day.py its day, state/works_book.py its steps). works_told.py puts a work into words. dealings.py is the hero's own hand in it (mechanic build, and work for the hours): session/turn/building.py makes the turn and the cards of it.",
       "paths": [
         "src/app/apps/rpg/rules/places/",
         "src/app/apps/rpg/foundation/state/places_book.py",
@@ -1787,6 +1787,7 @@
         "src/app/apps/rpg/rules/economy/works.py",
         "src/app/apps/rpg/rules/economy/works_day.py",
         "src/app/apps/rpg/rules/economy/obligations_day.py",
+        "src/app/apps/rpg/session/turn/building.py",
         "scripts/rpg_places_sim.py",
         "src/app/apps/rpg/session/upgrades/place_works.py",
         "src/app/apps/rpg/world/map_condition.py",
@@ -1799,6 +1800,7 @@
         "src/app/apps/rpg/rules/places/aftermath.py",
         "src/app/apps/rpg/rules/places/works.py",
         "src/app/apps/rpg/rules/places/causes.py",
+        "src/app/apps/rpg/rules/places/dealings.py",
         "src/app/apps/rpg/rules/economy/works.py",
         "src/app/apps/rpg/rules/economy/works_day.py",
         "src/app/apps/rpg/foundation/state/places_book.py",
@@ -1819,6 +1821,7 @@
         "src/tests/unit/rpg/test_building_works.py",
         "src/tests/unit/rpg/test_building_causes.py",
         "src/tests/unit/rpg/test_building_told.py",
+        "src/tests/unit/rpg/test_building_dealings.py",
         "src/tests/persistence/test_rpg_world_place_works_integration.py"
       ],
       "docs": [
@@ -5002,6 +5005,7 @@
     "src/app/apps/rpg/session/survival_persistence.py": "campaign_store",
     "src/app/apps/rpg/session/turn/": "turn_pipeline",
     "src/app/apps/rpg/session/turn/bed.py": "health",
+    "src/app/apps/rpg/session/turn/building.py": "places",
     "src/app/apps/rpg/session/turn/dialogue.py": "dialogue",
     "src/app/apps/rpg/session/turn/health_told.py": "health",
     "src/app/apps/rpg/session/turn/intent.py": "intent",

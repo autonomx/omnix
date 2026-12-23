@@ -1108,7 +1108,7 @@ builder may call them `BuildingOpened` and so on; what they own is as here.
 
 New mechanics: `build` (plot, order, extend, clear, order a repair, give a public work, give, stop, find) and `burn`. Each goes into
 `PipelineMechanic`, `run._ACTION_TYPE`, `run._FAMILY`, `direction.ACTIVITY` and the lists of `test_mechanic_owners.py`. The choice `build:work`
-is planned as the mechanic that exists, `work`, with the work it is aimed at, so an hour of labour has one owner. It gives a `WorkDone` for the hours, a `PurseChanged` from the work's account when it is paid, and a `WorkGiven` whose `hours` are
+is planned as the mechanic that exists, `work`, with the work it is aimed at, so an hour of labour has one owner. It gives a `WorkDone` for the hours, a `PurseChanged` from the work's account when it is paid, and a `BuildingGiven` whose `hours` are
 the labour; the reducer adds them to `done` and `helped`, and counts them as `given` only when they were unpaid.
 
 **From the line to the mechanic**, for both, or the player can only ask and nothing happens:

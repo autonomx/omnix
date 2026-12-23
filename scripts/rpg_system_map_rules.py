@@ -489,13 +489,16 @@ RULE_NODES = [
          "works.py's places_day runs after the economy's day: causes.py lets fire, a storming and a siege harm "
          "buildings (spared.py holds some back), and each week whose task a repair is, is opened as a work with its own "
          "account in the coin book (economy/works.py its sums, economy/works_day.py its day, state/works_book.py its "
-         "steps). works_told.py puts a work into words.",
+         "steps). works_told.py puts a work into words. dealings.py is the hero's own hand in it (mechanic build, and "
+         "work for the hours): session/turn/building.py makes the turn and the cards of it.",
          [A + "rules/places/", A + "foundation/state/places_book.py", A + "foundation/state/works_book.py",
           A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "rules/economy/obligations_day.py",
+          A + "session/turn/building.py",
           "scripts/rpg_places_sim.py", A + "session/upgrades/place_works.py",
           A + "world/map_condition.py", A + "edge/api/payloads/places_view.py"],
          key_files=[A + "rules/places/condition.py", A + "rules/places/known.py", A + "rules/places/authored.py",
                     A + "rules/places/aftermath.py", A + "rules/places/works.py", A + "rules/places/causes.py",
+                    A + "rules/places/dealings.py",
                     A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "foundation/state/places_book.py",
                     A + "world/map_condition.py"],
          invariants=["A place with no row is sound; a settlement itself, a gate and a road's end never have one.",
@@ -508,7 +511,7 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_places_condition.py", "src/tests/unit/rpg/test_places_authored.py",
                 "src/tests/unit/rpg/test_places_map.py", "src/tests/unit/rpg/test_places_telling.py",
                 "src/tests/unit/rpg/test_building_works.py", "src/tests/unit/rpg/test_building_causes.py",
-                "src/tests/unit/rpg/test_building_told.py",
+                "src/tests/unit/rpg/test_building_told.py", "src/tests/unit/rpg/test_building_dealings.py",
                 "src/tests/persistence/test_rpg_world_place_works_integration.py"],
          docs=["docs/rpg/design/building-and-places.md"]),
     node("conduct", "The hero's conduct, and who noticed", "rules",

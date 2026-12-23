@@ -9988,6 +9988,174 @@
         "title": "BrokerWorkspaceAuthorizationRequest",
         "type": "object"
       },
+      "BuildingClosed": {
+        "additionalProperties": false,
+        "description": "A work given up outside the economy's day (section 6.3): ``sold`` what was over, ``{good, holder, units,\ncoin}``; ``back`` what its payer has again, the hero by a ``PurseChanged`` after it; the rest is the households'.\n``row`` is what stays of it.",
+        "properties": {
+          "back": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Back",
+            "type": "integer"
+          },
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "sold": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sold",
+            "type": "array"
+          },
+          "type": {
+            "const": "building_closed",
+            "default": "building_closed",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "minLength": 1,
+            "title": "Work Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "work_id",
+          "row",
+          "type",
+          "sold",
+          "back"
+        ],
+        "title": "BuildingClosed",
+        "type": "object"
+      },
+      "BuildingGiven": {
+        "additionalProperties": false,
+        "description": "Somebody puts coin, goods or hours into a work. ``coin`` leaves the account of ``by``; the hero's leaves the\npurse by a ``PurseChanged`` of its own. ``goods`` their worth by group, ``stock`` the units; ``worth`` what the\ngoods and the unpaid hours are remembered as.",
+        "properties": {
+          "by": {
+            "minLength": 1,
+            "title": "By",
+            "type": "string"
+          },
+          "coin": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Coin",
+            "type": "integer"
+          },
+          "goods": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Goods",
+            "type": "object"
+          },
+          "hours": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "stock": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Stock",
+            "type": "object"
+          },
+          "type": {
+            "const": "building_given",
+            "default": "building_given",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "minLength": 1,
+            "title": "Work Id",
+            "type": "string"
+          },
+          "worth": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "work_id",
+          "by",
+          "type",
+          "coin",
+          "hours",
+          "worth"
+        ],
+        "title": "BuildingGiven",
+        "type": "object"
+      },
+      "BuildingOpened": {
+        "additionalProperties": false,
+        "description": "A building work begins, with nothing in its account yet (section 6.3): ``row`` as ``economy/works.new_row``\nmakes it, ``work_id`` the next number of its settlement.",
+        "properties": {
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "type": {
+            "const": "building_opened",
+            "default": "building_opened",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "minLength": 1,
+            "title": "Work Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "work_id",
+          "row",
+          "type"
+        ],
+        "title": "BuildingOpened",
+        "type": "object"
+      },
+      "BuildingRevised": {
+        "additionalProperties": false,
+        "description": "A work's row as it stands from now on, its account as it was: its place got worse, or somebody else has it.",
+        "properties": {
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "type": {
+            "const": "building_revised",
+            "default": "building_revised",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "minLength": 1,
+            "title": "Work Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "work_id",
+          "row",
+          "type"
+        ],
+        "title": "BuildingRevised",
+        "type": "object"
+      },
       "BuyBack": {
         "additionalProperties": false,
         "properties": {
@@ -23916,6 +24084,21 @@
             "default": "economy_advanced",
             "title": "Type",
             "type": "string"
+          },
+          "works": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Works",
+            "type": "object"
+          },
+          "works_dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Works Dropped",
+            "type": "array"
           }
         },
         "required": [
@@ -96370,6 +96553,10 @@
                   "broker_membership_changed": "#/components/schemas/BrokerMembershipChanged",
                   "broker_report_requested": "#/components/schemas/BrokerReportRequested",
                   "broker_test_recorded": "#/components/schemas/BrokerTestRecorded",
+                  "building_closed": "#/components/schemas/BuildingClosed",
+                  "building_given": "#/components/schemas/BuildingGiven",
+                  "building_opened": "#/components/schemas/BuildingOpened",
+                  "building_revised": "#/components/schemas/BuildingRevised",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
                   "caravan_robbed": "#/components/schemas/CaravanRobbed",
                   "caravan_spared": "#/components/schemas/CaravanSpared",
@@ -98057,6 +98244,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/PlaceConditionKnown"
+                },
+                {
+                  "$ref": "#/components/schemas/BuildingOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/BuildingGiven"
+                },
+                {
+                  "$ref": "#/components/schemas/BuildingRevised"
+                },
+                {
+                  "$ref": "#/components/schemas/BuildingClosed"
                 }
               ]
             },

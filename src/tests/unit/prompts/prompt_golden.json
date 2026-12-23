@@ -492,7 +492,7 @@
     "version": "1"
   },
   "rpg.game_master.direction": {
-    "sha256": "4cd8042555820167dd13cbfcfb46379a2ebc9f49378374df051d614a8cf79ce7",
+    "sha256": "436ee574eae04bf237ae94448c7613672ab65a3ad270707f2059b6b71efb5b21",
     "version": "11"
   },
   "rpg.game_master.director": {
@@ -676,8 +676,8 @@
     "version": "6"
   },
   "rpg.turn_intent.readings": {
-    "sha256": "547c84eb971a426f27527f831c745277189a40172332f331cf28ef2a310807da",
-    "version": "41"
+    "sha256": "29c26a7b4eb4b1b474f667116c190aca4ec6d92db0e5ca5e6ea98d1c902e15e2",
+    "version": "42"
   },
   "rpg.worlds_creature_portrait.system": {
     "sha256": "c3775fd71819169693e895b785ffcaf3a5c857a424786c42f000c3efa3e42e48",
