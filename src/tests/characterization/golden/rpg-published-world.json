@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:6a64e08f7595a8e7745e9ed7d53eb717d8af4d245f8ae30280f45b9879eb559b",
+    "document_hash": "sha256:16623b7ea7633b847b464300f89a2996ae7a475d50b014758be6687274f603e8",
     "facts": {
       "combat": {
         "active": false,
@@ -91,7 +91,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:c65bf56eda60654fb8e1f21b5a5607359474ae4aa2eea1fc8752da12026eee7d",
+      "document_hash": "sha256:9509dc776c454bbdfcb15d3023a87d15630e2cbf0ece9662960a7d6dd6f8ecbc",
       "facts": {
         "combat": {
           "active": false,
@@ -247,7 +247,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:1c7acf0d5012e7befffd0424021839575349652c0f4e1d3862492abb15185e76",
+      "document_hash": "sha256:8171476db73fb16a0471a6cb2e3a336c6e629190792cf78e6571aae0567d021a",
       "facts": {
         "combat": {
           "active": false,
@@ -416,7 +416,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:6f96f8477983b817e792e8094f75209a81131e41d297de230395a4f83204047e",
+      "document_hash": "sha256:fdd396d77505146a6b69fe80f038967bae11991df7f1ee4297a1b9645ca6a75d",
       "facts": {
         "combat": {
           "active": false,
@@ -571,7 +571,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:c6a7c0f52fdffededa75ac5731f28e24a32d6331a34ab66fe60b1dd5a57c8e56",
+      "document_hash": "sha256:6028ec1db1c733f50976a6ed5aeddbf62fb6fcd80e775401bbe92a8764ac0b56",
       "facts": {
         "combat": {
           "active": false,
@@ -719,7 +719,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:fdaf4c4f3a3d3189b8c9a4e5681a3df5f0b03a5ed54f566b83e2892d45985578",
+      "document_hash": "sha256:28c1718d370f47bc2b7624b8bbdf45c0f1e4c2558b733465ac1fefcc7a7fe309",
       "facts": {
         "combat": {
           "active": false,
@@ -904,7 +904,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:107115865f54d9929897e8460d1940cd6329e48c62ff59b6f8616aee864825e3",
+      "document_hash": "sha256:a07b8773a017f379aeadb828231ff149c6bbac9f755bad1aaf2883bb88ea1c03",
       "facts": {
         "combat": {
           "active": false,
@@ -1107,7 +1107,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:c34f148c9fa5b700e8fe417cf464b45d9e075264b24d904d590b198ed74795fe",
+      "document_hash": "sha256:a497ec275d179d41a171242f18e0dc27bf04af42f3a6d54b7798075cd6db7724",
       "facts": {
         "combat": {
           "active": false,
@@ -1278,7 +1278,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:9fdbb77bf84a6f8785b02a0af073afbd5d1a5a60b476c6827aaed684eec295ea",
+      "document_hash": "sha256:689fc46634991ad5818ccd646cea0e2617a475d6617d1fdd04a029b9b4d22c08",
       "facts": {
         "combat": {
           "active": false,
@@ -1448,7 +1448,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:31d6f8a843071958df9e9f008c9ae7e9689039e767b4cf7375f4f3380d4b88a9",
+      "document_hash": "sha256:bc7cefa5bdf2cad0c7a62c7da103efa1a52d267dd8b384f9b0e09c9532d7e713",
       "facts": {
         "combat": {
           "active": false,
@@ -1612,7 +1612,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:3426f547fc63d8383d1831dd5b095a88663c9d7f1bccac99b893624c1b08f84b",
+      "document_hash": "sha256:b31692227c85c3bd87d503d23baf8c9cb696a1c26e23dc3f3f9734fbb46bfe75",
       "facts": {
         "combat": {
           "active": false,
@@ -1784,7 +1784,7 @@
         },
         "purse_copper": 40
       },
-      "document_hash": "sha256:2c5f9ba988a8f67e81148f47338db642ba7e887948728cb75510a3c2be4e18ec",
+      "document_hash": "sha256:b2fb0ea049b7c2c516bc4575136a584a946f795c6e520c89b16c7301d7511eec",
       "facts": {
         "combat": {
           "active": false,
@@ -1941,7 +1941,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:db91389dbf5cf40766d4af33ce8063faa677513052cb10d36c95ff9b61d2d869",
+      "document_hash": "sha256:961a08cfab7385d54cf83f36e9a24abc175f2aac1d33bce9b2c7aa1daf9ff605",
       "facts": {
         "combat": {
           "active": false,
@@ -2103,7 +2103,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:d1911e17ace10a2ac2314ec6ce1398cefde7fd7f846205f08f9d90e28ac9a1eb",
+      "document_hash": "sha256:b4205a2989beb63067d98c40243201ada387ecf2384358967f15f597c1b17e15",
       "facts": {
         "combat": {
           "active": false,
@@ -2297,7 +2297,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:8969c432709d83a5dcc3b37065ec13692776b88e5b1ef0dfa4bb59f79bf8f359",
+      "document_hash": "sha256:21b088969bf47ed12233c074dd0646b81147febbcbdf67a38e0e47e92e1ed622",
       "facts": {
         "combat": {
           "active": false,
@@ -2466,7 +2466,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:15559f5b6c8309538cdccc2485b82845b89320cf2218ae66007f1f7c6bccbc16",
+      "document_hash": "sha256:16dce7dfb0ffb7d6626531003d5645988958a2adc26e8d233b2fb487e79e4b66",
       "facts": {
         "combat": {
           "active": false,
@@ -2651,7 +2651,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:bd9add9595fd88ba9af27c8fb0cc1140a4087ced45d51b8a2944e361c70f9258",
+      "document_hash": "sha256:83307f1597107a1a6c5e02667a16d8b5b6e43eea3b5316d25a8590824a855b09",
       "facts": {
         "combat": {
           "active": false,
@@ -2801,7 +2801,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:401ab23f4254430899efbddb1efa9fc3316a73577a4b6abdc8328d965992d2c6",
+      "document_hash": "sha256:e6574166d049fb18b0ea1998f8b3136a347e04e423fa2b5b337c3182248df654",
       "facts": {
         "combat": {
           "active": false,
@@ -2966,7 +2966,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:8216d086b6a8263a4ae8084dc45ebc651f7b5b1da1c5288c6719fdea78834636",
+      "document_hash": "sha256:cab23afe840798a614ebd90f12791d10035e2a9708831aa8b031485319323c16",
       "facts": {
         "combat": {
           "active": false,
@@ -3138,7 +3138,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:a53a82ead2ab37bcc12320ca4661960cb4925155ffa5ff26751b91c1400110da",
+      "document_hash": "sha256:bf40305ac2453c2988b46ad2ca616f8c92d4cd00eb57ecc30b9beb9912d3a872",
       "facts": {
         "combat": {
           "active": false,
@@ -3314,7 +3314,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:ee9aa87bab92477f184ec29474e3903f6b12666da68f61def1a93e5d4f0548d9",
+      "document_hash": "sha256:e382f0f98417881fa1c0db07308b380d2c70622349a5886071f10f8e2fac8d8d",
       "facts": {
         "combat": {
           "active": false,
@@ -3488,7 +3488,7 @@
           "thirst": 19
         }
       },
-      "document_hash": "sha256:64cd1954f46e35c2225fa5d8907184a3ff5d3db27ba2c03857c76397d33e94d0",
+      "document_hash": "sha256:e75a5f017dd20c2092e9a4ebe1f5509c58ba49af918e3ee660ca9abdadcb67e9",
       "facts": {
         "combat": {
           "active": true,
@@ -3703,7 +3703,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:3ac467a5c15206928ab75d1d8a80cf63a99482a00ebf534eb3a0120ce677b950",
+      "document_hash": "sha256:24a58233ff1755715af4e5735c5acb8373a0b0fd663a77c112db424de135fd72",
       "facts": {
         "combat": {
           "active": true,
@@ -3848,7 +3848,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:f95c42d8f1b49283c748b4673bbc7a33102c66d7c307215e7221b13bf91693a7",
+      "document_hash": "sha256:696251a6dd801a74814e1c2c8c777d2a0756e449c29eea0796ffe6b0be434b39",
       "facts": {
         "combat": {
           "active": true,
@@ -3970,7 +3970,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:75e30144419ec848066fb7a075da7fc0ddb3919c5ca4d79c8ccc753a45195390",
+      "document_hash": "sha256:8503cff2a652ec610852e385b117fe0e3ea3b586cf879d339b8ee19a4cd1bd9e",
       "facts": {
         "combat": {
           "active": true,
@@ -4104,7 +4104,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:ce799f2e4245dd5c3e7239180fa7bce7d4d314a317c1631e9340921274d9ceb2",
+      "document_hash": "sha256:8b76d4045019a4bf04df94cee7472e8577241c10afab0e43d5583bb9cc4c51bd",
       "facts": {
         "combat": {
           "active": true,
@@ -4247,7 +4247,7 @@
         },
         "hp": -2
       },
-      "document_hash": "sha256:b554258e280a6ec837a413a0fdb2b5ce0bc8714bab72fea42e0551bdaf6bd666",
+      "document_hash": "sha256:9a0392e9d134307b0b9eb921f9fffeefeecb81360da638edcf41e6ba6088d047",
       "facts": {
         "combat": {
           "active": true,
@@ -4410,7 +4410,7 @@
           }
         }
       },
-      "document_hash": "sha256:647defeb214123e6b31796fbd2604e532eb92c190c78fe23631aa5d1aa80888b",
+      "document_hash": "sha256:369fb47c7310953e3b6a758c0fbffdb108b11ac3b35fe2bcc4d9dad7496d122c",
       "facts": {
         "combat": {
           "active": true,
@@ -4547,7 +4547,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:66ae0dc18814f682fd8e9f4b8e27433e80f471d2be7a682111532a4c1947919e",
+      "document_hash": "sha256:bd71cf174aee61a1ad5de0f04c3737cac969d2cebbcd48cb6d7e6a3a2ea85729",
       "facts": {
         "combat": {
           "active": true,
@@ -4696,7 +4696,7 @@
           }
         }
       },
-      "document_hash": "sha256:3ab7c2f9ca0109056514cbfd7b86c7d76d976a4198ced8b88547ccf7a580e818",
+      "document_hash": "sha256:1e2a67df82bf4bdae79f988579f5ed0d2a7b5f8725954c6ee098a99b099c6a19",
       "facts": {
         "combat": {
           "active": true,
@@ -4864,7 +4864,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:2d992df4c753f5a87b32ca15e2de67f7b8e8931d8fe30a3cade8ff2245ae9e32",
+      "document_hash": "sha256:c64ec19788e2f80e84efdf10e9d4659f4d67b29452d8645948aa03fec34719b2",
       "facts": {
         "combat": {
           "active": false,
@@ -5022,7 +5022,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:3e60586d0986542239aa8196a2d66ba0c0c49bfb3634170a6e54c4e8f4f9f540",
+      "document_hash": "sha256:b39a7740fe4fdf448f3bcec2cde43ef9774e59be8e9edcf7894eacb1a426607c",
       "facts": {
         "combat": {
           "active": false,
@@ -5177,7 +5177,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:d51bdff9ebc9dce233e3cb4a5f7159459b5c1c655f7f366a9aa6a8ae58b681b7",
+      "document_hash": "sha256:6577efa8f43ef15d25fe4dac9d51079f590c403955fa498e7ef0526b9aef1cad",
       "facts": {
         "combat": {
           "active": false,
@@ -5380,7 +5380,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:5b381b7c3ed488144103772287d83a8cc6feee9353ffb0b71a9a6a1014d87b5b",
+      "document_hash": "sha256:1699f351b7d58efccdd6c5a79039cd8d348fbfd2a54b051434901da944968be5",
       "facts": {
         "combat": {
           "active": false,
@@ -5572,7 +5572,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:d0af475eaef68c11cc9f81cb1abce1e0b9671d275c0f88ff494d0d03a2c977d3",
+      "document_hash": "sha256:853a4130a083be0476b7d1007a86d0b2146103abf0ed4db244d9c80fde94b29d",
       "facts": {
         "combat": {
           "active": false,
