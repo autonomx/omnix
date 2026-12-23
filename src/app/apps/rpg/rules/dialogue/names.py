@@ -17,6 +17,9 @@ from app.apps.rpg.foundation.state.changes import HeroNameHeard
 
 # The hero gives their name without spelling it out: "I introduce myself", "I tell her my name".
 _INTRODUCES = re.compile(r"\bintroduc\w*\b|\bmy name\b", re.IGNORECASE)
+# A line that goes on to say a name: whose it says is the name given ("my name is Tam"), whoever the hero is.
+_NAMED = re.compile(r"\b(?:my name(?:\s+is|['\u2019]s)|introduc\w*\s+myself\s+as|call me|(?:i am|i['\u2019]m) called)\s+\w",
+                    re.IGNORECASE)
 
 
 def _companions(simulation: Mapping[str, Any]) -> set[str]:
@@ -43,17 +46,38 @@ def names_the_hero(words: str, name: str) -> bool:
 
 
 def gives_the_name(said: str, name: str) -> bool:
-    """Whether the hero's line ``said`` gives their ``name``: says it, or has the hero introduce themself."""
-    return names_the_hero(said, name) or _INTRODUCES.search(said or "") is not None
+    """Whether the hero's line ``said`` gives their ``name``: says it, or has the hero introduce themself without
+    naming anybody else ("my name is Tam" gives Tam's: stealth-and-intrigue.md, 6)."""
+    if names_the_hero(said, name):
+        return True
+    return _INTRODUCES.search(said or "") is not None and _NAMED.search(said) is None
+
+
+def tells_who_they_are(said: str, name: str) -> bool:
+    """Whether the hero says outright that they are ``name`` ("I'm Lonewarrior", "my name is Lonewarrior"): what ends
+    a false name, where only naming the hero doesn't ("do you know Lonewarrior?")."""
+    return any(re.search(rf"\b(?:i am|i['\u2019]m|call me|name(?:\s+is|['\u2019]s)|myself(?:\s+as)?|called)\s+"
+                         rf"{re.escape(form)}(?!\w)", said or "", re.IGNORECASE)
+               for form in {name.strip(), name.strip().split()[0]} if form) if name.strip() else False
 
 
 def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[str, str],
                   said: str = "") -> dict[str, str]:
     """The ``hero`` as ``speaker_id`` knows them: without their name unless the speaker has heard it, hears it in the
     line ``said`` now, or knows the hero on sight (``word.reputation.recognizes``: the hero ``known`` or ``famous`` where
-    they are; news-and-reputation.md, Q-416). The names list is never written here."""
+    they are; news-and-reputation.md, Q-416). Somebody who takes them for another (stealth-and-intrigue.md, 3) knows
+    only that other: the name they were given and what they see. The names list is never written here."""
+    from app.apps.rpg.rules.intrigue.seen_as import COVERED, seen_as
+    from app.apps.rpg.rules.intrigue.state import words
     from app.apps.rpg.rules.word.reputation import recognizes
 
+    seen = seen_as(simulation, speaker_id)
+    if seen.fooled:
+        looks = words(simulation, seen.look)
+        if seen.kind == COVERED:
+            looks = f"{looks}, their face hidden" if looks else "somebody whose face is hidden"
+        return {**({"name": seen.name} if seen.name else {}), **({"looks_like": looks} if looks else {}),
+                **({"pronouns": _s(hero.get("pronouns"))} if _s(hero.get("pronouns")) else {})}
     shown = dict(hero)
     name = _s(shown.get("name"))
     if name and not (knows_hero_name(simulation, speaker_id) or gives_the_name(said, name)
@@ -78,12 +102,17 @@ def hears_hero_name(simulation: Mapping[str, Any], speaker_id: str, name: str, s
                     answer: str) -> HeroNameHeard | None:
     """Who hears the hero's ``name`` in an exchange with ``speaker_id`` (the hero's line ``said``, their ``answer``):
     the speaker and everyone present, when either line gives it; ``None`` when no one new does."""
+    from app.apps.rpg.rules.intrigue.seen_as import disguised, fooled
+
     if not name.strip() or not (gives_the_name(said, name) or names_the_hero(answer, name)):
         return None
     present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     hearers = dict.fromkeys([speaker_id, *(_s(npc_id) for npc_id in present if _s(npc_id))])
     new = tuple(npc_id for npc_id in hearers if npc_id and not knows_hero_name(simulation, npc_id))
+    if disguised(simulation):  # whoever takes the hero for somebody else hears of a Lonewarrior, not that this is one
+        new = tuple(npc_id for npc_id in new if not fooled(simulation, npc_id))
     return HeroNameHeard(npc_ids=new) if new else None
 
 
-__all__ = ["gives_the_name", "hears_hero_name", "hero_as_known", "knows_hero_name", "names_the_hero", "unnamed"]
+__all__ = ["gives_the_name", "hears_hero_name", "hero_as_known", "knows_hero_name", "names_the_hero", "tells_who_they_are",
+           "unnamed"]

@@ -1,0 +1,56 @@
+"""What the play screen shows of the hero's guise (stealth-and-intrigue.md, section 18): built from the ``intrigue``
+part, which itself never goes to the browser, since it says who was fooled. Pure."""
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.rules.intrigue import state as S
+
+HOLDS = {B.STRONG: "It looks right from every side.", B.SUCCESS: "It holds, if nobody looks long.",
+         B.COST: "It holds from a distance."}
+
+
+def told_name(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """The false name the hero gave ``npc_id`` as they go now, in the same way whether they believe it or not, until
+    they show that they know: then "" ."""
+    shown = S.look_now(simulation)
+    row = S.looked(simulation, npc_id, shown)
+    if row.get("told"):
+        return ""
+    names = [_s(name) for name in _d(row.get("names")) if _s(name)]
+    taken = S.taken(simulation, npc_id)
+    if _s(taken.get("look")) == shown and _s(taken.get("name")):
+        return _s(taken.get("name"))
+    if len(names) > 1:  # the one last used stands last among the look's own
+        used = S.names_of(simulation, shown, S.here(simulation))
+        names.sort(key=lambda name: used.index(name) if name in used else -1)
+    return names[-1] if names else ""
+
+
+def on_card(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    name = told_name(simulation, npc_id)
+    return {"told_name": name} if name else {}
+
+
+def guise_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The status row's guise: the look, the name in use, how it holds, and who has shown that they see through it;
+    {} for a hero who goes as themself. Never who was fooled."""
+    from app.apps.rpg.rules.intrigue.names import in_use
+    from app.apps.rpg.rules.party.members import person
+
+    look, name = S.worn(simulation), in_use(simulation)
+    if not look and not name:
+        return {}
+    out: dict[str, Any] = {"look": S.words(simulation, look) if look else "", "name": name}
+    if look:
+        row = S.guise(simulation, look)
+        if row.get("kind") != B.COVERED:
+            out["holds"] = HOLDS.get(_s(row.get("hold")), HOLDS[B.COST])
+        seen = sorted({_s(person(simulation, npc).get("name")) for npc, one in
+                       _d(_d(S.part_of(simulation).get("looks")).get(look)).items()
+                       if _d(one).get("told") and _d(one).get("seen") == B.KNOWS} - {""})
+        if seen:
+            out["seen_through"] = seen
+    return out

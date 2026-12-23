@@ -881,7 +881,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         from app.apps.rpg.session.turn.dialogue import resolve_dialogue
 
         answer = resolve_dialogue(session, planned.target_id, text, topics=slots.topics, step=slots.step,
-                                  manner=slots.manner)
+                                  manner=slots.manner, given_name=slots.given_name)
         if answer is None:
             return _not_here(session, simulation, planned.target_id)
         speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line,
@@ -889,6 +889,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                   if answer.line else None)
         from app.apps.rpg.rules.quest.leads import note_lead
 
+        if answer.refused:  # a name the hero can't give now (stealth-and-intrigue.md, 6): asked before anything is said
+            return Resolution([next_turn(session)], answer.lines, refused=True, told=False)
         # What was said may start a game master's story (dynamic-quests.md, 1): judged by the rules, not the words.
         lead = note_lead(simulation, answer.speaker_id, answer.changes, pledge=slots.pledge, topics=slots.topics,
                          revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0))

@@ -4263,6 +4263,79 @@ class ConductMoved(_Change):
     settled: list[str] = Field(default_factory=list)
 
 
+class GuiseMade(_Change):
+    """The hero covered who they are (stealth-and-intrigue.md, section 4), and wears it from this minute: the look by
+    ``look`` (the same clothes and kit are the same look), its words, whom its dress passes for, the items it rests on
+    and how well it holds. ``forget``: older looks that nothing refers to any more, which go."""
+
+    type: Literal["guise_made"] = "guise_made"
+    look: str = Field(min_length=1, max_length=200)
+    kind: Literal["covered", "dressed", "made_up", "dressed_and_made_up"]
+    words: str = Field(min_length=1, max_length=160)
+    passes_for: list[str] = Field(default_factory=list)
+    items: list[str] = Field(default_factory=list)
+    hold: Literal["strong", "success", "cost"]
+    day: int = Field(default=0, ge=0)
+    minute: int = Field(default=0, ge=0)
+    forget: list[str] = Field(default_factory=list)
+
+
+class GuiseWorn(_Change):
+    """The look worn goes by another name (``name``), holds less well after a fight (``hold``), or is put on again as it
+    was, from this minute."""
+
+    type: Literal["guise_worn"] = "guise_worn"
+    look: str = Field(min_length=1, max_length=200)
+    name: str = Field(default="", max_length=40)
+    hold: Literal["", "strong", "success", "cost"] = ""
+    minute: int = Field(default=0, ge=0)
+
+
+class GuiseDropped(_Change):
+    """The hero shows their own face again: taken off, slept off, lost in a fight, its item gone, or taken from them."""
+
+    type: Literal["guise_dropped"] = "guise_dropped"
+    look: str = Field(min_length=1, max_length=200)
+    reason: Literal["taken_off", "slept", "fight", "item_gone", "uncovered", "custody"] = "taken_off"
+
+
+class GuiseTied(_Change):
+    """A law or a settlement (``to``) knows the look for the hero's (section 8). Never sent to the player's screen."""
+
+    type: Literal["guise_tied"] = "guise_tied"
+    look: str = Field(min_length=1, max_length=200)
+    to: str = Field(min_length=1, max_length=200)
+    how: str = ""
+    day: int = Field(default=0, ge=0)
+
+
+class GuiseLooked(_Change):
+    """Someone tested the look, or a ``name`` given in it (``look`` is ``face`` for a bare face), and what they made of
+    it (section 5): ``fooled`` for the day, ``knows`` and ``wary`` for good. ``told``: the hero was shown it. Never sent
+    to the player's screen: what was made of it is told by the turn, when it is said."""
+
+    type: Literal["guise_looked"] = "guise_looked"
+    npc_id: str = Field(min_length=1)
+    look: str = Field(min_length=1, max_length=200)
+    seen: Literal["fooled", "knows", "wary"]
+    name: str = Field(default="", max_length=40)
+    day: int = Field(default=0, ge=0)
+    told: bool = False
+
+
+class TakenFor(_Change):
+    """Whom someone takes the hero for from now on: this look, by this name, told in this settlement. ``gone``: they no
+    longer do. Never sent to the player's screen: it says who was fooled."""
+
+    type: Literal["taken_for"] = "taken_for"
+    npc_id: str = Field(min_length=1)
+    look: str = Field(default="", max_length=200)
+    name: str = Field(default="", max_length=40)
+    day: int = Field(default=0, ge=0)
+    settlement: str = ""
+    gone: bool = False
+
+
 class CharacterChanged(_Change):
     """Someone is a little other than they were (conduct-and-character.md, section 6): one ``trait`` moved by one
     (``was`` and ``now`` numbers), or one ``leaning`` by one step (``for``, ``against`` or none). ``because``: the
@@ -4400,7 +4473,8 @@ StateChange = Annotated[
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared
-       | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered),
+       | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered)
+    | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

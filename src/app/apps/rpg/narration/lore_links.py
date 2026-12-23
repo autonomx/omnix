@@ -373,6 +373,7 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
     from app.apps.rpg.rules.dialogue.names import knows_hero_name
     from app.apps.rpg.rules.dialogue.plan import stance_toward_hero
     from app.apps.rpg.rules.economy.trade import dealings_with, stock_left
+    from app.apps.rpg.rules.intrigue.view import on_card
     from app.apps.rpg.rules.secrets import for_the_model
 
     remembers = [{"day": int(row.get("day") or 1), "text": _s(row.get("text")),
@@ -390,7 +391,7 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
     return {"regard": stance_toward_hero(simulation, npc_id), "knows_your_name": knows_hero_name(simulation, npc_id),
             "remembers": [{**row, "text": for_the_model(row["text"], secrets)} for row in remembers],
             "dealings": for_the_model(dealings, secrets), "sells": list(dict.fromkeys(sells)), "quests": quests,
-            **_kin_lines(simulation, npc_id)}
+            **_kin_lines(simulation, npc_id), **on_card(simulation, npc_id)}
 
 
 def _kin_lines(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:

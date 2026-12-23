@@ -79,6 +79,9 @@ class ReadingSlots(BaseModel):
     parting: bool = False  # a party reading that parts ways with the companion
     choice: str = ""  # growth (ability-trees.md): "skill:<id>", "ability:<id>", "attribute:<name>", "install:<augment>",
     # "remove:<augment>" or "respec"
+    # The name the hero gives as their own on a talk reading ("Call me Tam"): a proposal, accepted only when the line
+    # says it (stealth-and-intrigue.md, 6).
+    given_name: str = Field(default="", max_length=60)
     topics: tuple[str, ...] = ()  # what a line asks a person about: ids of the topics they may be asked of
     step: str = ""  # the open quest step a line answers: "<quest id>|<step id>|<way>" (EV-3)
     # The hero promises to help with one of ``topics`` (a goal of the person's, or something they know): a lead

@@ -84,6 +84,11 @@ def player_session_view(session: Any) -> Any:
     character = character_card(simulation)  # what the hero's own deeds say of them (conduct-and-character.md, 4)
     if character:
         view["your_character"] = character
+    from app.apps.rpg.rules.intrigue.view import guise_card
+
+    guise = guise_card(simulation)  # the look worn and the false name in use (stealth-and-intrigue.md, 18)
+    if guise:
+        view["guise"] = guise
     reputation = _reputation(simulation)
     if reputation:
         view["reputation"] = reputation
@@ -241,6 +246,7 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
     them, and what each remembers of the hero."""
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.intrigue.view import on_card
     from app.apps.rpg.world.looks import person_look
 
     raw_world = sections.world_model_of(simulation)
@@ -250,7 +256,7 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
     talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""),
                 "look": person_look(person, key=str(npc_id), style=style), **_remembers(simulation, str(npc_id)),
                 **_asks(simulation, str(npc_id)), **_like(simulation, str(npc_id)),
-                **_heard_of_you(simulation, str(npc_id))}
+                **_heard_of_you(simulation, str(npc_id)), **on_card(simulation, str(npc_id))}
                for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in dict.fromkeys(present))
                if isinstance(person, Mapping) and str(person.get("name") or "")]
     return {"people": list(dict.fromkeys(row["name"] for row in talk_to)), "talk_to": talk_to,

@@ -71,8 +71,9 @@ def _named(simulation: Mapping[str, Any], witnesses: Sequence[str], settlement: 
     """A release names the hero (section 3) when a witness knew their name, the hero is known or famous at the
     release's settlement, or someone of that settlement has heard the name (the hero gave it there)."""
     from app.apps.rpg.rules.dialogue.names import knows_hero_name
+    from app.apps.rpg.rules.intrigue.seen_as import fooled
 
-    if any(knows_hero_name(simulation, npc) for npc in witnesses):
+    if any(knows_hero_name(simulation, npc) and not fooled(simulation, npc) for npc in witnesses):
         return True
     if settlement and R.hero_known_at(simulation, settlement, day):
         return True

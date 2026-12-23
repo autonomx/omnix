@@ -194,6 +194,9 @@ CHANGE_WRITES = {
     "augment_removed": {"player"},
     # a rewind puts back the game of an earlier revision: the sheet and the simulation whole (paths above any one
     # section), and every section in them
+    # looks and false names (stealth-and-intrigue.md, section 16)
+    "guise_made": {"intrigue"}, "guise_worn": {"intrigue"}, "guise_dropped": {"intrigue"}, "guise_tied": {"intrigue"},
+    "guise_looked": {"intrigue"}, "taken_for": {"intrigue"},
     "revision_restored": {"player", "inventory", "location", "time", "party", "combat", "quests", "survival", "npcs",
                           "world", "economy", "narrative", "knowledge", "facts", "later_facts", "direction", "arc", "meta",
                           "(no section)"},
@@ -561,6 +564,22 @@ def _examples(doc: dict) -> list:
         (c.WorkChanged(npc_id=npc, row=None), reduce(doc, [c.WorkChanged(
             npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
         *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
+        *_intrigue_examples(doc, npc),
+    ]
+
+
+def _intrigue_examples(doc: dict, npc: str) -> list:
+    """Looks and false names (stealth-and-intrigue.md, section 16): each writes the ``intrigue`` part."""
+    look = "covered:item:hood"
+    made = c.GuiseMade(look=look, kind="covered", words="a hooded stranger", items=["item:hood"], hold="success", day=1)
+    worn = reduce(doc, [made])[0]
+    return [
+        (made, doc),
+        (c.GuiseWorn(look=look, name="Tam", minute=5), worn),
+        (c.GuiseDropped(look=look), worn),
+        (c.GuiseTied(look=look, to="region:aurelia", how="seen", day=1), worn),
+        (c.GuiseLooked(npc_id=npc, look=look, seen="fooled", name="Tam", day=1), worn),
+        (c.TakenFor(npc_id=npc, look="face", name="Tam", day=1, settlement="region:aurelia"), doc),
     ]
 
 
@@ -1076,6 +1095,7 @@ HARMLESS = frozenset({
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",
+    "guise_looked", "taken_for",  # what somebody makes of a look (stealth-and-intrigue.md): it is about the hero
 })
 # Types that act on a person but whose examples here name none of the example world's people: decided by hand.
 DECIDED_BY_HAND = frozenset({"escort_changed", "arrest_opened"})

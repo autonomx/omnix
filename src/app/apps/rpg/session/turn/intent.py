@@ -125,7 +125,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "39",
+    "rpg.turn_intent.readings", "40",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -177,7 +177,9 @@ _PROMPT = prompt_template(
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
     "and coin; also an offering's, for rite), and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
-    "pushy, threatening or plain; leave it out when nothing stands out). A check to "
+    "pushy, threatening or plain; leave it out when nothing stands out), and given_name (for talk only: the name the hero gives as their own in "
+    "this line, word for word, whether or not it is true: \"Call me Tam\" gives Tam; never a name asked after or "
+    "spoken of). A check to "
     "persuade, intimidate or deceive a person is aimed at them, with the topics or step it is about when the line "
     "says (\"I lean on him about the body\"). Paying what a person here asks (an ask in SCENE: \"I pay him\", \"here's "
     "your silver\") is pay, aimed at that ask; buying their wares is buy. When the line is "

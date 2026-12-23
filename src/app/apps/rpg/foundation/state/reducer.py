@@ -305,7 +305,13 @@ from .changes import (
     FactClaimed,
     FactLearned,
     FactSet,
+    GuiseDropped,
+    GuiseLooked,
+    GuiseMade,
+    GuiseTied,
+    GuiseWorn,
     HeroNameHeard,
+    TakenFor,
     KnowledgeShared,
     QuestOffered,
     StandingChanged,
@@ -1440,6 +1446,19 @@ def _conduct(writer: _Writer, change: ConductMoved) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+_INTRIGUE = ("simulation_state", "intrigue")
+
+
+def _intrigue(writer: _Writer, change: StateChange) -> None:
+    """What the hero hides (stealth-and-intrigue.md, section 16): the ``intrigue`` part's, by its own arithmetic."""
+    from app.apps.rpg.foundation.state import intrigue_book as _intrigue_book
+
+    try:
+        writer.set(_INTRIGUE, _intrigue_book.apply(writer.get(_INTRIGUE) or {}, change))
+    except _intrigue_book.IntrigueRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
 _CHARACTERS = ("simulation_state", "characters")
 
 
@@ -2202,6 +2221,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _homes(writer, change)
     elif isinstance(change, ConductMoved):
         _conduct(writer, change)
+    elif isinstance(change, (GuiseMade, GuiseWorn, GuiseDropped, GuiseTied, GuiseLooked, TakenFor)):
+        _intrigue(writer, change)
     elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):
         _characters(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):

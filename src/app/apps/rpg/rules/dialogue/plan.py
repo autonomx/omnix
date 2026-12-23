@@ -39,7 +39,7 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.consequences import quest_open, standing_band, standing_with
 from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.dialogue import asks as _asks, disposition as _disposition, profiles as _profiles
-from app.apps.rpg.rules.dialogue.names import hero_as_known
+from app.apps.rpg.rules.dialogue.names import hero_as_known, names_the_hero
 from app.apps.rpg.rules.economy.trade import coins, dealings_with, price_of, stock_left
 from app.apps.rpg.rules.people_memory import recall, subjects as memory_subjects
 from app.apps.rpg.rules.rumours import NEWS, news_here, tell
@@ -83,6 +83,9 @@ class DialoguePlan:
     wares: tuple[str, ...] = ()  # "Healing Potion for 3 silver"
     ware_names: tuple[str, ...] = ()  # each named in the line, or the line lists them itself
     sells: tuple[str, ...] = ()  # all they have in stock, asked about or not: theirs to offer (rules/dialogue/offers.py)
+    # The hero's true name, while the speaker takes them for somebody else (stealth-and-intrigue.md, 18): never told to
+    # the writer, and a line that says it can't stand. "" when they know the hero, or the hero has just named them.
+    unsaid_name: str = ""
     dealings: tuple[str, ...] = ()  # the hero's last trades with them, oldest first (rules/economy/trade.dealings_with)
     remembers: tuple[str, ...] = ()  # what they remember of the hero, each with its day (rules/people_memory.recall)
     memory_subjects: dict[str, str] = field(default_factory=dict)  # what a memory of this line may be about
@@ -629,6 +632,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         reveals=tuple(reveals), revealed_ids=tuple(revealed_ids), for_a_price=tuple(priced), held_back=held,
         secrets=secrets, quest_offer=quest_offer, offered_rows=new_quests, hero_quests=hero_quests,
         common_knowledge=common, settled_now=settled, hero=hero_as_known(simulation, speaker_id, hero or {}, text),
+        unsaid_name=_unsaid_name(simulation, speaker_id, _s(_d(hero).get("name")), text),
         wares=tuple(f"{in_sentence(_s(offer.get('label')))} for {_charged(simulation, world, speaker_id, here, offer)}"
                     for offer in on_sale),
         ware_names=tuple(_s(offer.get("label")) for offer in on_sale),
@@ -808,6 +812,12 @@ def plan_changes(plan: DialoguePlan) -> list[StateChange]:
 
 
 
+
+
+def _unsaid_name(simulation: Mapping[str, Any], speaker_id: str, name: str, text: str) -> str:
+    from app.apps.rpg.rules.intrigue.seen_as import fooled
+
+    return name if name and fooled(simulation, speaker_id) and not names_the_hero(text, name) else ""
 
 
 def line_keeps_the_plan(plan: DialoguePlan, line: str) -> bool:

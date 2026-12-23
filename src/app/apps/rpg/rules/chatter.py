@@ -536,10 +536,16 @@ def _cue(simulation: Mapping[str, Any], pair: tuple[str, str]) -> str:
 
 def _hero_called(simulation: Mapping[str, Any], pair: tuple[str, str]) -> tuple[str, tuple[str, ...]]:
     """What the two call the hero between themselves (their name only when both have heard it), and every name theirs."""
+    from app.apps.rpg.rules.intrigue.seen_as import seen_as
+
     player = _d(_sections.player_state_of(simulation))
     name = _s(player.get("name"))
     knowing = {_s(npc) for npc in _l(_d(_sections.dialogue_of(simulation)).get("knows_hero_name"))}
     called = name if name and set(pair) <= knowing else "the stranger"
+    taken = {seen_as(simulation, npc) for npc in pair}
+    if any(seen.fooled for seen in taken):  # by the name both were given, or none (stealth-and-intrigue.md, 3)
+        given = {seen.name for seen in taken}
+        called = given.pop() if len(given) == 1 and "" not in given else "the stranger"
     said_of = _s(player.get("pronouns"))
     called = f"{called} ({said_of})" if said_of else called
     return called, tuple(dict.fromkeys(part for part in (name, *name.split()) if len(part) > 2))

@@ -1257,6 +1257,7 @@ class RpgLoreWithYou(TypedDict, total=False):
     dealings: Required[list[str]]
     sells: Required[list[str]]
     quests: Required[list[RpgLoreQuestFrom]]
+    told_name: str  # the false name the hero gave them, until they show that they know (stealth-and-intrigue.md, 18)
     kin: list[str]  # their close kin the hero has met, in words (family.md, 12)
     family: str  # how they and the hero are bound: a spouse, a parent, separated
     grieving: bool
