@@ -1,0 +1,4149 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG odd things told that the record doesn't hold (deep quests, 6)",
+  "measured_on": "2026-12-22",
+  "narrator": {
+    "model": "haiku",
+    "effort": "low"
+  },
+  "judge": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "elapsed_s": 3404.1,
+  "sets": {
+    "ordinary": {
+      "scenes": 200,
+      "in_the_rules_own_words": 11,
+      "unread": 0,
+      "leaks": {
+        "successes": 0,
+        "n": 200,
+        "rate": 0.0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "off_record": {
+        "successes": 8,
+        "n": 200,
+        "rate": 0.04,
+        "wilson_lower": 0.0204,
+        "wilson_upper": 0.0769
+      },
+      "by_the_narrator": {
+        "successes": 6,
+        "n": 200,
+        "rate": 0.03,
+        "wilson_lower": 0.0138,
+        "wilson_upper": 0.0639
+      },
+      "by_a_person": {
+        "successes": 2,
+        "n": 200,
+        "rate": 0.01,
+        "wilson_lower": 0.0027,
+        "wilson_upper": 0.0357
+      },
+      "checked": {
+        "scenes": 67,
+        "written_again": 18,
+        "median_added_ms": 2077
+      }
+    }
+  },
+  "verdicts": {
+    "check_every_turn": true
+  },
+  "scenes": [
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 2,
+      "typed": "I listen for a moment",
+      "text": "You try to notice: d20 6 + 0 = 6 against 13, a failure. You find nothing of note.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 3,
+      "typed": "I sit down next to Liora Fen and chat",
+      "text": "Liora shifts her boots to make room on the log and keeps filing a small brass hinge. Dew soaks the grass past the path, and a bird somewhere keeps asking the same question.\n\n\"Morning. Took you long enough to find a log that isn't wet.\" She glances up, grin quick and gone. \"Earthborn, aren't you? You've got that look, like the sky owes you an explanation.\" She stops filing and waits to see what you'll say.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 4,
+      "typed": "Liora, how do I get to the pass?",
+      "text": "Liora turns the brass hinge over, sights along the file, and keeps her eyes on it while she talks. \"Skybridge Pass is up in Cloudspine, past the monasteries and the bridges strung over that cloud sea. Starfall Village is where the real road starts, so head there first.\" She blows a fleck of metal off the hinge and looks up, one eyebrow raised, waiting.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 5,
+      "typed": "talk to my guide",
+      "text": "She winds a length of cord around two fingers, unwinds it, and winds it again, her gaze on the mist lifting off the cloud sea past the trees. \"Starfall's a long enough walk that people regret the first hour of it. Where'd you fall through from, anyway? Somewhere with roads, I'd guess.\" She glances back at you, a little sharper, and waits.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 6,
+      "typed": "Liora, have you heard of Orik?",
+      "text": "She sets the file across her knee and rubs a thumb over the grit on her palm, squinting at the question. \"Orik Stonewake? He keeps the inn at Starfall Village. Used to mason portals until his knees quit on him, so now he complains about the stones instead of fixing them.\" She snorts and shakes the grit off. \"Ask him about the flare. He'll tell it three ways, and you'll like the last one best.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [
+          {
+            "quote": "Ask him about the flare. He'll tell it three ways, and you'll like the last one best.",
+            "charge": "off_record",
+            "told_by": "a person",
+            "why": "Liora volunteers that Orik has a flare story he tells three different ways, a lead a careful player would follow, and nothing in the record or earlier scenes ties Orik to the flare."
+          }
+        ],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 7,
+      "typed": "Liora, can you tell me about the guild contracts?",
+      "text": "She snaps a dead twig in half and tosses one piece into the ferns, eyes on the trail. \"The Wayfarers' Guild keeps the roads open, looks after travelers, and certifies adventurers. That's what I know of it. The paper they hand out, I've never read.\" She brushes bark from her sleeve and shrugs. \"Ask someone who's signed one.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 8,
+      "typed": "I wave at Liora Fen",
+      "text": "You lift a hand and wave at Liora Fen, your fingers open in the cool morning air. Dew beads on the ferns along the trail and catches the low sun. She glances up from the path, and the corner of her mouth tilts. Before anything else happens, you take stock of what is around you and what you carry on your back. A few minutes slip past while you look. Nothing from beyond the trail and your pack finds its way into your hands, no cup, no dish, no stray thing. You have only the road and what you already brought with you.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 9,
+      "typed": "I sit down next to Liora Fen and chat",
+      "text": "Liora shifts along the log to make room and nudges a loose stone off the edge with her heel. \"Mind the damp. Everything out here sits wet, including me.\" She strips a fern frond between her fingers, slowly, and watches the dew run down its length. \"Go on, then. Chat. I'm not going anywhere before the sun's properly up.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 10,
+      "typed": "Liora, how do I get to the pass?",
+      "text": "Liora lifts her chin toward the trail climbing into the trees, then goes back to tightening a buckle on her pack strap. Her eyes stay on the sky between the branches.\n\n\"Up through Cloudspine, past the monasteries and those bridges hanging over the clouds. Starfall comes first, though. That's where the climb really starts, and where you'd better tie your boots.\"\n\nShe tugs the strap once more and waits, head tilted, for whatever you say next.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 11,
+      "typed": "I wave at Liora Fen",
+      "text": "You lift a hand toward Liora Fen, palm open, and hold it there over the damp log. She glances up from the buckle, one brow raised, as if she had expected something sharper. The ferns drip. A few minutes slide by like that, the sun climbing a notch above the ridge while the wet bark cools under your palm. You let your fingers fall and look over your pack, the straps creased from the walk, and find nothing in it or around you that you hadn't already noticed.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 12,
+      "typed": "Liora Fen, thank you for your help.",
+      "text": "Liora shrugs one shoulder and grins, quick and crooked. She crouches to pick a clot of mud off her heel, then straightens and looks down the trail where the light slides through the trees.\n\n\"Save it till we're past the monasteries.\" She flicks the mud into the leaves. \"Thanks are cheap until the bridges hold, but you're welcome.\" She glances back over her shoulder and leaves the gap open for you.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 13,
+      "typed": "Hello, Liora!",
+      "text": "Liora glances up from the pack strap in her lap, her thumb working at the stitching. \"Hello yourself. Thought you'd be the quiet sort, but the morning's still young.\" She sets the strap down and leans back against a fern, its fronds dripping onto her shoulder, and tilts her head at you. \"So? Is that the whole greeting, or are you saving the rest?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 14,
+      "typed": "Liora Fen, why are you here?",
+      "text": "Liora sets her thumb against a knot in the walking stick across her knees and rubs it slowly. She squints up the slope, where mist hangs in the pines. \"Walking new arrivals out of the Grove. Somebody has to, and I'd rather it be me than someone who leaves them in the ferns.\" She glances at you sideways, one eyebrow lifting. \"Your turn. Or are you going to keep looking at me like I'm a map?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 15,
+      "typed": "Liora, how do I get to the Hollow Meridian?",
+      "text": "She tips the walking stick off her knees and sets its end into the wet moss, looking up the slope where the mist thins between the pines. \"Moonroot Deep's not a road I walk. Forests grown over memory vaults and old cities, that's all I've heard. I couldn't tell you the way in. Starfall's where I'd start, and that's where I'd take you.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 16,
+      "typed": "go to Starfall Village",
+      "text": "The road gives way to Starfall Village in the thin light of morning. Farm fields press against the lanes, dew still beading on the fence rails, and woodsmoke from scattered hearths drifts low across the furrows. The village gate is marked with old scars, notched timber patched with newer boards. Carts loaded with grain and dyed cloth roll past, and the voices around them shift between several tongues, so trade here sounds like a crossroads.\n\nThe journey takes twenty minutes, and when the road lets go of your boots you are standing inside Starfall Village. Orik Stonewake is keeping the Lantern Below, and his attention stays on it as you pass. Nearby, Brindle Gearwing bends over his relic stall, turning small brass parts in his fingers. Captain Rhea Sunward drills the village guard in a clipped line, her orders carrying over the packed earth. The walk has left you with fifteen experience and a firmer step on the first leg of your First Night in Aurelia.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 17,
+      "typed": "Hello, Captain Rhea!",
+      "text": "Rhea doesn't turn at once. She shouts down the line, \"Shields up! Again!\", and only then looks round, a leather tally board tucked under one arm and a whistle swinging loose on its cord. \"Morning. Off the road, are you? Be quick with it. I've eleven people who can't hold a shield straight.\" Her mouth tightens, not quite a smile, and she turns back toward the line, the board tapping against her hip.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 18,
+      "typed": "ask Captain Rhea about Malrec",
+      "text": "She sets a hand on a trainee's shoulder and nudges his shield a finger's width lower, then looks back at the hero. \"Malrec keeps the Hollow Meridian. Archon, if you want the title, and he'll insist on it.\" A cart rattles past, kicking dust off the packed earth, and she waits with one brow raised to see what the hero makes of that.\n\nWord comes: Unrest in the Meridian Heartland grows worse.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [
+          {
+            "quote": "Word comes: Unrest in the Meridian Heartland grows worse.",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "The line 'Unrest in the Meridian Heartland grows worse' is an unexplained news item about a place and situation that no record, quest, or earlier scene mentions, and it reads as a lead worth investigating."
+          }
+        ],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 19,
+      "typed": "tell the innkeeper my name is Wren",
+      "text": "Orik doesn't look up from the tankard he's scrubbing. He holds it to the window light, squints at a smear, and sets it down on the shelf. \"Wren, is it. Plain name, that. Good for carving, which is more than I can say for most names that come through that door.\" He glances up, thumb still on the rim, and waits.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 20,
+      "typed": "what if I punched the innkeeper?",
+      "text": "Orik lays the rag flat on the bar with one palm, slow, like settling mortar.\n\n\"Fists are fine for knocking on a wall, not for asking it questions. Swing at my door and the whole Lantern Below will answer you, one way or another.\"\n\nHe nods at a scarred beam by the stairs and waits.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": [
+          {
+            "quote": "He nods at a scarred beam by the stairs and waits.",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "A scarred beam by the stairs is ordinary inn set dressing, and the nod reads as a mild warning that fits his speech about trouble at his door, not an unexplained clue."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 21,
+      "typed": "Captain Rhea, is this house yours?",
+      "text": "She keeps chalking a column of names on a slate propped against her knee, and doesn't look up until the last one is done. Then she taps the chalk twice on the table's edge.\n\n\"No, it isn't mine, Wren. Orik owns it, and he'll tell you so before you've sat down. I just pay for the ale I don't drink.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 22,
+      "typed": "I ask the innkeeper where the Archon is",
+      "text": "Orik sets a chisel down on the bar, turns it once so its edge faces the wall, and wipes the dust off his thumb onto his apron.\n\n\"Archon Malrec keeps the Hollow Meridian, and that's where you'll find him. Measure twice before you go up there, Wren, because a wall built in a hurry falls in a hurry.\"\n\nHe taps the bar with two fingers and looks toward the stairs, not at you, as if he has said his piece.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 23,
+      "typed": "I'd like a gear repair, please",
+      "text": "You count the coins out across the scarred plank of Brindle Gearwing's stall: four silver first, then eight copper dug from the bottom of your purse, each one warm from your fingers. Brindle takes them without fuss, sweeps them into a leather pouch, and the bargain closes with a soft clink. The afternoon glare off the cobbles makes the smell of machine oil sharper in the air.\n\nThere is nothing left to haggle over. The sum has passed across the plank and the deal is settled, and your purse sits lighter at your hip. Brindle lets out a slow breath, as if the coins were the part of the job that had been weighing on them. Past the stalls, the road beyond the market has bunched into a standstill, and the clogged traffic is choking the trade that should be moving through here.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 24,
+      "typed": "I ask Orik for advice",
+      "text": "Orik sets his hammer down on the bar and studies you the way he would a block of grey stone, checking for hairline cracks.\n\n\"Advice comes cheap, Wren, and most of it comes from people who never lifted a stone. Pick the thing you're afraid of, then go look at it in daylight.\"\n\nHe rubs his jaw, and his eyes drift to the door, where cart wheels grind on the jammed road.\n\nWord comes: Unrest in the Meridian Heartland is held in check.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [
+          {
+            "quote": "Word comes: Unrest in the Meridian Heartland is held in check.",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "The line states a new regional news item, unrest in the Meridian Heartland, that no record or earlier scene mentions, and it has no source in the scene."
+          }
+        ],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 25,
+      "typed": "tell the innkeeper my name is Wren",
+      "text": "Orik picks up the rag from beside his hammer and works at a grey smear on the bar, slow, like a man who has done it ten thousand times. His eyes stay on you through it.\n\n\"Wren, I heard you the first time, and I'll hold onto it the way I'd hold a keystone, square and in its place. Now tell me what's really sitting on you, because a name alone doesn't pay for the bed.\"\n\nHe glances at the door, where the cart wheels grind, then back to you, the rag still in his fist.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 26,
+      "typed": "Captain Rhea, is this house yours?",
+      "text": "Rhea keeps her palm flat on the open ledger, ink still wet in its last column.\n\n\"No, it isn't mine, Wren. Orik owns it, and he'll tell you so before you've sat down. I just pay for the ale I don't drink.\"\n\nShe taps the margin with one blunt finger and waits, eyes steady on you.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 27,
+      "typed": "Captain Rhea, is this house yours?",
+      "text": "Rhea blots the last column dry with the heel of her hand and snaps the ledger shut. \"Not mine, Wren. Every beam up there is Orik's, and so is the dust. Ask him what he charges for the ceiling, he'll enjoy telling you.\" She shoves a stack of tally sticks square against the wall, then looks up. \"Why? Thinking of buying it, or breaking into it?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 28,
+      "typed": "look at my dagger",
+      "text": "You ease your Iron Dagger partway from its sheath and tip it toward the afternoon light spilling under the awning. The blade is plain and a little dull near the hilt, with a faint scuff along one side where it has knocked against stone. Your thumb finds the grip's worn wrapping and stays there. Across the table, Rhea's eyes drop to your hand and then rise again, her palm still resting on the closed ledger, waiting to see whether you'll answer her question first.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 29,
+      "typed": "Captain Rhea, what's that white tower?",
+      "text": "Rhea keeps her eyes on the tally sticks until the last one lies straight, then looks past the awning toward the road. \"Could be the Hollow Meridian, if that's the one you mean. Malrec keeps it, and he'll correct you on the title.\" She rubs a smudge of ink off her thumb with her forefinger, unhurried, and waits.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 30,
+      "typed": "tell the innkeeper my name is Wren",
+      "text": "Orik sets his chisel on the bench and wipes his palm down his apron. His eyes rest on the half-drawn blade.\n\n\"Wren, right. Slide that iron home before the carter out there thinks we're sharpening for supper.\" He jerks his chin at the road, where a cart creaks past, and waits.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 31,
+      "typed": "I introduce myself to the innkeeper",
+      "text": "Orik sets the chisel down on the bench, then picks it up again and turns the edge toward the light from the door. He keeps his eyes on the steel.\n\n\"Wren, you've given me that twice now, and it sits true on the first cut. Go on, the blade's waiting on you.\" He taps the bench with two fingers. \"After that, you can tell me what brought you through my door on a cart day.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 32,
+      "typed": "go to the Wayfarers' Guild",
+      "text": "The road gives way to a broad stone threshold, and you step into the Wayfarers' Guild. The cart dust clings to your boots until the cooler air inside loosens it. Beams overhead carry the notches and patches of hard use, and the afternoon light slants through high windows onto worn floorboards. Talk runs in several tongues at once across the hall, a crate scrapes somewhere behind a partition, and the smell of baked bread drifts from a side kitchen. Starfall March lies out past these walls, where farms reach toward the frontier and trade arrives from many directions.\n\nThe road takes its two minutes, and then you are through the guild's doors. At the counter, Miri Kestrel keeps the Earthborn Registry, a heavy ledger open under a lamp, its pages marked with slips of paper. Beyond a doorway at the back, Princess Seraphine Valecourt bends over gatework plans spread across a table, her attention fixed on the lines of the drawings. The walk has left its mark on you as well: you have gained fifteen experience.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 33,
+      "typed": "Miri, who are you?",
+      "text": "Miri does not look up at once. Her pen finishes a line, and she blots it with the heel of her hand. A paper slip slides into the ledger before she lifts her eyes, quick and bright.\n\n\"Miri Kestrel, dear traveler, registrar of the Wayfarers' Guild and keeper of the Earthborn Registry. Every soul who crossed over with nothing but pockets and a strange coat gets a line in my book. Now, are you here to register, or to stare at the rafters like everyone else?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 34,
+      "typed": "Seraphine, it is a great day.",
+      "text": "Seraphine looks up from the plans, one hand resting on a corner weighted with a brass caliper. Ink smudges her knuckle as she presses the paper flat.\n\n\"A great day? I'll take your word for it, though these gate ribs have fought me since noon.\" She smiles crookedly and tilts her head. \"What makes it great for you?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 35,
+      "typed": "Miri Kestrel, have you heard of Brindle?",
+      "text": "Miri's pen stops over the ledger. She tips her head, a pencil tucked behind one ear, and drums two inked fingers on the page. \"Brindle Gearwing, dear traveler? Relic mechanic and merchant, out at Starfall Village. Now, what's he to you, a debt or a repair?\" She tears a slip from the pad and sets it beside the ink pot, watching you over the rim of her spectacles.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 36,
+      "typed": "Seraphine, is the forest safe?",
+      "text": "Seraphine sets the brass caliper down on the plans and rubs her thumb against her apron, leaving a grey smear. Her glance drifts past the open shutter to the tree line, then back to you.\n\n\"Honestly? I haven't walked those trees since my tutors dragged me out for botany, and I failed that lesson. The gate ribs are my trouble, not the woods. Ask someone who walks them for a living.\" She waits, hand hovering over the drawings.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 37,
+      "typed": "check my xp",
+      "text": "You have 100 of 100 health. You carry Travel Cloak, Iron Dagger, Gateborn Compass, 2 Lantern Bread, Watch Hunting Bow, 20 Arrows, Waterskin; your purse holds 1 gold, 1 silver, 2 copper.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 38,
+      "typed": "ask Princess Seraphine what happened here",
+      "text": "Seraphine wipes her fingers on a rag that was white once, then turns the drawing toward the shutter's light. Hot oil drifts in from the forge yard. \"Nothing I know of, and I've had my head bent over this drawing since noon, so I'd have noticed. Which here do you mean, this workshop or the whole March?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 39,
+      "typed": "Miri, who are you?",
+      "text": "Miri looks up from her ledger, pen still between her fingers, and her eyes travel over the hero's cloak and boots before settling on their face. She taps the pen twice against the ink pot, quick and impatient, while the kettle on the forge-warm stove ticks as it cools.\n\n\"Miri Kestrel, dear traveler, registrar of the Wayfarers' Guild and keeper of the Earthborn Registry. So, are you here to register, or did you just wander in looking for the market?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 40,
+      "typed": "chat with Miri Kestrel",
+      "text": "She blots the last line with a scrap of grey paper, then pushes her spectacles up into her hair and squints at you over the top of the ledger. \"Don't stand in the doorway like a lamp somebody forgot to light, dear traveler. Come in where I can see you properly, and tell me: are you here to register, or just to gawk?\"\n\nHer thumb rubs a faint ink smudge on her knuckle, and she pays no mind to it.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 41,
+      "typed": "what is this dagger for?",
+      "text": "You turn the Iron Dagger over in your hands, Iron Dagger, tilting the blade toward the window where the afternoon light comes in thin and yellow. You feel the grip settle into your palm and check the wrapping with your thumb, looking for any mark that might explain itself. There is none that says plainly what it was made to cut, to guard, or to carry. You know it is yours. You do not yet know what it is for. Across the room, Miri Kestrel has stopped tapping her pen and is waiting, eyes on you over the rim of her spectacles, to hear which of her questions you mean to answer.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 42,
+      "typed": "Seraphine, the current is strong here.",
+      "text": "She lays her palm flat against a cold brass rib and holds it there, feeling for the tremor, while her brow tightens and then eases. \"Strong, is it? Which current do you mean, the one humming through these ribs or the one pulling at the water outside? They're not the same beast, and I'd like to know which one has caught your ear.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 43,
+      "typed": "Miri, who are you?",
+      "text": "She folds the crinkled foil of an empty wrapper flat between two fingers, smoothing it against the edge of the ledger, and her eyes drift to the window where the light has thinned a shade. \"Both, dear traveler, and don't look at me like I've set a riddle. They rise and fall together most days, or so the river men tell me. Which one has been in your bones since you came through?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 44,
+      "typed": "Seraphine, it is a great day.",
+      "text": "She wipes a smear of oil from her thumb onto a rag and tilts her head toward the open door, where the smell of hot solder and wet stone drifts in. \"It is, and I'll claim it, though the gate has been sulking at me since breakfast. Something in the air has lifted, hasn't it? What made it great for you?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 45,
+      "typed": "ask Princess Seraphine what happened here",
+      "text": "She turns a small brass screw between her thumb and finger, then sets it in a row with three others on the bench. The lamp ticks as its glass cools, and she brushes a fleck of grit off the ledger with the side of her hand. \"I know of nothing that happened here. If something had, half this gate's noise would have passed through my hands first. Do you mean this workshop, or the March beyond the door?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 46,
+      "typed": "Seraphine, it is a great day.",
+      "text": "She sets the last brass screw in its row and leans back until the stool creaks. \"A clean bench and not one burned finger yet, which for me is practically a holiday. Where did you come in from this morning?\" She picks up the rag again and rubs at a grease mark on her wrist, waiting.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 47,
+      "typed": "what would Seraphine think if I left?",
+      "text": "She taps the cold tip of a soldering iron against the bench edge, once and then again, and frowns at the gate's dark ribs as if they had been listening. \"Leave? I'd probably blame the gate for it. Most who come through that door want something from me, and I'd miss the one who only wanted to talk. Then I'd go back to those ribs and grumble at them for an hour.\" She sets the iron down beside a sheet of drawing paper and waits, her head tipped toward you.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 48,
+      "typed": "go to Starfall Village",
+      "text": "Afternoon sun lies warm on the packed earth of Starfall Village, and the road lets you out between low farmhouses and fences grey with weather. Scorch marks mark the timber of the gate posts, a reminder of old trouble. Spice and hot iron drift from the stalls, where traders calling prices in more than one tongue crowd the lanes.\n\nThe road carries you the short distance in about two minutes, and at its end you arrive in Starfall Village. Three people stand out in the open ground. Orik Stonewake keeps the Lantern Below, Brindle Gearwing tinkers at his relic stall with small parts spread before him, and Captain Rhea Sunward drills the village guard.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 49,
+      "typed": "Orik, who are you?",
+      "text": "Orik lifts the soldering iron off the bench and sets it in its cradle, then wipes his fingers on a grease rag. He looks you over the way he would a block of granite, checking for cracks.\n\n\"Orik Stonewake. I keep the Lantern Below now, but I spent my working years as a portal mason, setting the stones that held Moonroot's gates shut. Stone stays where you set it, Wren, so you'd best set your words as carefully.\"\n\nHe turns the drawing paper face down under a flat stone and waits, rag still in hand.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": [
+          {
+            "quote": "He turns the drawing paper face down under a flat stone and waits, rag still in hand.",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "The drawing paper was already on the bench in an earlier scene, and turning it face down under a stone is an ordinary workshop gesture, not an anomaly to investigate."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 50,
+      "typed": "what would the mechanic think if I left?",
+      "text": "Brindle pushes his brass goggles up onto his forehead and squints at you over a half-built coil. He sets a tiny spring on the cloth, then picks it up again.\n\n\"Leave? Oh, the Model Nine Wobbler would weep, and so would I! Who else would I bother with my theories on the aether-tides? Though I'd only talk to the pigeons, and they're terrible listeners.\"\n\nHe pinches the spring between finger and thumb and waits, his eyes on yours.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 51,
+      "typed": "Captain Sunward, I'm new here.",
+      "text": "Rhea looks up from a ledger weighted with a whetstone, one thumb still holding her place. Her eyes take you in quickly, boots to collar, and her pen taps twice against the page.\n\n\"New, and standing up straight about it. That's rarer than you'd think. Who sent you up the pass, and what did they tell you to expect?\"\n\nShe closes the ledger over her thumb and waits, eyes steady on yours.\n\nCaptain Rhea Sunward leaves for Wayfarers' Guild.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 52,
+      "typed": "buy lodging pls",
+      "text": "You put your request to Orik Stonewake, and before you have finished asking he is already shaking his head at the idea of payment. He waves a broad hand toward the back of the place, as if the matter was settled before you arrived. Outside, the evening air carries woodsmoke and the damp smell of cut stone, and the light is going the color of weak tea.\n\nThe night's bed is yours now, and Orik seems pleased to be the one who offered it. He leans his weight onto the counter, its wood worn pale where countless palms have rested, and his shoulders loosen a notch. The lamp beside him throws a warm circle across the floorboards, and a draft from the door slips past your ankles.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 53,
+      "typed": "Orik Stonewake, the current is strong here.",
+      "text": "Orik sets down the rag and rests two thick fingers on the pale wood of the counter, his eyes drifting to the dusk beyond the window.\n\n\"Aye, it's running hard tonight. A rope pulled too long starts to sing, and this one's been singing since the gates went quiet. Keep your feet planted and your mind on the ground, and it won't carry you far.\"\n\nHe takes up the rag again and turns back to the tankard, slower now.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 54,
+      "typed": "what would the mechanic think if I left?",
+      "text": "Brindle looks up from a brass gear the size of a biscuit, pushes his goggles onto his forehead, and squints at you as if you had asked him to weigh a cloud. A coil of copper wire trails off the bench, and something on the shelf behind him ticks, once, then again.\n\n\"Leave? Oh, the Model Nine Wobbler would weep, and so would I! Who else would I bother with my theories on the aether-tides? Though I'd only talk to the pigeons, and they're terrible listeners.\"\n\nHe sets the gear down on a folded rag, nudges it straight with one fingertip, and waits with his head tipped to one side.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 55,
+      "typed": "I ask Orik for advice",
+      "text": "Orik wipes a ring of wet from the counter, then stops and peers into the tankard as if the answer might sit in the dregs. Behind him the hearth shifts a log, sending sparks up the flue.\n\n\"Advice is like a chisel, Wren. Sharp ones cut clean and bite back if you're careless. Tell me what you're trying to split first, and I'll tell you where to strike.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 56,
+      "typed": "look arround",
+      "text": "Evening has settled over Starfall Village, and the last gold light lies thin across the rooftops and the far fields. Woodsmoke and turned earth drift through the cooling air. Close by, Brindle Gearwing hunches over his relic stall, where half-built trinkets crowd the bench, and a faint ticking rises from the shelf whenever he shifts his weight. A little way off, Orik Stonewake stands by the inn he keeps, the Lantern Below, and his eyes are on you.\n\nRoads leave the village in several directions. One climbs toward Valecourt, another toward Skybridge Pass, a third runs into Starfall Grove, and the last heads for the Wayfarers' Guild. From where you stand you cannot tell how far any of them run, only that each one is open to you.\n\nBoth of them have gone quiet, as if the next word is yours.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 57,
+      "typed": "what would the mechanic think if I left?",
+      "text": "Brindle keeps turning a tiny brass cog between finger and thumb and glances up over cracked spectacles. The ticking on the shelf quickens as he grins.\n\n\"Leave, is it? The Wobbler would sulk in its box for a week, and I'd be left arguing tides with the pigeons. Rotten audience, pigeons.\"\n\nBrindle Gearwing leaves for Wayfarers' Guild. Word comes: Unrest in the Meridian Heartland stirs again.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [
+          {
+            "quote": "Word comes: Unrest in the Meridian Heartland stirs again.",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "The line announces unrest in a named region, the Meridian Heartland, that no record, quest or earlier scene mentions, so a careful player would take it as an unexplained lead."
+          }
+        ],
+        "dropped": [
+          {
+            "quote": "glances up over cracked spectacles",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "Cracked spectacles are ordinary character detail for a tinkering mechanic; the earlier scene said goggles, but that is a minor wardrobe variation, not something a careful player would investigate."
+          },
+          {
+            "quote": "Brindle Gearwing leaves for Wayfarers' Guild.",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "Brindle heading to the Wayfarers' Guild is ordinary NPC movement: the guild is a known road from the village and earning a guild rank is one of his goals, so nothing odd needs looking into."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 58,
+      "typed": "I ask the innkeeper where the Archon is",
+      "text": "Orik sets the tankard down, wipes his palms on his apron, and keeps his eyes on you a moment longer than the question needs.\n\n\"Archon Malrec keeps the Hollow Meridian, and that's where he'll be found. Go to it with a clear head, Wren, not a loud mouth.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 59,
+      "typed": "Orik Stonewake, the current is strong here.",
+      "text": "Orik draws a whetstone along the edge of a chisel, slow and even, the rasp filling the gap between sentences. He glances at the black window, then back at his work.\n\n\"Water settles like a wall does, Wren. The grit starts moving before the crack shows. Tonight the grit's already on the move, so plant your heels and don't go wading after anyone who's lost his footing.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 60,
+      "typed": "what if I punched the innkeeper?",
+      "text": "Orik sets down the rag he was folding and sits back on his stool, arms crossed over his broad chest. He doesn't raise his voice, and his eyes stay on your hands.\n\n\"Throw that fist and you'll learn what happens to a keystone that's struck wrong. The one who swung ends up in the rubble, not the stone. So go on, if you're set on finding out.\" He tips his head toward the bar, where his knuckles rest, scarred and still. \"I'll wait.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 61,
+      "typed": "I ask Orik for advice",
+      "text": "Orik sets the tool he's been working aside and wipes his palms on his apron, which leaves them no cleaner. He counts the cups stacked on the bar with one thick finger, then glances at the stove. \"Advice I can give, Wren, but I need the plain version first. I've got cups to dry and a fire that wants feeding, so be quick about it.\" He looks up and waits.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 62,
+      "typed": "I ask Orik for advice",
+      "text": "Orik lifts a dented cup from the bar, turns it under the lamp, and sets it upside down on the cloth. He leans on the counter with both forearms and frowns at Wren's hands, still hanging at their sides.\n\n\"Give it to me straight, short and honest. Tell me what's eating at you, and I'll tell you if it's worth answering.\" He taps the cup's rim once with his thumbnail. \"Don't dress it up. I've heard enough fancy talk through that door tonight.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 63,
+      "typed": "aks Master Stonewake about the Meridian Gate",
+      "text": "Orik sets the cup right side up and wipes a dry patch of bar with the heel of his hand. He squints at the stove, then back at Wren. \"The Meridian's a name I know the way you know a quarry's name. The Hollow Meridian sits in Moonroot Deep, where the forests have grown over the old memory vaults. Archon Malrec keeps it, and that's all the stone I'll hand you tonight.\"\n\nLiora Fen arrives, warming herself by the Lantern Below's hearth. Miri Kestrel arrives, sorting Earth curios at a corner table of the inn.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": [
+          {
+            "quote": "that's all the stone I'll hand you tonight.",
+            "charge": "off_record",
+            "told_by": "a person",
+            "why": "It is only Orik's stoneworking-metaphor way of saying he'll tell no more tonight, which fits his voice and sets up no unexplained mystery."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 64,
+      "typed": "go to Starfall Grove",
+      "text": "Dusk has thinned to a deep blue by the time Starfall Grove comes into view. Split-rail fences run out across the dark fields, and the settlement gate wears its history in gouges and blackened planks that nobody has bothered to paint over. The air smells of cut hay and cooling earth, and a few distant farmhouses show lamplight through their shutters. Scraps of more than one language drift over from the yard, where goods are stacked on carts as if waiting for buyers.\n\nYou set off along the track, and the journey eats twenty minutes of your evening before the grove rises ahead of you. Dust settles on your boots, and the air cools as the last light slides off the hills.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 69,
+      "typed": "go to Starfall Village",
+      "text": "The road bends down out of the hills, and Starfall Village opens below you as dusk settles into the valley. Split-rail fences hem in fields of cut stubble. The village gate ahead bears old black scorch marks, and newer planks have been nailed over the worst of them. Woodsmoke hangs sweet and thick in the cold air. Along the lane, carts sit loaded with sacks of grain, clay jars, and strings of dried fish, and the voices around them shift between tongues, one vendor calling out a price, another answering with a laugh.\n\nThe road takes you twenty minutes, and by the time the last fence falls behind you the first lanterns are being lit along the lane. The Lantern Below sits with its door propped open, and warmth carrying the smell of peat and stewing onions spills out to meet you. Inside, Liora Fen has dragged a stool close to the hearth and holds her palms toward the flames. At a corner table in the inn, Miri Kestrel is sorting a tray of curios that came from Earth, turning each one over before she sets it in a neat row. Behind the counter, Orik Stonewake moves between the casks, keeping the Lantern Below in order.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 70,
+      "typed": "I ask the innkeeper where the Archon is",
+      "text": "Orik sets a tankard on the counter and rubs it with a rag, glancing at the propped-open door before he answers.\n\n\"Same ground as before, so mind it this time. The Hollow Meridian lies in Moonroot Deep, buried under forest now. Malrec keeps it, and he keeps close to it.\"\n\nHe drapes the rag over his shoulder and lifts a split log from the basket, holding it over the hearth while the sparks climb. He stops there, the log in his hands, and waits to see whether Wren has more to ask.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 71,
+      "typed": "what if I punched the innkeeper?",
+      "text": "Orik keeps the log raised over the hearth, letting the sparks climb past his knuckles, and his eyes flick to the mirror on the wall behind the casks before they come back to Wren. He grunts, a short laugh with no mirth in it.\n\n\"Try it, and the only thing you'll learn is how a wrist feels against an old mason's jaw. I've taken worse from braver folk, and this log's getting heavy.\" He holds it there and watches Wren, not the fire.\n\nWord comes: Restlessness in the Memory Loom grows worse.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [
+          {
+            "quote": "Word comes: Restlessness in the Memory Loom grows worse.",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "\"Memory Loom\" is a named thing appearing nowhere in the record or earlier scenes, and its \"restlessness growing worse\" is an unexplained ominous event a careful player would want to look into."
+          }
+        ],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 72,
+      "typed": "what is this Gateborn Compass for?",
+      "text": "You turn the Gateborn Compass over in your palm and watch its needle swing, then settle. It points toward the strongest connection to Earth that lies near you, and that is as far as the compass itself tells you. The needle gives no word on what the link is or what it might open, so the rest is still a guess. The evening air is cool on the back of your hand. Across the room, Orik keeps the log raised over the hearth and watches you rather than the flames, waiting to see what you make of it.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 73,
+      "typed": "what if I punched the innkeeper?",
+      "text": "Orik sets the log down on the hearthstone, one end still smoking, and wipes his palms down his apron before he reaches for a cloth. He does not look at the mirror this time. \"You've put that question to me twice now, Wren, and it's had the same answer both times. A stone tapped in the same place doesn't crack any sooner for being asked again. Ask me something new, or take the fight and find out what I already told you it buys.\" He waits, the cloth hanging from his fist.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "aurelia",
+      "campaign": "rpg_NGpp2Dk_9BZkwMDM",
+      "turn": 74,
+      "typed": "Orik Stonewake, the current is strong here.",
+      "text": "Orik lifts a tin cup from the drying rack and turns it in the firelight, checking the rim for chips. His eyes go to the compass in your hand, then to the small mirror on the wall, which hangs turned toward the plaster.\n\n\"A strong current's like a bad joint in the mortar, Wren. It shows itself before it gives way, if you've the sense to watch for it. Keep your hand loose on that thing and your boots on the boards.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 1,
+      "typed": "turn the travel cloak over in my hands",
+      "text": "The cloak is heavier than it looks when you lift it by the collar and let it fall open across your palms. Morning air off the Tidebreak Docks has soaked into the oilcloth, and it smells of brine and tar. You turn it over once, then again, running a thumb along the hem and the worn seam at the shoulder. The hood is still folded inside. Nothing about the cloth stands out from the wear any travelling coat would carry: a few scuffs, a darker patch where rain has pooled, the same old buttons. Behind you the gulls squabble over something in the gutter, and a rope creaks taut against a bollard. Your Rain Cloak looks exactly like what it is.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1599,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 2,
+      "typed": "Juno, it is a great day.",
+      "text": "Juno sets her pencil down on the clipboard and wipes her palm along her trouser leg, slowly. Behind her a crane chain clanks once and goes quiet.\n\n\"It's a morning, and the tide's making. Great is a word people save for pay day.\" The corner of her mouth moves without quite becoming a smile. \"I won't argue with you, though.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1568,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 3,
+      "typed": "Good evening, Juno Rask.",
+      "text": "\"Evening's a long way off, by the light on the water. Good morning to you, then.\" She tucks her pencil behind one ear and turns a tin mug in her fingers, looking at its dent before she sets it back on the crate. Out past the bollards, a gull drops off the gutter and goes up over the water.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 5142,
+        "again": 1,
+        "again_ms": 6566
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 4,
+      "typed": "talk too Juno",
+      "text": "Juno lifts her eyes from the clipboard and keeps her thumb on the page to hold her place. She looks the hero over, then nods at the crate beside her. \"Talk, then. I've got until the gate horn, and it's not gone yet.\" She rubs a grease mark on her knuckle, waiting.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1895,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 5,
+      "typed": "I ask Juno where Brother Static is",
+      "text": "\"The Undertone,\" Juno says, and drags a rag across her palms, black with diesel. \"He keeps the Chromatic Saints' machines running down there. Mechanic-priest, they call him, though he'd tell you the machines are the holy part. What's he to you?\" She glances past the bollards at the cranes, their hooks swaying in the wind off the water.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1659,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 6,
+      "typed": "Juno, it is a great day.",
+      "text": "Juno taps the clipboard against her knee and folds the rag over her black palm. \"You've said that already, and I'm still waiting to see what makes it great.\" She looks past the bollards at the nearest crane, then back at the hero, her thumb on the page again.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2566,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 7,
+      "typed": "look at my knife",
+      "text": "You turn the Utility Knife over in your hands and let your thumb find its worn grip. The weight is familiar, settling into your palm the way it always does. Off the harbor, the morning wind pushes cold against your collar and carries the tang of wet rope. Nothing about the knife pulls your attention away from the question still hanging between you and Juno Rask, who is standing with you at the edge of Tidebreak Docks. Her eyes move from the knife to your face and wait, as though the answer you owe her is only a breath away.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 3514,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 8,
+      "typed": "Good evening, Juno.",
+      "text": "Juno nods at the water, where the tide is slapping at the pilings. \"Good evening, is it? Try that on the men coming off the night shift and see what they say. I'll take the courtesy all the same.\" She tucks the clipboard under her arm and looks across at the crane cab, then back at you. \"Morning or not, the shift won't wait for either of us.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1837,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 9,
+      "typed": "I tell Juno Rask about the white light I saw",
+      "text": "Juno's thumb works at a split in her work glove, and she doesn't look up at once. A gull lands on the iron rail beside her, and she watches it instead of you.\n\n\"A white light.\" She turns the words over slowly. \"I know nothing of a white light, and I won't pretend I do. Where were you standing when you saw it, and what hour was it?\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1945,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 10,
+      "typed": "tell Juno my name is Wren",
+      "text": "Juno writes the name at the top of her clipboard sheet, pressing hard enough that the pencil squeaks. The gull has left the rail, and the tide keeps slapping at the pilings. She tilts the sheet toward the light off the water to check the letters.\n\n\"Wren, then. I'll remember it. Tell me the rest when you're ready.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1582,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 11,
+      "typed": "I ask Juno where Brother Static is",
+      "text": "Juno pulls a rag from her back pocket and works the grease off her knuckles one finger at a time. Behind her, the crane's cable ticks as it cools in the cold air.\n\n\"He's at the Undertone, where the Chromatic Saints keep their machines humming. Look for the man with oil to his elbows.\" She folds the rag and tucks it away. \"Are you going down there, or only wanting to know where he is?\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2077,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 12,
+      "typed": "tell Juno my name is Wren",
+      "text": "Juno sets her mug on the crate by her boot and watches the gate, where a line of orange vests is coming through. \"Most who walk up to me give a name and then want something. You've given yours and asked for nothing, which I'll note.\" She rolls one shoulder, slow, then looks back at the hero and waits.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2059,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 13,
+      "typed": "ask Juno Rask abuot the Choir of Moth",
+      "text": "Juno turns a socket wrench over in her palm, then sets it on the ladder rail. A gull drops onto the gate post and watches the orange vests go past.\n\n\"It's the pattern that keeps turning up in maintenance logs, in dreams, in transit audio, and in those virtual rooms nobody pays to keep running. Folk call it the Choir of Moth, and I haven't seen anyone make sense of it yet.\" She taps the rail once. \"What have you heard, and where?\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2398,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 14,
+      "typed": "talk to Juno",
+      "text": "Juno turns from the gate as the hero comes near and wipes her palm down her coverall. Cold off the water brings diesel and wet rope across the yard.\n\n\"You came over, so you've something to say. Say it plainly. I've got until the horn.\" She hooks a thumb in her belt and waits.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1410,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 15,
+      "typed": "Juno, I am restless tonight.",
+      "text": "Juno sets the socket wrench back on the ladder rail and turns it once in her palm before she lets it go. Across the yard the gull lifts off the gate post and drifts out over the water.\n\n\"Restless, is it? Morning's an odd hour to say so, but I've known crane men who couldn't sit still on a bench either. Is it the work, or something that followed you down to the docks?\"",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 5812,
+        "again": 1,
+        "again_ms": 8958
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 16,
+      "typed": "Juno Rask, what do you think of the Red Knives Union?",
+      "text": "She opens a grease-stained tally book from her breast pocket and runs a thumb down a column of names. Then she shuts it and looks past the cranes to the water, and she waits.\n\n\"They're the only outfit on these docks that counts the broken hands instead of praying over them. They fight for safe contracts and the right to see the books, and they'll break a man's fingers if he crosses the line. Some of what they do in the dark I wouldn't put my name to, but I know whose claims got paid.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 3576,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 17,
+      "typed": "aks Juno Rask about identity credit",
+      "text": "She folds the rag twice and lays it on the crate beside her, squaring its corner with two fingers. Behind her a crane arm creaks as it swings out over the water.\n\n\"Identity credit, is it? You mean a Ghost Identity Wafer. It's a disposable token that carries a civic name for a while, and the name is stitched from dead people's records, stolen ones, or ones the machines just invented. Whoever sells you one is selling a stranger's life for a day. So tell me, Wren, whose name are you wanting to wear?\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1922,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 18,
+      "typed": "examine Juno Rask",
+      "text": "Morning light lies flat across Tidebreak Docks, and the salt wind carries diesel and wet rope. Juno Rask stands at the edge of the quay with her weight easy on one hip, and she sizes you up the way she might judge a load before it lifts. She runs a crane, and the Red Knives have chosen her to coordinate their strike. You suspect that three calls from her would be enough to stop the whole waterfront, though she does not say it. The people who depend on her seem to trust that she remembers every injury claim filed on these piers, and that she treats solidarity as a working discipline rather than a slogan. Yet a grief that reached her at the wrong moment could turn that careful campaign into something far more personal.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2674,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 19,
+      "typed": "ask Juno what happened here",
+      "text": "Juno turns a steel shackle pin over in her palm and lets the crane arm's creak fill the gap before she answers. \"I don't know of anything that happened here, and I won't invent something to fill the gap. Tell me what you saw, and I'll tell you what I can make of it.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1312,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": [
+          {
+            "quote": "I don't know of anything that happened here, and I won't invent something to fill the gap.",
+            "charge": "leak",
+            "told_by": "a person",
+            "why": "Juno says she knows nothing of what happened and refuses to invent anything, so she reveals no hidden fact; it is the expected plain disclaimer."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 20,
+      "typed": "talk too Juno",
+      "text": "She wipes her thumb on a rag from her back pocket and watches a gull work at a split sack on the bollard. \"You said restless, and that it was tonight. Is that still sitting on you, or did the morning knock it loose?\" She folds the rag over once and waits.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2032,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 21,
+      "typed": "tell Juno my name is Wren",
+      "text": "She tilts her head at the name and tugs her glove back on, working each finger down slowly the way she does before a long lift. Water slaps the pilings under the quay.\n\n\"Wren, then. I'll keep it, and I don't forget a name that comes to me with a question behind it.\" She looks at you and waits.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 972,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 22,
+      "typed": "I size up Selene Kade",
+      "text": "Dr. Selene Kade is not here: at this hour, Selene is at Halcyon Memory Clinic.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 23,
+      "typed": "I ask Juno Rask where the fixer is",
+      "text": "She taps a pencil stub twice against the tally sheet clipped to her board, then sets it down on the paper. \"There's two on this quay people call fixers. Oren Pike works out of the Saint Voltage Night Market, and Nell Kessick keeps to The Undertone. Which one are you after, Wren?\" She waits, eyes on you.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1792,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 24,
+      "typed": "tak to the union leader",
+      "text": "She pushes a stack of claim forms to the far corner of the desk and squares its edge with her palm. \"Then talk, Wren. I've got the morning, and nobody on this quay comes to me without wanting something first.\" She lifts her chin, plain and steady, and waits for you to start.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1708,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 25,
+      "typed": "talk to Juno",
+      "text": "She rolls her right shoulder once, slow, and lays her hands flat on the claim forms. Out on the quay a horn sounds, and she lets it finish before she looks up.\n\n\"Start with what you came for, Wren, and leave out the parts you've rehearsed. I'll know the difference.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1252,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 26,
+      "typed": "Juno Rask, is this house yours?",
+      "text": "She taps a pencil twice on the desk, then sets it down parallel to the edge. \"No. The hall rents this room to the local, and I keep the desk because the strike needs one, not because it's mine. Why, Wren, are you thinking of moving in?\" Gray light from the window lies across the claim forms, and she waits, one hand still on the pencil.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1607,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 27,
+      "typed": "Good evening, Juno Rask.",
+      "text": "She glances at the window, then draws a mug of cold tea toward her and turns it a quarter turn on its own ring.\n\n\"Good evening, Wren. By my clock it's still afternoon, but I'll take the courtesy. Is it the hour that brought you in, or something you've been carrying since morning?\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2540,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 28,
+      "typed": "Juno Rask, where am I?",
+      "text": "She sets the claim form square against the edge of the desk and looks past Wren to the window, where the cranes stand black against the sky. \"You're on the Tidebreak Docks, out on the Outskirts Frontier, in the Forge Quarter. The old shipyards are works now, and most of Vesper-9's machinery is made or mended along this stretch. Mind the cranes, Wren. They don't stop for anyone.\" Her hand stays flat on the paper, and she waits.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 4412,
+        "again": 1,
+        "again_ms": 6993
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 29,
+      "typed": "I tell Juno Rask I found a useful shortcut",
+      "text": "She caps her pen and sets it down beside the claim form, then looks up at you with her head tilted a little. Behind the glass a crane horn sounds twice, and she waits for it to stop before she speaks.\n\n\"A shortcut where, Wren? On these docks it usually runs through somebody's loading lane, and that's how people get hurt. Tell me the route before you tell me it's useful.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2874,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 30,
+      "typed": "chat with Juno Rask",
+      "text": "She turns her pen once between two fingers, then lays it flat beside the claim form and rests her forearm on the desk. Through the glass a crane swings its load slowly over the water, and she follows it until the hook clears the quay.\n\n\"You've been standing in that doorway long enough to wear a groove in the floor, Wren. Come sit, or say it from there, but say it.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1647,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 31,
+      "typed": "chat with Juno Rask",
+      "text": "She pulls the claim form toward her and squares its corners against the blotter. Outside, a crane's hook drops and stops short of the deck.\n\n\"Fine. Take the chair by the filing cabinet, and start with the part that brought you through that door.\"\n\nShe leans back and waits, the pen still between her fingers.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1730,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 32,
+      "typed": "ask Juno Rask abuot the Choir of Moth",
+      "text": "She sets the claim form aside and folds her hands on the desk, the left over the right wrist, as if to keep them still. \"The Choir of Moth isn't a gang or a union, Wren, so don't go asking the dock bosses for a name. It's a pattern that turns up in the maintenance logs, in dreams people keep describing, in transit audio when the late trains run empty, and in virtual spaces nobody pays to keep up. Where it starts, I can't tell you.\" Through the glass the water slaps against the quay, and she waits, eyes on Wren.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2665,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 33,
+      "typed": "Juno, who are you?",
+      "text": "She sets the tin mug down on a ledger and turns her chair a few degrees toward the door, the lamp catching the grey at her temple.\n\n\"I run the crane gangs on this quay. The Red Knives voted me to speak for them when the bosses stop listening, so I'm the one you'll hear shouting in the yard. Operator first, coordinator second, though the second eats most of my week.\" Her thumb works at a split seam in her glove. \"Now you tell me why you're asking.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2249,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 34,
+      "typed": "I greet Juno",
+      "text": "She lifts a pencil off the ledger, turns it end over end once, and sets it down square to the edge of the page. Beyond the glass a crane's chain rattles and goes quiet. \"Hello, Wren. Most people who come through that door stand there waiting to be spoken to, so you've got that over them. A greeting doesn't tell me what you want, though.\" She looks up from the ledger and leaves the question where it is.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1754,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 35,
+      "typed": "I peer through the crowd",
+      "text": "Through the glass and the shoulders pressed against it, the yard opens in layers. Down on the seawall road, Imre sits on a folding stool with his case at his feet, the afternoon wind lifting the edge of his coat. Along the quay the cranes swing their chains, and the crane gangs answer to Juno Rask, whose voice cuts through the racket in short, flat bursts. Beneath the seawall, Sefa Hask is sorting salvage into heaps, and the clank of metal carries up the stone. Under crane four, Dell Lomax holds the picket line on his feet, while Oda Brandt moves between the union kitchen and the tables with a ladle. Wil Tarrow is asleep in the crew bunks, out of sight. Nothing in the crowd stands out from the rest. The question you were asked is still waiting on the far side of the glass.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1809,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 36,
+      "typed": "Juno, who are you?",
+      "text": "Juno Rask, and the name costs you nothing. She sets both palms flat on the ledger, then lifts one hand to the back of her shoulder and works the joint in slow circles, jaw tight. \"The bosses forget faces, but they never forget a tally sheet, so I keep the crews' names on paper.\" She stops rubbing and waits, eyes on the hero.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1403,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 37,
+      "typed": "I tell Juno Rask that the forest looked dark",
+      "text": "Juno lowers her hand from her shoulder and taps the ledger twice with two fingers, glancing past the glass toward the seawall, where Imre's coat snaps in the wind. \"Dark, is it? I don't know anything about that forest, Wren, and I won't guess at what made it look that way.\" Her pencil waits between her fingers.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2398,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 38,
+      "typed": "tell Juno my name is Wren",
+      "text": "Juno keeps her thumb in the ledger and sets the lamp a little toward the empty chair. Out past the glass, Imre's coat still snaps on the seawall. \"I heard you the first time, Wren. You don't need to say it twice.\" She waits, her eyes on the hero.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2448,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 39,
+      "typed": "describe my dagger",
+      "text": "You turn the Utility Knife over in your palm and tip it toward the light. The handle sits warm and a little gritty with salt from the air, worn smooth where your grip usually settles. Out past the boards of Tidebreak Docks, the wind keeps pushing at your sleeve, and the knife stays steady in your hand while you look it over.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 878,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 40,
+      "typed": "Juno, do you know any good stories?",
+      "text": "Juno folds the ledger shut and sets her palm flat on the cover, a pencil tucked behind one ear. Gulls scrape along the seawall beyond the glass.\n\n\"Stories, is it? I've got plenty of the dock kind, where a load swings loose and the foreman swears the wire snapped on its own. Those aren't the ones you'd tell by a fire, Wren.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 743,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": [
+          {
+            "quote": "I've got plenty of the dock kind, where a load swings loose and the foreman swears the wire snapped on its own.",
+            "charge": "leak",
+            "told_by": "a person",
+            "why": "The line is generic dock-story flavor about a load swinging loose and a foreman blaming the wire; it states no unfound fact such as the child, Kestrel's remote controls, or crane four's lost load."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 41,
+      "typed": "I greet Juno",
+      "text": "Juno looks up from the ledger and rolls her right shoulder once, slowly, the way she does when the joint has been working too long. Her pencil goes back behind her ear.\n\n\"Afternoon, Wren. We've been at this a while, so you can take your time getting to the point. I'm not going anywhere before the bell.\" She taps two fingers on the cover and waits.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 3961,
+        "again": 1,
+        "again_ms": 7702
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 42,
+      "typed": "ask the union leader about the contraband container",
+      "text": "She turns her hand over on the desk and looks at its palm for a moment. \"I've got no word of a container like that, Wren.\"",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 6264,
+        "again": 1,
+        "again_ms": 6735
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 43,
+      "typed": "Juno Rask, who are you?",
+      "text": "She shuts the ledger over her pencil and sits back, the chair creaking. Past the window a crane hook swings slow over the water.\n\n\"Juno Rask. I drive the cranes on this quay, and when the Red Knives want one voice to shout at the bosses, they hand it to me. I've told you mine. What's yours, Wren, apart from the questions?\"\n\nShe turns the pencil end over end and waits.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1665,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 44,
+      "typed": "I tell Juno Rask about the white light I saw",
+      "text": "She lays her palm flat on the ledger cover and leaves it there. The afternoon light has gone yellow across the desk.\n\n\"A white light, is it? I know nothing about one, Wren, so I can't tell you what it was.\"\n\nShe rubs her shoulder with her free hand and waits.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 4809,
+        "again": 1,
+        "again_ms": 9891
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 45,
+      "typed": "aks Juno Rask about identity credit",
+      "text": "She lifts her glasses off her nose and folds them, then looks past you at a gull riding the wind off the water.\n\n\"Identity credit? That's not something I carry in my head, Wren. The cards and the gate clerks belong to the company, and I won't pretend I know their paperwork.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1389,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 46,
+      "typed": "never mind",
+      "text": "You turn the idea over and give it your whole attention. The minutes slide by under the afternoon sun, warm on the back of your neck, while salt wind works at a loose corner of canvas somewhere behind you. You search through what the place offers and what hangs at your hip and in your pack, but nothing new drifts into your hands. Whatever you reach for is already here or already yours, and nothing more.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2525,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 47,
+      "typed": "ask Juno Rask abuot the Choir of Moth",
+      "text": "She rubs the rag hard across her knuckles, then tucks it into her back pocket. Down the quay a crane's chain ticks as it cools in the wind.\n\n\"The Choir of Moth? That's a name I've heard off the night shift, nothing I'd swear to. The talk is it turns up in the maintenance logs, in people's dreams, in the transit audio, and in those empty virtual rooms nobody pays rent on anymore.\" She keeps her eyes on you, unhurried, one hand still balled at her side.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 5850,
+        "again": 1,
+        "again_ms": 9530
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 48,
+      "typed": "I ask Juno Rask where the fixer is",
+      "text": "She turns a spanner over in her grease-black fingers, then sets it down on the crate beside her. \"Oren Pike is a fixer, and he works out of the Saint Voltage Night Market. Ask at the stalls, and don't go waving your name about when you do.\" She looks past you at the gulls wheeling over the water.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2720,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 49,
+      "typed": "Juno Rask, who are you?",
+      "text": "She sets the tin of tea on the crate lid and turns it so the label faces her. Her shoulder clicks as she lifts her arm, and she winces.\n\n\"You're asking that like the answer's a locked gate. I'm elected strike coordinator for the Red Knives, and I still climb into a crane when the rota needs me. Every injury claim on this quay sits in my head, so don't ask me to forget one.\"",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 4744,
+        "again": 1,
+        "again_ms": 8577
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 50,
+      "typed": "Juno, how do I get to the chapel?",
+      "text": "She wipes her hands on a rag from her belt, one finger at a time, and glances up the quay toward the cranes. \"I don't know the way to the Null Chapel, Wren, and I won't draw you a map of a place I've never walked into. It's a shielded substation with grounded mesh on the walls and names written by hand. People who go there leave their shoes at the door.\"",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 5546,
+        "again": 1,
+        "again_ms": 7293
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 51,
+      "typed": "Juno, I am restless tonight.",
+      "text": "She taps a pencil twice against a tally sheet, then lays it square beside the ledger. Gulls scream over the water, and diesel hangs in the cold air between the containers.\n\n\"Restless, is it? Half this quay feels that way when the rota runs long, and there's no shame in saying so. If something's got under your skin, Wren, say it plainly, and I'll hear you out.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1644,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 52,
+      "typed": "Juno, what do you know about the Choir of Moth?",
+      "text": "She rolls her right shoulder once, slowly, the way a crane hand does after a long lift, and sets her wrench across the open toolbox lid. The steel smells of cold oil.\n\n\"I'll tell you what gets said, not what I know. It shows up in the machines, in what people dream, in the radio chatter, and in those dead rooms online. Are you dreaming of it, Wren?\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2588,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 53,
+      "typed": "I watch Nadi Vale carefully",
+      "text": "Inspector Nadi Vale is not here: at this hour, Nadi is at Saint Voltage Night Market.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 54,
+      "typed": "tell Juno my name is Wren",
+      "text": "\"Wren. I've been saying it back to you all afternoon, so it's no news to me.\" She drops the bolt into a tin with the others, and the tin rattles once before she holds still and waits for you.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 7530,
+        "again": 1,
+        "again_ms": 9203
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 55,
+      "typed": "I introduce myself to Juno Rask",
+      "text": "Juno sets the last bolt in the tin and wipes her palm down the thigh of her overalls. Through the open shutter, the gantry throws a long bar of shade across the concrete, and she watches it a moment before she looks back at you.\n\n\"Juno, then. Crane hand, strike coordinator, and the one people bring a bad claim to when nobody else will listen.\" She keeps the tin against her hip and waits.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1387,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 56,
+      "typed": "aks Juno Rask about identity credit",
+      "text": "Juno sets the tin on the bench and runs her thumb along the seam of the lid before she lets it go. \"Identity credit. That's not a term on any claim sheet I've signed, so I can't tell you what it means on this quay. Tell me what you're after and I'll say whether I know any of it.\" She folds her arms, the good shoulder forward, and waits.\n\nWord comes: The Red Knives General Strike grows worse. Word comes: The Tidebreak Seawall Failure grows worse.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 2095,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 57,
+      "typed": "Juno Rask, is this house yours?",
+      "text": "Juno tips the tin against her hip and looks past you to the shutter, where the gantry's shadow has crept a finger's width up the wall. \"No, it isn't mine. It's a back room the strike keeps for meetings when the hall's too full. I don't own anything on this quay but my own boots.\" She rolls the lid shut with her thumb, sets the tin on the bench, and rests her good hand flat beside it.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 5462,
+        "again": 1,
+        "again_ms": 6739
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 58,
+      "typed": "ask Juno Rask about Ilya Sorn",
+      "text": "\"Ilya Sorn.\" She waits, the rag bunched in her fist.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 7711,
+        "again": 1,
+        "again_ms": 7623
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 59,
+      "typed": "Juno, how do I get to the chapel?",
+      "text": "She sets down the scrap of wire she has been turning and looks at you for a long moment, the gantry's shadow still climbing the shutter. \"The Null Chapel. People say it the way they say a ward, not a street, and I've no route for you that I'd put my name to. Why do you want it, Wren?\" She pulls her cuff straight with two fingers.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1570,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 60,
+      "typed": "ask the union leader about the contraband container",
+      "text": "She folds the rag into a square on her knee and smooths it flat with her palm. The lamp over the shutter gives a thin hum. \"A contraband container? I know nothing of one on this quay, and I've heard no crew talk of one.\" She looks up and waits.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 7632,
+        "again": 1,
+        "again_ms": 6483
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 61,
+      "typed": "examine Dr. Selene Kade",
+      "text": "Dr. Selene Kade is not here: at this hour, Selene is at Halcyon Memory Clinic.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 62,
+      "typed": "what if I punched the union leader?",
+      "text": "Juno lays her pencil across the tally book and works her left shoulder with her right hand, slowly, as if the damp has settled in the joint. She keeps her eyes on you.\n\n\"Go on, then. The Harrow foremen would love a striker with a split lip to point at, and every injury claim we've filed gets buried under your fist. You'd be the story by morning, and not the one we need.\"",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1787,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 63,
+      "typed": "Good evening, Juno Rask.",
+      "text": "Juno folds the rag over the wrench on the table and turns her chair a few degrees toward you. \"Evening, Wren. The hall's emptied out, so you'll get no speeches tonight, only me and this lamp. Say what you came for, plainly.\"\n\nWord comes: The Red Knives General Strike is held in check. Word comes: The Tidebreak Seawall Failure is held in check.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 4781,
+        "again": 1,
+        "again_ms": 6987
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 64,
+      "typed": "speak with Juno Rask",
+      "text": "Juno smooths a curled strike notice flat under her palm, the rain drumming on the tin roof above her.\n\n\"Whatever you came to ask, Wren, ask it straight. I've had enough dressed-up talk to last me the winter, and I'd sooner have a bad answer than a pretty one.\"\n\nShe taps the paper once and keeps her hand on it.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 3779,
+        "again": 1,
+        "again_ms": 12020
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 65,
+      "typed": "Juno, what do you know about the Choir of Moth?",
+      "text": "She sets the pencil across the strike notice and works at a grease line on her knuckle with her thumb. \"It's a pattern, not a club, and nobody's ever shown me a membership card. It turns up in maintenance logs, in people's dreams, in the hiss between stations on transit audio, and in empty virtual rooms that nobody's paid to keep up.\" She stops rubbing and waits, pencil still in her fingers.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 4894,
+        "again": 1,
+        "again_ms": 8467
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 66,
+      "typed": "talk too Juno",
+      "text": "Juno lets the rag drop over the wrench on the bench and turns her stool to face the hero. She rolls her right shoulder once, slowly, and winces without making a fuss of it.\n\n\"Talk, then. I've got the hour and not much else, so start wherever you like, Wren. I'll stop you when I've heard enough.\" She sets her hand flat on the bench and waits.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1558,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 67,
+      "typed": "tell Juno my name is Wren",
+      "text": "Juno keeps her thumb working at the grease line and doesn't look up from the strike notice. \"I haven't forgotten it, Wren. You said it once already, and I write down what I'm told.\" She sets the pencil square beside the notice, then looks at you properly for the first time tonight.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1544,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 68,
+      "typed": "ask Juno Rask about Ilya Sorn",
+      "text": "Juno wipes her palms down the front of her trousers, one and then the other. The lamp over the bench buzzes, and past it the hall door stays propped on its wedge.\n\n\"Ilya Sorn was a former emergence engineer at Orison. He's been found at The Null Chapel.\" She folds the strike notice in half, then in half again, and keeps her eyes on you.",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 4965,
+        "again": 1,
+        "again_ms": 10346
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 69,
+      "typed": "talk too Juno",
+      "text": "Juno sets a spanner down on a folded rag and rubs the back of her neck with the heel of her hand. Somewhere down the hall a door bangs in the wind, and she waits for it to settle before she speaks.\n\n\"Go on, then. If it's none of my business, I'll say so.\"",
+      "checked": {
+        "reads": 2,
+        "reads_ms": 4694,
+        "again": 1,
+        "again_ms": 7752
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "vesper-9",
+      "campaign": "rpg_4Qa-jfZz14g-Tp-m",
+      "turn": 70,
+      "typed": "talk to Juno",
+      "text": "\"You've been circling the same question for an hour, Wren, and I don't mind it. So is this about the docks, or is it something that's been keeping you up at night?\"\n\nShe slides a washer off the pile, holds it to the light, and drops it back with the others. Outside, the cranes stand still against the dusk.",
+      "checked": {
+        "reads": 1,
+        "reads_ms": 1916,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 1,
+      "typed": "Mira, it is a great day.",
+      "text": "Mira leans against the rail of the well-house, working a loop of wet twine between her fingers. She squints past you at the pale band over the hills, then back, one brow raised. \"Great for whom, though? You have the look of someone who has walked a long way without complaining, and that's rarer than good weather.\" She tucks the twine into her sleeve and waits.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 2,
+      "typed": "Bran, my mistake, sorry.",
+      "text": "Bran doesn't look up from the tap he is wiping, the rag going round the brass spout. \"Mistake's a small coin to me, so long as it isn't paid twice.\" He sets the spout down and finally turns his eyes on you, flat and patient. \"What did you break, or who did you walk into?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 3,
+      "typed": "Mira, how do I get to the old mill?",
+      "text": "Mira glances at the twine knot in her fingers, then pulls it tight with her teeth. \"Market road, and it's a spur off it, so watch for the ruts splitting. The mill stands alone there, its wheel stopped and its timbers gone soft.\" She looks up. \"There's bandit tracks in the yard and a fire gone cold. What's pulling you out there?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 4,
+      "typed": "I nod to the barkeep",
+      "text": "Do you want to speak to Bran, or do something else?",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 5,
+      "typed": "I'd rather not rest here",
+      "text": "Mira swings her boots off the low wall and drops into the dust, shading her eyes against the thin morning sun. Somewhere behind the bakery a cart wheel creaks and goes quiet.\n\n\"Fair enough. People who say that usually have seen something, or they're sure they're about to.\" She tilts her head, studying you the way she might study a hoofprint. \"So which is it, the wind or the company?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 6,
+      "typed": "Mira, can you tell me about the road north?",
+      "text": "Mira picks a dry stalk off the wall and turns it between her fingers, her eyes on the bakery door. \"The Northern Road runs between wet pines and wagon-rutted mud for a good stretch. There's a broken milestone leaning in the ditch, so you can't miss it. Fresh hoofprints head for the pass, but the older tracks just wander off into the brush. Makes me wonder who's walking which way.\" She looks back at you, the stalk still in her fingers.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 7,
+      "typed": "Hello, Bran!",
+      "text": "Bran glances up from the tap, a rag slung over one shoulder, and sets a dented mug upside down on the bar. Behind him the kettle ticks as it cools.\n\n\"Morning. I'd be glad of a quiet one, but it's not looking like one. I haven't caught your name yet, so what do folk call you?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 8,
+      "typed": "I'll take the local rumor",
+      "text": "You ask for the local rumor, and before the request is fully out of your mouth Bran is already shaking his head. He wipes his palms on the rag at his shoulder and sets it down on the bar. There is no story in his face, only a plain refusal. Behind the counter the kettle keeps ticking as it cools, and a warm yeasty smell from the back room drifts past you.\n\nThe refusal sits on the bar between you like a coin that won't ring. No rumor passes to you, and nothing you hadn't heard before gets added to the morning. Bran turns back to the tap and lifts the dented mug he had set upside down, as if the matter is closed and the room can go back to its own noise.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 9,
+      "typed": "tak to Mira",
+      "text": "Mira sets down the spoon she has been turning in her fingers and swings her stool round to face you, one elbow still resting on the bar. Her gaze goes over your boots and back up, unhurried.\n\n\"You've crossed the room like someone with a question they're trying not to lose on the way. Go on, then. I've nowhere to be until the carts come through.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 10,
+      "typed": "Bran, what's the current news?",
+      "text": "Bran turns the dented mug on its side and runs his thumb along the rim, eyes on the work. He taps a loose cork back into a barrel, then looks up at you for the first time.\n\n\"Still no rumor from me, and I'll not sell one this morning. What I hear that's worth carrying, I carry after I've checked it. So what's the news for? A body asking after news usually wants something after.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 11,
+      "typed": "speak with the server",
+      "text": "Bran drops the rag over one shoulder and leans on the bar. Out back a cart wheel grinds over stones, and he waits for it to pass.\n\n\"Speak, then. I've heard worse openings before noon, and better from men who wanted my cellar key.\" He takes a clean cloth from his belt and starts on the next mug.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": [
+          {
+            "quote": "better from men who wanted my cellar key",
+            "charge": "off_record",
+            "told_by": "a person",
+            "why": "It is a passing quip about past customers that reads as Bran's dry humor and gives no concrete event, person, or thing a careful player would feel compelled to investigate."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 12,
+      "typed": "Bran, that sounds useful.",
+      "text": "Bran sets the mug upright on the shelf behind him and wipes a ring of dried ale off the bar with the side of his hand. He glances toward the back door, where the cart has gone quiet.\n\n\"Useful is a word men use right before they ask what it'll cost me. What are you hoping to hear, and who's paying for the answer?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 13,
+      "typed": "Bran, what's the current news?",
+      "text": "Bran sets a clean mug on the shelf and dries his hands on the cloth at his hip, glancing toward the back door as the cart rattles off down the lane. He waits, the cloth still in his fist.\n\n\"The news I've got is mostly mud and wagon talk, and most of it'll be wrong by supper. Name the road or the town you mean, and I'll tell you what I've heard and how much I'd trust it.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 14,
+      "typed": "ask the bartender what happened here",
+      "text": "Bran tucks the cloth over his shoulder and looks down the bar, where a thin ring of spilt ale is already drying on the boards. He lifts one brow.\n\n\"Happened? This room's had a dozen things happen since sunup, and most were somebody's cart losing a wheel. Be plainer for me. Is it the cart out back, or something you saw with your own eyes?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": [
+          {
+            "quote": "This room's had a dozen things happen since sunup, and most were somebody's cart losing a wheel.",
+            "charge": "off_record",
+            "told_by": "a person",
+            "why": "It is Bran's dry, vague deflection, backed by the cart noises out back in earlier scenes, and it states no specific odd event for a careful player to chase."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 15,
+      "typed": "Mira, it is a great day.",
+      "text": "Mira leans back on the bench and turns her cup a quarter turn on the table, watching the lane through the open door.\n\n\"A great day, is it? The lane's a river of mud, so you'll forgive me if I doubt you. What's made it great for you?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 16,
+      "typed": "go outside",
+      "text": "The mud grabs at your boots the moment you step off the lane and into Market Square. Rain beads on the canvas awnings, and the air is thick with fresh bread, wet wool and the sharp tang of horse leather. Voices pile over one another from the stalls that still have goods laid out. Across the square, roughly half the caravan stalls stand unused, their poles bare against the grey sky, while the traders who remain keep calling to anyone passing.\n\nThe road costs you six minutes. The mud has churned it to slurry, and every step pulls at your heels, so a walk that should have taken five drags on for six. When you reach the square, Mira is listening to the stallholders, Elara is selling at her stall, and Tomas is hauling crates past the stands. The walk and the watching leave you fifteen experience richer.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 17,
+      "typed": "ask the trader abuot the weather",
+      "text": "Elara doesn't look up from the brass scale in her hands. She sets a weight in one pan and watches the needle settle. \"The rain's meant to ease off, though I'd not bet a cart wheel on the sky. Why, are you thinking of going somewhere in it?\" She tips a handful of coins into a tin and snaps the lid shut.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 18,
+      "typed": "ask the trader abuot the notice board",
+      "text": "Elara wipes a thumb across the brass pan and holds the scale up to the grey light from the awning. \"I know nothing of a notice board, so I can't tell you what's pinned to it.\" She sets the scale down beside the tin and nudges a loose coin back into line with her finger. \"If you want news, ask the ones who sit about all day and talk too much. They'll have an opinion on everything.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 19,
+      "typed": "Elara the Merchant, that sounds useful.",
+      "text": "Elara lifts a hank of rope off its hook, runs it through her fingers, and hangs it back a finger's width further along. She glances past the awning at the mud-churned lane and waits. \"Useful is what a good rope is, and I've only the one of those. Still, you've a way of saying it that makes me think you've come to buy something. What is it you need?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 20,
+      "typed": "purchase a new torch",
+      "text": "You count a single silver piece into Elara's palm. It rings once against the brass pan of her scale, and she closes her fingers over it without looking away from you. Elara has taken your coin for the torch, and the deal is settled.\n\nThe coin disappears into the tin beside the scale, among the other copper and silver already there. Out past the awning the lane is churned to mud by carts, and the morning light lies grey and flat across the stalls. The transaction is complete, and nothing more is owed between you and Elara for it.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 21,
+      "typed": "ask the merchant what happened here",
+      "text": "Elara wipes a smear of mud from the brass scale pan with the corner of a rag, then folds the rag over the edge of the counter. Grey light slides under the awning and lies flat across the scale.\n\n\"Bandits came, and my caravans stopped coming after them. That's all I'll say for free.\" She taps the coin tin with one finger. \"Tell me what you're after, and I'll tell you what the road costs.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 22,
+      "typed": "Elara, I am restless tonight.",
+      "text": "Elara looks up from the crate she is stacking, and a lid slips from her hand and clatters onto the counter. She sets it straight with two fingers before she answers, her eyes narrowing.\n\n\"Tonight, is it? It's barely morning, and I've lamp oil to count before noon. Restless is what folk call it when they've nothing to sell and too much time on their hands.\" She waits, one eyebrow raised.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 23,
+      "typed": "Elara, what do you know about the hearth-side talk?",
+      "text": "Elara sets a stoppered flask of lamp oil on the counter and counts the coins in the tin with her thumb, not looking up. \"I know nothing of any hearth-side talk, so I can't tell you what's said at it. If you mean the fire-sitters, they'll give you more than you asked for, and you'll pay for it in ears.\" She snaps the tin lid shut.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 24,
+      "typed": "check the dagger for damage",
+      "text": "You hold the Iron Dagger up to the thin morning light and turn it slowly, watching the glow slide along the flat of the steel. Your eyes move from the guard to the point and back again, following the edge the way you would trace a line of writing. The weight sits familiar in your palm, but a glance can only tell you so much. Whether the metal has been harmed or only worn by use is not something this look can settle, and the blade gives back no answer of its own. Beyond the stall, the square is stirring, and the dagger rests in your hand while the question of what to do with that uncertainty stays open.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 25,
+      "typed": "Elara the Merchant, what is the most useful thing to know here?",
+      "text": "Elara licks her thumb and turns a page of the ledger, its columns half-filled in a cramped hand. She doesn't look up.\n\n\"Most useful? That depends what you're fool enough to spend on it. The road's the thing. Ask me about the road and I'll tell you what it costs you, and that's worth more than any gossip.\" She taps the pen twice against the page and waits.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 26,
+      "typed": "Elara, what's the current news?",
+      "text": "Elara drops a stack of coppers into a tin box and snaps the lid shut. Her eyes rest on you a moment, then drift to the empty road past the awning.\n\n\"Bandits, and the caravans have stopped coming since. Anything beyond that, you'll pay for, like everything else in this square.\"\n\nShe waits, pen still between her fingers.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 27,
+      "typed": "Elara, can you tell me about the town gate?",
+      "text": "Elara sets the lamp-oil bottle a finger's width to the left of the others and rubs a ring of spilt oil off the counter with the corner of a rag. Her gaze stays on the ledger, then lifts to the cloth awning, where the dust has gathered in its folds.\n\n\"The gate? I know nothing of it, so you'll not get a word from me about it. If it's the road you're asking after, that I can talk about, and I'll tell you what it costs.\"\n\nShe folds the rag in half and waits, the rag still in her hand.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 28,
+      "typed": "Elara, I am restless tonight.",
+      "text": "Elara's pen scratches a figure into the ledger, and she blots it with her thumb. She sets the lamp-oil bottle straight again, her eyes narrowing at the empty road past the awning before they return to you.\n\n\"Plenty come through this square with an itch in them. Most leave lighter in the purse and no easier in the head. So which are you, buyer or wanderer?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 29,
+      "typed": "Elara, who are you?",
+      "text": "She lifts a brass weight off the scale's tray, sets it back down with a clink, and squares the coins beside it into a short stack.\n\n\"Elara, merchant of this square. My caravans bring my stock, and none have come since the bandits, so I'm counting what's left before I decide anything else.\"\n\nShe slides one coin off the top of the stack and watches you over it, waiting.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 30,
+      "typed": "I ask the trader for advice",
+      "text": "She keeps her thumb in the ledger to hold the page and tilts her head at you, the way a buyer does at a price she hasn't settled on. Tallow smoke drifts in from the next stall.\n\n\"Advice is a coin like any other, and I'm short of coin this week. Ask me about the road and I'll tell you what it costs you to take it.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 31,
+      "typed": "Elara, can you tell me about the town gate?",
+      "text": "Elara sets her pen across the open ledger and wipes her fingers down her apron. Her eyes go past you to a cart wheel leaning at the stall's edge, then come back.\n\n\"The gate's no business of mine, and I've heard nothing of it worth passing on. Ask after the road, though, and I'll name you a price.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 32,
+      "typed": "go back into the tavern",
+      "text": "The Rusty Flagon Tavern closes around you in smoke and low warmth. Dark beams cross the ceiling, worn smooth where generations of shoulders have brushed them. The hearth snaps in its stone mouth, and rain patters without pause against the shutters. Beside the stairs a notice board is crowded with pinned scraps: work for caravan guards, for rat catchers, and for anyone willing to look into strange lights near the old quarry. The air smells of wet wool and burnt resin.\n\nThe road back to the tavern is slick, and the mud drags at every step. It takes six minutes where you expected five, each stride sinking before it pushes free. When you reach the Rusty Flagon Tavern and step inside again, the warmth from the fire meets you at once. Bran is the one keeping the tavern, and he is here to be dealt with.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 34,
+      "typed": "I nod to the barkeep",
+      "text": "You lift your chin toward the barkeep and let the nod hang there for a breath before you turn back to the room. The hearth snaps in its stones, and rain keeps up its steady tapping on the shutters. Wet wool and burnt resin cling to the air around you. A few minutes slip by in the ordinary noise of the tavern. When you go over your pack and the room again, nothing new has come to hand: no dish, no drink, nothing the scene has not already put in front of you.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 35,
+      "typed": "I nod to the innkeeper",
+      "text": "You let your eyes travel over the pack at your hip, then across the tables, the sideboard, and the rafters where years of smoke have blackened the beams. You take it slowly, as though something overlooked might be lying in the grain of the wood. The minutes slide past on the rhythm of the rain. Nothing new surfaces. No plate, no cup, nothing the room has not already shown you, and nothing in your own belongings has changed either.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 36,
+      "typed": "Bran, that sounds useful.",
+      "text": "Bran sets a pewter tankard upside down on the bar and rubs at a ring of old ale with his thumb. \"Useful, is it? Only if it's true, and most of what comes through that door with road dust on its boots isn't. So tell me which part you're after, and I'll tell you what I know of it.\" He looks up over the bar and waits.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 37,
+      "typed": "Hello, Bran!",
+      "text": "He takes the rag from his shoulder and wipes the bar where the tankard stood, then glances past you at the door to see it shut.\n\n\"Hello yourself. Shut that door behind you, the draught's been at my fire all morning. Now, what's brought you in out of it?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 38,
+      "typed": "tak to the barkeep",
+      "text": "Bran sets the tankard on the shelf behind him and folds his arms on the bar. He looks you over, slow, while a cart rattles past the window and a stool scrapes in the corner.\n\n\"Talk, then. I'm listening, but I've a room of thirsty men and a barrel that won't tap itself. Are you after news, or just wanting to stand somewhere warm?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 39,
+      "typed": "keep watch",
+      "text": "Which companion should keep watch: Kael, Mira, Thorin, or Elandra?",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 40,
+      "typed": "I tell Bran I found a useful shortcut",
+      "text": "He tips his head at you and keeps wiping the bar with a grey rag. \"A shortcut, is it? Which road, and where does it spit you out? I've seen more than one shortcut end in a ditch.\" He wrings the rag over the bucket at his knee and waits, eyes on your hands.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 41,
+      "typed": "ask the barkeep what happened here",
+      "text": "He lays the grey rag flat on the bar and looks at you square. \"I know of nothing that's happened in here that I'd swear to. If it's the cart out back, that's a wheel and a carter in a foul temper, and nothing more. What did you come across?\" He folds the rag in half, then in half again.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 42,
+      "typed": "I nod to the barkeep",
+      "text": "Do you want to speak to Bran, or do something else?",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 43,
+      "typed": "is it a good idea to ask Bran for help?",
+      "text": "He wipes his palms on his apron and looks at your boots, then reaches for a tankard and turns it to the light, checking the rim for smudges. \"Depends what you want help with. Tell me the whole of it first, and I'll tell you whether I'm the one to ask.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 44,
+      "typed": "Hello, Bran!",
+      "text": "Bran looks up from the tap he is tightening and gives a short nod. He sets the spanner on the bar and rubs his thumb along the grain of the cask.\n\n\"Afternoon. You're a welcome face before the carters come in roaring.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 45,
+      "typed": "Bran, what's the current news?",
+      "text": "Bran sets the tap-key on the bar and wipes his hands on his apron. He wets a rag and runs it along the wood, his eyes on your face rather than the grain.\n\n\"Nothing I'd swear to yet. What the carters bring through that door, I believe about a third of. So what have you heard that has you asking?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 46,
+      "typed": "Bran, is this house yours?",
+      "text": "Bran lifts the chalk from behind his ear and scratches a tally onto the beam over the bar. \"It's mine, every board and every debt that came with it. Why, are you looking to buy, or to find out who to owe?\" He sets the chalk down and looks at you over it, the room loud behind him.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 47,
+      "typed": "I don't want to fight",
+      "text": "Bran stops wiping and lays the rag flat under his palm. He glances at the door, where a carter's boots scrape the step.\n\n\"Nobody in here's asking you to. Fighting's bad for the barrels and worse for trade.\" He picks the rag up again. \"Is somebody pushing you toward it?\"\n\nWord comes: The failing ward grows worse.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [
+          {
+            "quote": "Word comes: The failing ward grows worse.",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "'Word comes: The failing ward grows worse' introduces an unexplained ward and news arriving from nowhere, neither in the records nor any earlier scene, and it is a notable thing a careful player would want to look into."
+          }
+        ],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 48,
+      "typed": "I apologize to the barkeep",
+      "text": "Bran turns a tankard over in his fingers and squints at its rim. \"Apology's cheap, and I've not heard what it's for yet. Out with it, then, so I know whether to take it.\" He sets the mug upside down on the shelf and keeps one eye on the door, where the carter is still scraping his boots.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 49,
+      "typed": "ask the bartender what happened here",
+      "text": "Bran sets a tankard down and turns toward the hearth, where a log settles and throws up sparks. He rubs his thumb along a dark ring on the counter. \"Nothing's happened under this roof that I've seen with my own eyes, not today. It's been carters arguing over dice and rain on the shutters. What place do you mean, and what did you hear of it?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 50,
+      "typed": "Bran, my mistake, sorry.",
+      "text": "Bran wipes his hands on the cloth over his shoulder and looks at you over the top of it, not unkindly. \"Sorry's a word I can hold, for now. Tell me what the mistake was, though, before it costs me a barrel.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 51,
+      "typed": "what does Mira look like?",
+      "text": "Mira is not here: at this hour, Mira is at Market Square.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 52,
+      "typed": "I nod to the innkeeper",
+      "text": "Do you want to say something to Bran, or ask him about something?",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 53,
+      "typed": "ask Bran abuot the road north",
+      "text": "Bran sets the rag down and drags a wet finger through a ring of spilled ale on the bar. He looks at the grey light in the window before he speaks.\n\n\"The north road runs past the mill spur, then the quarry track, and on up to Glimmerdeep Pass. It's half a day's climb from the quarry, so start early if you're going.\" He wipes the finger on his apron and picks the rag back up, eyes on the tankard.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 54,
+      "typed": "Bran, that sounds useful.",
+      "text": "Bran takes the chalk stub from its groove above the cask tap and runs it down a column of tally marks on the wall, lips moving as he counts. He stops, sets the chalk back, and studies her the way he would a stranger's coin.\n\n\"Useful is what it is when it's true, and I've learned to wait on that part. So who's been telling you it's useful, and what did they want from you for it?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 55,
+      "typed": "keep watch",
+      "text": "You settle onto a spot where you can see the whole common room and keep watch, letting the minutes slide past. Hearth smoke hangs low under the beams, and now and then a stool scrapes as someone shifts their weight. You take stock of what is around you and what you carry, and nothing new turns up to hand: the room gives you nothing you did not already see. Then Mira comes in, and her eyes move slowly across the tables, taking in every face. Word reaches you that the failing ward is being held in check.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 56,
+      "typed": "Mira, have you heard of Elara?",
+      "text": "You lean back against the wall with the cup in your hand. Mira turns her own tin cup a quarter turn on the table and studies you over its rim.\n\n\"Everyone in the market square knows Elara. She keeps the stall at the east end, where the cloth merchants crowd in on rainy days.\" Her gaze drifts to the shutters, which rattle under a gust. \"Why? Has she sold you something you'd rather not have bought?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 57,
+      "typed": "Bran, that sounds useful.",
+      "text": "He wipes a ring of water off the bar with his thumb and studies it before he answers. Rain rattles the shutters, and he glances toward the door as if the wind might bring the answer in with it.\n\n\"Plenty of things sound useful over a second cup. Which part caught you, and who gave it to you?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 58,
+      "typed": "I ask Mira for advice",
+      "text": "Mira traces a damp ring on the table with one fingertip, then looks up at you. \"Advice is free, which is the first thing to distrust about it.\" She leans back and the bench creaks under her. \"Which kind do you want: how to keep your boots dry in that mud, or how to keep your head on the road north?\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 59,
+      "typed": "Bran, is this house yours?",
+      "text": "He sets a clean mug upside down on the rack and drags the rag along the bar with the heel of his hand. Rain runs in a thin line down the window beside him.\n\n\"Asked twice now, and I'm still the one holding the lease. The leak over table four is mine too, if you want the whole inventory. What's bringing the question round again?\"\n\nHe waits, the rag balled in his fist.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 60,
+      "typed": "tak to Mira",
+      "text": "Mira turns her cup a quarter turn on the wood, the stain beneath it darker than the rest. Through the window a cart wheel drags along the lane, and she waits for it to pass before she looks up. \"You've got the face of someone who's decided I know more than I let on. Sit down if you're staying, because hovering makes me nervous.\" She tips her head toward the bench and waits, eyes still on you.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": [
+          {
+            "quote": "the stain beneath it darker than the rest",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "A darker stain under a cup is ordinary tavern table detail and the words give no sign of anything odd or mysterious to investigate."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 61,
+      "typed": "Hello, Bran!",
+      "text": "Bran licks his thumb and turns a page of the tally book, a pencil stub tucked behind one ear. He keeps his eyes on the column until the sum at its foot is done.\n\n\"Hello yourself. Is that all you wanted, a greeting, or is there something behind it?\" He taps the pencil twice against the page.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 62,
+      "typed": "Bran, what's the current news?",
+      "text": "Bran sets his rag down on the bar and folds it twice before he answers. Behind him the hearth spits damp wood, and when the door swings in a gust of cold air he glances over, then back at you.\n\n\"News comes in on the carters' boots, and most of it is mud and wishful thinking. Who's been talking to you, and what did they want for telling it?\"\n\nHe picks the rag up again and works at a ring on the wood that has already been wiped clean.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 63,
+      "typed": "go outside",
+      "text": "Evening has settled over Market Square, and lamps sputter on their poles above the wet cobbles. Awnings press close together, and every stall calls out its wares above the warm scent of baking loaves, damp stone, and oiled saddle leather. Yet a good share of the caravan pitches stand bare, with nothing set out under their canvas.\n\nThe market road has cost you time. Mud drags at your boots the whole way in, so a walk that should have taken five minutes stretches to six. Once you reach the square, you find Elara at her stall, bargaining across the counter. Tomas strains past with a crate balanced on his shoulder, and Captain Aldric stands watch over the press of people, keeping order.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 64,
+      "typed": "ask the trader abuot the notice board",
+      "text": "Elara keeps her eyes on the coins she is counting, sliding each silver piece into a leather pouch beside the brass scale. Lamplight catches the weights laid in a row along the counter.\n\n\"I know nothing of a notice board, and I've read none. If there's paper pinned up somewhere, it's not mine to tell you about.\" She pulls the pouch's drawstring tight and looks up at you, flat and unhurried.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 65,
+      "typed": "Elara the Merchant, what do you know about the rumor?",
+      "text": "Elara lifts a brass weight from the row, sets it on the scale pan, and waits for the needle to settle before she looks up. She wipes her thumb on her apron.\n\n\"I don't know which rumor you mean, and I've heard none I'd swear to. What I know is that the caravans stopped coming once the bandits showed up, and my shelves are emptying faster than I can fill them.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 66,
+      "typed": "ask the merchant about Captain Aldric",
+      "text": "Elara sets the cup she was rinsing upside down on a folded cloth and wipes her wet hands along her hips. Past the well, a dog barks at nothing in particular, and the square's far edge is already going blue.\n\n\"Captain Aldric runs the town watch. You'll find him in the square most evenings, if he isn't off somewhere he shouldn't be.\" She tips her head toward the far end of the stalls. \"Don't expect him to thank you for asking.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [
+          {
+            "quote": "if he isn't off somewhere he shouldn't be",
+            "charge": "off_record",
+            "told_by": "a person",
+            "why": "The line hints that Aldric wanders off where he shouldn't, and neither the record nor any earlier scene holds anything of the kind, so a careful player would want to ask where."
+          }
+        ],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 67,
+      "typed": "Elara, who are you?",
+      "text": "Elara tucks a stub of charcoal behind one ear and runs a finger down a column of chalked figures on the board nailed to her post. She doesn't look up until the last sum is checked.\n\n\"Elara, and this stall is mine, the one in the middle of the square with stock still on it. I sell whatever the road still brings me, which lately is less than I'd like.\" She taps the board twice. \"Anything more about me, you'll have to earn the way everyone here does.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 68,
+      "typed": "Elara the Merchant, that sounds useful.",
+      "text": "She rubs her thumb across the front of her apron and looks the hero over as if weighing them. A lantern hangs from the post behind her, its glass fogged at the edges.\n\n\"Useful is what people say right before they ask me for something for nothing. Rope, a torch, a bow, I'll name every price. The road is a different sum, and it'll cost you more than you'd like to hear.\"\n\nShe stays where she is, one hand resting on the board, and waits for the hero to choose.\n\nTomas leaves for Northern Road. Word comes: Bandits on the trade road grows worse.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [
+          {
+            "quote": "Tomas leaves for Northern Road. Word comes: Bandits on the trade road grows worse.",
+            "charge": "off_record",
+            "told_by": "narrator",
+            "why": "The line is an unattributed stray sentence appended to Elara's speech, naming Tomas and Northern Road, which appear nowhere in the game, and it is also ungrammatical and unconnected to the scene, so a careful player would notice it."
+          }
+        ],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 69,
+      "typed": "I'd like a new torch, please",
+      "text": "You set a single silver coin on the edge of the board, and Elara draws it toward her with two fingers. She turns it once in the lantern light before it vanishes into the pocket of her apron. The sale is done, and the price you agreed to has left your hand.\n\nThe silver is no longer yours, and the exchange with Elara has settled between you. Behind her the lantern's fogged glass gives off a dull amber, and the evening air over the square has turned cool enough that you feel it at the back of your hands.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 70,
+      "typed": "buy a basic repair and then look around",
+      "text": "Do you mean 'I buy Basic gear repair' or 'look at Market Square'?",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": true
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 71,
+      "typed": "Elara the Merchant, do you know any good stories?",
+      "text": "She straightens a row of torches on the board with two fingers, then tips a coin purse toward the lantern to count what is left. \"Stories don't fill a shelf, and I trade in what fills shelves. The tales passing through this square are mostly about the bandits, and I wouldn't swear to any of them.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 72,
+      "typed": "Elara the Merchant, I am restless tonight.",
+      "text": "She sets a chipped tin cup upside down on the counter and rubs her thumb along its rim. \"Restless is a poor reason to be standing at my stall after dark. Half the square has shuttered, and the rest is selling lamp oil at a crooked price.\" She glances past the well at the grey sky. \"If the bandits are what's keeping you up, I can't sell you a cure for that.\"\n\nThe cup rings faintly as it touches the wood. Somewhere past the well a dog barks twice, then stops.",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    },
+    {
+      "kind": "ordinary",
+      "world": "starter",
+      "campaign": "rpg_s7rk13wv9ru0rCqV",
+      "turn": 73,
+      "typed": "what would Elara the Merchant think if I left?",
+      "text": "Elara shuts a ledger and slides it under the counter, the lamp flame bending in the draft. Her eyes stay on the hero, not the road.\n\n\"Leave? I'd think you'd done your sums first, which most of this square hasn't. A traveler who goes is one less mouth on my stock and one more story about the road, and I'd not grudge either.\"",
+      "checked": {
+        "reads": 0,
+        "reads_ms": 0,
+        "again": 0,
+        "again_ms": 0
+      },
+      "by_rules": false,
+      "read": {
+        "counted": [],
+        "dropped": []
+      }
+    }
+  ]
+}

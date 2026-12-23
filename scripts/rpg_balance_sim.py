@@ -213,6 +213,7 @@ def _spoils_to_sell(session: Mapping[str, Any]) -> tuple[str, str] | None:
 
 
 _GEAR_SLOTS = {"main_hand": "damage_max", "body": "armor", "off_hand": "armor", "head": "armor"}
+CARE_COPPER = 60  # a purse with less than this is not worth a journey for a healer or a remedy
 SPARE_COPPER = 300  # what the player keeps for food and rooms before spending on gear
 
 
@@ -393,6 +394,66 @@ def _broker_step(session: Mapping[str, Any], quests: list[dict[str, Any]]) -> tu
     return "", posts - {_here(session)}
 
 
+# A treatment as asked of a healer, and as the hero does it (the reader's words for the treat family).
+_CARE = {"dress": ("dress my wound", "dress my wound"), "set": ("set my broken limb", "set my broken limb"),
+         "nurse": ("nurse me", "nurse myself"), "dose": ("give me a remedy", "take my remedy"),
+         "examine": ("look me over", "look myself over")}
+
+
+def _medicine(session: Mapping[str, Any], wanted: list[str]) -> str:
+    """The supply a treatment wants and the hero hasn't, by its offer's key: a known illness's own remedy, else a plain
+    one; "" when nothing is lacking."""
+    from app.apps.rpg.rules.health import course, supplies, treat
+
+    simulation = _d(session.get("simulation_state"))
+    for treatment in (treat.DRESS, treat.SET, treat.DOSE):
+        if treatment in wanted and not treat.can(simulation, treatment):
+            known = next((_s(row.get("illness")) for row in course.courses(_l(_player(session).get("conditions")))
+                          if row.get("known") is True), "")
+            return treat.SUPPLY.get(treatment) or supplies.remedy_key(known)
+    return ""
+
+
+def _care_step(session: Mapping[str, Any]) -> tuple[str, set[str]]:
+    """Care for the hero's wounds and illness (disease-and-medicine.md, 12): asked of a healer who is here, else by
+    the hero's own hands, else what it takes bought at a medicine stall; else the places to go to for it. The rules
+    are asked first, so what they would refuse (too dear, too soon, a healer too busy) is not tried."""
+    from app.apps.rpg.rules.economy.trade import buy
+    from app.apps.rpg.rules.health import healers, supplies, treat
+
+    simulation, world = _d(session.get("simulation_state")), _world(session)
+    wanted = treat.wanted(simulation)
+    if not wanted:
+        return "", set()
+    for healer in treat.here(simulation):
+        if treat.may_ask(simulation, healer):
+            continue
+        for treatment in wanted:
+            if not treat.treat(simulation, treatment, healer=healer).refused:
+                return f"I ask {_s(_d(_d(world.get('npcs')).get(healer)).get('name'))} to {_CARE[treatment][0]}.", set()
+    for treatment in wanted:
+        if not treat.treat(simulation, treatment).refused:
+            return f"I {_CARE[treatment][1]}.", set()
+    lacking = _medicine(session, wanted)
+    if not lacking:
+        return "", set()
+    stalls = set()
+    for provider_id, provider in sorted(_d(world.get("providers")).items()):
+        if not str(provider_id).endswith(supplies.STALL_SUFFIX):
+            continue
+        stalls.add(_s(_d(provider).get("location_id")))
+        if _s(_d(provider).get("location_id")) != _here(session):
+            continue
+        for offer in map(_d, _l(_d(world.get("offers")).get(provider_id))):
+            if _s(offer.get("offer_key")) == lacking:
+                outcome = buy(simulation, _s(offer.get("offer_id")), provider_id)
+                if outcome is not None and outcome.kind == "bought":
+                    return f"I buy {_s(offer.get('label'))} from {_s(_d(provider).get('provider_name'))}.", set()
+    if _purse(session) < CARE_COPPER:  # nor is a journey made for what the purse can't pay
+        return "", set()
+    return "", (stalls | set(healers.known_places(simulation).values())) - {_here(session)}
+
+
 def _command(session: Mapping[str, Any], turn: int) -> str:
     """The reasonable player's next command."""
     simulation = _d(session.get("simulation_state"))
@@ -459,6 +520,9 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
         step = _path_to(session, places)
         if step:
             return f"go to {_name(session, step)}"
+    care, healing = _care_step(session)
+    if care:
+        return care
     if hp < max_hp * 0.40:  # a night's sleep heals (a short rest does not): a room where rooms are let, else a camp
         if any(_s(_d(row).get("service_kind")) == "lodging" and _s(_d(row).get("status")) == "active"
                for row in _l(simulation.get("active_services"))):
@@ -472,6 +536,9 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
         step = _path_to(session, {place for place in _d(_world(session).get("locations")) if not _lodging(session, place)[0]})
         if step:
             return f"go to {_name(session, step)}"
+    step = _path_to(session, healing) if healing else ""
+    if step:
+        return f"go to {_name(session, step)}"
     spoils = _spoils_to_sell(session)
     if spoils:  # what the fights left them, sold to someone here who buys its kind (food is kept)
         return f"I sell my {spoils[0]} to {spoils[1]}."

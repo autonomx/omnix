@@ -110,10 +110,14 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         # Whether they may be asked to join, and their own story (party.md, 1 and 7), as the editor writes them.
         **({"recruitable": clean_text(entity.get("recruitable"))} if clean_text(entity.get("recruitable")) else {}),
         **({"personal_story": clean_text(entity.get("personal_story"))} if clean_text(entity.get("personal_story")) else {}),
+        # Someone who keeps to a wild place and lives nowhere (encounters.md): nobody's settlement.
+        **({"roams": entity["roams"]} if "roams" in entity else {}),
         # Who they are, as the author wrote it (real-people.md, 1): checked at publication, carried to the launch.
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
         # The law that wants them (crime-and-law.md, 14), as the editor writes it: checked at publication.
         **({"wanted_by": dict(entity["wanted_by"])} if isinstance(entity.get("wanted_by"), Mapping) else {}),
+        # Whether they heal (disease-and-medicine.md, 6): what isn't yes or no is refused at publication.
+        **({"heals": entity["heals"]} if entity.get("heals") is not None else {}),
         # Their kin, birth and age (family.md, 14), as the editor writes them: checked at publication.
         **({"kin": [dict(row) for row in entity["kin"] if isinstance(row, Mapping)]}
            if isinstance(entity.get("kin"), list) else {}),
@@ -141,7 +145,7 @@ def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
 # the play sections check each against its list.
 _CREATURE_CHOICES = (("creature_kind", "kind"), ("archetype", "archetype"), ("company", "group"), ("fights_by", "behaviour"),
                      ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
-                     ("master_of", "master_of"), ("lair_place_id", "lair"))
+                     ("master_of", "master_of"), ("lair_place_id", "lair"), ("carries", "carries"))
 
 
 def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:
@@ -217,7 +221,11 @@ def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"locations": [clean_text(place) for place in places if clean_text(place)]} if isinstance(places, list) else {}),
             **({"giver_id": giver} if giver else {}),
             # Its kind, as the lore names it: an intro quest at an opening's place leads that opening's log.
-            **({"tier": tier} if tier else {})}
+            **({"tier": tier} if tier else {}),
+            # A question with layers under it, as its author wrote them (deep-quests.md): never read as public lore.
+            **({"layers": entity["layers"], **({"open": True} if entity.get("open") is True else {}),
+                **({"may_use": may_use} if (may_use := _listed_texts(entity.get("may_use"))) else {})}
+               if isinstance(entity.get("layers"), list) and entity["layers"] else {})}
 
 
 _SHAPES = {"characters": _character, "regions": _region, "bestiary": _creature, "items": _item, "quests": _quest,
@@ -292,6 +300,8 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
             "name": clean_text(entity.get("name")), "region_id": clean_text(entity.get("region_id")),
             "description": public_text(entity),
         }.items() if value and not clean_text(row.get(key))}
+        if isinstance(entity.get("spots"), list) and not row.get("spots"):  # what can be searched there (deep-quests.md)
+            filled["spots"] = entity["spots"]
         if entity.get("wards") and "wards" not in row:  # its wards, written with its lore (powers.md, 10)
             filled["wards"] = entity["wards"]
         if clean_text(row.get("id")):

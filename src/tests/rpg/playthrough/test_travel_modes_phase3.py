@@ -48,10 +48,10 @@ def _cart(play: Any) -> dict[str, Any]:
 
 def _wealthy(monkeypatch: pytest.MonkeyPatch) -> None:
     """The hero sets out with forty gold, enough for a cart and its mending (the opening's purse is one gold)."""
-    from app.apps.rpg.genesis.worlds import published_launch
+    from app.apps.rpg.genesis.worlds import published_opening_state
 
-    real = published_launch.opening_kit
-    monkeypatch.setattr(published_launch, "opening_kit",
+    real = published_opening_state.opening_kit
+    monkeypatch.setattr(published_opening_state, "opening_kit",
                         lambda *args, **kwargs: {**real(*args, **kwargs),
                                                  "currency": {"gold": 40, "silver": 0, "copper": 0}})
 

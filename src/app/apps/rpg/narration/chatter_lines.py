@@ -14,13 +14,14 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.narration.chatter_sickness import problem as sickness_problem
 from app.apps.rpg.narration.talk_lines import without_directions, words
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.apps.rpg.rules.chatter import ChatterPlan
 from app.apps.rpg.rules.economy.currency import MEDIEVAL
 from app.prompts import prompt_template
 
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "3"
 MIN_LINES, MAX_LINES, MAX_WORDS = 2, 6, 30
 MAX_TOKENS, CALL_SECONDS = 400, 8.0
 PROMPT_MOST = 5400  # characters, about 1,500 tokens, the instruction and the rules included
@@ -51,6 +52,8 @@ _PROMPT = prompt_template(
     "nothing closed, found or hidden; nobody hiring. They have no parent, partner, child, brother or sister unless "
     "family says so, and name no person, place or group of this world that isn't given here. No offer of work or a sale, "
     "no payment, no threat. They don't speak to the stranger or say what the stranger said.\n"
+    "SICKNESS, when given, is one real sickness here: they may speak of it, of nobody else's, never a cure, who else has it "
+    "or how it is going. TODAY is a true thing they may mention.\n"
     "When A_CHILD_IS_THERE is true they talk only of play, food, animals, chores, family and the day: never of "
     "fighting, romance, money, other people's troubles or the stranger.\n"
     "Reply with the lines only. " + WORLD_DATA_RULE + "\nTALK: ",
@@ -77,6 +80,7 @@ def _told(plan: ChatterPlan) -> dict[str, Any]:
     told: dict[str, Any] = {
         "WHERE": plan.place, "WHEN": plan.hour, "WORLD": dict(plan.voice), "PLACE": plan.place_is,
         "MOMENT": plan.moment, "OPENS": plan.opens_with, "ABOUT": {"subject": _ABOUT.get(plan.subject, plan.subject), "given": list(plan.material)},
+        "SICKNESS": plan.sickness.said if plan.sickness else "", "TODAY": plan.today,
         "OLD_NEWS": list(plan.old_news), "A_CHILD_IS_THERE": plan.minor,
         "A": people[0], "B": people[1],
         "LAST_TIME": [[f"{letter.get(line['who'], '?')}: {line['said']}" for line in talk] for talk in plan.last_time],
@@ -192,8 +196,6 @@ EVENTS: tuple[tuple[str, re.Pattern[str]], ...] = tuple((name, re.compile(patter
                    r"washed (?:away|out)|caved in|cave-in|collapsed|earthquake|landslide|famine|(?:crops?|harvest) (?:failed|is failing|rotted)|"
                    r"(?:well|river|spring)(?:'s| is| has| ran| went)? (?:gone )?dry|shipwreck(?:ed)?|sank|derailed|explosion|exploded|blew up|"
                    r"(?:blackout|outage) (?:in|at|hit|took|last))\b"),
-    ("a sickness", r"\b(?:(?:is|are) (?:all |still )?coughing|went down with|plague|outbreak|epidemic|quarantined?|fell (?:ill|sick)|taken ill|took (?:ill|sick)|deathbed|"
-                   r"(?:the|a|this) (?:fever|flu|sickness|pox|grippe|cough|illness)(?:'s|(?: \w+)? (?:took|has|is|got|going|went|in the|at the|round|moves))|went down (?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun|yester)day|down with (?:the|a) (?:fever|pox|cough))\b"),
     ("a birth or a wedding", rf"\b(?:gave birth|having (?:a|her|their|the) (?:baby|child|twins)|midwife|had (?:a|her|their|the) (?:baby|child|boy|girl|twins)|with child|pregnant|"
                              rf"expecting (?:a|her|their) (?:baby|child|first|second)|{_BE} (?:getting |to be )?(?:married|wed|engaged|betrothed)|"
                              r"eloped|(?:the|their|his|her) wedding|marry(?:ing)? (?:him|her|off|a|the|an)|marrying|married (?:him|her|off|a|the))\b"),
@@ -382,6 +384,7 @@ def check(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], *, world: Mappi
     given, names = _given(plan), _Names(world)
     # an event counts as given only by what they were handed to talk about: one in a person's past isn't news of it
     about = words(" ".join([*plan.material, *plan.old_news, *(line["said"] for talk in plan.last_time for line in talk)]))
+    about |= words(plan.today)
     hero = "|".join(re.escape(name) for name in plan.hero_names)
     quoted = re.compile(rf"\b(?:{_STRANGER}{'|' + hero if hero else ''})\s+(?:just |once |even )?{_SPEECH}\b", re.I)
     called = rf"(?:{_CALLED}{'|' + hero if hero else ''})"
@@ -409,6 +412,9 @@ def check(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], *, world: Mappi
             return f"hero: line {index} speaks for the hero or to them"
         if event := _event(text, about, has_news=plan.subject in {"old_news", "just_happened"}):
             return f"event: line {index} tells of {event}"
+        if ill := sickness_problem(text, speaker=speaker, other=other, names=plan.names, sickness=plan.sickness,
+                                   about=about, kin=_KIN_WORDS):
+            return f"event: line {index} tells of {ill}"
         if kin := _family(text, speaker, other, plan.family):
             return f"family: line {index} ({kin})"
         if name := names.said(text, given):

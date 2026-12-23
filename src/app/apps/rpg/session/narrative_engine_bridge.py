@@ -101,6 +101,16 @@ def _life_facts(session: Mapping[str, Any]) -> dict[str, Any]:
     return {"life_facts": found} if found else {}
 
 
+def _health(session: Mapping[str, Any]) -> dict[str, Any]:
+    """The party's conditions and the place's outbreak for the writer, and who is ill or over it for the claim check
+    (disease-and-medicine.md, section 9)."""
+    from app.apps.rpg.rules.health.claims import facts, telling
+
+    simulation = _mapping(_sections.simulation_state_of(session))
+    told = telling(simulation)
+    return {"health_facts": facts(simulation), **({"health_told": told} if told else {})}
+
+
 def _fact_claims(session: Mapping[str, Any]) -> dict[str, Any]:
     """What the hero could know to have changed of the sellers, regions and people the world's facts speak of, for the
     claim check that refuses a change nothing bears out (delayed-consequences.md, section 8, Q-898). No unheard
@@ -414,8 +424,10 @@ def _request(
             **_market_words(_mapping(result.get("session"))),
             **_minor_names(_mapping(result.get("session"))),
             **_life_facts(_mapping(result.get("session"))),
+            **_health(_mapping(result.get("session"))),
             **_fact_claims(_mapping(result.get("session"))),
             **_known_stories(result),
+            **_looked_into(result),
             **_reputation_here(result),
             **_gear_facts(result),
             **_scene_telling(result, mode, interaction_token),
@@ -431,6 +443,18 @@ def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
 
     lines = narrator_lines(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
     return {"known_stories": lines} if lines else {}
+
+
+def _looked_into(result: Mapping[str, Any]) -> dict[str, Any]:
+    """What is odd here as far as the hero can see it, and what is in plain sight (deep-quests.md, section 6), for
+    the writer, and whether the scene is read once more before it is shown (Q-848); none, no key."""
+    from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
+
+    simulation = _mapping(_sections.simulation_state_of(_mapping(result.get("session"))))
+    told = for_narrator(simulation)
+    changed = [str(_mapping(row).get("type") or "") for row in _mapping(result.get("turn_pipeline")).get("changes") or ()]
+    return {**({"looked_into": told} if told else {}),
+            **({"read_for_odd": True} if read_before_shown(simulation, changed) else {})}
 
 
 def _reputation_here(result: Mapping[str, Any]) -> dict[str, Any]:
@@ -605,6 +629,8 @@ def _adopt_compact_provider_dialogue(
     npc = _mapping(visible.get("npc"))
     speaker = clean_text(npc.get("speaker")) or "NPC"
     line = clean_text(npc.get("line"))
+    diagnostics = _mapping(_mapping(result.get("first_call_semantic_advisory")).get("first_call_grounding_diagnostics"))
+    by_rules = diagnostics.get("written_by_model") is False  # the plan's own line: no answer of the model's stood
     resolved = _mapping(result.get("resolved_result") or result.get("result"))
     speaker_id = clean_text(
         npc.get("speaker_id")
@@ -651,7 +677,7 @@ def _adopt_compact_provider_dialogue(
             beat_count=1,
             metadata={
                 "provider_visible_response_adopted": True,
-                "deterministic_fallback_used": False,
+                "deterministic_fallback_used": by_rules,
             },
         ),
         delivery=DeliveryMetadata(
@@ -693,7 +719,7 @@ def _adopt_compact_provider_dialogue(
     result["llm_purpose"] = "compact_dialogue_generation"
     result["legacy_visible_prose_consumed"] = False
     result["provider_visible_prose_adopted"] = True
-    result["deterministic_fallback_used"] = False
+    result["deterministic_fallback_used"] = by_rules
     for nested_key in ("result", "resolved_result"):
         nested = _mapping(result.get(nested_key))
         if not nested:
@@ -712,7 +738,7 @@ def _adopt_compact_provider_dialogue(
                 "llm_purpose": "compact_dialogue_generation",
                 "legacy_visible_prose_consumed": False,
                 "provider_visible_prose_adopted": True,
-                "deterministic_fallback_used": False,
+                "deterministic_fallback_used": by_rules,
             }
         )
         result[nested_key] = nested

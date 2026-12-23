@@ -21,6 +21,8 @@ export interface RpgHeroSummaryPreview {
   pointsWaiting: number;
   /** The totals fights and checks use and where each comes from; absent when the campaign gives none. */
   gearSheet?: RpgGearSheet;
+  /** What hurts or ails the hero (disease-and-medicine.md, 9); absent when well. */
+  conditions?: RpgConditionPreview[];
   /** What the hero's own deeds say of them (conduct-and-character.md, 4); absent where the setting is Off. */
   yourCharacter?: RpgYourCharacterPreview;
 }
@@ -96,6 +98,13 @@ export interface RpgSurvivalPreview {
   fatiguePenalty?: number;
 }
 
+/** One of the things a body suffers, in the game's words ("hurt with a broken arm, set"). */
+export interface RpgConditionPreview {
+  label: string;
+  /** An illness that may kill: said in so many words. */
+  grave?: boolean;
+}
+
 export interface RpgPartyMemberPreview {
   avatar: string;
   /** How they look (docs/rpg/design/looks.md), as when they are here. */
@@ -117,6 +126,8 @@ export interface RpgPartyMemberPreview {
   down?: boolean;
   /** Their needs in words when pressing ("Hungry, weary"), never numbers (party.md, 4). */
   body?: string;
+  /** What hurts or ails them (disease-and-medicine.md, 9); absent when well. */
+  conditions?: RpgConditionPreview[];
   /** Their id, for an action about them (a path pick). */
   npcId?: string;
   /** Path picks waiting on their card (party.md, 5); none when nothing waits or they choose their own. */
@@ -158,6 +169,36 @@ export interface RpgQuestPreview {
   done?: string[];
   /** What it promises, as the world words it. */
   rewards?: string[];
+  /** A quest that is a question: each one asked so far, the first first (docs/rpg/design/deep-quests.md, 4). */
+  questions?: RpgQuestQuestion[];
+  /** Who or what might know more, when the hero has got nowhere for a while. */
+  hints?: string[];
+  /** It has been finished once: it can be left or gone on with, and not given up. */
+  finished?: boolean;
+}
+
+/** Something the hero can do with a question, as the log offers it: the id is sent back as it came. */
+export interface RpgQuestEnding {
+  id: string;
+  label: string;
+  warning?: string;
+}
+
+/** One question of a quest: what was found of it, what the hero knows, and what they can do about it now. */
+export interface RpgQuestQuestion {
+  question: string;
+  state: string;
+  clues: Array<{ line: string; from?: string }>;
+  answer?: string;
+  settled?: string;
+  settle: RpgQuestEnding[];
+  note?: string;
+  /** What somebody who minds the question did about it, as the hero saw it. */
+  marks?: string[];
+  /** Their coin for leaving it alone, while they stand here offering it. */
+  offer?: { id: string; label: string };
+  letLie?: string;
+  looseEnd?: { line: string; id?: string; note?: string };
 }
 
 /** Who is here and where the paths lead, by name (the player view's). */
@@ -190,6 +231,8 @@ export interface RpgPersonHerePreview {
   remembers?: RpgPersonMemoryPreview[];
   /** What they have heard of the hero, as hearsay (docs/rpg/design/news-and-reputation.md, 7); read-only. */
   heardOfYou?: string[];
+  /** How they are ill, as anyone can see (disease-and-medicine.md, 9); absent when well. */
+  ailing?: string;
   /** What they ask of the hero before they help (docs/rpg/design/real-people.md, 2, Q-135). */
   asks?: RpgPersonAskPreview[];
   /** Who they are, in words, for a section the player opens (real-people.md, 5, Q-134). */

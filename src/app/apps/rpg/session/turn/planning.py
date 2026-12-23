@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, ReadingSlots
 
@@ -18,13 +18,13 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare"]
+                           "undertaking", "spare", "treat", "settle"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
-                             "party", "talk", "ask", "look", "inspect", "broker"})
+                             "party", "talk", "ask", "look", "inspect", "broker", "treat"})
 
 
 class PlannedAction(BaseModel):
@@ -58,6 +58,9 @@ class PlannedAction(BaseModel):
     stop_id: str = ""
     trip_act: Literal["", "board", "go_on", "rejoin", "call", "give_up"] = ""
     days: int = 0
+    # The minute a wait or a journey stops at, because a grave illness begins there (disease-and-medicine.md, section
+    # 3): set only by the turn, which plays the act again up to it; never stored with the plan.
+    stop_at: int | None = Field(default=None, exclude=True)
 
 
 _MEANS = frozenset({"walk", "own", "line"})
@@ -176,6 +179,12 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="undertaking", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.split("|")[1] if "|" in reading.target_id else "")
+    if reading.family == "settle":
+        # What the hero does about a deep quest's questions (deep-quests.md, 4): the log's buttons, in typed words.
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="settle", target_id=reading.target_id, ticks=0,
+                             reason=reading.target_id.partition("|")[0])
     if reading.family == "rite" and reading.target_id.startswith("funeral:"):
         # A death's funeral, listed with the acts of faith; attending it is family's act (belief-and-culture.md, 11).
         if fighting:
@@ -195,6 +204,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="clarify", ticks=0, reason="steal_without_target",
                                  question="What do you want to take, or from whom?")
         return PlannedAction(mechanic="steal", target_id=reading.target_id, ticks=0, reason="steal")
+    if not fighting and reading.family == "check" and reading.reason == "check:medicine" and not reading.slots.step:
+        return PlannedAction(mechanic="treat", target_id=reading.target_id or "", ticks=0, reason="examine")
     if not fighting and reading.family == "check" and reading.reason.startswith("check:"):
         # A try decided by a roll (checks.md); in a fight it is no time for it.
         return PlannedAction(mechanic="check", target_id=reading.target_id or "", ticks=1,
@@ -295,6 +306,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
                                  reason=reading.slots.ride_act)
         return PlannedAction(mechanic="clarify", ticks=0, reason="ride_without_act",
                              question="Do you park it here, take it back, fill its tank, keep it hired longer, or have it mended?")
+    if reading.family == "treat":  # care for the hurt and ill (disease-and-medicine.md, 5)
+        if reading.slots.treatment:
+            return PlannedAction(mechanic="treat", target_id=reading.target_id or "", ticks=0,
+                                 second_target_id=reading.second_target_id or "", reason=reading.slots.treatment)
+        from app.apps.rpg.rules.health.treat import WHICH
+
+        return PlannedAction(mechanic="clarify", ticks=0, reason="treat_without_kind", question=WHICH)
     if reading.family == "provision":  # forage, fill, boil (needs.md); which of them, asked when the reading lacks it
         if reading.slots.provision:
             return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision)

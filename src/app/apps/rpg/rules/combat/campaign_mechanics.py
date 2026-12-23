@@ -120,6 +120,7 @@ def instantiate_campaign_creature(
         **({"leader": True} if definition.get("leader") is True else {}),
         **({"traits": [clean_text(trait) for trait in definition.get("traits") or () if clean_text(trait)]}
            if definition.get("traits") else {}),
+        **({"carries": clean_text(definition.get("carries"))} if clean_text(definition.get("carries")) else {}),
         "speaks": definition.get("speaks") is True,
         # How many points it has, the attacks it names, and what it adds to one of them a turn (action-points.md, 6).
         **({"points": int(definition["points"])} if definition.get("points") else {}),

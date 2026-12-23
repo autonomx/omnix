@@ -9,7 +9,8 @@ a target when named), have a ``companion`` (someone named, or ``anyone``) in the
 (``target``, when named), have a world ``fact`` hold a ``value``, or be thought of by someone (``regard``) at least
 ``at_least`` (dynamic-quests.md, 8). Progress is judged after every turn, against the campaign as the turn leaves it and the turn's
 own changes: a stage done advances the quest, the last one completes it and pays its rewards. A quest with a
-``deadline_hours`` fails when the time since it was taken up runs out, and its giver trusts the hero less. A quest
+``deadline_hours`` fails when the time since it was taken up runs out, and its giver trusts the hero less; so does one
+whose open step can be done only with somebody who is dead (Q-838). A quest
 with no steps advances by its places, as before (``arrival.py``). Pure: it returns the changes.
 """
 from __future__ import annotations
@@ -215,15 +216,8 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
         title = _s(quest.get("title")) or quest_id
         failed, late = _failed(quest, steps, now, facts)
         if failed:
-            if _is_act(quest):  # a failed act still ends: its ending applies, with no reward (main-story.md, 3)
-                ended, said_end = story.ending_changes(simulation, quest, facts)
-                changes.extend(ended)
-                lines.extend(said_end)
             # a deadline that passed while its next chapter was awaited was nobody's to keep (conduct-and-character.md, 3)
-            changes.append(QuestStatusChanged(quest_id=quest_id, status="failed",
-                                              cause="time" if late and not waiting else ""))
-            lines.append(f"{title} has failed: {failed}.")
-            changes.extend(giver_failed(simulation, quest, "failed"))
+            _fail(simulation, quest, facts, failed, changes, lines, cause="time" if late and not waiting else "")
             continue
         if waiting:  # its next chapter is being written: only its deadlines and failure run (section 5)
             continue
@@ -272,6 +266,10 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                 lines.append(told)
             if stage < len(steps):  # the last step is told by the quest's completion
                 lines.append(QuestNotice(f"{title}: {done}. Next: {following}."))
+        dead = _dead_end(simulation, steps[stage], counts) if stage < len(steps) else ""
+        if dead:  # judged after the turn's own steps: what they gave before they died counts
+            _fail(simulation, quest, facts, dead, changes, lines)
+            continue
         if stage >= len(steps) and stage > int(progress.get("stage") or 0):
             more = quest.get("story") is True and int(quest.get("chapter") or 1) < int(quest.get("chapters") or 1)
             if more and _s(quest.get("director")):
@@ -300,6 +298,42 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             changes.extend(giver_thanks(simulation, quest))
             lines.append(QuestNotice(f"Quest complete: {title}." + (f" {said}" if said else "")))
     return made_once(changes), lines  # a way's gift and a reward naming one unique (``rewarder`` keeps rewards apart)
+
+
+def _fail(simulation: Mapping[str, Any], quest: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]], why: str,
+          changes: list[StateChange], lines: list[str], cause: str = "") -> None:
+    """A quest failed, and why; ``cause``: ``time`` when its time ran out."""
+    quest_id = _s(quest.get("quest_id") or quest.get("id"))
+    if _is_act(quest):  # a failed act still ends: its ending applies, with no reward (main-story.md, 3)
+        ended, said_end = story.ending_changes(simulation, quest, facts)
+        changes.extend(ended)
+        lines.extend(said_end)
+    changes.append(QuestStatusChanged(quest_id=quest_id, status="failed", cause=cause))
+    lines.append(f"{_s(quest.get('title')) or quest_id} has failed: {why}.")
+    changes.extend(giver_failed(simulation, quest, "failed"))
+
+
+def _needed(condition: Mapping[str, Any]) -> str:
+    """The person a condition can't be met without ("" when it asks for nobody in particular)."""
+    if condition.get("give") or condition.get("check"):
+        return _s(condition.get("target"))
+    return _s(condition.get("talk") or condition.get("companion") or condition.get("regard"))
+
+
+def _dead_end(simulation: Mapping[str, Any], step: Mapping[str, Any], counts: Mapping[str, int]) -> str:
+    """Why a step can't be done any more ("" when it can): every way of it needs somebody who is dead (Q-838). A way
+    that needs none of the dead is still a way, and nothing is said of the ones that are shut."""
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    ways = [way for way, _ in step_ways(step) if way]
+    dead = [next((person for condition in way for person in [_needed(condition)]
+                  if _d(people.get(person)).get("dead") is True
+                  and not _holds(condition, simulation, (), counts)), "") for way in ways]
+    if not dead or not all(dead):
+        return ""
+    names = [_s(_d(people[person]).get("name")) or person for person in dict.fromkeys(dead)]
+    if len(names) == 1:
+        return f"{names[0]} is dead, and it can't be done without them"
+    return f"{', '.join(names[:-1])} and {names[-1]} are dead, and it can't be done without any of them"
 
 
 def _is_act(quest: Mapping[str, Any]) -> bool:

@@ -45,6 +45,8 @@ FOLD_IN_OWNERS: dict[str, str] = {
     # A story made from a lead, and a story's next chapter (docs/rpg/design/dynamic-quests.md, 3 and 5).
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
+    # A deep quest's next layer, kept until its question opens (docs/rpg/design/deep-quests.md, 5).
+    "gm_layer": "app.apps.rpg.rules.quest.writing:fold_layer",
     # A player's own quest, from their brief, accepted from its preview (docs/rpg/design/director-quests.md).
     "director_quest": "app.apps.rpg.rules.quest.director:fold_director",
     # A town's made people, a slice a turn, and a light one made full (docs/rpg/design/population.md, 4 and 6).

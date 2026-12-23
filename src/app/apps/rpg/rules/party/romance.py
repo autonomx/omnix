@@ -39,7 +39,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.affection import affection_held, gained_today, romance_held
 from app.apps.rpg.foundation.state.bond import DEVOTED, FRIEND, at_least
@@ -94,11 +94,14 @@ def sources(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> di
     """What the turn's committed changes offer each person's affection, before the caps: (source, move) in order."""
     from app.apps.rpg.rules.party.deeds import DEED as DEED_BOND
     from app.apps.rpg.rules.party.members import active_members, bond
+    from app.apps.rpg.rules.quest.layers import served
 
     members = {_s(row.get("npc_id")) for row in active_members(simulation)}
     flirted = {change.npc_id: change for change in changes
                if isinstance(change, MannerLanded) and change.manner == "flirting"}
     stories = _personal(simulation)
+    helped = {_s(row.get("quest_id") or row.get("id"))
+              for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))) if served(row)}
     found: dict[str, list[tuple[str, int]]] = {}
     deeds: dict[str, int] = {}
 
@@ -124,7 +127,7 @@ def sources(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> di
         elif isinstance(change, QuestStepCompleted) and change.quest_id in stories:
             add(stories[change.quest_id], STORY_STEP, STEP_AFFECTION)
         elif isinstance(change, QuestStatusChanged) and change.quest_id in stories:
-            if change.status == "completed":
+            if change.status == "completed" and change.quest_id in helped:
                 add(stories[change.quest_id], STORY_END, END_AFFECTION)
             elif change.status == "abandoned":
                 add(stories[change.quest_id], STORY_ABANDONED, ABANDONED_AFFECTION)

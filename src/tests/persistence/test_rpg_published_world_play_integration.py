@@ -445,14 +445,17 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         # A blow that leaves the hero points is answered with its result alone; the narrator speaks once, as the turn
         # ends, and is told every blow of it (action-points.md, Q-659).
         writes = len(told)
-        for _ in range(2):  # each costs three of the hero's eight points
+        for blow in range(2):  # each costs three of the hero's eight points
             struck = turn("I attack the Echo Wolf.")
+            if blow and len(told) > writes:
+                break  # cornered, with no square to walk to: nothing two points could do, so the turn ended by itself
             assert "You hit the " in struck or "You miss the " in struck, struck
             assert "Echo Wolf" in struck, struck
             combat = stored()["simulation_state"]["combat_state"]
             assert combat["active"] is True and combat["current_actor_id"] == "player"
-        assert len(told) == writes
-        turn("I end my turn.")
+        else:
+            assert len(told) == writes
+            turn("I end my turn.")
         assert len(told) == writes + 1
         assert "You strike at the " in told[-1] and "Echo Wolf twice and " in told[-1], told[-1]
         assert "dialogue" not in beat_kinds[-1], beat_kinds[-1]  # a fight is not a conversation

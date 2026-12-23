@@ -112,11 +112,14 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
 
     from app.apps.rpg.rules.belief.days import stall_shut
+    from app.apps.rpg.rules.health.sick import off_work
 
     people, today = _d(world.get("npcs")), _today(simulation)
+    ill = off_work(simulation, today)  # a counter whose keeper is ill in bed is shut (disease-and-medicine.md, 7)
     # A believer's stall is shut on a no-work day of their creed (belief-and-culture.md, 8, Q-526); others trade.
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
             if here(provider_id, _d(provider)) and provider_id not in closed
+            and not (provider_id in people and ill and (handed(simulation, provider_id) or provider_id) in ill)
             and not (provider_id in people and stall_shut(simulation, handed(simulation, provider_id) or provider_id,
                                                           today))]  # the heir's creed, for a counter handed on
 
@@ -808,8 +811,10 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         return known
     from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
 
-    rewards = {_s(reward) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
-               for reward in _l(_d(quest).get("rewards"))}
+    from app.apps.rpg.rules.quest.arrival import reward_item_id
+
+    rewards = {reward_item_id(simulation, _s(reward)) or _s(reward)
+               for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")) for reward in _l(_d(quest).get("rewards"))}
     item_id, definition_id = _s(item.get("item_id") or item.get("id")), definition_id_of(item)
     if item_id in rewards or definition_id in rewards:  # a reward made at the quest's level is still its reward
         return TradeOutcome(lines=[f"{buyer} will not buy the {name}: it was earned, not bought."], refused=True,

@@ -498,7 +498,8 @@ def _ability_errors(row: Mapping[str, Any], known: Mapping[str, Any], kinds: Map
 
 def effect_errors(tree: Mapping[str, Any]) -> list[str]:
     """The effects a new tree can't have, since no rule would keep them (section 6). Asked of a tree as it is written,
-    never of one adopted before, where they are told only."""
+    never of one adopted before, where they are told only. What ``clear_status`` names is asked in
+    ``player/tree.effect_check_errors``: a fight's conditions, or a wound or an illness."""
     errors = []
     for row in map(_d, _l(tree.get("abilities"))):
         where, power = f"ability {_s(row.get('ability_id'))}", is_power(row)
@@ -507,8 +508,6 @@ def effect_errors(tree: Mapping[str, Any]) -> list[str]:
                    for tag in _clues(row) if tag != WEAKNESS_CLUE and (not power or tag not in FINDS)]
         if not power and (_opens(row) or statuses(row, "apply_status")):
             errors.append(f"{where}: only a power opens things or leaves a condition: say which of the world's powers it belongs to (power)")
-        if any(name not in afflictions.KINDS for name in statuses(row, "clear_status")):
-            errors.append(f"{where}: clear_status's status must be one of {', '.join(afflictions.KINDS)}")
     return errors
 
 

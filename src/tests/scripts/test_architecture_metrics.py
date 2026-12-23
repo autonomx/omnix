@@ -137,7 +137,7 @@ CASES = [
     ("rpg_nondeterminism_calls", {RPG + "edge/a.py": "import random\nimport uuid\nfrom datetime import datetime\nrandom.random()\nrandom.Random(7)\nuuid.uuid4()\ndatetime.now()"}, 3),
     ("rpg_contract_bypass_imports", {RPG + "session/a.py": "from app.apps.rpg.world.contracts import Port\nfrom app.apps.rpg.world.graph import thing\nimport app.apps.rpg.session.b",
                                      RPG + "world/contracts.py": "", RPG + "world/graph.py": "", RPG + "session/b.py": ""}, 1),
-    ("rpg_python_files_over_1200_lines", {RPG + "session/a.py": "# source\n" * 1201, RPG + "session/b.py": "# source\n" * 1200}, 1),
+    ("rpg_python_files_over_999_lines", {RPG + "session/a.py": "# source\n" * 1000, RPG + "session/b.py": "# source\n" * 999}, 1),
     ("rpg_web_files_over_600_lines", {WEB + "features/rpg/Big.tsx": "x;\n" * 601, WEB + "features/rpg/Big.test.tsx": "x;\n" * 601,
                                       WEB + "features/rpg/Small.ts": "x;\n" * 600}, 1),
 ]

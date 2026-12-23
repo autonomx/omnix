@@ -52,11 +52,15 @@ def _on(row: Mapping[str, Any], day: int) -> bool:
 
 def held_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Lesson]:
     """Who a lesson holds at ``minute``, and where."""
+    from app.apps.rpg.rules.health.sick import laid_up
+
     found: dict[str, Lesson] = {}
     day, hour = divmod(minute, DAY)
-    for lesson_id, row in lessons(simulation).items():
+    held = lessons(simulation)
+    ill = laid_up(simulation, day) if held else set()  # no lesson for either while one is laid up
+    for lesson_id, row in held.items():
         start = int(row.get("hour") or 0) * 60
-        if _on(row, day) and start <= hour < start + 60:
+        if _on(row, day) and start <= hour < start + 60 and not ill & {_s(row.get("teacher")), _s(row.get("pupil"))}:
             found.setdefault(_s(row.get("teacher")), Lesson(_s(row.get("at")), TEACHING, lesson_id))
             found.setdefault(_s(row.get("pupil")), Lesson(_s(row.get("at")), LEARNING, lesson_id))
     return found

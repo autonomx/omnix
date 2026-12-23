@@ -11,6 +11,7 @@ _RETIRED_IMPORT_TOKENS = (
     "app.apps.rpg.narration.response_generation.legacy_bridge",
     "app.apps.rpg.narration.ai.world_scene_narrator_runtime",
     "world_scene_narrator_runtime",
+    "world_scene_narrator_live",
     "first_call_dialogue_result",
     "legacy_response_generator",
     "_legacy_narrate_scene",
@@ -33,6 +34,7 @@ _COMPATIBILITY_ONLY_PATHS = (
     "src/app/apps/rpg/narration/response_generation/legacy_bridge.py",
     "src/app/apps/rpg/narration/ai/world_scene_narrator.py",
     "src/app/apps/rpg/narration/ai/world_scene_narrator_runtime.py",
+    "src/app/apps/rpg/narration/ai/world_scene_narrator_live.py",
 )
 
 

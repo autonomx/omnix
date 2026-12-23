@@ -46,6 +46,8 @@ export interface RpgListenTarget {
 export const LISTEN_COMMAND = 'You listen closer.';
 /** A move's line, likewise: the server writes the move's own. */
 export const UNDERTAKING_COMMAND = 'You take a hand in it.';
+/** A quest's own button, likewise (deep-quests.md, 4). */
+export const MATTER_COMMAND = 'You act on what you know.';
 
 /** A move the card offered (undertakings.md, 9), sent back as it came. */
 export type RpgUndertakingMoveRequest = components['schemas']['RpgUndertakingMove'];
@@ -75,6 +77,13 @@ export function keepAroundYou(sessionId: string, state: unknown): void {
   else fromTheTurn.delete(sessionId);
 }
 
+/** Why the server refused a turn, in the game's words: its answer holds them at either depth. */
+function refusal(error: unknown, fallback: string): string {
+  const detail = (error as { detail?: unknown }).detail;
+  const said = typeof detail === 'object' && detail ? (detail as { detail?: unknown }).detail : detail;
+  return typeof said === 'string' && said ? said : fallback;
+}
+
 /** A turn on an undertaking, listening closer included: why it was refused, in the game's words, or "". */
 async function undertakingTurn(
   sessionId: string,
@@ -86,9 +95,7 @@ async function undertakingTurn(
     params: { path: { session_id: sessionId } },
     body: { command, undertaking },
   });
-  if (!error) return '';
-  const detail = (error as { detail?: unknown }).detail;
-  return typeof detail === 'string' && detail ? detail : fallback;
+  return error ? refusal(error, fallback) : '';
 }
 
 export const rpgTalkClient = {
@@ -113,6 +120,16 @@ export const rpgTalkClient = {
    * in the game's words, or "" when it was. */
   undertakingMove: (sessionId: string, move: RpgUndertakingMoveRequest): Promise<string> =>
     undertakingTurn(sessionId, UNDERTAKING_COMMAND, move, 'That cannot be done just now.'),
+
+  /** A button of a quest that is a question (deep-quests.md, 4), as the log offered it: a turn. Why it couldn't be
+   * done, in the game's words, or "" when it was. */
+  async matter(sessionId: string, matterId: string): Promise<string> {
+    const { error } = await api.POST('/api/rpg/sessions/{session_id}/turn', {
+      params: { path: { session_id: sessionId } },
+      body: { command: MATTER_COMMAND, matter: { matter_id: matterId } },
+    });
+    return error ? refusal(error, 'That cannot be done just now.') : '';
+  },
 
   async overheard(sessionId: string): Promise<RpgTalkThread[]> {
     const response = await unwrap(api.GET('/api/rpg/sessions/{session_id}/overheard', {

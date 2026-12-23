@@ -214,13 +214,13 @@ _SEQUEL = prompt_template(
     "\"notes\": [\"loose end\"]}}. " + ECONOMY_RULE + CHRONICLE_RULE + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _GROW = prompt_template(
-    "rpg.game_master.thread_grow", "3",
+    "rpg.game_master.thread_grow", "4",
     "You are the game master of a role-playing campaign. A story quest has ended (STORY). Does it leave a loose end "
     "worth a longer story? Most do not: answer {{\"grows\": false}} unless one clearly does. When it does, write the "
     "thread it becomes: a full throughline (hidden from the hero until a later act reveals it), a force (one of "
     "WORLD's groups, people or pressures, or a person of the story, by id), the story's scope (personal or local), "
     "and its first loose ends. The farmer's missing daughter is found, and she has joined smugglers: the farmer's "
-    "story ends, but the smugglers go on. Reply with JSON only: {{\"grows\": true, \"scope\": \"personal\", "
+    "story ends, but the smugglers go on. When STORY has never_added_up, that is its loose end, and the only one. Reply with JSON only: {{\"grows\": true, \"scope\": \"personal\", "
     "\"throughline\": {{\"title\", \"premise\", \"question\", \"force\": {{\"id\", \"name\", \"aims\", "
     "\"hidden_aims\"}}, \"tone\"}}, \"loose_ends\": [\"...\"]}}. " + ECONOMY_RULE + CHRONICLE_RULE + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
@@ -465,6 +465,8 @@ def write_sequel(session_id: str, document: Mapping[str, Any], thread_id: str, r
 
 def write_growth(session_id: str, document: Mapping[str, Any], thread_id: str, revision: int) -> dict[str, Any]:
     """Whether a finished story grows into a thread (``gm_thread_grow``)."""
+    from app.apps.rpg.foundation.state.quest_layers import layered, layers_of, loose_state
+    from app.apps.rpg.rules.arc.growth import settled_ending
     from app.apps.rpg.rules.quest.story import public_row
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -477,6 +479,10 @@ def write_growth(session_id: str, document: Mapping[str, Any], thread_id: str, r
     try:
         story = {**_d(public_row(quest)), "stakes": _s(quest.get("stakes")),
                  "endings": [_s(_d(row).get("title")) for row in _l(quest.get("endings"))]}
+        if layered(quest):  # the act that comes of it picks up what never added up (deep-quests.md, section 7)
+            story["endings"] = [ending["title"] for ending in [settled_ending(quest)] if ending]
+            story["never_added_up"] = [_s(_d(layer.get("loose_end")).get("line")) for layer in layers_of(quest)
+                                       if loose_state(layer) in {"shown", "cold"}]
         reply = _ask(_GROW, document, {"STORY": story, "OTHERS": _others(simulation, "")})
     except Exception:
         logger.warning("rpg_thread_grow_failed session=%s thread=%s", session_id, thread_id, exc_info=True)

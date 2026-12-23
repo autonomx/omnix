@@ -224,3 +224,13 @@ again before they were taken in. All thirteen are taken. The eighth draft hasn't
 | N4. *There is nothing you can do with it yet* says that an ending exists | Meant, and now the one named exception |
 | N5. A search that names no spot still says that nothing is hidden | Not in a place that has spots |
 | N6. Is somebody held by the law still a source? | Yes |
+
+## The build, 2026-12-22
+
+Three rounds by agents, read-only, on the code of branch `rpg-deep-quests`. The fixes of the third haven't been reviewed.
+
+| Round | Commit read | Verdict | Findings, all fixed |
+|---|---|---|---|
+| 1 | `31d0cda8dc` | not satisfied: 2 major, 6 minor | The two major ones: a proof in the hero's pack counted as gone with the spot it came from, and what the law held counted as gone for good |
+| 2 | `67737f90f3` | satisfied: 2 minor | A thing lent to a party member counted as gone; a clue that named one spot twice broke the search of it |
+| 3 | `7ccf839556` | satisfied: 2 minor, 1 nit | An ending that wanted a dead person's trust kept a question open for good; one person could tell one clue on two terms, and the last silently won; a needed trust wasn't checked to be a number |

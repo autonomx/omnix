@@ -9,6 +9,7 @@ from app.apps.rpg.foundation.state.changes import CompanionOrdered, CompanionRet
 from app.apps.rpg.foundation.state.member_path import POWER_PICK
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids
+from app.apps.rpg.rules.health.effects import abed
 from app.apps.rpg.rules.party.members import active_members, limit, member
 from app.apps.rpg.rules.player.requests import RequestOutcome
 
@@ -127,6 +128,8 @@ def come_back(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     at = _s(companion.get("waiting_at"))
     if at != routines.hero_location(simulation):
         return RequestOutcome([], [f"{name} is waiting at {_place(simulation, at)}."], refused=True, minutes=0)
+    if abed(simulation, npc_id):  # disease-and-medicine.md, section 8
+        return RequestOutcome([], [f"{name} is gravely ill, and can't get up to go with you."], refused=True, minutes=0)
     if len(active_members(simulation)) >= limit(simulation):
         return RequestOutcome([], [f"Your party is full: {name} can come when someone else waits or goes."],
                               refused=True, minutes=0)

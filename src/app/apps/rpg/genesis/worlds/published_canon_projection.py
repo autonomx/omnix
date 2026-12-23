@@ -20,7 +20,8 @@ _OF_POWERS = frozenset({"power_user", "powers", "harm", "teaches_powers", "wards
 # These in no part of the bible at all, whose places' entities go to the model whole (runtime_lore_materialization.py):
 # a ward's row says what it holds, and from whom it may be had (powers.md, 10).
 _LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "wards"})
-_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades"}) | _OF_POWERS
+_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades",
+                              "roams"}) | _OF_POWERS
 
 
 def _mapping(value: Any) -> dict[str, Any]:

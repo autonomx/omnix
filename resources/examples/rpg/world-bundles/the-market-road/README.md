@@ -32,17 +32,27 @@ Its magic (powers.md; `powers` and `harm_kinds` in `progression-tree.json`): Arc
 - 11 places in 5 regions, joined by 11 roads with travel times, from the Rusty Flagon up the trade road to
   Glimmerdeep Pass and the snowbound north beyond it; each place says how it is met (climate, weather at an
   opening, indoors or out) and the names players call it by;
-- 10 people with biographies, voices, goals, secrets and relationships: in town Bran the innkeeper, Mira (who will
+- 11 people with biographies, voices, goals, secrets and relationships: in town Bran the innkeeper, Mira (who will
   travel with the hero), Elara the merchant, Captain Aldric of the watch and Tomas the porter; in the north Thorin
   Ironfist, Elandra and Kael (the demo's party), Captain Bryn of the Northern Watch and Marta of the Frosted Flagon;
+  and, out in the Brushland, Wenna, who minds four sheep and doesn't say much about it;
 - how the world plays (RQ-2.0 sections): three sellers with prices, stock, restock and buy-back; a daily routine
-  and goals for each person; what each knows and on what terms; three pressures; a bestiary with fighting numbers,
+  and goals for each person; what each knows and on what terms; four pressures; a bestiary with fighting numbers,
   behaviour and loot;
 - 15 quests and the story seeds that lead to them, the town's naming the opening hook a new game can choose;
+- *The Missing Guards*, a quest that is a question with another under it (`docs/rpg/design/deep-quests.md`): what
+  happened to the two guards, and then why they wouldn't come back to town. Its two layers, the three spots that can
+  be searched for it (the tack rail, the culvert, the burnt wagon) and Wenna are Claude's, and wait for the owner's
+  review. It is `open`: a campaign that lets the storyteller write layers may grow another under it, and that one may
+  use what Bran keeps to himself (`may_use`);
 - the party (`docs/rpg/design/party.md`, 1 and 7): Bran, Elara, Captain Aldric, Captain Bryn and Marta keep posts the
   town needs and are never asked to join (`recruitable: never`); Mira's own story is *The Road Mira Charted*
   (`personal_story`), offered once she counts the hero a friend: the milestone tally, the pack at the Old Mill, and
   what her pattern came to. Written for the owner's review;
+- illness (`docs/rpg/design/disease-and-medicine.md`, 13): the grey fever, the well sickness and the rat-bite fever a
+  Giant Rat's bite carries (`illnesses`), a pressure on the town's wells that breaks out once it grows bad enough,
+  Marta to treat the sick in Frost Haven (`heals`), and each council bloc's leaning on sickness. These are Claude's,
+  and wait for the owner's review;
 - 11 square-grid maps, with spawn points, zones and portals along the roads;
 - 6 openings: one per starting place the new-game screen offers (`metadata.starting_place_key`), and the demo
   (`metadata.preset_id`), a campaign already under way: a level 14 ranger with her party, kit, quests, standing

@@ -279,6 +279,9 @@ export function RpgWorldRail({
             ))}
           </div>
         ) : <p className="rpg-here-empty">No one else is here.</p>}
+        {(here.talkTo ?? []).filter((person) => person.ailing).map((person) => (
+          <p className="rpg-here-said" key={`ails-${person.id}`}>{person.name} is {person.ailing}</p>
+        ))}
         {(here.talkTo ?? []).map((person) => <RpgHereAsks key={`asks-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
         {(here.talkTo ?? []).map((person) => <RpgHereMemories key={`remembers-${person.id}`} person={person} />)}
         {(here.talkTo ?? []).map((person) => <RpgHereHeardOf key={`heard-${person.id}`} person={person} />)}

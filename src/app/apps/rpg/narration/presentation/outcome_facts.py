@@ -13,16 +13,23 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
+    ClueFound,
     CombatAdvanced,
     ConditionsChanged,
+    EndingShut,
     ExperienceGained,
     HpChanged,
     ItemAdded,
     ItemDropped,
     ItemPickedUp,
     ItemRemoved,
+    LayerSettled,
     LevelReached,
     PurseChanged,
+    QuestionAnswered,
+    QuestionLetLie,
+    QuestionLost,
+    QuestionOpened,
     QuestOffered,
     QuestStatusChanged,
     QuestStepCompleted,
@@ -31,6 +38,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy import currency
+from app.apps.rpg.rules.health import course, words as health_words
+from app.apps.rpg.rules.routines import clock
 
 FactKind = Literal["coin", "item", "health", "condition", "experience", "level", "quest", "offer", "check", "regard",
                    "fight"]
@@ -93,15 +102,34 @@ def _item_names(document: Mapping[str, Any]) -> dict[str, str]:
     return {key: value for key, value in names.items() if key and value}
 
 
-def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | None) -> tuple[OutcomeFact, ...]:
+def _said_of_hero(document: Mapping[str, Any] | None) -> tuple[list[str], bool]:
+    """What the player had been told of the hero's body before the turn, and whether they were gravely ill."""
+    simulation = _d(_sections.simulation_state_of(_d(document)))
+    rows, now = _l(_d(_sections.player_state_of(simulation)).get("conditions")), clock(simulation)
+    return health_words.told(simulation, rows, now), _grave(rows, now)
+
+
+def _grave(rows: Sequence[Any], now: int) -> bool:
+    return any(course.stage(_d(row), now) == course.GRAVE for row in rows)
+
+
+def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | None, *,
+                  before: Mapping[str, Any] | None = None) -> tuple[OutcomeFact, ...]:
     """The turn's facts for the outcome card, in the order the rules made them."""
+    ails, grave = _said_of_hero(before)
     document = _d(document)
+    simulation = _d(_sections.simulation_state_of(document))
     titles, items = _quest_titles(document), _item_names(document)
     world = _sections.world_model_of(_d(_sections.simulation_state_of(document)))
     # A game master's story never offered (dynamic-quests.md, 4) is not shown, even as it expires; its offer is the
     # offer's own fact.
     stories = {_s(_d(row).get("quest_id")): _d(row) for row in _l(_d(_sections.quest_state_of(
         _d(_sections.simulation_state_of(document)))).get("quests")) if _d(row).get("story") is True}
+
+    rows = [_d(row) for row in _l(_d(_sections.quest_state_of(_d(_sections.simulation_state_of(document)))).get("quests"))]
+    finished = {_s(row.get("quest_id")) for row in rows if row.get("finished") is True}
+    taken_now = {change.quest_id for change in changes if isinstance(change, QuestStatusChanged)
+                 and change.status == "active" and change.quest_id not in finished}
 
     def item(item_id: str) -> str:
         return items.get(item_id) or item_id.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ")
@@ -127,9 +155,13 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
             facts.append(OutcomeFact(kind="health", text=f"{'+' if change.delta > 0 else ''}{change.delta} health",
                                      tone="gain" if change.delta > 0 else "loss"))
         elif isinstance(change, ConditionsChanged) and change.actor_id == "player":
-            kinds = [_s(_d(row).get("kind")) for row in change.conditions if _s(_d(row).get("kind"))]
-            facts.append(OutcomeFact(kind="condition", text=", ".join(kinds).capitalize() if kinds else "Recovered",
-                                     tone="loss" if kinds else "gain"))
+            kinds = health_words.told(simulation, change.conditions, clock(simulation))
+            abed = _grave(change.conditions, clock(simulation))
+            eased = set(kinds) < set(ails) or (grave and not abed)  # one of them gone, or the worst of it over
+            if kinds != ails:  # an illness that waits, or a wound closed, tells the player nothing here
+                facts.append(OutcomeFact(kind="condition", text=", ".join(kinds).capitalize() if kinds else "Recovered",
+                                         tone="gain" if eased else "loss"))
+            ails, grave = kinds, abed
         elif isinstance(change, ExperienceGained) and change.amount:
             facts.append(OutcomeFact(kind="experience", text=f"+{change.amount} experience", tone="gain"))
         elif isinstance(change, LevelReached):
@@ -143,10 +175,28 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
         elif isinstance(change, QuestStatusChanged) and change.quest_id in stories and (
                 change.status == "available" or stories[change.quest_id].get("offered_at_minute") is None):
             continue
+        elif isinstance(change, QuestStatusChanged) and change.by_log and change.quest_id in finished:
+            continue  # a finished quest with something left to follow, taken up again: its loose end says it
         elif isinstance(change, QuestStatusChanged):
             words = {"active": "taken on", "completed": "complete", "failed": "failed"}.get(change.status, change.status)
             facts.append(OutcomeFact(kind="quest", text=f"{quest(change.quest_id)}: {words}",
                                      tone="loss" if change.status == "failed" else "gain"))
+        elif isinstance(change, ClueFound):  # a deep quest's (deep-quests.md, 4): what the log now holds
+            facts.append(OutcomeFact(kind="quest", text=f"{quest(change.quest_id)}: something new in your log", tone="gain"))
+        elif isinstance(change, QuestionAnswered):
+            facts.append(OutcomeFact(kind="quest", text=f"Answered: {change.question}", tone="gain"))
+        elif isinstance(change, QuestionOpened) and change.quest_id not in taken_now:
+            facts.append(OutcomeFact(kind="quest", text=f"A new question: {change.question}"))
+        elif isinstance(change, QuestionLost):
+            facts.append(OutcomeFact(kind="quest", text=f"{'Within reach again' if change.back else 'Out of reach'}: "
+                                     f"{change.question}", tone="gain" if change.back else "loss"))
+        elif isinstance(change, QuestionLetLie):
+            facts.append(OutcomeFact(kind="quest", text=f"Let lie: {change.question}"))
+        elif isinstance(change, LayerSettled):
+            facts.append(OutcomeFact(kind="quest", text=f"{quest(change.quest_id)}: {change.label}",
+                                     tone="loss" if change.failed else "gain"))
+        elif isinstance(change, EndingShut):
+            facts.append(OutcomeFact(kind="quest", text=f"No longer open to you: {change.label}", tone="loss"))
         elif isinstance(change, CheckResolved):
             facts.append(OutcomeFact(
                 kind="check", text=(f"{change.kind.replace('_', ' ').capitalize()}: d20 {change.natural} "

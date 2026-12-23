@@ -41,6 +41,17 @@ describe('RpgEntityPlayFields', () => {
     expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:orik', kind: 'npc', group_id: 'faction:wardens' });
   });
 
+  it("writes whether a character tends the sick, as yes or no, and leaves it to their role again", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<RpgEntityPlayFields entity={{ id: 'npc:wen', kind: 'npc' }} title="Wen" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Tends the sick and the wounded'), { target: { value: 'true' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:wen', kind: 'npc', heals: true });
+    rerender(<RpgEntityPlayFields entity={{ id: 'npc:wen', kind: 'npc', heals: false }} title="Wen" onChange={onChange} />);
+    expect(screen.getByLabelText('Tends the sick and the wounded')).toHaveValue('false');
+    fireEvent.change(screen.getByLabelText('Tends the sick and the wounded'), { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:wen', kind: 'npc' });
+  });
+
   it("writes whether a character joins the party and their own story, and clears them back", () => {
     const onChange = vi.fn();
     const { rerender } = render(<RpgEntityPlayFields entity={{ id: 'npc:liora', kind: 'npc' }} title="Liora" onChange={onChange} />);

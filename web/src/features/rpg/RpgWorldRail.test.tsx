@@ -203,6 +203,15 @@ describe('RpgWorldRail', () => {
     expect(people.getByRole('button', { name: 'Tamsin' }).querySelector('svg')).toBeNull();
   });
 
+  it('says how a person here is ill, and nothing of the well', () => {
+    const talkTo = [{ id: 'npc:osk', name: 'Osk', ailing: 'feverish and weak' }, { id: 'npc:wen', name: 'Wen' },
+      { id: 'npc:mira', name: 'Mira', ailing: 'ill with a fever' }];
+    renderWithProviders(<RpgWorldRail {...baseProps} here={{ ...previewHere, talkTo }} />);
+    expect(screen.getByText('Osk is feverish and weak')).toBeInTheDocument();
+    expect(screen.getByText('Mira is ill with a fever')).toBeInTheDocument();
+    expect(screen.queryByText(/Wen is /)).toBeNull();
+  });
+
   it('lists what a person here remembers of the hero, read-only', () => {
     const here = {
       people: ['Brother Static', 'Nadi Vale'], exits: [],

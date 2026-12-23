@@ -1,7 +1,8 @@
 # Disease and medicine: illness that spreads, injuries that last, and the people who treat them
 
 Status: **ninth draft, 2026-12-21, agent-reviewed; every owner question decided, each as recommended (Q-485 to Q-513,
-Q-527 to Q-539, Q-542 to Q-543, Q-552 and Q-738 to Q-750, 2026-12-21); not built.** Checked against `main` at document
+Q-527 to Q-539, Q-542 to Q-543, Q-552 and Q-738 to Q-750, 2026-12-21); built 2026-12-21, on `main` since 2026-12-22, all
+six steps, document version 70 (68 on the branch).** What the build settled or found is in section 19. Checked against `main` at document
 version 67. The owner asked for it on 2026-12-17 ("do the same for disease plus medicine"), after a review of the
 systems the engine has: injury recovery and medicine were the hero's thinnest, and plague is only a market event, in
 which nobody falls sick and nobody dies. What each review found is in
@@ -1164,3 +1165,29 @@ long and regret it. They can hear of a fever in the next town before going there
 day and the healer turn strangers away, find out what a sick child's grandmother has and buy the right remedy before it
 turns grave, and catch it themselves on the way out. And they can see the sickness reach the town down the road with the
 next caravan, and the gates close behind it, with no case of it the game didn't commit.
+
+## 19. What the build settled
+
+- **Outbreaks were built with the rest.** Q-738 has them wait until the owner has played steps 1 to 3; the owner then
+  asked for every phase (2026-12-21). Nothing of steps 4 and 5 happens in a campaign whose Sickness is Off.
+- **The gates are set where the law is the deciding council's.** A decree covers its polity's settlements whose law it
+  keeps, not every town in its lands: in the starter world the Town Council doesn't shut Frostpine Hollow, whose law is
+  the Northern Watch's. A settlement already shut is no matter to bring again. Passing through a shut settlement on the road is no
+  offence, and a passage line goes by its stop without a night there; leaving is asked first, as going in is.
+- **A council with no leaning on `sickness` votes a quarantine down.** An unwritten leaning counts as none, and a bloc
+  with none votes against, as on every issue. So a world whose author wrote no stance on it almost never passes one (a
+  lone ruler's decree is still an even roll). The voting rule was left as it is; the shipped worlds' blocs were given stances.
+- **A course's row** stores its kind of condition as `illness`, and which illness in `illness`.
+- **The shipped worlds' illnesses, their carriers, healers and stances are Claude's**, for the owner's review.
+- **The one journey to help may be by a line** (a ferry, a coach) that the party can board and pay for, where that is
+  soonest or the only way, its fare and room reckoned for all who go. From elsewhere in the settlement the stop it
+  leaves from is open to walk to, and a companion too ill to go on is helped there. Where no way takes them all (the
+  purse, the seats), the hero may go without the companion who waits: the card and the turn both say so. A gravely ill
+  hero boards or calls no other line; a passage already taken goes on. A cab is never the only way counted: where none
+  but a cab goes, the hero is held as if nothing did.
+- **The simulated player's rule for care** (`scripts/rpg_balance_sim.py`, `_care_step`): asks a healer who is there, else
+  treats themselves, else buys what it takes at a medicine stall. With it the hero's level stays inside today's band at
+  Normal (28 campaigns of 500 turns: Aurelia 5, the starter world 9). Untreated, Aurelia's was 4.5: its wolves' bites
+  left the hero ill for days.
+- **Owed**: section 12's other bands (days ill, days injured, outbreaks), and the model gates of section 14 (the
+  narrator, chatter, intent and the World Forge).

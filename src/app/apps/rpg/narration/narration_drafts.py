@@ -77,6 +77,16 @@ def narration_draft_context(session_id: str, submission_id: str) -> Iterator[Non
                 draft.updated = time.monotonic()
 
 
+@contextmanager
+def no_draft() -> Iterator[None]:
+    """Write without a draft: for prose that is read once more before it is shown (deep-quests.md, section 6)."""
+    token = _CURRENT.set(None)
+    try:
+        yield
+    finally:
+        _CURRENT.reset(token)
+
+
 def narration_draft_active() -> bool:
     return _CURRENT.get() is not None
 
@@ -178,6 +188,7 @@ __all__ = [
     "draft_text_from_partial_json",
     "narration_draft_active",
     "narration_draft_context",
+    "no_draft",
     "publish_narration_draft",
     "read_narration_draft",
 ]

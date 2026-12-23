@@ -146,7 +146,9 @@ waits, as it does for a creature.
   anything (`settle`). Its strangers leave the world with what was kept of them (regard, memories, their place in the
   index and the sheet's relationships, a seller's stall), unless something notable passed between them and the hero:
   helped, traded with, spared (beaten, they yielded), or a quest given or offered. Those stay as people of the world
-  who roam where they were met (`roams`): met again there, still selling, remembering.
+  who roam where they were met (`roams`): met again there, still selling, remembering. A world's author may write
+  `roams: true` on a person of theirs who hides or camps in a wild place (the Market Road's Wenna): the place stays
+  wild. Without it, one person written there makes it somewhere people live, and no beast or hunter is met in it.
 
 ### State it changes
 

@@ -33,6 +33,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.party.members import active_members, all_members, bond, member, person
+from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 
 STEP_BOND, END_BOND = 5, 10  # party.md, 2
@@ -119,7 +120,7 @@ def _moves(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tup
         name = _s(row.get("name")) or npc_id
         if isinstance(change, QuestStepCompleted):
             made.append(RegardChanged(npc_id=npc_id, name=name, delta=STEP_BOND, reason=STEP))
-        elif isinstance(change, QuestStatusChanged) and change.status == "completed":
+        elif isinstance(change, QuestStatusChanged) and change.status == "completed" and served(quest):
             made.append(RegardChanged(npc_id=npc_id, name=name, delta=END_BOND, reason=END))
             if _ending_member(simulation, quest) == STAYS_BEHIND:
                 from app.apps.rpg.rules.party.join import home
