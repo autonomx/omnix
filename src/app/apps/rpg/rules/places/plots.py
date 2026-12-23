@@ -114,10 +114,11 @@ def _in_council_house(simulation: Mapping[str, Any], houses: list[str]) -> str:
     return next((house for house in houses if house in (here, C.building_of(simulation, here))), "")
 
 
-def asked_of(simulation: Mapping[str, Any], market: str) -> str:
-    """Who can be asked for a plot where the hero stands, by name; "" for nobody: at a council house, the council; an
-    office holder of whoever rules, wherever they meet; anybody of the settlement when it has no council house that
-    can be used."""
+def asked_of(simulation: Mapping[str, Any], market: str) -> tuple[str, str]:
+    """Who can be asked for a plot where the hero stands, by name, and their id where it is a person; ("", "") for
+    nobody: at a council house, the council; an office holder of whoever rules, wherever they meet; anybody of the
+    settlement when it has no council house that can be used. Of several, one who takes the hero for the hero first."""
+    from app.apps.rpg.rules.intrigue.gate import known_first
     from app.apps.rpg.rules.places import serving
     from app.apps.rpg.rules.politics.acts import holders_here
     from app.apps.rpg.rules.politics.authority import sovereign_of
@@ -125,18 +126,27 @@ def asked_of(simulation: Mapping[str, Any], market: str) -> str:
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     if not market:
-        return ""
+        return "", ""
     houses = [house for house in serving.kinds_in(simulation, market)[serving.COUNCIL]
               if not C.out_of_use(simulation, house)]
     house = _in_council_house(simulation, houses)
     if house:
-        return C.place_name(simulation, house)
+        return C.place_name(simulation, house), ""
     ruler = sovereign_of(simulation, market)
     people = _d(C.world_of(simulation).get("npcs"))
     held = [person for polity, _, person in holders_here(simulation) if ruler and polity == ruler]
     if not held and not houses:
-        held = sorted(person for person in present_now(simulation)[1] if person_settlement(simulation, person) == market)
-    return next((name for person in held if (name := _s(_d(people.get(person)).get("name")))), "")
+        held = known_first(simulation, sorted(
+            person for person in present_now(simulation)[1] if person_settlement(simulation, person) == market))
+    return next(((name, person) for person in held if (name := _s(_d(people.get(person)).get("name")))), ("", ""))
+
+
+def only_knows(simulation: Mapping[str, Any], market: str) -> str:
+    """Why whoever would be asked there won't sell a plot or take a gift: they take the hero for somebody else
+    (stealth-and-intrigue.md, section 7). "" for a council, whose deed is in the hero's own name."""
+    from app.apps.rpg.rules.intrigue import gate
+
+    return gate.only_knows(simulation, asked_of(simulation, market)[1])
 
 
 _BARRED = {  # why nobody would sell the hero a plot, and why no council would take a public work from them
@@ -193,4 +203,4 @@ def kind_refusal(simulation: Mapping[str, Any], market: str, kind: str) -> str:
 
 
 __all__ = ["BUILDS", "Lots", "NUMBERED", "Plot", "asked_of", "barred", "being_built", "free", "held_lots", "kind_refusal", "left",
-           "lots_matter", "paid_to", "price_of", "refusal"]
+           "lots_matter", "only_knows", "paid_to", "price_of", "refusal"]

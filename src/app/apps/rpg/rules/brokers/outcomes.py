@@ -166,17 +166,15 @@ def _loud(simulation: Mapping[str, Any], seen: Sequence[Any], tally: _Tally) -> 
 
 def _against(simulation: Mapping[str, Any], row: Mapping[str, Any], seen: Sequence[Any]) -> tuple[bool, bool]:
     """Whether the turn wronged the broker's group (an offence against one of them identified) and whether one of
-    them was killed."""
+    them was killed, as far as anyone can put it to the hero (stealth-and-intrigue.md, 7)."""
     from app.apps.rpg.foundation.state import law_book
+    from app.apps.rpg.rules.intrigue.quests import killed_by_the_hero
 
     people = _group_people(simulation, _s(row.get("group_id")))
     if not people:
         return False, False
     law = _d(_sections.law_of(simulation))
-    npcs = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    killed = any(_s(change.npc_id) in people for change in _of_type(seen, "person_finished")) or any(
-        _s(change.victim_id) in people and _d(npcs.get(_s(change.victim_id))).get("dead") is True
-        for change in _of_type(seen, "act_committed"))
+    killed = killed_by_the_hero(simulation, people, seen)
     wronged = any(_s(law_book.case(law, _s(change.law_id), _s(change.incident_id)).get("victim_id")) in people
                   for change in _of_type(seen, "offence_identified"))
     return wronged, killed

@@ -410,3 +410,18 @@ Verdict: **satisfied**. Round 2's fixes held, also in about 5,900 days of random
 |---|---|
 | R1, trivial. When a work's coin ran out in a stretch that went well, what the hero had earned past it was gone | Fixed: it waits in the work's row for its next coin, with a test |
 | R2, trivial. The check of a world's file let the same public work stand twice in a settlement, or at the settlement itself | Both are found now, with a test. Two bridges on two roads are right, and so are two kinds in one building |
+
+## Merged with stealth and intrigue, 2026-12-23
+
+`main` at b16d07b8a3 was merged into the branch after round 3. No agent has reviewed the merge. The campaign's document moved to version 73. Where the
+two features meet, the merge settled:
+
+| Where | What was settled |
+|---|---|
+| Setting fire in a disguise | Arson is one of the acts a guise covers; ordering a building is not |
+| The hero doesn't know who sells a plot, or whom to ask for the gift | They are refused with the reason, as for any other person they don't know, and the screen offers no plot |
+| Captives in a building | A building where somebody is held is spared by fires and sieges; clearing a ruin never names a captive whose place the hero hasn't learnt |
+| Doors that ask for a certain dress | A ruined place's door asks for nothing |
+| The court | It doesn't sit in a courthouse that is out of use |
+
+The game master's direction prompt is version 12: the branch had changed its text without a new number. Tests: `test_building_intrigue.py`.

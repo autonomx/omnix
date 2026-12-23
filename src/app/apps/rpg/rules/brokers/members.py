@@ -152,6 +152,8 @@ def join(simulation: Mapping[str, Any], broker_id: str) -> Done:
         return refused(f"{title} won't have you back yet.")
     if not W.at_post(simulation, row) or (W.channel(row) != "message" and not W.keeper_here(simulation, row)):
         return refused(f"You need to see the {W.word(row, 'keeper')} of {title} to {W.word(row, 'join')}.")
+    if stranger := W.stranger_to(simulation, row):
+        return refused(stranger)
     rival = rival_holding(simulation, row)
     if rival:
         return refused(f"{title} won't take one of {W.name(W.broker(simulation, rival))}'s: leave them first.")

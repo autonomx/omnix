@@ -186,4 +186,9 @@ def _derived(person: Mapping[str, Any], *, key: str, style: str) -> dict[str, An
             "headwear": headwear, "accessory": accessory, "source": "derived"}
 
 
-__all__ = ["hero_look", "outfit_of", "person_look"]
+def work_words() -> frozenset[str]:
+    """Every word for somebody's work that the engine knows, in either style."""
+    return frozenset(word for style in _OUTFIT_WORDS.values() for _outfit, words in style for word in words)
+
+
+__all__ = ["hero_look", "outfit_of", "person_look", "work_words"]

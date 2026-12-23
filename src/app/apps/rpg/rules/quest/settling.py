@@ -165,6 +165,17 @@ def _cant(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mappin
     return f"{_name(simulation, away)} isn't here."
 
 
+def _by_a_stranger(simulation: Mapping[str, Any], ending: Mapping[str, Any]) -> str:
+    """Why nobody an ending is told to will hear it from whoever they take the hero for ("" when they would): a deep
+    quest is between them and the hero (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    needs, present = _d(ending.get("needs")), routines.present_now(simulation)[1]
+    asked = dict.fromkeys([*map(_s, _l(needs.get("here"))), *map(_s, _d(needs.get("regard")))])
+    return next((why for npc in asked if npc in present and (why := only_knows(simulation, npc))), "")
+
+
 def settle(simulation: Mapping[str, Any], quest_id: str, layer_id: str, ending_id: str, *, turn_key: str) -> Settled:
     """One of a layer's endings taken. An ending that hangs on a check is tried once, whichever way it falls: only the
     worst band is its failure, and then its author says whether the layer is settled all the same or this ending is
@@ -177,6 +188,8 @@ def settle(simulation: Mapping[str, Any], quest_id: str, layer_id: str, ending_i
     if not ending or _s(quest.get("status")) not in {*L.RUNNING, "completed"}:
         return _refused("There is nothing like that to settle.")
     why = L.missing_for(simulation, quest, layer, ending)
+    if why in {"", "trust"} and (stranger := _by_a_stranger(simulation, ending)):
+        return _refused(stranger)
     if why:
         return _refused(_cant(simulation, quest, layer, ending, why))
     tried = _d(ending.get("check"))

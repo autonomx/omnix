@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.changes import ActCommitted, PowerLawTold, St
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime.steal import Reaction, react
+from app.apps.rpg.rules.intrigue.marks import marked
 from app.apps.rpg.rules.powers import risk
 from app.apps.rpg.rules.powers import world as powers_world
 from app.apps.rpg.rules.powers.trail import Use
@@ -156,7 +157,8 @@ def used(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool =
         act = ActCommitted(act_id=act_id, law_id=law_id, kind=KIND, place_id=here, present=noticed,
                            companions=list(N.companions_at(simulation)), decisions=decisions, band="failure",
                            day=L.today(simulation), minute=L.now(simulation), doer=doer)
-        after = react(simulation, act, decisions, victim="")
+        act = act if doer else marked(simulation, act)
+        after = react(simulation, act, list(act.decisions), victim="")
         changes += [act, *after.changes]
         if fighting:  # nobody is arrested out of a fight: the case is on the record, and the watch comes to it after
             lines.append(f"{name} is forbidden here" + (f", and {N.named(world, noticed)} saw it." if noticed else "."))

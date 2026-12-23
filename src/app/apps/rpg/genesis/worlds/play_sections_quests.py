@@ -334,7 +334,17 @@ class CharacterEffect(_Section):
         return self
 
 
-_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure", "character")
+class CaptiveEffect(_Section):
+    """Somebody taken and held, once the condition comes to hold (stealth-and-intrigue.md, 15): at a place, by a group or
+    by people of none, for a price or for one by their level. Whoever a law holds is kept by the law."""
+
+    npc: str = Field(min_length=1)
+    at: str = Field(min_length=1)
+    by: str = ""
+    ransom: int = Field(default=0, ge=0)
+
+
+_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure", "character", "captive")
 
 
 class FactEffect(_Section):
@@ -351,12 +361,13 @@ class FactEffect(_Section):
     quest: QuestEffect | None = None
     pressure: PressureEffect | None = None
     character: CharacterEffect | None = None
+    captive: CaptiveEffect | None = None
     told: str = Field(default="", max_length=600)
 
     @model_validator(mode="after")
     def _one_effect(self) -> "FactEffect":
         if sum(getattr(self, effect) is not None for effect in _EFFECTS) != 1:
             raise ValueError("fact_effect_has_one_effect")
-        if (self.standing or self.quest or self.pressure or self.character) and not self.when:
+        if (self.standing or self.quest or self.pressure or self.character or self.captive) and not self.when:
             raise ValueError("fact_effect_once_needs_a_condition")
         return self

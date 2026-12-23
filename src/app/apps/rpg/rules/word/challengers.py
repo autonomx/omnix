@@ -31,9 +31,10 @@ def due(simulation: Mapping[str, Any], here: str, *, turn_key: str) -> dict[str,
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.settings import amount
     from app.apps.rpg.rules.word.records import day_of
+    from app.apps.rpg.rules.intrigue.state import worn
     from app.apps.rpg.rules.word.reputation import reputation
 
-    if not S.words(simulation):
+    if not S.words(simulation) or worn(simulation):  # nobody knows them for the one talked of (stealth, 9)
         return None
     day = day_of(simulation)
     last = last_met(simulation)

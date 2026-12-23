@@ -63,7 +63,7 @@ def costs(simulation: Mapping[str, Any], kind: str, market: str, extra: tuple[st
 def asker(simulation: Mapping[str, Any]) -> tuple[str, str]:
     """The settlement the hero can ask about plots in from where they stand, and who answers; ("", "") for none."""
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
-    who = plots.asked_of(simulation, market)
+    who, _ = plots.asked_of(simulation, market)
     return (market, who) if who else ("", "")
 
 
@@ -114,7 +114,7 @@ def _asked(simulation: Mapping[str, Any], settlement: str, lots: plots.Lots) -> 
     market, who = asker(simulation)
     if not market or settlement != market:
         return refused_with("There is nobody here to ask for a plot.")
-    no = plots.refusal(simulation, market, lots)
+    no = plots.only_knows(simulation, market) or plots.refusal(simulation, market, lots)
     if no:
         return refused_with(no)
     free = plots.free(simulation, market, lots)
@@ -133,7 +133,8 @@ def _order(simulation: Mapping[str, Any], kind: str, plot_id: str, lots: plots.L
     market, _ = asker(simulation)
     if not market:
         return refused_with("There is nobody here to ask for a plot.")
-    no = plots.refusal(simulation, market, lots) or plots.kind_refusal(simulation, market, kind)
+    no = (plots.only_knows(simulation, market) or plots.refusal(simulation, market, lots)
+          or plots.kind_refusal(simulation, market, kind))
     if no:
         return refused_with(no)
     plot = next((plot for plot in plots.free(simulation, market, lots) if plot.id == plot_id), None)
@@ -239,10 +240,11 @@ def on_offer(simulation: Mapping[str, Any], lots: plots.Lots) -> dict[str, Any]:
     market, who = asker(simulation)
     if not market:
         return {}
-    no = plots.refusal(simulation, market, lots)
+    stranger = plots.only_knows(simulation, market)
+    no = stranger or plots.refusal(simulation, market, lots)
     kinds = [] if no else [kind for kind in plots.BUILDS if not plots.kind_refusal(simulation, market, kind)]
     priced = {kind: costs(simulation, kind, market) for kind in kinds}
-    return {"asked": who, "why_not": no, "gifts": gifts.on_offer(simulation, market),
+    return {"asked": who, "why_not": no, "gifts": [] if stranger else gifts.on_offer(simulation, market),
             "plots": [] if no else [
                 {"id": plot.id, "where": plot.where or f"plot {plot.id.removeprefix(plots.NUMBERED)}"}
                 for plot in plots.free(simulation, market, lots)],

@@ -88,10 +88,14 @@ def way_subject(simulation: Mapping[str, Any], way: Any) -> Subject:
     """A gated way of a quest (``rules/quest/marks.Way``), as the disposition reads it."""
     from app.apps.rpg.rules.quest.marks import price_copper, referred
 
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
     giver = _s(way.quest.get("giver_id") or way.quest.get("offered_by"))
     return Subject(kind="way", subject=way.address, weight=way.weight,
                    about=_s(way.step.get("summary")) or "what the hero asks of them",
-                   topics=(way.quest_id,), concerns=way.concerns, arranged=way.arranged, referred=referred(way),
+                   topics=(way.quest_id,), concerns=way.concerns, arranged=way.arranged,
+                   # nobody was told to expect whoever they take the hero for (stealth-and-intrigue.md, 7)
+                   referred=referred(way) and not fooled(simulation, way.person),
                    price_copper=price_copper(way) if way.needs == "item" else 0,
                    item=way.gives[0] if way.needs == "item" and way.gives else "",
                    own_business=bool(giver) and giver == way.person)
@@ -122,9 +126,12 @@ def trust_points(trust: int) -> int:
     return -2 if trust < 0 else 0 if trust < 25 else 1 if trust < 50 else 2 if trust < 75 else 3
 
 
-def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    relation = _d(_d(simulation.get("relationship_state")).get(npc_id))
-    return int(relation.get("trust") or relation.get("score") or 0)
+def trust_met(simulation: Mapping[str, Any], npc_id: str) -> int:
+    """How far a person trusts whoever they take the hero for (stealth-and-intrigue.md, 7): what is done for the hero to
+    their face goes by it; what is done for the hero alone (a lender's terms, romance) by ``trust_of``."""
+    from app.apps.rpg.rules.intrigue.esteem import trust_met as met
+
+    return met(simulation, npc_id)
 
 
 def relation_known(simulation: Mapping[str, Any], npc_id: str) -> bool:
@@ -135,13 +142,16 @@ def relation_known(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def trust_of(simulation: Mapping[str, Any], npc_id: str) -> int:
     """How far a person trusts the hero (-100 to 100): a lender's terms read it (world-economy.md, 18)."""
-    return _trust(simulation, npc_id)
+    from app.apps.rpg.rules.intrigue.esteem import own_trust
+
+    return own_trust(simulation, npc_id)
 
 
 def _standing_points(simulation: Mapping[str, Any], npc_id: str) -> int:
-    from app.apps.rpg.rules.consequences import standing_band, standing_with
+    from app.apps.rpg.rules.consequences import standing_band
+    from app.apps.rpg.rules.intrigue.esteem import standing_met
 
-    group = standing_with(simulation, npc_id)
+    group = standing_met(simulation, npc_id)
     if group is None:
         return 0
     band = standing_band(group[1])
@@ -194,6 +204,15 @@ def _manner_held(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return held if isinstance(held_day, int) and held_day == today else {}
 
 
+def _at_them(simulation: Mapping[str, Any], npc_id: str, grief: Mapping[str, Any]) -> bool:
+    """Whether their anger is at whoever they take the hero for now (stealth-and-intrigue.md, 7): the look they were
+    told of, or the hero."""
+    from app.apps.rpg.rules.intrigue.seen_as import disguised, seen_as
+
+    at = _s(_d(grief.get("at")).get("look"))
+    return at == (seen_as(simulation, npc_id).look if disguised(simulation) else "")
+
+
 def state_of_mind(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How they are right now, as someone who talks with the hero: ill first, as it shows (disease-and-medicine.md,
     section 9), with their grief beside it; else their ``mood``."""
@@ -215,7 +234,7 @@ def mood(simulation: Mapping[str, Any], npc_id: str) -> str:
 
     grief = grief_of(simulation, npc_id)
     if grief:
-        return "grieving, angry" if grief.get("angry") else "grieving"
+        return "grieving, angry" if grief.get("angry") and _at_them(simulation, npc_id, grief) else "grieving"
     if _pressed(simulation, npc_id):
         return "worried"
     where = routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
@@ -268,7 +287,7 @@ def willingness(simulation: Mapping[str, Any], npc_id: str, subject: Subject, pr
     manner lands, already counted."""
     profile = profile or profile_of(simulation, npc_id)
     score = profile.trait("warmth") - profile.trait("caution")
-    score += trust_points(_trust(simulation, npc_id)) + _standing_points(simulation, npc_id)
+    score += trust_points(trust_met(simulation, npc_id)) + _standing_points(simulation, npc_id)
     score += GOAL_POINTS if _goal_match(simulation, npc_id, subject) else 0
     score += INTEREST_POINTS if _interest_match(profile, subject) else 0
     score += SHIELD_POINTS if set(shields_of(simulation, npc_id, profile.shields)) & set(subject.concerns) else 0
@@ -426,12 +445,16 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
 
     held = unresolved_ask(simulation, npc_id, subject.subject)
     if held and held.get("status") == "met":
-        return Decision("grant", "met", ask=held)
+        from app.apps.rpg.rules.intrigue.rows import same_one
+
+        if same_one(simulation, npc_id, held):
+            return Decision("grant", "met", ask=held)
+        return Decision("cannot", "met_by_another", ask=held)  # owed to whoever met it (stealth-and-intrigue.md, 18)
     if conversation_ended(simulation, npc_id):
         return Decision("brush", "conversation_ended")
     if subject.kind == "fact":
         kept = ("never" if subject.shares == "never" else "not_trusted_yet" if subject.shares == "when_trusted"
-                and _trust(simulation, npc_id) < subject.trust_needed else "")
+                and trust_met(simulation, npc_id) < subject.trust_needed else "")
         if kept and subject.pressed:  # they wouldn't tell it, but a check aimed at them can get it out of them
             return (Decision("ask", "open", ask=held) if held else
                     Decision("ask", "pressed", terms=terms(simulation, npc_id, subject)))
@@ -548,7 +571,11 @@ def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = ""
 
 
 def _told(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
-    return {_s(fact) for fact in _l(_d(_d(_sections.dialogue_of(simulation)).get("known_facts")).get(npc_id))}
+    """What they have told the hero: never what the hero overheard of theirs."""
+    from app.apps.rpg.rules.intrigue.overhearing import never_told
+
+    return {_s(fact) for fact in _l(_d(_d(_sections.dialogue_of(simulation)).get("known_facts")).get(npc_id))
+            } - never_told(simulation, npc_id)
 
 
 def _item_known(simulation: Mapping[str, Any], item_id: str) -> bool:
@@ -558,5 +585,5 @@ def _item_known(simulation: Mapping[str, Any], item_id: str) -> bool:
 
 
 __all__ = ["LADDER", "TALK_CHECKS", "Aim", "Decision", "Subject", "aim", "answer", "check_difficulty", "coin_amount",
-           "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points", "manner_today", "mood", "sells", "state_of_mind", "terms", "trust_points", "way_subject",
+           "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points", "manner_today", "mood", "sells", "state_of_mind", "terms", "trust_met", "trust_of", "trust_points", "way_subject",
            "weighed", "willingness"]

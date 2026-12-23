@@ -30,7 +30,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import active_members, all_members, bond, person
+from app.apps.rpg.rules.party.members import active_members, all_members, bond, held_members, person
 
 # deed: (the leanings it favours, the leanings it opposes)
 DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
@@ -58,6 +58,7 @@ DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "bribe_refused": ((), ("honesty",)),
     "returned": (("honesty", "mercy"), ("gain",)),  # a stolen thing given back by the hero
     "escape": (("freedom", "daring"), ("law", "caution")),
+    "jailbreak": (("freedom", "loyalty"), ("law", "caution")),  # somebody taken out of a law's cells
     "delivered": (("law", "mercy"), ()),  # a wanted person taken in alive
 }
 PROFANED = "profaned"  # a taboo broken in sight, judged by belief's table, not by leanings (belief-and-culture.md, 7.2)
@@ -249,9 +250,10 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
         if gone:
             made.append(CompanionLeft(npc_id=npc_id, reason="bond", home_id=_home(simulation, npc_id)))
         lines += said
+    held = held_members(simulation)  # who is held waits for nobody, and leaves nobody
     for row in all_members(simulation):  # one left waiting sees no deeds, but minds the wait (party.md, 2 and 3)
         npc_id = _s(row.get("npc_id"))
-        if not _s(row.get("waiting_at")) or npc_id in bonds:
+        if not _s(row.get("waiting_at")) or npc_id in bonds or npc_id in held:
             continue
         name = _s(row.get("name")) or npc_id
         now = bond(simulation, npc_id)
@@ -421,6 +423,7 @@ def deed_memory_text(simulation: Mapping[str, Any], deed: Deed, witness: str) ->
         "bribe_refused": "I saw the hero try to bribe the watch.",
         "returned": f"I saw the hero give back what they had stolen from {whom}.",
         "escape": "I saw the hero break out of the cells.",
+        "jailbreak": "I saw the hero break somebody out of the cells.",
         "delivered": f"I saw the hero bring {whom} in alive.",
     }.get(deed.kind, "I saw what the hero did.")
 

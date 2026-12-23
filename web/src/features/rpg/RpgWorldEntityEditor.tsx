@@ -1,4 +1,4 @@
-import { RpgEntityPlayFields } from './RpgEntityPlayFields';
+import { RpgEntityPlayFields, withClearedFields } from './RpgEntityPlayFields';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -204,7 +204,7 @@ export function RpgWorldEntityEditor({ entity, topic, worldId }: RpgWorldEntityE
       {
         expected_draft_revision: topic.draft_revision,
         expected_content_hash: topic.content_hash,
-        changes: parseObject(rawEntityRef.current, 'Entity'),
+        changes: withClearedFields(entity.metadata, parseObject(rawEntityRef.current, 'Entity')),
       },
     ),
     onSuccess: async (result) => {

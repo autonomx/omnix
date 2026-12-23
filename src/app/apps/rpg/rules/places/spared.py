@@ -33,10 +33,11 @@ def _building(simulation: Mapping[str, Any], place_id: str) -> str:
 
 def needed(simulation: Mapping[str, Any]) -> set[str]:
     """The buildings a quest taken up or offered, a story's open act or a fact that waits names, those where somebody
-    it names works, and those whose cells hold somebody."""
+    it names works, and those where somebody is held: in the cells, or by people who are no law."""
     from app.apps.rpg.rules.arc import threads
     from app.apps.rpg.rules.crime import cells
     from app.apps.rpg.rules.crime.wanted import delivered
+    from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.later import rows_waiting
     from app.apps.rpg.rules.places.authored import _work_place
 
@@ -51,6 +52,7 @@ def needed(simulation: Mapping[str, Any]) -> set[str]:
     places |= {_work_place(simulation, npc) for npc in named if npc in people}
     places.add(_s(_d(cells.held(simulation)).get("place_id")))
     places |= {_s(row.get("place_id")) for row in delivered(simulation).values() if row.get("alive") is not False}
+    places |= {place for place, _ in captives.places(simulation).values()}
     return {_building(simulation, place) for place in places if place}
 
 

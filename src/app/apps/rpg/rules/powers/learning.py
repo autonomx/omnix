@@ -123,9 +123,12 @@ def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def teacher_here(simulation: Mapping[str, Any], ability_id: str) -> tuple[str, dict[str, Any]]:
-    """Who here teaches a power, and their terms; ("", {}) for nobody."""
+    """Who here teaches a power, and their terms; ("", {}) for nobody. One who knows the hero before one who takes them
+    for somebody else (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue.gate import known_first
+
     people = _people(_world(simulation))
-    for npc_id in sorted(routines.present_now(simulation)[1]):
+    for npc_id in known_first(simulation, sorted(routines.present_now(simulation)[1])):
         terms = taught(_d(people.get(npc_id))).get(ability_id)
         if terms is not None:
             return npc_id, terms
@@ -160,6 +163,7 @@ def learn(document: Mapping[str, Any], choice: str) -> ServiceOutcome:
     """A power learned from a teacher who is here: their price, and their hours."""
     from app.apps.rpg.rules.economy.market_trade import payee
     from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.intrigue.gate import only_knows
     from app.apps.rpg.rules.player.services import purse_of
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -175,6 +179,8 @@ def learn(document: Mapping[str, Any], choice: str) -> ServiceOutcome:
     who, terms = teacher_here(simulation, ability_id)
     if not who:
         return _refused(f"Nobody here teaches {row['name']}.", ability_id=ability_id)
+    if stranger := only_knows(simulation, who):
+        return _refused(stranger, ability_id=ability_id)
     asked = lesson_price(simulation, row["tier"], terms)
     purse = purse_of(_d(_sections.player_state_of(simulation)))
     name = _name(simulation, who)

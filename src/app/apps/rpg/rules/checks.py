@@ -132,7 +132,9 @@ def _terms(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
              # worn points and effects included (needs.md)
              rolls.term(attribute.capitalize(), survival.attribute_modifier(simulation, attribute))]
     if target_kind == "person" and kind in {"persuade", "deceive", "intimidate", "haggle"}:
-        trust = int(_d(_d(simulation.get("relationship_state")).get(target_id)).get("trust") or 0)
+        from app.apps.rpg.rules.dialogue.disposition import trust_met
+
+        trust = trust_met(simulation, target_id)  # in whoever they take the hero for
         terms.append(rolls.term("Trusts you" if trust >= 50 else "Wary of you", 2 if trust >= 50 else -2 if trust < 0 else 0))
         terms += finding.wants_terms(simulation, kind, target_id)  # what a power read they want (powers.md, 6)
     from app.apps.rpg.rules.party.callings import help_terms
@@ -209,6 +211,8 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         if kind == "persuade" and delta > 0 and target_id in routines.companions(simulation):
             delta = 0  # a member gives anyway (Q-138): persuading them is no way to bond (party.md, 2)
         return ([regard(target_id, delta, f"{kind}:{band}")] if delta else []), [line], 0
+    if kind in {"persuade", "intimidate", "deceive"} and not target_id:  # a court: what it makes of it is its own rule's
+        return [], [], 0
     if kind in {"persuade", "intimidate", "deceive"}:  # a creature that speaks, talked to (encounters.md)
         return [], [f"The {name} gives way." if won else f"The {name} is not swayed."], 0
     if kind in {"sneak", "pick_lock"}:

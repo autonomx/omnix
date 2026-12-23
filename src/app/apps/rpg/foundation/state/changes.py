@@ -31,7 +31,7 @@ from .changes_family import (
     Apprenticed, CareChanged, CarerPaid, CarerRemoved, CarerSet, ChildBorn, ChildExpected, ChildNamed, ClosenessChanged,
     ConflictResolved, ConflictTold, ConversationClosed, ConversationHeard, ConversationJoined, EstateSettled,
     ExpectingHomeChosen, FamilyScene, FeudEnded, FeudMet, FeudSworn, HeroKinMade, HomeLost, HomeSet, HouseholdOwed,
-    KinLearned, KinNewsSent, KinTied, KinUntied, LivesExpected, LivesNamed, LivesSeason, MarriageAsked, MarriageEnded,
+    KinLearned, KinNewsNamed, KinNewsSent, KinTied, KinUntied, LivesExpected, LivesNamed, LivesSeason, MarriageAsked, MarriageEnded,
     MatchDeclined, MatchMade, MilestoneReached, NewsHeard, PersonBorn, PersonDied, RebandedTold, RelationCaused,
     StallKept, StrainCounted, Wed, WordPassed,
 )
@@ -47,10 +47,15 @@ from .changes_hero import (
     PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken, ServiceUsed,
     SkillProgressed, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
 )
+from .changes_intrigue import (
+    CaptiveFreed, CaptiveLed, CaptiveTaken, CaptiveTold, CaptorsGone, GuiseDropped, GuiseLooked, GuiseMade, GuiseTied,
+    GuiseWorn, HearingClosed, HearingMoved, HearingSet, HelpAsked, HelpBrought, HelpSpent, HeroFound, HeroHid,
+    LieFound, Overheard, TakenFor,
+)
 from .changes_law import (
     ActCommitted, ActNoticed, AlertClosed, ArrestOpened, BountyPaid, BountyPosted, BountyWithdrawn, BribeTaken,
-    CasesCompacted, DecisionSetAside, EscortChanged, FinePaid, FineRemitted, HeldReturned, HuntersBribed, HushAsked,
-    HushSettled, IncidentKnown, ItemsHeld, ItemsReturned, Jailed, LockOpened, OffenceIdentified, OffenceSettled,
+    CasesCompacted, DecisionDelayed, DecisionSetAside, EscortChanged, FinePaid, FineRaised, FineRemitted, HeldReturned,
+    HuntersBribed, HushAsked, HushSettled, IncidentKnown, ItemsHeld, ItemsReturned, Jailed, LockOpened, OffenceIdentified, OffenceSettled,
     OtherActCommitted, OtherActMoved, OtherDoerMoved, PersonDelivered, PocketTried, Released, ReportMade, StandingLost,
     StandingRecovered, StopMade, StrongboxRolled, StrongboxTaken, VisitChanged, WarnedOff, WatchAlerted, WatchArrived,
 )
@@ -148,8 +153,8 @@ StateChange = Annotated[
     | BoardMoved | WarMoved | HeroPoliticsMoved
     | CaravanSpared | CaravanRobbed | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
-    | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid
-    | FineRemitted | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened
+    | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | DecisionDelayed | IncidentKnown | OffenceIdentified | FinePaid
+    | FineRemitted | FineRaised | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened
     | AlertClosed | StopMade | VisitChanged | WarnedOff | Jailed | Released | ItemsHeld | HeldReturned
     | ItemsReturned | BountyPosted | BountyPaid | BountyWithdrawn | PersonDelivered | EscortChanged | LockOpened
     | PocketTried | HushAsked | HushSettled | HuntersBribed | StandingRecovered | StandingLost | StrongboxRolled
@@ -161,6 +166,7 @@ StateChange = Annotated[
     | OwedCollected | JobWordsWritten | StoryPrepared | WorkersNamed | GroupMemberAdded | BrokerKeeperSet
     | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded
     | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
+    | KinNewsNamed
     | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
     | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
     | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
@@ -188,6 +194,10 @@ StateChange = Annotated[
     # illness, outbreaks and medicine, grouped (disease-and-medicine.md, section 10)
     | (PersonFellSick | PersonCourseChanged | PersonRecovered | HealthNoted | TreatmentGiven | OutbreakBegan
        | OutbreakSpread | OutbreakExposed | OutbreakPeopled | OutbreakEnded | HealthDayKept)
+    # stealth and intrigue's, grouped (stealth-and-intrigue.md, section 16)
+    | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard
+       | HearingSet | HearingMoved | HearingClosed | LieFound | CaptiveTaken | CaptiveTold | CaptiveFreed | CaptiveLed
+       | CaptorsGone | HelpAsked | HelpBrought | HelpSpent)
     # the world's buildings (building-and-places.md, section 14)
     | (PlaceConditionChanged | PlaceConditionKnown | PlaceRaised | PlaceCleared)
     | (BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed),

@@ -2,6 +2,7 @@ import type { AssetListResponse, JobListResponse, ReportListResponse } from '../
 import type { PersonLook } from './figures/PersonFigure';
 import type { ItemLook } from './figures/ItemIcon';
 import type { RpgOwnedPreview, RpgPlotsPreview, RpgWorkHerePreview } from './rpgPlaces';
+import type { RpgIntriguePreview } from './rpgIntrigue';
 
 export interface RpgHeroSummaryPreview {
   avatar: string;
@@ -28,6 +29,8 @@ export interface RpgHeroSummaryPreview {
   yourCharacter?: RpgYourCharacterPreview;
   /** What the hero holds and the works they pay for (building-and-places.md, 14); absent when neither. */
   owned?: RpgOwnedPreview;
+  /** A guise worn, hiding, a hearing, those held and help in the cells (stealth-and-intrigue.md, 18). */
+  intrigue?: RpgIntriguePreview;
 }
 
 /** A word that holds of the hero, and the deeds that did most for it: what was done, and where and when. */
@@ -238,6 +241,8 @@ export interface RpgPersonHerePreview {
   remembers?: RpgPersonMemoryPreview[];
   /** What they have heard of the hero, as hearsay (docs/rpg/design/news-and-reputation.md, 7); read-only. */
   heardOfYou?: string[];
+  /** The false name the hero told them, until they show that they know (stealth-and-intrigue.md, 18). */
+  toldName?: string;
   /** How they are ill, as anyone can see (disease-and-medicine.md, 9); absent when well. */
   ailing?: string;
   /** What they ask of the hero before they help (docs/rpg/design/real-people.md, 2, Q-135). */

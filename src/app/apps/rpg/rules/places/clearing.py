@@ -22,15 +22,18 @@ def rooms_of(simulation: Mapping[str, Any], place_id: str) -> set[str]:
 
 
 def _somebody(simulation: Mapping[str, Any], rooms: set[str], minute: int) -> str:
-    """The first of the people who are in it and don't go with the hero, by name."""
+    """The first of the people who are in it and don't go with the hero, by name; nobody whose place the hero doesn't
+    know is named (stealth-and-intrigue.md, 15)."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.intrigue.captives import unknown_place
 
     party = set(routines.with_hero(simulation))
     found = routines.whereabouts(simulation, minute, hero_at=routines.hero_location(simulation))
     inside = sorted({npc for npc, where in found.items() if where.location_id in rooms}
                     | {npc for npc, place in routines.waiting(simulation).items() if place in rooms})
-    people = _d(C.world_of(simulation).get("npcs"))
-    return next((_s(_d(people.get(npc)).get("name")) or "Somebody" for npc in inside if npc not in party), "")
+    people, unknown = _d(C.world_of(simulation).get("npcs")), unknown_place(simulation)
+    return next((("" if npc in unknown else _s(_d(people.get(npc)).get("name"))) or "Somebody"
+                 for npc in inside if npc not in party), "")
 
 
 def _kept_things(simulation: Mapping[str, Any], rooms: set[str]) -> bool:

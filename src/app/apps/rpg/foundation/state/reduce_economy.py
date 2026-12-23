@@ -263,7 +263,8 @@ def apply_economy(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 -
         ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
         ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,
                        "what": change.what, "copper": change.copper,
-                       "tick": int(writer.get(("simulation_state", "tick")) or 0)})
+                       "tick": int(writer.get(("simulation_state", "tick")) or 0),
+                       **({"look": dict(change.look)} if change.look else {})})
         writer.set(("simulation_state", "trade", "ledger"), ledger[-TRADE_LEDGER_KEPT:])
     else:
         return False

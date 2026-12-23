@@ -18,7 +18,7 @@ describe('RpgStoryScene', () => {
       return new Response(JSON.stringify({ ok: true, session_id: 'live', entry: {
         entry_id: 'npc:pell', family: 'person', name: 'Pell Sato', lore: { role: 'Kiosk keeper' },
         learned: { known_as: 'met', told: [], facts: [] }, links: { text: '', lore: [] },
-        with_you: { regard: 'friendly', knows_your_name: false, sells: ['Stim Patch', 'Ration Bar'],
+        with_you: { regard: 'friendly', knows_your_name: false, told_name: 'Tam', sells: ['Stim Patch', 'Ration Bar'],
                     quests: [{ title: 'A Clean Signal', status: 'active' }],
                     remembers: [{ day: 2, text: 'The hero promised to bring the frame back.', promise: 'open' }],
                     dealings: ['You bought 1 × Ration Bar from them for 3 copper'] },
@@ -45,6 +45,7 @@ describe('RpgStoryScene', () => {
     fireEvent.click(within(story).getByRole('button', { name: 'Pell Sato' }));
     const card = await screen.findByRole('region', { name: 'You and Pell Sato' });
     expect(card).toHaveTextContent('Friendly towards you · does not know your name');
+    expect(card).toHaveTextContent('You have told Pell Sato you are Tam.');
     expect(card).toHaveTextContent('Sells Stim Patch, Ration Bar');
     expect(within(card).getByRole('list', { name: 'Quests from Pell Sato' })).toHaveTextContent('A Clean Signal (under way)');
     await waitFor(() => expect(card).toHaveTextContent('Day 2 The hero promised to bring the frame back. (promise still open)'));

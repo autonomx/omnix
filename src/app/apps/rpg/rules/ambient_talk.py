@@ -34,7 +34,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from .ambient_talk_topics import (
     _log_row, _move_at, _named_in, _pair_topic, _private as _private, _READERS, _reputation as _reputation, _roll,
-    _Topic, conversation_id, CONVERSATION_MINUTES, deed_words, earshot, KINDS, LEARN_KINDS, listed, names_of,
+    _Topic, conversation_id, CONVERSATION_MINUTES, deed_words, earshot, guarded_topic, KINDS, LEARN_KINDS, listed, names_of,
     offerable_ids, OPEN_AT_A_PLACE, OPEN_MINUTES, open_threads, people_here, PeopleHere, person_of as person_of,
     pointer_live, records, SAID_DAYS, section, small_statement as small_statement, STARVED_AFTER, TELLABLE, tellable,
     tellable_memories, tone_of as tone_of, worries as worries,
@@ -61,7 +61,7 @@ def _common(simulation: Mapping[str, Any], speaker: str, topics: Sequence[str]) 
 def _lead_and_other(simulation: Mapping[str, Any], here: PeopleHere, topic: _Topic) -> tuple[str, str] | None:
     """The lead speaker and the other (section 3): the holder leads; a local tells news; small talk is led by a
     local before a companion; the other is a local before a companion, by a seeded pick."""
-    if topic.kind in {"undertaking", "private"}:
+    if topic.kind in {"guarded", "undertaking", "private"}:
         return topic.pair
     if topic.kind == "pair":
         first, second = topic.pair
@@ -133,6 +133,9 @@ def _side(simulation: Mapping[str, Any], npc_id: str, deed: str) -> str:
 def _gist(topic: _Topic, names: Mapping[str, str], lead: str, other: str) -> str:
     """The one sentence code writes from the plan (section 3), stating the ``must_say``, attributed to the lead."""
     first, second = names.get(lead, lead), names.get(other, other)
+    if topic.kind == "guarded":
+        return (f"{first} and {second} speak of what they keep between them: {topic.must_say}" if topic.must_say else
+                f"{first} and {second} lower their voices, too low for you to hear.")
     if topic.kind in {"hook", "news"}:
         return f"{first} tells {second}: {topic.must_say}"
     if topic.kind == "quest":
@@ -250,13 +253,15 @@ def _hearing(simulation: Mapping[str, Any], topic: _Topic, lead: str, *, revisio
         return list(topic.row.get("changes") or ()), ""
     if topic.kind == "private":
         from app.apps.rpg.foundation.state import social_book as SB
+        from app.apps.rpg.rules.intrigue.hiding import concealed
         from app.apps.rpg.rules.social import telling
 
         item, day, key = _d(topic.row.get("item")), int(topic.row.get("day") or 0), f"talk:{revision}:{topic.key}"
         listener = next((one for one in topic.pair if one != lead), "")
         # The one told comes to know it too, where they have room for it (Q-737); the hero, overhearing
         told = telling.heard(simulation, lead, listener, item, day, f"{key}:told") if listener else []
-        return [*told, *telling.heard(simulation, lead, SB.HERO, item, day, key, overheard=True)], ""
+        return [*told, *telling.heard(simulation, lead, SB.HERO, item, day, key, overheard=True,
+                                      in_full=concealed(simulation) is not None)], ""
     return [], ""
 
 
@@ -279,6 +284,8 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     banter = _banter(simulation, changes, here, minute, revision=revision, closed=closed)
     if banter:
         return [*closed, *banter], []
+    if any(isinstance(change, ConversationHeard) for change in changes):
+        return closed, []  # the one the hero listened to this turn (stealth-and-intrigue.md, 12)
     hearing = earshot(simulation, here)
     if (hearing == "none" or occasion(changes) or _d(_sections.combat_state_of(simulation)).get("active") is True
             or _chance(simulation) <= 0):
@@ -308,7 +315,7 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     said = _d(_d(talk.get("said")).get(here))
     fresh_since = minute - SAID_DAYS * 24 * 60
     # No topic whose MUST_SAY names a secret here, whatever reader found it: it would be the gist, shown as it is.
-    readers = {"small_talk": people, "undertaking": room}
+    readers = {"small_talk": people, "undertaking": room, "guarded": room}
     topics = {kind: [topic for topic in _READERS[kind](simulation, readers.get(kind, grown))
                      if not names_a_secret_here(simulation, topic.must_say)] for kind in KINDS}
     for kind in KINDS:
@@ -333,18 +340,44 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
             # No one talked about in their hearing without a say (the hero, for ``the_hero``, the one exception).
             if topic.subjects & (people.present - {lead, other}):
                 continue
+            said_now: list[str] = []
+            if kind == "guarded":  # the roll first: only a talk that was won holds what is said in it
+                from app.apps.rpg.rules.intrigue.overhearing import hear
+
+                fact = topic.row["fact"]
+                got = hear(simulation, fact, turn_key=f"talk:{revision}:{topic.key}", revision=revision)
+                topic = guarded_topic(fact, won=got.won)
+                heard, lead_id, said_now = got.changes, got.lead_id, got.lines
+            else:
+                heard, lead_id = _hearing(simulation, topic, lead, revision=revision)
             topic.row = {**topic.row, "place": here}
-            heard, lead_id = _hearing(simulation, topic, lead, revision=revision)
             counts = {name: (0 if name == kind else int(passed.get(name) or 0) + (1 if name in available else 0))
                       for name in KINDS if name == kind or name in available or name in passed}
             made = ConversationHeard(conversation_id=conversation_id(revision, here), place_id=here, minute=minute,
                                      plan=_plan(simulation, topic, lead, other, lead_id=lead_id), topic_key=topic.key,
                                      passed=counts)
-            return [*closed, made, *heard], []
+            return [*closed, made, *heard], said_now
     return closed, []
 
 
 # -- joining in (section 6) -----------------------------------------------------------------------------------------
+
+
+def guarded_talk(simulation: Mapping[str, Any], fact: Any, heard: Any, *, revision: int) -> list[StateChange]:
+    """The conversation the hero listened to from hiding: a thread like any other (``finding.listen``)."""
+    from app.apps.rpg.rules import routines
+
+    here, minute = routines.hero_location(simulation), routines.clock(simulation)
+    topic = guarded_topic(fact, won=heard.won)
+    topic.row["place"] = here
+    made = _closings(simulation, here, minute)
+    still = _still_open(simulation, here, made)
+    if len(still) >= OPEN_AT_A_PLACE:
+        made.append(ConversationClosed(conversation_id=still[0][0], reason="pushed"))
+    return [*made, ConversationHeard(
+        conversation_id=conversation_id(revision, here), place_id=here, minute=minute, topic_key=topic.key,
+        plan=_plan(simulation, topic, *topic.pair, lead_id=heard.lead_id),
+        passed=dict(_d(_d(section(simulation).get("passed")).get(here))))]
 
 
 def joinable(simulation: Mapping[str, Any], conversation_id: str, addressee: str, *, listening: bool = False) -> str:
@@ -362,7 +395,7 @@ def joinable(simulation: Mapping[str, Any], conversation_id: str, addressee: str
     speakers = [_s(npc) for npc in _l(row.get("speakers"))]
     if addressee not in speakers:
         return "They are not part of that conversation."
-    if row.get("hushed") is True and not listening:  # to listen closer to it is another thing (undertakings.md, 8)
+    if (row.get("hushed") is True or _s(row.get("kind")) == "guarded") and not listening:  # to listen closer to it is another thing (undertakings.md, 8)
         return "They fall quiet as you come near."
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return "Not in the middle of a fight."

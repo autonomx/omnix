@@ -112,10 +112,13 @@ def kin_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
 
 
 def _where(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, list[str]]:
-    """Where somebody is now, and every place their day takes them to."""
+    """Where somebody is now, and every place their day takes them to. Of somebody held where the hero doesn't know,
+    nothing is said of now: a layer written from this is read by the player (stealth-and-intrigue.md, 15)."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.intrigue import captives
 
-    now = routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
+    unknown = npc_id in captives.unknown_place(simulation)
+    now = None if unknown else routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
     days = [_s(_d(step).get("location_id")) for step in _l(routines.days_of(simulation).get(npc_id))]
     listed = _s(_d(_d(world_of(simulation).get("npcs")).get(npc_id)).get("location_id"))
     return _s(getattr(now, "location_id", "")), [place for place in dict.fromkeys([*days, listed]) if place]
@@ -142,7 +145,7 @@ def of_person(simulation: Mapping[str, Any], npc_id: str, chronicle: Sequence[Ma
     from app.apps.rpg.rules.consequences import group_members
     from app.apps.rpg.rules.dialogue.profiles import told
     from app.apps.rpg.rules.occupation import role_of
-    from app.apps.rpg.rules.people_memory import memories_of
+    from app.apps.rpg.rules.people_memory import memories_shown
     from app.apps.rpg.rules.social import ties as social
 
     allowed = tuple(allowed)
@@ -179,7 +182,7 @@ def of_person(simulation: Mapping[str, Any], npc_id: str, chronicle: Sequence[Ma
         for fact in map(_d, _l(entry.get("facts")) if _s(entry.get("npc_id")) == npc_id else ()):
             if _s(fact.get("shares")) != "never":
                 rows.add(f"knows-{slug(_s(fact.get('fact_id')))}", f"{name} knows: {_s(fact.get('text'))}")
-    for number, memory in enumerate(memories_of(simulation, npc_id)):
+    for number, memory in enumerate(memories_shown(simulation, npc_id)):
         rows.add(f"remembers-{number + 1}", f"{name} remembers of the hero, day {int(memory.get('day') or 1)}: "
                                             f"{_s(memory.get('text'))}")
     for quest in L.quests(simulation):

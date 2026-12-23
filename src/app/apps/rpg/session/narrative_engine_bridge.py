@@ -496,6 +496,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
         family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
     )
     from app.apps.rpg.rules.dialogue.asks import person_name
+    from app.apps.rpg.rules.crime.notice import present
+    from app.apps.rpg.rules.intrigue.hiding import concealed
+    from app.apps.rpg.rules.intrigue.telling import before_the_court, for_the_narrator
     from app.apps.rpg.rules.noticing import here_now, in_the_dark
     from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why, witnesses_of
 
@@ -505,7 +508,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     dark = in_the_dark(simulation, witnesses_of(session, interaction_id))
     # The member whose reaction the turn committed speaks it; the others are described, never quoted (party.md, 8),
     # like whoever is asleep and whoever noticed nothing of what the hero did (conduct-and-character.md, step 1b).
-    quiet = sorted({*quiet_members(simulation), *scene_now["asleep"], *dark["unaware"]})
+    unseen = concealed(simulation) is not None  # nobody but the companions knows the hero is there: none has words
+    around = present(simulation).awake if unseen else ()
+    quiet = sorted({*quiet_members(simulation), *scene_now["asleep"], *dark["unaware"], *around})
     told: dict[str, Any] = {"moment": moment(simulation),
                             "quote_speakers": [who for who in quote_speakers(simulation) if who not in quiet]}
     for key, who in (("unaware", dark["unaware"]), ("unaware_of_lie", dark["fooled"])):
@@ -513,6 +518,14 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
             told[key] = [{"npc_id": npc_id, "name": person_name(simulation, npc_id)} for npc_id in who]
     if quiet:
         told["quiet_members"] = quiet
+    if unseen:
+        told["hero_hidden"] = True  # stealth-and-intrigue.md, 18
+    hearing = before_the_court(simulation)
+    if hearing:
+        told["hero_hearing"] = hearing  # stealth-and-intrigue.md, 18
+    guise = for_the_narrator(simulation)
+    if guise:
+        told["hero_guise"] = guise  # stealth-and-intrigue.md, 18: both names, and who takes the hero for whom
     reaction = member_reaction(simulation)
     if reaction and reaction["speaker_id"] not in quiet:
         told["member_reaction"] = reaction

@@ -12,6 +12,7 @@ from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic, WorldForgeTopicGenerator
 
 from .authoring_presentations import ENTRY_LISTS
+from .entity_play_fields import replaced
 from .generation_jobs import canonical_hash
 from .targeted_generation_authorship import (
     attach_targeted_regeneration_authorship,
@@ -368,7 +369,7 @@ def _store_replacement(
         )
         prior_payload = _record(current.get("content"))
         before = _entity(prior_payload, entity_id)
-        after = {**before, **dict(replacement), "id": entity_id}
+        after = {**replaced(before, replacement), "id": entity_id}
         topic_rows = _world_topics(work, context, world_id)
         validate_entity_references(after, _known_ids(topic_rows, world_id).union({entity_id}))
         payload = replace_entity_content(

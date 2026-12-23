@@ -122,8 +122,9 @@ def _outcomes(sections: WorldPlaySections) -> list[Mapping[str, Any]]:
 
 
 def _afar(effect: FactEffect) -> bool:
-    """An effect the hero meets where it is: a price, a closed door, a place's line, a person's whereabouts."""
-    return any(part is not None for part in (effect.price, effect.closes, effect.place, effect.whereabouts))
+    """An effect the hero meets where it is: a price, a closed door, a place's line, a person's whereabouts, somebody
+    held."""
+    return any(part is not None for part in (effect.price, effect.closes, effect.place, effect.whereabouts, effect.captive))
 
 
 def later_notes(sections: WorldPlaySections) -> list[str]:

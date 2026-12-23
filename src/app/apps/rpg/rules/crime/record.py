@@ -34,9 +34,11 @@ from app.apps.rpg.rules.crime import law as L
 
 SEVERITY = {"trespass": 1, "curfew": 1, "quarantine": 1, "break_in": 2, "theft": 2, "pickpocket": 2, "bribery": 2, "threat": 2, "smuggling": 2,
             "forbidden_power": 2, "assault": 3, "resisting": 3, "escape": 3, "sabotage": 3, "burn": 4, "killing": 5,
+            "impersonation": 2, "perjury": 2, "jailbreak": 3,  # stealth-and-intrigue.md, 8.3
             "accomplice": 1}  # helping another's theft: one step less than the theft (undertakings.md, 11; Q-692)
 BASE_MEALS = {"trespass": 2, "curfew": 1, "quarantine": 2, "break_in": 5, "theft": 5, "pickpocket": 5, "bribery": 10, "threat": 10, "smuggling": 0,
-              "forbidden_power": 5, "assault": 20, "resisting": 10, "escape": 20, "sabotage": 20, "burn": 40, "killing": 0, "accomplice": 3}
+              "forbidden_power": 5, "assault": 20, "resisting": 10, "escape": 20, "sabotage": 20, "burn": 40, "killing": 0, "accomplice": 3,
+              "impersonation": 10, "perjury": 15, "jailbreak": 20}
 VALUE_TIMES = {"theft": 2, "pickpocket": 2, "burn": 1}  # the value part: twice the value taken; a fire's damage once
 STANDING_PER_SEVERITY = -5
 KINDS = tuple(SEVERITY)
@@ -81,19 +83,24 @@ def fine_of(simulation: Mapping[str, Any], law_id: str, kind: str, value: int = 
 
 def known(law_id: str, incident_id: str, kind: str, *, act_id: str = "", how: str = "reported", place_id: str = "",
           victim_id: str = "", value: int = 0, day: int = 0,
-          simulation: Mapping[str, Any] | None = None) -> IncidentKnown:
-    """The case known, with the law's notice from its place worked out now (news-and-reputation.md, section 4)."""
+          simulation: Mapping[str, Any] | None = None, guise: Mapping[str, Any] | None = None) -> IncidentKnown:
+    """The case known, with the law's notice from its place worked out now (news-and-reputation.md, section 4), and
+    the look it is known under (``guise``)."""
     notice = L.notice_for(simulation, law_id, place_id) if simulation is not None else {}
     return IncidentKnown(incident_id=incident_id, law_id=law_id, act_id=act_id, how=how, kind=kind,  # type: ignore[arg-type]
-                         place_id=place_id, victim_id=victim_id, value=max(0, value), day=day, notice=notice)
+                         place_id=place_id, victim_id=victim_id, value=max(0, value), day=day, notice=notice,
+                         guise={key: _s(one) for key, one in _d(guise).items()})
 
 
 def identify(simulation: Mapping[str, Any], *, law_id: str, incident_id: str, kind: str, how: str, value: int = 0,
              assessed: int | None = None, paid: int = 0, standing_now: int | None = None,
-             sacred: bool = False) -> list[StateChange]:
+             sacred: bool = False, tying: bool = False) -> list[StateChange]:
     """The offence on the record (section 8): ``OffenceIdentified`` with its fine assessed once, and standing with the
     law's group charged once, what the clamp actually took recorded beside it. A ``sacred`` one (belief-and-culture.md,
-    9) is marked so, its severity one higher (at most 5) and its base fine × 3 ÷ 2."""
+    9) is marked so, its severity one higher (at most 5) and its base fine × 3 ÷ 2. Nothing for a case that has a
+    look, on its own row or its act's (stealth-and-intrigue.md, section 8): only ``tie`` names those (``tying``)."""
+    if not tying and guise_of(simulation, law_id, incident_id):
+        return []
     if assessed is None:
         assessed, base = fine_of(simulation, law_id, kind, value, sacred=sacred)
     else:  # an assessed amount given (smuggling's, as the economy reckons it), capped like every fine
@@ -112,6 +119,14 @@ def identify(simulation: Mapping[str, Any], *, law_id: str, incident_id: str, ki
         if took > 0:
             changes.append(StandingLost(group_id=group, delta=took))
     return changes
+
+
+def guise_of(simulation: Mapping[str, Any], law_id: str, incident_id: str) -> dict[str, Any]:
+    """The look a case is known under: its own row's, else its act's; {} for a bare face."""
+    section = L.state(simulation)
+    row = LB.case(section, law_id, incident_id)
+    act_id = _s(row.get("act_id")) or incident_id.removeprefix("inc:")
+    return _d(row.get("guise")) or _d(LB.act(section, act_id).get("guise"))
 
 
 def pending_cases(pending: Sequence[StateChange]) -> tuple[set[str], set[str]]:
@@ -136,26 +151,31 @@ def reported(simulation: Mapping[str, Any], act: Mapping[str, Any], *, how: str 
     if existing.get("identified") or incident_id in identified_now:
         return []
     changes: list[StateChange] = []
+    guise = _d(act.get("guise"))
     if not existing and incident_id not in known_now:
         changes.append(known(law_id, incident_id, _s(act.get("kind")), act_id=act_id, how="reported",
                              place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")),
-                             value=_int(act.get("value")), day=L.today(simulation), simulation=simulation))
+                             value=_int(act.get("value")), day=L.today(simulation), simulation=simulation, guise=guise))
+    if guise:  # known under the look; whether it is the hero's is ``rules/intrigue/tie``'s to say
+        return changes
+    # A bare face seen by a witness names this one case, one that came to be known under a look too.
     return [*changes, *identify(simulation, law_id=law_id, incident_id=incident_id, kind=_s(act.get("kind")),
                                 how=how, value=_int(act.get("value")), standing_now=standing_now,
-                                sacred=sacred(simulation, act))]
+                                sacred=sacred(simulation, act), tying=True)]
 
 
-ANONYMOUS_ENDS = frozenset({"cold", "returned"})  # how a case the law never identified closes
+# How a case that isn't counted against the hero closes: never identified, or nothing found by a court.
+ANONYMOUS_ENDS = frozenset({"cold", "returned", "acquitted"})
 
 
 def count_of(simulation: Mapping[str, Any], law_id: str, kind: str) -> int:
     """How many offences of ``kind`` the law has identified: its cases and its history's summaries and counts."""
     section = L.state(simulation)
     cases = sum(1 for row in L.cases(simulation, law_id).values()
-                if _s(row.get("kind")) == kind and row.get("identified"))
+                if _s(row.get("kind")) == kind and row.get("identified") and row.get("status") != "acquitted")
     history = _d(_d(section.get(LB.HISTORY)).get(law_id))
     summaries = sum(1 for row in _l(history.get("summaries")) if _s(_d(row).get("kind")) == kind
-                    and _s(_d(row).get("status")) not in ANONYMOUS_ENDS)  # cold or returned: never identified
+                    and _s(_d(row).get("status")) not in ANONYMOUS_ENDS and not _d(row).get("unnamed"))  # cold or returned: never identified
     return cases + summaries + _int(_d(history.get("counts")).get(kind))
 
 
@@ -349,19 +369,17 @@ def report_due(simulation: Mapping[str, Any], act: Mapping[str, Any], *, owner: 
     if law_id and act_id and _d(LB.case(section, law_id, incident_of(act_id))).get("identified"):
         return True
     hushed = _d(section.get(LB.HUSHED))
-    for row in _l(act.get("decisions")):
-        row = _d(row)
-        npc, decision, done = _s(row.get("npc_id")), _s(row.get("decision")), _s(row.get("done"))
-        if owner and npc == owner:
-            continue
-        if done == "reported":
-            return True
-        if done or decision not in REPORTING:
-            continue
-        if decision == "hush" and _s(_d(hushed.get(f"{act_id}|{npc}")).get("status")) == "paid":
-            continue
-        return True
-    return False
+    return any(reports(hushed, act_id, _d(row)) for row in _l(act.get("decisions"))
+               if not owner or _s(_d(row).get("npc_id")) != owner)
+
+
+def reports(hushed: Mapping[str, Any], act_id: str, row: Mapping[str, Any]) -> bool:
+    """Whether one person's decision on an act is a report, made or due: the one question ``report_due`` and a
+    court's witnesses (stealth-and-intrigue.md, section 13) both ask."""
+    npc, decision, done = _s(row.get("npc_id")), _s(row.get("decision")), _s(row.get("done"))
+    if done or decision not in REPORTING:
+        return done == "reported"
+    return not (decision == "hush" and _s(_d(hushed.get(f"{act_id}|{npc}")).get("status")) == "paid")
 
 
 def answer_open(simulation: Mapping[str, Any], act: Mapping[str, Any]) -> bool:

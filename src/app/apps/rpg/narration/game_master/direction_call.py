@@ -35,7 +35,7 @@ REASONS = ("stall", "scene_ended", "returned", DIRECTED)
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent", "gm_economic_event")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "11",
+    "rpg.game_master.direction", "12",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "

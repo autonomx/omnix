@@ -8,6 +8,8 @@ import json
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 
+from .intrigue_examples import intrigue_examples
+
 A_POWER = {"ability_id": "a:sting", "name": "Sting", "power": "spark", "told": {"harm": "sparks"}}
 
 
@@ -358,6 +360,7 @@ def _examples(doc: dict) -> list:
         (c.WorkChanged(npc_id=npc, row=None), reduce(doc, [c.WorkChanged(
             npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
         *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
+        *intrigue_examples(doc, npc),
         *_deep_quest_examples(),
     ]
 
@@ -696,6 +699,7 @@ def _law_examples(doc: dict, npc: str, bread: str, holder: str) -> list:
         (c.ReportMade(act_id=act, npc_id=npc), acted), (c.DecisionSetAside(act_id=act, npc_id=npc, why="returned"), acted),
         (known, acted), (found, cased), (c.FinePaid(law_id=law, incident_id=incident, coins=10), identified),
         (c.FineRemitted(law_id=law, incident_id=incident, coins=10), identified),
+        (c.FineRaised(law_id=law, incident_id=incident, coins=5), identified),
         (c.OffenceSettled(law_id=law, incident_ids=[incident], how="paid"), identified),
         (c.BribeTaken(law_id=law, incident_id=incident, npc_id="npc:g", coins=5), identified),
         (c.CasesCompacted(law_id=law, act_ids=[act], day=1), identified),

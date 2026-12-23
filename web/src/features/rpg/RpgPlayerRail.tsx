@@ -9,6 +9,7 @@ import type { RpgJoinedChatter } from './useRpgAddressee';
 import type { RpgChatterScene } from './useRpgChatter';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgHeldAbilities } from './RpgHeldAbilities';
+import { RpgHeldMember, RpgIntrigueGoals, RpgIntrigueStatus } from './RpgIntrigueCards';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
 import type { RpgConditionPreview, RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
@@ -111,6 +112,7 @@ export function RpgPlayerRail({
             <p>{heroSummary.subtitle}</p>
           </div>
         </div>
+        <RpgIntrigueStatus intrigue={heroSummary.intrigue} />
         <div className="rpg-stat-stack">
           {heroStats.map((stat) => (
             <div className="rpg-stat-row" key={stat.label}>
@@ -149,6 +151,7 @@ export function RpgPlayerRail({
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}
 
       {goals.length ? <GoalList goals={goals} onOpenQuests={onOpenQuests} /> : null}
+      <RpgIntrigueGoals intrigue={heroSummary.intrigue} />
 
       {partyMembers.length ? (
         <section className="rpg-card rpg-party-card" aria-label="Party members">
@@ -162,6 +165,7 @@ export function RpgPlayerRail({
                 {member.romance ? <span className="rpg-party-romance">{member.romance}</span> : null}
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}
                 {member.body ? <span className="rpg-party-body">{member.body}</span> : null}
+                {member.npcId ? <RpgHeldMember captive={heroSummary.intrigue?.captives?.find((row) => row.npcId === member.npcId)} /> : null}
                 <Conditions of={member.name} rows={member.conditions} />
                 {member.waiting ? <span className="rpg-party-waiting">Waiting at {member.waiting}</span> : null}
                 {member.gear?.map((worn) => (

@@ -691,8 +691,10 @@ passes: romance keeps its own rule.
 
 - **What counts:** a death (any of `DEATH_CHANGES`, below), the hero attacking someone (read as people's memory's
   `witnessed` reads `CombatAdvanced`, so there is one reading of an attack), or a quest done for them. The engine
-  has no rule for a rescue or a heal (`people_memory.py:22-23`); news of one waits for the rule that makes it, and
-  is out of scope here.
+  has no rule for a heal (`people_memory.py:22-23`); news of one waits for the rule that makes it, and is out of scope
+  here. A rescue has had one since stealth-and-intrigue.md (section 15): kin hear that somebody was freed, and by whom as the
+  freed person saw it. News of a deed done in a guise names the guise, and turns to the hero once kin learn who it was; the good
+  done in one never does (Q-912).
 - **Who hears:** each close kin of the person, at most 12, the closest first.
 - **Drawn before anything changes.** For a death, the list of who hears is read from the family as it stood before
   the death: family's consequence step reads `kin_of` on the dead person (who still has every tie, since ties end

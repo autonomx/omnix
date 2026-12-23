@@ -189,5 +189,3 @@ def test_the_report_tells_of_works_where_the_hero_is_and_of_their_own() -> None:
     assert reported([opened], before=there, after=w.made(there, opened)) == [opened]
     gave = c.BuildingGiven(work_id=opened.work_id, by="hero", hours=2, worth=5)
     assert reported([gave], before=w.made(doc, opened), after=w.made(doc, opened, gave)) == [gave]
-
-

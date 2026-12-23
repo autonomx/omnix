@@ -11,7 +11,9 @@ deterministic: no model is asked, so the same lore gives the same draft.
 - routines: where each person is found (their place, all day) and their goals as the lore states them, each with a
   first beat: word that the person is pursuing it (EV-4, EV-6).
 - quests: each quest's steps, from its places in order and, at the end, word with whoever gives it (EV-6).
-- knowledge: what each person says openly (their public truth) and what they keep until trusted (their secrets).
+- knowledge: what each person says openly (their public truth) and what they keep until trusted (their secrets); up to
+  four of these are known to one other person too, who lives where they do and is their kin or in their group, so that
+  two people may be overheard speaking of it (stealth-and-intrigue.md, 12).
 - pressures: the world's own pressures (its ``pressure`` entities, pulled by the quests that name them), then the
   danger its creatures put on each region's roads.
 - bestiary: each creature's numbers by its threat and its behaviour as its lore tells.
@@ -57,6 +59,7 @@ from app.apps.rpg.rules.word.kit import era_words
 
 # A pressure's words name the region dimension it wears down; anything else unsettles who governs.
 _TRUSTED = 50  # the trust a secret waits for
+_SHARED_MOST = 4  # how many of the things people keep are known to a second person
 
 
 def _texts(value: Any) -> list[str]:
@@ -156,7 +159,53 @@ def _routines(model: Mapping[str, Any]) -> list[NpcRoutine]:
     return routines
 
 
-def _knowledge(canon: Mapping[str, Any]) -> list[NpcKnowledge]:
+def _groups_held(canon: Mapping[str, Any], model: Mapping[str, Any]) -> dict[str, str]:
+    """The group each person answers for by the lore: its membership rows, a group's members or leader, a person's own."""
+    from app.apps.rpg.rules.consequences import group_members
+
+    held = dict(group_members({"world_model": dict(model)}))
+    for row in [*_l(canon.get("factions")), *lore_rows(canon, "groups")]:
+        leader = clean_text(_d(row).get("leader"))
+        if leader:
+            held.setdefault(leader, clean_text(_d(row).get("id")))
+        for member in _l(_d(row).get("members")):
+            if isinstance(member, str):
+                held.setdefault(member, clean_text(_d(row).get("id")))
+    for row in lore_rows(canon, "characters"):
+        if clean_text(row.get("group_id")):
+            held.setdefault(clean_text(row.get("id")), clean_text(row.get("group_id")))
+    return held
+
+
+def _confidants(canon: Mapping[str, Any], model: Mapping[str, Any]) -> dict[str, str]:
+    """Whom each person would share what they keep with: the first living person of the same place who is their kin or in
+    the same group, by id."""
+    from app.apps.rpg.foundation.state.kinship import close_kin, minors
+
+    young = minors({"world_model": dict(model)})  # a child is let in on nothing
+    held, people = _groups_held(canon, model), {npc: _d(row) for npc, row in _d(model.get("npcs")).items()}
+    living = {npc: clean_text(row.get("location_id")) for npc, row in sorted(people.items())
+              if row.get("dead") is not True and npc not in young}
+    found = {}
+    for npc, place in living.items():
+        kin = close_kin({"world_model": dict(model)}, npc)
+        near = [other for other, where in living.items() if place and where == place and other != npc
+                and (other in kin or (held.get(npc) and held.get(npc) == held.get(other)))]
+        if near:
+            found[npc] = near[0]
+    return found
+
+
+def _with_shared(knowledge: list[NpcKnowledge], confidants: Mapping[str, str]) -> list[NpcKnowledge]:
+    """The first thing a person keeps, known to one other too, for at most ``_SHARED_MOST`` people in the order of ids."""
+    facts = {row.npc_id: list(row.facts) for row in knowledge}
+    kept = {row.npc_id: next((fact for fact in row.facts if fact.shares == "when_trusted"), None) for row in knowledge}
+    for npc in [npc for npc in sorted(kept) if kept[npc] is not None and npc in confidants][:_SHARED_MOST]:
+        facts.setdefault(confidants[npc], []).append(kept[npc])
+    return [NpcKnowledge(npc_id=npc, facts=tuple(rows)) for npc, rows in facts.items()]
+
+
+def _knowledge(canon: Mapping[str, Any], model: Mapping[str, Any]) -> list[NpcKnowledge]:
     entities = _entities(canon)
     knowledge = []
     for row in lore_rows(canon, "characters"):
@@ -176,7 +225,7 @@ def _knowledge(canon: Mapping[str, Any]) -> list[NpcKnowledge]:
         ]
         if facts:
             knowledge.append(NpcKnowledge(npc_id=npc_id, facts=tuple(facts)))
-    return knowledge
+    return _with_shared(knowledge, _confidants(canon, model))
 
 
 def _bestiary(canon: Mapping[str, Any]) -> list[CreaturePlay]:
@@ -219,14 +268,7 @@ def _brokers(canon: Mapping[str, Any], model: Mapping[str, Any], genre: str) -> 
     person's own group), at their place, with that membership written beside it. None when the lore grounds no one
     in a group: the checker never assumes one, and launch gives the genre's broker then."""
     from app.apps.rpg.rules.brokers.world import kit_broker
-    from app.apps.rpg.rules.consequences import group_members
-
-    groups, people = group_ids_of(canon), _d(model.get("npcs"))
-    held = dict(group_members({"world_model": dict(model)}))
-    for row in [*_l(canon.get("factions")), *lore_rows(canon, "groups")]:
-        leader = clean_text(_d(row).get("leader"))
-        if leader:
-            held.setdefault(leader, clean_text(_d(row).get("id")))
+    groups, people, held = group_ids_of(canon), _d(model.get("npcs")), _groups_held(canon, model)
     found = sorted((group, npc) for npc, group in held.items() if group in groups and npc in people
                    and _d(people[npc]).get("dead") is not True)
     if not found:
@@ -242,9 +284,23 @@ def _brokers(canon: Mapping[str, Any], model: Mapping[str, Any], genre: str) -> 
             [{"group_id": broker.group_id, "members": list(broker.keeper_ids)}])
 
 
-def generate_play_sections(revision: Any, *, start_location_id: str = "", genre: str = "") -> dict[str, Any]:
+def _watch(canon: Mapping[str, Any], model: Mapping[str, Any], revision: Any,
+           world: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Who keeps the peace, for a world whose lore has guards (stealth-and-intrigue.md, 17); none where its roads can't
+    be drawn, since a watch keeps a settlement and only the ground says which places are one."""
+    from .intrigue_checks import grounded_model
+    from .play_section_watch import draft_watch, guards
+
+    held = _groups_held(canon, model)
+    grounded = grounded_model(revision, world) if guards(canon, model, held) else None
+    return [] if grounded is None else draft_watch(canon, grounded, held)
+
+
+def generate_play_sections(revision: Any, *, start_location_id: str = "", genre: str = "",
+                           world: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """A draft of every section from the revision's lore; a section the world already wrote is kept as written. A
-    world that wrote no broker is drafted its genre's (``genre``, the world's), when a group of its can keep it."""
+    world that wrote no broker is drafted its genre's (``genre``, the world's), when a group of its can keep it.
+    ``world``: the world's own row, whose adopted map its places' ground is read from."""
     canon = dict(getattr(revision, "canon", None) or {})
     written = play_sections_document(canon)
     authored = set(parse_play_sections(canon)[0].authored)
@@ -257,7 +313,7 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
         "routines": written["routines"] if "routines" in authored
         else [row.model_dump(mode="json", exclude_none=True) for row in _routines(model)],
         "knowledge": written["knowledge"] if "knowledge" in authored
-        else [row.model_dump(mode="json", exclude_none=True) for row in _knowledge(canon)],
+        else [row.model_dump(mode="json", exclude_none=True) for row in _knowledge(canon, model)],
         "pressures": written["pressures"] if "pressures" in authored
         else [row.model_dump(mode="json", exclude_none=True) for row in world_pressures(canon)],
         "bestiary": written["bestiary"] if "bestiary" in authored
@@ -268,6 +324,7 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
     # the world's brokers of paid work as written; none written, World Forge drafts its genre's (Q-310)
     brokers, members = (written["brokers"], []) if written["brokers"] else _brokers(canon, model, genre)
     draft["brokers"] = brokers
+    draft["watch"] = written["watch"] if "watch" in authored else _watch(canon, model, revision, world or {"genre": genre})
     # who answers for which group as written (a broker's people among them), and the drafted broker's keeper
     draft["group_members"] = [*written["group_members"], *members]
     # its words for word as written; none written, World Forge drafts its era's (news-and-reputation.md, 12)

@@ -231,6 +231,12 @@ describe('RpgWorldRail', () => {
     expect(screen.queryByText('What Nadi Vale remembers')).not.toBeInTheDocument();
   });
 
+  it('says which name the hero has given somebody here', () => {
+    const here = { people: ['Tam'], exits: [], talkTo: [{ id: 'npc:tam', name: 'Tam', toldName: 'Wren' }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} />);
+    expect(screen.getByText('You have told Tam you are Wren.')).toBeInTheDocument();
+  });
+
   it('shows what a person has heard of the hero and what people say of them, as hearsay', () => {
     const here = {
       people: ['Tam'], exits: [],

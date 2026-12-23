@@ -1,7 +1,8 @@
 # Building and changing places: what stands can fall, and what is missing can be built
 
 Status: **built 2026-12-22 and 2026-12-23, all eight steps, on branch `rpg-building` (worktree `omnix-building`, from `main`
-0dfee94cd9). The campaign's document is version 72 there. The text below is the nineteenth draft; where the build differs, the section has
+0dfee94cd9). `main` with stealth and intrigue was merged into the branch on 2026-12-23, so the campaign's document is
+version 73 there (72 before that merge). The text below is the nineteenth draft; where the build differs, the section has
 an "As built" note. Owed: the model gates (narration for steps 1 and 4, the intent set for steps 3 to 7), the full suites and the owner's play. The
 code's review ended satisfied in its third round. The plan's reviews and the code's: [building-and-places-reviews.md](building-and-places-reviews.md). The owner's questions Q-915 to Q-928, Q-956, Q-957 and Q-971
 (section 17) were decided on 2026-12-22, all as recommended.**
@@ -298,7 +299,8 @@ Whether the hero should be able to at all is Q-917.
 Before anything but an author moves a place, the change is held to `damaged` at most when the place is any of these:
 
 1. named by an active or offered quest, by a story thread's open act, or by a fact waiting to land
-   (`locations`, a step's place, the giver's and the receiver's workplace); or a place whose cells hold somebody now;
+   (`locations`, a step's place, the giver's and the receiver's workplace); or a place whose cells hold somebody now, or where somebody is held
+   by people who are no law (stealth-and-intrigue.md, section 15);
 2. the **last** open place of its kind in the settlement for: lodging, healing, a council house, a shrine or temple;
 3. the place the hero sleeps in or keeps their things in, by a fire, a siege or the town's fall, unless the hero has been told
    it is in danger (section 9.4);
@@ -1190,7 +1192,7 @@ broken, `learned` also walks the rows of `conditions` and `hero_knows`, which ar
 | world-economy.md | The works' step in the day, the account part, `draws`; section 19's holdings get places |
 | delayed-consequences.md | `place_outcomes` land by it. "Put off the repair and it falls" is written with what is there |
 | crime-and-law.md | `burn`, the hero as an owner, trespass at a shut place |
-| stealth-and-intrigue.md | A ruin gives cover: its light and exposure are the outdoors'. Nothing else |
+| stealth-and-intrigue.md | A ruin gives cover: its light and exposure are the outdoors'. It has no door to be fooled at. A person who answers for a town's plots sells none, and takes no gift, from somebody they take for another; a council house does, in the hero's own name. A fire is set under the look that is worn, and a hidden hero comes out by it. A building where somebody is held is spared, and one being taken down doesn't name a captive whose place the hero doesn't know. No court sits in a courthouse that can't be used |
 | family.md | The home at a built place; a home that is shut |
 | disease-and-medicine.md | The infirmary changes care and spread by its own bands. It joins the list once that plan is on `main` |
 | main-story.md, quests | What is spared; a written quest knows a place's condition |

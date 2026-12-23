@@ -469,6 +469,13 @@
             "title": "Doer",
             "type": "string"
           },
+          "guise": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Guise",
+            "type": "object"
+          },
           "kind": {
             "minLength": 1,
             "title": "Kind",
@@ -574,6 +581,11 @@
             "title": "Npc Id",
             "type": "string"
           },
+          "saw": {
+            "default": "",
+            "title": "Saw",
+            "type": "string"
+          },
           "type": {
             "const": "act_noticed",
             "default": "act_noticed",
@@ -586,7 +598,8 @@
           "npc_id",
           "decision",
           "type",
-          "due"
+          "due",
+          "saw"
         ],
         "title": "ActNoticed",
         "type": "object"
@@ -3836,6 +3849,13 @@
             "minLength": 1,
             "title": "Ask Id",
             "type": "string"
+          },
+          "look": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Look",
+            "type": "object"
           },
           "met_at": {
             "default": 0,
@@ -10952,6 +10972,320 @@
           "running"
         ],
         "title": "CapabilityState",
+        "type": "object"
+      },
+      "CaptiveEffect": {
+        "additionalProperties": false,
+        "description": "Somebody taken and held, once the condition comes to hold (stealth-and-intrigue.md, 15): at a place, by a group or\nby people of none, for a price or for one by their level. Whoever a law holds is kept by the law.",
+        "properties": {
+          "at": {
+            "minLength": 1,
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "default": "",
+            "title": "By",
+            "type": "string"
+          },
+          "npc": {
+            "minLength": 1,
+            "title": "Npc",
+            "type": "string"
+          },
+          "ransom": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Ransom",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "npc",
+          "at",
+          "by",
+          "ransom"
+        ],
+        "title": "CaptiveEffect",
+        "type": "object"
+      },
+      "CaptiveFreed": {
+        "additionalProperties": false,
+        "description": "Somebody is held no longer. A companion is with the party again when they ``rejoin`` and it has room, else they\nwait at ``place_id``; the row alone changes for anybody else.",
+        "properties": {
+          "how": {
+            "enum": [
+              "paid",
+              "spoken",
+              "disguise",
+              "secret",
+              "force",
+              "away",
+              "served",
+              "dead"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "limit": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "npc_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "rejoin": {
+            "default": false,
+            "title": "Rejoin",
+            "type": "boolean"
+          },
+          "since": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Since",
+            "type": "integer"
+          },
+          "type": {
+            "const": "captive_freed",
+            "default": "captive_freed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "how",
+          "type",
+          "place_id",
+          "rejoin",
+          "limit",
+          "since"
+        ],
+        "title": "CaptiveFreed",
+        "type": "object"
+      },
+      "CaptiveLed": {
+        "additionalProperties": false,
+        "description": "Somebody freed walks with the hero until they are safe from those who held them (``by``, at ``place_id``);\nwith nobody named, no one does any longer.",
+        "properties": {
+          "by": {
+            "default": "",
+            "maxLength": 200,
+            "title": "By",
+            "type": "string"
+          },
+          "npc_id": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "captive_led",
+            "default": "captive_led",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "npc_id",
+          "by",
+          "place_id"
+        ],
+        "title": "CaptiveLed",
+        "type": "object"
+      },
+      "CaptiveTaken": {
+        "additionalProperties": false,
+        "description": "Somebody is held (stealth-and-intrigue.md, section 15), or held elsewhere from now on. ``by``: a group, a law\nfor a helper it holds ``until`` then (minutes), or the first of the road's captors, whose fellows are ``others``\n(none for anybody but captors of the road); ``ransom`` in coins; ``known``: the hero knows where. A companion held\nisn't a waiting one.",
+        "properties": {
+          "by": {
+            "default": "",
+            "maxLength": 200,
+            "title": "By",
+            "type": "string"
+          },
+          "known": {
+            "default": false,
+            "title": "Known",
+            "type": "boolean"
+          },
+          "npc_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "others": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Others"
+          },
+          "place_id": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "ransom": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Ransom",
+            "type": "integer"
+          },
+          "since": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Since",
+            "type": "integer"
+          },
+          "told_as": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Told As",
+            "type": "string"
+          },
+          "type": {
+            "const": "captive_taken",
+            "default": "captive_taken",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          },
+          "why": {
+            "default": "fled",
+            "enum": [
+              "authored",
+              "fled",
+              "fact",
+              "accomplice"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "place_id",
+          "by",
+          "since",
+          "why",
+          "ransom",
+          "until",
+          "known",
+          "told_as"
+        ],
+        "title": "CaptiveTaken",
+        "type": "object"
+      },
+      "CaptiveTold": {
+        "additionalProperties": false,
+        "description": "The hero hears where somebody is held: the place itself (``known``), or as much as a power names of it.",
+        "properties": {
+          "known": {
+            "default": false,
+            "title": "Known",
+            "type": "boolean"
+          },
+          "npc_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "told_as": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Told As",
+            "type": "string"
+          },
+          "type": {
+            "const": "captive_told",
+            "default": "captive_told",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "place_id",
+          "told_as",
+          "known"
+        ],
+        "title": "CaptiveTold",
+        "type": "object"
+      },
+      "CaptorsGone": {
+        "additionalProperties": false,
+        "description": "The road's captors have gone, the living out of the world (``gone``), and the row of whom they held with them.",
+        "properties": {
+          "gone": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Gone",
+            "type": "array"
+          },
+          "npc_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "captors_gone",
+            "default": "captors_gone",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type"
+        ],
+        "title": "CaptorsGone",
         "type": "object"
       },
       "CaravanRobbed": {
@@ -19953,6 +20287,42 @@
         "title": "DayBegan",
         "type": "object"
       },
+      "DecisionDelayed": {
+        "additionalProperties": false,
+        "description": "A report somebody means to make, put off (stealth-and-intrigue.md, section 6): once for each act they saw.",
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "minutes": {
+            "default": 1440,
+            "minimum": 1,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "decision_delayed",
+            "default": "decision_delayed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act_id",
+          "npc_id",
+          "type",
+          "minutes"
+        ],
+        "title": "DecisionDelayed",
+        "type": "object"
+      },
       "DecisionSetAside": {
         "additionalProperties": false,
         "description": "A noticer's stored decision that will not be carried out: the victim's own, settled by a return or their ask\nmet (section 4), or a hush paid.",
@@ -22699,6 +23069,13 @@
         "additionalProperties": false,
         "description": "What was said between the hero and someone, kept for the conversation's continuity; they are now the one the\nhero is talking to.",
         "properties": {
+          "look": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Look",
+            "type": "object"
+          },
           "manner": {
             "default": "",
             "title": "Manner",
@@ -26201,6 +26578,16 @@
         "additionalProperties": false,
         "description": "What the world's facts change (EV-1): while ``when`` holds (every fact at its value; empty, always), one effect,\nread by the rule that owns it (``rules/consequences.py``); ``told`` is said when it comes to hold.",
         "properties": {
+          "captive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptiveEffect"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "character": {
             "anyOf": [
               {
@@ -27258,6 +27645,41 @@
         "title": "FinePaid",
         "type": "object"
       },
+      "FineRaised": {
+        "additionalProperties": false,
+        "description": "An offence's fine raised by a court the hero asked for in vain (stealth-and-intrigue.md, section 13).",
+        "properties": {
+          "coins": {
+            "minimum": 0,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "incident_id": {
+            "minLength": 1,
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "fine_raised",
+            "default": "fine_raised",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "incident_id",
+          "coins",
+          "type"
+        ],
+        "title": "FineRaised",
+        "type": "object"
+      },
       "FineRemitted": {
         "additionalProperties": false,
         "description": "An offence's fine lessened: its value part taken off by restitution (section 4), or, ``warning``, half of what\nwas outstanding when the watch was talked down (section 9).",
@@ -27294,7 +27716,8 @@
             "default": "returned",
             "enum": [
               "returned",
-              "warning"
+              "warning",
+              "court"
             ],
             "title": "Why",
             "type": "string"
@@ -32162,6 +32585,291 @@
         "title": "GuestUpgradeRequest",
         "type": "object"
       },
+      "GuiseDropped": {
+        "additionalProperties": false,
+        "description": "The hero shows their own face again: taken off, slept off, lost in a fight, its item gone, or taken from them.",
+        "properties": {
+          "look": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Look",
+            "type": "string"
+          },
+          "reason": {
+            "default": "taken_off",
+            "enum": [
+              "taken_off",
+              "slept",
+              "fight",
+              "item_gone",
+              "uncovered",
+              "custody"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "guise_dropped",
+            "default": "guise_dropped",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "look",
+          "type",
+          "reason"
+        ],
+        "title": "GuiseDropped",
+        "type": "object"
+      },
+      "GuiseLooked": {
+        "additionalProperties": false,
+        "description": "Someone tested the look, or a ``name`` given in it (``look`` is ``face`` for a bare face), and what they made of\nit (section 5): ``fooled`` for the day, ``knows`` and ``wary`` for good. ``told``: the hero was shown it. Never sent\nto the player's screen: what was made of it is told by the turn, when it is said.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "look": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Look",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "owned": {
+            "default": false,
+            "title": "Owned",
+            "type": "boolean"
+          },
+          "seen": {
+            "enum": [
+              "fooled",
+              "knows",
+              "wary"
+            ],
+            "title": "Seen",
+            "type": "string"
+          },
+          "told": {
+            "default": false,
+            "title": "Told",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "guise_looked",
+            "default": "guise_looked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "look",
+          "seen",
+          "type",
+          "name",
+          "day",
+          "told",
+          "owned"
+        ],
+        "title": "GuiseLooked",
+        "type": "object"
+      },
+      "GuiseMade": {
+        "additionalProperties": false,
+        "description": "The hero covered who they are (stealth-and-intrigue.md, section 4), and wears it from this minute: the look by\n``look`` (the same clothes and kit are the same look), its words, whom its dress passes for, the items it rests on\nand how well it holds. ``forget``: older looks that nothing refers to any more, which go.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "forget": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Forget",
+            "type": "array"
+          },
+          "hold": {
+            "enum": [
+              "strong",
+              "success",
+              "cost"
+            ],
+            "title": "Hold",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "covered",
+              "dressed",
+              "made_up",
+              "dressed_and_made_up"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "look": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Look",
+            "type": "string"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "passes_for": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Passes For",
+            "type": "array"
+          },
+          "type": {
+            "const": "guise_made",
+            "default": "guise_made",
+            "title": "Type",
+            "type": "string"
+          },
+          "words": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "look",
+          "kind",
+          "words",
+          "hold",
+          "type",
+          "day",
+          "minute"
+        ],
+        "title": "GuiseMade",
+        "type": "object"
+      },
+      "GuiseTied": {
+        "additionalProperties": false,
+        "description": "A law or a settlement (``to``) knows the look for the hero's (section 8). Never sent to the player's screen.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "how": {
+            "default": "",
+            "title": "How",
+            "type": "string"
+          },
+          "look": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Look",
+            "type": "string"
+          },
+          "to": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "To",
+            "type": "string"
+          },
+          "type": {
+            "const": "guise_tied",
+            "default": "guise_tied",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "look",
+          "to",
+          "type",
+          "how",
+          "day"
+        ],
+        "title": "GuiseTied",
+        "type": "object"
+      },
+      "GuiseWorn": {
+        "additionalProperties": false,
+        "description": "The look worn goes by another name (``name``), holds less well after a fight (``hold``), or is put on again as it\nwas, from this minute.",
+        "properties": {
+          "hold": {
+            "default": "",
+            "enum": [
+              "",
+              "strong",
+              "success",
+              "cost"
+            ],
+            "title": "Hold",
+            "type": "string"
+          },
+          "look": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Look",
+            "type": "string"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "guise_worn",
+            "default": "guise_worn",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "look",
+          "type",
+          "name",
+          "hold",
+          "minute"
+        ],
+        "title": "GuiseWorn",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -32298,6 +33006,240 @@
         "title": "HealthNoted",
         "type": "object"
       },
+      "HearingClosed": {
+        "additionalProperties": false,
+        "description": "The hearing over (section 13): ``found`` for or against, ``dropped`` (no court, or the hero got away), or\n``missed`` by a hero on bail. ``lied``: the offences a lie believed there was told about.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "findings": {
+            "additionalProperties": {
+              "enum": [
+                "acquitted",
+                "lesser",
+                "proved"
+              ],
+              "type": "string"
+            },
+            "title": "Findings",
+            "type": "object"
+          },
+          "how": {
+            "default": "found",
+            "enum": [
+              "found",
+              "dropped",
+              "missed"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "law_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "lied": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Lied",
+            "type": "array"
+          },
+          "type": {
+            "const": "hearing_closed",
+            "default": "hearing_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "type",
+          "how",
+          "day"
+        ],
+        "title": "HearingClosed",
+        "type": "object"
+      },
+      "HearingMoved": {
+        "additionalProperties": false,
+        "description": "One thing done about a hearing (section 13): bail paid (``coins``, after ``waited`` minutes in the cells), put\noff to another ``minute``, a failed escape counted, opened (``who`` judges it, of ``incident_ids``, with the\ncounting ``witnesses`` by offence), or one of the hero's moves at it, with what it added to or took from each\noffence's ``points``.",
+        "properties": {
+          "band": {
+            "default": "",
+            "maxLength": 20,
+            "title": "Band",
+            "type": "string"
+          },
+          "coins": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "incident_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Incident Ids",
+            "type": "array"
+          },
+          "lie": {
+            "default": false,
+            "title": "Lie",
+            "type": "boolean"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "move": {
+            "enum": [
+              "bail",
+              "put_off",
+              "tried",
+              "opened",
+              "plead",
+              "speak",
+              "call",
+              "question",
+              "pay"
+            ],
+            "title": "Move",
+            "type": "string"
+          },
+          "points": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Points",
+            "type": "object"
+          },
+          "type": {
+            "const": "hearing_moved",
+            "default": "hearing_moved",
+            "title": "Type",
+            "type": "string"
+          },
+          "waited": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Waited",
+            "type": "integer"
+          },
+          "who": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Who",
+            "type": "string"
+          },
+          "witnesses": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Witnesses",
+            "type": "object"
+          }
+        },
+        "required": [
+          "move",
+          "type",
+          "who",
+          "band",
+          "lie",
+          "coins",
+          "waited",
+          "day",
+          "minute"
+        ],
+        "title": "HearingMoved",
+        "type": "object"
+      },
+      "HearingSet": {
+        "additionalProperties": false,
+        "description": "A hearing set by one law for the hero's offences it holds open (section 13): at the court's place, on ``day`` at\n``minute`` (campaign time). ``asked``: the hero asked for it, rather than pay or serve.",
+        "properties": {
+          "asked": {
+            "default": false,
+            "title": "Asked",
+            "type": "boolean"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "incident_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Incident Ids",
+            "type": "array"
+          },
+          "judge_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Judge Id",
+            "type": "string"
+          },
+          "law_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "place_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "hearing_set",
+            "default": "hearing_set",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "place_id",
+          "judge_id",
+          "type",
+          "day",
+          "minute",
+          "asked"
+        ],
+        "title": "HearingSet",
+        "type": "object"
+      },
       "Heatmap": {
         "properties": {
           "as_of": {
@@ -32427,6 +33369,104 @@
           "law_id"
         ],
         "title": "HeldReturned",
+        "type": "object"
+      },
+      "HelpAsked": {
+        "additionalProperties": false,
+        "description": "Somebody outside was asked for help with the cells (section 14), once a day whatever the answer.",
+        "properties": {
+          "answer": {
+            "default": false,
+            "title": "Answer",
+            "type": "boolean"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "help_asked",
+            "default": "help_asked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "day",
+          "type",
+          "answer"
+        ],
+        "title": "HelpAsked",
+        "type": "object"
+      },
+      "HelpBrought": {
+        "additionalProperties": false,
+        "properties": {
+          "brings": {
+            "enum": [
+              "key",
+              "distraction",
+              "coat"
+            ],
+            "title": "Brings",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "help_brought",
+            "default": "help_brought",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "brings",
+          "day",
+          "type"
+        ],
+        "title": "HelpBrought",
+        "type": "object"
+      },
+      "HelpSpent": {
+        "additionalProperties": false,
+        "description": "The help is used by a try, or gone without one.",
+        "properties": {
+          "type": {
+            "const": "help_spent",
+            "default": "help_spent",
+            "title": "Type",
+            "type": "string"
+          },
+          "used": {
+            "default": false,
+            "title": "Used",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "used"
+        ],
+        "title": "HelpSpent",
         "type": "object"
       },
       "HermesAdapterPreviewRequest": {
@@ -34222,6 +35262,99 @@
         "title": "HermesTestResponseResultResult",
         "type": "object"
       },
+      "HeroFound": {
+        "additionalProperties": false,
+        "description": "The hero is hidden no longer: seen by those named in ``by``, come out by themself, or gone from there.",
+        "properties": {
+          "by": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "By",
+            "type": "array"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "place_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "came_out",
+            "enum": [
+              "seen",
+              "heard",
+              "came_out",
+              "struck",
+              "left"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "hero_found",
+            "default": "hero_found",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "type",
+          "reason",
+          "day"
+        ],
+        "title": "HeroFound",
+        "type": "object"
+      },
+      "HeroHid": {
+        "additionalProperties": false,
+        "description": "The hero is out of sight at a public place, as well as the check went (section 10). Where they may not be, the\nvisit says so instead (``VisitChanged``).",
+        "properties": {
+          "band": {
+            "enum": [
+              "strong",
+              "success",
+              "cost"
+            ],
+            "title": "Band",
+            "type": "string"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "place_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "hero_hid",
+            "default": "hero_hid",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "band",
+          "type",
+          "minute"
+        ],
+        "title": "HeroHid",
+        "type": "object"
+      },
       "HeroKinMade": {
         "additionalProperties": false,
         "description": "The hero's own kin from the creation wizard (family.md, section 9, Q-393), one graph checked by code and\ncommitted at launch: new people of the world (``person:hero_kin:<slot>``), their ties (``kin:hero:\u2026``, each through\nthe partner check, in order), the hero's band, and the care of a young child among them.",
@@ -35869,6 +37002,13 @@
             "title": "Day",
             "type": "integer"
           },
+          "guise": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Guise",
+            "type": "object"
+          },
           "how": {
             "default": "reported",
             "enum": [
@@ -37470,10 +38610,22 @@
         "additionalProperties": false,
         "description": "The hero taken to the cells (section 10): moved there, until the minute their time is served.",
         "properties": {
+          "awaiting": {
+            "default": false,
+            "title": "Awaiting",
+            "type": "boolean"
+          },
           "escorted_to": {
             "default": "",
             "title": "Escorted To",
             "type": "string"
+          },
+          "heard": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Heard",
+            "type": "array"
           },
           "hours": {
             "default": 0,
@@ -37522,7 +38674,8 @@
           "went_quietly",
           "escorted_to",
           "hours",
-          "tried_day"
+          "tried_day",
+          "awaiting"
         ],
         "title": "Jailed",
         "type": "object"
@@ -38510,7 +39663,7 @@
       },
       "KinLearned": {
         "additionalProperties": false,
-        "description": "News landed on its due day (section 5), or closed ``undelivered`` (the recipient died first); a landing starts\ntheir grief (``grief``: ``{\"since\", \"until\", \"angry\"}``) where the news is of a death.",
+        "description": "News landed on its due day (section 5), or closed ``undelivered`` (the recipient died first); a landing starts\ntheir grief (``grief``: ``{\"since\", \"until\", \"angry\", \"for\"}``, with ``at`` for the look they are angry with where\nit isn't the hero) where the news is of a death.",
         "properties": {
           "day": {
             "minimum": 0,
@@ -38548,9 +39701,38 @@
         "title": "KinLearned",
         "type": "object"
       },
+      "KinNewsNamed": {
+        "additionalProperties": false,
+        "description": "News told of a guise turns out to be of the hero (stealth-and-intrigue.md, section 7): the record is ``blamed``.\nWhere it had landed (``named``: that day), they are to hear it again, and what is left of their anger is at the\nhero. What it does to them comes beside it.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "record_id": {
+            "minLength": 1,
+            "title": "Record Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "kin_news_named",
+            "default": "kin_news_named",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id",
+          "day",
+          "type"
+        ],
+        "title": "KinNewsNamed",
+        "type": "object"
+      },
       "KinNewsSent": {
         "additionalProperties": false,
-        "description": "News on its way to kin (section 5, Q-389): each record decided at the event, once, with its fixed due day:\n``{\"id\", \"about\", \"event\", \"day\", \"place\", \"to\", \"home\", \"tie\", \"due\", \"blamed\"}``.",
+        "description": "News on its way to kin (section 5, Q-389): each record decided at the event, once, with its fixed due day:\n``{\"id\", \"about\", \"event\", \"day\", \"place\", \"to\", \"home\", \"tie\", \"due\", \"blamed\"}``, and ``guise`` (``{\"look\",\n\"name\"}``) where they were told of a guise of the hero's, who isn't ``blamed`` then (stealth-and-intrigue.md, 7).",
         "properties": {
           "records": {
             "items": {
@@ -38803,6 +39985,11 @@
             "title": "Npc Id",
             "type": "string"
           },
+          "overheard": {
+            "default": false,
+            "title": "Overheard",
+            "type": "boolean"
+          },
           "type": {
             "const": "knowledge_shared",
             "default": "knowledge_shared",
@@ -38813,7 +40000,8 @@
         "required": [
           "npc_id",
           "fact_id",
-          "type"
+          "type",
+          "overheard"
         ],
         "title": "KnowledgeShared",
         "type": "object"
@@ -39841,6 +41029,30 @@
           "at_once"
         ],
         "title": "LieExposed",
+        "type": "object"
+      },
+      "LieFound": {
+        "additionalProperties": false,
+        "description": "What the hero swore about an offence at a hearing is shown to be a lie (section 13): forgotten here, once the\nlaw has its ``perjury``.",
+        "properties": {
+          "incident_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "lie_found",
+            "default": "lie_found",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "type"
+        ],
+        "title": "LieFound",
         "type": "object"
       },
       "LifecycleRecorded": {
@@ -44702,6 +45914,13 @@
             "title": "Event",
             "type": "string"
           },
+          "guise": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Guise",
+            "type": "object"
+          },
           "importance": {
             "default": 2,
             "maximum": 5,
@@ -44727,6 +45946,11 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "knew": {
+            "default": false,
+            "title": "Knew",
+            "type": "boolean"
           },
           "memory_id": {
             "maxLength": 200,
@@ -44781,7 +46005,8 @@
           "importance",
           "status",
           "keep",
-          "assault"
+          "assault",
+          "knew"
         ],
         "title": "MemoryNoted",
         "type": "object"
@@ -46657,7 +47882,9 @@
               "witness",
               "recognized",
               "confessed",
-              "caught"
+              "caught",
+              "tied",
+              "named"
             ],
             "title": "How",
             "type": "string"
@@ -46714,7 +47941,7 @@
       },
       "OffenceSettled": {
         "additionalProperties": false,
-        "description": "Offences closed: ``paid``, ``served``, ``pardoned``, ``dropped`` (a bribe), ``returned`` or ``cold``.",
+        "description": "Offences closed: ``paid``, ``served``, ``pardoned``, ``dropped`` (a bribe), ``returned``, ``cold`` or\n``acquitted`` (a court found nothing, stealth-and-intrigue.md, section 13).",
         "properties": {
           "how": {
             "enum": [
@@ -46723,7 +47950,8 @@
               "pardoned",
               "dropped",
               "returned",
-              "cold"
+              "cold",
+              "acquitted"
             ],
             "title": "How",
             "type": "string"
@@ -47691,7 +48919,7 @@
       },
       "OtherDoerMoved": {
         "additionalProperties": false,
-        "description": "One doer of another person's act (section 7): ``charged``, ``held`` (where, until a day), ``sought`` (where\nthey hide, the reward in meals, since when), ``dropped``, ``served``, ``dead``.",
+        "description": "One doer of another person's act (section 7): ``charged``, ``held`` (where, until a day), ``sought`` (where\nthey hide, the reward in meals, since when), ``dropped``, ``served``, ``acquitted``, ``dead``. Where the law has a\ncourt (stealth-and-intrigue.md, 13): the day of their ``hearing``, what the hero ``spoke`` there, what it\n``found``.",
         "properties": {
           "act_id": {
             "minLength": 1,
@@ -47702,6 +48930,23 @@
             "default": 0,
             "minimum": 0,
             "title": "Day",
+            "type": "integer"
+          },
+          "found": {
+            "default": "",
+            "enum": [
+              "",
+              "acquitted",
+              "lesser",
+              "proved"
+            ],
+            "title": "Found",
+            "type": "string"
+          },
+          "hearing": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Hearing",
             "type": "integer"
           },
           "npc_id": {
@@ -47720,6 +48965,17 @@
             "title": "Reward",
             "type": "integer"
           },
+          "spoke": {
+            "default": "",
+            "enum": [
+              "",
+              "for",
+              "against",
+              "nothing"
+            ],
+            "title": "Spoke",
+            "type": "string"
+          },
           "state": {
             "enum": [
               "free",
@@ -47728,6 +48984,7 @@
               "sought",
               "dropped",
               "served",
+              "acquitted",
               "dead"
             ],
             "title": "State",
@@ -47753,6 +49010,9 @@
           "type",
           "place_id",
           "until",
+          "hearing",
+          "spoke",
+          "found",
           "reward",
           "day"
         ],
@@ -48139,6 +49399,48 @@
           "source_price_contract_version"
         ],
         "title": "OutcomeMeasurementsV1",
+        "type": "object"
+      },
+      "Overheard": {
+        "additionalProperties": false,
+        "description": "The hero listened from hiding to two people speaking of what they keep between them (section 12): the ``pair``\n(\"a|b\", by id) is marked for the ``day``, won or lost. No pair: a new day, those of days before forgotten. Sent to\nthe player's screen only when ``won``.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "pair": {
+            "default": "",
+            "title": "Pair",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "overheard",
+            "default": "overheard",
+            "title": "Type",
+            "type": "string"
+          },
+          "won": {
+            "default": false,
+            "title": "Won",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "pair",
+          "place_id",
+          "day",
+          "won"
+        ],
+        "title": "Overheard",
         "type": "object"
       },
       "OverlapJudgementRequest": {
@@ -54574,6 +55876,12 @@
             "title": "Alive",
             "type": "boolean"
           },
+          "hearing": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Hearing",
+            "type": "integer"
+          },
           "law_id": {
             "minLength": 1,
             "title": "Law Id",
@@ -54609,7 +55917,8 @@
           "place_id",
           "alive",
           "act_id",
-          "until"
+          "until",
+          "hearing"
         ],
         "title": "PersonDelivered",
         "type": "object"
@@ -54622,7 +55931,8 @@
             "default": "age",
             "enum": [
               "age",
-              "illness"
+              "illness",
+              "captivity"
             ],
             "title": "Cause",
             "type": "string"
@@ -60974,7 +62284,7 @@
       },
       "QuestCondition": {
         "additionalProperties": false,
-        "description": "One thing a quest's step asks: ``reach`` a place, ``talk`` to someone (about one of ``about``'s words, when\ngiven), ``hold`` an item, ``defeat`` ``count`` of a creature, pass a ``check`` (its kind, ``rules/checks.py``,\nagainst ``target`` when named), have a ``companion`` (someone, or ``anyone``) in the party, ``give`` an item (to\n``target`` when named), have a world ``fact`` hold ``value``, or be thought of by someone (``regard``) at least\n``at_least`` (dynamic-quests.md, 8).",
+        "description": "One thing a quest's step asks: ``reach`` a place, ``talk`` to someone (about one of ``about``'s words, when\ngiven), ``hold`` an item, ``defeat`` ``count`` of a creature, pass a ``check`` (its kind, ``rules/checks.py``,\nagainst ``target`` when named), have a ``companion`` (someone, or ``anyone``) in the party, ``give`` an item (to\n``target`` when named), have a world ``fact`` hold ``value``, or be thought of by someone (``regard``) at least\n``at_least`` (dynamic-quests.md, 8), or talk to ``target`` while they take the hero for one of a group or a trade\n(``guise``: stealth-and-intrigue.md, 7), or someone held be free (``freed``: section 15).",
         "properties": {
           "about": {
             "default": [],
@@ -61015,7 +62325,9 @@
               "give",
               "fact",
               "regard",
-              "member"
+              "member",
+              "guise",
+              "freed"
             ],
             "title": "Kind",
             "type": "string"
@@ -61085,6 +62397,13 @@
         "additionalProperties": false,
         "description": "A quest put to the hero by someone; it names who offered it. A quest the log does not have yet (a side quest\na pressure raised, quests.md) comes with its row.",
         "properties": {
+          "look": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Look",
+            "type": "object"
+          },
           "npc_id": {
             "minLength": 1,
             "title": "Npc Id",
@@ -61318,6 +62637,13 @@
             ],
             "title": "Cause",
             "type": "string"
+          },
+          "look": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Look",
+            "type": "object"
           },
           "quest_id": {
             "minLength": 1,
@@ -62571,6 +63897,18 @@
             "title": "Delta",
             "type": "integer"
           },
+          "guise": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Guise",
+            "type": "object"
+          },
+          "held": {
+            "default": false,
+            "title": "Held",
+            "type": "boolean"
+          },
           "leaning": {
             "default": "",
             "title": "Leaning",
@@ -62606,7 +63944,8 @@
           "reason",
           "deed",
           "leaning",
-          "danger"
+          "danger",
+          "held"
         ],
         "title": "RegardChanged",
         "type": "object"
@@ -70564,6 +71903,10 @@
             },
             "title": "Sells",
             "type": "array"
+          },
+          "told_name": {
+            "title": "Told Name",
+            "type": "string"
           }
         },
         "required": [
@@ -72780,7 +74123,7 @@
         "type": "object"
       },
       "RpgPlaySectionsReferences": {
-        "description": "What a section may name: the world's people, places, items, creatures, regions, quests and settlements, and the\ntypes of shots a seller may sell.",
+        "description": "What a section may name: the world's people, places, items, creatures, regions, quests, groups and\nsettlements, the types of shots a seller may sell, the trades there are, and its governments' offices.",
         "properties": {
           "creatures": {
             "items": {
@@ -72789,11 +74132,25 @@
             "title": "Creatures",
             "type": "array"
           },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/RpgPlaySectionsReference"
             },
             "title": "Items",
+            "type": "array"
+          },
+          "offices": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Offices",
             "type": "array"
           },
           "people": {
@@ -72837,6 +74194,13 @@
             },
             "title": "Shots",
             "type": "array"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Trades",
+            "type": "array"
           }
         },
         "required": [
@@ -72847,7 +74211,10 @@
           "regions",
           "quests",
           "shots",
-          "settlements"
+          "settlements",
+          "groups",
+          "trades",
+          "offices"
         ],
         "title": "RpgPlaySectionsReferences",
         "type": "object"
@@ -91022,6 +92389,62 @@
         "title": "TabooBroken",
         "type": "object"
       },
+      "TakenFor": {
+        "additionalProperties": false,
+        "description": "Whom someone takes the hero for from now on: this look, by this name, told in this settlement. ``gone``: they no\nlonger do. Never sent to the player's screen: it says who was fooled.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "gone": {
+            "default": false,
+            "title": "Gone",
+            "type": "boolean"
+          },
+          "look": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Look",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "settlement": {
+            "default": "",
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "taken_for",
+            "default": "taken_for",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "look",
+          "name",
+          "day",
+          "settlement",
+          "gone"
+        ],
+        "title": "TakenFor",
+        "type": "object"
+      },
       "TaskConstraint": {
         "additionalProperties": false,
         "properties": {
@@ -92223,6 +93646,13 @@
             ],
             "title": "Deal",
             "type": "string"
+          },
+          "look": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Look",
+            "type": "object"
           },
           "provider_id": {
             "minLength": 1,
@@ -96669,6 +98099,11 @@
                   "building_opened": "#/components/schemas/BuildingOpened",
                   "building_revised": "#/components/schemas/BuildingRevised",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
+                  "captive_freed": "#/components/schemas/CaptiveFreed",
+                  "captive_led": "#/components/schemas/CaptiveLed",
+                  "captive_taken": "#/components/schemas/CaptiveTaken",
+                  "captive_told": "#/components/schemas/CaptiveTold",
+                  "captors_gone": "#/components/schemas/CaptorsGone",
                   "caravan_robbed": "#/components/schemas/CaravanRobbed",
                   "caravan_spared": "#/components/schemas/CaravanSpared",
                   "care_changed": "#/components/schemas/CareChanged",
@@ -96722,6 +98157,7 @@
                   "creed_left": "#/components/schemas/CreedLeft",
                   "creed_taken": "#/components/schemas/CreedTaken",
                   "day_began": "#/components/schemas/DayBegan",
+                  "decision_delayed": "#/components/schemas/DecisionDelayed",
                   "decision_set_aside": "#/components/schemas/DecisionSetAside",
                   "deed_counted": "#/components/schemas/DeedCounted",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
@@ -96761,6 +98197,7 @@
                   "feud_met": "#/components/schemas/FeudMet",
                   "feud_sworn": "#/components/schemas/FeudSworn",
                   "fine_paid": "#/components/schemas/FinePaid",
+                  "fine_raised": "#/components/schemas/FineRaised",
                   "fine_remitted": "#/components/schemas/FineRemitted",
                   "foraged": "#/components/schemas/Foraged",
                   "forgiven": "#/components/schemas/Forgiven",
@@ -96771,9 +98208,22 @@
                   "grade_changed": "#/components/schemas/GradeChanged",
                   "group_member_added": "#/components/schemas/GroupMemberAdded",
                   "guard_set": "#/components/schemas/GuardSet",
+                  "guise_dropped": "#/components/schemas/GuiseDropped",
+                  "guise_looked": "#/components/schemas/GuiseLooked",
+                  "guise_made": "#/components/schemas/GuiseMade",
+                  "guise_tied": "#/components/schemas/GuiseTied",
+                  "guise_worn": "#/components/schemas/GuiseWorn",
                   "health_day_kept": "#/components/schemas/HealthDayKept",
                   "health_noted": "#/components/schemas/HealthNoted",
+                  "hearing_closed": "#/components/schemas/HearingClosed",
+                  "hearing_moved": "#/components/schemas/HearingMoved",
+                  "hearing_set": "#/components/schemas/HearingSet",
                   "held_returned": "#/components/schemas/HeldReturned",
+                  "help_asked": "#/components/schemas/HelpAsked",
+                  "help_brought": "#/components/schemas/HelpBrought",
+                  "help_spent": "#/components/schemas/HelpSpent",
+                  "hero_found": "#/components/schemas/HeroFound",
+                  "hero_hid": "#/components/schemas/HeroHid",
                   "hero_kin_made": "#/components/schemas/HeroKinMade",
                   "hero_name_heard": "#/components/schemas/HeroNameHeard",
                   "hero_part_changed": "#/components/schemas/HeroPartChanged",
@@ -96813,6 +98263,7 @@
                   "job_words_written": "#/components/schemas/JobWordsWritten",
                   "journal_written": "#/components/schemas/JournalWritten",
                   "kin_learned": "#/components/schemas/KinLearned",
+                  "kin_news_named": "#/components/schemas/KinNewsNamed",
                   "kin_news_sent": "#/components/schemas/KinNewsSent",
                   "kin_tied": "#/components/schemas/KinTied",
                   "kin_untied": "#/components/schemas/KinUntied",
@@ -96834,6 +98285,7 @@
                   "level_reached": "#/components/schemas/LevelReached",
                   "licence_bought": "#/components/schemas/LicenceBought",
                   "lie_exposed": "#/components/schemas/LieExposed",
+                  "lie_found": "#/components/schemas/LieFound",
                   "lifecycle_recorded": "#/components/schemas/LifecycleRecorded",
                   "lives_expected": "#/components/schemas/LivesExpected",
                   "lives_named": "#/components/schemas/LivesNamed",
@@ -96879,6 +98331,7 @@
                   "outbreak_exposed": "#/components/schemas/OutbreakExposed",
                   "outbreak_peopled": "#/components/schemas/OutbreakPeopled",
                   "outbreak_spread": "#/components/schemas/OutbreakSpread",
+                  "overheard": "#/components/schemas/Overheard",
                   "owed_collected": "#/components/schemas/OwedCollected",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
@@ -96993,6 +98446,7 @@
                   "strongbox_taken": "#/components/schemas/StrongboxTaken",
                   "subject_closed": "#/components/schemas/SubjectClosed",
                   "taboo_broken": "#/components/schemas/TabooBroken",
+                  "taken_for": "#/components/schemas/TakenFor",
                   "threat_answered": "#/components/schemas/ThreatAnswered",
                   "tie_moved": "#/components/schemas/TieMoved",
                   "time_advanced": "#/components/schemas/TimeAdvanced",
@@ -97726,6 +99180,9 @@
                   "$ref": "#/components/schemas/DecisionSetAside"
                 },
                 {
+                  "$ref": "#/components/schemas/DecisionDelayed"
+                },
+                {
                   "$ref": "#/components/schemas/IncidentKnown"
                 },
                 {
@@ -97736,6 +99193,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FineRemitted"
+                },
+                {
+                  "$ref": "#/components/schemas/FineRaised"
                 },
                 {
                   "$ref": "#/components/schemas/OffenceSettled"
@@ -97979,6 +99439,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/KinLearned"
+                },
+                {
+                  "$ref": "#/components/schemas/KinNewsNamed"
                 },
                 {
                   "$ref": "#/components/schemas/NewsHeard"
@@ -98351,6 +99814,69 @@
                 },
                 {
                   "$ref": "#/components/schemas/HealthDayKept"
+                },
+                {
+                  "$ref": "#/components/schemas/GuiseMade"
+                },
+                {
+                  "$ref": "#/components/schemas/GuiseWorn"
+                },
+                {
+                  "$ref": "#/components/schemas/GuiseDropped"
+                },
+                {
+                  "$ref": "#/components/schemas/GuiseTied"
+                },
+                {
+                  "$ref": "#/components/schemas/GuiseLooked"
+                },
+                {
+                  "$ref": "#/components/schemas/TakenFor"
+                },
+                {
+                  "$ref": "#/components/schemas/HeroHid"
+                },
+                {
+                  "$ref": "#/components/schemas/HeroFound"
+                },
+                {
+                  "$ref": "#/components/schemas/Overheard"
+                },
+                {
+                  "$ref": "#/components/schemas/HearingSet"
+                },
+                {
+                  "$ref": "#/components/schemas/HearingMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/HearingClosed"
+                },
+                {
+                  "$ref": "#/components/schemas/LieFound"
+                },
+                {
+                  "$ref": "#/components/schemas/CaptiveTaken"
+                },
+                {
+                  "$ref": "#/components/schemas/CaptiveTold"
+                },
+                {
+                  "$ref": "#/components/schemas/CaptiveFreed"
+                },
+                {
+                  "$ref": "#/components/schemas/CaptiveLed"
+                },
+                {
+                  "$ref": "#/components/schemas/CaptorsGone"
+                },
+                {
+                  "$ref": "#/components/schemas/HelpAsked"
+                },
+                {
+                  "$ref": "#/components/schemas/HelpBrought"
+                },
+                {
+                  "$ref": "#/components/schemas/HelpSpent"
                 },
                 {
                   "$ref": "#/components/schemas/PlaceConditionChanged"
@@ -102806,12 +104332,23 @@
       },
       "Watch": {
         "additionalProperties": false,
-        "description": "Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for\nthe guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):\n``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``\nwhether its guards take bribes. ``forbids``: the sources of power its law bars (powers.md, 9), and ``licence`` the\nleave it sells for them, or \"none\" where nobody may.",
+        "description": "Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for\nthe guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):\n``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``\nwhether its guards take bribes, ``court_id`` where it hears a case and who judges there (stealth-and-intrigue.md, 13:\n``judge_id``, or an office of its government), ``court_name`` what the court is called. ``forbids``: the sources of power its law bars (powers.md, 9), and ``licence`` the\nleave it sells for them, or \"none\" where nobody may.",
         "properties": {
           "corrupt": {
             "default": false,
             "title": "Corrupt",
             "type": "boolean"
+          },
+          "court_id": {
+            "default": "",
+            "title": "Court Id",
+            "type": "string"
+          },
+          "court_name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Court Name",
+            "type": "string"
           },
           "forbids": {
             "default": [],
@@ -102844,6 +104381,16 @@
           "jail_id": {
             "default": "",
             "title": "Jail Id",
+            "type": "string"
+          },
+          "judge_id": {
+            "default": "",
+            "title": "Judge Id",
+            "type": "string"
+          },
+          "judge_office": {
+            "default": "",
+            "title": "Judge Office",
             "type": "string"
           },
           "licence": {
@@ -102893,7 +104440,11 @@
           "jail_id",
           "strictness",
           "corrupt",
-          "forbids"
+          "forbids",
+          "court_id",
+          "judge_id",
+          "judge_office",
+          "court_name"
         ],
         "title": "Watch",
         "type": "object"
@@ -104843,6 +106394,13 @@
             "default": false,
             "title": "Finished",
             "type": "boolean"
+          },
+          "look": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Look",
+            "type": "object"
           },
           "npc_id": {
             "minLength": 1,

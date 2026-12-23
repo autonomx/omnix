@@ -504,7 +504,9 @@
     },
     {
       "npc_id": "npc:seraphine-valecourt",
-      "job": {"for": "npc:seraphine-valecourt"},
+      "job": {
+        "for": "npc:seraphine-valecourt"
+      },
       "schedule": [
         {
           "from_hour": 0,
@@ -1239,6 +1241,18 @@
             "armour",
             "shield"
           ]
+        },
+        {
+          "fact_id": "refused-letters",
+          "text": "Captain Rhea has asked Valecourt twice for more guards and been refused twice. Orik keeps the letters behind his bar, so that nobody in Starfall learns how few would come if the bell rang.",
+          "shares": "never",
+          "topics": [
+            "guards",
+            "watch",
+            "letters",
+            "valecourt",
+            "bell"
+          ]
         }
       ]
     },
@@ -1267,6 +1281,17 @@
             "skybridge",
             "vow"
           ]
+        },
+        {
+          "fact_id": "sealed-core",
+          "text": "The engine's core is sealed by royal order. At night Cassia hears voices inside it, like a crowd remembering.",
+          "shares": "when_trusted",
+          "trust_needed": 40,
+          "topics": [
+            "core",
+            "engine",
+            "voices"
+          ]
         }
       ]
     },
@@ -1292,6 +1317,23 @@
             "core",
             "engine",
             "voices"
+          ]
+        }
+      ]
+    },
+    {
+      "npc_id": "npc:orik-stonewake",
+      "facts": [
+        {
+          "fact_id": "refused-letters",
+          "text": "Captain Rhea has asked Valecourt twice for more guards and been refused twice. Orik keeps the letters behind his bar, so that nobody in Starfall learns how few would come if the bell rang.",
+          "shares": "never",
+          "topics": [
+            "guards",
+            "watch",
+            "letters",
+            "valecourt",
+            "bell"
           ]
         }
       ]
@@ -2721,7 +2763,10 @@
         "npc:captain-rhea-sunward"
       ],
       "group_id": "faction:meridian-crown",
-      "jail_id": "location:aurelia:starfall-village"
+      "jail_id": "location:aurelia:starfall-village",
+      "court_id": "location:aurelia:starfall-village",
+      "judge_id": "npc:orik-stonewake",
+      "court_name": "the village bench"
     }
   ],
   "brokers": [

@@ -5,6 +5,7 @@ import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgLocalMap } from './rpgLocalMap';
 import { PersonBadge } from './figures/PersonBadge';
 import { useRpgLoreLinks } from './rpgLoreLinks';
+import { RpgToldName } from './RpgIntrigueCards';
 import { RpgMapDialog } from './RpgMapDialog';
 import { RpgMapThumbnail, useRpgCardMapChain } from './RpgMapThumbnail';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
@@ -281,6 +282,7 @@ export function RpgWorldRail({
             ))}
           </div>
         ) : <p className="rpg-here-empty">No one else is here.</p>}
+        {(here.talkTo ?? []).map((person) => <RpgToldName key={`told-${person.id}`} name={person.name} told={person.toldName} />)}
         {(here.talkTo ?? []).filter((person) => person.ailing).map((person) => (
           <p className="rpg-here-said" key={`ails-${person.id}`}>{person.name} is {person.ailing}</p>
         ))}

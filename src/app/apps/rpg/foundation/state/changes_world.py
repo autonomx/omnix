@@ -469,3 +469,4 @@ class TradeRemembered(_Change):
     deal: Literal["bought", "sold"]
     what: str = ""
     copper: int = Field(default=0, ge=0)
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it

@@ -13,6 +13,7 @@ import type { RpgTableThemeId } from './rpgTableThemes';
 import type { RpgHeroSummaryPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import { RpgVoicesPanel } from './RpgVoicesPanel';
 import { RpgWorldPanel } from './RpgWorldPanel';
+import { RpgGuiseCard, RpgHearingCard } from './RpgIntrigueCards';
 import { RpgOwnedCard } from './RpgOwned';
 import { RpgYourCharacterCard } from './RpgYourCharacter';
 
@@ -62,6 +63,8 @@ export function RpgPlayPanelContent({
               <p>{heroSummary.subtitle} · {heroSummary.origin}</p>
               {heroSummary.yourCharacter ? <RpgYourCharacterCard card={heroSummary.yourCharacter} /> : null}
               {heroSummary.owned ? <RpgOwnedCard onCardAction={onCardAction} onSelectCommand={onSelectCommand} owned={heroSummary.owned} /> : null}
+              <RpgGuiseCard intrigue={heroSummary.intrigue} />
+              <RpgHearingCard intrigue={heroSummary.intrigue} />
               <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} />
             </div>
           )}

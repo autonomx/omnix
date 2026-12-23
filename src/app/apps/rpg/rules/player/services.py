@@ -63,10 +63,13 @@ def _words(text: Any) -> set[str]:
 
 def provider_here(simulation: Mapping[str, Any], kinds: list[str]) -> tuple[str, str]:
     """Someone here whose role (or name) says they are of one of ``kinds`` (the world's words: "ripperdoc",
-    "sea witch"): (their id, their name), or ("", "")."""
+    "sea witch"): (their id, their name), or ("", ""). One who knows the hero comes before one who takes them for
+    somebody else (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue.gate import known_first
+
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     wanted = [_words(kind) for kind in kinds if _words(kind)]
-    for npc_id in sorted(routines.present_now(simulation)[1]):
+    for npc_id in known_first(simulation, sorted(routines.present_now(simulation)[1])):
         person = _d(people.get(npc_id))
         said = _words(f"{person.get('role')} {person.get('occupation')} {person.get('name')}")
         if any(kind <= said for kind in wanted):
@@ -128,6 +131,8 @@ def _paid(simulation: Mapping[str, Any], provider_id: str) -> str:
 
 def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
     """An augment installed by someone here of the world's installer kind."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
     tree, simulation, player = _parts(document)
     augment = _augment(tree, ref)
     if not augment:
@@ -141,6 +146,8 @@ def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
     if not who_id:
         return _refused(f"Installing {name} needs a {_s((kinds or ['specialist'])[0])} here.", choice="install",
                         augment_id=augment_id, needs="installer")
+    if stranger := only_knows(simulation, who_id):
+        return _refused(stranger, choice="install", augment_id=augment_id, needs="own_name")
     room = capacity(tree, player)
     if len(installed) >= room:
         return _refused(f"You have no room for another augment ({len(installed)} of {room}).", choice="install",
@@ -165,6 +172,8 @@ def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
 
 def remove(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
     """An installed augment taken out by someone here of the installer kind; its item back in the pack."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
     tree, simulation, player = _parts(document)
     augment = _augment(tree, ref)
     augment_id, name = _s(augment.get("augment_id")), _s(augment.get("name")) or ref
@@ -175,6 +184,8 @@ def remove(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
     if not who_id:
         return _refused(f"Taking out {name} needs a {_s((kinds or ['specialist'])[0])} here.", choice="remove",
                         augment_id=augment_id, needs="installer")
+    if stranger := only_knows(simulation, who_id):
+        return _refused(stranger, choice="remove", augment_id=augment_id, needs="own_name")
     price, purse = price_to_install(tree, augment), purse_of(player)
     if purse < price:
         return _refused(f"{who} asks {coins(price, simulation)} to take out {name}; you have {coins(purse, simulation)}.", choice="remove",
@@ -226,11 +237,15 @@ def respec_price(tree: Mapping[str, Any], player: Mapping[str, Any], points: int
 
 def respec(document: Mapping[str, Any]) -> ServiceOutcome:
     """Every point spent given back by someone here of the world's respec kind, for money and an evening."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
     tree, simulation, player = _parts(document)
     kinds = _l(_d(tree.get("respec")).get("service"))
     who_id, who = provider_here(simulation, kinds)
     if not who_id:
         return _refused(f"Retraining needs a {_s((kinds or ['trainer'])[0])} here.", choice="respec", needs="trainer")
+    if stranger := only_knows(simulation, who_id):
+        return _refused(stranger, choice="respec", needs="own_name")
     refunded = refund(document)
     if refunded is None:
         return _refused("You have spent no points to take back.", choice="respec", needs="nothing")

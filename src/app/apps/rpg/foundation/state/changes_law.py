@@ -34,6 +34,9 @@ class ActCommitted(_Change):
     day: int = Field(default=0, ge=0)
     minute: int = Field(default=0, ge=0)
     doer: str = ""
+    # The look it was done in (stealth-and-intrigue.md, section 8): ``{"look", "name"}``; a decision of somebody who saw
+    # through it has ``"saw": "hero"``. Empty for a bare face, a false name on it included.
+    guise: dict[str, str] = Field(default_factory=dict)
 
 
 class ActNoticed(_Change):
@@ -44,6 +47,7 @@ class ActNoticed(_Change):
     npc_id: str = Field(min_length=1)
     decision: str = Field(min_length=1)
     due: int = Field(default=0, ge=0)
+    saw: str = ""  # "hero": they saw through the look the act was done in
 
 
 class ReportMade(_Change):
@@ -64,6 +68,15 @@ class DecisionSetAside(_Change):
     why: str = ""
 
 
+class DecisionDelayed(_Change):
+    """A report somebody means to make, put off (stealth-and-intrigue.md, section 6): once for each act they saw."""
+
+    type: Literal["decision_delayed"] = "decision_delayed"
+    act_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    minutes: int = Field(default=1440, ge=1)
+
+
 class IncidentKnown(_Change):
     """The law's case (section 4): something it knows happened under it, reported or discovered."""
 
@@ -80,6 +93,8 @@ class IncidentKnown(_Change):
     # The law's notice (news-and-reputation.md, section 4): {settlement or place of the law: days}, relative to each
     # reader's base day, worked out once here by ``word.travel.arrival_days(..., messengers=True)``.
     notice: dict[str, int] = Field(default_factory=dict)
+    # The look it is known under (stealth-and-intrigue.md, section 8). On a case known without one, it is added.
+    guise: dict[str, str] = Field(default_factory=dict)
 
 
 class OffenceIdentified(_Change):
@@ -89,7 +104,8 @@ class OffenceIdentified(_Change):
     type: Literal["offence_identified"] = "offence_identified"
     law_id: str = Field(min_length=1)
     incident_id: str = Field(min_length=1)
-    how: Literal["witness", "recognized", "confessed", "caught"] = "witness"
+    # ``tied``: the look it is known under is the hero's; ``named``: by a ward, a trail or a siege's gate, no person
+    how: Literal["witness", "recognized", "confessed", "caught", "tied", "named"] = "witness"
     assessed: int = Field(default=0, ge=0)
     base: int = Field(default=0, ge=0)
     paid: int = Field(default=0, ge=0)
@@ -116,16 +132,26 @@ class FineRemitted(_Change):
     incident_id: str = Field(min_length=1)
     coins: int = Field(ge=0)
     item_ids: list[str] = Field(default_factory=list)
-    why: Literal["returned", "warning"] = "returned"
+    why: Literal["returned", "warning", "court"] = "returned"  # ``court``: a lesser finding's half (Q-951)
+
+
+class FineRaised(_Change):
+    """An offence's fine raised by a court the hero asked for in vain (stealth-and-intrigue.md, section 13)."""
+
+    type: Literal["fine_raised"] = "fine_raised"
+    law_id: str = Field(min_length=1)
+    incident_id: str = Field(min_length=1)
+    coins: int = Field(ge=0)
 
 
 class OffenceSettled(_Change):
-    """Offences closed: ``paid``, ``served``, ``pardoned``, ``dropped`` (a bribe), ``returned`` or ``cold``."""
+    """Offences closed: ``paid``, ``served``, ``pardoned``, ``dropped`` (a bribe), ``returned``, ``cold`` or
+    ``acquitted`` (a court found nothing, stealth-and-intrigue.md, section 13)."""
 
     type: Literal["offence_settled"] = "offence_settled"
     law_id: str = Field(min_length=1)
     incident_ids: list[str] = Field(min_length=1)
-    how: Literal["paid", "served", "pardoned", "dropped", "returned", "cold"]
+    how: Literal["paid", "served", "pardoned", "dropped", "returned", "cold", "acquitted"]
 
 
 class BribeTaken(_Change):
@@ -219,6 +245,8 @@ class Jailed(_Change):
     escorted_to: str = ""
     hours: int = Field(default=0, ge=0)
     tried_day: int = Field(default=-1, ge=-1)  # the day of the last escape try (one a day)
+    awaiting: bool = False  # until their hearing, not a sentence (stealth-and-intrigue.md, section 13)
+    heard: list[str] = Field(default_factory=list)  # a hearing's sentence: the offences it is for, and no others
 
 
 class Released(_Change):
@@ -302,6 +330,7 @@ class PersonDelivered(_Change):
     # brought in again for a later crime. Without an act, held for good as before.
     act_id: str = ""
     until: int = Field(default=0, ge=0)
+    hearing: int = Field(default=0, ge=0)  # the day a court hears them, where the law has one
 
 
 class EscortChanged(_Change):
@@ -415,13 +444,18 @@ class OtherActMoved(_Change):
 
 class OtherDoerMoved(_Change):
     """One doer of another person's act (section 7): ``charged``, ``held`` (where, until a day), ``sought`` (where
-    they hide, the reward in meals, since when), ``dropped``, ``served``, ``dead``."""
+    they hide, the reward in meals, since when), ``dropped``, ``served``, ``acquitted``, ``dead``. Where the law has a
+    court (stealth-and-intrigue.md, 13): the day of their ``hearing``, what the hero ``spoke`` there, what it
+    ``found``."""
 
     type: Literal["other_doer_moved"] = "other_doer_moved"
     act_id: str = Field(min_length=1)
     npc_id: str = Field(min_length=1)
-    state: Literal["free", "charged", "held", "sought", "dropped", "served", "dead"]
+    state: Literal["free", "charged", "held", "sought", "dropped", "served", "acquitted", "dead"]
     place_id: str = ""
     until: int = Field(default=0, ge=0)
+    hearing: int = Field(default=0, ge=0)
+    spoke: Literal["", "for", "against", "nothing"] = ""
+    found: Literal["", "acquitted", "lesser", "proved"] = ""
     reward: int = Field(default=0, ge=0)
     day: int = Field(default=0, ge=0)

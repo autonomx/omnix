@@ -83,7 +83,7 @@ def act(simulation: Mapping[str, Any], asked: str, market: str, *, lots: plots.L
     settlement, _, kind = asked.removeprefix(RAISE).rpartition(":")
     if not market or settlement != market:
         return refused_with("There is nobody here to speak for the settlement.")
-    if no := refusal(simulation, market):
+    if no := plots.only_knows(simulation, market) or refusal(simulation, market):
         return refused_with(no)
     if kind not in public_works.can_have(simulation, market):
         what = a(simulation, kind) if kind in PUBLIC_WORKS else "such a thing"

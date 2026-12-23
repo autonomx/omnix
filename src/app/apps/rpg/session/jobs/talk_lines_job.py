@@ -119,10 +119,12 @@ def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: s
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.profiles import profile_of
     from app.apps.rpg.rules.economy import currency
-    from app.apps.rpg.rules.secrets import for_the_model
+    from app.apps.rpg.rules.secrets import for_the_model, names_a_secret
 
     world = _d(sections.world_model_of(simulation))
     secrets = [secret for secret in secrets_held(world.get("npcs")) if secret]
+    # What the hero just heard two people keep between them may be the secret of one of them: it is theirs to say here.
+    heard = _s(_d(plan.get("must_say")).get("text")) if _s(plan.get("kind")) == "guarded" else ""
     profiles: dict[str, Any] = {}
     speakers = [_s(npc_id) for npc_id in _l(plan.get("speakers"))]
     for npc_id in speakers:
@@ -133,7 +135,8 @@ def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: s
                   **how_they_speak(simulation, npc_id, next((npc for npc in speakers if npc != npc_id), ""), secrets)}
         profiles[npc_id] = for_the_model({key: value for key, value in public.items() if value}, secrets)
     place = _s(_d(_d(world.get("locations")).get(place_id)).get("name")) or place_id
-    return {"profiles": profiles, "place": place, "secrets": secrets, "coins": tuple(currency.units(world)),
+    return {"profiles": profiles, "place": place, "coins": tuple(currency.units(world)),
+            "secrets": [secret for secret in secrets if not (heard and names_a_secret(heard, [secret]))],
             "words": world_words(world),
             "moment": moment_of(plan, rng_for(int(sections.rng_seed_of(simulation) or 0) % 2**64, 0, "talk_lines:moment",
                                               stable_sub_index("|".join([place_id, _s(plan.get("about")), *speakers])))),

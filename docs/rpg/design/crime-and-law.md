@@ -1198,6 +1198,11 @@ in hardcore too (Q-252). **Protected people** stay out of the band, as today.
   | `HushAsked`, `HushSettled` | law |
   | `HuntersBribed` | law |
   | `StandingRecovered {group_id, delta}` | standing, law |
+
+  Added by [stealth-and-intrigue.md](stealth-and-intrigue.md) (section 16): a case's `status` can be `acquitted`, and an offence's
+  kind `impersonation`, `perjury` or `jailbreak`; a decision to report can be put off once (`DecisionDelayed`, `put_off`) or set
+  aside (`DecisionSetAside`); a court can raise a fine (`FineRaised`); the visit has the manner `guised` and keeps the `claim`; a
+  charge against somebody else (`law.others`) has its `hearing`, who `spoke`, what was `found` and whether the hero saw it.
   | `StrongboxRolled {place_id, week, items}` | law; its coin moves as a `MarketGoodsMoved` transfer row (the owner's account to `strongbox:<place>`) |
 
   The standing that `identify` charges is the existing `StandingChanged`. Coin moves are the existing `PurseChanged`
@@ -1472,13 +1477,12 @@ simulation and the golden at its end. The model gates run for phases 1 and 3, wh
 ## 23. Out of scope
 
 - Crimes by others against the hero; the world's own criminals acting (Q-261).
-- Disguises.
-- Trials and courts.
+- Disguises, trials and courts: built since by [stealth-and-intrigue.md](stealth-and-intrigue.md).
 - Evidence beyond witnesses, recognized goods and confession.
 - Companions as accomplices.
-- Visiting the cells, or breaking others out.
+- Visiting the cells and breaking others out: the same note, sections 14 and 15.
 - Black-market holders that sell contraband, and crime rings with treasuries (the economy's open items).
-- Rescue.
+- Rescue: the same note, section 15.
 
 ## 24. The test of success
 

@@ -396,7 +396,8 @@ class WorldPressure(_Section):
 
 
 # ``member``: the hero is a member of a broker, at ``grade`` or above when named (guilds-and-fixers.md, 14).
-ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard", "member"]
+ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard", "member",
+                        "guise", "freed"]
 _CONDITION_KINDS: tuple[str, ...] = get_args(ConditionKind)
 
 
@@ -405,7 +406,8 @@ class QuestCondition(_Section):
     given), ``hold`` an item, ``defeat`` ``count`` of a creature, pass a ``check`` (its kind, ``rules/checks.py``,
     against ``target`` when named), have a ``companion`` (someone, or ``anyone``) in the party, ``give`` an item (to
     ``target`` when named), have a world ``fact`` hold ``value``, or be thought of by someone (``regard``) at least
-    ``at_least`` (dynamic-quests.md, 8)."""
+    ``at_least`` (dynamic-quests.md, 8), or talk to ``target`` while they take the hero for one of a group or a trade
+    (``guise``: stealth-and-intrigue.md, 7), or someone held be free (``freed``: section 15)."""
 
     kind: ConditionKind
     subject: str = Field(min_length=1, max_length=120)

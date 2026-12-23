@@ -90,9 +90,11 @@ def unavailable(simulation: Mapping[str, Any], day: int) -> set[str]:
     from app.apps.rpg.rules.crime import others
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.health.sick import laid_up
+    from app.apps.rpg.rules.intrigue import captives
 
     return (laid_up(simulation, day) | set(routines.with_hero(simulation)) | set(protected(simulation, offers=False)) | K.minors(simulation)
             | set(others.held_now(simulation, day)) | set(others.sought_now(simulation))
+            | set(captives.rows(simulation)) | {captives.led(simulation)}
             | set(consequences.moved_people(simulation)) | set(routines.beat_moves(simulation)))
 
 

@@ -53,13 +53,14 @@ HARMS = ("combat_advanced", "combat_started", "combatant_hp_changed", "person_fi
          "companion_joined", "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene",
          "feud_sworn",  # no child swears a feud: an avenger meets the hero in a fight
          "escort_changed",  # and no child is walked to the law as a wanted person (crime-and-law.md, 14)
+         "captive_taken",  # nor carried off in play (stealth-and-intrigue.md, 15)
          "person_died",  # nor dies of age (living-world.md, 4)
          # nothing of the world's people's crimes has a child as doer or victim (undertakings.md, section 7), and no
          # child is in anyone's undertaking (section 4)
          "other_act_committed", "other_doer_moved", "member_changed")
 _NAMED_BY_ID = ("person_finished", "person_delivered", "threat_answered", "pocket_tried", "companion_joined",
                 "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene", "escort_changed",
-                "person_died", "other_doer_moved", "member_changed")
+                "captive_taken", "person_died", "other_doer_moved", "member_changed")
 
 
 def harmed(change: StateChange) -> list[str]:

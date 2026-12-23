@@ -545,9 +545,39 @@ def _apply_published_opening_state(
     session["simulation_state"] = simulation
     _politics(simulation, _record(getattr(revision, "canon", None)),
               day=int(environment.get("absolute_minutes") or 0) // (24 * 60))
+    _held(simulation, minute=int(environment.get("absolute_minutes") or 0))
+    _not_held_elsewhere(session)
     # The day scheduler's mark (politics.md, section 10): its first day is the world's own, as the economy's is.
     session["runtime_state"] = {**_record(session.get("runtime_state")),
                                 "day_turned": int(environment.get("absolute_minutes") or 0) // (24 * 60)}
+
+
+def _held(simulation: dict[str, Any], *, minute: int) -> None:
+    """Whom the world holds as the campaign opens (stealth-and-intrigue.md, 15): a world with none keeps no section."""
+    from app.apps.rpg.foundation.state.captives_book import apply
+    from app.apps.rpg.rules.intrigue.captives_taken import authored
+
+    part = _record(simulation.get("intrigue"))
+    for change in authored(_record(simulation.get("world_model")), minute):
+        part = apply(part, change)
+    if part:
+        simulation["intrigue"] = part
+
+
+def _not_held_elsewhere(session: dict[str, Any]) -> None:
+    """Those there as the campaign opens: nobody who is held somewhere else, and whoever is held right there."""
+    simulation, setup = session["simulation_state"], session["setup_payload"]
+    held = _record(_record(simulation.get("intrigue")).get("captives"))
+    if not held:
+        return
+    present = simulation["present_npc_state"]
+    here = str(present.get("location_id") or "")
+    for row, key in ((present, "present_npc_ids"), (session["runtime_state"]["current_scene"], "present_npc_ids"),
+                     (setup, "starting_npc_ids"), (setup["opening"], "present_npc_ids")):
+        if key in row:
+            there = [npc for npc in row[key] or [] if npc not in held or _record(held[npc]).get("place_id") == here]
+            row[key] = there + [npc for npc, one in sorted(held.items())
+                                if _record(one).get("place_id") == here and npc not in there]
 
 
 def _politics(simulation: dict[str, Any], canon: Mapping[str, Any], *, day: int) -> None:

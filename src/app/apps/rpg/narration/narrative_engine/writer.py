@@ -279,6 +279,30 @@ def writer_payload(
             payload["forbidden_rules"].append(
                 "unaware_of_lie people heard what the hero said this turn and do not know that it was a lie: they may "
                 "answer it as the truth, and show no doubt, knowing look or suspicion.")
+        if request.metadata.get("hero_hidden"):  # stealth-and-intrigue.md, 18
+            payload["hero_hidden"] = True
+            payload["forbidden_rules"].append(
+                "hero_hidden: the hero is hidden. Nobody there but the hero's own companions has seen them or knows that "
+                "they are there: nobody looks at them, speaks to them, or stops for them.")
+        heard = request.metadata.get("hero_hearing")
+        if isinstance(heard, Mapping) and heard:  # stealth-and-intrigue.md, 18: the court's reasons are code's list
+            payload["hero_hearing"] = dict(heard)
+            payload["forbidden_rules"].append(
+                "hero_hearing is the hero's own hearing as it stands. charges is all that the court holds against the "
+                "hero: add no other charge, witness, evidence or reason, and never tell what the court will find.")
+        guise = request.metadata.get("hero_guise")
+        if isinstance(guise, Mapping) and guise.get("goes_as"):  # stealth-and-intrigue.md, 18
+            payload["hero_guise"] = {key: guise[key] for key in ("goes_as", "taken_in") if guise.get(key)}
+            payload["forbidden_rules"].append(
+                "hero_guise is how the hero goes now, which the player knows. taken_in people take the hero for what "
+                "take_them_for says: they speak to and of the hero as that, never say the hero's own name, and show no "
+                "sign of knowing better; never say in the telling who believes it or who doesn't.")
+            uneasy = [dict(row) for row in guise.get("uneasy") or () if isinstance(row, Mapping)]
+            if uneasy:
+                payload["uneasy_about_the_hero"] = uneasy
+                payload["forbidden_rules"].append(
+                    "uneasy_about_the_hero people see that something is wrong with how the hero goes, and not who it "
+                    "is: show it in how they look and hold themselves, and don't say what they suspect.")
         romances = [dict(row) for row in request.metadata.get("member_romances") or () if isinstance(row, Mapping)]
         if romances:
             payload["member_romances"] = romances

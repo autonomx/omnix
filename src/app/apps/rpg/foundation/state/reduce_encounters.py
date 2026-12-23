@@ -1,6 +1,7 @@
 """Reductions of encounters on the road and in the wild, and of the fight itself."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
@@ -161,33 +162,38 @@ def _end_encounter(writer: _Writer, change: EncounterEnded) -> None:
     held = writer.get(_WAYSIDE + ("encounter",))
     if not isinstance(held, dict) or held.get("encounter_id") != change.encounter_id:
         raise ChangeRejected(f"the wayside encounter {change.encounter_id} is not under way")
+    _leave_world(writer, change.gone, change.kept)
+    met = [dict(row) for row in writer.get(_WAYSIDE + ("met",)) or () if isinstance(row, dict)]
+    met.append({"encounter_id": change.encounter_id, "card_id": str(held.get("card_id") or ""),
+                "kind": str(held.get("kind") or ""), "outcome": change.outcome, "kept": list(change.kept)})
+    writer.set(_WAYSIDE + ("met",), met[-WAYSIDE_MET_KEPT:])
+    writer.set(_WAYSIDE + ("encounter",), {})
+
+
+def _leave_world(writer: _Writer, gone: Sequence[str], kept: Sequence[str] = ()) -> None:
+    """People met on the road gone from the world, with what the campaign kept of them; those ``kept`` roam."""
     people = writer.get(_WORLD + ("npcs",))
     people = dict(people) if isinstance(people, dict) else {}
     names = []
-    for npc_id in change.gone:
+    for npc_id in gone:
         names.append(str((people.pop(npc_id, None) or {}).get("name") or ""))
-    for npc_id in change.kept:
+    for npc_id in kept:
         if isinstance(people.get(npc_id), dict):
             people[npc_id] = {**{key: value for key, value in people[npc_id].items() if key != "stranger"},
                               "roams": True}
     writer.set(_WORLD + ("npcs",), people)
     for key in ("providers", "offers"):
         rows = writer.get(_WORLD + (key,))
-        if isinstance(rows, dict) and any(npc_id in rows for npc_id in change.gone):
-            writer.set(_WORLD + (key,), {npc_id: row for npc_id, row in rows.items() if npc_id not in change.gone})
+        if isinstance(rows, dict) and any(npc_id in rows for npc_id in gone):
+            writer.set(_WORLD + (key,), {npc_id: row for npc_id, row in rows.items() if npc_id not in gone})
     for key in ("relationship_state", "people_memory", "npc_index"):
         rows = writer.get(("simulation_state", key))
-        if isinstance(rows, dict) and any(npc_id in rows for npc_id in change.gone):
-            writer.set(("simulation_state", key), {npc_id: row for npc_id, row in rows.items() if npc_id not in change.gone})
+        if isinstance(rows, dict) and any(npc_id in rows for npc_id in gone):
+            writer.set(("simulation_state", key), {npc_id: row for npc_id, row in rows.items() if npc_id not in gone})
     sheet = writer.get(("state", "relationships"))
     if isinstance(sheet, list) and any(isinstance(row, dict) and row.get("name") in names for row in sheet):
         writer.set(("state", "relationships"), [row for row in sheet
                                                 if not (isinstance(row, dict) and _name_gone(row, names))])
-    met = [dict(row) for row in writer.get(_WAYSIDE + ("met",)) or () if isinstance(row, dict)]
-    met.append({"encounter_id": change.encounter_id, "card_id": str(held.get("card_id") or ""),
-                "kind": str(held.get("kind") or ""), "outcome": change.outcome, "kept": list(change.kept)})
-    writer.set(_WAYSIDE + ("met",), met[-WAYSIDE_MET_KEPT:])
-    writer.set(_WAYSIDE + ("encounter",), {})
 
 
 def _name_gone(row: dict[str, Any], names: list[str]) -> bool:

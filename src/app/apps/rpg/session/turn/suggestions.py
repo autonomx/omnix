@@ -13,6 +13,7 @@ from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.conduct import ways as conduct_ways
 from app.apps.rpg.rules.contracts import hero_ways, step_address
+from app.apps.rpg.rules.intrigue.guise import passes_for
 from app.apps.rpg.rules.quest.marks import way_marks
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -264,7 +265,11 @@ class _QuestCards:
         self.offered: list[Suggestion] = []
 
     def where(self, npc_id: str) -> str:
-        """Where someone is now (none for one the hero cannot go to find)."""
+        """Where someone is now (none for one the hero cannot go to find, or doesn't know where to)."""
+        from app.apps.rpg.rules.intrigue.captives import unknown_place
+
+        if npc_id in unknown_place(self.simulation):
+            return ""
         if self._where is None:
             self._where = routines.whereabouts(self.simulation, routines.clock(self.simulation))
         found = self._where.get(npc_id)
@@ -331,6 +336,14 @@ class _QuestCards:
             if name:  # the step answered by what is said to them (EV-3): the card names it
                 self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk",
                                          _s(condition["talk"]), group="story", quest=title, reason=why, step=address))
+        elif condition.get("guise"):  # to be said while taken for one of them: the road there, and the words once dressed
+            target = _s(condition.get("target"))
+            name = self.seek(target, title, quest_places, why)
+            if name and _s(condition["guise"]) in passes_for(self.simulation):
+                self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk", target,
+                                         group="story", quest=title, reason=why, step=address))
+        elif condition.get("freed"):  # the road there once the hero knows where; the ways to free them have their cards
+            self.seek(_s(condition["freed"]), title, quest_places, why)
         elif condition.get("give") and _s(condition["give"]) in self.held:
             target, item = _s(condition.get("target")), self.held[_s(condition["give"])] or "it"
             name = self.seek(target, title, quest_places, why) if target else ""
@@ -392,6 +405,12 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         from app.apps.rpg.session.turn.fight_cards import fight_cards
 
         return [*fight_cards(document, written), *standing_cards(True)]
+    from app.apps.rpg.rules.crime import cells
+
+    if cells.held(simulation):  # in the cells, or before the court: nothing else is open (stealth-and-intrigue.md, 18)
+        from app.apps.rpg.session.turn.stealth_cards import law_cards
+
+        return [*law_cards(simulation, held=True), *standing_cards(True)]
     people = _people_here(simulation)
     spared = _yielded(simulation)  # who yielded in the fight just won: outside the scene's six, before all else
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
@@ -400,6 +419,9 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
 
     offered += trip_choices(document)  # the open trip's ticket (travel-modes.md, section 10)
     offered += _care(simulation, people)  # the hurt and ill of the party, by the hero's hands or a healer's
+    from app.apps.rpg.session.turn.stealth_cards import asked_cards, law_cards, stealth_cards
+
+    offered = asked_cards(simulation) + law_cards(simulation, held=False) + offered  # a guard who waits to see a face (stealth-and-intrigue.md, 18)
     offered += _growth(document)
     from app.apps.rpg.session.turn.power_cards import power_cards
 
@@ -451,7 +473,7 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         roads += (travel_choices(document, places.get(place, ""), memo=memo)
                   or [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")])
     roads += line_choices(document, [places.get(place, "") for place in _exits(simulation) if places.get(place)])
-    return _once([*spared, *story, *scene, *roads, *standing_cards(False)])
+    return _once([*spared, *story, *scene, *_once(stealth_cards(simulation)), *roads, *standing_cards(False)])
 
 
 MEANS_KEYS = ("means", "ride_id", "ride_act", "line_id", "trip_act")
