@@ -9,8 +9,9 @@ Checked against `main` at document version 71 by reading the code and the bundle
 in the three shipped worlds as they stand at launch. Some faults of today's game were run (section 4, *Some plans never
 end*); nothing was played. Functions are named rather than lines. It was written on the branch `rpg-deep-quests`, which
 is older than `main`, so the links to [conduct-and-character.md](conduct-and-character.md) and
-[delayed-consequences.md](delayed-consequences.md) work only once the two are merged. The next free question number is
-Q-1012.
+[delayed-consequences.md](delayed-consequences.md) work only once the two are merged. What comes after step 5 is
+planned in [life-stories-next.md](life-stories-next.md), a first draft, which holds Q-1012 to Q-1019. The next free
+question number is Q-1020.
 
 The owner asked on 2026-12-21 for quests "to be like stories, with depth and scope that can grow as we dig deeper, and
 not do x and talk to y or retrieve z". [Deep quests](deep-quests.md) answered the digging: a question with another truth
