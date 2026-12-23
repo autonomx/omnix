@@ -14,10 +14,10 @@ from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.foundation.state.reducer import ChangeRejected
 from app.apps.rpg.narration.game_master import life_story_call
 from app.apps.rpg.rules.life_stories import brief as briefs
-from app.apps.rpg.rules.life_stories import opening, telling, turns, who
+from app.apps.rpg.rules.life_stories import events, opening, telling, turns, who
 from tests.unit.rpg.test_life_stories_record import ALL, OWES, U, _begun, _fails, _heard, _hears
 from tests.unit.rpg.test_life_stories_turns import _following, _open, _turn, _written
-from tests.unit.rpg.test_undertakings_law import MIRI, TOMAS, _apply, _sim
+from tests.unit.rpg.test_undertakings_law import ELARA, MIRI, TOMAS, _apply, _sim
 
 SECRET = "Orik sold the archon's seal to the drowned choir."
 FINE = {"problems": []}
@@ -89,11 +89,41 @@ def test_what_an_earlier_chapter_had_open_and_is_over_is_said_to_be_over() -> No
     simulation = _sim(document)
     story, row = telling.waiting(simulation, _open(document)["id"], 2)
     assert "NO_LONGER_OPEN" not in briefs.brief_of(simulation, story, row).data
-    paid = {**row, "open": []}
-    assert briefs.brief_of(simulation, story, paid).data["NO_LONGER_OPEN"] == [
-        "Orik Stonewake owes Liora Fen money. It would take 4 silver."]
+    over = {**events.event("trouble_over", OWES, "answered", 5, [TOMAS, ELARA], [OWES], {}, what="owes", about=ELARA),
+            "learned": {"day": 5, "how": "told"}}
+    paid = {**row, "open": [], "told": [*row["told"], over]}
+    gone = ["Orik Stonewake owes Liora Fen money. It would take 4 silver."]
+    assert briefs.brief_of(simulation, story, paid).data["NO_LONGER_OPEN"] == gone
     for unsure in ({"open": [{"id": f"x{at}", "what": "cell"} for at in range(3)]}, {"open": [], "end": "moved"}):
-        assert "NO_LONGER_OPEN" not in briefs.brief_of(simulation, story, {**row, **unsure}).data
+        assert "NO_LONGER_OPEN" not in briefs.brief_of(simulation, story, {**paid, **unsure}).data
+    waiting = {**story, "events": [{**over, "named": True}]}  # learned, and left for the next chapter
+    assert briefs.brief_of(simulation, waiting, {**row, "open": []}).data["NO_LONGER_OPEN"] == gone
+
+
+def test_that_something_is_over_is_said_only_once_the_hero_has_learned_it() -> None:
+    document = _helped()
+    simulation = _sim(document)
+    story, row = telling.waiting(simulation, _open(document)["id"], 2)
+    over = events.event("trouble_over", OWES, "answered", 5, [TOMAS, ELARA], [OWES], {}, what="owes", about=ELARA)
+    for unheard in (over, {**over, "learned": {"day": 9, "how": "told"}, "named": True},
+                    {**over, "learned": {"day": 5, "how": "card"}}):  # never; later than this; not which one it was
+        brief = briefs.brief_of(simulation, {**story, "events": [unheard]}, {**row, "open": []})
+        assert "NO_LONGER_OPEN" not in brief.data
+        assert brief.data["LAST_HEARD"] == ["Orik Stonewake owes Liora Fen money. It would take 4 silver."]
+
+
+@pytest.mark.parametrize("end, over", [({"mended": True}, True), ({"worse": True}, False)])
+def test_that_two_of_them_have_made_it_up_is_the_end_of_their_quarrel(end: dict[str, Any], over: bool) -> None:
+    document = _helped()
+    simulation = _sim(document)
+    story, row = telling.waiting(simulation, _open(document)["id"], 2)
+    quarrel = {"what": "trouble", "id": "q", "kind": "quarrel", "who": TOMAS, "about": ELARA, "sum": 0, "tried": []}
+    story = {**story, "events": [], "chapters": [{**story["chapters"][0], "open": [quarrel]}, *story["chapters"][1:]]}
+    plan = {"kind": "plan", "of": "u", "how": "worked", "day": 5, "who": [ELARA, TOMAS], "what": "", "end": end,
+            "knows": ["who"], "hero": {}, "cause": {}}
+    data = briefs.brief_of(simulation, story, {**row, "told": [plan], "open": []}).data
+    assert data.get("NO_LONGER_OPEN" if over else "LAST_HEARD") == ["Orik Stonewake and Liora Fen have fallen out."]
+    assert ("LAST_HEARD" if over else "NO_LONGER_OPEN") not in data
 
 
 def test_a_chapter_before_it_without_its_words_is_given_by_its_facts() -> None:

@@ -106,16 +106,37 @@ def _so_far(simulation: Mapping[str, Any], story: Mapping[str, Any], rows: Seque
     return out
 
 
-def _no_longer(simulation: Mapping[str, Any], story: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> list[str]:
-    """What the chapters before said was open and isn't now, as the last of them that had it said it. A row that is
-    full, or that tells of somebody's end, may have left out what is open still: then nothing is said of it."""
+def _since(simulation: Mapping[str, Any], story: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]
+           ) -> tuple[list[str], list[str]]:
+    """What the chapters before said was open and this one doesn't, as the last of them that had it said it: (what the
+    hero has learned is over, what they have heard nothing more of). A row that is full, or that tells of somebody's
+    end, may have left out what is open still: then nothing is said of it."""
     *before, now = rows
     if len(_l(now.get("open"))) >= C.OPEN_MOST or _s(now.get("end")) in (C.MOVED, C.DIED):
-        return []
+        return [], []
     held = {_s(_d(one).get("id")) for one in _l(now.get("open"))}
+    over = _heard_over(story, rows)
     lines = {one: line for row in before for one, line in _open(simulation, story, {**row, "n": 1, "open": [
         thing for thing in map(_d, _l(row.get("open"))) if thing.get("what") != E.CELL]})}
-    return [line for one, line in lines.items() if one not in held]
+    return ([line for one, line in lines.items() if one not in held and one in over],
+            [line for one, line in lines.items() if one not in held | over])
+
+
+def _heard_over(story: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> set[str]:
+    """The troubles, wishes and debts whose end the hero had learned of by the last of ``rows``, and knew which it was:
+    told in them, or waiting to be told. That two of them have made it up is the end of any quarrel between them."""
+    day = int(rows[-1].get("day") or 0)
+    known = [_d(event) for row in rows for event in _l(row.get("told"))]
+    known += [C.told_of(event) for event in map(_d, _l(story.get("events")))
+              if event.get("learned") and int(_d(event["learned"]).get("day") or 0) <= day]
+    known += [_d(one) for event in known for one in _l(event.get("parts"))]
+    over = {_s(event.get("of")) for event in known if event.get("kind") in (E.OVER, E.WISH) and event.get("what")
+            or event.get("kind") == E.LOAN and event.get("how") != "made"}
+    ends = [(_d(event.get("end")), set(_l(event.get("who")))) for event in known if event.get("kind") == E.PLAN]
+    mended = [who for end, who in ends if end.get("mended")]
+    over |= {_s(end.get("need_answered")) for end, _ in ends}
+    return over | {_s(one.get("id")) for row in rows for one in map(_d, _l(row.get("open")))
+                   if one.get("kind") == "quarrel" and any({one.get("who"), one.get("about")} <= who for who in mended)}
 
 
 def _goals(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[tuple[str, str]]:
@@ -177,6 +198,7 @@ def brief_of(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mappi
     open_ids = {f"O{at}": one for at, (one, _) in enumerate(open_rows, start=1)}
     goal_ids = {f"G{at}": one for at, (one, _) in enumerate(goals, start=1)}
     happened, sides = _happened(simulation, row, npc_id), part.sided(opened)
+    no_longer, last_heard = _since(simulation, story, upto)
     deeds = {_s(_d(deed).get("side")) for deed in _l(_d(story.get("opened")).get("deeds"))} if first else set()
     wording = [_s(_d(one).get("text")) for one in _l(story.get("wording"))][-1:]
     told = [_d(event) for one in upto for event in _l(one.get("told"))]
@@ -190,7 +212,8 @@ def brief_of(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mappi
         "HAPPENED": happened,
         "THE_HERO_BEFORE_THIS": [plain.DEEDS[side] for side in (part.FOR, part.AGAINST) if side in deeds],
         "OPEN": {key: line for key, (_, line) in zip(open_ids, open_rows)},
-        "NO_LONGER_OPEN": _no_longer(simulation, story, upto),
+        "NO_LONGER_OPEN": no_longer,
+        "LAST_HEARD": last_heard,
         "WHAT_MATTERS_TO_THEM": plain.goal_of(simulation, story) if _s(story.get("goal")) else "",
         "GOALS": {key: text for key, (_, text) in zip(goal_ids, goals)},
         "WAYS": [_s(way) for way in ways],

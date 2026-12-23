@@ -34,7 +34,7 @@ BECAUSE = {"turned": "Because you turned {whom} from it, it came to nothing.",
 CAME = {"worked": "it was done.", "partly": "some of it was done."}
 SETTLED = {("owes", "forgiven"): "What {name} owed has been forgiven.", ("owes", "lapsed"): "Nobody asks {name} for the money now.",
            "owes": "What {name} owed is paid.", ("short", "lapsed"): "{name} no longer needs the coin.",
-           "short": "{name} has the coin they needed.",
+           "short": "{name} got the coin they needed.",
            ("wants_out", "lapsed"): "{name} has made peace with their work.",
            "wants_out": "{name} is out of the work they wanted to leave.",
            ("wronged", "lapsed"): "{name} has let go of the wrong done to them.",
@@ -66,7 +66,7 @@ ENDS = {C.MOVED: "That is as far as you can follow it.", C.DIED: "That is where 
 BACK = {(True, False): "Looking back, you helped.", (False, True): "Looking back, you stood against it.",
         (True, True): "Looking back, you helped, and you stood against it too.",
         (False, False): "Looking back, it went its way without you."}
-ROADS = "It is the roads that choke trade."
+ROADS = ", because the roads choke trade."  # in place of the full stop: two lines read as two things
 CARES = "What matters to {name}: {goal}"
 DOING = {"burgle": "breaking in somewhere", "venture": "opening a stall of their own",
          "revenge": "settling a grudge against you"}  # where the ledger's word for it is no doing
@@ -144,7 +144,11 @@ def _over(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str) ->
 def _began(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str) -> list[str]:
     text = BEGAN.get(_s(event.get("what")), "Something new weighs on {name}.")
     line = _said(text.format(name=name, other=named(simulation, event.get("about"))))
-    return [line, ROADS if _d(event.get("cause")).get("kind") == causes.ROAD else ""]
+    return [_of_the_road(line) if _d(event.get("cause")).get("kind") == causes.ROAD else line]
+
+
+def _of_the_road(line: str) -> str:
+    return line.removesuffix(".") + ROADS
 
 
 def _death(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str, npc_id: str) -> list[str]:
@@ -214,9 +218,9 @@ def open_line(simulation: Mapping[str, Any], one: Mapping[str, Any], npc_id: str
     if what == opening.TROUBLE:
         line = _said((STILL if still else BEGAN).get(_s(one.get("kind")), "Something weighs on {name}.").format(
             name=named(simulation, one.get("who")), other=named(simulation, one.get("about"))))
-        road = ROADS if one.get("road") and not still else ""
+        line = _of_the_road(line) if one.get("road") and not still else line
         needs = f"It would take {_sum(simulation, one['sum'])}." if one.get("sum") else ""
-        return " ".join(text for text in ("" if said else line, "" if said else road, needs) if text)
+        return " ".join(text for text in ("" if said else line, needs) if text)
     if what == opening.DEBT:
         owes, due = _sum(simulation, one.get("sum")), _due(int(one.get("due") or 0) - day)
         return _said(f"{name} owes you {owes}, {due}." if one.get("by") == E.HERO else f"You owe {name} {owes}, {due}.")

@@ -516,11 +516,11 @@
     "version": "2"
   },
   "rpg.game_master.life_chapter": {
-    "sha256": "c4ff4e093949a3fb92e70d447676dd738dac18783a3e0ff66e1b516b4329bd1b",
+    "sha256": "d62c3b3c66c7fabd0ac6e0a3092b402343fa5dbf084c23d3ce4dabb7a5010929",
     "version": "1"
   },
   "rpg.game_master.life_chapter_judge": {
-    "sha256": "48ae219658225f0925ebbb0766f18b1d566af02bb68351c9e5a6f2fd78ad0dfa",
+    "sha256": "e35372e5fdf0b89e1f19c17a25b96e74d4a8f996cec4215b1439187c9c4f2ffc",
     "version": "1"
   },
   "rpg.game_master.panel": {

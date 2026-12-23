@@ -433,6 +433,25 @@ def test_a_wish_that_has_stood_still_for_a_month_takes_in_the_trouble_the_hero_h
     assert lives.told[2] == [("plan", "failed")]  # and what comes of it is the story's
 
 
+def test_what_the_hero_does_about_another_trouble_of_theirs_brings_it_in_at_once() -> None:
+    lives = _wishing()
+    lives.turn(_trouble(since=10), _heard(on=10), on=10)
+    lives.turn(*giving.move(lives.sim, "gift", trouble_id=OWES, target=TOMAS, turn_key="t1", money="15 copper").changes,
+               on=12)
+    assert lives.told[1:] == [[("trouble_new", "owes"), ("coin", lives.open["chapters"][1]["told"][1]["how"])]]
+    assert lives.open["chapters"][1]["told"][1]["sum"] == 15 and OWES in lives.open["ids"]
+    lives = _wishing()  # and what covers it whole, with the trouble over the same day
+    lives.turn(_trouble(since=10), _heard(on=10), on=10)
+    lives.turn(*giving.move(lives.sim, "gift", trouble_id=OWES, target=TOMAS, turn_key="t1", money="40 copper").changes,
+               on=12)
+    assert lives.told[1:] == [[("trouble_new", "owes"), ("trouble_over", "answered")]]
+    lives = _wishing()  # a story put aside keeps it for when it is taken up
+    lives.turn(_trouble(since=10), _heard(on=10), stop=True, on=10)
+    lives.turn(*giving.move(lives.sim, "gift", trouble_id=OWES, target=TOMAS, turn_key="t1", money="15 copper").changes,
+               on=12, opens=False)
+    assert [one["kind"] for one in lives.book[B.ASIDE][0]["events"]] == ["trouble_new", "coin"]
+
+
 def test_it_takes_in_nothing_the_hero_has_not_heard_and_a_story_about_a_trouble_takes_in_nothing() -> None:
     lives = _wishing()
     lives.turn(_trouble(since=10), on=10)

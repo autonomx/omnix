@@ -143,7 +143,7 @@ def test_what_an_earlier_chapter_had_is_still_so_and_what_this_one_says_began_is
     lives = _following()
     trouble = {"what": "trouble", "id": "trouble:2:s", "kind": "short", "who": TOMAS, "about": "", "sum": 40, "road": True}
     first, still, said = (plain.open_line(lives.sim, trouble, TOMAS, 4, **more) for more in ({}, {"still": True}, {"said": True}))
-    assert "is short of coin. It is the roads that choke trade. It would take" in first
+    assert "is short of coin, because the roads choke trade. It would take" in first
     assert "is still short of coin. It would take" in still and "roads" not in still
     assert said.startswith("It would take")
     began = _event(E.NEW, "short", of="trouble:2:s", what="short")

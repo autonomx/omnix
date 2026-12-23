@@ -172,6 +172,23 @@ def _taken_in(story: Mapping[str, Any], after: _After) -> dict[str, Any]:
     return ties.grow({**story, "events": [*story["events"], event]}, event)
 
 
+def _had_a_part(story: Mapping[str, Any], after: _After, did: Sequence[tuple[str, Mapping[str, Any]]],
+                before: Mapping[str, Any]) -> dict[str, Any]:
+    """A story about a wish with the trouble of theirs the hero has just done something about: it is part of it at
+    once, or what they did would be told nowhere."""
+    from app.apps.rpg.rules.undertakings.troubles import troubles
+
+    out, npc_id = dict(story), _s(story.get("npc_id"))
+    if _d(story.get("opened")).get("kind") != opening.WISH:
+        return out
+    ids = {one for whose, row in did if whose == npc_id for one in _l(row.get("ids"))} - set(_l(story.get("ids")))
+    for trouble_id, row in sorted({**troubles(before), **troubles(after.simulation)}.items()) if ids else ():
+        if trouble_id in ids and _s(row.get("who")) == npc_id:
+            event = after.looked_at(E.trouble_began(row))
+            out = ties.grow({**out, "events": [*_l(out.get("events")), event]}, event)
+    return out
+
+
 def _looked_back(row: Mapping[str, Any], events: Sequence[Mapping[str, Any]], after: _After) -> dict[str, Any]:
     """One that is over: only whether the hero has learned something new about it, and the latest they haven't."""
     out = _followed_on(row, events, after, waiting=True)
@@ -263,6 +280,9 @@ def kept_after(raw: Any, before: Mapping[str, Any], after: Mapping[str, Any], ch
     did = opening.deeds(before, after, changes, day)
     events = E.made(before, after, changes, {one for row in rows for one in (row["npc_id"], *_l(row.get("people")))}) \
         if rows or did or follow else []
+    if did:
+        book[B.OPEN] = book[B.OPEN] and _had_a_part(book[B.OPEN], now, did, before)
+        book[B.ASIDE] = [_had_a_part(row, now, did, before) for row in book[B.ASIDE]]
     if book[B.OPEN]:
         waiting = C.waits(after, _s(book[B.OPEN]["npc_id"])) if book[B.OPEN]["events"] or events else False
         book[B.OPEN] = _taken_in(_followed_on(book[B.OPEN], events, now, waiting=waiting), now)

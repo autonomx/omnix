@@ -438,6 +438,24 @@ The four strict xfails in the playthrough suite:
   (`rules/secrets.py`), which had refused good drafts and thinned small talk.
   Four agent review rounds, the last satisfied; what was changed after it wasn't reviewed again. Gates: the targeted
   tests, the published-world golden, ruff and lint. Owed: the full suites (the owner's to run), and the merge to `main`.
+- **Life stories** (`design/life-stories.md`, Q-976 to Q-1011 taken on the recommended answers, owner 2026-12-23; steps
+  1 to 5 built on branch `rpg-life-stories`, not merged; document version 72). A quest can follow one person: each new
+  chapter comes of something that happened to them and that the hero has learned of. One story at a time, opened by what
+  the hero does for or against somebody in trouble, or by *Follow*; at most five chapters; every end pays the same small
+  experience. Code decides what happened and what the hero knows of it (`rules/life_stories/`), a job has the model tell
+  it, and its words are held against their brief first. The setting **Life stories** is on.
+  Rules that now hold in every campaign: a gift or a loan lowers what somebody still needs, a trouble may leave another,
+  people tell a hero they trust what troubles them, a choked road can leave a keeper short and trade comes back once
+  nothing chokes it, a game master's move ends after seven days, and whoever holds an office or a part in a thread has a
+  small ordinary life (`rules/undertakings/settled_life.py`).
+  Model gate, Haiku low: 82 of 82 chapters told, none with a secret, an unearned credit or an event that isn't there
+  ([results](../measurements/rpg-life-stories-haiku-2026-12-23.md)). Played three ways, a trouble with money gives three
+  different stories, a quarrel two and a wish hardly more than one; most chapters are about coin. The
+  [nine stories](../measurements/rpg-life-stories-three-ways-2026-12-23.md) wait for the owner's reading. Later steps:
+  moves about a quarrel (Q-1011), and the wish to live somewhere else.
+  Open: the intent gate's undertaking set scores 15 of 23 for the family on `main` today, against 19 on 2026-12-20; the
+  branch scores 23 of its 30 lines. The drop came before this work, and nobody has looked for its cause.
+  Owed: the full suites (the owner's to run), and the merge to `main`.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its

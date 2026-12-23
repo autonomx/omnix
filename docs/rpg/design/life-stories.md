@@ -2,14 +2,15 @@
 
 Status: **eleventh draft, 2026-12-23, revised after the owner's sixth review and five rounds with an agent, which is
 satisfied. The owner took the recommended answer to all thirty-four questions that day (section 11), and said to build
-it. It is being built on the branch `rpg-life-stories`, document version 72;** section 10 says how far, and what was
-built differently. Each review since the sixth draft is in [life-stories-reviews.md](life-stories-reviews.md).
+it. Steps 1 to 5 are built on the branch `rpg-life-stories`, document version 72, not merged;** section 10 says how far,
+and what was built differently. What is left is the owner's reading of
+[three stories, three ways each](../../measurements/rpg-life-stories-three-ways-2026-12-23.md). Each review since the sixth draft is in [life-stories-reviews.md](life-stories-reviews.md).
 Checked against `main` at document version 71 by reading the code and the bundles, and by listing who could have a story
 in the three shipped worlds as they stand at launch. Some faults of today's game were run (section 4, *Some plans never
 end*); nothing was played. Functions are named rather than lines. It was written on the branch `rpg-deep-quests`, which
 is older than `main`, so the links to [conduct-and-character.md](conduct-and-character.md) and
 [delayed-consequences.md](delayed-consequences.md) work only once the two are merged. The next free question number is
-Q-1011.
+Q-1012.
 
 The owner asked on 2026-12-21 for quests "to be like stories, with depth and scope that can grow as we dig deeper, and
 not do x and talk to y or retrieve z". [Deep quests](deep-quests.md) answered the digging: a question with another truth
@@ -672,7 +673,8 @@ asked for again with the reason. Plain lines made by code are used only when no 
   every five, and what happens to somebody turns them only one time in three. Nothing here changes that, so a story
   about an ambition moves mostly by the plans made for it, and seldom by the wish itself.
 - **When a story about a wish has stood still for 30 days,** the latest trouble of theirs that the hero knows of becomes
-  part of it (Q-1010). The runs showed that such a story waits for months while the rest of a life goes untold.
+  part of it (Q-1010). The runs showed that such a story waits for months while the rest of a life goes untold. One
+  the hero does something about joins at once: what they did for this person is never left out of their story.
 - **They aren't taken away by chance.** The World lives setting, which marries people off and lets them die of age,
   leaves them alone until the story is over. What comes of a plan, theirs or the hero's, isn't chance in this sense.
 - **If a quest comes to need them** while the story is open, the story waits. The card says that nothing has changed.
@@ -1066,6 +1068,10 @@ the difference.
    first and nothing after it, though he had eight troubles of his own in that time: none of them was tied to the wish,
    so none belonged to the story. Stories about a trouble or a debt move; one about a wish mostly waits. What to do
    about it is Q-1010.
+
+   **One fault of the scripted hero:** in Vesper-9 the helper asked to give half of a sum in copper, which that world
+   doesn't use, so it gave nothing. Its numbers there are those of a hero who only follows. The script was mended
+   before step 5.
 2. **Bran, by the rules alone.** The rules of step 1 are turned on for every campaign, with what a finished thread lets
    go. This is where the document gets a new version: the mark on a lent place, a move's minute, *found* on a trouble,
    the trouble on a loan, the causes, and the day a wish was paused. For the road there are two more: the day trade came
@@ -1079,7 +1085,41 @@ the difference.
    owner reads the three. **Go on only if they are three different stories worth telling.**
 3. **The smallest mechanic that tells them:** the record, the rule and the card.
 4. **The telling:** the brief, the job, the check and the model gate.
+   #### What the model gate said (2026-12-23)
+
+   **82 chapters of 18 stories were asked for, and all 82 told** (Haiku, low effort): 71 at the first try, 10 at the
+   second, 1 at the third, 8.3 seconds each in the middle and 24.7 at most
+   ([results](../../measurements/rpg-life-stories-haiku-2026-12-23.md)). Read by hand against their briefs, none told a
+   secret, gave the hero credit they hadn't earned or made anything happen. Six have a small slip:
+
+   - Bran's story when the road recovers, chapter 5, speaks to Bran where it should speak to the player;
+   - Kael's when the hero meddles, chapters 2 and 5, calls the bounty "still unclaimed", which nothing says, and
+     chapter 4 says in its title who the quarrel was with;
+   - Marta's when the hero helps, chapter 1, says "the inn stays open", which was never in doubt;
+   - Ilya Sorn's, chapter 5, says "what is left is Moth", which is hard to follow.
+
 5. **Played campaigns** with the three kinds of story, the owner's reading, then the setting's default.
+
+   #### What the played stories said (2026-12-23)
+
+   | Kind | Who | Helped, meddled, stayed out |
+   |---|---|---|
+   | **A business in trouble** | Bran | **Three different stories.** The second chapters differ in who owes whom |
+   | **A wish** | Brother Static of Vesper-9 | **One story, with other sums in it.** Five chapters in 69 days, all of them about the coin he was short of. The wish itself never moved |
+   | **A friendship going wrong** | Elandra and Kael | **Two stories.** With help or without, a friend makes peace between them on the fifth day. When the hero talks him out of it, a later try makes things worse |
+   | *The same, a second pair* | Thorin and Elara | **None.** Nothing came of it in 90 days, and it closed |
+
+   So the test of section 8 holds for the first kind, half for the third and hardly for the second. Three reasons:
+
+   - **The hero has nothing to do about a quarrel.** They can step into a plan to make peace once they know of it, and
+     such a plan may be over in days. Coin doesn't mend a quarrel, and nothing else is on offer (Q-1011).
+   - **A quarrel is rarely what a story opens on.** In 30 runs of 60 days none did, so both pairs were set at odds
+     before the first day. That is the script's doing, not the game's.
+   - **One listening friend ends one side's quarrel.** So [social life](social-life.md) has it (section 5, `helped`).
+     The two stay as cold as they were, and the story has nothing left that is open. Thorin's went that way.
+
+   **The setting's default is On,** as section 7 has it. A story costs nothing until the hero has a part in somebody's
+   trouble, and the player can stop following at any time. The owner's reading may change that.
 6. **Later:** the wish `somewhere_else` and Tomas; more than one story at a time.
 
 ### Built differently
@@ -1124,15 +1164,25 @@ Found while building, and decided by what the code or the runs showed:
 - **The model writes the concern as well,** one line in the first chapter, and again only when news changed what the
   story is about. It picks which of the person's own goals the story turns on, once.
 - **Naia of the Open Hand,** Aurelia's twelfth written person, belongs to no town, so nothing reaches her.
+- **Typed words of a loan are never read as a gift.** The model that reads what the player types took a stranger's
+  "I'll lend you twenty" for a gift, and the coin was gone with no debt. Code now looks for words of lending or paying
+  back, unless the line says there is no need to.
+- **Reading the played stories against what happened found four faults, all mended.** The brief called a trouble over
+  before the hero had learned it. Coin the hero gave somebody with a wish was missing from their story, since the
+  month's wait held for it too. "It is the roads that choke trade" didn't say that the trouble came of that: it is
+  now "Bran is short of coin, because the roads choke trade". And a chapter about the other side of a quarrel had
+  nothing to say of the person it follows, so it was refused three times. The brief now has how things stood when the
+  hero last heard of them.
 
 ## 11. What the owner decided
 
-The first thirty-four on 2026-12-23, each as recommended. One has come up since. It is built as recommended, because the
-owner asked for the recommended answer to every question.
+The first thirty-four on 2026-12-23, each as recommended. Two have come up since, and the owner asked for the
+recommended answer to every question. So Q-1010 is built, and Q-1011 waits for a later step.
 
-| Id | Built, and open to the owner's change | As recommended |
+| Id | Open to the owner's change | As recommended |
 |---|---|---|
 | Q-1010 | **What should a story about a wish do when the wish stands still?** In the 250-day run it had one or two chapters, while its person had troubles of their own that it never told | **Let the next trouble of theirs that the hero learns of become part of it,** once 30 days have passed without a chapter. The other way, turning wishes faster, changes the lives of everybody (Q-997) |
+| Q-1011 | **Should the hero be able to do something about a quarrel?** Today they can only help or hinder somebody else's plan to make peace, if they hear of it in time. So a story about a quarrel hardly turns on what they did | **Yes, but in a later step.** Two moves would do: speak for one to the other, or bring the two together, at the odds a go-between has. [Social life](social-life.md) names both (section 8) and leaves them to `make_peace`, so they belong to every campaign and not to life stories alone |
 
 Decided:
 
