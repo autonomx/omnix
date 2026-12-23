@@ -45,6 +45,30 @@ def _days(document: dict, first: int, last: int) -> dict:
     return document
 
 
+# -- where trade is judged -----------------------------------------------------------------------------------------------
+
+def _town(own: float | None) -> dict:
+    """An inn in a town, a road out of it and a far hamlet no road leads to."""
+    places = {"place:inn": ("town:a", "region:a"), "place:road": ("", "region:road"),
+              "place:track": ("", "region:track"), "place:hamlet": ("town:b", "region:b")}
+    return {
+        "world_model": {
+            "locations": {one: {"region_id": region, "land": {"settlement": town}}
+                          for one, (town, region) in places.items()},
+            "routes": [{"id": "r1", "from": "place:inn", "to": "place:road"},
+                       {"id": "r2", "from": "place:track", "to": "place:inn"},
+                       {"id": "r3", "from": "place:road", "to": "place:track"}]},
+        "causal_world_runtime": {"state": {"cells": {
+            "region:road": {"values": {"trade_access": 30}}, "region:track": {"values": {"trade_access": 45}},
+            **({"region:a": {"values": {"trade_access": own}}} if own is not None else {})}}}}
+
+
+def test_a_town_that_keeps_no_trade_of_its_own_is_judged_by_the_worst_road_out_of_it() -> None:
+    assert road.trade_into(_town(None), "place:inn") == 30
+    assert road.trade_into(_town(55.0), "place:inn") == 55
+    assert road.trade_into(_town(None), "place:hamlet") is None
+
+
 # -- how it begins -------------------------------------------------------------------------------------------------------
 
 def test_a_choked_road_leaves_one_keeper_short_on_the_week_s_turn_with_the_road_as_its_cause(access) -> None:

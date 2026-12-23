@@ -806,8 +806,7 @@ bandits, already pushes that trouble back. A hero who does it for the caravans c
 speaking to him about coin. The chapter may say that the road is better, that this is what ended his being short
 (Q-1008), and that the hero beat the bandits, each if the hero knows it. If he was raising the coin, he stops, and a
 hero who had put some in gets it back: they helped, and in the end it wasn't needed. **It never says they did it for
-him.** Step 1
-checks whether trade comes back by itself once the bandits are weaker.
+him.** Trade comes back once the bandits' trouble is over (*Built differently*).
 
 **He can become a different person.** A quarrel, a robbery or a spoiled plan can leave a mark on someone's character
 today, one time in four. A Bran who is warmer or harder than he was in chapter 1 is a turning point like the others.
@@ -1098,6 +1097,11 @@ Found while building, and decided by what the code or the runs showed:
 - **One story keeps at most 40 events the hero hasn't heard of,** whatever they are about.
 - **Trouble over a road begins with the week's other troubles.** Its cause is told with the trouble, by whoever's it is,
   so there is no later event for learning the reason alone.
+- **Trade comes back.** It didn't: a pressure only ever pushed trade down, and stopped when it was over, so the road
+  could never have ended a trouble. Now trade climbs again, as fast as it fell, up to 50, once no pressure bears on it.
+  This holds for every campaign and every shop's prices.
+- **A town whose own region keeps no trade** is judged by the worst of the roads out of it. The Market Road's town is
+  one: without this, Bran could never have been short because of the road.
 - **An author's debt:** at most two a person, each worth 1 to 20 meals. It lapses once one of the two is dead.
 - **Bran is reached only once *Rats in the Cellar* is over,** since that quest needs him.
 - **People are known by the world's own list,** not by an id that begins with `npc:`. Vesper-9's ids begin otherwise,

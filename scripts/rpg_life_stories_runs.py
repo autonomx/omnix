@@ -45,14 +45,12 @@ class Run:
     """One campaign, one person followed and one hero."""
 
     def __init__(self, session: dict[str, Any], *, person: str, hero: str, seed: int, trust: int = TRUST) -> None:
-        from app.apps.rpg.foundation.state import life_stories_book as B
-
         self.document = copy.deepcopy(session)
         self.document["simulation_state"]["rng_seed"] = seed
         self.document["simulation_state"]["relationship_state"] = {person: {"trust": trust}}
         self.person, self.hero, self.seed = person, hero, seed
-        self.book, self.turn_no, self.moved_on = B.part_of({}), 0, -1
-        self.asked_on = -100
+        self.turn_no, self.moved_on = 0, -1
+        self.asked_on, self.follows = -100, True
         self.given: set[str] = set()
         self.events: dict[str, dict[str, Any]] = {}
         self.opened: list[tuple[int, str]] = []
@@ -79,6 +77,12 @@ class Run:
     def day(self) -> int:
         return self.minute // DAY
 
+    @property
+    def book(self) -> dict[str, Any]:
+        from app.apps.rpg.rules.life_stories.turns import book_of
+
+        return book_of(self.sim)
+
     # -- a turn -----------------------------------------------------------------------------------------------------
 
     def turn(self, changes: list[Any], minutes: int) -> None:
@@ -87,13 +91,13 @@ class Run:
         from app.apps.rpg.foundation.state.reducer import reduce
         from app.apps.rpg.rules.aspirations.back import moved
         from app.apps.rpg.rules.later import FactPass
-        from app.apps.rpg.rules.life_stories import record, who
+        from app.apps.rpg.rules.life_stories import turns
         from app.apps.rpg.rules.undertakings.moves import told
         from app.apps.rpg.session.turn.consequences import _knowledge, _people_changed
         from app.apps.rpg.session.turn.run import turn_consequences
         from app.apps.rpg.session.turn.world_tick import clock_minute, world_tick
 
-        session, before = self.document, self.sim
+        session, before, was = self.document, self.sim, self.book["open"]
         self.turn_no += 1
         key = f"run:{self.turn_no}"
         facts = FactPass(before)
@@ -119,7 +123,7 @@ class Run:
         applied += led
         document, known = _knowledge(document, applied)
         applied += known
-        document, noted = _people_changed(session, document, applied, turn_id=key, facts=facts.first)
+        document, noted, _ = _people_changed(session, document, applied, turn_id=key, facts=facts.first)
         applied += noted
         self.document = document
         for change in applied:
@@ -136,11 +140,18 @@ class Run:
                 for plan in self.plans:
                     if plan["id"] == change.undertaking_id:
                         plan["end"] = change.result
-        follow = "" if self.book["open"] or self.person not in who.could_have(self.sim) else self.person
-        was = self.book["open"]
-        self.book = record.kept_after(self.book, before, self.sim, applied, day=self.day, follow=follow)
         self._noted(was)
-        self.sim["life_stories"] = self.book  # the choice reads whom they follow
+        if self.follows and not self.book["open"]:
+            self.apply(turns.follow(self.sim, self.person).changes)
+
+    def apply(self, changes: list[Any]) -> None:
+        """Changes with nothing else following from them."""
+        from app.apps.rpg.foundation.state.reducer import reduce
+
+        was = self.book["open"]
+        if changes:
+            self.document, _ = reduce(self.document, changes)
+            self._noted(was)
 
     def _noted(self, was: dict[str, Any]) -> None:
         now = self.book["open"]

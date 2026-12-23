@@ -103,6 +103,26 @@ def test_resolved_pressure_stops_emitting_deltas() -> None:
     assert repeated_state["state_hash"] == resolved_state["state_hash"]
 
 
+def test_trade_comes_back_once_nothing_presses_on_it() -> None:
+    """life-stories.md, Q-1008: a resolved pressure lets trade find its way again, as fast as it took it and no
+    further than where trade starts; not while another pressure still bears on it."""
+    plan, state = _fixture("escalating")
+    plan["pressures"][0]["next_tick_delta"].update(dimension="trade_access", value=4)
+    plan["pressures"].append({**plan["pressures"][0], "pressure_id": "pressure:002"})
+    state["cells"]["pressure:002"] = {**state["cells"]["pressure:001"], "target_id": "pressure:002"}
+    region = state["cells"]["ent:regions:001"]["values"]
+    region["trade_access"] = 43
+
+    _, pressed = apply_pressure_tick(plan, state, tick=1, pressure_statuses={"pressure:001": "resolved"})
+    assert [row.operation for row in pressed.deltas if row.dimension_id == "trade_access"] == ["decrease"]
+
+    over, seen = {"pressure:001": "resolved", "pressure:002": "resolved"}, []
+    for tick in range(1, 4):
+        state, result = apply_pressure_tick(plan, state, tick=tick, pressure_statuses=over)
+        seen.append(state["cells"]["ent:regions:001"]["values"]["trade_access"])
+    assert seen == [47, 50, 50] and result.deltas == ()
+
+
 def test_an_escalated_pressure_is_answered_by_the_world_and_stirs_again() -> None:
     """Roadmap §7 Q-10: a rising pressure that escalated is held in check (it falls as a contained one does), never
     escalated again on the next tick, and stirs again WORLD_ANSWER_SPAN below its escalation threshold."""
