@@ -70,7 +70,7 @@ class ReadingSlots(BaseModel):
 
     quantity: int | None = Field(default=None, ge=1, le=99)
     bundles: bool = False  # the quantity counts bundles of shots, not shots ("two bundles of arrows"; ammunition.md, 5)
-    everything: bool = False  # all of them ("drop all my bread")
+    everything: bool = False  # all of them ("drop all my bread"); for own, bought or sold as it stands, all the same
     wait_minutes: int | None = Field(default=None, ge=1, le=24 * 60)
     until_hour: int | None = Field(default=None, ge=0, le=23)  # the hour of the day to wait until
     tomorrow: bool = False  # that hour tomorrow, whatever the hour now
@@ -135,6 +135,8 @@ class ReadingSlots(BaseModel):
     # What the player calls a building they have built, and says of it (section 8.3): shown and drawn from, never obeyed.
     place_name: str = Field(default="", max_length=60)
     place_words: str = Field(default="", max_length=200)
+    # The rooms it is to have besides its first (section 9.1), as the line names them; ``rooms.fitting`` reads them.
+    build_rooms: str = Field(default="", max_length=120)
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",

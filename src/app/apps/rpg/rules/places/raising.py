@@ -100,7 +100,8 @@ def finished(simulation: Mapping[str, Any], work_id: str, row: Mapping[str, Any]
     if place is None:
         return None, []
     price = max(1, min(own.price_of(simulation, kind, market), int(plan.get("price") or 0)))
-    return place, [place, *own.opened(simulation, kind, market, price, today=day, place_id=place.place_id)]
+    rooms = [_s(room) for room in plan.get("rooms") or ()]
+    return place, [place, *own.opened(simulation, kind, market, price, today=day, place_id=place.place_id, rooms=rooms)]
 
 
 __all__ = ["NAME_MOST", "PLAYER", "WORDS_MOST", "built_of", "finished", "is_heros", "name_for", "raised", "taken_names",

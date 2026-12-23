@@ -120,12 +120,12 @@ def drawn_room(session: Mapping[str, Any], location_id: str) -> Any:
     return room if room is not None and room.level == "interior" else None
 
 
-def free_town_lots(session: Mapping[str, Any], town_id: str) -> list[tuple[int, str]] | None:
+def free_town_lots(session: Mapping[str, Any], town_id: str, *, homes_last: bool = False) -> list[tuple[int, str]] | None:
     """The lots of a town's drawn map with nothing on them, each with what it is by (building-and-places.md, section
     8.1), or ``None`` where there is no such map or it can't be drawn. For the turn: no model is asked about."""
     try:
         maps = campaign_drawn_maps(session, ask_model=False)
-        return maps.free_lots(town_id) if maps is not None else None
+        return maps.free_lots(town_id, homes_last=homes_last) if maps is not None else None
     except Exception:  # noqa: BLE001 - a town that can't be drawn has numbered plots
         _LOGGER.warning("rpg_free_lots_failed location=%s", town_id, exc_info=True)
         return None

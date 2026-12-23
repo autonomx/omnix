@@ -46,6 +46,7 @@ class Outcome:
     minutes: int = 0
     refused: bool = False
     rolls: tuple[dict[str, Any], ...] = ()
+    cards: tuple[Any, ...] = ()  # answers to what a refusal asks (``places/dealings.Card``)
 
 
 def hourly_k(simulation: Mapping[str, Any], market: str) -> int:

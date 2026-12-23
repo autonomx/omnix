@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import LocationSection
+from app.apps.rpg.rules.places import rooms
 from app.apps.rpg.rules.places.plots import held_lots
 from app.apps.rpg.world.map_atlas import AtlasLore, AtlasPlace, MapAtlas, atlas_document, stored_atlas, venue_of_part
 from app.apps.rpg.world.map_atlas_assembler import (
@@ -383,12 +384,13 @@ class DrawnMaps:
                     for number, place_id in enumerate(lots.unplaced)]
         return with_definition_revision(replace(base, objects=tuple(objects), art_style=self.atlas.art_style))
 
-    def free_lots(self, town_id: str) -> list[tuple[int, str]] | None:
+    def free_lots(self, town_id: str, *, homes_last: bool = False) -> list[tuple[int, str]] | None:
         """The lots of a town with nothing on them, each with what it is by, as the hero knows the town; ``None`` for
         a place with no town's map."""
         if town_id not in self._towns():
             return None
-        return free_lots(self.repository.get(settlement_map_id(town_id)).objects, self.held.get(town_id, ()), self._known())
+        return free_lots(self.repository.get(settlement_map_id(town_id)).objects, self.held.get(town_id, ()), self._known(),
+                         homes_last=homes_last)
 
     def designable(self, map_id: str) -> str:
         """The place a drawn interior is the inside of, when it is one that may be designed from its description (a
@@ -494,11 +496,12 @@ def campaign_lore(session: Mapping[str, Any], base: AtlasLore | None = None) -> 
     world = _sections.world_model_of(_sections.simulation_state_of(session))
     world = world if isinstance(world, Mapping) else {}
     places = world.get("locations") if isinstance(world.get("locations"), Mapping) else {}
+    added = rooms.by_place(_sections.simulation_state_of(session))
     place_text, region_names = {}, {}
     for location_id, row in places.items():
         if isinstance(row, Mapping):
             place_text[str(location_id)] = " ".join(
-                (str(row.get("name") or ""), *told_of(row), str(row.get("description") or ""))).strip()
+                (str(row.get("name") or ""), *told_of(row, rooms.called(added.get(str(location_id), ()))), str(row.get("description") or ""))).strip()
             if row.get("region_id") and row.get("region_name"):
                 region_names[str(row["region_id"])] = str(row["region_name"])
     routes = world.get("routes") if isinstance(world.get("routes"), (list, tuple)) else ()

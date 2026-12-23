@@ -286,6 +286,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
                ) -> tuple[list[StateChange], list[str]]:
     """What becomes of the world's buildings at the midnight ``day`` begins with, right after the economy's day: the
     works that ended, then war, sieges and fire, then what is ordered this week, and the word of it all."""
+    from app.apps.rpg.rules.places import lying, rooms
     from app.apps.rpg.rules.places.midnight import put_up, take_down
     from app.apps.rpg.rules.word.world import places_word
 
@@ -293,7 +294,8 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
              if row.get("state") != W.OPEN and row.get("closed") == day}
     after, changes, lines = put_up(simulation, ended, day)
     after, gone, told = take_down(after, day, hero_at=hero_at)
-    changes, lines = [*changes, *gone], [*lines, *told]
+    new_rooms, of_them = rooms.added(after, ended)
+    changes, lines = [*changes, *gone, *new_rooms], [*lines, *told, *of_them]
     whole = []
     for key, row in ended.items():
         place = _s(row.get("place_id"))
@@ -311,6 +313,8 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
         changes.append(change)
         after = causes.with_condition(after, change)
     changes += ordered(after, day)
+    late, warnings = lying.ruins_day(after, day, sum(isinstance(change, BuildingOpened) for change in changes))
+    changes, lines = [*changes, *late], [*lines, *warnings]
     words, heard = places_word(after, changes, ended, day=day, hero_at=hero_at)
     return [*changes, *words], [*lines, *heard]
 
@@ -328,7 +332,7 @@ def said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, he
     name = C.place_name(simulation, _s(row.get("place_id"))) or _s(row.get("what")) or "the building"
     town = C.settlement_of(simulation, _s(row.get("place_id")))
     rest = f" {coins(back)} of what you put in comes back to you." if back else ""
-    if row["state"] == W.DONE and row.get("kind") in (W.BUILD, W.CLEAR):  # what became of it is told in midnight.py
+    if row["state"] == W.DONE and row.get("kind") in (W.BUILD, W.CLEAR, W.EXTEND):  # told in midnight.py, rooms.py
         return [f"{coins(back)} of what you put into {name} comes back to you."] if back else []
     if row["state"] == W.DONE:
         near = bool(town) and bool(here) and C.settlement_of(simulation, here) == town

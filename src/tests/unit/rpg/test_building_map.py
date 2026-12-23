@@ -62,7 +62,8 @@ def test_the_world_and_the_region_are_drawn_as_if_nothing_had_been_raised_in_a_t
 def test_what_is_drawn_comes_from_the_kind_and_the_words_come_after_the_codes_own() -> None:
     doc = w.document()
     lots = [lot for lot, _ in _drawn(doc).free_lots(w.TOWN)]
-    after, place = _raise(doc, kind="workshop", lot=lots[0], name="The Grand Temple", words="A castle with ten towers.")
+    after, place = _raise(doc, kind="workshop", lot=lots[0], name="The Grand Temple", words="A castle with ten towers.",
+                          work_id="building:town:1")
     maps = _drawn(after)
     assert maps.atlas.place(place).role == "smithy"
     told = maps.place_text[place]

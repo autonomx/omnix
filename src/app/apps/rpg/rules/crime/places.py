@@ -221,6 +221,13 @@ def opened_until(simulation: Mapping[str, Any], target_id: str) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
+def is_heros(simulation: Mapping[str, Any], place_id: str) -> bool:
+    """Whether a place is a building of the hero's own (building-and-places.md, 9.3)."""
+    from app.apps.rpg.rules.places import raising
+
+    return raising.is_heros(simulation, place_id)
+
+
 def shut(simulation: Mapping[str, Any], target_id: str) -> bool:
     """Whether the lock is shut by its rule, before any opening or key: a strongbox always; a restricted place always;
     a shop outside its hours; a private place while none of its household is there awake."""
@@ -252,8 +259,9 @@ def _shut(simulation: Mapping[str, Any], target_id: str, condition: str) -> bool
 
 
 def locked(simulation: Mapping[str, Any], target_id: str) -> bool:
-    """Whether the lock holds now: shut by its rule, not opened (``LockOpened``) until later, and no key carried."""
-    return shut(simulation, target_id) and _holds(simulation, target_id)
+    """Whether the lock holds now: shut by its rule, not opened (``LockOpened``) until later, and no key carried. Never
+    the hero's own door."""
+    return not is_heros(simulation, target_id) and shut(simulation, target_id) and _holds(simulation, target_id)
 
 
 def _holds(simulation: Mapping[str, Any], target_id: str) -> bool:
@@ -266,7 +274,9 @@ def _holds(simulation: Mapping[str, Any], target_id: str) -> bool:
 def let_in(simulation: Mapping[str, Any], place_id: str) -> str:
     """Why the hero may be in a place that isn't open to anyone, or "": one of its household (or, for a restricted
     place, a member of its group) travels with them; an open quest of theirs sends them there; or they stand
-    ``trusted`` with its group."""
+    ``trusted`` with its group. A building of their own is theirs to be in, whoever else lives there."""
+    if is_heros(simulation, place_id):
+        return "household"
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.foundation.state.changes import standing_band
     from app.apps.rpg.rules import routines

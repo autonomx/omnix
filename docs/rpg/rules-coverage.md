@@ -582,6 +582,9 @@ In [deep-quests.md](design/deep-quests.md), section 2.
 | `place.cleared` | A building is taken down when nobody and nothing stands in the way, and its holding goes with it | enforced | `rules/places/clearing.py` | `unit/rpg/test_building_orders.py::test_what_is_in_the_way_puts_it_off_to_a_later_midnight_and_is_told_once` |  |
 | `place.lot` | A raised building stands on the lot it was ordered on, and nothing else on a map moves | enforced | `world/map_raised.py` | `unit/rpg/test_building_map.py::test_a_house_stands_on_its_lot_and_nothing_else_in_the_town_changes` |  |
 | `place.owned` | The hero is told what they hold, how it stands as they last knew, and the works they pay for | enforced | `rules/places/owned.py` | `unit/rpg/test_building_turn.py::test_the_screen_shows_the_plots_the_open_work_and_then_the_house` |  |
+| `place.room` | A room on the hero's building does what its rule says while the building can be used: a stable, a guest room, a station | enforced | `rules/places/rooms.py` | `unit/rpg/test_building_rooms.py::test_a_stable_keeps_the_animals_and_one_vehicle_for_nothing` | No cellar or study: nothing to hook to |
+| `place.bought` | A bought building stands on a free lot at once, and sold and bought again it is the same place with its rooms and its work | enforced | `rules/places/bought.py` | `unit/rpg/test_building_bought.py::test_bought_sold_and_bought_again_it_is_one_place_with_its_room` |  |
+| `place.lying` | A ruin of the hero's left lying a year is cleared by the council, with word of it thirty days before | enforced | `rules/places/lying.py` | `unit/rpg/test_building_bought.py::test_a_ruin_left_lying_a_year_is_cleared_by_the_council` |  |
 | `place.turn` | A turn over many midnights breaks and mends a town as the same days one by one do | enforced | `session/turn/world_tick.py` | `unit/rpg/test_building_told.py::test_ten_days_in_one_turn_are_ten_days_one_by_one` |  |
 
 ## What the hero did, some days later

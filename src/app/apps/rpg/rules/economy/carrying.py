@@ -186,8 +186,10 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
     not paid, may be stolen (``stolen``). A stolen ride is fed and kept by whoever took it. The ledger's charged days
     are cleared."""
     from app.apps.rpg.rules.economy.trade import purse as purse_of
+    from app.apps.rpg.rules.places.rooms import stables
     from app.apps.rpg.rules.rides import STOLEN, WITH_PARTY, definition_of, place_of, ride_id_of, ride_rows
 
+    own_stables = stables(simulation)  # the hero's: their animals and one vehicle a night, for nothing
     changes: list[StateChange] = []
     lines: list[str] = []
     if to_day < from_day:
@@ -228,6 +230,7 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
                 changes.append(ItemRemoved(item_id=item, quantity=1, definition_id=_definition(row)))
                 lines.append(f"Your {_s(row.get('name')).casefold() or 'animal'}, unfed two days, is gone.")
                 gone.add(item)
+        housed: set[str] = set()  # the stables a vehicle stands in tonight
         for row in rows:  # then storage, in the same order
             item = _s(row.get("item_id"))
             if (item in gone or item in stolen or row.get(STOLEN) is True
@@ -246,7 +249,12 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
                 purse -= owed[where]
                 key = (food_holder(simulation, where), "storage owed for your rides")
                 paid[key] = paid.get(key, 0) + owed.pop(where)
-            fee = _storage_fee(simulation, definition_of(simulation, ride_id_of(row)))
+            ride = definition_of(simulation, ride_id_of(row))
+            animal = _s(ride.get("upkeep")) == "feed"
+            if where in own_stables and (animal or where not in housed):
+                housed |= set() if animal else {where}
+                continue
+            fee = _storage_fee(simulation, ride)
             if fee and purse >= fee:
                 purse -= fee
                 key = (food_holder(simulation, where), "storage for your rides")

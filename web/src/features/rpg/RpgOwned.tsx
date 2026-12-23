@@ -9,7 +9,8 @@ function named(row: RpgHoldingPreview): string {
 }
 
 /** *What you own* on the hero's sheet (building-and-places.md, 14): what they hold and how it stands as they last
- * knew it, and each work they pay for, with the button that gives it up where that can be said. */
+ * knew it, with the rooms that can be added, and each work they pay for, with the button that gives it up where that
+ * can be said. */
 export function RpgOwnedCard({ onCardAction, onSelectCommand, owned }: {
   onCardAction?: (command: string, card: Record<string, unknown>) => void;
   onSelectCommand: (command: string) => void;
@@ -24,10 +25,11 @@ export function RpgOwnedCard({ onCardAction, onSelectCommand, owned }: {
         <ul className="rpg-character-words" aria-label="Your holdings">
           {owned.holdings.map((row) => (
             <li key={row.id}>
-              <strong>{named(row)}</strong>{row.label ? <>: {row.label.toLowerCase()}</> : null}
+              <strong>{named(row)}</strong>{row.rooms ? `, with ${row.rooms}` : ''}{row.label ? <>: {row.label.toLowerCase()}</> : null}
               {row.costs || row.owed ? (
                 <small> {[row.costs, row.owed ? `you owe ${row.owed}` : ''].filter(Boolean).join('; ')}</small>
               ) : null}
+              <RpgBuildOffers label={`What you can do about ${row.name || `the ${row.kind}`}`} offers={row.offers} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
             </li>
           ))}
         </ul>

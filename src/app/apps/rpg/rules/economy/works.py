@@ -151,6 +151,16 @@ def grown(row: Mapping[str, Any], needs: Needs, scale_k: int, day: int, *, kind:
     return {**out, "mark": {"day": day, "lacks": lacks(out)}}
 
 
+def with_more(row: Mapping[str, Any], needs: Needs, day: int) -> dict[str, Any]:
+    """The row with more to do in it: what ``needs`` takes, on top of what it needs already (a room ordered with a
+    building)."""
+    wage, old, more = _int(row.get("wage")), _d(row.get("needs")), needs_of(needs, _int(row.get("wage")))
+    goods = {group: _int(_d(old.get("goods")).get(group)) + _int(more["goods"].get(group)) for group in GROUPS}
+    wanted = {"hands": _int(old.get("hands")) + more["hands"], "goods": {group: worth for group, worth in goods.items() if worth}}
+    out = {**row, "needs": wanted, "cost": cost_of(wanted, wage)}
+    return {**out, "mark": {"day": day, "lacks": lacks(out)}}
+
+
 # -- where it stands --------------------------------------------------------------------------------------------------
 def hours_left(row: Mapping[str, Any]) -> int:
     return max(0, _int(_d(row.get("needs")).get("hands")) - _int(row.get("done")))
@@ -317,4 +327,4 @@ __all__ = ["ABANDONED", "BEE", "BEE_CREW", "BUILD", "CEILING_K", "CLEAR", "CLEAR
            "WEATHER", "WORKSHOP", "ahead_room", "allowed", "base_of", "cost_of", "crew_hours", "crew_of", "dropped",
            "finished", "given", "grown", "hours_left", "hours_paid_by", "is_lasting", "lacks", "left_over", "marked",
            "missing", "needs_of", "new_row", "open_on", "open_rows", "order", "overdue", "passed_to", "progress_k",
-           "rows", "short", "wage_of", "wages_for", "wait_of", "wanted"]
+           "rows", "short", "wage_of", "wages_for", "wait_of", "wanted", "with_more"]

@@ -38,12 +38,14 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.economy.market_trade import household_of_person
     from app.apps.rpg.rules.party.join import home
+    from app.apps.rpg.rules.places.rooms import guests
 
     changes: list[StateChange] = []
     lines: list[str] = []
     money = purse(simulation)
     gone: set[str] = set()
     missed = {_s(row.get("npc_id")): int(row.get("unpaid_days") or 0) for row in all_members(simulation)}
+    at_home = guests(simulation)  # each in a guest room of the hero's: waiting there is no hardship
     first, last = before // routines.MINUTES_PER_DAY + 1, after // routines.MINUTES_PER_DAY
     for day in range(first, last + 1):
         for row in all_members(simulation):
@@ -80,7 +82,7 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
                                              reason="going_without"))
         for row in waiting_members(simulation):
             npc_id = _s(row.get("npc_id"))
-            if npc_id in gone:
+            if npc_id in gone or npc_id in at_home:
                 continue
             waited = day - int(row.get("waiting_since") or 0) // routines.MINUTES_PER_DAY
             if waited > WAITING_BOND_AFTER:

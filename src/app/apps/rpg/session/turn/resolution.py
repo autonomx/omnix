@@ -762,13 +762,15 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             return Resolution([next_turn(session)], done.lines, refused=True, told=False)
         return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
                           needs="standard_turn", rolls=done.rolls)
-    if mechanic in {"lend", "own"}:  # credit, property and business (rules/economy/credit.py, property.py)
-        from app.apps.rpg.rules.economy import credit, property as holdings
+    if mechanic == "own":  # property and business (rules/economy/property.py)
+        from app.apps.rpg.session.turn.building import owning
 
-        done = (credit.act(simulation, slots.finance, target_id=planned.target_id or "", money=slots.money,
-                           days=slots.quantity) if mechanic == "lend"
-                else holdings.act(simulation, slots.holding, target_id=planned.target_id or "", money=slots.money,
-                                  quantity=slots.quantity, everything=slots.everything))
+        return owning(session, planned)
+    if mechanic == "lend":  # credit (rules/economy/credit.py)
+        from app.apps.rpg.rules.economy import credit
+
+        done = credit.act(simulation, slots.finance, target_id=planned.target_id or "", money=slots.money,
+                          days=slots.quantity)
         if done.refused:
             return Resolution([next_turn(session)], done.lines, refused=True, told=False)
         minutes = max(done.minutes, DEALING_MINUTES)

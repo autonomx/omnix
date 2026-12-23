@@ -94,7 +94,7 @@ def at_hand(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
         market_trade.market_here(simulation) == _s(row.get("settlement")))
 
 
-def _place_at_hand(simulation: Mapping[str, Any], place_id: str) -> bool:
+def place_at_hand(simulation: Mapping[str, Any], place_id: str) -> bool:
     if _is_at(simulation, place_id):
         return True
     town = C.settlement_of(simulation, place_id)
@@ -129,8 +129,8 @@ def mendable(simulation: Mapping[str, Any]) -> list[str]:
     book = market_trade.book_of(simulation)
     return [place for place in C.conditions(simulation)
             if C.condition_of(simulation, place) in W.CONDITION_K and known_condition(simulation, place) != B.SOUND
-            and not W.open_on(book, place)
-            and not place_row(simulation, place).get("no_repair") and _place_at_hand(simulation, place)]
+            and not W.open_on(book, place, (*W.MENDS, W.CLEAR))
+            and not place_row(simulation, place).get("no_repair") and place_at_hand(simulation, place)]
 
 
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
@@ -401,10 +401,12 @@ def _mend(simulation: Mapping[str, Any], place_id: str, money: str) -> Outcome:
     name = C.place_name(simulation, place_id)
     if not name or not C.is_building(simulation, place_id):
         return refused_with("There is no such building.")
-    if not _place_at_hand(simulation, place_id):
+    if not place_at_hand(simulation, place_id):
         return refused_with(f"You are too far from {name} for that.")
     book = market_trade.book_of(simulation)
-    key = W.open_on(book, place_id)
+    if W.open_on(book, place_id, (W.CLEAR,)):
+        return refused_with(f"{name} is being taken down.")
+    key = W.open_on(book, place_id, W.MENDS)
     if key:
         return _coin(simulation, key, W.open_rows(book)[key], money)
     condition = C.condition_of(simulation, place_id)

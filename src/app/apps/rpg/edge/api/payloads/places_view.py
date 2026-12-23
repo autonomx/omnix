@@ -57,13 +57,20 @@ def my_works(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             for row in works(simulation)]
 
 
-def with_places(session: Mapping[str, Any], simulation: Mapping[str, Any], view: dict[str, Any]) -> dict[str, Any]:
-    """The player's view with the rows here that have something to say."""
+def my_holdings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What the hero holds, each with the readings of what can be asked about it from here."""
     from app.apps.rpg.rules.places.owned import holdings
 
+    return [{**{key: said for key, said in row.items() if key != "cards"},
+             **({"offers": [_pressed(card.label, card.command, card.target) for card in row["cards"]]}
+                if "cards" in row else {})} for row in holdings(simulation)]
+
+
+def with_places(session: Mapping[str, Any], simulation: Mapping[str, Any], view: dict[str, Any]) -> dict[str, Any]:
+    """The player's view with the rows here that have something to say."""
     rows = {"place_state": place_state(simulation), "works_here": works_here(simulation),
-            "plots": plots(session, simulation), "holdings": holdings(simulation), "my_works": my_works(simulation)}
+            "plots": plots(session, simulation), "holdings": my_holdings(simulation), "my_works": my_works(simulation)}
     return {**view, **{key: said for key, said in rows.items() if said}}
 
 
-__all__ = ["my_works", "place_state", "plots", "with_places", "works_here"]
+__all__ = ["my_holdings", "my_works", "place_state", "plots", "with_places", "works_here"]

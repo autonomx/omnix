@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, ReadingSlots
 
@@ -61,6 +61,12 @@ class PlannedAction(BaseModel):
     # The minute a wait or a journey stops at, because a grave illness begins there (disease-and-medicine.md, section
     # 3): set only by the turn, which plays the act again up to it; never stored with the plan.
     stop_at: int | None = Field(default=None, exclude=True)
+
+    @field_validator("target_id", mode="before")
+    @classmethod
+    def _aimed_at_nothing(cls, value: Any) -> Any:
+        """A reading with no target ("I buy a house") plans an act aimed at nothing."""
+        return "" if value is None else value
 
 
 _MEANS = frozenset({"walk", "own", "line"})

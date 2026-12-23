@@ -120,6 +120,9 @@ export interface RpgHoldingPreview {
   label?: string;
   costs?: string;
   owed?: string;
+  /** "a stable and a guest room". */
+  rooms?: string;
+  offers: RpgBuildOfferPreview[];
 }
 
 /** A work the hero pays for: how far it is, what they put in and the most it can still ask. */
@@ -146,7 +149,8 @@ export function buildOwned(session: Record<string, unknown> | undefined): RpgOwn
     const kind = firstString(row.kind);
     return id && kind ? [{ id, kind, tenure: firstString(row.tenure) ?? '', name: firstString(row.name) ?? '',
       town: firstString(row.town) ?? '', label: firstString(row.label) || undefined,
-      costs: firstString(row.costs) || undefined, owed: firstString(row.owed) || undefined }] : [];
+      costs: firstString(row.costs) || undefined, owed: firstString(row.owed) || undefined,
+      rooms: firstString(row.rooms) || undefined, offers: buildOffers(row.offers) }] : [];
   });
   const works = records(session?.my_works).flatMap((row) => {
     const id = firstString(row.id);

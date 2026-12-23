@@ -32,7 +32,8 @@ describe('the plots to build on', () => {
 describe('what the hero owns', () => {
   const session = {
     holdings: [
-      { id: 'h1', kind: 'house', tenure: 'own', name: 'The Long House', town: 'Haven', label: 'Damaged', costs: '4 copper a week to keep', owed: '8 copper' },
+      { id: 'h1', kind: 'house', tenure: 'own', name: 'The Long House', town: 'Haven', label: 'Damaged', costs: '4 copper a week to keep', owed: '8 copper',
+        rooms: 'a stable', offers: [{ label: 'Add a guest room', command: 'I ask what it would cost to add a guest room to The Long House.' }] },
       { id: 'h2', kind: 'stall', tenure: 'rent', name: '', town: 'Haven', costs: 'rent paid for 3 more days' },
     ],
     my_works: [{ id: 'work:haven:1', name: 'the workshop you are having built', town: 'Haven', far: 'half done', paid: '3 gold', more: '2 gold',
@@ -43,11 +44,13 @@ describe('what the hero owns', () => {
     const onSelectCommand = vi.fn();
     renderWithProviders(<RpgOwnedCard onSelectCommand={onSelectCommand} owned={buildOwned(session)!} />);
     const group = screen.getByRole('region', { name: 'What you own' });
-    expect(group).toHaveTextContent('A house, The Long House in Haven: damaged 4 copper a week to keep; you owe 8 copper');
+    expect(group).toHaveTextContent('A house, The Long House in Haven, with a stable: damaged 4 copper a week to keep; you owe 8 copper');
     expect(group).toHaveTextContent('A rented stall in Haven rent paid for 3 more days');
     expect(group).toHaveTextContent('the workshop you are having built in Haven: half done, waiting for coin. You have put in 3 gold; it can still ask for 2 gold.');
     fireEvent.click(screen.getByRole('button', { name: 'Give it up' }));
     expect(onSelectCommand).toHaveBeenCalledWith('I give it up.');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a guest room' }));
+    expect(onSelectCommand).toHaveBeenCalledWith('I ask what it would cost to add a guest room to The Long House.');
   });
 
   it('is absent for a hero with nothing', () => { expect(buildOwned({})).toBeUndefined(); });

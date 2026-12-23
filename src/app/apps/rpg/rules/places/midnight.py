@@ -53,8 +53,10 @@ def put_up(simulation: Mapping[str, Any], ended: Mapping[str, Mapping[str, Any]]
 
 def take_down(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = None
               ) -> tuple[dict[str, Any], list[StateChange], list[str]]:
-    """The buildings whose clearing is done, today or before. One with somebody or something in the way stands until
-    a midnight that finds it empty, and the hero is told so once."""
+    """The buildings whose clearing is done, today or before, whoever ordered it. One with somebody or something in the
+    way stands until a midnight that finds it empty, and the hero is told so once."""
+    from app.apps.rpg.rules.economy.property import holding_at
+
     after = dict(simulation)
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -62,20 +64,24 @@ def take_down(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = 
     leaving = at if hero_at is not None and hero_at != at else ""
     for work_id, row in sorted(W.rows(market_trade.book_of(simulation)).items()):
         place = _s(row.get("place_id"))
-        if row.get("state") != W.DONE or row.get("kind") != W.CLEAR or not raising.is_heros(after, place):
+        if row.get("state") != W.DONE or row.get("kind") != W.CLEAR or not raising.built_of(after, place):
             continue
+        heros, since = raising.is_heros(after, place), holding_at(after, place)[1].get("since")
+        if heros and isinstance(since, int) and int(row.get("closed") or 0) < since:
+            continue  # it was an owner's before them
         if leaving and leaving in clearing.rooms_of(after, place):
             continue  # the hero is on their way out of it; it goes at the next midnight
         name = C.place_name(after, place)
         name = name[:1].upper() + name[1:]
         why = clearing.in_the_way(after, place, day * C.DAY, own_work=work_id)
         if why:
-            if row.get("closed") == day:
+            if heros and row.get("closed") == day:
                 lines.append(f"{name} is ready to be taken down, and stands until it can be. {why}")
             continue
         changes += clearing.taken_down(after, place, day)
         after = with_place(after, place, None)
-        lines.append(f"{name} has been taken down.")
+        if heros:
+            lines.append(f"{name} has been taken down.")
     return after, changes, lines
 
 

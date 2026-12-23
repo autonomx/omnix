@@ -1,5 +1,6 @@
-"""What the hero has built, and taken down (docs/rpg/design/building-and-places.md, sections 8.1 and 8.2): asking about
-plots, ordering a house, a workshop or a stall on one, and having a building of their own cleared. Pure.
+"""What the hero has built, and taken down (docs/rpg/design/building-and-places.md, sections 8.1, 8.2 and 9): asking about
+plots, ordering a house, a workshop or a stall on one, rooms added to it, and having a building of their own cleared; the
+rest of what is asked about a building of theirs is handed on (``rooms.py``, ``bought.py``, ``lying.py``). Pure.
 
 An order that names no sum is answered with the price and changes nothing, and the choice stays in the scene: yes or no
 is the player's next line or a click, and no question waits in the state.
@@ -12,7 +13,7 @@ from typing import Any
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BuildingOpened, PurseChanged
 from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import clearing, condition as C, plots, raising
+from app.apps.rpg.rules.places import bought, clearing, condition as C, lying, plots, raising, rooms
 from app.apps.rpg.rules.places.dealings import (
     FIRST_SHARE,
     MINUTES,
@@ -37,20 +38,24 @@ def _of(settlement: str, simulation: Mapping[str, Any]) -> str:
     return C.place_name(simulation, settlement) or "this settlement"
 
 
-def _row(simulation: Mapping[str, Any], kind: str, market: str, plot: plots.Plot, name: str, words: str) -> dict[str, Any]:
+def _row(simulation: Mapping[str, Any], kind: str, market: str, plot: plots.Plot, name: str, words: str,
+         extra: tuple[str, ...] = ()) -> dict[str, Any]:
     """The work an order opens. ``plan`` is what is to stand there, kept until it does; its price is what the building
-    costs at the most, with its plot."""
+    costs at the most, with its plot. ``extra`` rooms are work and coin on top, and don't raise that price (9.1)."""
     row = W.new_row(market_trade.model_of(simulation), kind=W.BUILD, settlement=market, payer=_book.HERO,
                     needs=plots.BUILDS[kind], day=market_trade.today(simulation), owner=_book.HERO, what=name, lot=plot.lot)
-    return {**row, "plan": {"building": kind, "words": words,
-                            "price": W.lacks(row) + plots.price_of(simulation, kind, market)}}
+    plan = {"building": kind, "words": words, "price": W.lacks(row) + plots.price_of(simulation, kind, market),
+            **({"rooms": list(extra)} if extra else {})}
+    for room in extra:
+        row = W.with_more(row, rooms.ROOMS[room].needs, market_trade.today(simulation))
+    return {**row, "plan": plan}
 
 
-def costs(simulation: Mapping[str, Any], kind: str, market: str) -> tuple[int, int, int]:
+def costs(simulation: Mapping[str, Any], kind: str, market: str, extra: tuple[str, ...] = ()) -> tuple[int, int, int]:
     """What a building of ``kind`` costs there: the plot, the building at the most, and the least that is put in when
     it is ordered, the plot included."""
     plot = plots.price_of(simulation, kind, market)
-    cost = W.lacks(_row(simulation, kind, market, plots.Plot("", None, ""), "", ""))
+    cost = W.lacks(_row(simulation, kind, market, plots.Plot("", None, ""), "", "", extra))
     return plot, cost, plot + -(-cost // FIRST_SHARE)
 
 
@@ -66,7 +71,13 @@ def clearable(simulation: Mapping[str, Any]) -> list[str]:
     place = building_here(simulation)
     if not place or not raising.built_of(simulation, place) or not raising.is_heros(simulation, place):
         return []
-    return [] if W.open_on(market_trade.book_of(simulation), place, (W.CLEAR,)) else [place]
+    return [] if clearing.ordered(simulation, place, since=_since(simulation, place)) else [place]
+
+
+def _since(simulation: Mapping[str, Any], place_id: str) -> Any:
+    from app.apps.rpg.rules.economy.property import holding_at
+
+    return holding_at(simulation, place_id)[1].get("since")
 
 
 def choices(simulation: Mapping[str, Any], lots: plots.Lots) -> list[tuple[str, str]]:
@@ -74,6 +85,10 @@ def choices(simulation: Mapping[str, Any], lots: plots.Lots) -> list[tuple[str, 
     if not market_trade.active(simulation):
         return []
     out = [(f"{CLEAR}{place}", f"have {C.place_name(simulation, place)} taken down") for place in clearable(simulation)]
+    out += rooms.choices(simulation)
+    out += [(f"{bought.FIND}{key}", f"find your {row['kind']} on the map") for key, row in bought.findable(simulation)]
+    out += [(f"{lying.KEEP}{place}", f"have the ruin of {C.place_name(simulation, place)} left alone")
+            for place in lying.keepable(simulation)]
     market, _ = asker(simulation)
     if not market:
         return out
@@ -112,7 +127,8 @@ def _asked(simulation: Mapping[str, Any], settlement: str, lots: plots.Lots) -> 
     return Outcome([], lines, MINUTES, cards=tuple(_ask_card(simulation, kind, free[0]) for kind in kinds))
 
 
-def _order(simulation: Mapping[str, Any], kind: str, plot_id: str, lots: plots.Lots, money: str, named: Named) -> Outcome:
+def _order(simulation: Mapping[str, Any], kind: str, plot_id: str, lots: plots.Lots, money: str, named: Named,
+           asked_rooms: str) -> Outcome:
     market, _ = asker(simulation)
     if not market:
         return refused_with("There is nobody here to ask for a plot.")
@@ -127,15 +143,18 @@ def _order(simulation: Mapping[str, Any], kind: str, plot_id: str, lots: plots.L
     if asked and asked.casefold() in raising.taken_names(simulation, market):
         return refused_with(f"There is a place called {asked} here already.")
     name = raising.name_for(simulation, kind, asked)
-    row = _row(simulation, kind, market, plot, name, words)
-    price, cost, least = costs(simulation, kind, market)
+    extra = tuple(rooms.fitting(kind, asked_rooms))
+    row = _row(simulation, kind, market, plot, name, words, extra)
+    price, cost, least = costs(simulation, kind, market, extra)
     whole = price + cost
-    kept = tuple((slot, text) for slot, text in (("place_name", asked), ("place_words", words)) if text)
-    question = (f"A {kind}{_where(plot)} would cost {said(simulation, whole)} at the most, {said(simulation, price)} of it "
+    kept = tuple((slot, text) for slot, text in (("place_name", asked), ("place_words", words),
+                                                 ("build_rooms", ", ".join(extra))) if text)
+    wanted = f"{kind} with {rooms.called(extra)}" if extra else kind
+    question = (f"A {wanted}{_where(plot)} would cost {said(simulation, whole)} at the most, {said(simulation, price)} of it "
                 f"for the plot, and at least {said(simulation, least)} is wanted before anyone begins.")
     purse, amount = purse_of(simulation), amount_of(simulation, money)
     cards = tuple(Card(f"Put in {said(simulation, coin)}",
-                       f"I put {said(simulation, coin)} into having a {kind} built{_where(plot)}.",
+                       f"I put {said(simulation, coin)} into having a {wanted} built{_where(plot)}.",
                        f"{OF_KIND[kind]}{plot.id}", slots=(("money", said(simulation, coin)), *kept))
                   for coin in dict.fromkeys((whole, least)) if coin <= purse)
     if amount < 1:
@@ -149,13 +168,13 @@ def _order(simulation: Mapping[str, Any], kind: str, plot_id: str, lots: plots.L
     rest = f" It will want {said(simulation, whole - amount)} more at the most." if amount < whole else ""
     return Outcome([PurseChanged(delta_copper=-price, reason="a plot", counterparty=plots.paid_to(simulation, market)),
                     BuildingOpened(work_id=work_id, row=row), *paid_in(work_id, amount - price)],
-                   [f"You buy the plot{f' {plot.where}' if plot.where else ''} and order a {kind} built there: {name}. "
+                   [f"You buy the plot{f' {plot.where}' if plot.where else ''} and order a {wanted} built there: {name}. "
                     f"{said(simulation, amount)} of yours goes into it.{rest}"], MINUTES)
 
 
 def _clear(simulation: Mapping[str, Any], place_id: str, money: str, minute: int) -> Outcome:
     if place_id not in clearable(simulation):
-        if W.open_on(market_trade.book_of(simulation), place_id, (W.CLEAR,)):
+        if clearing.ordered(simulation, place_id, since=_since(simulation, place_id)):
             return refused_with("It is being taken down already.")
         return refused_with("That is no building of yours to take down here.")
     name = C.place_name(simulation, place_id)
@@ -187,22 +206,28 @@ def _clear(simulation: Mapping[str, Any], place_id: str, money: str, minute: int
 
 def is_order(target_id: str) -> bool:
     """Whether a choice is one of this file's."""
-    return target_id.startswith((ASK, CLEAR, *OF_KIND.values()))
+    return target_id.startswith((ASK, CLEAR, rooms.ROOM, bought.FIND, lying.KEEP, *OF_KIND.values()))
 
 
 def act(simulation: Mapping[str, Any], target_id: str, *, lots: plots.Lots, money: str = "", named: Named = ("", ""),
-        minute: int = 0) -> Outcome:
-    """The choice ``target_id``, or its refusal."""
+        extra: str = "", minute: int = 0) -> Outcome:
+    """The choice ``target_id``, or its refusal. ``extra``: the rooms a building is ordered with."""
     if not market_trade.active(simulation):
         return refused_with("Nobody here builds for coin.")
     if target_id.startswith(ASK):
         return _asked(simulation, target_id.removeprefix(ASK), lots)
     if target_id.startswith(CLEAR):
         return _clear(simulation, target_id.removeprefix(CLEAR), money, minute)
+    if target_id.startswith(rooms.ROOM):
+        return rooms.act(simulation, target_id, money=money)
+    if target_id.startswith(bought.FIND):
+        return bought.find(simulation, target_id.removeprefix(bought.FIND), lots)
+    if target_id.startswith(lying.KEEP):
+        return lying.keep(simulation, target_id.removeprefix(lying.KEEP))
     kind = next((kind for kind, prefix in OF_KIND.items() if target_id.startswith(prefix)), "")
     if not kind:
         return refused_with("There is no such building to order.")
-    return _order(simulation, kind, target_id.removeprefix(OF_KIND[kind]), lots, money, named)
+    return _order(simulation, kind, target_id.removeprefix(OF_KIND[kind]), lots, money, named, extra)
 
 
 def on_offer(simulation: Mapping[str, Any], lots: plots.Lots) -> dict[str, Any]:

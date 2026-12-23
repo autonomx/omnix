@@ -83,6 +83,17 @@ def in_the_way(simulation: Mapping[str, Any], place_id: str, minute: int, *, own
     return ""
 
 
+def ordered(simulation: Mapping[str, Any], place_id: str, *, since: Any = None) -> bool:
+    """Whether a building is being taken down, or only waits for a midnight that finds it empty. ``since``: the day its
+    owner had it from; a clearing that was over before then is an owner's before them."""
+    from app.apps.rpg.rules.economy import market_trade, works as W
+
+    first = since if isinstance(since, int) and not isinstance(since, bool) else 0
+    return any(row.get("kind") == W.CLEAR and _s(row.get("place_id")) == place_id
+               and (row.get("state") == W.OPEN or row.get("state") == W.DONE and int(row.get("closed") or 0) >= first)
+               for row in W.rows(market_trade.book_of(simulation)).values())
+
+
 def taken_down(simulation: Mapping[str, Any], place_id: str, day: int) -> list[StateChange]:
     """The building goes: whoever of the hero's party is in it is put outside, the holding the hero has of it ends, and
     then the place."""
@@ -102,4 +113,4 @@ def taken_down(simulation: Mapping[str, Any], place_id: str, day: int) -> list[S
     return [*changes, PlaceCleared(place_id=place_id, day=day)]
 
 
-__all__ = ["in_the_way", "rooms_of", "taken_down"]
+__all__ = ["in_the_way", "ordered", "rooms_of", "taken_down"]

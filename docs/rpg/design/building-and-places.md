@@ -760,6 +760,10 @@ A holding with a place can have rooms, at most three, each a work of its own (`e
 Each is one condition in one existing rule: `carrying`, `chest`, `rest`, `own_stations`, `lessons`. A room with nothing to
 hook to isn't in the list.
 
+*As built:* the cellar and the study are left out, because the game has nothing for them to hook to yet: no chest has a
+limit, no stored food spoils, and no rule asks for quiet to study in. The guest room's rule is the party's: a companion who
+waits in one loses no bond by it (`rules/party/upkeep.py`).
+
 ### 9.2 Bought houses get a place too
 
 A house, stall or workshop **bought** from now on is one of the town's unnamed buildings: it takes a free lot, one that isn't drawn as a house as long as there is one, so that the town's people keep their homes, and gets a

@@ -46,11 +46,16 @@ def source_row(row: Mapping[str, Any]) -> dict[str, Any]:
                       "lot": built.get("lot")}}
 
 
-def told_of(row: Mapping[str, Any]) -> tuple[str, ...]:
+def told_of(row: Mapping[str, Any], added: str = "") -> tuple[str, ...]:
     """What the code says of a raised place, before the player's own words of it: the first thing its inside is
-    designed from. Nothing for any other place."""
+    designed from, with the rooms ``added`` to it ("a stable and a guest room"). Nothing for any other place."""
     built = row.get("built")
-    return (_TOLD.get(str(built.get("kind") or ""), "A plain new building of one room."),) if isinstance(built, Mapping) else ()
+    if not isinstance(built, Mapping):
+        return ()
+    said = _TOLD.get(str(built.get("kind") or ""), "A plain new building of one room.")
+    if not built.get("work"):  # one bought, that stood there before
+        said = said.replace(" new ", " ")
+    return (f"{said} It has {added} as well." if added else said,)
 
 
 def raised_nodes(graph: RpgRegionGraph) -> list[RpgLocationNode]:
@@ -155,19 +160,21 @@ def listed(town_id: str, location_id: str, number: int, *, name: str, child_map_
                                render_order=MapRenderOrder(layer="structures", sort_y=y), tags=("named", role))
 
 
-def free_lots(objects: Iterable[MapObjectDefinition], held: Sequence[int], known: Iterable[str]) -> list[tuple[int, str]]:
+def free_lots(objects: Iterable[MapObjectDefinition], held: Sequence[int], known: Iterable[str], *,
+              homes_last: bool = False) -> list[tuple[int, str]]:
     """A town's lots with nothing of its own on them, each with what it is by: the nearest gate, or building the hero
-    knows, to its middle (the lower id when two are as near)."""
+    knows, to its middle (the lower id when two are as near). ``homes_last``: the houses of the town's people come after
+    every other lot, for a building that is bought (building-and-places.md, 9.2)."""
     items, hero_knows = list(objects), set(known)
     marks = [item for item in items if item.label and
              (item.kind == "gate" or item.kind == "building" and "named" in item.tags and item.location_id in hero_knows)]
-    out = []
+    out: list[tuple[bool, int, str]] = []
     for item in items:
         if not item.id.startswith(_LOT) or "named" in item.tags or lot_of(item) in held:
             continue
         near = min(marks, key=lambda mark: (hypot(mark.x - item.x, mark.y - item.y), mark.id), default=None)
-        out.append((lot_of(item), _by(near)))
-    return sorted(out)
+        out.append((homes_last and base_role(item) == "house", lot_of(item), _by(near)))
+    return [(lot, by) for _, lot, by in sorted(out)]
 
 
 def _by(mark: MapObjectDefinition | None) -> str:
