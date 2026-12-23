@@ -829,3 +829,18 @@ The owner decided all of them on 2026-12-22, as recommended. The last five came 
 
 A player who has fought wolves, soldiers in a doorway and a sniper tells the three fights apart by what they themselves did: kept together, drew them out, went from cover to cover. And with the companions' names
 taken off the screen, they could still say who guarded whom, by where they stood.
+
+## 21. What the build settled
+
+Written step by step as each was built, in the order of section 16.
+
+**Step 1, the game as it was.** `scripts/rpg_tactics_sim.py` plays the standard fights (levels 1, 5 and 9; one foe and three against the hero alone, two and four against the hero with two companions) in four rooms by
+six ways of playing, 60 times each, and keeps the best way's figures in `scripts/rpg_tactics_baseline.json`. The best way won, on average over the four sizes of fight:
+
+| Level | Open ground | Doorway | Corridor | Cover | Rounds |
+|---|---|---|---|---|---|
+| 1 | 0.97 | 0.97 | 0.97 | 0.97 | 6 |
+| 5 | 0.90 | 0.90 | 0.90 | 0.91 | 12 |
+| 9 | 0.54 | 0.54 | 0.54 | 0.55 | 16 |
+
+The room made no difference, which is the plan's point. Standing and striking was the best way in 24 of the 48 fights, letting them come in 17, shooting in 6.
