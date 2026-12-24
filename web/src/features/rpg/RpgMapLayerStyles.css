@@ -94,6 +94,48 @@
     stroke-width: 10;
   }
 
+  /* Floods and wildfires the hero knows of (living-nature.md, section 8). */
+  .rpg-map-nature {
+    --rpg-nature: var(--c-blue-560);
+    fill: color-mix(in srgb, var(--rpg-nature) 26%, transparent);
+    stroke: var(--rpg-nature);
+    stroke-dasharray: 26 18;
+    stroke-width: 10;
+  }
+
+  .rpg-map-nature.is-wildfire,
+  .rpg-map-nature-road.is-wildfire { --rpg-nature: var(--c-orange-490); }
+
+  .rpg-map-nature.is-sign,
+  .rpg-map-nature.is-after { opacity: 0.55; }
+
+  .rpg-map-nature.is-burnt {
+    --rpg-nature: var(--c-slate-630);
+    stroke-dasharray: 4 16;
+  }
+
+  .rpg-map-nature-road {
+    --rpg-nature: var(--c-blue-560);
+  }
+
+  .rpg-map-nature-road line {
+    stroke: var(--rpg-nature);
+    stroke-dasharray: 10 8;
+    stroke-linecap: round;
+    stroke-width: 8;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rpg-map-nature-road.is-after line { opacity: 0.5; }
+
+  .rpg-map-nature-road text {
+    dominant-baseline: central;
+    fill: var(--rpg-nature);
+    font-size: 110px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+
   /* Who governs (politics.md, section 21): a ring in the sovereign's colour, an occupier's hatched over it. */
   .rpg-map-polity {
     fill: none;

@@ -45,16 +45,24 @@ RULE_NODES = [
          "(land.py), when, and its whole course worked out as it begins (course.py). One look ahead (course.Ahead), made from "
          "the campaign as the turn found it, serves the whole turn, and the day's turn-over writes the rows whose day has "
          "come (day.py). What the hero saw or heard of one is kept beside its course (known.py), and the map, the planner "
-         "and the narrator (claims.py) read that alone.",
+         "and the narrator (claims.py) read that alone. An event closes the country's roads (roads.py, asked by "
+         "ways.road_open for whoever goes), costs those who stay (staying.py) and stops a wait or a night where it comes "
+         "(session/turn/nature_stop.py), drives creatures to other ground (driven.py), leaves burnt ground poorer and then "
+         "richer (burnt.py) and is told on from where it is (news.py).",
          [A + "rules/nature/", A + "foundation/state/nature_book.py", A + "session/upgrades/nature.py"],
          key_files=[A + "rules/nature/ranges.py", A + "rules/nature/signs.py", A + "rules/nature/land.py", A + "rules/nature/course.py",
-                    A + "rules/nature/day.py", A + "rules/nature/known.py", A + "foundation/state/nature_book.py"],
+                    A + "rules/nature/day.py", A + "rules/nature/known.py", A + "rules/nature/roads.py",
+                    A + "rules/nature/staying.py", A + "rules/nature/driven.py", A + "rules/nature/burnt.py",
+                    A + "rules/nature/news.py", A + "world/nature_map.py", A + "foundation/state/nature_book.py"],
          invariants=["Where a creature lives is asked of ecology.lives_at alone.",
                      "No season makes a taken quest's creature impossible to find.",
                      "Nothing begins but through the turn's one course.Ahead; the world's tick rolls nothing.",
                      "What the hero is told or shown of an event is what known.py keeps, never the course beside it."],
          tests=["src/tests/unit/rpg/test_nature_ranges.py", "src/tests/unit/rpg/test_nature_signs.py",
-                "src/tests/unit/rpg/test_nature_events.py"], docs=["docs/rpg/design/living-nature.md"]),
+                "src/tests/unit/rpg/test_nature_events.py", "src/tests/unit/rpg/test_nature_roads.py",
+                "src/tests/unit/rpg/test_nature_staying.py", "src/tests/unit/rpg/test_nature_trade.py",
+                "src/tests/unit/rpg/test_nature_driven.py", "src/tests/unit/rpg/test_nature_after.py",
+                "src/tests/rpg/playthrough/test_living_nature.py"], docs=["docs/rpg/design/living-nature.md"]),
     node("powers", "Powers", "rules",
          "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is "
          "accepted (contract.py), what one leaves on the ground of a fight (leavings.py), the kinds of harm and how each kind of creature stands to them (harm.py), and a power's own "

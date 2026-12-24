@@ -393,8 +393,9 @@ time it is cut to the earlier of the two, since both ways of cutting ask how lon
 
 **Nothing is refused or warned of but from what the hero knows.** An act of hours at a place they know is taken is
 refused. One at the place where the sign is ("the water is rising here"), of more than two hours, says so first and goes
-on if they still want it, whether anything comes or not. Everything else begins as ever. Step 4 lists every act of
-hours.
+on if they still want it, whether anything comes or not. Everything else begins as ever. The acts that
+can last hours: rest, work, crafting, a trainer's lesson or respec, learning a power, a working, building, a rite and
+practice (`nature_stop.OF_HOURS`; one counts from two hours).
 
 ### 4.5 Something to do about it
 

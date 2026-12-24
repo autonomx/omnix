@@ -257,6 +257,12 @@ def _forages_food(simulation: Mapping[str, Any], place: str) -> bool:
     return forage_table(safe_dict(locations.get(place)))[2] not in ("", "bought")
 
 
+def _burnt_line(simulation: Mapping[str, Any], place: str, minute: int) -> str:
+    from app.apps.rpg.rules.nature.burnt import forage_line
+
+    return forage_line(simulation, place, minute)
+
+
 def weather_doing(simulation: Mapping[str, Any], reading: weather.Weather, place: str = "",
                   minute: int | None = None) -> list[str]:
     """What the weather does to the hero where they stand, and why, one sentence a reader: the roads out (each
@@ -294,6 +300,8 @@ def weather_doing(simulation: Mapping[str, Any], reading: weather.Weather, place
         harder = "harder" if forage.amount > 0 else "easier"
         said.append(f"Foraging for food is {harder} ({_plus(forage.amount)}): "
                     f"{_FORAGE_WORDS.get(reading.forage, reading.forage)}.")
+    if _forages_food(simulation, place) and (burnt := _burnt_line(simulation, place, minute)):
+        said.append(burnt)
     if cover:
         level = weather.LEVELS[cover]
         said.append(f"You are {_SEEN_WORDS.get(level, level)} ({reading.daylight}, {reading.visibility} sight): "

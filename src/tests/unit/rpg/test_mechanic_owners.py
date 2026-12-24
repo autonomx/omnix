@@ -92,6 +92,7 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.places.works",  # fires, storms and the work on buildings (building-and-places.md, 6)
                "app.apps.rpg.rules.places.known",  # what the hero learned of the buildings (building-and-places.md, 3.5)
                "app.apps.rpg.rules.nature.day",  # floods and wildfires, first in the day (living-nature.md, 4.2)
+               "app.apps.rpg.rules.nature.staying", "app.apps.rpg.rules.nature.news",  # what staying costs, and word of them (4.4)
                "app.apps.rpg.rules.later",  # facts whose day has come (delayed-consequences.md, 3)
                "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 

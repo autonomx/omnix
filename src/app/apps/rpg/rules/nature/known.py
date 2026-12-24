@@ -80,9 +80,12 @@ def learned(event: Mapping[str, Any], what: str, minute: int, *, how: str = SAW,
             roads: Mapping[str, str] | None = None) -> NatureEventKnown | None:
     """The change that keeps what was learned; None where the hero knew as much today already."""
     known = known_of(event)
+    if _ORDER[what] < _ORDER[known["stage"]] and how == HEARD:
+        return None  # older news than what they know
     if what == OVER:
         return None if known["stage"] == OVER else NatureEventKnown(
-            event_id=event["id"], known={"stage": OVER, "minute": minute, "how": how, "places": {}, "roads": {}})
+            event_id=event["id"], known={"stage": OVER, "minute": minute, "how": how, "roads": {},
+                                         "places": known["places"]})  # which ground burnt is still known
     fresh = known["stage"] != what or known["minute"] // DAY != minute // DAY
     row = {"stage": what if _ORDER[what] >= _ORDER[known["stage"]] else known["stage"], "minute": minute, "how": how}
     for key, news in (("places", at or {}), ("roads", roads or {})):
@@ -257,9 +260,16 @@ def _seen_one(before: Mapping[str, Any], after: Mapping[str, Any], event: Mappin
 
 def seen(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """What the hero sees of the events about them at the end of a turn, and the line for what is new of it."""
+    from app.apps.rpg.rules.nature.news import heard
+    from app.apps.rpg.rules.weather import now
+
     changes: list[StateChange] = []
     lines: list[str] = []
     for event in events_of(after):
+        told = heard(before, after, event, now(after))  # a word that came this turn, first: what they see of it is newer
+        if told is not None:
+            changes.append(told)
+            event = {**event, "known": told.known}
         change, line = _seen_one(before, after, event)
         if change is not None:
             changes.append(change)

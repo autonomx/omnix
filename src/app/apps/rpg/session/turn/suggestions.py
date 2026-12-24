@@ -473,6 +473,9 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     if held is not None:
         return [row for row in _once([*story, *scene, *held, *bed.help_cards(document), *standing_cards(False)])
                 if not row.action or bed.still_open(document, row.action)]
+    from app.apps.rpg.session.turn.nature_stop import ways_through
+
+    roads += ways_through(document)  # shut in by a flood or a fire: a closed road to get through (living-nature.md, 4.4)
     roads += bed.help_cards(document)  # a companion as ill, waiting here, taken to a healer
     memo = Memo()  # one turn's edge times for every card's estimate (travel-modes.md, section 5)
     for place in _exits(simulation):

@@ -46,11 +46,21 @@ def cut_to(session: Mapping[str, Any], minutes: int) -> Cut | None:
     return Cut(lasts, _WHY[came[1]]) if lasts < minutes else None
 
 
+def ways_through(document: Mapping[str, Any]) -> list[Any]:
+    """The closed roads somebody shut in is offered to get through, in a town of its own too; [] for anyone else."""
+    from app.apps.rpg.session.turn.travel_closed import crossing_cards
+    from app.apps.rpg.session.turn.world_tick import clock_minute
+    from app.apps.rpg.world.travel_graph import travel_graph_for_state
+
+    simulation = _d(_sections.simulation_state_of(document))
+    return list(crossing_cards(travel_graph_for_state(simulation), simulation, hero_location(simulation),
+                               clock_minute(document)))
+
+
 def stay_or_leave(document: Mapping[str, Any]) -> list[Any]:
     """The choice of somebody at a place they know is under water or burning: the nearest way out of it, or, shut in, a
     road to get through; and to stay."""
     from app.apps.rpg.session.turn.suggestions import card
-    from app.apps.rpg.session.turn.travel_closed import crossing_cards
     from app.apps.rpg.session.turn.world_tick import clock_minute
     from app.apps.rpg.world.travel_graph import travel_graph_for_state
 
@@ -59,9 +69,9 @@ def stay_or_leave(document: Mapping[str, Any]) -> list[Any]:
     held = staying.known_taken(simulation, here, minute)
     if held is None:
         return []
-    graph = travel_graph_for_state(simulation)
-    ways = list(crossing_cards(graph, simulation, here, minute))
+    ways = ways_through(document)
     if not ways:
+        graph = travel_graph_for_state(simulation)
         ways = [card(f"Leave for {graph.location_name(edge.to_location)}",
                      f"I go to {graph.location_name(edge.to_location)}.", "move", edge.to_location)
                 for edge in graph.outgoing(here) if not road_open(edge, simulation, minute, events="known")][:1]
@@ -101,4 +111,4 @@ def _ask(rule: Any, session: Mapping[str, Any], resolution: Resolution) -> str:
     return rule(simulation, hero_location(simulation), resolution.minutes, clock_minute(session))
 
 
-__all__ = ["Cut", "asked_first", "cut_to", "held_off", "stay_or_leave"]
+__all__ = ["Cut", "asked_first", "cut_to", "held_off", "stay_or_leave", "ways_through"]

@@ -36,7 +36,7 @@ DEATH_CHANGES: tuple[type, ...] = (PersonFinished, CompanionDied, PersonDied)
 BASE_WEIGHT = {"killed": 3, "finished": 3, "spared": 2, "attacked": 1, "defeated": 2, "robbed": 1, "offence": 1,
                "gave": 1, "helped": 2, "kept_word": 1, "broke_word": 2, "lied": 2, "died": 1, "took_office": 3,
                "lost_office": 3, "battle": 3, "siege": 3, "liberated": 3, "occupied": 4, "fought": 3, "told": 1,
-               "profaned": 2, "renounced": 1, "healed": 2, "outbreak": 3, "brought_sickness": 2, "rescued": 2,
+               "profaned": 2, "renounced": 1, "healed": 2, "outbreak": 3, "disaster": 3, "brought_sickness": 2, "rescued": 2,
                "repaired": 1, "built": 1, "gave_to_town": 2, "burned": 3, "mastered": 3}
 TRAITS = {"killed": ("deadly",), "finished": ("deadly", "cruel"), "spared": ("merciful",), "rescued": ("brave",), "attacked": ("cruel",),
           "defeated": ("brave",), "robbed": ("outlaw",), "offence": ("outlaw",), "gave": ("generous",),

@@ -219,8 +219,10 @@ def _turn_over(work: _Working, day: int, *, ahead: Ahead, hero_at: str | None = 
     work.fold(*family_day(work.simulation, before=before, after=after))  # kin's news on its day (family.md, 5)
     if market_days:
         work.fold(*carrying.daily(work.simulation, from_day=int(getattr(market_days[0], "from_day", day)), to_day=day))
+    from app.apps.rpg.rules.nature.news import daily as nature_news
     from app.apps.rpg.rules.word.day import daily as word_daily
 
+    work.fold(*nature_news(work.simulation, day=day))  # word of a flood or a fire at its height, or past it (4.3)
     work.fold(*word_daily(work.simulation, day=day))  # releases due, lies exposed, old word dropped (news, 13)
     from app.apps.rpg.rules.health.outbreaks import daily as health_daily
 

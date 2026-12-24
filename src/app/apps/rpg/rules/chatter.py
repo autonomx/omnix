@@ -362,7 +362,7 @@ def _old_news(simulation: Mapping[str, Any], pair: tuple[str, str], clean: Any) 
     day = day_of(simulation)
     for word_id, row in W.words(simulation).items():
         heard = W.heard(simulation, word_id)
-        if heard and not W.about_hero(row) and _s(row.get("act")) not in {"outbreak", "brought_sickness"}:
+        if heard and not W.about_hero(row) and _s(row.get("act")) not in {"outbreak", "brought_sickness", "disaster"}:
             found.append((f"word:{word_id}", Tl.line(simulation, row, heard, settlement=_s(heard.get("settlement")),
                                                      day=day)))
     return [(about, clean(text)) for about, text in found if clean(text)]

@@ -414,10 +414,12 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         return Provisioned(lines=[f"You have searched this place for {kind} already today; there is no more to find "
                                   "until tomorrow."], refused=True)
     target = DIFFICULTIES[difficulty] + check_shift(simulation)
-    if kind == "food":  # the season and the recent rain (weather-and-seasons.md, 2.3); Off: none
+    if kind == "food":  # the season and the recent rain (weather-and-seasons.md, 2.3; Off: none), and burnt ground
         from app.apps.rpg.rules import weather
+        from app.apps.rpg.rules.nature import burnt
 
         target = weather.forage(simulation, weather.here(simulation, here, now)).of(target)
+        target += burnt.forage(simulation, here, now)
     from app.apps.rpg.rules import rolls
 
     natural = rolls.d20(f"forage.{kind}|{turn_key}|{here}").natural

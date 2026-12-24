@@ -11,10 +11,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections, nature_book
 from app.apps.rpg.foundation.state.changes import GroundBurnt, NatureEventBegan, NatureEventForgotten, StateChange
+from app.apps.rpg.rules.nature.burnt import POORER_DAYS, RICHER_DAYS
 from app.apps.rpg.rules.nature.course import DAY, QUIET_DAYS, Ahead, events_of
 from app.apps.rpg.rules.nature.land import WILDFIRE
-
-POORER_DAYS, RICHER_DAYS = 60, 90  # what foraging finds on burnt ground, after the day the fire ended
 
 
 def _burnt(simulation: Mapping[str, Any], event: Mapping[str, Any], day: int) -> GroundBurnt | None:
@@ -39,4 +38,4 @@ def daily(simulation: Mapping[str, Any], *, day: int, ahead: Ahead) -> tuple[lis
     return changes, []
 
 
-__all__ = ["POORER_DAYS", "RICHER_DAYS", "daily"]
+__all__ = ["daily"]
