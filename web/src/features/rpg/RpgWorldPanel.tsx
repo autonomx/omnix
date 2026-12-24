@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
-import { RpgFollowButton, type RpgLifeStoryFollowing } from './RpgLifeStoryCards';
+import { RpgFollowButton, RpgPersonMoves, type RpgLifeStoryFollowing } from './RpgLifeStoryCards';
 import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
 import { isPersonEntry, useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgLorePanel } from './RpgLorePanel';
@@ -53,6 +53,7 @@ function OpenedEntry({ backTo, entryId, follow, onBack, partyMembers, talk }: Pi
             ? <p className="rpg-lore-entry-talking">You are talking to them: your next line goes to {here.name}.</p>
             : <button className="rpg-lore-entry-talk" onClick={() => talk.pick(entryId)} type="button">Talk to {here.name}</button>}
           <RpgFollowButton {...follow} key={entryId} name={name} npcId={entryId} />
+          <RpgPersonMoves {...follow} key={`moves:${entryId}`} name={name} npcId={entryId} />
         </>
       )}
       backTo={backTo}

@@ -55,14 +55,17 @@ The playthrough suite has no expected failures left.
   their illnesses, carriers, healers and the blocs' stances on sickness.
 - Fight tactics ([fight-tactics.md](design/fight-tactics.md), section 21): play a few fights on the map, with and without
   companions, and review the size, reach, pace and habits Claude gave the creatures of Aurelia, Vesper-9 and Market Road.
-  Two findings to decide on: with two companions against four foes at level 9 the hero wins 0.46 to 0.49 of the fights where
-  they won 0.56 to 0.60 before (`MEMBER_HP_PER_LEVEL` is the lever, and changes text fights too); and a summoned creature that is
+  Two findings to decide on: with two companions against four foes at level 9 a hero who only strikes and steps wins 0.46 to
+  0.49 of the fights where they won 0.56 to 0.60 before (one who picks their ground, uses powers, orders and potions wins 0.97,
+  so nothing needs changing for it); and a summoned creature that is
   itself a match for the hero is worth 13 in 100 on the map, over the bound of 10.
+  Companions who guard on the map now take one blow a round, with +4 defence, and stand where they reach a foe: that order wins
+  0.73 of those fights, where it won 0.32. It is still a poor one while the hero holds a narrow place (0.29 against 0.59).
 - Perks and styles ([perks-and-styles.md](design/perks-and-styles.md)): play it and score Progression again, and read what
   Claude wrote for Aurelia, Vesper-9 and Market Road: the perks and the two styles of six skills, in each world's
   `progression-tree.json`. The full suites and the intent, narration and latency gates are owed. Masteries stay at
   level 9 (decided 2026-12-24), though no simulated hero reached it in 1,500 turns.
-- Leisure ([leisure.md](design/leisure.md)), on its branch: play an evening and a contest, and read the three games and the
+- Leisure ([leisure.md](design/leisure.md)): play an evening and a contest, and read the three games and the
   contests Claude wrote for each of Aurelia, Vesper-9 and Market Road. One finding: a cheat pays more an hour than Q-1076
   was told, 0.8 to 1.6 of an hour's work before any fine (0.95 to 1.2 in the question). The day's limit still holds it to
   half a day's work.
@@ -387,7 +390,7 @@ The playthrough suite has no expected failures left.
   have had no reading of their own. Owed: the full unit and playthrough suites (the owner's), and the intent (with `scripts/rpg_owed_intent_gates.py --set craft`), narration, latency and World Forge model gates: the intent
   prompt is version 59 (5 with people's plans), measured last at 53, and the forge asks five more fields of a thing.
 - **Leisure** (`design/leisure.md`; Q-1042 to Q-1046, Q-1065 to Q-1068, Q-1075 and Q-1076 decided as recommended, owner
-  2026-12-24; all four steps built on branch `rpg-leisure`, not on `main`; agent review of the build satisfied in round 2; document version 78 there). An hour's game with
+  2026-12-24; all four steps built, on `main` since 2026-12-24; agent review of the build satisfied in round 2; document version 79). An hour's game with
   somebody present, for nothing or for their own coin (`rules/leisure.py`): the stake is at most two hours' pay, and four
   hours' pay ahead closes a market's tables for the day; a stake won can be given back. A festival's contest at noon, for
   eight or four, with a fee, prizes and word of the winner (`rules/contests.py`). Cheating by crime's own rules, more
@@ -396,7 +399,7 @@ The playthrough suite has no expected failures left.
   Measured: honest play pays less than work in every market (the note's section 12). Run: the focused unit tests of each
   step and their neighbours, the published-world golden, the feature's web tests, types and lint, the architecture lint
   and the line audit. Owed: the full unit and playthrough suites (the owner's), and the narration, latency and World Forge
-  gates; the intent prompt is version 61
+  gates; the intent prompt is version 65
 - **Perks and styles** (`design/perks-and-styles.md`; Q-1047 to Q-1058 decided as recommended, owner 2026-12-24; all seven
   steps built, on `main` since 2026-12-24 with fight tactics; document versions 76 and 77). Practice
   past a full bar is kept, up to two ranks beyond the one bought; a failure at something hard teaches half; the same try
@@ -538,8 +541,23 @@ The playthrough suite has no expected failures left.
   shop of the Market Road, now charge more when the roads to them are choked (`rules/economy/access.py`).
   Five agent review rounds of the code, the last satisfied once its points were mended
   ([record](design/life-stories-reviews.md)).
-  Owed: the full suites (the owner's to run), the whole general intent gate with the new prompt (1,200 lines; last run with
-  prompt 34), and the merge to `main`.
+  Owed: the full suites (the owner's to run), and the whole general intent gate with the new prompt (1,200 lines; last run
+  with prompt 34).
+  The next step ([life-stories-next.md](design/life-stories-next.md)) was built on branch `rpg-life-stories`,
+  on `main` since 2026-12-24; document version 78. A story keeps to one concern, an event is in it only if it brings that nearer, sets it
+  back, holds it up, changes or ends it (`rules/life_stories/bearing.py`), and the last chapter says where they ended up,
+  what changed, what is still open and what the hero had to do with it (`closing.py`). A wish goes by steps that are kept
+  and told, looks two hours' walk beyond its own town after thirty days without anybody, and the hero can name somebody
+  or ask them (`rules/aspirations/further.py`, `rules/undertakings/wishing.py`). Between two at odds the hero can speak
+  for one, bring them together, take a side or pass on what was said (`rules/undertakings/peace.py`, `peacing.py`), and
+  somebody tells them when a quarrel is over. Intent prompt 50 (Haiku, low effort): the undertaking set 79 of 82, the
+  aspiration set 25 of 26, with all 26 new lines right the first time; merged with the prompt of perks and fight tactics,
+  74 of 82 and 25 of 26. Played for 100 days, no chapter is left without
+  something that happened to the concern (before: 17 of 31), and every last chapter answers its four questions; Haiku told
+  all 34 chapters, 27 at the first try ([the stories](../measurements/rpg-life-stories-three-ways-2026-12-24.md), and
+  what else was measured in section 10 of the plan). A keeper short of
+  coin for 30 days shuts two hours early until it is answered (`rules/economy/early.py`, Q-1017), and Wil Tarrow and Sefa
+  Hask of Vesper-9 begin with a wish. Owed: the full suites, the general intent set, narration and latency.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its

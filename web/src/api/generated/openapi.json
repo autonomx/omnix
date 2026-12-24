@@ -3887,7 +3887,7 @@
       },
       "AspirationLearned": {
         "additionalProperties": false,
-        "description": "The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from\n``source``). The only one of the aspirations' changes a turn's report carries.",
+        "description": "The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from\n``source``); or, ``step``, how it goes on, up to that step of it (life-stories-next.md, section 3). The only one of the aspirations' changes a turn's report carries.",
         "properties": {
           "aspiration_id": {
             "minLength": 1,
@@ -3914,6 +3914,12 @@
             "title": "Source",
             "type": "string"
           },
+          "step": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Step",
+            "type": "integer"
+          },
           "type": {
             "const": "aspiration_learned",
             "default": "aspiration_learned",
@@ -3927,14 +3933,15 @@
           "day",
           "type",
           "how",
-          "source"
+          "source",
+          "step"
         ],
         "title": "AspirationLearned",
         "type": "object"
       },
       "AspirationMoved": {
         "additionalProperties": false,
-        "description": "Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left\nunfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2\nand 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a\nturn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled\nlife and move them on by the days between (life-stories.md, Q-996, Q-1002); ``replaces`` names a dead person's row dropped for room; ``keep_past``\nis 6 for someone the hero has met, else 1. Never sent.",
+        "description": "Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left\nunfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2\nand 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a\nturn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled\nlife and move them on by the days between (life-stories.md, Q-996, Q-1002). ``step`` is what a step of it was about\n(life-stories-next.md, section 3): ``with`` whom, the ``need``, the ``trouble`` that came first, the ``undertaking``\nor ``lesson`` it came of, ``due``, the day of an answer, and ``hero`` when it was their doing; ``since``, the day it\nbegan, for a step that is the first thing written of a wish they began the campaign with. ``replaces`` names a dead person's row dropped for room; ``keep_past``\nis 6 for someone the hero has met, else 1. Never sent.",
         "properties": {
           "because": {
             "additionalProperties": true,
@@ -3983,10 +3990,27 @@
             "title": "Settlement",
             "type": "string"
           },
+          "since": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
           "state": {
             "default": "pursued",
             "title": "State",
             "type": "string"
+          },
+          "step": {
+            "additionalProperties": true,
+            "title": "Step",
+            "type": "object"
           },
           "tried": {
             "anyOf": [
@@ -29826,7 +29850,7 @@
       },
       "GamePlayed": {
         "additionalProperties": false,
-        "description": "A sitting with somebody ended (section 2). ``day`` is the day it began, ``minute`` when it ended; ``market`` is\n\"\" where there is none, and ``stake`` 0 for a game for nothing. ``rolls`` are the rounds, the hero's throw first;\n``void`` is a sitting broken off because the opponent caught the hero cheating. ``brought`` is what the opponent\ncame with to lose that day, settled by the day's first sitting; ``goodwill`` the regard they gave for the evening.\n``barred`` are those who noticed a cheat, who play no more before ``barred_until``.",
+        "description": "A sitting with somebody ended (section 2). ``day`` is the day it began, ``minute`` when it ended; ``market`` is\n\"\" where there is none, and ``stake`` 0 for a game for nothing. ``rolls`` are the rounds, the hero's throw first;\n``void`` is a sitting broken off because the opponent caught the hero cheating. ``brought`` is what the opponent\ncame with to lose that day, settled by the day's first sitting, ``None`` for one who doesn't play for coin;\n``goodwill`` the regard they gave for the evening.\n``barred`` are those who noticed a cheat, who play no more before ``barred_until``.",
         "properties": {
           "barred": {
             "items": {
@@ -29842,11 +29866,17 @@
             "type": "integer"
           },
           "brought": {
-            "default": 0,
-            "maximum": 1000000,
-            "minimum": 0,
-            "title": "Brought",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brought"
           },
           "cheat": {
             "default": "",
@@ -29962,7 +29992,6 @@
           "stake",
           "lead",
           "cheat",
-          "brought",
           "goodwill",
           "barred_until"
         ],
@@ -41685,7 +41714,7 @@
       },
       "LessonsAgreed": {
         "additionalProperties": false,
-        "description": "A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{\"id\", \"teacher\", \"pupil\", \"trade\",\n\"at\", \"hour\", \"weekdays\", \"since\", \"undertaking\"}``. Never sent.",
+        "description": "A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{\"id\", \"teacher\", \"pupil\", \"trade\",\n\"at\", \"hour\", \"weekdays\", \"since\", \"undertaking\"}``, with ``way`` when the pupil travels to it. Never sent.",
         "properties": {
           "lesson": {
             "additionalProperties": true,
@@ -42120,7 +42149,7 @@
       },
       "LifeStoryTold": {
         "additionalProperties": false,
-        "description": "A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one\nsentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and\nwhich of the open things it turns on. ``failed`` for a try that came to nothing: what was written was refused, or no\nmodel answered. Never sent: the card shows it.",
+        "description": "A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one\nsentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and\nwhich of the open things it turns on. ``missing`` are the questions a last chapter leaves without an answer, taken so\nafter enough tries. ``failed`` for a try that came to nothing: what was written was refused, or no model answered.\nNever sent: the card shows it.",
         "properties": {
           "day": {
             "minimum": 0,
@@ -42146,6 +42175,13 @@
             "default": "",
             "title": "Lead",
             "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
           },
           "n": {
             "minimum": 1,
@@ -57018,6 +57054,77 @@
           "at"
         ],
         "title": "PatternLearned",
+        "type": "object"
+      },
+      "PeaceMoved": {
+        "additionalProperties": false,
+        "description": "What the hero did, or what became of it, between two people at odds (life-stories-next.md, section 4). ``row`` is\nall that is kept of the two from here on (``social_book``), nothing when nothing is. ``over`` names what stands\nbetween them: open quarrels, and wishes for peace or to be forgiven. ``turn``: ``ready`` or ``refused``, whoever\nwas spoken to (``other_id``) for ``npc_id``; ``named``, an hour for the two; ``goes_on``, one of them couldn't come;\n``missed``, the hero didn't; ``mended`` or ``worse``, how it went; ``lapsed``, no hour was named; ``broken`` by the\nhero's own doing since; ``over``, nothing of it stands any more, and ``soured``, another go-between made it worse;\n``held`` and ``runs``, the days that wait for that go-between; ``sided`` with ``npc_id``; ``passed`` on to\n``other_id`` what ``npc_id`` said, and ``came_out``, that they know; ``forgotten``, what counts no longer. Never\nsent: the turn's lines tell the hero what they see of it.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "other_id": {
+            "minLength": 1,
+            "title": "Other Id",
+            "type": "string"
+          },
+          "over": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Over",
+            "type": "array"
+          },
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "turn": {
+            "enum": [
+              "ready",
+              "refused",
+              "named",
+              "goes_on",
+              "missed",
+              "mended",
+              "worse",
+              "lapsed",
+              "broken",
+              "over",
+              "soured",
+              "held",
+              "runs",
+              "sided",
+              "passed",
+              "came_out",
+              "forgotten"
+            ],
+            "title": "Turn",
+            "type": "string"
+          },
+          "type": {
+            "const": "peace_moved",
+            "default": "peace_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "other_id",
+          "turn",
+          "day",
+          "type"
+        ],
+        "title": "PeaceMoved",
         "type": "object"
       },
       "PenanceDone": {
@@ -101800,6 +101907,7 @@
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
                   "pattern_learned": "#/components/schemas/PatternLearned",
+                  "peace_moved": "#/components/schemas/PeaceMoved",
                   "penance_done": "#/components/schemas/PenanceDone",
                   "penance_lapsed": "#/components/schemas/PenanceLapsed",
                   "penance_set": "#/components/schemas/PenanceSet",
@@ -103097,6 +103205,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/MeetingsPlanned"
+                },
+                {
+                  "$ref": "#/components/schemas/PeaceMoved"
                 },
                 {
                   "$ref": "#/components/schemas/PrivateHeard"

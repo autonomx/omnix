@@ -197,6 +197,9 @@ After that comes **at most one** redirect:
 - There are no chains: a blow that has been redirected once is never redirected again.
 - If several guard the same target, the first in initiative order takes it. Someone who is down, fled or yielded
   guards no one.
+- On the map a companion who guards does it once a round, with +4 defence against that blow
+  ([fight-tactics.md](fight-tactics.md), section 7). The next blow goes to its target, or to the next guard. In a text
+  fight they take every one.
 
 Today's `_guard_of` is this rule for the party, and `protect` uses the same rule for foes.
 

@@ -1,7 +1,6 @@
 # Leisure: a game of dice, a wager, and the archery at the fair
 
-**Status:** built, all four steps, on branch `rpg-leisure` (2026-12-24, document version 78 there, from `main` at 77).
-Not on `main` yet. A Claude agent reviewed the build and was satisfied in round 2. Section 12 has what was measured and what is owed.
+**Status:** built, all four steps, and on `main` (2026-12-24, document version 79; 78 on its branch). A Claude agent reviewed the build and was satisfied in round 2. Section 12 has what was measured and what is owed.
 
 The plan is its fifth draft, 2026-12-24. An outside review and three rounds by a Claude reviewer, who was satisfied
 with the fourth draft; the fifth takes its last six minor points ([leisure-reviews.md](leisure-reviews.md)). Checked
@@ -359,7 +358,7 @@ listed and not `chance`, a prize that exists and is no trade good. World Forge n
 own words and one contest for each festival. Bundles carry both. The shipped worlds get three games each, and a contest
 for each of their festivals.
 
-Old campaigns: a new document version (78 on the branch) adds the empty section. They have dice, by the default,
+Old campaigns: a new document version (79) adds the empty section. They have dice, by the default,
 and no contests.
 
 ## 7. Build steps

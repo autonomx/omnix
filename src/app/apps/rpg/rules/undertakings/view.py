@@ -83,6 +83,7 @@ from app.apps.rpg.foundation.state.changes import (
     OtherDoerMoved,
     OthersPetitioned,
     Overheard,
+    PeaceMoved,
     PersonDied,
     PlaceCleared,
     PlaceConditionChanged,
@@ -137,7 +138,7 @@ from app.apps.rpg.rules.word.state import heard, words
 HIDDEN = (TroubleBegan, TroubleSettled, TroubleEased, RoadWatched, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
           MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed,
-          WindowOpened, TieMoved, MeetingsPlanned,  # social life's too (social-life.md, section 11)
+          WindowOpened, TieMoved, MeetingsPlanned, PeaceMoved,  # social life's too (social-life.md, section 11)
           AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
           SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
           LifeStoriesKept, LifeStoryTold,  # what a life story keeps: its card shows it (life-stories.md, section 4)

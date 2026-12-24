@@ -69,14 +69,17 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
 
     from app.apps.rpg.rules.belief.days import stall_shut
+    from app.apps.rpg.rules.economy.early import shut_now
     from app.apps.rpg.rules.health.sick import off_work
 
     people, today = _d(world.get("npcs")), _today(simulation)
     ill = off_work(simulation, today)  # a counter whose keeper is ill in bed is shut (disease-and-medicine.md, 7)
+    early = shut_now(simulation)  # so is one that shuts early for want of coin, until it opens again, whoever is there
     # A believer's stall is shut on a no-work day of their creed (belief-and-culture.md, 8, Q-526); others trade.
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
             if here(provider_id, _d(provider)) and provider_id not in closed
             and not (provider_id in people and ill and (handed(simulation, provider_id) or provider_id) in ill)
+            and not (early and (handed(simulation, provider_id) or provider_id) in early)
             and not (provider_id in people and stall_shut(simulation, handed(simulation, provider_id) or provider_id,
                                                           today))]  # the heir's creed, for a counter handed on
 
@@ -323,13 +326,16 @@ def _by_day(simulation: Mapping[str, Any], only: str) -> str:
     """Who sells ``only`` at this place at another hour, and from when: a hero who asked for a bed past midnight was
     told no one here had one, on a street of six who let them by day."""
     place, days = _s(_d(_sections.player_state_of(simulation)).get("location_id")), routines.days_of(simulation)
-    world = _d(_sections.world_model_of(simulation))
+    from app.apps.rpg.rules.economy.early import shut_now
+
+    world, early = _d(_sections.world_model_of(simulation)), shut_now(simulation)
     here = {_s(seller.get("provider_id")) for seller in sellers_here(simulation)}
     found: list[tuple[int, str]] = []
     for seller, offers in sorted(_d(world.get("offers")).items()):
         name = _s(_d(_d(world.get("npcs")).get(seller)).get("name"))
         hours = [int(_d(step).get("from_hour") or 0) for step in days.get(seller) or []
                  if place and _s(_d(step).get("location_id")) == place]
+        hours = [early[seller]] if hours and seller in early else hours  # not when they wake there, but when they open
         if name and hours and seller not in here and any(_sold_as(_d(offer)) == only for offer in _l(offers)):
             wait = min((hour * 60 - routines.clock(simulation)) % MINUTES_PER_DAY for hour in hours)
             found.append((wait, f"{name} (from {(routines.clock(simulation) + wait) // 60 % 24:02d}:00)"))

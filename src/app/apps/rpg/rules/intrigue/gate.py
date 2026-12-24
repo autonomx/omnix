@@ -30,7 +30,8 @@ REFUSED: dict[str, frozenset[str]] = {
     "check": frozenset({"join"}),  # aimed at an ask to join the hero
     "trade": frozenset({"join"}),  # paying for an ask to join
     "quest": frozenset({"main", "deep"}),
-    "undertaking": frozenset({"ask_in", "turn", "advise", "answer_need", "gift", "lend_for"}),
+    "undertaking": frozenset({"ask_in", "turn", "advise", "answer_need", "gift", "lend_for", "name_one", "carry",
+                              "speak_for", "bring_together", "take_side", "pass_on"}),
     "craft": frozenset({"lesson", "pattern"}),  # what a person teaches the hero
     "settle": frozenset({"settle", "take"}),  # an ending told to somebody, and coin for leaving a question alone
     "broker": frozenset({"join", "take"}),  # ``take``: a job for members only; open work is given to a stranger
@@ -53,7 +54,8 @@ FINDERS: dict[str, tuple[str, ...]] = {
     "check": ("rules.checks._target", "rules.dialogue.disposition.aim"),
     "trade": ("rules.economy.trade.sellers_here", "rules.economy.asked_coin.pay_ask"),
     "quest": ("rules.player.requests.accept_quest", "rules.player.requests.manage_quest"),
-    "undertaking": ("rules.undertakings.moves._member_here", "rules.undertakings.giving.move"),
+    "undertaking": ("rules.undertakings.moves._member_here", "rules.undertakings.giving.move",
+                    "rules.undertakings.wishing.move", "rules.undertakings.peacing.move"),
     "treat": ("rules.health.treat.may_ask",),
     "settle": ("rules.quest.settling.settle", "rules.quest.minding.offers"),
     "craft": ("rules.crafts.teachers.why_not",),

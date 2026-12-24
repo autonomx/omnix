@@ -68,7 +68,7 @@ from .changes_lives import (
     AspirationLearned, AspirationMoved, ChangesSeen, CharacterChanged, CharacterKept, CharacterNoted,
     CharacterTheft as CharacterTheft, CompanionSaw, CompanionTally as CompanionTally, ConductDeed as ConductDeed,
     ConductMoved, DoubtActed, DoubtAnswered, DoubtRaised, GoodsHeld, HeroPartChanged, HomeMoved, LessonsAgreed,
-    LessonsCounted, LessonsEnded, LifeStoriesKept, LifeStoryTold, MeetingsPlanned, MemberChanged, PlanChanged,
+    LessonsCounted, LessonsEnded, LifeStoriesKept, LifeStoryTold, MeetingsPlanned, MemberChanged, PeaceMoved, PlanChanged,
     PrivateHeard, RoadWatched, SettlementLeft, SettlementWoke, StepPlanned, StepTaken, TieMoved, TradeLevelMoved,
     TroubleBegan, TroubleEased, TroubleSettled, UndertakingBegan, UndertakingEnded, UndertakingLearned,
     UndertakingSettled, VentureClosed, VentureOpened, WindowOpened, WorkChanged,
@@ -184,7 +184,7 @@ StateChange = Annotated[
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
        | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
        | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened | TroubleEased | RoadWatched
-       | TieMoved | MeetingsPlanned | PrivateHeard)
+       | TieMoved | MeetingsPlanned | PeaceMoved | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
        | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld | LifeStoriesKept
        | LifeStoryTold)

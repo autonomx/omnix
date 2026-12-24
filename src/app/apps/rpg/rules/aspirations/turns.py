@@ -73,14 +73,19 @@ def neighbour(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any]
 
 
 def _left(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], day: int) -> bool:
-    """Whether any way is left to the thing still missing (another teacher, place or go-between)."""
+    """Whether any way is left to the thing still missing (another teacher, place or go-between, or somebody in
+    another town)."""
     from app.apps.rpg.rules.undertakings.choose import KINDS
 
     need, kind, about = A.next_need(simulation, npc_id, row)
     if not need or kind not in KINDS:
         return True  # nothing to start, or only time: that isn't impossible
     settlement = N.settlement_of(simulation, npc_id)
-    return bool(A.ways(simulation, npc_id, settlement, need, kind, about, row, KINDS[kind], day))
+    if A.ways(simulation, npc_id, settlement, need, kind, about, row, KINDS[kind], day):
+        return True
+    from app.apps.rpg.rules.aspirations.further import others  # in another town, whatever the season
+
+    return bool(others(simulation, npc_id, need, about, row, day, seasons=False))
 
 
 def _spoiled_by(undertaking: Mapping[str, Any]) -> str:

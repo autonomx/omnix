@@ -165,7 +165,10 @@ def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], changes: list[StateChange],
                       day: int) -> list[StateChange]:
-    """An undertaking for an aspiration settled: a failed way goes into ``tried``; peace made reaches it."""
+    """An undertaking for an aspiration settled: a failed way goes into ``tried``; peace made reaches it. That
+    they were refused, or that it worked, is a step of the wish (life-stories-next.md, section 3)."""
+    from app.apps.rpg.rules.aspirations.wish_steps import refused, stepped
+
     why = _d(undertaking.get("why"))
     aspiration = _s(why.get("aspiration"))
     settled = next((change for change in changes if isinstance(change, UndertakingSettled)), None)
@@ -178,11 +181,16 @@ def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, A
         return []
     if settled.result == "worked" and settled.cause.get("mended") and _s(row.get("wants")) in ("make_peace", "be_forgiven"):
         return [moved(simulation, npc_id, row, day, state="reached", turn="reached", cause={"mended": True})]
-    if settled.result != "failed":
+    if settled.result not in ("failed", "worked"):
         return []
     aim, need = _d(undertaking.get("aim")), _s(why.get("need"))
     other = _s(aim.get({"teacher": "teacher", "pupil": "pupil", "place": "place", "pitch": "trade",
                         "go_between": "between"}.get(need, "")))
+    step = {"need": need, "with": other, "undertaking": _s(undertaking.get("id"))}
+    if settled.result == "worked":  # a pitch or a place taken; lessons agreed write their own (arranged.py)
+        return stepped(simulation, npc_id, row, day, "agreed", step) if need in ("place", "pitch") else []
+    if "refused" in settled.cause:
+        return refused(simulation, npc_id, row, day, step, undertaking)
     tried = {"need": need, "with": other, "cause": next(iter(sorted(settled.cause)), ""), "day": day,
              "undertaking": _s(undertaking.get("id"))}
     return [moved(simulation, npc_id, row, day, turn="tried", tried=tried),

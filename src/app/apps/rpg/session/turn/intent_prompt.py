@@ -116,7 +116,12 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it; or give or lend someone here coin toward a "
                     "trouble of theirs, when SCENE lists that very choice (the sum in the money slot; giving is never "
-                    "a loan to be paid back). What HERO's plans hold is what those choices speak of: a line about the "
+                    "a loan to be paid back); or tell someone here of a person who could teach them what they want to learn, "
+                    "or learn what they want to teach, or ask someone here to teach or learn for another's sake, when "
+                    "SCENE lists that very choice; or, between two people who have fallen out, speak to one of them for the "
+                    "other so that they make peace, bring the two together at an hour it names, take one's side against the "
+                    "other, or tell one what the other says of them, when SCENE lists that very choice (asking about the "
+                    "quarrel is talk). What HERO's plans hold is what those choices speak of: a line about the "
                     "plan or the job that fits a choice is that choice, before talk, party, explore or act",
                     frozenset({"undertaking"})),
     "build": ("a building being mended, rebuilt or put up, aimed at one of its choices listed in SCENE: work on it for "
@@ -161,7 +166,7 @@ _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes els
 # In a fight on the map with somebody to order, holding a place there is what "stay" means (fight-tactics.md, 8).
 _HOLDS = {"stay": "hold where they stand in this fight, or at one of PLACES (\"hold the door\", \"stay by the stairs\")"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "61",
+    "rpg.turn_intent.readings", "65",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -314,7 +319,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "7",
+    "rpg.turn_intent.readings_with_plans", "10",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "

@@ -233,12 +233,19 @@ def _keeps_post(play: _Turn) -> None:
 
 
 def _guards(play: _Turn, *, leaving: bool) -> None:
-    """Beside the one they guard, on the side of the nearest foe where they can choose. By an order they walk away from
-    whoever stands before them; by their role past one foe, whose blow they take, and with two or more they stay."""
+    """Beside the one they guard: with nobody in reach, where they get to a foe from, if there is such a square; else on
+    the side of the nearest foe where they can choose. By an order they walk away from whoever stands before them; by
+    their role past one foe, whose blow they take, and with two or more they stay."""
     ward = _s(play.row.get("guards"))
-    if ward and not play.pinned and not _beside(play, ward) and (leaving or len(play.reached) < 2):
-        way = play.ground.to_side(play.combat, play.actor_id, ward, before=True)
-        play.goes(way if way is not None else _toward(play, ward), toward=ward, how="beside")
+    if ward and not play.pinned:
+        way = None
+        if not play.reached and not play.shoots and play.role != "keeps_back":
+            way = play.ground.to_strike_beside(play.combat, play.actor_id, ward, living_enemy_ids(play.combat),
+                                               play.left - play.price)
+        if way is None and not _beside(play, ward) and (leaving or len(play.reached) < 2):
+            way = play.ground.to_side(play.combat, play.actor_id, ward, before=True)
+            way = way if way is not None else _toward(play, ward)
+        play.goes(way, toward=ward, how="beside")
     if play.over:
         return
     going = last_striker(play.combat, at={ward}, side="enemy") if ward else ""

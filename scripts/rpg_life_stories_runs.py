@@ -4,7 +4,8 @@ Plays a launched campaign in memory with no model, a day at a time, by the pipel
 where one person is, talks with them, hears what is said near them, and helps, meddles or only looks on.
 
 A helping hero gives half of what is needed, once a trouble: one who pays everybody's debts the day they hear of them
-ends each story before it is one.
+ends each story before it is one. Between two at odds they speak for one to the other, name an hour and are there for
+it; a meddling hero passes on what was said and takes the other's side. For a wish they name somebody or ask them.
 
     python scripts/rpg_life_stories_runs.py campaign.json [...] --days 100 --seeds 2 --jobs 4 --out runs.json
     python scripts/rpg_life_stories_runs.py --read runs.json
@@ -30,8 +31,8 @@ sys.path[:0] = [str(ROOT / "src")]
 HEROES = ("helping", "meddling", "absent")
 WAKES, SLEEPS, ROUND = 8 * 60, 23 * 60, 90
 DAY = 1440
-HELPS = ("gift", "help", "answer_need", "lend_for", "answer", "ask_in")
-MEDDLES = ("spoil", "turn", "threaten", "warn", "inform")
+HELPS = ("gift", "help", "answer_need", "lend_for", "answer", "bring_together", "speak_for", "carry", "name_one", "ask_in")
+MEDDLES = ("spoil", "turn", "threaten", "warn", "inform", "pass_on", "take_side")
 PURSE = 2000
 TRUST = 25  # nobody follows a stranger: they know the hero a little when the run begins
 FEW_DAYS, FEW = 30, 2  # the measure: two turning points in the first 30 days
@@ -50,7 +51,8 @@ class Run:
         self.document["simulation_state"]["relationship_state"] = {person: {"trust": trust}}
         self.person, self.hero, self.seed = person, hero, seed
         self.turn_no, self.moved_on = 0, -1
-        self.asked_on, self.follows = -100, True
+        self.asked_on: dict[str, int] = {}
+        self.spoke_on, self.follows = -100, True
         self.given: set[str] = set()
         self.events: dict[str, dict[str, Any]] = {}
         self.opened: list[tuple[int, str]] = []
@@ -121,7 +123,7 @@ class Run:
         document = {**document, "runtime_state": {**runtime, "state_revision": int(state_revision_of(runtime) or 0) + 1}}
         document, led, _ = turn_consequences(document, applied, start=clock_minute(session), facts=facts, before=before)
         applied += led
-        document, known = _knowledge(document, applied)
+        document, known = _knowledge(document, applied, session=session)
         applied += known
         document, noted, _ = _people_changed(session, document, applied, turn_id=key, facts=facts.first)
         applied += noted
@@ -189,13 +191,14 @@ class Run:
         return where.location_id if where else ""
 
     def _go(self, whom: str) -> list[Any]:
-        """To where ``whom`` is: anywhere for the person followed, and for anybody else within the same town."""
+        """To where ``whom`` is: anywhere for the person followed, and for one who would help; else for anybody else
+        only within the same town."""
         from app.apps.rpg.foundation.state.changes import LocationChanged
         from app.apps.rpg.rules import routines
         from app.apps.rpg.rules.crime.law import settlement_of
 
         here, place, world = routines.hero_location(self.sim), self._where(whom), self.sim["world_model"]
-        if not place or place == here or (whom != self.person
+        if not place or place == here or (whom != self.person and self.hero != "helping"
                                           and settlement_of(world, place) != settlement_of(world, here)):
             return []
         name = str(_d(_d(world.get("locations")).get(place)).get("name") or place)
@@ -213,16 +216,34 @@ class Run:
         from app.apps.rpg.rules.aspirations.view import told_changes
 
         said: list[Any] = [DialogueExchanged(npc_id=npc, player_line="How are things with you?")]
-        if npc == self.person and self.day - self.asked_on >= 10:
-            self.asked_on = self.day
+        # one who would help asks the others too what they want: somebody among them may be the pupil, or the teacher
+        if (npc == self.person or self.hero == "helping") and self.day - self.asked_on.get(npc, -10) >= 10:
+            self.asked_on[npc] = self.day
             said += told_changes(self.sim, npc, self.day)[1]
-        return said
+        return [*said, *self._word(npc)]
 
-    def _concerns(self, move: str, of: str) -> bool:
-        """Whether a move is about the followed person: their trouble, or a plan they are in or behind."""
+    def _word(self, npc: str) -> list[Any]:
+        """What one who works against them says of a wish they know of: let it go. Once in 30 days."""
+        from app.apps.rpg.rules.aspirations import turns
+        from app.apps.rpg.rules.aspirations.view import known
+
+        if self.hero != "meddling" or npc != self.person or self.day - self.spoke_on < 30 or not known(self.sim, npc):
+            return []
+        self.spoke_on = self.day
+        self.done[turns.DISCOURAGE] += 1
+        return turns.word(self.sim, npc, turns.DISCOURAGE, self.day)[1]
+
+    def _concerns(self, move: str, of: str, to: str) -> bool:
+        """Whether a move is about the followed person: their trouble, their wish, a quarrel of theirs, or a plan they
+        are in or behind. Nobody working against them takes their side."""
+        from app.apps.rpg.rules.aspirations.nature import aspiration_of
         from app.apps.rpg.rules.undertakings.steps import live
         from app.apps.rpg.rules.undertakings.troubles import troubles
 
+        if of.startswith("pair:"):
+            return self.person in of.removeprefix("pair:").split("~") and (move, to) != ("take_side", self.person)
+        if of == _d(aspiration_of(self.sim, self.person)).get("id"):
+            return True
         row = _d(live(self.sim).get(of))
         trouble = _d(troubles(self.sim).get(of if not row else str(_d(row.get("why")).get("trouble") or "")))
         members = [_d(one).get("npc_id") for one in row.get("members") or [] if not isinstance(one, str)]
@@ -238,8 +259,8 @@ class Run:
         order = HELPS if self.hero == "helping" else MEDDLES
         found = []
         for scene, _label in moves.choices(self.sim):
-            name, of, _arg = scene.removeprefix(moves.PREFIX).split("|")
-            if name in order and self._concerns(name, of):
+            name, of, to = scene.removeprefix(moves.PREFIX).split("|")
+            if name in order and self._concerns(name, of, to):
                 found.append((order.index(name), scene, name))
         needed = {row["trouble"]: int(row["needed"]) for row in giving.offers(self.sim)}
         for _, scene, name in sorted(found):
@@ -256,12 +277,27 @@ class Run:
                 return list(made.changes)
         return []
 
+    def _meets(self) -> bool:
+        """The hour the hero named for two at odds: there before it begins, and until it is over."""
+        from app.apps.rpg.foundation.state.changes import LocationChanged
+        from app.apps.rpg.rules.undertakings import peace
+
+        meeting = next((meeting for _, pair, meeting in peace.meetings_of(self.sim) if self.person in pair), {})
+        if not meeting or not self.minute <= meeting["from"] <= self.minute + ROUND:
+            return False
+        name = str(_d(_d(self.sim["world_model"].get("locations")).get(meeting["at"])).get("name") or meeting["at"])
+        self.turn([LocationChanged(location_id=meeting["at"], location_name=name)], 0)
+        self.turn([], meeting["to"] - self.minute)
+        return True
+
     def a_day(self) -> None:
         from app.apps.rpg.rules.life_stories import who
 
         others = sorted(npc for npc in who.reached(self.sim) if npc != self.person)
         number = 0
         while SLEEPS - self.minute % DAY >= ROUND and self.minute % DAY >= WAKES:
+            if self._meets():
+                continue
             whom = self.person if number % 3 != 2 or not others else others[(self.day * 3 + number) % len(others)]
             number += 1
             going = self._go(whom)

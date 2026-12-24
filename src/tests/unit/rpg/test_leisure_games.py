@@ -393,3 +393,12 @@ def test_the_result_is_a_fact_of_the_turn(monkeypatch) -> None:
     after, done = _sit(doc)
     facts = [row for row in outcome_facts(done.changes, after) if row.kind == "game"]
     assert [(row.text, row.tone) for row in facts] == [("Bones with Orik: you won", "gain")]
+
+
+def test_a_saved_game_from_before_games_gets_the_empty_section_and_keeps_one_it_has() -> None:
+    from app.apps.rpg.session.campaign_state import UPCASTERS
+
+    step = dict(UPCASTERS)[79]
+    assert step({"simulation_state": {}})["simulation_state"] == {"leisure": {}}
+    played = {"simulation_state": {"leisure": {"barred": {ORIK: 3}}}}
+    assert step(played) == {"simulation_state": {"leisure": {"barred": {ORIK: 3}}}}

@@ -1300,7 +1300,7 @@
       "id": "economy",
       "label": "Economy & trade",
       "layer": "rules",
-      "summary": "Trade with the people here and the world's markets, prices and quotes, how well the roads bring trade to a town (access.py: its shops and life_stories/road.py both go by it), currency, the economy's day, caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
+      "summary": "Trade with the people here and the world's markets, prices and quotes, how well the roads bring trade to a town (access.py: its shops and life_stories/road.py both go by it), the two hours a keeper short of coin shuts sooner (early.py: routines.days_of loses them), currency, the economy's day, caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
       "paths": [
         "src/app/apps/rpg/rules/economy/"
       ],
@@ -1311,7 +1311,8 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_trade_rule.py",
-        "src/tests/unit/rpg/test_world_economy.py"
+        "src/tests/unit/rpg/test_world_economy.py",
+        "src/tests/unit/rpg/test_early_closing.py"
       ],
       "docs": [
         "docs/rpg/design/economy.md",
@@ -1812,7 +1813,7 @@
       "id": "life_stories",
       "label": "One person's life, followed",
       "layer": "rules",
-      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes (chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting (turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
+      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. The hero between two at odds (rules/undertakings/peace.py, its moves peacing.py): speak for one, name an hour and be there for one seeded roll, take a side, or pass on what one said; kept by the pair (PeaceMoved). What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a turn changed as events (events.py), what each means for the one thing the story is about, which is what lets it belong (bearing.py, ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) with a picture of how things stood (picture.py), when a chapter comes (chapters.py) and the four questions a last one answers (closing.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting (turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
       "paths": [
         "src/app/apps/rpg/rules/life_stories/",
         "src/app/apps/rpg/foundation/state/life_stories_book.py"
@@ -1826,7 +1827,11 @@
         "src/app/apps/rpg/rules/undertakings/giving.py",
         "src/app/apps/rpg/rules/undertakings/leaves.py",
         "src/app/apps/rpg/rules/undertakings/confiding.py",
+        "src/app/apps/rpg/rules/undertakings/peace.py",
+        "src/app/apps/rpg/rules/undertakings/peacing.py",
         "src/app/apps/rpg/rules/life_stories/record.py",
+        "src/app/apps/rpg/rules/life_stories/bearing.py",
+        "src/app/apps/rpg/rules/life_stories/closing.py",
         "src/app/apps/rpg/rules/life_stories/turns.py",
         "src/app/apps/rpg/rules/life_stories/telling.py",
         "src/app/apps/rpg/rules/life_stories/brief.py",
@@ -1850,12 +1855,17 @@
         "src/tests/unit/rpg/test_life_stories_turns.py",
         "src/tests/unit/rpg/test_life_stories_card.py",
         "src/tests/unit/rpg/test_lives_ways.py",
+        "src/tests/unit/rpg/test_life_stories_upgrade.py",
         "src/tests/unit/rpg/test_life_stories_pace.py",
         "src/tests/unit/rpg/test_confiding.py",
+        "src/tests/unit/rpg/test_life_stories_wishes.py",
+        "src/tests/unit/rpg/test_life_stories_peace.py",
+        "src/tests/unit/rpg/test_undertakings_peace.py",
         "src/tests/rpg/playthrough/test_lives_first_act.py"
       ],
       "docs": [
-        "docs/rpg/design/life-stories.md"
+        "docs/rpg/design/life-stories.md",
+        "docs/rpg/design/life-stories-next.md"
       ]
     },
     {
@@ -1896,7 +1906,7 @@
       "id": "aspirations",
       "label": "What people want from life",
       "layer": "rules",
-      "summary": "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): their row, else an author's mark on a goal (aspires, none included), else nothing for an author's person with unmarked goals (Q-711), else their nature by the seed: four adults in ten, by weights among the kinds open to them; never anyone undertakings never picks. What it is of is settled when the row is written. Trades (rules/aspirations/trades.py): a closed list tied to the market's goods; what someone can do from their row, the author's trades, a made person's job words, shopkeeping and the own craft of whoever trades from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader until told, a profile's wants waits with it, and code's now line says a job taken since. Only AspirationLearned leaves the server; a made town, a profile and an extension go by ids. Getting there (rules/aspirations/kinds.py, lessons.py, day.py): someone with no trouble to answer may begin an undertaking for the next thing still missing (undertakings.choose owns the begin), at most once in 120 days a person and 300 a town; the only one doing a needed work stays. A lesson holds teacher and pupil at its hour (rules/routines.py); lessons_day counts a day both kept, thirty make them able, ninety with none end it. lives_day reaches, ends or resumes rows; settle_day hands a failed way to after_undertaking. Changing direction (rules/aspirations/turns.py): two ways failed in 180 days, or none left, set it aside or take a neighbour; the hero seen spoiling it is a wronged trouble; out of the cells, a death in the family, a falling-out with the one they work for or a quarrel ended unmended may turn them, one in three; a teacher at odds with their master costs a step of the master's tie; the hero's word (dialogue topics urge_aspiration, dissuade_aspiration) is decided by code, once a season. Coming back (rules/aspirations/back.py, read once a turn by session/turn/run.py): a settlement left is SettlementLeft; back after 14 days, up to three visible changes among people met by then are ChangesSeen and the hero's lines; the person's lore entry carries since_you_met. Later aspirations (step 5): be_forgiven, from a new wrong by a warm one, is carried by make_peace as amends, which forgives the wrong; mastery is lessons from a master, 60 more days.",
+      "summary": "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): their row, else an author's mark on a goal (aspires, none included), else nothing for an author's person with unmarked goals (Q-711), else their nature by the seed: four adults in ten, by weights among the kinds open to them; never anyone undertakings never picks. What it is of is settled when the row is written. Trades (rules/aspirations/trades.py): a closed list tied to the market's goods; what someone can do from their row, the author's trades, a made person's job words, shopkeeping and the own craft of whoever trades from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader until told, a profile's wants waits with it, and code's now line says a job taken since. Only AspirationLearned leaves the server; a made town, a profile and an extension go by ids. Getting there (rules/aspirations/kinds.py, lessons.py, day.py): someone with no trouble to answer may begin an undertaking for the next thing still missing (undertakings.choose owns the begin), at most once in 120 days a person and 300 a town; the only one doing a needed work stays. A lesson holds teacher and pupil at its hour (rules/routines.py); lessons_day counts a day both kept, thirty make them able, ninety with none end it. lives_day reaches, ends or resumes rows; settle_day hands a failed way to after_undertaking. Changing direction (rules/aspirations/turns.py): two ways failed in 180 days, or none left, set it aside or take a neighbour; the hero seen spoiling it is a wronged trouble; out of the cells, a death in the family, a falling-out with the one they work for or a quarrel ended unmended may turn them, one in three; a teacher at odds with their master costs a step of the master's tie; the hero's word (dialogue topics urge_aspiration, dissuade_aspiration) is decided by code, once a season. Coming back (rules/aspirations/back.py, read once a turn by session/turn/run.py): a settlement left is SettlementLeft; back after 14 days, up to three visible changes among people met by then are ChangesSeen and the hero's lines; the person's lore entry carries since_you_met. Later aspirations (step 5): be_forgiven, from a new wrong by a warm one, is carried by make_peace as amends, which forgives the wrong; mastery is lessons from a master, 60 more days. The steps of a wish (life-stories-next.md, section 3; wish_steps.py): found nobody, refused, agreed, halfway, broken off, held up, each kept on it with its number and day. Looking further (further.py, once a day): thirty days with nobody in town, and whoever would say yes within two hours on foot is asked and answers three days later; arranged.py makes the lessons, travel.py the way to them. A trouble they could answer comes first (rules/undertakings/waiting.py). What the hero can do for a wish they know of: name somebody, or ask them for its person (rules/undertakings/wishing.py, offered by beside.py); its person tells how it goes on (rules/undertakings/confiding_wish.py).",
       "paths": [
         "src/app/apps/rpg/rules/aspirations/",
         "src/app/apps/rpg/foundation/state/aspirations_book.py",
@@ -1911,7 +1921,12 @@
         "src/app/apps/rpg/rules/aspirations/lessons.py",
         "src/app/apps/rpg/rules/aspirations/day.py",
         "src/app/apps/rpg/rules/aspirations/turns.py",
-        "src/app/apps/rpg/rules/aspirations/back.py"
+        "src/app/apps/rpg/rules/aspirations/back.py",
+        "src/app/apps/rpg/rules/aspirations/further.py",
+        "src/app/apps/rpg/rules/aspirations/travel.py",
+        "src/app/apps/rpg/rules/aspirations/wish_steps.py",
+        "src/app/apps/rpg/rules/undertakings/wishing.py",
+        "src/app/apps/rpg/rules/undertakings/confiding_wish.py"
       ],
       "invariants": [
         "Nearer only by what happened: no percentage, and nothing earned is held back.",
@@ -1923,10 +1938,13 @@
         "src/tests/unit/rpg/test_aspirations_getting_there.py",
         "src/tests/unit/rpg/test_aspirations_changing.py",
         "src/tests/unit/rpg/test_aspirations_back.py",
-        "src/tests/unit/rpg/test_aspirations_later.py"
+        "src/tests/unit/rpg/test_aspirations_later.py",
+        "src/tests/unit/rpg/test_aspirations_further.py",
+        "src/tests/unit/rpg/test_wishes_beside.py"
       ],
       "docs": [
-        "docs/rpg/design/npc-lives.md"
+        "docs/rpg/design/npc-lives.md",
+        "docs/rpg/design/life-stories-next.md"
       ]
     },
     {
