@@ -70,7 +70,7 @@ def _played(out: dict[str, Any], change: Any) -> None:
     out[SITTINGS][who] = {"day": day, "count": _i(seat.get("count")) + 1,
                           "cheated": bool(change.cheat) or seat.get("cheated") is True}
     purse = of_day(out[PURSES], who, day) or (
-        {"day": day, "had": change.brought, "left": change.brought} if change.brought else {})
+        {"day": day, "had": change.brought, "left": change.brought} if change.brought is not None else {})
     out[LAST_WIN] = {}
     if change.stake and change.result in {"won", "lost"}:
         won, left, had = change.result == "won", _i(purse.get("left")), _i(purse.get("had"))

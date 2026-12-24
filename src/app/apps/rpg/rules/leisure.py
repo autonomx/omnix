@@ -526,7 +526,7 @@ def play(simulation: Mapping[str, Any], who: str, *, game_words: str = "", money
     start, day = now(simulation), today(simulation)
     count = _i(B.of_day(part(simulation).get(B.SITTINGS), who, day).get("count"))
     edge = lead(simulation, who, game)
-    tried = _cheat(simulation, who, turn_key) if cheat else None
+    tried = _cheat(simulation, who, day) if cheat else None
     thrown, result = (([], "void") if tried.caught else ([], "won")) if tried and (tried.caught or tried.wins) else rounds(
         simulation, ("game", day, who, count), game, edge.value)
     minutes = tried.breaks_off if tried and tried.caught else SITTING
@@ -537,7 +537,7 @@ def play(simulation: Mapping[str, Any], who: str, *, game_words: str = "", money
     changes: list[StateChange] = [
         GamePlayed(game=_s(game.get("id")), name=title, who=who, market=market, day=day, minute=start + minutes, stake=stake,
                    lead=edge.value, rolls=thrown, result=result, goodwill=given,
-                   brought=brought(simulation, who, market)[0] if paid_for else 0, **(tried.kept(day) if tried else {})),
+                   brought=brought(simulation, who, market)[0] if paid_for else None, **(tried.kept(day) if tried else {})),
         *_moved(simulation, who, stake, result, game), *after]
     at_stake = f"for {said(simulation, stake)}" if stake else "for nothing"
     lines = [f"You play {title} with {name}, {KIND_TOLD[game['kind']]}, {at_stake}."]
@@ -552,10 +552,12 @@ def play(simulation: Mapping[str, Any], who: str, *, game_words: str = "", money
                   arrest=law.arrest, attacker=law.attacker)
 
 
-def _cheat(simulation: Mapping[str, Any], who: str, turn_key: str) -> Any:
+def _cheat(simulation: Mapping[str, Any], who: str, day: int) -> Any:
+    """The one try of the day with ``who``. Its rolls are the day's, as the throws are: a turn taken back and asked again
+    goes the same way."""
     from app.apps.rpg.rules.crime.cheat import attempt
 
-    return attempt(simulation, who, turn_key=turn_key)
+    return attempt(simulation, who, turn_key=seed(simulation, "cheat", day, who))
 
 
 # --- the stake given back -----------------------------------------------------------------------------------------

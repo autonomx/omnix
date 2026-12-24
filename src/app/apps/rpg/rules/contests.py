@@ -50,6 +50,7 @@ class Contest(NamedTuple):
     game: dict[str, Any]
     fair: str
     prize: str  # the author's thing, "" for none or one that can't be given again
+    shut: bool = False  # its place can't be used any more, and the hero had entered: called off, the fee theirs
 
     @property
     def name(self) -> str:
@@ -97,11 +98,12 @@ def contest_of(simulation: Mapping[str, Any], settlement: str, day: int) -> Cont
     game = L.game_by_id(simulation, _s(row.get("game"))) if row else {}
     if game.get("kind") not in (L.SKILL, L.BODY):
         return None
-    fair = days.fair_place(simulation, settlement)
-    if condition.any_hurt(simulation) and condition.out_of_use(simulation, fair):
+    fair, contest_id = days.fair_place(simulation, settlement), f"contest:{settlement}:{day}"
+    shut = condition.any_hurt(simulation) and condition.out_of_use(simulation, fair)
+    if shut and record_of(simulation, contest_id).get("entered") is not True:
         return None
-    return Contest(f"contest:{settlement}:{day}", settlement, _market_at(simulation, fair), day, _s(kept.get("name")), game,
-                   fair, _prize(simulation, _s(row.get("prize"))))
+    return Contest(contest_id, settlement, _market_at(simulation, fair), day, _s(kept.get("name")), game,
+                   fair, _prize(simulation, _s(row.get("prize"))), shut)
 
 
 def _settlement_here(simulation: Mapping[str, Any]) -> str:
@@ -158,6 +160,8 @@ def drawn(simulation: Mapping[str, Any], contest: Contest) -> list[str]:
 
 def others(simulation: Mapping[str, Any], contest: Contest, *, with_hero: bool) -> list[str]:
     """Who takes part beside the hero, or without them: enough for eight in all, else for four, else nobody."""
+    if contest.shut:
+        return []
     found, own = drawn(simulation, contest), 1 if with_hero else 0
     return next((found[:size - own] for size in SIZES if len(found) >= size - own), [])
 
@@ -177,7 +181,7 @@ def held_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Held]:
     took part in it, until it ended."""
     day, at = divmod(int(minute), DAY)
     contest = here(simulation, day) if at >= NOON else None  # the calendar is only asked of an afternoon
-    if contest is None:
+    if contest is None or contest.shut:
         return {}
     record = record_of(simulation, contest.id)
     if record.get("result") == "cancelled":
@@ -243,9 +247,14 @@ def thing_name(simulation: Mapping[str, Any], thing: str) -> str:
 # --- when ----------------------------------------------------------------------------------------------------------
 
 def _undecided(simulation: Mapping[str, Any], now: int) -> bool:
-    """Whether the hero is entered in a contest today that hasn't been decided or called off."""
-    return any(_i(_d(row).get("day"), -1) == now // DAY and _d(row).get("entered") is True and not _d(row).get("result")
-               for row in _d(L.part(simulation).get(B.CONTESTS)).values())
+    """Whether the hero is entered in a contest today that hasn't been decided or called off, and can still be held."""
+    day = now // DAY
+    for row in map(_d, _d(L.part(simulation).get(B.CONTESTS)).values()):
+        if _i(row.get("day"), -1) == day and row.get("entered") is True and not row.get("result"):
+            contest = contest_of(simulation, _s(row.get("settlement")), day)
+            if contest is not None and not contest.shut:
+                return True
+    return False
 
 
 def expected_at(simulation: Mapping[str, Any], now: int) -> int | None:
@@ -260,11 +269,14 @@ def window_open(simulation: Mapping[str, Any], now: int) -> bool:
 
 def stage_of(simulation: Mapping[str, Any], contest: Contest) -> str:
     """Where the contest stands for the hero: ``enter`` (until noon), ``entered``, ``open`` (to take part in),
-    ``watch``, ``decided``, ``cancelled``, ``forfeited``, or ``past`` for one they had no part in."""
+    ``watch``, ``decided``, ``cancelled``, ``forfeited``, ``shut`` (its place can't be used: the fee is still to be
+    had back), or ``past`` for one they had no part in."""
     record, at = record_of(simulation, contest.id), L.now(simulation) % DAY
     if record.get("result"):
         return _s(record.get("result"))
     if record.get("entered") is True:
+        if contest.shut:
+            return "shut"
         return "entered" if at < OPENS else "open" if at <= SHUTS else "forfeited"
     return "enter" if at < NOON else "watch" if at <= SHUTS else "past"
 
@@ -292,10 +304,19 @@ def _found(simulation: Mapping[str, Any], game_words: str) -> Contest | L.Played
     named = L.game_named(simulation, game_words) if game_words else {}
     if named and _s(named.get("id")) != _s(contest.game.get("id")):
         return L.refused(f"The contest today is {the(contest.name)}.")
-    if routines.hero_location(simulation) != contest.fair:
+    if routines.hero_location(simulation) != contest.fair and not contest.shut:
         place = _s(_d(_d(L.world_of(simulation).get("locations")).get(contest.fair)).get("name")) or "the fair"
         return L.refused(f"{L.capital(the(contest.name))} is held at {place}, at noon.")
     return contest
+
+
+def _fee_back(contest: Contest) -> dict[str, Any]:
+    return {**_ask("take_part", "Get your fee back", contest), "command": f"I ask for my fee for the {contest.name} back."}
+
+
+def _shut(simulation: Mapping[str, Any], contest: Contest) -> L.Played:
+    owed = _i(record_of(simulation, contest.id).get("fee"))
+    return L.refused(f"{L.capital(the(contest.name))} is called off: its place can't be used.", (_fee_back(contest),) if owed else ())
 
 
 def enter(simulation: Mapping[str, Any], game_words: str = "") -> L.Played:
@@ -304,6 +325,8 @@ def enter(simulation: Mapping[str, Any], game_words: str = "") -> L.Played:
     if isinstance(contest, L.Played):
         return contest
     stage, named = stage_of(simulation, contest), the(contest.name)
+    if stage == "shut":
+        return _shut(simulation, contest)
     if stage in {"entered", "open"}:
         return L.refused(f"You are entered for {named} already: it begins at noon.",
                          (_ask("take_part", "Take part", contest),) if stage == "open" else ())
@@ -336,6 +359,8 @@ def take_part(simulation: Mapping[str, Any], game_words: str = "") -> L.Played:
     if isinstance(contest, L.Played):
         return contest
     stage, named = stage_of(simulation, contest), the(contest.name)
+    if stage == "shut":
+        return _called_off(simulation, contest)
     if stage == "enter":
         return L.refused(f"You haven't put your name down for {named}.", (_ask("enter", "Enter", contest),))
     if stage == "watch":
@@ -358,6 +383,8 @@ def watch(simulation: Mapping[str, Any], game_words: str = "") -> L.Played:
     if isinstance(contest, L.Played):
         return contest
     stage, named, at = stage_of(simulation, contest), the(contest.name), L.now(simulation) % DAY
+    if stage == "shut":
+        return _shut(simulation, contest)
     if stage in {"entered", "open"}:
         return L.refused(f"You are entered for {named} yourself.", (_ask("take_part", "Take part", contest),) if stage == "open" else ())
     if stage == "enter" and at < OPENS:
@@ -371,10 +398,14 @@ def watch(simulation: Mapping[str, Any], game_words: str = "") -> L.Played:
 
 
 def cards(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """What the hero can do about today's contest, where they stand now: at its fair, or nothing."""
+    """What the hero can do about today's contest, where they stand now: at its fair, or nothing. A fee for one that
+    can't be held is had back anywhere in the settlement."""
     from app.apps.rpg.rules import routines
 
     contest = announced(simulation)
+    if contest is not None and contest.shut:
+        owed = stage_of(simulation, contest) == "shut" and _i(record_of(simulation, contest.id).get("fee"))
+        return [_fee_back(contest)] if owed else []
     if contest is None or routines.hero_location(simulation) != contest.fair:
         return []
     stage, on = stage_of(simulation, contest), OPENS <= L.now(simulation) % DAY <= SHUTS
@@ -389,14 +420,15 @@ def cards(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 # --- how it goes ---------------------------------------------------------------------------------------------------
 
 def _called_off(simulation: Mapping[str, Any], contest: Contest) -> L.Played:
-    """Too few came: the fee goes back."""
+    """Too few came, or its place can't be used: the fee goes back."""
     fee, named = _i(record_of(simulation, contest.id).get("fee")), the(contest.name)
     account = _account(simulation, contest)
     paid = min(fee, L.cash_of(simulation, account)) if account else 0
     changes: list[StateChange] = [_resolution(contest, L.now(simulation) + ENTERING, cancelled=True, paid=paid)]
     if paid:
         changes.append(PurseChanged(delta_copper=paid, reason=f"{named} called off", counterparty=account))
-    return L.Played(changes, [f"Too few have come for {named}, and it is called off."
+    why = f"The place of {named} can't be used" if contest.shut else f"Too few have come for {named}"
+    return L.Played(changes, [f"{why}, and it is called off."
                               + (f" You get your {L.said(simulation, paid)} back." if paid else "")], ENTERING)
 
 

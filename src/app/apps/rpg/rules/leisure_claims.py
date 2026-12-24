@@ -28,7 +28,7 @@ _UNSEEN = re.compile(r"\bNobody notices it\b")
 _NOBODY = re.compile(r"\b(?:nobody|no one|no-one|none|neither|never|not|without|nor|hardly|barely|unseen)\b|n['\u2019]t\b", re.I)
 _TOLD = {  # how the rules' own lines say it (leisure._told, contests)
     WON: re.compile(r"\byou win(?! the (?:first|second|third|fourth) round)\b(?! your)|\byou won\b", re.I),
-    LOST: re.compile(r"\b(?!you\b)[\w'\u2019-]+ wins\b|\byou lose\b|\byou are out\b|\byou lost\b", re.I),
+    LOST: re.compile(r"\b(?!you\b|nobody\b)[\w'\u2019-]+ wins\b|\byou lose\b|\byou are out\b|\byou lost\b", re.I),
 }
 _PLAIN = r"(?:game|match|contest|tournament|final|sitting|prize|pot|stakes?|wager|bet)"
 

@@ -192,6 +192,18 @@ def test_the_check_is_a_pockets_and_leaves_the_days_try_at_the_purse() -> None:
     assert any(line.startswith("You try to cheat") for line in done.lines)
 
 
+def test_a_cheat_taken_back_and_tried_again_goes_the_same_way() -> None:
+    doc = gaming_city(copper=500)
+
+    def tried(turn: str) -> Any:
+        return leisure.play(_sim(doc), ORIK, game_words="bones", money=leisure.said(_sim(doc), 1), cheat=True, turn_key=turn)
+
+    first = tried("0")
+    for turn in map(str, range(1, 30)):
+        again = tried(turn)
+        assert (again.lines, again.rolls, again.minutes) == (first.lines, first.rolls, first.minutes)
+
+
 def test_in_disguise_the_act_is_the_looks(monkeypatch) -> None:
     from app.apps.rpg.rules.intrigue import marks
 

@@ -127,6 +127,38 @@ def test_too_few_by_noon_calls_it_off_and_the_fee_goes_back() -> None:
     assert not K.window_open(simulation, leisure.now(simulation)) and K.expected_at(simulation, leisure.now(simulation)) is None
 
 
+def _shut(doc: dict[str, Any], minute: int) -> dict[str, Any]:
+    """The fair's place burned out of use since the hero entered."""
+    after, _ = reduce(doc, [c.PlaceConditionChanged(place_id=FAIR, condition="shut", cause="author",
+                                                    day=leisure.today(_sim(doc)))])
+    return at(after, minute)
+
+
+@pytest.mark.parametrize("minute,place", [(MORNING + 60, FAIR), (NOON + 5, HORN), (NOON + 90, HORN)])
+def test_a_place_that_shuts_calls_it_off_and_the_fee_goes_back(minute: int, place: str) -> None:
+    from app.apps.rpg.edge.api.payloads.contest_view import contest_view
+
+    doc = moved(_shut(_entered(MORNING), minute), place)
+    simulation, now = _sim(doc), leisure.now(_sim(doc))
+    assert K.expected_at(simulation, now) is None and not K.window_open(simulation, now)
+    assert K.held_at(simulation, leisure.today(simulation) * 1440 + NOON) == {}
+    shown = contest_view(doc)
+    assert shown["said"].startswith("Called off") and [one["label"] for one in shown["actions"]] == ["Get your fee back"]
+    assert K.enter(simulation).refused and K.watch(simulation).refused
+    purse, box = leisure.purse_of(simulation), _cash(doc)
+    after, played = _done(doc, K.take_part(simulation))
+    fee = _one(played, c.ContestResolved).paid
+    assert fee > 0 and "can't be used" in played.lines[0]
+    assert leisure.purse_of(_sim(after)) == purse + fee and _cash(after) == box - fee
+    balanced(after)
+    assert K.cards(_sim(after)) == [] and K.take_part(_sim(after)).refused  # once
+
+
+def test_a_place_that_shuts_holds_no_time() -> None:
+    free = _away(at(fair_city(copper=RICH), NOON + 10), 24)
+    assert _away(_shut(_entered(MORNING), NOON + 10), 24) == free > 0
+
+
 # -- coin (11, 15, 16) ---------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("pay_k", [250, 2400])

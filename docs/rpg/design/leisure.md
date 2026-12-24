@@ -224,6 +224,9 @@ A festival may name one `contest` from the world's games (Q-1045). It must be a 
 - **Eight take part, or four**, the hero always among them: eight if seven others can be found, else four. With fewer
   than three others there is no contest: it isn't announced, and if it comes to that after the hero entered, the fee is
   returned when they turn up. A hero who only watches sees eight or four of the others.
+- **A fair's place that can't be used holds no contest.** It isn't announced. If the place shuts after the hero entered,
+  the contest is called off: nothing stops for it and nobody is held there, and the fee is given back for the asking
+  that day, anywhere in the settlement.
 - **One bout a round**, d20 against d20 with the lead of section 2.2, thrown again on a tie. All bouts follow one
   bracket seeded by the contest's id. In a bout between two others each rolls with their own side of the table.
 - **A wait, a night's sleep and time away stop for it.** `_expected_within` takes the least of an undertaking's hour and

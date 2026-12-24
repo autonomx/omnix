@@ -70,6 +70,8 @@ const RPG_WORKSPACE_QUERY_KEYS = [
   ['feature', 'rpg', 'ability-tree-session'],
   // What the hero can make, learn and be taught changes with every turn (professions.md, 10.3).
   ['feature', 'rpg', 'trades'],
+  // What can be played for, and the cards of an open table, are one turn's (leisure.md, 5).
+  ['feature', 'rpg', 'games'],
   // Who stands where on the local map, and whether a fight is on, change with story turns too.
   ['feature', 'rpg', 'tactical-grid'],
   ['feature', 'rpg', 'hermes-suggestions'],

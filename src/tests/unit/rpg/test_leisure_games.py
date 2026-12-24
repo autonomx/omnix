@@ -132,6 +132,16 @@ def test_the_hero_can_lose_all_they_carry_and_no_more(monkeypatch) -> None:
     assert leisure.most(_sim(doc), ORIK) == (0, "You have no coin.")
 
 
+def test_who_brought_nothing_has_nothing_all_day() -> None:
+    doc = gaming_city(copper=500)
+    day = leisure.today(_sim(doc))
+    told = c.GamePlayed(game="d", name="d", who=ORIK, market=leisure.market_here(_sim(doc)), day=day, minute=1, stake=0,
+                        result="won", brought=0)
+    assert _sim(reduce(doc, [told])[0])["leisure"]["purses"][ORIK] == {"day": day, "had": 0, "left": 0}
+    unasked = told.model_copy(update={"brought": None})  # a game for nothing: nobody turned out their purse
+    assert ORIK not in _sim(reduce(doc, [unasked])[0])["leisure"].get("purses", {})
+
+
 def test_who_plays_for_nothing_alone(monkeypatch) -> None:
     doc = gaming_city(copper=500)
     simulation = _sim(doc)
@@ -347,6 +357,7 @@ def test_the_menu_offers_what_can_be_played_for() -> None:
 @pytest.mark.parametrize("text,told,refused", [
     ("You won the game, and Orik laughs.", ["Bones: you 4, Orik 9. Orik wins."], True),
     ("You win the hand of crowns.", ["A hand of crowns: Nobody wins."], True),
+    ("You lost the hand of crowns.", ["A hand of crowns: Nobody wins, and both stakes go back."], True),
     ("You lost the game to him.", ["Bones: you 9, Orik 4. You win, and 2 copper from Orik."], True),
     ("You win the game.", ["Bones: you 9, Orik 4. You win."], False),
     ("You won the first round, and lost the next two.", ["Orik wins."], False),

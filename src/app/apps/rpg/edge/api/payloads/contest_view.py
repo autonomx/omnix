@@ -16,7 +16,7 @@ from app.apps.rpg.rules import contests, leisure
 
 FAMILY = "game"
 SAID = {"enter": "At noon. Names are taken until then.", "entered": "You are entered: noon.", "open": "It is time: take your place.",
-        "watch": "It is about to begin.", "decided": "It is over.", "cancelled": "Called off: too few came.",
+        "watch": "It is about to begin.", "decided": "It is over.", "cancelled": "Called off.", "shut": "Called off: its place can't be used.",
         "forfeited": "You came too late: your place is forfeited.", "past": "It is over, and you weren't there."}
 
 

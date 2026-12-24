@@ -15,7 +15,8 @@ class GamePlayed(_Change):
     """A sitting with somebody ended (section 2). ``day`` is the day it began, ``minute`` when it ended; ``market`` is
     "" where there is none, and ``stake`` 0 for a game for nothing. ``rolls`` are the rounds, the hero's throw first;
     ``void`` is a sitting broken off because the opponent caught the hero cheating. ``brought`` is what the opponent
-    came with to lose that day, settled by the day's first sitting; ``goodwill`` the regard they gave for the evening.
+    came with to lose that day, settled by the day's first sitting, ``None`` for one who doesn't play for coin;
+    ``goodwill`` the regard they gave for the evening.
     ``barred`` are those who noticed a cheat, who play no more before ``barred_until``."""
 
     type: Literal["game_played"] = "game_played"
@@ -30,7 +31,7 @@ class GamePlayed(_Change):
     rolls: list[tuple[int, int]] = Field(default_factory=list, max_length=3)
     result: GameResult
     cheat: CheatBand = ""
-    brought: int = Field(default=0, ge=0, le=1_000_000)
+    brought: int | None = Field(default=None, ge=0, le=1_000_000)
     goodwill: int = Field(default=0, ge=0, le=2)
     barred: list[str] = Field(default_factory=list)
     barred_until: int = Field(default=0, ge=0)
