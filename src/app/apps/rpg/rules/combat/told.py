@@ -2,7 +2,8 @@
 
 Everything that has a square goes with the map's own answer, cut to what the hero sees. The fight's state goes with
 every turn and is cut to nothing, so it is sent without its squares, and without what would tell how somebody fights
-before they have shown it: ``habit`` is what the hero has seen a foe do."""
+before they have shown it: ``habit`` is what the hero has seen a foe do. Of a foe's row its phases, its powers and its
+attacks stay here too: the turn's record tells each one as it is used."""
 
 from __future__ import annotations
 
@@ -13,14 +14,16 @@ from app.apps.rpg.rules.combat.distance import SQUARE_KEYS
 from app.apps.rpg.rules.combat.habits import known
 
 ROW_PRIVATE = frozenset({*SQUARE_KEYS, "moves", "tactics", "size", "reach", "pace", "shown", "archetype"})
+FOE_PRIVATE = frozenset({"phases", "powers", "attacks"})
 FIGHT_SQUARES = frozenset({"ground"})
 
 
 def _row(row: Mapping[str, Any]) -> dict[str, Any]:
-    told = {key: value for key, value in row.items() if key not in ROW_PRIVATE}
+    foe = row.get("side") == "enemy"
+    told = {key: value for key, value in row.items() if key not in ROW_PRIVATE and not (foe and key in FOE_PRIVATE)}
     if told.get("preparing"):
         told["preparing"] = {"name": _d(told["preparing"]).get("name") or ""}
-    if row.get("side") == "enemy" and known(row):
+    if foe and known(row):
         told["habit"] = known(row)
     return told
 

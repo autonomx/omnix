@@ -234,11 +234,15 @@ def test_talking_the_watch_down_halves_the_fine_and_the_arrest_stands() -> None:
 
     doc = _arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,)), kind="trespass", value=0))
     owed = L.legal_status(_sim(doc), TOWN).fine_due
+    _sim(doc)["combat_state"]["participants"]["ally:wolf"] = {
+        "actor_id": "ally:wolf", "name": "Wolf", "side": "ally", "status": "active", "hp": 9, "max_hp": 9, "summoned_by": "player"}
     _, turn = _key_t(lambda k: fight(_sim(doc), action="parley", turn_key=k),
                      lambda got: got is not None and not got.refused and _of(got.changes, c.FineRemitted))
     doc, _ = reduce(doc, turn.changes)
     combat = _sim(doc)["combat_state"]
     assert combat["active"] is True and combat["warned"] and combat["toll"] == owed - owed // 2
+    wolf = combat["participants"]["ally:wolf"]  # the fight isn't over: whoever the hero called stays (fight-tactics.md, 12)
+    assert (wolf["side"], wolf["status"]) == ("ally", "active")
     again = fight(_sim(doc), action="parley", turn_key="again")
     assert again is not None and again.refused and "warning" in again.lines[0]
 

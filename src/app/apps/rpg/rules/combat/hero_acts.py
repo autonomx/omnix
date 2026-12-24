@@ -490,6 +490,8 @@ def _own_power(scene: Scene, target_ref: str, effect: FightEffect, power: Power,
     combat = scene.combat
     if hero_turn.times(combat, f"ability:{name}") >= max(1, effect.a_turn):
         return f"You have used {name} already this turn."
+    if power.shape != "burst":
+        to = None  # only a burst is put on a square: what another leaves lies under whoever it strikes
     aim = aimed(scene, target_ref, effect, to=to)
     refusal = aim.refused or hero_turn.refusal(combat, price)
     if refusal:

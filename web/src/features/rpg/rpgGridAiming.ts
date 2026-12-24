@@ -10,9 +10,10 @@ const boards = new Set<(powerId: string) => boolean>();
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
-/** Takes a card to the grid when its power wants a place and the card names none; whether the grid took it. */
+/** Takes a card to the grid when its power wants a place and the card names none; whether the grid took it. "Use it
+ * anyway" (it says whom the area catches) has been asked about already, and goes on. */
 export function aimedOnTheGrid(card: Record<string, unknown> | null | undefined): boolean {
-  if (card?.family !== 'ability' || text(card.second_target_id)) return false;
+  if (card?.family !== 'ability' || text(card.second_target_id) || Array.isArray(card.catching)) return false;
   const slots = card.slots as Record<string, unknown> | null | undefined;
   return !text(slots?.square) && [...boards].some((takes) => takes(text(card.target_id)));
 }

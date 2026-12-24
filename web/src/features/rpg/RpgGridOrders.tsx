@@ -59,7 +59,8 @@ export function aimingKey(event: KeyboardEvent, mode: ReturnType<typeof useRpgGr
 const NO_AIM = { reaches: [] as string[], squares: [] as RpgGridAimSpot[] };
 
 /** Where the power being aimed may go from here, by the server's word: the map is asked again, for that one alone, and
- * again when the campaign has moved on. ``spot``: the squares it would take, from the square pointed at or chosen. */
+ * again when the campaign has moved on. ``spot``: the squares it would take, from the square or the one chosen, which
+ * "Use it here" sends; until then from the square pointed at, with the pointer or the arrow keys. */
 export function useRpgGridAim(mode: ReturnType<typeof useRpgGridMode>, queryKey: string[], revision: number, actors: RpgGridActor[],
   observe: (aiming: string) => Promise<RpgGridView>) {
   const aiming = mode.power?.id ?? '';
@@ -72,7 +73,7 @@ export function useRpgGridAim(mode: ReturnType<typeof useRpgGridMode>, queryKey:
     .map((square) => [cellKey(square.cell), square]));
   const onSquare = Boolean(mode.power) && mode.power?.wants !== 'somebody';
   const aimedAt = onSquare ? undefined : actors.find((actor) => actor.actor_id === mode.target);
-  const spot = squares.get(pointed) ?? squares.get(aimedAt ? cellKey(aimedAt.cell) : mode.target);
+  const spot = squares.get(aimedAt ? cellKey(aimedAt.cell) : mode.target) ?? squares.get(pointed);
   return {
     /** Whom it reaches; nobody while it wants a square; undefined until the server has said. */
     reaches: aim && !onSquare ? aim.reaches : aim ? [] : undefined,

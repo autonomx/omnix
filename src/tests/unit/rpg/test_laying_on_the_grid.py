@@ -81,6 +81,21 @@ def test_a_fire_is_shown_with_whoever_stands_in_it_and_asked_about_as_shown() ->
     assert row["party"] == [MIRA] and list(_cast(near, LANCE, T1).catching) == [MIRA]
 
 
+def test_what_a_blow_leaves_lies_under_the_one_it_strikes_wherever_it_is_pointed_and_goes_with_the_fight() -> None:
+    play = _fight(ROOM, (2, 4), {}, (6, 4), foe=TOUGH)
+    turn = _cast(play, LANCE, T1, to=(9, 1))  # only a burst is put on a square (fight-tactics.md, 11)
+    assert not turn.refused and _on(play) == {(x, y) for x in (5, 6, 7) for y in (3, 4, 5)}
+    play.who(T1)["hp"] = 1
+    for _ in range(12):
+        if play.do("attack", T1).ended:
+            break
+        play.who(T1)["hp"] = 1
+        play.do("end_turn")
+        if not play.combat["active"]:
+            break
+    assert play.combat["active"] is False and play.combat["ground"] == []
+
+
 def test_the_powers_that_leave_something_say_how_they_are_aimed() -> None:
     play = _fight(ROOM, (2, 4), {}, (7, 3), foe=TOUGH)
     shown = aims.on_the_grid(_with(play, WALL, FIRE, LANCE), play.field, set(play.field.ground))
@@ -208,6 +223,7 @@ def test_nobody_named_is_refused_free_and_a_range_written_survives_the_adoption(
     adopted, plain = tree["abilities"]
     assert (adopted["range"], adopted["pushes"]) == ("ranged", 2) and "range" not in plain
     assert ability_use.in_fight(adopted).reach == "ranged"
+    assert list(contract.told(tree, adopted)) == ["pushes"] and contract.told(tree, plain) == {}  # its card says it (section 15)
 
 
 @pytest.mark.parametrize(("row", "said"), [

@@ -184,13 +184,15 @@ def test_a_turn_tells_the_screen_no_square_and_no_way_of_fighting() -> None:
 
     play = _grid((5, 4), (6, 4), None)
     _guard(play, (7, 4))
-    play.who(T1).update(moves="press", preparing={"name": "Roar", "squares": [[5, 4]]})
+    play.who(T1).update(moves="press", preparing={"name": "Roar", "squares": [[5, 4]]}, powers=[{"name": "Roar"}],
+                        phases=[{"at": 0.5, "moves": "surround"}], attacks=[{"name": "Slam"}])
     play.field.read(play.combat)
     play.combat["ground"] = [{"id": "fire", "cells": [[1, 1]]}]
     play.combat["combat_log"] = [{"kind": "step", "actor_id": T1, "path": [[1, 1], [2, 1]]}]
     told = fight_told(play.combat)
     for row in told["participants"].values():
         assert not ROW_PRIVATE & row.keys()
+    assert not {"phases", "powers", "attacks"} & told["participants"][T1].keys()  # how it will fight later is not told
     assert told["participants"][T1]["preparing"] == {"name": "Roar"} and "ground" not in told
     assert told["combat_log"] == [{"kind": "step", "actor_id": T1}]
     assert play.who(T1)["cell"] == [6, 4]  # and the fight itself is as it was

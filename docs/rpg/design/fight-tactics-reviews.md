@@ -295,3 +295,35 @@ It didn't read sections 0 to 7, 10, 14 and 20 for changes, the game master's pro
 | Remark. `refused` would stand on powers the hero hasn't got | Taken (12) |
 
 It didn't read sections 0 to 7, 10, 14 and 20 for changes, the game master's prompts and `designed_type`, how the three worlds are made, the turn's stream, the dice or the web's client for the bundle routes; follow a bundle's tree through a whole import; ask whether the kinds of site have rooms a creature of size 3 fits in; time anything, or look at a live screen. Whether a page of a real forged creature ever has fewer than two sections is open. The fifteenth draft's two small rules were not read again.
+
+## The build, 2026-12-24
+
+The nine steps as built, `b16d07b8a3..4f335d0ec2`. Three Claude agents read it, each a part of it, and ran the focused tests and their own scripts.
+
+### Round 1
+
+**Powers on the ground and the hero's own acts.** Verdict: **satisfied**, with three minor points. It played about 2,500 random fights with invariants asked after every command, and compared some 1,900 cards and 6,800 squares with what the turn then did.
+
+| Review point | What was done |
+|---|---|
+| B1, minor. A power that strikes one foe and leaves a hazard put it on whatever square was sent, unasked for range or sight | Only a burst is put on a square; what another leaves lies under whoever it strikes |
+| B2, minor. Talking the watch down to a warning dismissed whoever the hero had called, though the fight goes on | The fight is ended where it is known to end, after the warning |
+| B3, minor. `ground` still held its rows in a fight that was over | Emptied with the end of the fight, beside the called creatures |
+
+**Movement, turns, habits, companions and the upgrade.** Verdict: **satisfied**, with two minor points. It played about 5,000 random fights on drawn ground with invariants asked after every turn, and 400 in text against the game before the plan: those came out the same, line for line.
+
+| Review point | What was done |
+|---|---|
+| A1, minor. A companion who holds only a bow gave a free blow by hand, and so did a guard with nothing but shots | Asked of everybody on the hero's side, as section 5 says. Flanking stays as section 7 has it: whose hand reaches and who can act |
+| A2, minor. Ties between companions went by their ids, not by the party's order | On the map they go by the order of the fight (section 21) |
+
+**What the player sees, contracts, worlds and tools.** Verdict: not satisfied, for one major point.
+
+| Review point | What was done |
+|---|---|
+| C1, major. A foe chosen on the grid was dropped on its way into the turn, because only people and things of the scene were known there: the power went at another of the kind, "Go round" kept no foe, and "Use it anyway" lost its target | The fighters of the fight are known there too. "Go round" now keeps the foe it names (section 8). `test_grid_cards.py` sends the grid's cards through the turn with two of a kind |
+| C2, minor. The turn's state told the browser a foe's phases, powers and attacks | Taken off with the habit |
+| C3, minor. The hash in Vesper-9's README was the old one | Written anew |
+| C4, minor. "Use it anyway" could open the aiming a second time | A card that says whom it catches was aimed already |
+| C5, minor. The card of an ability that pushes and is no power didn't say so | It does |
+| C6, minor. With the keyboard nothing was shown before Enter, and the pointer changed the words of the chosen square | The cursor shows it, and the chosen square comes first |

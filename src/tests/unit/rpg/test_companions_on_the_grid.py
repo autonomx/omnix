@@ -385,3 +385,18 @@ def test_a_wolf_that_runs_takes_a_blow_from_each_it_was_beside() -> None:
 
 
 
+
+
+def test_one_with_only_a_bow_has_no_free_blow_by_hand() -> None:
+    for held, strikes in (({"inventory": BOW}, False), ({}, True)):
+        play = _fight(ROOM, (1, 1), {MIRA: {"cell": (8, 4), "role": FRONT, **held}}, (9, 4))
+        assert distance.gets_to(play.combat, MIRA, T1)
+        assert bool(walking.reacts(play.document["simulation_state"], deepcopy(play.combat), {}, MIRA, T1)) is strikes
+
+
+def test_the_party_goes_in_the_order_of_the_fight_however_its_rows_are_kept() -> None:
+    play = _fight(ROOM, (1, 1), {MIRA: {"cell": (8, 4), "role": FRONT}, BRAM: {"cell": (8, 6), "role": FRONT}}, (9, 4))
+    said = [row["actor_id"] for row in play.combat["initiative_order"] if row["actor_id"] in (MIRA, BRAM)]
+    rows = play.combat["participants"]
+    for kept in (rows, dict(reversed(rows.items()))):
+        assert distance.for_the_hero({**play.combat, "participants": kept}) == ["player", *said]

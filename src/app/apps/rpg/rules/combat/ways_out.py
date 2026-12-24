@@ -67,10 +67,7 @@ def _avoid(simulation: Mapping[str, Any], combat: dict[str, Any], *, kind: str, 
     tried = check(simulation, kind, target, turn_key=turn_key, difficulty=difficulty)
     if tried.band == "failure":
         return tried.changes, tried.lines, "", tried.rolls
-    ended = "evaded" if kind == "sneak" else "talked_down"
-    summoning.over(combat)
-    combat.update(active=False, ended_reason=ended)
-    return tried.changes, tried.lines, ended, tried.rolls
+    return tried.changes, tried.lines, "evaded" if kind == "sneak" else "talked_down", tried.rolls
 
 
 def can_pay(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
@@ -247,15 +244,17 @@ def avoid(scene: Scene, kind: str) -> str:
         look = arrest_look(simulation, law)
         scene.changes.extend(warned)
         scene.said.extend(said)
-        combat.pop("ended_reason", None)
-        combat.update(active=True, warned=True, toll=owed(simulation, law, look, pending=warned) if look
+        combat.update(warned=True, toll=owed(simulation, law, look, pending=warned) if look
                       else due_after(simulation, law, warned))
         scene.report["reason"] = "combat_warned"
         return ""
     tried = "sneak" if kind == "sneak" else "parley"
     scene.report["reason"] = f"combat_{ended or tried + '_failed'}"
     scene.ended = ended
-    if not ended:
+    if ended:
+        summoning.over(combat)
+        combat.update(active=False, ended_reason=ended)
+    else:
         _tried(scene)  # the try was the hero's turn
     return ""
 

@@ -297,10 +297,11 @@ def _in_words(tree: Mapping[str, Any], kind: str) -> str:
 
 def told(tree: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, Any]:
     """What a power's card says of it: its source, its kind of harm in the world's words and what that does, its shape
-    and its reach; {} for an ability that is no power."""
+    and its reach; for an ability that is no power, how far it pushes, and {} for one that pushes nobody."""
     power = power_of(ability)
     if power is None:
-        return {}
+        pushed = leavings.pushed_told(leavings.pushes_of(ability))
+        return {"pushes": pushed} if pushed else {}
     aimed = aimed_at_a_foe(ability)
     shape = "" if not aimed else {"one": "One target", "burst": "A square and the eight around it", "line": "A line of up to six squares",
              "around": "Everyone beside you"}[power.shape if power.shape in SHAPES else "one"]

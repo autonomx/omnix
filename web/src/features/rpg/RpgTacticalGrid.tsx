@@ -211,7 +211,9 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
     const delta = step[event.key];
     if (delta) {
       event.preventDefault();
-      choose([Math.min(width - 1, Math.max(0, current[0] + delta[0])), Math.min(height - 1, Math.max(0, current[1] + delta[1]))]);
+      const next: RpgGridPoint = [Math.min(width - 1, Math.max(0, current[0] + delta[0])), Math.min(height - 1, Math.max(0, current[1] + delta[1]))];
+      choose(next);
+      aim.point?.(cellKey(next));
     } else if (event.key === 'Enter' && selected) {
       event.preventDefault();
       const there = actorAt.get(cellKey(selected));

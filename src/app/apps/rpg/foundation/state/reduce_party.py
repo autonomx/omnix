@@ -195,11 +195,14 @@ def apply_companions(writer: _Writer, change: StateChange) -> bool:  # noqa: C90
                 kept = {key: value for key, value in row.items() if key != "hold_at"}
                 return ({**kept, "hold_at": {"encounter": change.encounter, "cell": list(change.cell)}}
                         if change.cell is not None else kept)
-            kept = {key: value for key, value in row.items() if key not in ("guards", "hold_at", "comes")}
+            kept = {key: value for key, value in row.items() if key not in ("guards", "hold_at", "comes", "flanks")}
             guards = {"guards": change.target} if change.stance == "guard" and change.target else {}
             comes = ({"comes": {"encounter": change.encounter, "round": change.round}}  # called back, in a fight on the map
                      if change.stance == "follow" and change.encounter else {})
-            return {**kept, "orders": change.order, "stance": change.stance or row.get("stance", ""), **waits, **guards, **comes}
+            flanks = ({"flanks": {"encounter": change.encounter, "foe": change.target}}  # one of this fight's foes, by name
+                      if change.stance == "flank" and change.target and change.encounter else {})
+            return {**kept, "orders": change.order, "stance": change.stance or row.get("stance", ""),
+                    **waits, **guards, **comes, **flanks}
 
         party["companions"] = [ordered(row) if row.get("npc_id") == change.npc_id else row for row in companions]
         writer.set(_PLAYER + ("party_state",), party)

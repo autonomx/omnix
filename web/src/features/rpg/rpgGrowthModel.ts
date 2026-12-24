@@ -33,6 +33,7 @@ export interface GrowthSkill {
 }
 
 export interface GrowthPower {
+  /** What the power draws on; '' for an ability that is no power and only pushes whoever it hits. */
   source: string;
   shape: string;
   reach: string;
@@ -168,8 +169,8 @@ export interface PathLayout {
 
 export function growthPower(value: unknown): GrowthPower | undefined {
   const row = recordValue(value);
-  const source = firstString(row?.source);
-  if (!row || !source) return undefined;
+  const source = firstString(row?.source) ?? '';
+  if (!row || !(source || firstString(row.pushes))) return undefined;
   const said = (key: string) => firstString(row[key]) ?? '';
   return { source, shape: said('shape'), reach: said('reach'), rollsWith: said('rolls_with'), harm: said('harm'), harmDoes: said('harm_does'), plain: row.plain === true,
     leaves: said('leaves'), finds: list(row.finds).map(String).filter(Boolean), opens: said('opens'), asks: asksOf(row),
@@ -399,7 +400,8 @@ export function abilityLastingLines(ability: GrowthAbility): string[] {
 export function abilityPowerLines({ power }: { power?: GrowthPower }): string[] {
   if (!power) return [];
   const reach = [power.shape, power.reach && `reach: ${power.reach}`, power.rollsWith && `rolled with ${power.rollsWith}`];
-  return [[power.source, ...reach].filter(Boolean).join(' · '), ...(power.harm ? [power.plain ? `${power.harm}: a small blow that leaves no mark, as often as your points allow.` : `${power.harm}: ${power.harmDoes}`] : []),
+  const head = [power.source, ...reach].filter(Boolean).join(' · ');
+  return [...(head ? [head] : []), ...(power.harm ? [power.plain ? `${power.harm}: a small blow that leaves no mark, as often as your points allow.` : `${power.harm}: ${power.harmDoes}`] : []),
     ...[power.putsDown, power.pushes].filter(Boolean).map((line) => `${line}.`),
     ...(power.leaves ? [`Whoever it hits is ${power.leaves}.`] : []), ...power.finds.map((found) => `${found}.`), ...(power.opens ? [`${power.opens}, without a check.`] : []), ...power.asks,
     ...(power.refused ? [`Not now: ${power.refused}`] : [])];

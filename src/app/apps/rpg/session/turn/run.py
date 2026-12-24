@@ -786,7 +786,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     """A card the player clicked (EV-9): the reading it carries, planned directly, with no model call. A card from an
     older turn, or one whose reading the scene cannot take, is refused, with no turn taken."""
     from app.apps.rpg.session.turn.intent import valid_readings
-    from app.apps.rpg.session.turn.scene import hero_abilities, scene_view
+    from app.apps.rpg.session.turn.scene import fighters, hero_abilities, scene_view
 
     card = _d(action.get("card"))
     turn_count = _sections.turn_count_of(session)
@@ -797,7 +797,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     if _s(card.get("family")) == "spare":  # its own turn: not a reading, so no scene has it
         return _spare_turn(ctx, session, action, _s(card.get("target_id")))
     scene = scene_view(simulation, _d(_sections.runtime_state_of(session)), hero_abilities(session))
-    readings = valid_readings([{**card, "confidence": 1.0}], scene)
+    readings = valid_readings([{**card, "confidence": 1.0}], scene, fighters=fighters(simulation))
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     planned = None
     if readings:

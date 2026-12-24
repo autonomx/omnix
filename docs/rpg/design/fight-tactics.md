@@ -343,7 +343,7 @@ cheapest square it reaches from, if their points pay for both and they leave no 
 | Order | In a fight on the map |
 |---|---|
 | `guard` | goes beside that person and stays with them |
-| `flank` | goes to a square opposite one of the party beside their target. If there is none in reach, they go beside it as usual, and the turn says they couldn't get round |
+| `flank` | goes to a square opposite one of the party beside their target. If there is none in reach, they go beside it as usual, and the turn says they couldn't get round. With a foe named, it is that foe they go round, every round while that one stands (section 21, the review of the build) |
 | `strike` | as today, for one turn, walking there if they must, also away from another foe |
 | `power` | as today: used at the start of their turn, **from the square they stand on**, before any walk (section 4); one that mends is walked for, as above. An order that can't be carried out so is refused when it is given (`companion_powers.on_whom`), with what is in the way: too far, not in sight. If that comes about only later, before their turn, the order lapses as it does today (`chosen` passes it over), and the turn says so, which is new. With the power used or lapsed, the rest of the turn is their role's or their standing order's |
 | `stay` | refused in a fight today. On the map it means **hold here**: they keep their square and strike what they reach. With a square named, they go there first. It lasts until another standing order or the end of the fight |
@@ -978,3 +978,10 @@ of section 13 need no bound, and there is no scenario 27.
 - One whose maker is gone leaves with them, whether they fell, fled or yielded, and it never keeps a fight open. It leaves no spoils and no experience, teaches the bestiary nothing, and leads nobody.
 - One for whom no square is free waits off the map: it isn't struck, and comes beside its maker when a square is.
 - **On the grid** it has a broken ring, and its title says who called it ("Bram, called by Mira"). The view has `called` for that, from the creature to its maker.
+
+**The review of the build.** What the plan left open and the review brought up:
+
+- **"Go round" with a foe named.** On the map the order `flank` keeps the foe it names: she goes to that one's far side, and comes back to it every round, also when another is nearer. When they are down, or the fight is over, the order is the plain one again. In a text fight the name changes nothing, as before.
+- **"The party's order"**, by which foes settle a tie and the lines name the party, is on the map that of the fight, the initiative rolled as it began. The rows' own order comes from their ids and would favour the same companion in every fight.
+- The browser is told neither a foe's powers, its attacks nor its phases, as it isn't told its habit.
+- While a power is aimed, the words beside the grid are those of the chosen square; before one is chosen, those of the square under the pointer or the cursor.

@@ -369,6 +369,9 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(0);
     fireEvent.click(container.querySelector('[data-actor="enemy:wolf"]')!);  // on it stands the wolf: the square is meant
     expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(3);
+    fireEvent.pointerEnter(container.querySelector('[data-cell="5,1"]')!);  // the words stay those of the chosen square
+    expect(screen.getByText('Catches Wolf; Mira is standing in it.')).toBeInTheDocument();
+    fireEvent.pointerLeave(board);
     ['ArrowUp', 'Enter'].forEach((key) => fireEvent.keyDown(board, { key }));
     expect(screen.getByText('Catches Wolf by half.')).not.toHaveClass('rpg-grid-catches-party');
     expect(onCommand).not.toHaveBeenCalled();
@@ -385,6 +388,20 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     expect(onCommand).toHaveBeenLastCalledWith('I use Lance on Wolf.', { family: 'ability', target_id: 'lance', second_target_id: 'enemy:wolf' });
   });
 
+  it('shows with the arrow keys alone what a burst would take, before Enter chooses the square', async () => {
+    const fight = { ...PARTY_FIGHT, tactical: { ...PARTY_FIGHT.tactical, powers: [{ id: 'ball', name: 'Fireball', price: 5, wants: 'square' }] } } as unknown as RpgGridView;
+    const everywhere = Array.from({ length: 96 }, (_, at) => ({ cell: [at % 12, Math.floor(at / 12)], covers: [[at % 12, Math.floor(at / 12)]], catches: '', party: [] }));
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockImplementation(async (_map, _actor, aiming) => (aiming
+      ? { ...fight, tactical: { ...fight.tactical, aim: { power: 'ball', reaches: [], squares: everywhere } } } as unknown as RpgGridView : fight));
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={vi.fn()} playerActorId={PLAYER} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Aim Fireball/ }));
+    await waitFor(() => expect(container.querySelectorAll('.rpg-grid-hold').length).toBeGreaterThan(2));
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(0);
+    fireEvent.keyDown(screen.getByRole('img', { name: /grid, 12 by 8/ }), { key: 'ArrowUp' });
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^Use it here/ })).toBeDisabled();
+  });
+
   it('puts a barrier on a square and turns it, from its card as well (fight-tactics.md, scenario 45)', async () => {
     const powers = [{ id: 'wall', name: 'Wall of Ash', price: 5, wants: 'way' }, { id: 'lance', name: 'Lance', price: 4, wants: 'somebody' }];
     const fight = { ...PARTY_FIGHT, tactical: { ...PARTY_FIGHT.tactical, powers } } as unknown as RpgGridView;
@@ -399,6 +416,7 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     const card = { family: 'ability', target_id: 'wall', slots: {} };
     expect(aimedOnTheGrid({ ...card, target_id: 'lance' })).toBe(false);
     expect(aimedOnTheGrid({ ...card, second_target_id: 'enemy:wolf' })).toBe(false);
+    expect(aimedOnTheGrid({ ...card, catching: ['npc:mira'] })).toBe(false);  // "Use it anyway": it was aimed already
     act(() => expect(aimedOnTheGrid(card)).toBe(true));
     expect(onCommand).not.toHaveBeenCalled();
 

@@ -162,7 +162,7 @@ class CompanionOrdered(_Change):
     foe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the
     same with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no
     power clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used
-    (fight-tactics.md, 8). ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their
+    (fight-tactics.md, 8). ``flank`` with a ``target`` goes round that foe of the fight ``encounter``. ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their
     standing order too (no ``cell`` lets go of it); any other standing order takes the square away."""
 
     type: Literal["companion_ordered"] = "companion_ordered"

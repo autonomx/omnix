@@ -33,8 +33,8 @@ def order(simulation: Mapping[str, Any], npc_id: str, stance: str = "", *, targe
     of the party named, if any; with no fight on it is used at once, by ``rules/party/powers``.
 
     On the map (``ground``; fight-tactics.md, 8) ``stay`` is to hold a square, the one named (``cell``) or the one they
-    stand on, also when the words named a place there is none of (``unplaced``); and ``follow`` calls them back to the
-    hero's side. A new order takes the place of an earlier turn's to mend somebody."""
+    stand on, also when the words named a place there is none of (``unplaced``); ``follow`` calls them back to the
+    hero's side; and ``flank`` may name the foe to go round, whom they keep to while that one stands. A new order takes the place of an earlier turn's to mend somebody."""
     given = _ordered(simulation, npc_id, stance, target=target, ground=ground, cell=cell, unplaced=unplaced)
     fight = _d(_sections.combat_state_of(simulation))
     before = _d(_d(member(simulation, npc_id)).get("power_order"))
@@ -71,6 +71,16 @@ def _ordered(simulation: Mapping[str, Any], npc_id: str, stance: str, *, target:
         target = next(iter(meant(fight, target)), target)
     if stance.startswith(POWER):
         return _use(simulation, fight, npc_id, name, stance.removeprefix(POWER), target, ground)
+    on_map = ground is not None and fight.get("active") is True and on_the_grid(fight)
+    if on_map and stance == "flank" and member_shoots(simulation, npc_id):
+        return RequestOutcome([], [f"{name} fights from afar: there is no going round for them."], refused=True, minutes=0)
+    if on_map and stance == "flank" and target in foes:  # round the one named, for as long as they stand
+        from app.apps.rpg.rules.combat.hero_acts import called
+
+        foe = called(fight, target)
+        return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=ORDERS[stance], stance=stance, target=target,
+                                                encounter=_s(fight.get("encounter_id")))],
+                              [f"{name} will go round {foe}."], minutes=0)
     if target in foes or stance == "strike":  # their next blow, at the foe named: one turn
         if target not in foes:
             return RequestOutcome([], [f"There is no foe like that for {name} to strike."], refused=True, minutes=0)
@@ -78,9 +88,6 @@ def _ordered(simulation: Mapping[str, Any], npc_id: str, stance: str, *, target:
         return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=ORDERS["strike"], stance="strike", target=target)],
                               [f"{name} will go for {foe}."], minutes=0)
     words = ORDERS[stance]
-    on_map = ground is not None and fight.get("active") is True and on_the_grid(fight)
-    if on_map and stance == "flank" and member_shoots(simulation, npc_id):
-        return RequestOutcome([], [f"{name} fights from afar: there is no going round for them."], refused=True, minutes=0)
     if stance == "guard" and target and target != "player":
         ward = member(simulation, target)
         if ward is None or target == npc_id or _s(ward.get("waiting_at")):

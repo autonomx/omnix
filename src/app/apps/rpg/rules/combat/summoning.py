@@ -110,7 +110,10 @@ def dismissed(combat: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def over(combat: dict[str, Any]) -> None:
-    """The fight is over: whoever was called is gone, and is on nobody's side for all that comes of the fight."""
+    """The fight is over: whoever was called is gone, and is on nobody's side for all that comes of the fight; and what
+    powers left on the ground lies there no more (fight-tactics.md, 11)."""
+    if combat.get("ground"):
+        combat["ground"] = []
     for row in _d(combat.get("participants")).values():
         if _d(row).get("summoned_by"):
             row.update(side=OVER, status=GONE)

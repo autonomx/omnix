@@ -412,10 +412,11 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
 
 
 def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: list[str] | None = None,
-                   places: Mapping[str, str] | None = None) -> list[IntentCandidate]:
+                   places: Mapping[str, str] | None = None, fighters: frozenset[str] = frozenset()) -> list[IntentCandidate]:
     """The readings the planner can carry out, best first: a family it runs, aimed at a thing really in the scene of a
     kind that family takes, with the slots the rules can take. ``places``: given for a model's reading, what an order
-    to hold may name; a card has none."""
+    to hold may name; a card has none. ``fighters``: given for a card, those standing in the fight by their own ids,
+    for the scene has a foe by its kind alone, and the grid says which of two (fight-tactics.md, 15)."""
     kinds = {entity.entity_id: entity.kind for entity in scene.entities}
     here = {entity.entity_id for entity in scene.entities if entity.here}
     kept: list[IntentCandidate] = []
@@ -456,7 +457,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: lis
         working = getattr(scene.entity(target), "working", "") if family == "ability" else ""
         worked = (working == "seek" and kinds.get(second) in {"person", "item"}
                   or working == "mend" and kinds.get(second) == "item" and second in here)
-        if second and not opened and not worked and (kinds.get(second) not in allowed or second not in here):
+        in_it = second in fighters and family in {"ability", "order", "use_item"}
+        if second and not opened and not worked and not in_it and (kinds.get(second) not in allowed or second not in here):
             second = ""  # a receiver, seller or buyer is someone here; an ability's or an order's, the foe it names
         try:
             confidence = max(0.0, min(1.0, float(row.get("confidence") or 0)))

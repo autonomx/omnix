@@ -8,6 +8,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_list as _l
 from app.apps.rpg.rules.combat import afflictions, distance, ground_harm, leftovers, nerve, points
 from app.apps.rpg.rules.combat.blows import strike
+from app.apps.rpg.rules.combat.fighters import member_shoots
 from app.apps.rpg.rules.combat.runtime_core import participant
 
 Cell = tuple[int, int]
@@ -37,13 +38,22 @@ def strikes_early(simulation: Mapping[str, Any], combat: dict[str, Any], conditi
     return made
 
 
+def _by_hand(simulation: Mapping[str, Any], combat: dict[str, Any], striker: str) -> bool:
+    """Whether one of the hero's side has something to strike with by hand: one who holds only a bow hasn't
+    (fight-tactics.md, 5)."""
+    if striker == "player":
+        return distance.strikes_by_hand(simulation)
+    row = participant(combat, striker)
+    return not member_shoots(simulation, striker) if row.get("side") == "party" else distance.strikes_too(row)
+
+
 def reacts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Conditions, striker: str,
            foe_id: str) -> dict[str, Any] | None:
     """The free blow of one of the hero's side at a foe that leaves their reach (edge-reactions-and-sustain.md, 3.1),
     once between their turns; ``None`` when they have none to give. Whether they reach it is for whoever asks."""
     if not distance.can_react(combat, striker) or distance.waiting(combat, striker):
         return None
-    if striker == "player" and not distance.strikes_by_hand(simulation):
+    if not _by_hand(simulation, combat, striker):
         return None
     participant(combat, striker)["reacted"] = True
     return strike(simulation, combat, conditions, striker, foe_id, kind="reaction")

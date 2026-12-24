@@ -338,8 +338,8 @@ def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any
     struck this turn (``strike_at``, one turn), and a power they were told to use is used (``power_order``, one turn).
     Whether they have powers at all is marked, for what silences them.
 
-    On the map (``on_grid``, in the fight ``encounter``; fight-tactics.md, 8) one told to flank goes round their foe
-    and has no more by the order itself; one told to hold a square has it as their ``post``, but for the turn they are
+    On the map (``on_grid``, in the fight ``encounter``; fight-tactics.md, 8) one told to flank goes round the foe
+    named while that one stands (``goes_round`` is their id), else their own, and has no more by the order itself; one told to hold a square has it as their ``post``, but for the turn they are
     sent at a foe; one called back comes beside the hero, once; and an order to mend, kept until it is carried out,
     lifts the post and the guard."""
     for companion in companions(simulation):
@@ -362,13 +362,15 @@ def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any
             row["strike_at"] = aimed
         else:
             row.pop("strike_at", None)
-        held, called = _d(companion.get("hold_at")), _d(companion.get("comes"))
+        held, called, flanks = _d(companion.get("hold_at")), _d(companion.get("comes")), _d(companion.get("flanks"))
+        named = _s(flanks.get("foe")) if _s(flanks.get("encounter")) == encounter else ""
+        named = named if distance.in_the_fight(_d(participants.get(named))) else ""
         post = held.get("cell") if on_grid and not mending and "strike_at" not in row and _s(held.get("encounter")) == encounter else None
         back = int(called.get("round") or 0) if on_grid and _s(called.get("encounter")) == encounter else 0
         reach = distance.melee_reach(_member_weapon(companion))  # a polearm's is two squares (section 9)
         for key, value in (("power_order", given), ("has_powers", bool(powers_held(companion))),
                            ("reach", reach if reach > distance.REACH else 0),
-                           ("goes_round", on_grid and stance == "flank"), ("post", list(post) if post else None),
+                           ("goes_round", on_grid and stance == "flank" and (named or True)), ("post", list(post) if post else None),
                            ("comes_back", back if back != int(row.get("came") or 0) else 0)):
             if value:
                 row[key] = value

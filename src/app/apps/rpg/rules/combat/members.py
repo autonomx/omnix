@@ -425,21 +425,24 @@ def _opposite(play: _Turn, foe: str, way: Any) -> Any:
 
 def _goes_round(play: _Turn) -> None:
     """Told to flank: to the side of their foe across from one of the party; where there is no such square, beside it as
-    ever, and the turn says so."""
-    named = front_targets(play.combat)
+    ever, and the turn says so. A foe the order named is the one, and they leave whoever stands before them for it."""
+    told = play.row.get("goes_round")
+    told = told if isinstance(told, str) and not distance.waiting(play.combat, told) else ""
+    named = list(dict.fromkeys([*([told] if told else []), *front_targets(play.combat)]))
     play.uses(next(iter(named), ""))
     named = [foe for foe in named if distance.in_the_fight(participant(play.combat, foe))]
     if play.over or not named:
         return
-    foe = next((one for one in named if one in play.reached), named[0])
+    told = told if told in named else ""
+    foe = told or next((one for one in named if one in play.reached), named[0])
     way = None if play.pinned else play.ground.round(play.combat, play.actor_id, foe, points.run(play.left),
-                                                     unstruck=bool(play.reached))
+                                                     unstruck=foe in play.reached if told else bool(play.reached))
     if way is not None:
         play.sets_out(way, foe)
         play.row.pop("no_way_round", None)
         _then(play, foe)
         return
-    _goes_for(play, [foe, *(one for one in named if one != foe)], leaving=False)
+    _goes_for(play, [foe] if told else [foe, *(one for one in named if one != foe)], leaving=bool(told))
     if not play.over and foe in play.reached and _s(play.row.get("no_way_round")) != foe:
         play.row["no_way_round"] = foe  # said once of each
         play.says("no_way_round", target_id=foe)

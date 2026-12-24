@@ -146,8 +146,12 @@ def is_foe(combat: Mapping[str, Any], actor_id: str) -> bool:
 
 
 def for_the_hero(combat: Mapping[str, Any]) -> list[str]:
-    """Everyone standing who fights for the hero, them first, then the party in its order, then the road's guards."""
+    """Everyone standing who fights for the hero, them first, then the party, then the road's guards. On the map the
+    party goes in the order of the fight: that of its rows comes from their ids, and would favour one of them always."""
     party = living_party_ids(dict(combat))
+    if on_the_grid(combat):
+        order = [_s(_d(row).get("actor_id")) for row in _l(combat.get("initiative_order"))]
+        party.sort(key=lambda one: (order.index(one) if one in order else len(order), one))
     return [*(["player"] if "player" in party else []), *(one for one in party if one != "player"),
             *living_actor_ids(dict(combat), _BESIDE_THE_HERO)]
 
