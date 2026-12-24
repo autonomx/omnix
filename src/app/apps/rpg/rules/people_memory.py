@@ -70,8 +70,9 @@ SAW_ROMANCE = "saw_romance"
 # belief-and-culture.md, sections 5.1 and 7.2: a taboo broken in sight (its subject is the act's key), and a deed seen
 # by someone not of the party (its subject as a member's deed memory's): what belief's judging reads.
 SAW_PROFANED, SAW_DEED = "profaned", "saw_deed"
+CRAFT = "craft"  # what the hero can make (professions.md, 9): its event is ``craft:<trade>`` (``rules/crafts/repute``)
 IMPORTANCE = {FREED: 5, ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
-              SAW_THREAT: 2, DEED: 2, SAW_PROFANED: 4, SAW_DEED: 2}
+              SAW_THREAT: 2, DEED: 2, SAW_PROFANED: 4, SAW_DEED: 2, CRAFT: 4}
 SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 
 
@@ -124,7 +125,7 @@ def _told(row: Mapping[str, Any], now: int) -> str:
     status = _s(row.get("status"))
     said = f"{_when(int(row.get('day') or 1), now)}: {_s(row.get('text'))}"
     if _s(row.get("kind")) == "promised":
-        standing = "still open" if status in {"", "open"} else status
+        standing = "still open" if status in {"", "open"} else "came to nothing" if status == "void" else status
         return f"{said} (a promise the hero made, on {_s(row.get('subject'))}: {standing})"
     return said
 
@@ -288,6 +289,8 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     resolved (``rules/word/deeds.presence``; none, as they are now): nobody remembers seeing what they slept through or
     missed (``rules/noticing.py``)."""
     from app.apps.rpg.rules import noticing
+    from app.apps.rpg.rules.crafts.orders import SOURCE as ORDER
+    from app.apps.rpg.rules.crafts.repute import witnessed as crafts_seen
     from app.apps.rpg.rules.word.deeds import presence
 
     onlookers = noticing.onlookers(simulation, changes, presence(simulation) if seen is None else seen)
@@ -299,7 +302,7 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     def note(npc_id: str, event: str, subject: str, text: str, *, tag: str = "", assault: bool = False) -> None:
         if npc_id in people:
             noted.append(MemoryNoted(npc_id=npc_id, memory_id=memory_id(revision, npc_id, tag or event), day=day, kind="saw",
-                                     subject=subject, event=event, text=text[:MAX_TEXT], importance=IMPORTANCE[event],
+                                     subject=subject, event=event, text=text[:MAX_TEXT], importance=IMPORTANCE[event.partition(":")[0]],
                                      keep=keep, assault=assault))
 
     attacked = [change.npc_id for change in changes if isinstance(change, RegardChanged) and change.reason == "attacked"]
@@ -356,6 +359,9 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
         if change.status == "completed" and helped:
             note(giver, QUEST_DONE, change.quest_id, f"The hero did {_s(quest.get('title')) or 'what I asked'} for me.")
         on = {change.quest_id, _s(quest.get("lead_topic"))} - {""}
+        settled = _PROMISE_SETTLED[change.status] if helped else "broken"
+        if _s(quest.get("source")) == ORDER and change.status == "expired":  # nobody broke it (professions.md, 9)
+            settled = "void"
         for row in memories_kept(simulation, giver):  # whomever it was made to
             if (_s(row.get("kind")) == "promised" and _s(row.get("subject")) in on
                     and _s(row.get("status")) in {"", "open"}):
@@ -363,11 +369,13 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                     npc_id=giver, memory_id=memory_id(revision, giver, f"{SETTLED_TAG}{_s(row.get('subject'))}"),
                     day=int(row.get("day") or day), kind="promised", subject=_s(row.get("subject")),
                     text=_s(row.get("text"))[:MAX_TEXT] or "The hero promised.", importance=_importance(row.get("importance")),
-                    status=_PROMISE_SETTLED[change.status] if helped else "broken", keep=keep,  # type: ignore[arg-type]
+                    status=settled, keep=keep,  # type: ignore[arg-type]
                     **_as_made(row)))
     _members_saw(simulation, [*changes, *noted], attacked, note, revision=revision)
     _profaned_seen(simulation, changes, note, onlookers)
     _strangers_saw(simulation, changes, note, onlookers, revision=revision)
+    for npc_id, trade, text in crafts_seen(simulation, changes, [*routines.with_hero(simulation), *onlookers]):
+        note(npc_id, f"{CRAFT}:{trade}", HERO, text)
     return noted
 
 
@@ -451,6 +459,6 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
                  tag=f"{DEED}:{deed.kind}")
 
 
-__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEED", "SAW_PROFANED", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED",
+__all__ = ["CRAFT", "DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEED", "SAW_PROFANED", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED",
            "memories_kept", "memories_met", "memories_of", "memories_shown",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

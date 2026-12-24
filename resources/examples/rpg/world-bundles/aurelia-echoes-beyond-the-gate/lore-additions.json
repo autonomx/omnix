@@ -494,6 +494,39 @@
           "teaches_powers": [
             "searing_arc"
           ]
+        },
+        {
+          "id": "item:foundry-row-sword",
+          "name": "Foundry Row Sword",
+          "type": "weapon",
+          "kind": "blade",
+          "rarity": "uncommon",
+          "effect": "an apprentice's passing-out piece from Valecourt's foundry row, plain and very straight",
+          "points": 4
+        },
+        {
+          "id": "item:cloudspine-longbow",
+          "name": "Cloudspine Longbow",
+          "type": "weapon",
+          "kind": "bow",
+          "rarity": "rare",
+          "effect": "a tall mountain bow the bridge monasteries string against the wind; it wants a long arm and a quiet breath",
+          "points": 4
+        },
+        {
+          "id": "item:bridge-bowyers-roll",
+          "name": "Bridge-bowyer's Roll",
+          "type": "book",
+          "rarity": "uncommon",
+          "effect": "a waxed roll of patterns from the monasteries of the Cloudspine: a guard's crossbow, and the longbow it never quite replaced",
+          "teaches_patterns": [
+            {
+              "item_id": "item:skybridge-crossbow"
+            },
+            {
+              "item_id": "item:cloudspine-longbow"
+            }
+          ]
         }
       ]
     }
@@ -559,6 +592,16 @@
             "deep_mending",
             "thornwall",
             "living_weave"
+          ],
+          "trades": [
+            {
+              "trade": "guarding",
+              "level": "able"
+            },
+            {
+              "trade": "carpentry",
+              "level": "able"
+            }
           ]
         },
         {
@@ -575,6 +618,15 @@
           "teaches_powers": [
             "far_step",
             "road_between"
+          ]
+        },
+        {
+          "id": "npc:hollis-brask",
+          "trades": [
+            {
+              "trade": "smithing",
+              "level": "master"
+            }
           ]
         }
       ]

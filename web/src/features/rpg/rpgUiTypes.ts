@@ -350,6 +350,8 @@ export interface RpgInventoryItemPreview {
   label: string;
   /** What the item rules let the hero do with it (use, equip, unequip, drop, sell), as the game says. */
   actions?: string[];
+  /** The cards of the acts of a trade it is good for, by the kind of action, sent back as they are. */
+  turnCards?: Record<string, { command: string; card: Record<string, unknown> }>;
   category?: string;
   description?: string;
   worn?: boolean;
@@ -376,6 +378,8 @@ export interface RpgItemCard {
   handling?: string[];
   properties?: Array<{ name: string; gives: string; full?: string }>;
   material?: string;
+  /** Whom the hero made it for, while the order is open. */
+  madeFor?: string;
   use?: string;
   /** What a blow or a use costs of a turn, and how many a turn holds ("4 points a blow · 2 blows a turn"). */
   price?: string;

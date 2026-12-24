@@ -65,7 +65,6 @@ from app.apps.rpg.rules.combat.fighters import (
     companions,
     conditions_of,
     hero_hp,
-    hero_of,
     hero_parts,
     in_fight_size,
     known_person,
@@ -75,6 +74,7 @@ from app.apps.rpg.rules.combat.fighters import (
     rearmed,
     skills_of,
     stances,
+    taking,
     worn_armor,
 )
 from app.apps.rpg.rules.combat.hero_acts import Scene
@@ -133,7 +133,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
         "actor_id": "player", "side": "party", "name": "You", "hp": hp, "max_hp": max_hp,
         **{key: sum(amount for _, amount in parts[part])
            for key, part in (("armor", "armour"), ("defense", "defence"), ("initiative_bonus", "initiative"))},
-        **({"harm": {"machine": True}} if progression.growth_of(hero_of(simulation))["augments"] else {}),  # to signal alone
+        **taking(simulation, "player"),
         "status": "active", "status_effects": []}}
     for companion in companions(simulation):
         npc_id = _s(companion.get("npc_id"))
@@ -144,7 +144,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
             "hp": int(raw_hp if (raw_hp := companion.get("hp")) is not None else maximum), "max_hp": maximum,
             "armor": max(calling["armor"], worn_armor(companion)),  # party.md, 5: what the hero handed them
             "defense": calling["defense"], "initiative_bonus": calling["initiative_bonus"],
-            "status": "active", "status_effects": [], "member": True}
+            **taking(simulation, npc_id), "status": "active", "status_effects": [], "member": True}
         if participants[npc_id]["hp"] <= 0:
             participants[npc_id]["status"] = "defeated"  # a companion still down from before sits this one out
     foes = [foe_powers.joined(simulation, row) for row in (enemy, *others)]

@@ -8,6 +8,7 @@ import json
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 
+from .craft_examples import craft_examples
 from .intrigue_examples import intrigue_examples
 
 A_POWER = {"ability_id": "a:sting", "name": "Sting", "power": "spark", "told": {"harm": "sparks"}}
@@ -360,6 +361,7 @@ def _examples(doc: dict) -> list:
         (c.WorkChanged(npc_id=npc, row=None), reduce(doc, [c.WorkChanged(
             npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
         *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
+        *craft_examples(doc, here, npc),
         *intrigue_examples(doc, npc),
         *_deep_quest_examples(),
     ]

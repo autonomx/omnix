@@ -61,44 +61,55 @@ def is_hired(row: Mapping[str, Any]) -> bool:
     return _definition(row).endswith(HIRED)
 
 
-def bulk_of(simulation: Mapping[str, Any], definition: str) -> int:
-    """A trade good's bulk per unit: the world's figure, else its group's; 0 for what is not a trade good."""
+def good_of(simulation: Mapping[str, Any], definition: str) -> dict[str, Any]:
+    """A trade good's ``group``, ``base`` and ``bulk``: the economy's row, else its definition's, for a good of the
+    ground that no market of the world trades (professions.md, 8.1); {} for what is not a trade good."""
     good = _d(_d(economy_of(_d(_sections.world_model_of(simulation))).get("goods")).get(definition))
     if good:
-        return _int(good.get("bulk"))
+        return {"group": _s(good.get("group")), "base": _int(good.get("base")), "bulk": _int(good.get("bulk"))}
+    from app.apps.rpg.rules.economy.markets import copper_in
     from app.apps.rpg.rules.interactions.gear_items import definition as definition_row
 
     row = definition_row(simulation, definition)
     if _s(_d(row.get("gear")).get("kind")) != "goods":
-        return 0
+        return {}
     group = _s(row.get("goods_group"))
-    return _int(row.get("bulk")) if isinstance(row.get("bulk"), int) else F.BULK.get(group, 1)
+    return {"group": group, "base": max(1, copper_in(row.get("price")) or F.BASE.get(group, 1)),
+            "bulk": _int(row.get("bulk")) if isinstance(row.get("bulk"), int) else F.BULK.get(group, 1)}
+
+
+def bulk_of(simulation: Mapping[str, Any], definition: str) -> int:
+    """A trade good's bulk per unit: the world's figure, else its group's; 0 for what is not a trade good."""
+    return _int(good_of(simulation, definition).get("bulk"))
+
+
+def _count(row: Mapping[str, Any]) -> int:
+    return max(1, _int(row.get("qty") or row.get("quantity")))
 
 
 def load(simulation: Mapping[str, Any]) -> int:
-    """The bulk of the trade goods the hero carries."""
-    return sum(bulk_of(simulation, _definition(row)) * max(1, _int(row.get("qty") or row.get("quantity")))
-               for row in _items(simulation) if _s(_d(row.get("gear")).get("kind")) == "goods")
+    """The bulk of the trade goods the hero carries, by their definitions (an old row's snapshot may not say)."""
+    return sum(bulk_of(simulation, _definition(row)) * _count(row) for row in _items(simulation))
 
 
-def goods_carried(simulation: Mapping[str, Any]) -> list[tuple[str, str, int, int]]:
-    """The trade goods the hero carries, as (item id, definition, count, worth at base): not quest items."""
+def goods_carried(simulation: Mapping[str, Any], *, traded: bool = False) -> list[tuple[str, str, int, int]]:
+    """The trade goods the hero carries, as (item id, definition, count, worth at base): not quest items; ``traded``:
+    only those that a market of the world deals in, for a sale to one."""
     goods = _d(economy_of(_d(_sections.world_model_of(simulation))).get("goods"))
     out = []
     for row in _items(simulation):
         definition = _definition(row)
-        if definition in goods and not row.get("quest_item"):
-            count = max(1, _int(row.get("qty") or row.get("quantity")))
-            out.append((_s(row.get("item_id") or row.get("id")), definition, count,
-                        _int(_d(goods[definition]).get("base")) * count))
+        if row.get("quest_item") or (traded and definition not in goods):
+            continue
+        good = good_of(simulation, definition)
+        if good:
+            out.append((_s(row.get("item_id") or row.get("id")), definition, _count(row), good["base"] * _count(row)))
     return out
 
 
 def worth(simulation: Mapping[str, Any]) -> int:
     """What the trade goods the hero carries are worth at their base prices (a loaded hero is a target, section 20)."""
-    goods = _d(economy_of(_d(_sections.world_model_of(simulation))).get("goods"))
-    return sum(_int(_d(goods.get(_definition(row))).get("base")) * max(1, _int(row.get("qty") or row.get("quantity")))
-               for row in _items(simulation) if _s(_d(row.get("gear")).get("kind")) == "goods")
+    return sum(_int(good_of(simulation, _definition(row)).get("base")) * _count(row) for row in _items(simulation))
 
 
 def capacity(simulation: Mapping[str, Any], day: int) -> int:
@@ -112,6 +123,31 @@ def capacity(simulation: Mapping[str, Any], day: int) -> int:
 
 def room(simulation: Mapping[str, Any], day: int) -> int:
     return max(0, capacity(simulation, day) - load(simulation))
+
+
+def fits(simulation: Mapping[str, Any], row: Mapping[str, Any], quantity: int, *, taken: int = 0) -> int:
+    """How many of ``quantity`` units of a thing the hero has room for (professions.md, 8.4): all of what is no trade
+    good, and of a good what the room allows, less the bulk ``taken`` already in the same act."""
+    from app.apps.rpg.rules.routines import clock
+
+    bulk = bulk_of(simulation, _definition(row))
+    if bulk <= 0:
+        return quantity
+    return max(0, min(quantity, (room(simulation, clock(simulation) // 1440) - taken) // bulk))
+
+
+def item_bulk(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
+    """The bulk of one of an item row: 0 for what is no trade good."""
+    return bulk_of(simulation, _definition(row))
+
+
+def no_room(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """Why not one unit of a good can be taken up: its bulk and the room there is."""
+    from app.apps.rpg.rules.routines import clock
+
+    left = room(simulation, clock(simulation) // 1440)
+    return (f"You have no room for the {_s(row.get('name')) or 'goods'}: one is {bulk_of(simulation, _definition(row))} "
+            f"bulk, and you can carry {left} more. A pack animal or a cart would carry more.")
 
 
 def shortage(simulation: Mapping[str, Any], day: int) -> int:
@@ -433,5 +469,5 @@ def fill(simulation: Mapping[str, Any], ride_id: str) -> Any:
 
 
 __all__ = ["goods_carried", "HIRED", "HIRED_UNTIL", "NIGHTS", "ROAD", "STORAGE_OWED", "TANK_FUEL", "UNFED_DAYS",
-           "UPKEEP_ON_THE_ROAD", "bulk_of", "cans", "capacity", "carrier_of", "daily", "extend", "fill", "food_holder",
-           "is_hired", "load", "night_place", "room", "shortage", "slowed", "storage_paid", "worth"]
+           "UPKEEP_ON_THE_ROAD", "bulk_of", "cans", "capacity", "carrier_of", "daily", "extend", "fill", "fits", "food_holder",
+           "good_of", "is_hired", "load", "night_place", "no_room", "room", "shortage", "slowed", "storage_paid", "worth"]

@@ -17,6 +17,17 @@ PLACES_KEPT = 40  # the places elsewhere always shown, past ``SCENE_MOST`` if ne
 _LEFT_OUT = {"place": 1, "item": 4, "offer": 5}  # by kind, the first to go last; people, groups and quests are 2
 
 
+def _of_trades(scene: SceneView, text: str) -> frozenset[int]:
+    """Which things of the trades the model is shown, by their place in the scene: those that share a word with the
+    line, then the others, ``LISTED`` in all (professions.md, 12)."""
+    from app.apps.rpg.session.turn.crafts import LISTED
+
+    said = set(re.findall(r"\w{3,}", text.casefold()))
+    rows = [(not said & set(re.findall(r"\w{3,}", " ".join(entity.names).casefold())), index)
+            for index, entity in enumerate(scene.entities) if entity.trade]
+    return frozenset(index for _, index in sorted(rows)[:LISTED])
+
+
 def _in_prompt(scene: SceneView, text: str = "", *, fighting: bool = False) -> list[Any]:
     """The entities the model is shown: past ``SCENE_MOST``, first what is sold elsewhere is left out, then the things
     that aren't here, the rooms of sites elsewhere, the people, groups and quests that aren't here, and the places a
@@ -27,16 +38,19 @@ def _in_prompt(scene: SceneView, text: str = "", *, fighting: bool = False) -> l
     eleventh left five, and "the autocab to Saint Voltage Market" was a place not known, and walked to. So the first
     ``PLACES_KEPT`` stay however much is here, and so does whatever ``text``, the line read, names (its twelfth: "where
     is Inspector Vale?", whom a quest sent the hero to, was asked of people told nothing of any Vale). In a fight the
-    people who aren't here are left out unless the line names them: a city's sixty hid the two collectors in it."""
-    left_out = [(0 if entity.here or entity.kind == "ability" else 3 if entity.part else _LEFT_OUT.get(entity.kind, 2),
-                 index) for index, entity in enumerate(scene.entities)]
+    people who aren't here are left out unless the line names them: a city's sixty hid the two collectors in it. Of the
+    things the hero's trades could make, only a few are shown at all (``_of_trades``)."""
+    trades = _of_trades(scene, text)
+    left_out = [(0 if entity.here or index in trades or entity.kind == "ability" else 3 if entity.part
+                 else _LEFT_OUT.get(entity.kind, 2), index)
+                for index, entity in enumerate(scene.entities) if not entity.trade or index in trades]
     ranked = sorted(left_out)
     kept = {index for _, index in ranked[:SCENE_MOST]}
     kept.update([index for rank, index in ranked if rank == _LEFT_OUT["place"]
                  and scene.entities[index].kind == "place"][:PLACES_KEPT])
     said = f" {_words(text)} "
     kept.update([index for index, entity in enumerate(scene.entities)
-                 if index not in kept and _named_in(entity, said)][:PLACES_KEPT] if text else [])
+                 if index not in kept and not entity.trade and _named_in(entity, said)][:PLACES_KEPT] if text else [])
     if fighting:
         kept = {index for index in kept if scene.entities[index].here or scene.entities[index].kind != "person"
                 or _named_in(scene.entities[index], said)}
@@ -54,6 +68,8 @@ def _scene_rows(scene: SceneView, text: str = "", *, fighting: bool = False) -> 
             row["also"] = list(entity.names[1:6])
         if entity.here:
             row["here"] = "yes"
+        if entity.trade:
+            row["trade"] = "yes"
         if entity.topics:
             row["topics"] = [{"id": topic, "about": about} for topic, about in entity.topics[:24]]
         if entity.steps:

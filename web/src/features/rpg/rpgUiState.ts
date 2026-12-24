@@ -668,8 +668,18 @@ function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemP
       size: itemSize(record),
       ...(card ? { card } : {}),
       ...(look ? { look } : {}),
+      ...turnCardsOf(record.turn_cards),
     };
   });
+}
+
+function turnCardsOf(value: unknown): Pick<RpgInventoryItemPreview, 'turnCards'> {
+  const cards = Object.entries(recordValue(value) ?? {}).flatMap(([kind, row]) => {
+    const command = firstString(recordValue(row)?.command);
+    const card = recordValue(recordValue(row)?.card);
+    return command && card ? [[kind, { command, card }] as const] : [];
+  });
+  return cards.length ? { turnCards: Object.fromEntries(cards) } : {};
 }
 
 function strings(value: unknown): string[] | undefined {
@@ -704,6 +714,8 @@ function itemCard(value: unknown): RpgItemCard | undefined {
   if (properties.length) card.properties = properties;
   const material = firstString(record.material);
   if (material) card.material = material;
+  const madeFor = firstString(record.made_for);
+  if (madeFor) card.madeFor = madeFor;
   const use = firstString(record.use);
   if (use) card.use = use;
   const price = firstString(record.price);

@@ -753,6 +753,11 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
 
         return burning(session, planned)
     if mechanic == "give":
+        from app.apps.rpg.session.turn.crafts import handed_over
+
+        planned, asked = handed_over(session, planned)
+        if asked is not None:
+            return asked
         given = give_item(simulation, planned.target_id, planned.second_target_id, quantity=slots.quantity,
                           everything=slots.everything)
         return Resolution(timed_changes(session, given.changes, given.minutes), given.lines, minutes=given.minutes,
@@ -921,15 +926,17 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         from app.apps.rpg.session.turn.building import building
 
         return building(session, planned)
-    if mechanic in {"work", "craft"}:  # a livelihood (rules/economy/livelihood.py, crafting.py; world-economy.md)
-        from app.apps.rpg.rules.economy import crafting, livelihood
+    if mechanic == "craft":  # an act of a trade (rules/crafts; professions.md)
+        from app.apps.rpg.session.turn import crafts
+
+        return crafts.resolve(session, planned)
+    if mechanic == "work":  # a livelihood (rules/economy/livelihood.py; world-economy.md)
+        from app.apps.rpg.rules.economy import livelihood
 
         if planned.reason == "work_asked":
             return Resolution([next_turn(session)], livelihood.told(simulation), told=False)
-        turn = str(next_turn(session).turn_count)
-        done = (livelihood.work(simulation, slots.quantity, turn_key=turn,
-                                workplace=slots.choice.partition("workplace:")[2]) if mechanic == "work"
-                else crafting.craft(simulation, planned.target_id, turn_key=turn))
+        done = livelihood.work(simulation, slots.quantity, turn_key=str(next_turn(session).turn_count),
+                               workplace=slots.choice.partition("workplace:")[2])
         if done.refused:
             return Resolution([next_turn(session)], done.lines, refused=True, told=False)
         return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
@@ -965,7 +972,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         from app.apps.rpg.session.turn.world_tick import clock_minute
 
         got = survival.provision(simulation, planned.reason, turn_key=str(next_turn(session).turn_count),
-                                 now=clock_minute(session))
+                                 now=clock_minute(session), good=slots.good)
         if got.refused:
             return Resolution([next_turn(session)], got.lines, refused=True, told=False)
         return Resolution(timed_changes(session, got.changes, got.minutes), got.lines, minutes=got.minutes,

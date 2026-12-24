@@ -14,7 +14,8 @@ interface FormContext {
 const REF_LABELS: Record<RefKind, string> = {
   people: 'People', places: 'Places', items: 'Items', creatures: 'Creatures', regions: 'Regions', quests: 'Quests', shots: 'Ammunition',
   settlements: 'Settlements',
-  groups: 'Groups', trades: 'Trades', offices: 'Offices',
+  groups: 'Groups', trades: 'Trades', offices: 'Offices', making_trades: 'Trades', stations: 'Stations', goods_groups: 'Goods',
+  ground_goods: 'Goods', grounds: 'Kinds of ground', gear_kinds: 'Kinds of gear', properties: 'What a piece can have',
 };
 
 /** A condition on the world's facts (EV-1), ``{fact: value}``, as an author writes it: ``fact=value, …``. */

@@ -97,6 +97,16 @@
         "buys": {"item_types": ["weapon", "material", "trophy"], "price_fraction": 0.5}
       },
       {
+        "provider_id": "ent:actors:selene-kade",
+        "location_id": "ent:places:halcyon-memory-clinic",
+        "sells": [
+          {"offer_key": "stim-patch", "service": "shop_goods", "name": "Stim Patch", "item_id": "ent:equipment_vehicles:stim-patch",
+           "description": "The clinic's own strip, and it does not itch.", "price": {"silver": 1}, "stock": 4, "restock_per_day": 2},
+          {"offer_key": "clinic-ampoule", "service": "shop_goods", "name": "Clinic Ampoule", "item_id": "ent:equipment_vehicles:clinic-ampoule",
+           "description": "Written off last quarter. It works as well as it did.", "price": {"silver": 5}, "stock": 2, "restock_per_day": 1}
+        ]
+      },
+      {
         "provider_id": "ent:actors:tamsin-rho",
         "location_id": "ent:places:null-chapel",
         "sells": [
@@ -105,6 +115,28 @@
         ]
       }
     ]
+  },
+  "professions": {
+    "recipes": [
+      {"makes": {"item_id": "ent:equipment_vehicles:stim-patch"}, "trade": "healing", "known": true,
+       "goods": [{"group": "medicine", "share": 700}, {"group": "materials", "share": 300}],
+       "note": "The gel goes on in two coats, and the second one is what makes it itch."},
+      {"makes": {"item_id": "ent:equipment_vehicles:second-pulse"}, "trade": "healing", "hours": 3,
+       "goods": [{"group": "medicine", "share": 850}, {"group": "materials", "share": 150}],
+       "note": "She mixes it by hand after the ward lights go down, and labels it by hand as well."},
+      {"makes": {"item_id": "ent:equipment_vehicles:coldfeed-pistol"}, "trade": "smithing", "hours": 6,
+       "goods": [{"group": "metal", "share": 800}, {"group": "materials", "share": 200}],
+       "note": "The feed is cut last, with the pump running, so that nobody upstairs hears it."}
+    ],
+    "yields": [
+      {"place": "ent:places:tidebreak-docks", "goods": [{"good": "metal", "rich": "rich"}, {"good": "timber", "rich": "fair"}, {"good": "materials", "rich": "fair"}]},
+      {"place": "ent:places:black-rain-station", "goods": [{"good": "metal", "rich": "poor"}, {"good": "materials", "rich": "poor"}]},
+      {"place": "ent:places:null-chapel", "goods": [{"good": "materials", "rich": "fair"}, {"good": "medicine", "rich": "poor"}]}
+    ],
+    "finds": [
+      {"place": "ent:places:tidebreak-docks", "things": [{"item_id": "ent:equipment_vehicles:ration-bar", "weight": 3}, {"item_id": "ent:equipment_vehicles:stim-patch", "weight": 1}]}
+    ],
+    "trade_words": {"smithing": "fabrication", "healing": "medtech", "fine_work": "microwork"}
   },
   "routines": [
     {"npc_id": "ent:actors:halden-ferris", "schedule": [

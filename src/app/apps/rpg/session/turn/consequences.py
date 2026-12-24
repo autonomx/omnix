@@ -145,6 +145,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.combat.yielded import let_go
     from app.apps.rpg.rules.conduct.counting import conduct_moved
     from app.apps.rpg.rules.consequences import epilogue, turn_facts
+    from app.apps.rpg.rules.crafts.acts import told_first as told_of_trades
     from app.apps.rpg.rules.crime.consequences import crime_consequences
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
@@ -155,6 +156,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.party.stories import personal_stories
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.economy.hauling import offers as haul_offers
+    from app.apps.rpg.rules.crafts.orders import turn as order_turn
     from app.apps.rpg.rules.economy.credit import credit_turn
     from app.apps.rpg.rules.economy.crime import law_turn
     from app.apps.rpg.rules.economy.property import property_turn
@@ -224,6 +226,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: pressure_offers(simulation) if met else ([], []),
                  # hauling contracts: offered, lapsed, or their surety forfeit (world-economy.md, 13)
                  lambda simulation: haul_offers(simulation) if met else ([], []),
+                 # a piece ordered of the hero: settled wherever they are, offered where they are seen (professions.md, 9)
+                 lambda simulation: order_turn(simulation, offering=bool(met), revision=revision),
                  # goods asked for where a market runs short (world-economy.md, 17)
                  lambda simulation: shortage_offers(simulation) if met else ([], []),
                  # brokers of paid work where the hero is: a first board, a keeper, workers, a promotion taken
@@ -296,6 +300,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # talked of and the turn's banter is a thread (ambient-talk.md, 8)
                  lambda simulation: conversations(simulation, [*applied, *changes], revision=revision,
                                                   player=player),
+                 # what a campaign from before the trades is told of them, once (professions.md, 10.1)
+                 told_of_trades,
                  lambda simulation: ([], causes_learned(simulation, facts.knew, lines))):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:

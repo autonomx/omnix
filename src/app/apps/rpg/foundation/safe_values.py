@@ -37,6 +37,16 @@ def safe_str(value: Any) -> str:
     return "" if value is None else str(value)
 
 
+def safe_int(value: Any, default: int = 0) -> int:
+    """The value as a whole number, or ``default`` when it is none (a bool counts as none)."""
+    if isinstance(value, bool):
+        return default
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def clean_text(value: Any, fallback: str = "") -> str:
     """The value as stripped text, or ``fallback`` when blank; None and every falsy value (0, False) read as blank."""
     return str(value or "").strip() or fallback

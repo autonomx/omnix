@@ -193,7 +193,7 @@ export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQu
         {PLAY_SECTIONS.map((candidate) => (
           <button aria-selected={candidate.id === section.id} className={candidate.id === section.id ? 'is-active' : ''} key={candidate.id} role="tab" type="button" onClick={() => setActive(candidate.id)}>
             <strong>{candidate.label}</strong>
-            <small>{candidate.read(draft).length ? `${candidate.read(draft).length} written` : 'From lore'} · published: {sourceLabel((view.readiness.published as Record<string, 'derived' | 'authored'> | undefined)?.[candidate.id === 'currency' ? 'economy' : candidate.id])}</small>
+            <small>{candidate.read(draft).length ? `${candidate.read(draft).length} written` : 'From lore'} · published: {sourceLabel((view.readiness.published as Record<string, 'derived' | 'authored'> | undefined)?.[candidate.published ?? candidate.id])}</small>
           </button>
         ))}
       </div>

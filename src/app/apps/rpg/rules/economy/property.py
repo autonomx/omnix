@@ -20,7 +20,6 @@
 """
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -520,17 +519,32 @@ def _keep(simulation: Mapping[str, Any], action: str, target_id: str, quantity: 
     if not places:
         return Outcome(lines=["You keep nothing there." if place else "You have no room or house here to keep things in."],
                        refused=True)
+    from app.apps.rpg.rules.economy import carrying
+
     changes: list[Any] = []
     taken: list[str] = []
+    stays: list[str] = []  # what there is no room for (professions.md, 8.4), each row asked after the ones before it
+    bulk = 0
     for key in places:
         for item in (_d(item) for item in _l(floors.get(key))):
             if target_id and target_id not in (_s(item.get("item_id")), _s(item.get("id"))):
                 continue
-            changes.append(ItemPickedUp(item_id=_s(item.get("item_id") or item.get("id")),
-                                        quantity=max(1, _int(item.get("qty") or item.get("quantity"))), location_id=key))
-            taken.append(_s(item.get("name")))
+            there = max(1, _int(item.get("qty") or item.get("quantity")))
+            units = carrying.fits(simulation, item, there, taken=bulk)
+            if units < there:
+                stays.append(f"{there - units} × {_s(item.get('name'))}")
+            if not units:
+                continue
+            bulk += units * carrying.item_bulk(simulation, item)
+            changes.append(ItemPickedUp(item_id=_s(item.get("item_id") or item.get("id")), quantity=units,
+                                        location_id=key))
+            taken.append(_s(item.get("name")) if units == there else f"{units} × {_s(item.get('name'))}")
+        left = f"You have no room for {', '.join(stays)}, which stays where it is." if stays else ""
         if changes:
-            return Outcome(changes, [f"You take {', '.join(taken)} from {title(simulation, holdings(simulation)[key])}."])
+            return Outcome(changes, [f"You take {', '.join(taken)} from {title(simulation, holdings(simulation)[key])}.",
+                                     *([left] if left else [])])
+    if stays:  # none of the houses here has a thing there is room for
+        return Outcome(lines=[left], refused=True)
     return Outcome(lines=["You keep nothing there by that name."], refused=True)
 
 
@@ -855,71 +869,6 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     return changes, lines
 
 
-_PLACES = r"(?:house|stall|workshop|premises|property|(?:shop|place|home|business) of (?:my|our) own)"
-_ASKED = re.compile(rf"\b(?:how much|cost|price|buy|rent|for sale|afford)\b.*\b{_PLACES}s?\b|"
-                    rf"\b{_PLACES}s?\b.*\b(?:cost|price|buy|rent|for sale|afford|go for)\b", re.IGNORECASE | re.DOTALL)
-
-
-def asked_of(text: str) -> bool:
-    """Whether a question is of what a place of the hero's own would cost ("How much is a workshop here?")."""
-    return bool(text.rstrip(" \"\u201d").endswith("?") and _ASKED.search(text))
-
-
-_OF_MINE = re.compile(r"\b(?:how|what|has|did|is|are)\b.*\b(?:my|our) (?:own )?(?:\w+ )?(?:stall|holdings|property|takings|stakes?)\b",
-                      re.IGNORECASE | re.DOTALL)
-_DEAL = re.compile(r"^\W*(?:i|we)(?:['\u2019](?:ll|d like to)| will| want to| would like to)?\s+(?P<deal>buy|purchase|rent|sell)\s+"
-                   r"(?:a|an|the|my|our|this)\s+(?:\w+\s+)?(?P<kind>house|stall|workshop)"
-                   r"(?=\W*$|\s*[,.;]|\s+(?:here|on|in|at|of|by|for)\b)", re.IGNORECASE)
-
-
-def asked_of_mine(text: str) -> bool:
-    """Whether a question is of the hero's own trade or places ("How is my stall doing?")."""
-    return bool(text.rstrip(" \"\u201d").endswith("?") and _OF_MINE.search(text))
-
-
-def deal_said(text: str) -> str:
-    """The deal a line plainly makes for a place, of ``ACTIONS`` ("I buy a house here": ``buy_house``); "" for any
-    other line, or a deal there is none of (a stall is never rented)."""
-    found = _DEAL.search(text) if not text.rstrip().endswith("?") else None
-    if found is None:
-        return ""
-    deal = found["deal"].lower().replace("purchase", "buy")
-    said = f"{deal}_{found['kind'].lower()}"
-    return said if said in ACTIONS else ""
-
-
-_STAKES = re.compile(r"\b(?:stakes?|invest(?:ing|ment)?|shares? (?:in|of)|(?:put|sink)\b.+\binto)\b", re.IGNORECASE | re.DOTALL)
-_CASHES = re.compile(r"\b(?:cash|sell|withdraw|pull|draw|take)\b.*\b(?:out|in|my (?:stake|share)|back)\b", re.IGNORECASE | re.DOTALL)
-
-
-def _plain(text: str) -> str:
-    return " ".join(re.findall(r"\w+", text.casefold()))
-
-
-def stake_said(simulation: Mapping[str, Any], text: str) -> tuple[str, str, str]:
-    """The stake a line puts into a stall here that nobody by name keeps ("I put 100 credits into the Tool stall's
-    trade"), or cashes: (the deal, the seller, the coin as said). Nothing else of the scene goes by a stall's name, so a
-    reading had no one to aim at. Three empty strings for any other line."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.economy.currency import coin_words_pattern
-
-    if text.rstrip(" \"\u201d").endswith("?") or not _STAKES.search(text) or not market_trade.active(simulation):
-        return "", "", ""
-    said = f" {_plain(text)} "
-    location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
-    here = [(provider_id, _plain(_s(_d(row).get("provider_name"))))
-            for provider_id, row in sorted(_d(_world(simulation).get("providers")).items())
-            if not _s(_d(row).get("npc_id")) and _s(_d(row).get("location_id")) == location]
-    seller = next((provider_id for provider_id, name in here if name and f" {name} " in said), "")
-    if not seller:
-        return "", "", ""
-    coin = re.search(rf"[\w,-]+\s+(?:{coin_words_pattern(_world(simulation))})s?\b", text, re.IGNORECASE)
-    if not coin and not re.search(r"stake|invest|share", text, re.IGNORECASE):  # goods put into a stall
-        return "", "", ""
-    cashes = not coin and _CASHES.search(text)
-    return "cash_stake" if cashes else "stake", seller, coin[0][:60] if coin else ""
-
-
 def for_sale_here(simulation: Mapping[str, Any]) -> list[str]:
     """What a house, a stall and a workshop would cost where the hero stands, with their upkeep, and the rent of a room
     or a house. No seller lists them (they are the settlement's), so they were bought without a price ever told."""
@@ -988,7 +937,7 @@ def holdings_told(simulation: Mapping[str, Any]) -> list[str]:
 
 
 __all__ = ["ACTIONS", "BUSINESS_PREFIX", "ENDED", "HELD", "HOUSE", "OWN", "RENT", "ROOM", "SEIZED", "SOLD", "STAKE",
-           "STALL", "WORKSHOP", "act", "asked_of", "asked_of_mine", "business_profile", "closed_profile", "day_wage",
-           "deal_said", "ended", "for_sale_here", "holdings", "holdings_told", "holding_at", "home_here", "home_place",
+           "STALL", "WORKSHOP", "act", "business_profile", "closed_profile", "day_wage",
+           "ended", "for_sale_here", "holdings", "holdings_told", "holding_at", "home_here", "home_place",
            "keeps_here", "opened", "own_profile", "own_stations", "owns", "price_of", "property_turn", "settled",
-           "sold_since", "stake_said", "stake_value", "title", "usable", "within", "worth_of"]
+           "sold_since", "stake_value", "title", "usable", "within", "worth_of"]

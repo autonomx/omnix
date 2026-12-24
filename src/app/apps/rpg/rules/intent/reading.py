@@ -52,6 +52,7 @@ class SceneEntity:
     now: str = ""  # a quest's: what its open step asks here
     checks: tuple[str, ...] = ()  # and the checks, aimed at no one, that do it
     part: bool = False  # a place's: a room of a site that is somewhere else
+    trade: bool = False  # a thing of the trades that can be made or learned here (professions.md, 12)
     working: str = ""  # an ability's: the kind of working it is, which says what it may be for (powers.md, 10)
 
 
@@ -74,7 +75,7 @@ class SceneView:
 class ReadingSlots(BaseModel):
     """What the rules need of a line besides its family and target, typed (EV-9). Unset is "the line did not say"."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
     quantity: int | None = Field(default=None, ge=1, le=99)
     bundles: bool = False  # the quantity counts bundles of shots, not shots ("two bundles of arrows"; ammunition.md, 5)
@@ -113,6 +114,8 @@ class ReadingSlots(BaseModel):
     # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water. ``eat``
     # is code's own, never the model's: an eating line with nothing at hand to eat.
     provision: Literal["", "forage_food", "forage_water", "fill", "boil", "gather", "eat"] = ""
+    # The goods a gathering is for, when the line says (professions.md, 8.2): what a ground can bear.
+    good: Literal["", "timber", "metal", "stone", "medicine", "materials", "fuel", "luxury"] = ""
     # Care for someone hurt or ill (disease-and-medicine.md, 5), aimed at the patient (the hero when at no one; the
     # second target is the healer asked), and the illness or limb as the line names it.
     treatment: Literal["", "dress", "set", "nurse", "dose", "examine"] = ""
@@ -173,6 +176,12 @@ class ReadingSlots(BaseModel):
     # What the hero does with the passage they hold on a line (travel-modes.md, section 10): go on with it (from a
     # night stop or a held stop), rejoin it where it was stopped, or give it up.
     trip: Literal["", "go_on", "rejoin", "give_up"] = ""
+    # What the hero does in a trade (professions.md, section 10); unset is making a thing. And the trade a lesson or a
+    # giving up is about.
+    craft: Literal["", "make", "take_apart", "improve", "study", "lesson", "pattern", "leave"] = ""
+    trade: Literal["", "smithing", "carpentry", "weaving", "fine_work", "healing", "cooking", "masonry"] = ""
+    # The carried material a line puts into the piece by name (5.3): "a cloak with the wyrm's scale".
+    with_thing: str = Field(default="", alias="with", max_length=160)
 
 
 NO_SLOTS = ReadingSlots()

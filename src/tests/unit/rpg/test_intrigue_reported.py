@@ -27,7 +27,7 @@ SENT = {  # one row per type; two where the change's own content decides
 }
 # Who asks what a person remembers of the hero, or how they take them: rules and the line writer, never a view.
 KEPT_BACK = {
-    "rules/ambient_talk_topics.py", "rules/chatter.py", "rules/dialogue/plan.py", "rules/intrigue/looks.py",
+    "rules/ambient_talk_topics.py", "rules/chatter.py", "rules/crafts/repute.py", "rules/dialogue/plan.py", "rules/intrigue/looks.py",
     "rules/party/deeds.py", "rules/party/join.py", "rules/party/romance.py", "rules/people_memory.py"}
 
 

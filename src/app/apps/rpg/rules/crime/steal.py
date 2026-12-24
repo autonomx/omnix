@@ -213,6 +213,12 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
         if left is not None and left <= 0:
             return _refused(f"{label} is all gone.")
         value = price_of(simulation, provider, offer)[0]
+    if definition:
+        from app.apps.rpg.rules.economy import carrying
+
+        good = {"definition_id": definition, "name": label}
+        if not carrying.fits(simulation, good, 1):  # asked before the roll (professions.md, 8.4)
+            return _refused(carrying.no_room(simulation, good))
     here = routines.hero_location(simulation)
     law_id = L.law_at(simulation, here)
     owner = holder if holder in _d(world.get("npcs")) else ""
@@ -413,6 +419,12 @@ def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int 
     kept, row, owner = _owned_thing(simulation, item_id)
     if not row:
         return _refused("Nothing like that lies here to take.")
+    from app.apps.rpg.rules.economy import carrying
+
+    there = int(row.get("qty", row.get("quantity", 1)) or 1)
+    count = carrying.fits(simulation, row, there)  # trade goods take room (professions.md, 8.4)
+    if not count:
+        return _refused(carrying.no_room(simulation, row))
     here = routines.hero_location(simulation)
     who, band, changes, lines, rolls = _attended(simulation, item_id, owner, turn_key=turn_key,
                                                     named=_s(row.get("name")))
@@ -421,19 +433,20 @@ def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int 
     taken: list[dict[str, Any]] = []
     value = 0
     if band != "failure":
-        count = int(row.get("qty", row.get("quantity", 1)) or 1)
         new_id = stolen_id(item_id, act_id)
         marks = {"stolen_from": here, "stolen_owner": owner, "act_id": act_id}
         changes.append(ItemPickedUp(item_id=item_id, quantity=count, location_id=kept, new_item_id=new_id,
                                     marks=marks))
         from app.apps.rpg.rules.interactions import ammunition
+        from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
         shots = ammunition.type_of(simulation, row)
-        value = (ammunition.worth(simulation, shots, count) if shots is not None else
+        good = carrying.good_of(simulation, definition_id_of(row))  # a trade good is worth its base price
+        value = (ammunition.worth(simulation, shots, count) if shots is not None else good["base"] * count if good else
                  max(0, int(_d(row.get("gear")).get("value") or row.get("value") or 0)) * count)
         taken.append({"item_id": new_id, "quantity": count, "source": "floor", "target": here, "place_id": here,
                       "name": name})
-        lines.append(f"You take the {name}" + (" while nobody is looking." if not who.awake else "."))
+        lines.append((f"You take the {name}" if count == there else f"You take {count} × {name}, all you have room for") + (" while nobody is looking." if not who.awake else "."))
     else:
         lines.append(f"Your hand is on the {name} when you are seen.")
     return _committed(simulation, who, kind="theft", act_id=act_id, law_id=L.law_at(simulation, here),

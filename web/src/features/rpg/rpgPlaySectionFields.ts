@@ -3,6 +3,7 @@ import { BROKERS } from './rpgBrokerSectionFields';
 import { ILLNESS_ROWS, readIllnesses, writeIllnesses } from './rpgIllnessSectionFields';
 import { conductProblem } from './rpgConductSectionFields';
 import { describePlaceWorks } from './rpgPlaceWorksFields';
+import { PROFESSION_SECTIONS, describeProfession } from './rpgProfessionSectionFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { INTRIGUE_WORDS, NOTHING_SHARED, WATCH, watchRow } from './rpgWatchSectionFields';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
@@ -17,7 +18,7 @@ export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
 export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
-  | 'fact_effects' | 'deed_facts' | 'brokers' | 'word' | 'watch' | 'illnesses';
+  | 'fact_effects' | 'deed_facts' | 'brokers' | 'word' | 'watch' | 'illnesses' | 'recipes' | 'materials' | 'yields' | 'finds' | 'trade_words';
 export type NameOf = (id: unknown) => string;
 
 /**
@@ -58,6 +59,7 @@ export interface PlaySection {
   id: PlaySectionId;
   label: string;
   summary: string;
+  published?: string; // the world's section it is a part of, when that has another name
   rows: PlayRows;
   read: (draft: RpgPlaySectionsDraft) => PlayRow[];
   write: (draft: RpgPlaySectionsDraft, rows: PlayRow[]) => RpgPlaySectionsDraft;
@@ -633,7 +635,7 @@ function rowsOf(value: unknown): PlayRow[] {
 
 export const PLAY_SECTIONS: PlaySection[] = [
   {
-    id: 'currency', label: 'Money', summary: 'What the world calls its money: one to three coins, the smallest worth 1. Empty: gold, silver and copper.',
+    id: 'currency', published: 'economy', label: 'Money', summary: 'What the world calls its money: one to three coins, the smallest worth 1. Empty: gold, silver and copper.',
     rows: COINS,
     read: (draft) => rowsOf((draft.economy as { currency?: { units?: unknown } } | undefined)?.currency?.units),
     write: (draft, rows) => {
@@ -714,6 +716,7 @@ export const PLAY_SECTIONS: PlaySection[] = [
     read: (draft) => rowsOf((draft as Record<string, unknown>).deed_facts),
     write: (draft, rows) => ({ ...draft, deed_facts: rows as never }),
   },
+  ...PROFESSION_SECTIONS,
 ];
 
 const WARD_WRONG: Record<string, string> = {
@@ -734,6 +737,8 @@ function describeWard(finding: string): string {
 
 /** What a release finding means, for the author: ``play_section_unknown_person:routines:npc:x`` and the like. */
 export function describeFinding(finding: string, name: NameOf): string {
+  const profession = describeProfession(finding, name);
+  if (profession) return profession;
   const [code, section, ...rest] = finding.split(':');
   const subject = rest.join(':');
   const what: Record<string, string> = {

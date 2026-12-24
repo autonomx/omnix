@@ -43,16 +43,22 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                 "(forecast; glancing up with no thought of the weather is look)", frozenset({"", "creature"})),
     "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), drink from "
                   "a tap, fountain, well or stream (forage_water; it needs no such thing in SCENE), fill a waterskin, boil "
-                  "water clean, or gather materials at a mine or in a forest (dig ore, cut wood) to sell or craft with",
+                  "water clean, or gather goods out of the ground (dig ore, quarry stone, cut wood, pick herbs, look for "
+                  "materials) to sell or make things of",
                   frozenset({""})),
     "ride": ("do something with a ride of the hero's (a horse, a cart, a bike, a car): park it here, take it back "
              "from where it is parked, pour fuel or charge into its tank (fill), or hire it for longer (extend), aimed "
              "at the ride when the line names one; riding or driving somewhere is move", frozenset({"", "item"})),
     "work": ("work for pay here: take on hands' work, a few hours' labour or a day's (quantity: the hours)",
              frozenset({""})),
-    "craft": ("make an item from the trade goods the hero carries, at a forge, workbench or table here: aimed at the "
-              "thing to make (an offer here like it, or a thing carried), or at nothing, asking what they can make here",
-              frozenset({"", "item", "offer"})),
+    "craft": ("what the hero does in a trade, by the craft slot: make an item from the trade goods they carry, at a "
+              "forge, workbench, table or hearth here (aimed at the thing to make: one of a trade, an offer like it, or a "
+              "thing carried; or at nothing, asking what they can make here); take apart a thing carried; improve a weapon "
+              "or a piece of gear carried, with the hero's own hands (a "
+              "seller who does it for coin is trade); study a great piece carried (aimed at it); take a lesson in "
+              "a trade from someone here (aimed at them); learn a pattern, how one thing is made, from someone here "
+              "(aimed at the thing; second_target_id: who teaches it); or give up a trade. Asking what somebody could "
+              "teach is talk", frozenset({"", "item", "offer", "person"})),
     "lend": ("borrow money from a lender here (aimed at them), pay a debt back, lend money to someone here to be "
              "paid back, or give someone here money to keep (aimed at them: 'I give her 5 coins'; when SCENE lists giving or lending toward a trouble of theirs, it is undertaking); finance says which, money the amount the line names, quantity the days of a loan the hero "
              "makes", frozenset({"", "person"})),
@@ -137,6 +143,7 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
               "limb, nurse the sick, give a remedy, or look them over for what ails them; also asking a healer here to "
               "do it", frozenset({"", "person"})),
 }
+TRUSTED = 0.5  # a reading below this is no reading
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 _CHECK_SAID = {"pick_a_lock": "pick_lock", "recall": "recall_lore"}  # a kind as FAMILIES words it, not by its id
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
@@ -146,7 +153,7 @@ _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes els
                         "fight: 'if we fight, hang back and stay safe' is guard)",
                 "guard": "stand guard over the hero or one of the party; in a fight, keep close, or hang back out of it"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "58",
+    "rpg.turn_intent.readings", "59",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -186,12 +193,17 @@ _PROMPT = prompt_template(
     "hero plainly promises "
     "to help the person with one of the topics read: \"I'll help you get your home back\"), and weakness (of the "
     "target's weaknesses in SCENE, when an attack uses it), and provision (forage_food, forage_water, fill, boil or gather, for "
-    "the provision family), and hunt (true: the hero hunts or lures out a creature to fight, for the explore family; "
+    "the provision family) with good (for gather, what it is after: timber, metal, stone, medicine for herbs, "
+    "materials, fuel for coal or peat, or luxury for gems; unset when the line doesn't say), and hunt (true: the hero hunts or lures out a creature to fight, for the explore family; "
     "hunting for food is provision), and forecast (true: the hero reads the sky or asks themself what the weather "
     "will do, for the explore family; asking a person about it is talk), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
     "family), "
     "and treatment (dress, set, nurse, dose or examine, for the treat family) with ailment (the illness or the limb, as "
     "the line names it), "
+    "and craft (make, take_apart, improve, study, lesson, pattern or leave, for the craft family) with trade (smithing, "
+    "carpentry, weaving, fine_work, healing, cooking or masonry: the trade a lesson or a giving up is about, when the "
+    "line names it) and with (for make: the id of a carried thing the line puts into the piece by name, to mark it: "
+    "\"a cloak with the wyrm's scale\"), "
     "and ride_act (park, take, fill, extend or repair (a broken ride mended), for the ride family), and by (for move: how the hero goes, as the line words it: walk, a ride (\"the horse\", \"drive\", \"my "
     "bike\") or a line (\"the ferry\", \"a cab\", \"the night train\"); leave it out when the line names no means), "
     "and trip (go_on, rejoin or give_up, for the move family when the hero goes on with, rejoins or gives up the "
@@ -289,7 +301,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "4",
+    "rpg.turn_intent.readings_with_plans", "5",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "
@@ -299,4 +311,4 @@ _PLANS_PROMPT = prompt_template(
         + _SLOTS_RULE))
 
 
-__all__ = ["CHECK_KINDS", "FAMILIES"]
+__all__ = ["CHECK_KINDS", "FAMILIES", "TRUSTED"]

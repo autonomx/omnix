@@ -44,6 +44,8 @@ class PlannedAction(BaseModel):
     slots: ReadingSlots = NO_SLOTS  # what the rules need of the line besides its target (EV-9)
     confirmed: bool = False  # the player went on when asked first (needs.md): set only by a card or the map, never the model
     leaving: tuple[str, ...] = ()  # the foes the player was told would strike as the hero leaves them: set only by a card
+    # What the player was asked about an act of a trade and agreed to (professions.md, 6.1): set only by a card.
+    agreed: tuple[str, ...] = ()
     for_journey: str = ""  # a buy that stocks up for the road to this place (needs.md): set only by a card
     # Going in where the hero may not be (crime-and-law.md, 6): openly (a card's "go in anyway") or sneaking (a card,
     # or a line that says to sneak in); unset, the travel asks first.
@@ -370,7 +372,7 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="clarify", ticks=0, reason="treat_without_kind", question=WHICH)
     if reading.family == "provision":  # forage, fill, boil (needs.md); which of them, asked when the reading lacks it
         if reading.slots.provision:
-            return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision)
+            return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision, slots=reading.slots)
         return PlannedAction(mechanic="clarify", ticks=0, reason="provision_without_kind",
                              question="Do you look for food, look for water, fill your waterskin or boil its water?")
     if reading.family == "explore" and reading.slots.forecast and reading.target_kind != "creature":
@@ -381,9 +383,10 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
                              ticks=0, reason="hunt")
     if reading.family == "work":  # paid work here (world-economy.md, 13): the hours, when the line says
         return PlannedAction(mechanic="work", ticks=0, reason=reading.reason)
-    if reading.family == "craft":  # an item made from trade goods carried (world-economy.md, 14)
-        # aimed at nothing ("what can I make here?"): the rule says what can be made here
-        return PlannedAction(mechanic="craft", target_id=reading.target_id or "", ticks=0, reason=reading.reason)
+    if reading.family == "craft":  # an act of a trade (world-economy.md, 14; professions.md)
+        from app.apps.rpg.session.turn import crafts
+
+        return crafts.planned(reading)
     if reading.family == "lend":  # borrowing, repaying, lending (world-economy.md, 18)
         if not reading.slots.finance:
             return PlannedAction(mechanic="clarify", ticks=0, reason="lend_without_kind",

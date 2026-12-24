@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines, survival
 from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.combat.stakes import conditions, healing
+from app.apps.rpg.rules.crafts import trades, writings
 from app.apps.rpg.rules.health.injuries import open_wound
 from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of, value_of
 from app.apps.rpg.foundation.state import access as _sections
@@ -129,9 +130,8 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "",
                            [" ".join(part for part in ("You drink from your waterskin. It eases your thirst.", said)
                                      if part)], minutes=5)
     used: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=1, definition_id=definition_id_of(item))]
-    if learning.writing_of(simulation, item):  # a writing of a power, read once and used up (powers.md, section 9)
-        read, told = learning.read(simulation, item)
-        return ItemOutcome([*used, *read], told, minutes=learning.READ_MINUTES) if read else ItemOutcome(lines=told, refused=True)
+    if learning.writing_of(simulation, item) or writings.held(simulation, item):
+        return _read(simulation, item, used)
     use = _use_of(simulation, item)
     effect, _, target = _s(use.get("effect")).partition(":")
     if effect in TREATS:  # a bandage, a splint, a remedy: a treatment of the hero's own (disease-and-medicine.md, 5)
@@ -242,6 +242,24 @@ def _used_on(simulation: Mapping[str, Any], item: Mapping[str, Any], npc_id: str
     return ItemOutcome(changes, lines, minutes=1)
 
 
+def _read(simulation: Mapping[str, Any], item: Mapping[str, Any], used: list[StateChange]) -> ItemOutcome:
+    """An hour with a writing of powers (powers.md, section 9), of makings (professions.md, 4.2), or of both: used up,
+    unless it has a pattern in it that the hero's level isn't enough for yet."""
+    from app.apps.rpg.rules.powers import learning
+
+    found, of_powers = learning.read(simulation, item) if learning.writing_of(simulation, item) else ([], [])
+    learned, of_makings, left = writings.read(simulation, item, routines.clock(simulation)) if writings.held(
+        simulation, item) else ([], [], False)
+    if not (found or learned):
+        return ItemOutcome(lines=[*of_powers, *of_makings], refused=True)
+    if learned:  # learning a making is work of the day's ten hours (professions.md, 3.5)
+        if late := trades.too_long(simulation, learning.READ_MINUTES):
+            return ItemOutcome(lines=[late], refused=True)
+        learned = [trades.spent(simulation, learning.READ_MINUTES), *learned]
+    told = [*(of_powers if found else []), *(of_makings if learned or left else [])]
+    return ItemOutcome([*([] if left else used), *found, *learned], told, minutes=learning.READ_MINUTES)
+
+
 def _use_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     """What using a carried thing does (gear-and-items.md section 8): its snapshot's ``use``, else its definition's
     effect at its rarity, as it would be made now."""
@@ -309,6 +327,14 @@ def _gone(simulation: Mapping[str, Any], item: Mapping[str, Any], quantity: int)
 pools_after_leaving = _gone  # a worn piece sold (the trade rule): its slot empties and the pools follow
 
 
+def kept_where_laid(simulation: Mapping[str, Any], location: str) -> bool:
+    """On a floor someone owns, or one someone may own later (a building), the hero's things stay the hero's
+    (crime-and-law.md, 6): never claimed by whoever owns the floor afterwards."""
+    from app.apps.rpg.rules.crime.places import building
+
+    return bool(floor_owner(simulation, location)) or building(_d(_sections.world_model_of(simulation)), location)
+
+
 def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None = None,
               everything: bool = False) -> ItemOutcome:
     item = _find(_pack(simulation), item_id)
@@ -317,11 +343,7 @@ def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | No
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
-    # On a floor someone owns, or one someone may own later (a building), the hero's things stay the hero's
-    # (crime-and-law.md, 6): never claimed by whoever owns the floor afterwards.
-    from app.apps.rpg.rules.crime.places import building
-
-    kept = bool(floor_owner(simulation, location)) or building(_d(_sections.world_model_of(simulation)), location)
+    kept = kept_where_laid(simulation, location)
     return ItemOutcome([ItemDropped(item_id=_id(item), quantity=quantity, location_id=location,
                                     owner="hero" if kept else ""),
                         *_gone(simulation, item, quantity)],
@@ -401,11 +423,17 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
                                refused=True)
         item = mine
         location = next(place for place, row in reach if row is item)
-    quantity = _quantity(quantity, everything, _count(item))
+    from app.apps.rpg.rules.economy import carrying
+
+    wanted = _quantity(quantity, everything, _count(item))
+    quantity = carrying.fits(simulation, item, wanted)  # trade goods take room (professions.md, 8.4)
+    if not quantity:
+        return ItemOutcome(lines=[carrying.no_room(simulation, item)], refused=True)
     name = _s(item.get("name")) or _id(item)
     return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location,
                                      owner=_s(item.get("owner")))],
-                       [f"You pick up the {name} and stow it in your pack."])
+                       [f"You pick up the {name} and stow it in your pack." if quantity == wanted else
+                        f"You pick up {quantity} × {name}; you have no room for the other {wanted - quantity}."])
 
 
 def each_of(act: Callable[..., ItemOutcome], simulation: Mapping[str, Any], item_id: str,
@@ -582,8 +610,10 @@ def is_worn(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
 
 def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[str, ...]:
     """What these rules let the hero do with a carried thing: use it (food or drink, or a thing used up whose effect
-    works now; a bomb in a fight), put it on or away (it has a place), drop it, or
-    offer it for sale (the trade rule finds the buyer, or says there is none)."""
+    works now; a bomb in a fight), put it on or away (it has a place), drop it,
+    offer it for sale (the trade rule finds the buyer, or says there is none), or take it apart or improve it
+    (professions.md, 4.1 and 7)."""
+    from app.apps.rpg.rules.crafts import apart, improving
     from app.apps.rpg.rules.interactions.gear import used_up
     from app.apps.rpg.rules.powers import learning, wards
 
@@ -595,9 +625,11 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     if fighting:  # only what a fight allows (Q-648)
         return (*usable, *(("equip",) if slot in {"main_hand", "off_hand"} and not is_worn(simulation, item) else ()))
     wearable = (("unequip",) if is_worn(simulation, item) else ("equip",)) if slot else ()
-    if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)):
+    if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)
+                       or writings.held(simulation, item)):
         usable = ("use",)  # read it
-    return (*usable, *wearable, "drop", "sell")
+    return (*usable, *wearable, "drop", "sell", *(("improve",) if improving.can_be(simulation, item) else ()),
+            *(("take_apart",) if apart.can_be(simulation, item) else ()))
 
 
 __all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "each_of", "equip_item", "in_a_fight", "inventory_items", "is_worn", "kind_of", "pack_actions", "pick_up", "pools_after_leaving",

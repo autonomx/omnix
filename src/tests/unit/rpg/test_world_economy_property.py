@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
-from app.apps.rpg.rules.economy import credit, market_trade, property as holdings, quotes
+from app.apps.rpg.rules.economy import credit, market_trade, property as holdings, property_words, quotes
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy import world as economy_world
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
@@ -368,12 +368,12 @@ def test_a_stake_in_a_stall_nobody_by_name_keeps_is_read_from_the_line() -> None
     world = simulation["world_model"]
     here = simulation["player_state"]["location_id"]
     world.setdefault("providers", {})["holder:here:tools"] = {"provider_name": "Tool stall", "location_id": here, "stands": True}
-    said = holdings.stake_said(simulation, "I put 200 copper into the Tool stall's trade, for a stake in it.")
+    said = property_words.stake_said(simulation, "I put 200 copper into the Tool stall's trade, for a stake in it.")
     assert said == ("stake", "holder:here:tools", "200 copper")
-    assert holdings.stake_said(simulation, "I cash in my stake in the Tool stall.")[:2] == ("cash_stake", "holder:here:tools")
+    assert property_words.stake_said(simulation, "I cash in my stake in the Tool stall.")[:2] == ("cash_stake", "holder:here:tools")
     for text in ("How is my stake in the Tool stall doing?", "I put the hammer into the Tool stall.", "I invest in Mara."):
-        assert holdings.stake_said(simulation, text) == ("", "", ""), text
-    assert holdings.asked_of_mine("How is my stake in the Tool stall doing?")
+        assert property_words.stake_said(simulation, text) == ("", "", ""), text
+    assert property_words.asked_of_mine("How is my stake in the Tool stall doing?")
 
 
 def test_the_hero_lends_a_person_at_most_some_days_of_wage() -> None:
@@ -756,13 +756,13 @@ def test_what_a_place_would_cost_is_told_and_what_one_owned_costs():
 def test_only_a_question_of_a_place_s_price_is_one():
     for text in ("What property could I buy here?", "How much would a workshop or a house cost me here?",
                  "Is there a stall for sale?", "What does it cost to rent a house here?"):
-        assert holdings.asked_of(text), text
+        assert property_words.asked_of(text), text
     for text in ("I buy a stall here.", "Whose house is that?", "How much is the stim patch?", "I sell my house."):
-        assert not holdings.asked_of(text), text
+        assert not property_words.asked_of(text), text
     for text, deal in (("I buy a house here on Lantern Street.", "buy_house"), ("I want to buy a stall.", "buy_stall"),
                        ("I sell my workshop.", "sell_workshop"), ("I rent a house for a month.", "rent_house"),
                        ("I buy a house plant.", ""), ("I rent a stall here.", ""), ("Can I buy a house?", ""),
                        ("I sell my cloth at the stall.", "")):
-        assert holdings.deal_said(text) == deal, text
-    assert holdings.asked_of_mine("How is my stall doing?") and holdings.asked_of_mine("What has our stall sold?")
-    assert not holdings.asked_of_mine("How is my mother?") and not holdings.asked_of_mine("I stock my stall.")
+        assert property_words.deal_said(text) == deal, text
+    assert property_words.asked_of_mine("How is my stall doing?") and property_words.asked_of_mine("What has our stall sold?")
+    assert not property_words.asked_of_mine("How is my mother?") and not property_words.asked_of_mine("I stock my stall.")

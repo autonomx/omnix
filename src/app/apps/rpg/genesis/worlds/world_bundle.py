@@ -14,6 +14,7 @@ from typing import Any, Iterable, Mapping
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .intrigue_checks import uses_intrigue
+from .profession_checks import uses_professions
 
 WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # Version 2 (evolution roadmap EV-2): a world's play sections may hold its level budgets; a version 1 bundle, made
@@ -26,7 +27,9 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # scale for it. An older install would open such a way to everyone. And (powers.md, 15) it may have sources of powers,
 # abilities that are powers, creatures and people who use them, and creatures that stand in their own way to a kind of
 # harm; people who teach powers and writings that hold them, devices that hold uses, laws and polities against a source,
-# and wards on its places. Both came in before any release read version 5.
+# and wards on its places. And (professions.md, 11) recipes, special materials,
+# yields, finds and words for the trades, and people and writings that teach a making. All came in before any release
+# read version 5.
 WORLD_BUNDLE_VERSION = 5
 SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5})
 _OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses", "wards"})
@@ -240,12 +243,15 @@ def bundle_version(data: Any) -> int:
     """The oldest bundle version that holds the world (its exported data, as JSON): 5 when a quest's way or the world
     itself has a conduct, or a fact changes who someone is (conduct-and-character.md), or it uses powers anywhere
     (powers.md), or its things, places, watch, people or quests use what stealth and intrigue reads
-    (stealth-and-intrigue.md, 17), or its author wrote of its buildings and works (building-and-places.md, 12); 4 when it names a price in points,
+    (stealth-and-intrigue.md, 17), or its author wrote of its buildings and works (building-and-places.md, 12), or it has
+    recipes, special materials, yields, finds or words for trades of its own, or somebody or something that teaches a
+    making (professions.md, 11); 4 when it names a price in points,
     a creature's attacks, a limit a turn, or has the mark that it names them (action-points.md, 3), or names or sells
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
-    if _has_conduct(data) or _uses_powers(data) or uses_intrigue(data) or _has_place_works(data):
+    if (_has_conduct(data) or _uses_powers(data) or uses_intrigue(data) or _has_place_works(data)
+            or uses_professions(data)):
         return 5
     return 4 if _names_points(data) else 3 if _uses_real_people(data) else 2
 

@@ -523,14 +523,19 @@ def goods_definitions(world_model: Mapping[str, Any], model: Mapping[str, Any]) 
 
     rows: dict[str, dict[str, Any]] = {}
     for key, good in _d(model.get("goods")).items():
-        if not key.startswith(GOODS_PREFIX):
-            continue
-        row = {"id": key, "name": GOODS_NAMES[good["group"]], "type": "goods", "kind": "goods",
-               "goods_group": good["group"], "price": Purse.of_copper(good["base"]).model_dump(),
-               "bulk": good["bulk"], "origin": "economy",
-               **({"spoils_per_day": good["spoils_k"]} if good["spoils_k"] else {})}
-        rows[key] = {**row, "gear": derived(world_model, row)}
+        if key.startswith(GOODS_PREFIX):
+            row = plain_good(good)
+            rows[key] = {**row, "gear": derived(world_model, row)}
     return rows
+
+
+def plain_good(good: Mapping[str, Any]) -> dict[str, Any]:
+    """The definition of a group's plain good by its figures, whether a market trades it or a ground alone bears it
+    (professions.md, 8.1)."""
+    return {"id": GOODS_PREFIX + good["group"], "name": GOODS_NAMES[good["group"]], "type": "goods", "kind": "goods",
+            "goods_group": good["group"], "price": Purse.of_copper(good["base"]).model_dump(),
+            "bulk": good["bulk"], "origin": "economy",
+            **({"spoils_per_day": good["spoils_k"]} if good["spoils_k"] else {})}
 
 
 def market_providers(world_model: Mapping[str, Any], model: Mapping[str, Any]
