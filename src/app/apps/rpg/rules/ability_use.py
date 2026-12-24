@@ -194,10 +194,12 @@ def health_owed(document: Mapping[str, Any], ability: Mapping[str, Any]) -> int:
 
 
 def spend(document: Mapping[str, Any], ability: Mapping[str, Any], *, turn_key: str = "",
-          supplies: int | None = None) -> list[StateChange]:
+          supplies: int | None = None, teaches: bool = True) -> list[StateChange]:
     """Using it: its cost paid, with the things it takes and one of its uses (powers.md, 3), its cooldown begun (a
-    sustained one's only as it ends), what it readies or holds begun, and practice in the skill it hangs off (ability-trees.md), none for one that costs nothing: the story's alone.
-    ``supplies``: how many of the thing it takes, where a failed working keeps some (powers.md, 10)."""
+    sustained one's only as it ends), what it readies or holds begun, and practice in the skill it hangs off
+    (ability-trees.md), none for one that costs nothing: the story's alone. ``supplies``: how many of the thing it
+    takes, where a failed working keeps some (powers.md, 10). ``teaches``: a working repeated doesn't
+    (perks-and-styles.md, 3.3)."""
     paid, health = costs(ability, document), health_owed(document, ability)
     simulation = _d(_sections.simulation_state_of(document))
     changes: list[StateChange] = [*(paying.paid_in_health(document, health) if health else ()), *things.payment(simulation, ability, supplies=supplies)]
@@ -215,7 +217,7 @@ def spend(document: Mapping[str, Any], ability: Mapping[str, Any], *, turn_key: 
                                       cooldown=cooldown(ability, document))
     changes += _quickened(document, in_fight(ability).quickens)
     skill_id = _skill_of(document, ability)[0]
-    if skill_id and not plain and not held_abilities.story_only(ability):
+    if teaches and skill_id and not plain and not held_abilities.story_only(ability):
         changes += progression.practice(simulation, skill_id, PRACTICE_PER_USE)[0]
     return changes
 

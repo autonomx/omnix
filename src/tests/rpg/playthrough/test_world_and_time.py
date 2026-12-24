@@ -69,13 +69,14 @@ def test_skill_practice_fills_a_rank_that_a_point_buys(launch, world) -> None:
     skill = play.player_state()["skills"][skill_id]
     assert skill["level"] == 0 and skill["practiced"] == 1 and skill["xp"] == 0 and skill["xp_to_next"] == 100
     assert f"Your {name} practice is full: a point now buys rank 1." in play.model.told()
-    full = play.turn(f"Practice {name.lower()} with a careful training drill.")  # a full bar waits for its point
-    assert full["visible_response"]["plain_text"] == f"Your {name} practice is full: a point buys its next rank."
+    play.turn(f"Practice {name.lower()} with a careful training drill.")  # the next bar fills while the rank waits
+    assert play.player_state()["skills"][skill_id]["xp"] == 5
     session = load_session(play.session_id)
     session["simulation_state"]["player_state"]["unspent_points"] = 1  # a level's point
     save_session(session, compact=False)
     play.turn(f"put a point in {name}")
-    assert play.player_state()["skills"][skill_id]["level"] == 1 and play.player_state()["unspent_points"] == 0
+    skill = play.player_state()["skills"][skill_id]
+    assert skill["level"] == 1 and skill["xp"] == 5 and play.player_state()["unspent_points"] == 0  # the bar is kept
     assert play.public()["player"]["skills"][skill_id]["level"] == 1  # the sheet shows it
 
 

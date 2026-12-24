@@ -94,6 +94,9 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `check.notice` | Noticing something is a roll; made, it names what lies here and who is about, and among people overhears a word going about | enforced | `rules/checks.py` | `unit/rpg/test_items_and_rest.py::test_a_search_names_what_lies_where_the_hero_stands_and_nothing_from_elsewhere` |  |
 | `check.steal` | Stealing is a roll, and who notices is another | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_the_notice_table` |  |
 | `check.medicine` | Treating by hand is a roll; a healer needs none | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_every_cell_of_the_remedy_table` |  |
+| `try.practice` | A first try teaches by its difficulty, half at a cost or failed at moderate or harder; only a success gives experience | enforced | `rules/checks.py` | `unit/rpg/test_same_try.py::test_a_hard_try_that_fails_teaches_half_and_gives_no_experience` |  |
+| `try.repeat` | The same try again within two hours has disadvantage and teaches nothing | enforced | `rules/checks.py` | `unit/rpg/test_same_try.py::test_the_same_success_twice_teaches_once` | At a person, two tries are the same unless each names one thing and they differ. Sky reading and workings too |
+| `skill.carry_over` | Practice goes on past a full bar, up to two ranks beyond the one bought | enforced | `rules/player/progression.py` | `unit/rpg/test_progression.py::test_one_award_earns_two_ranks_and_holds_the_next_bar_one_short_of_full` |  |
 
 ## What a skill's rank gives: one row for each effect
 

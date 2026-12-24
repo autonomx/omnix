@@ -533,7 +533,7 @@ def test_the_tree_view_says_of_every_node_what_the_rules_say() -> None:
     assert gunslinger["path_id"] == "gunslinger" and gunslinger["chosen"]
     pistols = gunslinger["skills"][0]
     assert [rank["state"] for rank in pistols["ranks"]] == ["owned", "buy", "locked", "locked", "locked"]
-    assert pistols["ranks"][1]["effects"] == "+2 damage" and pistols["practice"]["full"]
+    assert pistols["ranks"][1]["effects"] == "+2 damage" and pistols["practice"]["waiting"] == 1
     reflexes = gunslinger["skills"][1]
     assert reflexes["ranks"][0]["needs"] == [{"need": "practice", "words": "practice (0/50)"}]
     nodes = {row["ability_id"]: row for row in gunslinger["abilities"]}

@@ -5,8 +5,9 @@ Experience comes from fights won, quests finished, checks passed and first visit
 level n takes 100 x n more (level 2 at 100 in all, 3 at 300, 4 at 600, 5 at 1,000), and each level grows the hero's
 pools from their attributes (``level_growth``) and gives two points that wait until they are spent, never blocking
 play. A point buys a skill's next rank, two an ability (three a capstone), one +1 to an attribute (at most one a
-level for each attribute). Using a skill fills its practice; a full bar unlocks its next rank and waits there until
-a point buys it (Q-44): practice never raises a rank by itself. Pure: it returns the changes.
+level for each attribute). Using a skill fills its practice; a full bar earns its next rank, which waits there until
+a point buys it (Q-44): practice never raises a rank by itself. Practice goes on into the next bar, up to two ranks
+beyond the one bought (Q-1049; perks-and-styles.md, 3.2). Pure: it returns the changes.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ HP_PER_LEVEL = 5
 STAMINA_PER_LEVEL = 5
 MANA_PER_LEVEL = 5
 SKILL_RANK_MAX = _tree.RANK_MAX
+RANKS_WAITING = 2  # ranks practice may earn beyond the one bought; then the next bar stops one short of full (Q-1049)
 DISCOVERY_XP = 15  # the first visit to a named place
 QUEST_STEP_XP = 50  # a quest that names no experience pays this for each of its places (tuned, RQ-5.3)
 CHECK_XP = ((22, 35), (16, 20), (13, 10), (0, 5))  # a check passed: by difficulty, heroic to easy
@@ -123,31 +125,67 @@ def gain(simulation: Mapping[str, Any], amount: int) -> tuple[list[StateChange],
 
 # -- practice (Q-44) ----------------------------------------------------------------------------------------------------
 def practice(simulation: Mapping[str, Any], skill: str, amount: int) -> tuple[list[StateChange], list[str]]:
-    """``amount`` practice in one of the hero's skills: it fills toward the next rank, and a full bar waits there
-    for a point (no practice is earned past it). Nothing for a skill the hero does not have, or at rank 5."""
+    """``amount`` practice in one of the hero's skills: it fills as many bars as it reaches while fewer than two earned
+    ranks wait for a point, and holds the next one short of full while two do (what is over is lost). Nothing for a
+    skill the hero does not have, with rank 5 earned, or where it could add nothing."""
     skills = _d(_player(simulation).get("skills"))
     if skill not in skills or amount <= 0:
         return [], []
     row = _d(skills.get(skill))
-    rank, xp = _tree.hero_rank(row), int(row.get("xp") or 0)
-    practiced = max(rank, int(row.get("practiced") if row.get("practiced") is not None else rank))
-    name = _s(row.get("name")) or skill.replace("_", " ")
-    if practiced >= SKILL_RANK_MAX or practiced > rank:
-        return [], []  # mastered, or a full bar already waits for a point
-    needed = _tree.practice_needed(practiced)
+    rank, before, had = _tree.hero_rank(row), practiced_to(row), int(row.get("xp") or 0)
+    earned, xp = _practised(rank, before, had, amount)
+    if (earned, xp) == (before, had) or before >= SKILL_RANK_MAX:
+        return [], []
+    name, needed = _s(row.get("name")) or skill.replace("_", " "), _tree.practice_needed(earned)
+    change = SkillProgressed(skill_id=skill, level=rank, xp=xp, xp_to_next=needed, practiced=earned)
+    if earned == before:
+        return [change], [f"Your {name} practice grows ({xp}/{needed})."]
+    return [change], [f"Your {name} practice is full: " + (
+        f"a point now buys rank {earned}." if earned == rank + 1 else
+        f"points now buy {ranks_waiting(rank, earned)}.")]
+
+
+def _practised(rank: int, earned: int, xp: int, amount: int) -> tuple[int, int]:
+    """The rank earned and the bar toward the next after ``amount`` practice."""
     xp += amount
-    if xp < needed:
-        return ([SkillProgressed(skill_id=skill, level=rank, xp=xp, xp_to_next=needed, practiced=practiced)],
-                [f"Your {name} practice grows ({xp}/{needed})."])
-    return ([SkillProgressed(skill_id=skill, level=rank, xp=0, xp_to_next=_tree.practice_needed(practiced + 1),
-                             practiced=practiced + 1)],
-            [f"Your {name} practice is full: a point now buys rank {practiced + 1}."])
+    while earned < SKILL_RANK_MAX:
+        needed = _tree.practice_needed(earned)
+        if earned - rank >= RANKS_WAITING:
+            return earned, min(xp, needed - 1)
+        if xp < needed:
+            return earned, xp
+        xp, earned = xp - needed, earned + 1
+    return earned, 0
+
+
+def ranks_waiting(rank: int, earned: int) -> str:
+    """The ranks earned and not bought, in words: "rank 3", "ranks 3 and 4"."""
+    numbers = [str(number) for number in range(rank + 1, earned + 1)]
+    return f"rank {numbers[0]}" if len(numbers) == 1 else f"ranks {', '.join(numbers[:-1])} and {numbers[-1]}"
 
 
 def practiced_to(row: Mapping[str, Any]) -> int:
     """The highest rank of a hero's skill whose practice is earned."""
     rank = _tree.hero_rank(row)
     return max(rank, int(row.get("practiced") if row.get("practiced") is not None else rank))
+
+
+def can_practise(row: Mapping[str, Any]) -> bool:
+    """Whether practice could add anything to a hero's skill: not with rank 5 earned, nor with two ranks waiting for
+    points and the next bar one short of full."""
+    earned, xp = practiced_to(row), int(row.get("xp") or 0)
+    return earned < SKILL_RANK_MAX and _practised(_tree.hero_rank(row), earned, xp, 1) != (earned, xp)
+
+
+def practice_words(row: Mapping[str, Any]) -> str:
+    """Where a skill's practice stands: the ranks waiting for a point, and the bar toward the next to earn."""
+    rank, earned = _tree.hero_rank(row), practiced_to(row)
+    ready = f"{ranks_waiting(rank, earned)} ready for {'a point' if earned == rank + 1 else 'points'}" if (
+        earned > rank) else ""
+    bar = "" if earned >= SKILL_RANK_MAX else (f"{int(row.get('xp') or 0)} of {_tree.practice_needed(earned)}")
+    if not bar:
+        return ready or "mastered"
+    return f"{ready}, practice {bar} toward rank {earned + 1}" if ready else f"practice {bar}"
 
 
 # -- what the hero may buy, and what stands in the way -------------------------------------------------------------------

@@ -156,9 +156,9 @@ def _still_there(simulation: Mapping[str, Any], work: Working) -> bool:
 # -- its end ----------------------------------------------------------------------------------------------------------------
 
 def finish(document: Mapping[str, Any], ability: Mapping[str, Any], work: Working, *, turn_key: str, who: Present,
-           again: bool = False) -> Finished:
-    """The hours over, with the campaign as it stands then: ``who`` was there to notice as it began, ``again``: the same
-    was tried on the same thing a moment before."""
+           again: int = 0) -> Finished:
+    """The hours over, with the campaign as it stands then: ``who`` was there to notice as it began, ``again``: how
+    often the same was tried on the same thing in the two hours before. A repeat costs all it costs, and teaches nothing."""
     simulation = _d(_sections.simulation_state_of(document))
     lacking = ability_use.not_ready(document, ability) or (
         "" if _still_there(simulation, work) else f"{work.on[:1].upper()}{work.on[1:]} isn't here any more.")
@@ -173,7 +173,7 @@ def finish(document: Mapping[str, Any], ability: Mapping[str, Any], work: Workin
     band, done = rolled.band, rolled.band in DONE
     _supply, count = contract.supply_of(ability)
     changes: list[StateChange] = [*rolled.changes, *ability_use.spend(
-        document, ability, turn_key=turn_key, supplies=None if done else count - count // 2)]
+        document, ability, turn_key=turn_key, supplies=None if done else count - count // 2, teaches=not again)]
     lines = [*rolled.lines, *paying.told(changes)]
     if not done:
         lines.append(f"{power.name} comes to nothing." + (" Half of what it takes is saved." if count > 1 else ""))

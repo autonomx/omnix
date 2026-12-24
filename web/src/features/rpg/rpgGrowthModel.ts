@@ -28,7 +28,8 @@ export interface GrowthSkill {
   role: string;
   description: string;
   rank: number;
-  practice: { earned: number; needed: number; full: boolean; maxed: boolean };
+  /** The ranks earned and waiting for a point, and the bar toward the next rank to earn; `maxed`: none is left. */
+  practice: { waiting: number; toward: number; earned: number; needed: number; maxed: boolean; canPractise: boolean };
   ranks: GrowthRank[];
 }
 
@@ -218,10 +219,12 @@ function parseSkill(raw: unknown): GrowthSkill {
     description: firstString(skill.description) ?? '',
     rank: firstNumber(skill.rank) ?? 0,
     practice: {
+      waiting: firstNumber(practice.waiting) ?? 0,
+      toward: firstNumber(practice.toward) ?? 1,
       earned: firstNumber(practice.earned) ?? 0,
       needed: Math.max(1, firstNumber(practice.needed) ?? 50),
-      full: practice.full === true,
       maxed: practice.maxed === true,
+      canPractise: practice.can_practise === true,
     },
     ranks: list(skill.ranks).map((row) => {
       const rank = recordValue(row) ?? {};

@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     ThreatAnswered,
     TradeRemembered,
 )
+from app.apps.rpg.foundation.state import tries_book
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.dialogue import asks, disposition, threats
@@ -239,10 +240,15 @@ def test_a_check_aimed_before_any_ask_makes_and_meets_it() -> None:
     assert [type(change) for change in changes] == [AskMade, AskMet]
 
 
+def _plain(fact_id: str) -> disposition.Aim:
+    """A plain check that names one of theirs: aimed at no ask, and it says what it was about."""
+    return disposition.Aim(about=tries_book.about(fact_id))
+
+
 def test_a_priced_fact_is_a_plain_check_and_a_light_one_aims_nothing() -> None:
     simulation = _simulation()
-    assert disposition.aim(simulation, "persuade", PELL, topics=("fact:ledger",)) == disposition.Aim()
-    assert disposition.aim(simulation, "persuade", PELL, topics=("fact:weather",)) == disposition.Aim()
+    assert disposition.aim(simulation, "persuade", PELL, topics=("fact:ledger",)) == _plain("fact:ledger")
+    assert disposition.aim(simulation, "persuade", PELL, topics=("fact:weather",)) == _plain("fact:weather")
 
 
 def test_two_weighed_subjects_ask_which() -> None:
@@ -278,7 +284,7 @@ def test_a_check_naming_one_of_theirs_that_cannot_be_asked_for_is_a_plain_check(
     held = _apply(simulation, plan_changes(build_plan(simulation, PELL, "The depot?", topics=(DEPOT,), revision=7)))
     assert asks.payable_asks(held, PELL)
     for topic in ("fact:ledger", "fact:weather"):  # priced, and given freely: neither meets the depot ask
-        assert disposition.aim(held, "persuade", PELL, topics=(topic,)) == disposition.Aim(), topic
+        assert disposition.aim(held, "persuade", PELL, topics=(topic,)) == _plain(topic), topic
 
 
 # -- gated ways -----------------------------------------------------------------------------------------------------

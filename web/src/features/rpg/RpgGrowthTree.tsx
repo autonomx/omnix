@@ -153,6 +153,16 @@ export function RpgGrowthTree({ disabled, onApplyLoadoutAction, onSelectCommand,
   );
 }
 
+/** "Rank 3 ready for a point. Practice 60 / 200 toward rank 4": what waits to be bought, and what is being earned. */
+function practiceWords({ practice, rank }: GrowthSkill): string {
+  const waiting = Array.from({ length: practice.waiting }, (_, index) => rank + index + 1);
+  const ready = waiting.length > 1
+    ? `Ranks ${waiting.slice(0, -1).join(', ')} and ${waiting[waiting.length - 1]} ready for points`
+    : waiting.length ? `Rank ${waiting[0]} ready for a point` : '';
+  const bar = practice.maxed ? '' : `Practice ${practice.earned} / ${practice.needed} toward rank ${practice.toward}`;
+  return [ready, bar].filter(Boolean).join('. ') || 'Mastered';
+}
+
 function SkillChain({ branches, onSelect, selection, skill }: {
   branches: Array<{ rank: number; branch: GrowthBranch }>;
   onSelect: (selection: Selection) => void;
@@ -160,11 +170,6 @@ function SkillChain({ branches, onSelect, selection, skill }: {
   skill: GrowthSkill;
 }) {
   const percent = skill.practice.maxed ? 100 : Math.min(100, Math.round((skill.practice.earned / skill.practice.needed) * 100));
-  const practiceWords = skill.practice.maxed
-    ? 'Mastered'
-    : skill.practice.full
-      ? `Practice full: a point buys rank ${skill.rank + 1}`
-      : `Practice ${skill.practice.earned} / ${skill.practice.needed} toward rank ${skill.rank + 1}`;
   return (
     <section className="rpg-growth-skill" aria-label={`${skill.name}, rank ${skill.rank}`}>
       <div className="rpg-growth-skill-head">
@@ -195,12 +200,12 @@ function SkillChain({ branches, onSelect, selection, skill }: {
         aria-valuemax={skill.practice.needed}
         aria-valuemin={0}
         aria-valuenow={skill.practice.maxed ? skill.practice.needed : skill.practice.earned}
-        className={`rpg-growth-practice${skill.practice.full ? ' rpg-growth-practice-full' : ''}`}
+        className={`rpg-growth-practice${skill.practice.waiting ? ' rpg-growth-practice-full' : ''}`}
         role="progressbar"
       >
         <span style={{ width: `${percent}%` }} />
       </div>
-      <small className="rpg-growth-practice-words">{practiceWords}</small>
+      <small className="rpg-growth-practice-words">{practiceWords(skill)}</small>
       {branches.length ? (
         <ul className="rpg-growth-branches">
           {branches.map(({ rank, branch }) => (
@@ -295,7 +300,7 @@ function GrowthDetail({ disabled, onAct, onGrow, onSelectCommand, path, selectio
     if (rank.state === 'buy') {
       actions.push({ label: `Buy rank ${rank.rank} · 1 point`, primary: true, run: () => onGrow(`skill:${skill.id}`, `put a point in ${skill.name}`) });
     }
-    if (!skill.practice.full && !skill.practice.maxed) {
+    if (skill.practice.canPractise) {
       actions.push({ label: 'Practise for an hour', run: () => onSelectCommand(`practise ${skill.name}`) });
     }
   } else if (ability) {

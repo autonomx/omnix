@@ -287,6 +287,8 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                                      tone="loss" if change.failed else "gain"))
         elif isinstance(change, EndingShut):
             facts.append(OutcomeFact(kind="quest", text=f"No longer open to you: {change.label}", tone="loss"))
+        elif isinstance(change, CheckResolved) and change.kind == "forecast":
+            continue  # the sky read: the rule's own line tells it, with its roll (rules/forecast.py)
         elif isinstance(change, CheckResolved):
             facts.append(OutcomeFact(
                 kind="check", text=(f"{change.kind.replace('_', ' ').capitalize()}: d20 {change.natural} "

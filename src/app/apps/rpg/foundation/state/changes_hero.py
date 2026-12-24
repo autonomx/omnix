@@ -101,7 +101,8 @@ class ExperienceGained(_Change):
 
 class SkillProgressed(_Change):
     """A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and
-    a full bar marks that rank practised (``practiced``); only points buy a rank (``PointsSpent``)."""
+    a full bar marks that rank practised (``practiced``) and starts the next, up to two beyond the rank bought
+    (perks-and-styles.md, 3.2); only points buy a rank (``PointsSpent``)."""
 
     type: Literal["skill_progressed"] = "skill_progressed"
     skill_id: str = Field(min_length=1)
@@ -393,6 +394,9 @@ class CheckResolved(_Change):
     # the check makes and resolves against on the same turn.
     ask_id: str = ""
     subject: str = ""
+    # What a talk check was about, by name (``tries_book.py``): used only to tell whether a later try is the same one
+    # (perks-and-styles.md, 3.3). Empty where the line named nothing the code can tell apart.
+    about: str = ""
     # What a medicine check did, and to which wound, limb or illness (disease-and-medicine.md, 5): tried again, it is
     # the same attempt only on the same thing. Unset for every other check.
     treatment: str = ""

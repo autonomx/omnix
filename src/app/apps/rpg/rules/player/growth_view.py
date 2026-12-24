@@ -30,8 +30,6 @@ def _skill(tree: Mapping[str, Any], player: Mapping[str, Any], skill_id: str, sk
     row = _d(_d(player.get("skills")).get(skill_id))
     rank = _tree.hero_rank(row)
     practiced = progression.practiced_to(row)
-    full = practiced > rank
-    needed = _tree.practice_needed(rank)
     needs = progression.skill_needs(player, skill_id) if rank < _tree.RANK_MAX else []
     ranks = []
     for number in range(1, _tree.RANK_MAX + 1):
@@ -46,8 +44,10 @@ def _skill(tree: Mapping[str, Any], player: Mapping[str, Any], skill_id: str, sk
     return {
         "skill_id": skill_id, "name": _s(skill.get("name")) or skill_id, "role": _s(skill.get("role")),
         "description": _s(skill.get("description")), "rank": rank,
-        "practice": {"earned": needed if full else int(row.get("xp") or 0), "needed": needed, "full": full,
-                     "maxed": rank >= _tree.RANK_MAX},
+        # The ranks earned and waiting for a point, and the bar toward the next to earn (perks-and-styles.md, 3.2).
+        "practice": {"waiting": practiced - rank, "toward": min(practiced + 1, _tree.RANK_MAX),
+                     "earned": int(row.get("xp") or 0), "needed": _tree.practice_needed(practiced),
+                     "maxed": practiced >= _tree.RANK_MAX, "can_practise": bool(row) and progression.can_practise(row)},
         "ranks": ranks,
     }
 

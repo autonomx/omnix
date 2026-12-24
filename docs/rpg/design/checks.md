@@ -22,8 +22,12 @@ someone.
 - Outcome by margin: ≥ +5 strong success (extra benefit), ≥ 0 success, −1 to −4 success at a cost (time, HP,
   suspicion, noise), ≤ −5 failure with a consequence. A natural 20 is at least a success; a natural 1 at most a
   success at a cost.
-- Retrying the same check on the same target in the same scene is at +2 difficulty and costs time.
-- Success grants skill XP (RQ-5.3): 10 for moderate, scaled by difficulty.
+- Retrying the same check on the same target in the same place within two hours has disadvantage, costs its time and
+  teaches nothing: no practice and no experience (perks-and-styles.md, 3.3). At a person, two tries are the same unless
+  the talk of each names one thing of theirs and the two differ (`CheckResolved.about`,
+  `foundation/state/tries_book.py`).
+- A first try is practice: a success 10 for moderate, scaled by difficulty; a success at a cost half of that, and so
+  does a failure at moderate difficulty or harder. Only a success gives experience.
 
 ## State it changes
 
@@ -53,9 +57,10 @@ intelligence, wisdom (modifier (score - 10) // 2). A target's difficulty is its 
 and no one's regard moves); sneak or a lock that fails costs those present 5 or 2 regard; a climb at a
 cost or failed costs 3 or 6 health; recalled lore tells a creature's tags and, on a success, its weakness; a search
 or notice tells what lies here, and a notice among people overhears the word going about (news-and-reputation.md,
-section 7). What gives a clumsy try away is seen by the awake only. Each check takes 10 minutes (20 where it says so). `CheckResolved` keeps the last 20
-checks (`simulation_state.checks`), which a retry is judged against. Not yet: the shopkeeper's discount, the
-pressure a noise raises, lore as `KnowledgeShared`, the outcome card's roll (RQ-7.2).
+section 7). What gives a clumsy try away is seen by the awake only. Each check takes 10 minutes (20 where it says
+so). `simulation_state.checks` keeps every check of the last two hours and never fewer than the last 20, 60 at most;
+a retry is judged against them. While all 60 are recent, every try counts as a repeat. Not yet: the shopkeeper's
+discount, the pressure a noise raises, lore as `KnowledgeShared`, the outcome card's roll (RQ-7.2).
 
 ## Out of scope
 

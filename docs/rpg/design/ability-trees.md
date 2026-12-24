@@ -79,7 +79,10 @@ the checker decides.
 - **Skill ranks:** 0 to 5. Buying rank n + 1 needs a point, the hero's level ≥ n, and the skill's practice for it
   full (Q-44). Practice comes from use: a check with the skill, a blow with its weapon, the Practice action (5, once
   an in-game hour per skill), the amounts today's skill experience uses; 50 × (n + 1) fills it. Practice never
-  raises a rank by itself; it waits, full, until a point is spent. A rank bought empties its practice.
+  raises a rank by itself; it waits, full, until a point is spent. Buying a rank takes only what it needed: practice
+  beyond that stays, and goes on filling while a rank waits, up to two ranks beyond the one bought
+  ([perks-and-styles.md](perks-and-styles.md), 3.2). A failure at difficulty 13 or more teaches half, and the same try
+  again within two hours nothing (3.3).
 - **Tree:** 3 to 4 paths. Each path holds 2 to 4 skills and the abilities that branch off them; an ability needs any
   of a skill rank, a parent ability, a level, an augment. Tiers: tier 1 needs a rank 1 or nothing, tier 2 rank 2 or a
   tier-1 parent and level 3, tier 3 level 6, the capstone level 9 and rank 4. A path chosen at creation gives its

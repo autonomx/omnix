@@ -22,7 +22,7 @@ const payload = {
         skills: [
           {
             skill_id: 'pistols', name: 'Pistols', role: 'weapon', description: 'Anything that fires.', rank: 1,
-            practice: { earned: 100, needed: 100, full: true, maxed: false },
+            practice: { waiting: 1, toward: 3, earned: 60, needed: 150, maxed: false, can_practise: true },
             ranks: [
               { rank: 1, effects: '+1 to hit', ...owned },
               { rank: 2, state: 'buy', effects: '+2 damage', needs: [] },
@@ -33,7 +33,7 @@ const payload = {
           },
           {
             skill_id: 'reflexes', name: 'Reflexes', role: 'defense', description: '', rank: 0,
-            practice: { earned: 20, needed: 50, full: false, maxed: false },
+            practice: { waiting: 0, toward: 1, earned: 20, needed: 50, maxed: false, can_practise: true },
             ranks: [1, 2, 3, 4, 5].map((rank) => ({
               rank, state: 'locked', effects: '+1 defense',
               needs: [{ need: rank === 1 ? 'practice' : 'rank', words: rank === 1 ? 'practice (20/50)' : `rank ${rank - 1} first` }],
@@ -136,7 +136,7 @@ describe('the growth tree', () => {
     expect(screen.getByText('2', { selector: '.rpg-growth-points strong' })).toBeInTheDocument();
     const ranks = within(screen.getByRole('list', { name: 'Pistols ranks' })).getAllByRole('button');
     expect(ranks.map((button) => button.className.match(/rpg-growth-(owned|buy|locked)/)?.[1])).toEqual(['owned', 'buy', 'locked', 'locked', 'locked']);
-    expect(screen.getByText('Practice full: a point buys rank 2')).toBeInTheDocument();
+    expect(screen.getByText('Rank 2 ready for a point. Practice 60 / 150 toward rank 3')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Reflexes practice' })).toHaveAttribute('aria-valuenow', '20');
     expect(screen.getByRole('button', { name: 'Dead Eye: Locked' })).toHaveTextContent('Needs Pistols 2, Smartlink installed');
     expect(screen.getByRole('button', { name: 'Quickdraw: Owned' })).toHaveTextContent('Owned · hotbar 1');
@@ -147,6 +147,7 @@ describe('the growth tree', () => {
     // The first thing a point can buy is selected: Pistols rank 2.
     const detail = screen.getByRole('complementary', { name: 'Selected node' });
     expect(detail).toHaveTextContent('+2 damage');
+    expect(within(detail).getByRole('button', { name: 'Practise for an hour' })).toBeInTheDocument();
     fireEvent.click(within(detail).getByRole('button', { name: 'Buy rank 2 · 1 point' }));
     expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'skill:pistols' });
 

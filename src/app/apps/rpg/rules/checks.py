@@ -4,8 +4,9 @@ Pure and seeded: ``check`` reads the campaign and returns the changes. The roll 
 it gives (its ranks' check effects; ability-trees.md) + the attribute's modifier + the situation's (+2 from someone
 who trusts the hero, -2 from someone wary of them, less the hero's condition penalties) against the difficulty: what
 the world sets for the target, else moderate. The margin decides: a strong success, a success, a success at a cost,
-or a failure with a consequence; a natural 20 is at least a success and a natural 1 at most a success at a cost. Trying the same thing again on the same target, in the
-same place within two hours, has disadvantage.
+or a failure with a consequence; a natural 20 is at least a success and a natural 1 at most a success at a cost.
+Trying the same thing again on the same target, in the same place within two hours, has disadvantage and teaches nothing
+(perks-and-styles.md, 3.3); a first try at something of moderate difficulty or harder teaches a little even failed.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import tries_book
 from app.apps.rpg.foundation.state.changes import (
     EcologyAdvanced,
     CheckResolved,
@@ -31,7 +33,6 @@ from app.apps.rpg.rules.powers import finding, harm as harms
 from app.apps.rpg.foundation.state import access as _sections
 
 DIFFICULTIES = {"trivial": 5, "easy": 10, "moderate": 13, "hard": 16, "very_hard": 19, "heroic": 22}
-RETRY_WINDOW_TICKS = 12  # the same try again, here, within two hours (a tick is 10 minutes)
 MINUTES = 10
 # The attribute each kind of check rests on; the skill is the hero's own that covers it (ability-trees.md).
 _RESTS_ON = {
@@ -42,17 +43,20 @@ _RESTS_ON = {
     "burn": "dexterity",  # setting fire to a building (building-and-places.md, 4.2): only its own rule asks for it
 }
 _AS = {"burn": "pick_lock"}  # a check made as another is: its difficulty, its skill and what helps it, but for the tools
+_TALKS = frozenset({"persuade", "deceive", "intimidate"})  # the checks that are about something (``retried``)
 # What a quest's step may ask a check of (world_play_sections.QuestCondition), and a world's check skills cover.
 CHECK_KINDS = growth_tree.CHECK_KINDS
 _XP_SCALE = {5: 0.2, 10: 0.5, 13: 1.0, 16: 1.5, 19: 2.0, 22: 3.0}
 SKILL_XP = 10  # a success at moderate difficulty
+TEACHES_FAILED = DIFFICULTIES["moderate"]  # a failure at something easier teaches nothing
 WORKING = "working"  # a power that takes hours (powers.md, 10): its own rule asks for the check, no player or quest does
 
 
 @dataclass(frozen=True)
 class Worked:
     """What sets a working's check apart: the attribute its power skill names, that skill (whose ranks at a blow stand
-    in for a check's), what it is worked on, and whether it was tried on the same thing a moment before it began."""
+    in for a check's), what it is worked on, and how often it was tried on the same thing in the two hours
+    before it began."""
 
     ability_id: str
     name: str
@@ -60,7 +64,7 @@ class Worked:
     attribute: str
     seed: str
     on: str = ""  # what it is worked on, by name
-    again: bool = False
+    again: int = 0
 
 
 @dataclass(frozen=True)
@@ -163,15 +167,29 @@ def _gear_help(simulation: Mapping[str, Any], kind: str) -> tuple[int, list[str]
     return worn + tool, [*([tool_name] if tool_name else []), *pieces]
 
 
-def retried(simulation: Mapping[str, Any], kind: str, target_id: str, here: str, subject: str = "",
-            treatment: str = "") -> bool:
-    """Whether the same try was made here within two hours; a working's ``subject`` is the ability worked."""
+def retried(simulation: Mapping[str, Any], kind: str, target_id: str, here: str | None, subject: str = "",
+            treatment: str = "", about: str = "") -> int:
+    """How often the same try was made here within two hours: the one test for the disadvantage of a second try and for
+    whether it teaches. A working's ``subject`` is the ability worked, a reading of the sky's its region and front, read
+    anywhere in it (``here`` None). ``about``: what a talk with somebody is about (``tries_book.py``). While the list is
+    full of recent checks nobody can tell, so every try is a repeat, and a later one."""
     tick = int(simulation.get("tick") or 0)
-    return any(_s(_d(row).get("kind")) == kind and _s(_d(row).get("target_id")) == target_id
-               and (not subject or _s(_d(row).get("subject")) == subject)
-               and _s(_d(row).get("treatment")) == treatment  # another treatment of the same person is another try
-               and _s(_d(row).get("location_id")) == here and tick - int(_d(row).get("tick") or 0) <= RETRY_WINDOW_TICKS
-               for row in _l(_d(simulation.get("checks")).get("history")))
+    history = [_d(row) for row in _l(_d(simulation.get("checks")).get("history"))]
+    found = sum(1 for row in history if tries_book.recent(row, tick) and _s(row.get("kind")) == kind
+                and _s(row.get("target_id")) == target_id and (not subject or _s(row.get("subject")) == subject)
+                and _s(row.get("treatment")) == treatment  # another treatment of the same person is another try
+                and (here is None or _s(row.get("location_id")) == here)
+                and (kind not in _TALKS or tries_book.same_matter(_s(row.get("about")), about)))
+    return max(2, found) if tries_book.crowded(history, tick) else found
+
+
+def taught(band: str, worth: int) -> int:
+    """The practice a first try at difficulty ``worth`` gives: a success its share, a success at a cost half of that,
+    and so does a failure at something of moderate difficulty or harder."""
+    share = max(1, round(SKILL_XP * _XP_SCALE.get(worth, worth / 13)))
+    if band in {"strong", "success"}:
+        return share
+    return max(1, share // 2) if band == "cost" or worth >= TEACHES_FAILED else 0
 
 
 def _name(record: Mapping[str, Any], fallback: str) -> str:
@@ -320,11 +338,12 @@ def _care(treatment: str, record: Mapping[str, Any], target_id: str) -> str:
 
 
 def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn_key: str = "",
-          difficulty: int | None = None, ask_id: str = "", subject: str = "", treatment: str = "",
+          difficulty: int | None = None, ask_id: str = "", subject: str = "", about: str = "", treatment: str = "",
           worked: Worked | None = None, bare: bool = False, named: str = "") -> CheckOutcome:
     """One check: the roll against the difficulty (the target's, or what the situation sets: ``difficulty``), and what
     it leads to. ``ask_id`` and ``subject``: the person's ask it is aimed at, or the subject whose ask it makes
-    (``rules/dialogue/disposition.aim``); the ask step reads them from ``CheckResolved``. ``treatment``: the care a
+    (``rules/dialogue/disposition.aim``); the ask step reads them from ``CheckResolved``.
+    ``about``: what the talk is about, to tell this try from another at the same person. ``treatment``: the care a
     ``medicine`` check is for, whose outcome health's rule says (``rules/health/treat.py``). ``worked``: a working's
     own terms (powers.md, 10), whose hours are its whole time. ``bare``: the roll leads to nothing of its own (an
     ending's check: only the ending's outcome does or says anything; deep-quests.md, 2). ``named``: what the player
@@ -336,7 +355,8 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     here = routines.hero_location(simulation)
     worth = _difficulty(record, like) if difficulty is None else int(difficulty)  # what a success pays by
     difficulty = worth + check_shift(simulation)  # the campaign's check difficulty (settings.md)
-    again = worked.again if worked else retried(simulation, kind, target_id, here, treatment=treatment)
+    again = worked.again if worked else retried(simulation, kind, target_id, here, treatment=treatment,
+                                                      about=about)
     causes = ("tried_again",) if again else ()
     terms, skill = _terms(simulation, like, target_kind, target_id, worked)
     helped, pieces = _gear_help(simulation, kind)  # the tool used and what is worn (gear-and-items.md)
@@ -374,16 +394,18 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
                  + (f", {'spending' if held.spent else 'holding'} {held.name}" if held.amount else "")
                  + f": d20 {natural}{rolls.edge_words(rolled, causes)} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {difficulty}, "
                    f"{words[band]}.")
-    if band in {"strong", "success"}:  # a success is practice, and earns the hero experience (ability-trees.md)
-        paid = worth  # the try's own difficulty, not the setting's
-        gained, xp_lines = progression.practice(simulation, skill, max(1, round(SKILL_XP * _XP_SCALE.get(
-            paid, paid / 13))))
-        earned, hero_lines = progression.gain(simulation, progression.check_xp(paid))
+    practice = 0 if again else taught(band, worth)  # by the try's own difficulty, not the setting's
+    if practice:
+        gained, xp_lines = progression.practice(simulation, skill, practice)
+        # Only a success earns the hero experience (ability-trees.md), and, as practice, only the first of the same.
+        won = band in {"strong", "success"}
+        earned, hero_lines = progression.gain(simulation, progression.check_xp(worth)) if won else ([], [])
         changes, lines = [*changes, *gained, *earned], [*lines, *xp_lines, *hero_lines]
     result: dict[str, Any] = {"kind": kind, "target_id": target_id, "location_id": here, "natural": natural, "bonus": bonus,
               "total": total, "difficulty": difficulty, "margin": margin, "band": band, "skill": skill,
               "minute": routines.clock(simulation), **({"ask_id": ask_id} if ask_id else {}),
               **({"subject": worked.ability_id if worked else subject} if worked or subject else {}),
+              **({"about": about} if about else {}),
               **({"treatment": treatment} if treatment else {}), **rolls.edge_record(rolled)}
     shown = die(worked.name if worked else check_label(kind, _name(record, "") if target_id else ""), natural, bonus=bonus, against=difficulty,
                 result=band, chosen=True, terms=terms, rolled=rolled, causes=causes)
@@ -391,4 +413,4 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
                         record=result, rolls=(shown,))
 
 
-__all__ = ["DIFFICULTIES", "WORKING", "CheckOutcome", "Worked", "check", "lock_difficulty", "retried"]
+__all__ = ["DIFFICULTIES", "WORKING", "CheckOutcome", "Worked", "check", "lock_difficulty", "retried", "taught"]
