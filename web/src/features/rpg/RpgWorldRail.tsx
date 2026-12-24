@@ -18,7 +18,8 @@ const MAP_ART_SRC = '/rpg/glimmerdeep-pass-map.svg';
 /** The conditions that change what the hero does now; the rest are in the World panel. */
 const NEAR_CONDITIONS: ReadonlySet<string> = new Set(['Weather', 'Temperature', 'Light', 'Hazards']);
 /** How a promise the hero made stands, as a person's memory of it says. */
-const PROMISE_LABELS: Readonly<Record<string, string>> = { open: 'still open', kept: 'kept', broken: 'broken' };
+const PROMISE_LABELS: Readonly<Record<string, string>> = { open: 'still open', kept: 'kept', broken: 'broken',
+  void: 'came to nothing' };
 /** Two arrows pointing out: the icon that opens the interactive map. */
 const EXPAND_ICON = (
   <svg aria-hidden="true" fill="none" focusable="false" height="16" stroke="currentColor" strokeLinecap="round"

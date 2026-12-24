@@ -170,7 +170,7 @@ def lesson(simulation: Mapping[str, Any], npc_id: str, trade: str) -> Outcome:
     if purse(simulation) < cost:
         return no(f"{who} asks {coins(cost, simulation)} for a lesson; you have {coins(purse(simulation), simulation)}.")
     met = npc_id if P.master(simulation, npc_id, trade) and trade != T.MASONRY else ""
-    after = T.practised(simulation, trade, T.LESSON_POINTS, lesson=True, master_met=met)
+    after = T.practised(simulation, trade, T.LESSON_POINTS, lesson=True, master_met=met, teacher=npc_id)
     word = T.word(simulation, trade)
     changes: list[Any] = [PurseChanged(delta_copper=-cost, reason=f"a lesson in {word}",
                                        counterparty=market_trade.payee(simulation, npc_id, "sink:service"))] if cost else []

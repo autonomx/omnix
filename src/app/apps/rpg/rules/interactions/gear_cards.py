@@ -328,6 +328,11 @@ def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping
     compared = compare(simulation, snap, item_id=_s(item.get("item_id") or item.get("id")))
     if compared:
         out["compare"] = compared
+    if item.get("made_for"):
+        from app.apps.rpg.rules.crafts.orders import for_whom
+
+        if whom := for_whom(simulation, item):  # ordered of the hero, while the order is open (professions.md, 9)
+            out["made_for"] = whom
     return out
 
 

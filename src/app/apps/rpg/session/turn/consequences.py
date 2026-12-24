@@ -141,6 +141,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.party.stories import personal_stories
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.economy.hauling import offers as haul_offers
+    from app.apps.rpg.rules.crafts.orders import turn as order_turn
     from app.apps.rpg.rules.economy.credit import credit_turn
     from app.apps.rpg.rules.economy.crime import law_turn
     from app.apps.rpg.rules.economy.property import property_turn
@@ -205,6 +206,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: pressure_offers(simulation) if met else ([], []),
                  # hauling contracts: offered, lapsed, or their surety forfeit (world-economy.md, 13)
                  lambda simulation: haul_offers(simulation) if met else ([], []),
+                 # a piece ordered of the hero: settled wherever they are, offered where they are seen (professions.md, 9)
+                 lambda simulation: order_turn(simulation, offering=bool(met), revision=revision),
                  # goods asked for where a market runs short (world-economy.md, 17)
                  lambda simulation: shortage_offers(simulation) if met else ([], []),
                  # brokers of paid work where the hero is: a first board, a keeper, workers, a promotion taken

@@ -33,7 +33,7 @@ def test_a_published_world_keeps_the_trades_bands(world: dict[str, Any]) -> None
 
     money = rpg_trades_sim.bands("world", world["simulation"], levels=(1,))
     assert money["broken"] == []
-    assert money["recipes"] and money["apart"]
+    assert money["recipes"] and money["apart"] and money["closest"]["orders"][0] > 0
     days = rpg_trades_practice.counts("world", world["simulation"])
     assert days["broken"] == []
     for trade in world["trades"]:

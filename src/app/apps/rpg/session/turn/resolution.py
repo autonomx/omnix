@@ -641,6 +641,11 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
     if mechanic in {"talk", "give"} and (kept := visiting.refused(simulation, planned, slots)):
         return Resolution([next_turn(session)], [kept], refused=True, told=False)
     if mechanic == "give":
+        from app.apps.rpg.session.turn.crafts import handed_over
+
+        planned, asked = handed_over(session, planned)
+        if asked is not None:
+            return asked
         given = give_item(simulation, planned.target_id, planned.second_target_id, quantity=slots.quantity,
                           everything=slots.everything)
         return Resolution(timed_changes(session, given.changes, given.minutes), given.lines, minutes=given.minutes,

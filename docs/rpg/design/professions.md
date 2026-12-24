@@ -565,7 +565,7 @@ A shopkeeper who sells a trade's things and **knows that the hero is able in tha
     hero has made before (its definition has a row in `made`, also one with 0; nothing in a pack says who made a thing, so what they learn is that the hero makes such things, which is true); and to one who taught the hero in that trade.
   - **Word** is the deed of a master's piece (section 12), once it has reached the settlement and names the hero there. Often there is none: a piece made with nobody outside the party there stays a record that never travels (`word/deeds._Maker.make`), the word may not know the hero's name, and it is dropped 60 days after it last arrived somewhere.
     So it is a bonus, and the memory is the road to rely on. A shopkeeper who makes an offer because of the word alone gets the memory with it, in the same turn, so they don't forget it when the word is gone.
-  - One function, `orders.knows_craft(simulation, npc, trade)`, asks for both. Somebody who saw the hero as a learner knows nothing of the kind yet, and a memory that was crowded out by weightier ones is made anew the next time they see it. The player can bring it
+  - One function, `repute.knows_craft(simulation, npc, trade)`, asks for both. Somebody who saw the hero as a learner knows nothing of the kind yet, and a memory that was crowded out by weightier ones is made anew the next time they see it. The player can bring it
     about: sell the good piece to the shop from which the orders are to come.
 - **What:** a definition they sell, or one of the world's of a kind they sell, that the hero knows of, knows the pattern of or could learn here, and that is to be had in play (3.2); rare if the hero is a master, else
   uncommon.
@@ -609,7 +609,7 @@ A shopkeeper who sells a trade's things and **knows that the hero is able in tha
   - The mark goes where the row goes: dropped and picked up, or improved (the new id takes the same ending). A strongbox takes the ending off an id today
     (`reducer._as_added`, for stolen things); it does so from now on only for a row with an `act_id`.
 - **Delivered** by giving it to them. The quest's `give` step names the quest beside the definition (`made_for`), and `progress._is_given` then asks that the id of what was given ends in it.
-  One without the mark is a gift like any other, and the hero is asked before it goes (6.1): "That isn't of your making. Give it all the same?"
+  One without the mark is a gift like any other, and the hero is asked before it goes (6.1): "That isn't the piece they ordered: it has to be of your own making, for them. Give it all the same?"
 - When the order is over without its piece handed in, the mark means nothing any more. The piece is sold or worn as it is.
 - **Where the quest's code has to know it.** A haul is told by its own row on the quest, and each step asks for that row. An order gets a row of the same kind, `order`, and a branch beside each: the taking
   (`rules/player/requests.py`: `orders.taken` puts the coin aside, or refuses, or, when the shop hasn't got it, returns the end of the offer as its change, which `accept_quest` passes on without starting the quest), the payment (`rules/quest/arrival.py`: `orders.delivered`, beside `haul` and `shortage`; the quest writes no reward of its own beside it), and
@@ -868,7 +868,7 @@ Added to `scripts/rpg_economy_sim.py`, on every fixture world, at levels 1, 5 an
   off. What is left is at most the level's quest reward a day, for a hero of every trade level with an attribute bonus of +3 and +5. The same for a day of the best mix: the dearest recipe first, then what still fits;
 - a day of gathering and making from what was gathered: under the same figure;
 - gathering for a month round one settlement's grounds: at most a day's paid work a day on average;
-- orders: at most one quest's reward a week;
+- orders: at most one quest's reward a week, the goods paid;
 - taking apart everything a shop sells: always a loss.
 
 **If the second fails** the first figure to change is the trade's bonus on the check, not Q-235's step.

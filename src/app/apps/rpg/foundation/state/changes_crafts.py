@@ -14,7 +14,8 @@ CraftLevel = Literal["learning", "able", "master"]
 class TradeChanged(_Change):
     """How far the hero is in one trade (professions.md, section 3): begun, practised, a lesson taken, a level reached.
     ``day_points`` are the trade's points of ``day``; ``repeat_day`` is the last day a repeat gave its point.
-    ``master_met`` and ``masterpiece`` are named once each, on the turn that brought them."""
+    ``master_met`` and ``masterpiece`` are named once each, on the turn that brought them. ``reached`` is a level come
+    to on this turn and ``teacher`` who gave its lesson: for what is told and remembered of it, never stored."""
 
     type: Literal["trade_changed"] = "trade_changed"
     trade: CraftTrade
@@ -26,6 +27,8 @@ class TradeChanged(_Change):
     lesson_day: int | None = Field(default=None, ge=0)
     master_met: str = Field(default="", max_length=200)
     masterpiece: str = Field(default="", max_length=200)
+    reached: Literal["", "able", "master"] = ""
+    teacher: str = Field(default="", max_length=200)
 
 
 class HandsUsed(_Change):

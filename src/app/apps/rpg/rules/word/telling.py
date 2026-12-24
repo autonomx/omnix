@@ -119,12 +119,14 @@ _VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "r
           "helped": "did a service for", "kept_word": "kept their word to", "broke_word": "broke their word to",
           "lied": "lied about", "fought": "fought in the battle at", "took_office": "took office in",
           "lost_office": "lost office in", "profaned": "broke what is held sacred",
-          "renounced": "renounced their faith", "healed": "healed", "brought_sickness": "brought the sickness to"}
+          "renounced": "renounced their faith", "healed": "healed", "brought_sickness": "brought the sickness to",
+          "mastered": "made a master's piece"}
 # a verb's words where no one is named as its object; any other takes "someone"
 _ALONE = {"defeated": "won a fight", "offence": "broke the law", "lied": "was caught in a lie",
           "fought": "fought in a battle", "took_office": "took office", "lost_office": "lost office",
           "brought_sickness": "brought a sickness",
-          "profaned": _VERBS["profaned"], "renounced": _VERBS["renounced"]}
+          "profaned": _VERBS["profaned"], "renounced": _VERBS["renounced"],
+          "mastered": _VERBS["mastered"]}
 _NAMED_MOST = 3  # the names a plain line gives before it counts the rest
 
 

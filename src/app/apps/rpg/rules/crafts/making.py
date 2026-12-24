@@ -315,6 +315,7 @@ def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, n
           agreed: Iterable[str] = (), things: tuple[str, ...] = ()) -> Outcome:
     """A thing made at a station here from what the hero carries (section 14 of world-economy.md)."""
     from app.apps.rpg.foundation.state.changes import PurseChanged
+    from app.apps.rpg.rules.crafts.orders import bound
     from app.apps.rpg.rules.dice import die
     from app.apps.rpg.rules.economy.trade import _paid_to, coins
 
@@ -343,7 +344,7 @@ def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, n
         changes.append(PurseChanged(delta_copper=-plan["rent"], reason=f"rented {word}",
                                     counterparty=_paid_to(simulation, plan["keeper"])))
     practice, learned = practice_of(simulation, plan, step)
-    changes += [added, T.spent(simulation, plan["minutes"]), *practice]
+    changes += [*bound(simulation, added), T.spent(simulation, plan["minutes"]), *practice]
     roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"
     hours, bare = plan["hours"], word.split(" ", 1)[1]
     told = f"{hours} hour{'s' if hours != 1 else ''}"

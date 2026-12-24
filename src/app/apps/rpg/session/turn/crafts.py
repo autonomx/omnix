@@ -9,7 +9,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.crafts import acts, patterns, teachers, trades
+from app.apps.rpg.rules.crafts import acts, orders, patterns, teachers, trades
+from app.apps.rpg.rules.crafts.asking import Questions
 from app.apps.rpg.rules.economy import crafting
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
 from app.apps.rpg.session.turn.planning import PlannedAction
@@ -73,11 +74,28 @@ def _cards(asks: tuple[dict[str, Any], ...]) -> tuple[Any, ...]:
 
     made = []
     for ask in asks:
-        row = card(_s(ask.get("label")), _s(ask.get("command")), "craft", _s(ask.get("target")),
+        row = card(_s(ask.get("label")), _s(ask.get("command")), _s(ask.get("family")), _s(ask.get("target")),
                    second_target_id=_s(ask.get("second")), craft=ask.get("craft"), trade=ask.get("trade"),
                    quantity=ask.get("quantity"), **{"with": ask.get("with")})
         made.append(row.model_copy(update={"action": {**row.action, "agreed": list(ask.get("agreed") or ())}}))
     return tuple(made)
+
+
+def handed_over(session: Mapping[str, Any], given: PlannedAction) -> tuple[PlannedAction, Resolution | None]:
+    """What the hero hands to somebody who waits for a piece they ordered (professions.md, 9): a line means that very
+    piece where it is carried. Another one like it is a gift, and is asked about before it goes."""
+    simulation = _d(_sections.simulation_state_of(session))
+    own = orders.not_the_order(simulation, given.target_id, given.second_target_id)
+    if own is None:
+        return given, None
+    if own and given.reason != "card":
+        return given.model_copy(update={"target_id": own}), None
+    asks = Questions(given.agreed)
+    asks.ask(f"unmarked:{given.target_id}", orders.NOT_IT)
+    asked = asks.put("Give it all the same", "I give it all the same.", {
+        "family": "give", "target": given.target_id, "second": given.second_target_id, "quantity": given.slots.quantity})
+    return given, None if asked is None else Resolution([next_turn(session)], asked.lines, refused=True, told=False,
+                                                        choices=_cards(asked.asks))
 
 
 def resolve(session: Mapping[str, Any], planned_act: PlannedAction) -> Resolution:
@@ -99,4 +117,4 @@ def resolve(session: Mapping[str, Any], planned_act: PlannedAction) -> Resolutio
                       needs="standard_turn", rolls=done.rolls)
 
 
-__all__ = ["AIMED_AT", "LISTED", "aimed", "planned", "resolve", "things", "with_thing"]
+__all__ = ["AIMED_AT", "LISTED", "aimed", "handed_over", "planned", "resolve", "things", "with_thing"]

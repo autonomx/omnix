@@ -371,6 +371,8 @@ export interface RpgItemCard {
   handling?: string[];
   properties?: Array<{ name: string; gives: string; full?: string }>;
   material?: string;
+  /** Whom the hero made it for, while the order is open. */
+  madeFor?: string;
   use?: string;
   /** What a blow or a use costs of a turn, and how many a turn holds ("4 points a blow · 2 blows a turn"). */
   price?: string;

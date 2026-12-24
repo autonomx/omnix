@@ -215,7 +215,7 @@ def is_master(points: int, master_met: str, masterpiece: str) -> bool:
 
 
 def practised(simulation: Mapping[str, Any], trade: str, points: int, *, repeat: bool = False, lesson: bool = False,
-              master_met: str = "", masterpiece: str = "") -> Progress:
+              master_met: str = "", masterpiece: str = "", teacher: str = "") -> Progress:
     """The trade after ``points`` of practice, within the day's limit, and what it brought: a trade begun, a level, the
     last of a trade learned alone. No change where nothing was gained and the trade had begun."""
     from app.apps.rpg.foundation.state.changes import TradeChanged
@@ -241,7 +241,8 @@ def practised(simulation: Mapping[str, Any], trade: str, points: int, *, repeat:
     day = today(simulation)
     change = TradeChanged(trade=trade, level=at, practice=total, day=day,
                           day_points=day_points(simulation, trade) + gained, repeat_day=day if repeat else None,
-                          lesson_day=day if lesson else None, master_met=met, masterpiece=piece)
+                          lesson_day=day if lesson else None, master_met=met, masterpiece=piece, teacher=teacher,
+                          reached=at if at != had and at in (C.ABLE, C.MASTER) else "")
     named, lines = word(simulation, trade), []
     if row is None:
         lines.append(f"You have begun to learn {named}.")

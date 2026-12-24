@@ -698,6 +698,8 @@ function itemCard(value: unknown): RpgItemCard | undefined {
   if (properties.length) card.properties = properties;
   const material = firstString(record.material);
   if (material) card.material = material;
+  const madeFor = firstString(record.made_for);
+  if (madeFor) card.madeFor = madeFor;
   const use = firstString(record.use);
   if (use) card.use = use;
   const price = firstString(record.price);

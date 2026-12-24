@@ -47,6 +47,7 @@ class Better:
 def made_better(simulation: Mapping[str, Any], item_id: str, before: Mapping[str, Any]) -> Better | None:
     """The carried piece with the snapshot ``before`` one tier better; None when no number would change."""
     from app.apps.rpg.foundation.state.changes import ItemImproved
+    from app.apps.rpg.rules.crafts.orders import made_for, marked
     from app.apps.rpg.rules.interactions import gear
     from app.apps.rpg.rules.interactions.gear_items import hero_level
 
@@ -59,8 +60,11 @@ def made_better(simulation: Mapping[str, Any], item_id: str, before: Mapping[str
     new = {**gear.row_for(after, level), **gear.bonuses_for(after, level)}
     gains = ", ".join(f"{key.replace('_', ' ')} {old.get(key, 0)} to {value}" for key, value in new.items()
                       if value != old.get(key)) or "the gain shows as you grow into it"
+    new_id = gear.instance_id(after)
+    if order := made_for(simulation, item_id):  # a piece somebody ordered stays theirs (professions.md, 9)
+        new_id = marked(new_id, order)
     return Better(ItemImproved(item_id=item_id, tier=int(before.get("tiers") or 0) + 1,
-                               new_item_id=gear.instance_id(after), gear=after), after, gains)
+                               new_item_id=new_id, gear=after), after, gains)
 
 
 __all__ = ["Better", "made_better", "numbers_read", "one_tier"]

@@ -2,6 +2,7 @@
 taken to a master's piece, and nothing their authors wrote of a making is refused or loses by it."""
 from __future__ import annotations
 
+import copy
 import io
 import json
 import zipfile
@@ -9,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from app.apps.rpg.foundation.state import coin_book
 from app.apps.rpg.genesis.worlds.contracts import ScenarioRevisionDocument, WorldRevisionDocument
 from app.apps.rpg.genesis.worlds.play_section_authoring import _tree
 from app.apps.rpg.genesis.worlds.play_section_publication import (
@@ -17,8 +19,9 @@ from app.apps.rpg.genesis.worlds.profession_notes import begun, professions_note
 from app.apps.rpg.genesis.worlds.world_play_sections import PlaySectionsDraft
 from app.apps.rpg.genesis.worlds.service import compile_world_release, compile_world_revision
 from app.apps.rpg.rules.aspirations import trades as craft
-from app.apps.rpg.rules.crafts import knowing, recipes as R
-from app.apps.rpg.rules.economy import crafting
+from app.apps.rpg.rules.crafts import knowing, orders, recipes as R
+from app.apps.rpg.rules.economy import crafting, market_trade
+from app.apps.rpg.rules.economy.offers import offered
 from tests.rpg.playthrough.campaigns import AURELIA, BUNDLES, VESPER, bundle_bytes
 
 
@@ -89,3 +92,25 @@ def test_each_named_trade_has_its_station_for_rent(world: dict[str, Any]) -> Non
 
 def _providers(simulation: dict[str, Any]) -> list[dict[str, Any]]:
     return [row for row in simulation["world_model"]["providers"].values() if isinstance(row, dict)]
+
+
+def test_a_shop_of_the_world_could_order_a_piece_and_pay_for_it(world: dict[str, Any]) -> None:
+    """Section 9: somewhere a shopkeeper with an account of their own sells a kind the hero can learn to make, and has
+    the coin for it when the campaign begins."""
+    simulation = copy.deepcopy(world["simulation"])
+    model, book = simulation["world_model"], market_trade.book_of(simulation)
+    levels = {trade: {"level": "able", "practice": 60} for trade in world["trades"]}
+    seen = knowing.known(simulation, everything=True)
+    simulation["crafts"] = {"trades": levels, "patterns": {
+        one: {"how": "taught"} for trade in levels for one in knowing.attainable(simulation, trade, seen)}}
+    sells: dict[str, list[str]] = {}
+    for provider_id, _offer, added in offered(model):
+        sells.setdefault(provider_id, []).append(added.get("item_id") or added.get("definition_id") or "")
+    could = []
+    for person in sorted(set(sells) & set(model["npcs"])):
+        simulation["player_state"]["location_id"] = model["npcs"][person]["location_id"]
+        cash = coin_book.cash_of(book, person)
+        could += [(person, one) for trade in levels
+                  for one in orders._wanted(simulation, {"sells": sells[person]}, trade, seen, market_trade.market_here(simulation))
+                  if orders.price_of(simulation, one) <= cash]
+    assert could

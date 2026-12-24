@@ -13327,7 +13327,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            status: "" | "open" | "kept" | "broken";
+            status: "" | "open" | "kept" | "broken" | "void";
             /** Subject */
             subject: string;
             /** Text */
@@ -14006,7 +14006,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "coin" | "item" | "health" | "condition" | "experience" | "level" | "quest" | "offer" | "check" | "regard" | "fight";
+            kind: "coin" | "item" | "health" | "condition" | "experience" | "level" | "quest" | "offer" | "check" | "regard" | "fight" | "craft";
             /** Text */
             text: string;
             /**
@@ -24114,7 +24114,8 @@ export interface components {
          * TradeChanged
          * @description How far the hero is in one trade (professions.md, section 3): begun, practised, a lesson taken, a level reached.
          *     ``day_points`` are the trade's points of ``day``; ``repeat_day`` is the last day a repeat gave its point.
-         *     ``master_met`` and ``masterpiece`` are named once each, on the turn that brought them.
+         *     ``master_met`` and ``masterpiece`` are named once each, on the turn that brought them. ``reached`` is a level come
+         *     to on this turn and ``teacher`` who gave its lesson: for what is told and remembered of it, never stored.
          */
         TradeChanged: {
             /** Day */
@@ -24143,8 +24144,19 @@ export interface components {
             masterpiece: string;
             /** Practice */
             practice: number;
+            /**
+             * Reached
+             * @default
+             * @enum {string}
+             */
+            reached: "" | "able" | "master";
             /** Repeat Day */
             repeat_day?: number | null;
+            /**
+             * Teacher
+             * @default
+             */
+            teacher: string;
             /**
              * Trade
              * @enum {string}

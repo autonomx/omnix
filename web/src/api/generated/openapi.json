@@ -46005,7 +46005,8 @@
               "",
               "open",
               "kept",
-              "broken"
+              "broken",
+              "void"
             ],
             "title": "Status",
             "type": "string"
@@ -49309,7 +49310,8 @@
               "offer",
               "check",
               "regard",
-              "fight"
+              "fight",
+              "craft"
             ],
             "title": "Kind",
             "type": "string"
@@ -94360,7 +94362,7 @@
       },
       "TradeChanged": {
         "additionalProperties": false,
-        "description": "How far the hero is in one trade (professions.md, section 3): begun, practised, a lesson taken, a level reached.\n``day_points`` are the trade's points of ``day``; ``repeat_day`` is the last day a repeat gave its point.\n``master_met`` and ``masterpiece`` are named once each, on the turn that brought them.",
+        "description": "How far the hero is in one trade (professions.md, section 3): begun, practised, a lesson taken, a level reached.\n``day_points`` are the trade's points of ``day``; ``repeat_day`` is the last day a repeat gave its point.\n``master_met`` and ``masterpiece`` are named once each, on the turn that brought them. ``reached`` is a level come\nto on this turn and ``teacher`` who gave its lesson: for what is told and remembered of it, never stored.",
         "properties": {
           "day": {
             "minimum": 0,
@@ -94413,6 +94415,16 @@
             "title": "Practice",
             "type": "integer"
           },
+          "reached": {
+            "default": "",
+            "enum": [
+              "",
+              "able",
+              "master"
+            ],
+            "title": "Reached",
+            "type": "string"
+          },
           "repeat_day": {
             "anyOf": [
               {
@@ -94424,6 +94436,12 @@
               }
             ],
             "title": "Repeat Day"
+          },
+          "teacher": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Teacher",
+            "type": "string"
           },
           "trade": {
             "enum": [
@@ -94453,7 +94471,9 @@
           "type",
           "day_points",
           "master_met",
-          "masterpiece"
+          "masterpiece",
+          "reached",
+          "teacher"
         ],
         "title": "TradeChanged",
         "type": "object"

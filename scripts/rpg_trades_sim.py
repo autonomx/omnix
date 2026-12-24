@@ -21,7 +21,7 @@ from typing import Any
 from app.apps.rpg.foundation.state import crafts_book as C
 from app.apps.rpg.foundation.state.coin_book import cash_of
 from app.apps.rpg.rules.budgets import budget
-from app.apps.rpg.rules.crafts import apart, making, special, stands
+from app.apps.rpg.rules.crafts import apart, making, orders, special, stands
 from app.apps.rpg.rules.crafts import materials as M
 from app.apps.rpg.rules.crafts import recipes as R
 from app.apps.rpg.rules.crafts import trades as T
@@ -334,7 +334,7 @@ def bands(name: str, simulation: Mapping[str, Any], levels: Iterable[int] = LEVE
     """The money of one world's trades, held to its bands."""
     broken: list[str] = []
     counted = {"recipes": 0, "specials": 0, "apart": 0, "days": 0}
-    closest = {"bench": (0.0, ""), "gathered": (0.0, ""), "gathering": (0.0, "")}
+    closest = {"bench": (0.0, ""), "gathered": (0.0, ""), "gathering": (0.0, ""), "orders": (0.0, "")}
 
     def held_to(band: str, paid: float, most: int, where: str) -> None:
         counted["days"] += 1
@@ -357,6 +357,10 @@ def bands(name: str, simulation: Mapping[str, Any], levels: Iterable[int] = LEVE
             if worth * F.K > inputs * WORTH_K:
                 with_it = f" with {made['special']['name']}" if made.get("special") else ""
                 broken.append(f"{name} level {level}: {made['id']}{with_it} is worth {worth} from {inputs} of inputs")
+        for made in found:  # one order a week and settlement (section 9), and what is left of it when the goods are paid
+            if made["rarity"] in ("uncommon", "rare"):
+                held_to("orders", orders.price_of(plain, made["id"]) - _goods_cost(plain, made), quest,
+                        f"{name} level {level}: an order for {made['id']}")
         counted["apart"] += _apart(f"{name} level {level}", plain, broken)
         for market in sorted(market_trade.model_of(plain)["settlements"]):
             ends: dict[Any, Any] = {}
