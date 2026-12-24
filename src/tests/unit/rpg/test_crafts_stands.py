@@ -13,7 +13,7 @@ from app.apps.rpg.rules import survival
 from app.apps.rpg.rules.crafts import materials as M, stands, trades as T
 from app.apps.rpg.rules.economy import carrying, figures as F, market_trade, trade as shops
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-from app.apps.rpg.rules.interactions.items import drop_item, pick_up
+from app.apps.rpg.rules.interactions.items import drop_item, each_of, pick_up
 from app.apps.rpg.session.upgrades.trades import upgrade_trades
 from tests.unit.rpg.crafts_world import CITY, balanced, forge_city, goods, trade
 
@@ -193,6 +193,25 @@ def test_what_is_laid_down_is_taken_up_as_far_as_there_is_room() -> None:
     assert 0 < space < 12
     up = pick_up(down["simulation_state"], row["item_id"], everything=True)
     assert up.changes[0].quantity == space and f"the other {12 - space}" in up.lines[0], up.lines
+
+
+def test_two_goods_taken_up_by_one_line_share_the_room_there_is() -> None:
+    from app.apps.rpg.rules.economy import carrying
+    from app.apps.rpg.rules.routines import clock
+
+    doc = goods(wild(), timber=12, stone=12)
+    for row in [row for row in M.pack(doc["simulation_state"]) if M.group_of(doc["simulation_state"], definition_id_of(row))]:
+        doc = reduce(doc, drop_item(doc["simulation_state"], row["item_id"], everything=True).changes)[0]
+    simulation = doc["simulation_state"]
+    timber, stone = (M.good_for(simulation, group)[0] for group in ("timber", "stone"))
+    room = carrying.room(simulation, clock(simulation) // 1440)
+    both = each_of(pick_up, simulation, timber, ((stone, 12),), quantity=2)
+    held = {change.item_id: change.quantity for change in both.changes}
+    weight = {one: carrying.bulk_of(simulation, one) for one in (timber, stone)}
+    assert held[timber] == 2 and 0 < held.get(stone, 0) < stands.room(simulation, "stone"), both.lines
+    assert sum(weight[one] * many for one, many in held.items()) <= room
+    full = each_of(pick_up, simulation, timber, ((stone, 12),), everything=True)
+    assert sum(weight[change.item_id] * change.quantity for change in full.changes) <= room
 
 
 def test_a_good_no_market_knows_is_sold_for_half_and_no_price_moves() -> None:

@@ -4,11 +4,10 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.state import places_book
 from app.apps.rpg.foundation.state.bond import tier
 from app.apps.rpg.foundation.state.quest_layers import begun
 from app.apps.rpg.foundation.state.sections import copper_in
-from .beginning import Hero, begun_economy, begun_world, ground_places
+from .beginning import Hero, begun_economy, begun_ruins, begun_world, ground_places
 from .gear_kit import in_hand
 from .published_world_setup import (
     companion_candidates, creator_setup, location_label, opening_kit, opening_quests,
@@ -413,11 +412,7 @@ def _apply_published_opening_state(
             },
         }
     )
-    if world_model.get("place_works"):  # the ruins its author wrote, and that the hero knows of them
-        from app.apps.rpg.rules.places import authored as buildings_authored
-
-        minute = int(_record(environment).get("absolute_minutes") or 0)
-        simulation["place_works"] = {**places_book.empty(), **buildings_authored.opening(world_model["place_works"], minute)}
+    begun_ruins(simulation, world_model, environment)
     lying = spot_things(revision)
     if lying:  # what the world's spots hold (deep-quests.md, 2): on the ground, each row naming its spot
         items = _record(simulation.get("world_items"))

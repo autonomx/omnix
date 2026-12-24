@@ -141,11 +141,11 @@ def item_bulk(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
     return bulk_of(simulation, _definition(row))
 
 
-def no_room(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
-    """Why not one unit of a good can be taken up: its bulk and the room there is."""
+def no_room(simulation: Mapping[str, Any], row: Mapping[str, Any], *, taken: int = 0) -> str:
+    """Why not one unit of a good can be taken up: its bulk and the room there is, less the bulk ``taken`` already."""
     from app.apps.rpg.rules.routines import clock
 
-    left = room(simulation, clock(simulation) // 1440)
+    left = max(0, room(simulation, clock(simulation) // 1440) - taken)
     return (f"You have no room for the {_s(row.get('name')) or 'goods'}: one is {bulk_of(simulation, _definition(row))} "
             f"bulk, and you can carry {left} more. A pack animal or a cart would carry more.")
 
