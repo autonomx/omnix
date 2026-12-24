@@ -392,6 +392,10 @@ def world_tick(
         work.fold(ill.changes, ill.lines)
         notices += ill.notices
         grave_from = ill.grave_from if grave_from is None else grave_from
+        from app.apps.rpg.rules.nature.staying import segment as staying_segment
+
+        work.fold(*staying_segment(work.simulation, before=segment_start, after=segment_end,  # (living-nature.md, 4.4)
+                                   road_until=before + max(0, on_road), away=away))
         ticked, raised = _causal(work, segment_start, segment_end)
         receipt = ticked or receipt  # the turn's last tick's receipt
         events += raised

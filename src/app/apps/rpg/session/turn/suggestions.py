@@ -417,7 +417,10 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         return [*law_cards(simulation, held=True), *standing_cards(True)]
     people = _people_here(simulation)
     spared = _yielded(simulation)  # who yielded in the fight just won: outside the scene's six, before all else
+    from app.apps.rpg.session.turn.nature_stop import stay_or_leave
+
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
+    offered += stay_or_leave(document)  # a place under water or burning (living-nature.md, 4.4)
     offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
     from app.apps.rpg.session.turn.passage_ride import line_choices, trip_choices
 

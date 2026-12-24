@@ -21,6 +21,7 @@ from app.apps.rpg.rules.combat.foe_warnings import announced
 from app.apps.rpg.rules.later import Cause
 from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.session.turn import crafts
+from app.apps.rpg.session.turn.nature_stop import asked_first
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
@@ -769,7 +770,7 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         return _refused(ctx, "rpg_talk_not_joinable", 409, refused)
     try:
         planned, reading = plan_player_text(session, text, addressee=addressee)
-        resolution = resolve_turn(planned, session, text)
+        resolution = asked_first(planned, reading, session, resolve_turn(planned, session, text))
     finally:
         held = settle_held_reply()
         end_joining()
@@ -833,7 +834,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     if not readings or planned is None:
         return {"ok": False, "error": "card_refused", "status_code": 409, "detail": "That cannot be done now."}
     text = _s(ctx.player_input)
-    resolution = resolve_turn(planned, session, text)
+    resolution = asked_first(planned, reading, session, resolve_turn(planned, session, text), card)
     if resolution is None:
         planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session, text)
     # A card the player has not rolled yet (a suggestion, an answer) is offered first, as a typed line is (dice.md).

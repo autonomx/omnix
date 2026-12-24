@@ -39,6 +39,7 @@ from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.rules.waiting import A_WHILE, wait_for, wait_minutes
 from app.apps.rpg.session.turn.companion_orders import ordered
 from app.apps.rpg.session.turn.fighting import asks_first, fought
+from app.apps.rpg.session.turn.nature_stop import cut_to, held_off
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolvers import outcome_lines, resolve
 from app.apps.rpg.session.turn.trade import ABSENT, resolve_trade
@@ -46,7 +47,7 @@ from app.apps.rpg.session.turn.travel import resolve_travel
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.contracts import called as _called
 from .resolution_acts import (
-    _ability, _crime_reaction, _expected_within, _used_out_of_fight, _wards_saw as _wards_saw, DEALING_MINUTES, law_around, let_go,
+    _ability, _crime_reaction, _expected_within, _minor_refusal, _used_out_of_fight, _wards_saw as _wards_saw, DEALING_MINUTES, law_around, let_go,
     MINUTES_PER_TICK, next_turn, Resolution, seen_at_it as seen_at_it, spent_in_a_fight, thrown_at, timed_changes,
     trespassed, went_to,
 )
@@ -264,31 +265,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return Resolution([next_turn(session)], [ill], refused=True, told=False, choices=tuple(bed.cards(session) or ()))
     if planned.mechanic in _THE_LAW_WAITS:
         return _resolve_turn(planned, session, text)
-    return out_first(planned, session, lambda out: law_around(  # what can't be done unseen comes out of hiding first
-        planned, out, lambda current: _resolve_turn(planned, current, text)))
-
-
-# The hero's acts no one may aim at a child or a youth (family.md, section 4, Q-387): an attack, a threat, a theft
-# from them, taking them into the party, and romance. Refused here, with the reason, before any rule makes a change.
-_NEVER_AT_A_MINOR = frozenset({"fight", "steal", "party", "romance", "ability"})
-
-
-def _minor_refusal(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
-    from app.apps.rpg.foundation.state.kinship import band_of, people
-
-    simulation = _d(_sections.simulation_state_of(session))
-    target = _s(planned.target_id)
-    aimed = planned.mechanic in _NEVER_AT_A_MINOR or (
-        planned.mechanic == "check" and "intimidate" in _s(planned.reason))
-    if not aimed or not target or target not in people(simulation):
-        return None
-    band = band_of(simulation, target)
-    if band not in ("child", "youth"):
-        return None
-    name = _s(_d(people(simulation).get(target)).get("name")) or "They"
-    young = "a child" if band == "child" else "too young"
-    return Resolution([next_turn(session)], [f"{name} is {young}. That is not something you will do."],
-                      refused=True, told=False)
+    return held_off(planned, session, out_first(planned, session, lambda out: law_around(  # what can't be done unseen
+        planned, out, lambda current: _resolve_turn(planned, current, text))))  # comes out of hiding first
 
 
 def _treated(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution:
@@ -388,16 +366,21 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                 minutes, named, expected = planned.stop_at - clock_minute(session), True, 0
             if expected:
                 minutes, named = expected, True
+            flooded = cut_to(session, minutes)  # a flood or a fire comes here first (living-nature.md, 4.4)
+            if flooded:
+                minutes, named, expected = flooded.minutes, True, 0
             if named:  # a named wait stops where a need reaches a new stage (needs.md)
                 lived = _lived(session, minutes, "awake", stop_at="stage", segment="wait")
                 minutes = max(MINUTES_PER_TICK, lived.minutes) if lived.stopped or lived.died else minutes
-                expected = 0 if lived.stopped or lived.died else expected  # a need cut it first: that is the line
+                if lived.stopped or lived.died:  # a need cut it first: that is the line
+                    expected, flooded = 0, None
             planned = planned.model_copy(update={"ticks": max(1, math.ceil(minutes / 10))})
         changes = resolve(planned, session)
         document, _ = reduce(dict(session), changes)  # what is seen, from where the hero then stands
         # Waiting is the game's own line, with no model call (F3: deterministic turns make none); looking is told.
-        said = [*outcome_lines(planned, document), *(["You stop waiting: it is nearly time."] if expected else [])] \
-            if mechanic == "wait" else outcome_lines(planned, document)
+        said = outcome_lines(planned, document)
+        if mechanic == "wait" and (expected or flooded):
+            said = [*said, f"You stop waiting: {flooded.why if flooded else 'it is nearly time'}."]
         waited = Resolution(changes, said, minutes=planned.ticks * MINUTES_PER_TICK,
                             needs=None if mechanic == "clarify" else "wait", told=mechanic == "look", paced=not named)
         return _cut_short(session, waited, lived, "You stop waiting") if lived is not None else waited
@@ -981,12 +964,15 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                           needs="standard_turn", rolls=got.rolls)
     if mechanic == "rest":
         rested = rest(simulation, slots.rest, slots.until_hour, slots.wait_minutes)
+        flooded = None if rested.refused else cut_to(session, rested.minutes)  # (living-nature.md, 4.4)
+        if flooded and rested.kind == "while":
+            rested = rest(simulation, "while", None, flooded.minutes)
         slept = Resolution(timed_changes(session, rested.changes, rested.minutes), rested.lines, minutes=rested.minutes,
                            refused=rested.refused, needs="rest" if rested.kind == "while" else "sleep",
                            told=not rested.refused)
         if rested.refused or rested.kind == "while":
             return slept
-        return _camp_attacked(session, rested) or _night_cut_short(session, slept, rested)
+        return _camp_attacked(session, rested, flooded) or _night_cut_short(session, slept, rested, flooded)
     return None
 
 

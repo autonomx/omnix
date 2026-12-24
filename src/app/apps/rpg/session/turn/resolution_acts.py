@@ -297,6 +297,29 @@ def _wards_saw(session: Mapping[str, Any], resolved: Resolution | None) -> Resol
     return replace(resolved, changes=[*resolved.changes, *told], lines=[*resolved.lines, *lines]) if told else resolved
 
 
+# The hero's acts no one may aim at a child or a youth (family.md, section 4, Q-387): an attack, a threat, a theft
+# from them, taking them into the party, and romance. Refused here, with the reason, before any rule makes a change.
+_NEVER_AT_A_MINOR = frozenset({"fight", "steal", "party", "romance", "ability"})
+
+
+def _minor_refusal(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
+    from app.apps.rpg.foundation.state.kinship import band_of, people
+
+    simulation = _d(_sections.simulation_state_of(session))
+    target = _s(planned.target_id)
+    aimed = planned.mechanic in _NEVER_AT_A_MINOR or (
+        planned.mechanic == "check" and "intimidate" in _s(planned.reason))
+    if not aimed or not target or target not in people(simulation):
+        return None
+    band = band_of(simulation, target)
+    if band not in ("child", "youth"):
+        return None
+    name = _s(_d(people(simulation).get(target)).get("name")) or "They"
+    young = "a child" if band == "child" else "too young"
+    return Resolution([next_turn(session)], [f"{name} is {young}. That is not something you will do."],
+                      refused=True, told=False)
+
+
 def _expected_within(session: Mapping[str, Any], minutes: int) -> int:
     """The minutes until what the hero believes is on, that they are in or mean to be at, or their own hearing, when
     it comes inside ``minutes`` from now, in whole ticks (at least one); else 0 (undertakings.md, 11: it ends a wait)."""
