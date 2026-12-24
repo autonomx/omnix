@@ -20,13 +20,14 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-from rpg_balance_fights import Book, against_a_boss, boss_report, fights_report
+from rpg_balance_fights import Book, boss_report, boss_set, fights_report
 
 # docs/rpg/design/README.md: (low, high) after 100 turns, and after 500. The late purse is what is left once the hero has
 # bought what they can: Aurelia's middle campaign kept 210 of 1,010 earned before action points and 188 of 1,060 after
-# (42 campaigns each), so a floor of 200 judged chance.
+# (42 campaigns each), so a floor of 200 judged chance. Early on, the fights are judged on how many encounters came out
+# well for the hero (Q-1078: a foe driven off counts), over all the campaigns: 0.75 to 0.90 in the three worlds.
 BANDS = {
-    100: {"level": (2, 4), "purse": (50, 2_000), "win_rate": (0.55, 0.90), "defeats": (0, 3),
+    100: {"level": (2, 4), "purse": (50, 2_000), "favourable_share": (0.65, 0.95), "defeats": (0, 3),
           "low_hp_share": (0.0, 0.15), "starving_share": (0.0, 0.05), "quests_completed": (1, 10_000)},
     500: {"level": (5, 9), "purse": (100, 10_000), "win_rate": (0.55, 0.90), "defeats": (0, 10),
           "low_hp_share": (0.0, 0.15), "starving_share": (0.0, 0.05), "quests_completed": (4, 10_000)},
@@ -930,7 +931,7 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         tally.starving_turns += max(int(body.get("hunger") or 0), int(body.get("thirst") or 0)) >= 85
         if turn in checkpoints:
             report[turn] = {**_measures(document, tally, turn), "encounters": book.rows(),
-                            "boss_set": against_a_boss(document, number)}
+                            "boss_set": boss_set(document, number)}
     return report
 
 
@@ -963,7 +964,7 @@ def typical(session: Mapping[str, Any], *, campaigns: int = 28, turns: int = 500
                                    if value is None or (isinstance(value, (int, float)) and not isinstance(value, bool))}}
         out[turn].pop("encounters", None)  # one campaign's list: the joined one is counted instead (Q-1078)
         out[turn]["counted"] = fights_report([one for row in rows for one in row["encounters"]])
-        out[turn]["boss_set"] = boss_report([row["boss_set"] for row in rows if row["boss_set"]])
+        out[turn]["boss_set"] = boss_report([one for row in rows for one in row["boss_set"]])
     return out
 
 
@@ -980,7 +981,7 @@ def outside(report: Mapping[int, Mapping[str, Any]]) -> list[str]:
     broken = []
     for turns, measures in report.items():
         for key, (low, high) in BANDS.get(turns, {}).items():
-            value = measures.get(key)
+            value = measures.get(key, _d(measures.get("counted")).get(key))
             if value is not None and not low <= value <= high:
                 broken.append(f"after {turns} turns, {key} {value} is outside {low}-{high}")
     return broken

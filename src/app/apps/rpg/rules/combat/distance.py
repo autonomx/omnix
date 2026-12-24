@@ -27,7 +27,7 @@ REACH = 1  # a foe's: how far it shoots is no reach
 UNENGAGED_BREAK = 5  # breaking away when no foe stands beside any of the party
 # What has a meaning on the map only, on a fighter's row: it goes with the squares, and with whoever goes down or flees.
 RELATIONS = ("reaches", "company", "opposite", "cut_off", "walled_off")
-SQUARE_KEYS = ("cell", *RELATIONS, "post", "goes_round", "no_way_round", "comes_back", "came", "stays_by", "struck_by_hand",
+SQUARE_KEYS = ("cell", *RELATIONS, "post", "goes_round", "no_way_round", "no_guard", "comes_back", "came", "stays_by", "struck_by_hand",
                "idle", "watched", "took_place", "stooping", "stepped_away", "walked_back", "burned", "flanks")
 _BESIDE_THE_HERO = "ally"  # ``fighters.ALLY``: one who fights beside the hero for a turn, not of the party
 _RANGED_WORDS = frozenset({"bow", "longbow", "shortbow", "crossbow", "sling"})

@@ -204,6 +204,13 @@ def guards_by_calling(person: Mapping[str, Any]) -> bool:
     return bool(set(re.findall(r"[a-z]+", _s(person.get("role")).casefold())) & _PROTECTOR_WORDS)
 
 
+def ordered_back(combat: Mapping[str, Any], actor_id: str) -> bool:
+    """Whether a member keeps out of the fight because the hero told them to, and wasn't sent at a foe for this turn
+    (fight-tactics.md, 8)."""
+    row = _rows(combat).get(actor_id, {})
+    return bool(row.get("holds_back")) and _s(row.get("strike_at")) not in living_enemy_ids(dict(combat))
+
+
 def member_role(person: Mapping[str, Any], *, ranged: bool, heals: bool, numbers_rank: str) -> str:
     """A member's role (combat.md, part 1), derived each turn: one holding a heal supports, a ranged weapon shoots,
     a guarding calling protects, a fighting or hardy one fronts, anyone else keeps back."""
@@ -277,4 +284,4 @@ def front_targets(combat: dict[str, Any]) -> list[str]:
 
 
 __all__ = ["HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "guards_by_calling", "heros_target",
-           "last_striker", "leader", "member_role", "member_target", "most_hurt", "tactics_of"]
+           "last_striker", "leader", "member_role", "member_target", "most_hurt", "ordered_back", "tactics_of"]

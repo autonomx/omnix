@@ -7,7 +7,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import held_abilities, rolls
 from app.apps.rpg.rules.ranks import flee_share, rank_of
-from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
+from app.apps.rpg.rules.combat.campaign_mechanics import one_like
 from app.apps.rpg.rules.combat.runtime_core import (
     combat_seed,
     current_actor_id,
@@ -19,7 +19,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.combat.runtime_turns import next_turn
-from app.apps.rpg.rules.combat.tactics import foe_target, member_role, member_target
+from app.apps.rpg.rules.combat.tactics import foe_target, member_role, member_target, ordered_back
 from app.apps.rpg.rules.combat import (
     afflictions,
     companion_powers,
@@ -44,6 +44,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.powers import leavings
 from app.apps.rpg.rules.combat.fighters import (
+    companions,
     ALLY,
     PERSON_NUMBERS,
     blow_price,
@@ -150,7 +151,7 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
                  "answered": deterministic_roll(combat_seed(combat, "call", actor_id), 1, 100) <= CALL_CHANCE}
         kin = sum(1 for row in _d(combat.get("participants")).values()
                   if _s(_d(row).get("definition_id")) == _s(actor.get("definition_id")))
-        ally = instantiate_campaign_creature(simulation, _s(actor.get("definition_id")), instance_index=kin + 1)
+        ally = one_like(simulation, actor, kin + 1)
         if entry["answered"] and ally is not None:
             ally = habits.recalled(simulation, habits.fitted(foe_powers.joined(simulation, in_fight_size(ally)), later=True))
             ally_id = _s(ally["actor_id"])
@@ -203,7 +204,7 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
         actor.pop("unspent", None)  # what their last turn left them is over, whether this one is taken or lost
         if ground is not None and distance.on_the_grid(combat):
             if distance.waiting(combat, actor_id) and distance.in_the_fight(actor):  # with a square, they have this turn
-                ground.enter(combat, role_of=lambda npc_id: member_role_of(simulation, npc_id))
+                ground.enter(combat, role_of=lambda npc_id: placed_as(simulation, npc_id))
             ground.read(combat)
         if actor_id == "player" and not distance.in_the_fight(actor):
             ended = settle(combat)
@@ -260,7 +261,7 @@ def _nothing_to_do(simulation: Mapping[str, Any], combat: dict[str, Any], actor_
     if actor.get("breaking"):
         return True
     foe, party = _by_its_row(actor), _s(actor.get("side")) == "party"
-    role = member_role_of(simulation, actor_id) if party else ""
+    role = role_now(simulation, combat, actor_id) if party else ""
     if role == "keeps_back" and not actor.get("strike_at") or (
             _shoots(combat, actor_id, role) and shooting.seen(combat, ground, actor_id)):
         return False
@@ -325,7 +326,7 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
         habit_turns.begins(combat, ground, actor_id, blows)
     before = len(blows)
     ended = _acts(simulation, combat, conditions, actor_id, missed, blows, ground)
-    shooter = _s(participant(combat, actor_id).get("side")) == "party" and member_role_of(simulation, actor_id) == "ranged"
+    shooter = _s(participant(combat, actor_id).get("side")) == "party" and role_now(simulation, combat, actor_id) == "ranged"
     habit_turns.over(combat, actor_id, blows[before:], missed=missed is not None, shooter=shooter)
     return ended
 
@@ -341,7 +342,7 @@ def _acts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     if not distance.in_the_fight(actor):
         return ""
     foe, called = _by_its_row(actor), bool(actor.get("summoned_by"))  # one that was called flees from nobody and calls no one
-    role = member_role_of(simulation, actor_id) if _s(actor.get("side")) == "party" else ""
+    role = role_now(simulation, combat, actor_id) if _s(actor.get("side")) == "party" else ""
     on_map = bool(role) and ground is not None and distance.on_the_grid(combat)
     target_id = "" if on_map else _aimed(combat, actor_id, role, ground, quiet=missed is not None, blows=blows)
     pinned = afflictions.has(actor, "pinned")
@@ -631,5 +632,16 @@ def member_role_of(simulation: Mapping[str, Any], npc_id: str) -> str:
                        numbers_rank=rank)
 
 
+def role_now(simulation: Mapping[str, Any], combat: Mapping[str, Any], npc_id: str) -> str:
+    """How a member fights this turn: one the hero told to hang back keeps back, whatever their own role."""
+    return "keeps_back" if ordered_back(combat, npc_id) else member_role_of(simulation, npc_id)
+
+
+def placed_as(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """As which role a member gets their first square: one told beforehand to hang back starts at the back."""
+    told = next((_s(row.get("stance")) for row in companions(simulation) if _s(row.get("npc_id")) == npc_id), "")
+    return "keeps_back" if told == "back" else member_role_of(simulation, npc_id)
+
+
 __all__ = ["CALL_CHANCE", "CALL_SHARE", "DOWN_ROUNDS", "FLEE_SHARE", "SCAVENGER_FLEE_SHARE", "advance", "flee_below",
-           "member_role_of", "settle", "target_of", "until_hero"]
+           "member_role_of", "placed_as", "role_now", "settle", "target_of", "until_hero"]

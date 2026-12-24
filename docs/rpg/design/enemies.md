@@ -591,7 +591,8 @@ alone, or calls an ally. A beaten master is refused when called up again, and it
 ## 12. Groups: a pack, not one wolf
 
 - **Today** a road encounter and a room hold one creature; an others' fight side may hold one to three; a people's
-  band grows with level (`band_size`); `calls_allies` adds one more mid-fight.
+  band grows with level (`band_size`); `calls_allies` adds one more mid-fight,
+  at its caller's level and of no rank (as a boss's phase does, at a third of its health).
 - **A group's size comes from the creature's habits,** a definition's `group` from a closed list (Q-202), derived
   from its behaviour and traits when not written:
 

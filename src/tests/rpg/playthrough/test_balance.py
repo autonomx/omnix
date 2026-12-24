@@ -9,6 +9,9 @@ on their world's tree (ability-trees.md) the starter world's win rate too (0.80 
 was a strict expected failure while a level's choice raised an attribute by 2 and use alone raised ranks, so a hero
 outgrew its bestiary (little between the town's rats and bandits and the northern pass's Icefang Wolves).
 A measure that leaves its band again goes into ``PENDING`` with its reason.
+
+The pace of the fights is judged on the fights of all the campaigns joined, after 100 turns and after 500
+(``scripts/rpg_balance_fights``): the rounds of ordinary ones, how many drag on, and a fixed set of boss fights.
 """
 from __future__ import annotations
 
@@ -23,20 +26,21 @@ pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 # Each world's measures outside their bands now, with the reason.
 PENDING: dict[str, dict[str, str]] = {
-    # 2026-12-22, for the owner. The simulated player used to ask the same person to join turn after turn, so its first
-    # hundred turns held two or three fights. It now fights about eight, at levels 1 and 2, and a third of them end with
-    # the foe running off, which the measure counts as not won (28 campaigns: 113 won, 74 got away, 30 lost or left, of
-    # 229). The rules before that day's changes give the same with the same player (0.487 of fights won, 0.493 after).
-    # Either a foe driven off counts as won, or Aurelia's wolves hold their ground longer, or the early band is lower.
-    "aurelia": {"after 100 turns, win_rate": "many early fights end with the wolf running off"},
+    # 2026-12-24, for the owner: the first time Vesper-9 is measured. Its simulated hero finishes one quest in 500 turns
+    # and has 45 coppers' worth of credits left.
+    "vesper": {"after 500 turns, purse": "little is paid for what the simulated player can do in the city",
+               "after 500 turns, quests_completed": "most of its quests need talk or a search, which the player lacks"},
 }
 
 
 def _outside(report: dict, world: str) -> list[str]:
     """The measures outside their bands, and EV-5's for Aurelia: later gear better than early gear."""
+    from rpg_balance_fights import missed
     from rpg_balance_sim import outside
 
     lines = list(outside(report))
+    for at, row in report.items():
+        lines += [f"after {at} turns, {line}" for line in missed(row["counted"], fixed_bosses=row["boss_set"])]
     if world == "aurelia" and not report[500]["gear"] > report[100]["gear"]:
         lines.append(f"later gear {report[500]['gear']} is no better than early gear {report[100]['gear']}")
     return lines
@@ -50,7 +54,7 @@ def _report(launch, world: str) -> dict:
     return typical(load_session(launch(world).session_id), turns=500)
 
 
-@pytest.mark.parametrize("world", ["aurelia", "starter"])
+@pytest.mark.parametrize("world", ["aurelia", "starter", "vesper"])
 def test_a_reasonable_player_stays_inside_the_progression_bands(launch, world) -> None:
     report = _report(launch, world)
     broken = [line for line in _outside(report, world) if not any(key in line for key in PENDING.get(world, {}))]

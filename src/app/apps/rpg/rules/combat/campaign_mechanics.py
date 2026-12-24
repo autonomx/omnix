@@ -140,3 +140,11 @@ def instantiate_campaign_creature(
         "status_effects": [],
         "mechanics_source": "campaign_mechanics_catalog",
     }
+
+
+def one_like(simulation_state: Mapping[str, Any], actor: Mapping[str, Any], instance_index: int) -> dict[str, Any] | None:
+    """Another of a creature's kind, called into its fight: an ordinary one at the caller's own level, not at the level
+    its definition is written at, so what a small one calls is no greater than itself (enemies.md, 12)."""
+    level = int(actor.get("level") or 0)
+    return instantiate_campaign_creature(simulation_state, clean_text(actor.get("definition_id")),
+                                         instance_index=instance_index, level=level or None)

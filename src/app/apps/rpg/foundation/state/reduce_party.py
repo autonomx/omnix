@@ -193,9 +193,12 @@ def apply_companions(writer: _Writer, change: StateChange) -> bool:  # noqa: C90
                         if change.power else kept)
             if change.stance == "hold":  # a square of this fight's; the standing order stays (fight-tactics.md, 8)
                 kept = {key: value for key, value in row.items() if key != "hold_at"}
+                if change.cell is not None and row.get("stance") == "back":  # to hold is to strike whom they reach
+                    kept.update(orders="follow", stance="follow")
                 return ({**kept, "hold_at": {"encounter": change.encounter, "cell": list(change.cell)}}
                         if change.cell is not None else kept)
-            kept = {key: value for key, value in row.items() if key not in ("guards", "hold_at", "comes", "flanks")}
+            kept = {key: value for key, value in row.items() if key not in ("guards", "hold_at", "comes", "flanks")
+                    and not (change.stance == "back" and key == "strike_at")}
             guards = {"guards": change.target} if change.stance == "guard" and change.target else {}
             comes = ({"comes": {"encounter": change.encounter, "round": change.round}}  # called back, in a fight on the map
                      if change.stance == "follow" and change.encounter else {})

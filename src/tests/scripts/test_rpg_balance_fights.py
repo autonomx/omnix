@@ -73,10 +73,14 @@ def test_a_fight_still_going_on_counts_among_the_long_ones_but_not_in_the_median
 
 
 def test_too_few_bosses_in_play_are_judged_on_the_fixed_set() -> None:
-    steady = {"ordinary_rounds": 4, "past_10_share": 0.0, "past_20_share": 0.0, "boss_fights": 3, "boss_rounds": 30}
-    fixed = {"boss_fights": 28, "boss_rounds": 14.0, "boss_potion_share": 0.1}
+    steady = {"ordinary_rounds": 4, "past_10_share": 0.0, "past_20_share": 0.0, "boss_fights": 3, "boss_to_the_end": 3,
+              "boss_rounds": 30}
+    fixed = {"boss_fights": 112, "boss_to_the_end": 40, "boss_rounds": 14.0, "boss_potion_share": 0.1}
     assert missed(steady, fixed_bosses=fixed) == ["boss_rounds 14.0 is outside 8-12 (the fixed set)"]
     assert missed(steady, fixed_bosses={**fixed, "boss_rounds": 9.0}) == []
+    # A hundred of them say nothing about how long one takes when all but a dozen broke off.
+    few = missed(steady, fixed_bosses={**fixed, "boss_to_the_end": 11, "boss_rounds": 9.0})
+    assert len(few) == 1 and "not measured" in few[0]
 
 
 def test_a_potion_counts_once_for_its_round() -> None:

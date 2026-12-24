@@ -136,7 +136,8 @@ def _moves(document: Mapping[str, Any], simulation: Mapping[str, Any],
     for npc_id in routines.with_hero(simulation)[:1]:
         name = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
         offered += [card(f"{name}: guard me", f"{name}, guard me.", "order", npc_id, order="guard"),
-                    card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank")]
+                    card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank"),
+                    card(f"{name}: hang back", f"{name}, hang back.", "order", npc_id, order="back")]
     return offered
 
 

@@ -8,6 +8,7 @@ from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import ExperienceGained
 from app.apps.rpg.genesis.worlds.published_world_setup import derived_behaviour
 from app.apps.rpg.rules.combat import others
+from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature, one_like
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.ways_out import busy_said
 from tests.support.rpg_fights import whole_turn
@@ -61,6 +62,17 @@ def test_a_creature_that_calls_allies_does_once_and_its_ally_joins(monkeypatch) 
     assert sorted(actor for actor in participants if actor.startswith("enemy:")) == ["enemy:creature-brute:1", "enemy:creature-brute:2"]
     assert turns[-1].ended == "victory"
     assert ExperienceGained(amount=68) in turns[-1].changes  # both fell: both pay, as one encounter of two (x0.85)
+
+
+def test_the_ally_a_creature_calls_comes_at_its_callers_level_and_not_at_the_one_it_is_written_at() -> None:
+    document = _with({**BRUTE, "level": 5, "hp": 56, "archetype": "bruiser", "rank": ""})
+    simulation = document["simulation_state"]
+    caller = instantiate_campaign_creature(simulation, "creature:brute", level=3, rank="elder")
+    ally = one_like(simulation, caller, 2)
+    ordinary = instantiate_campaign_creature(simulation, "creature:brute", level=3)
+    assert (ally["level"], ally["max_hp"], ally["damage_max"]) == (3, ordinary["max_hp"], ordinary["damage_max"])
+    assert ally["max_hp"] < 56 and ally["max_hp"] < caller["max_hp"]  # smaller than as written, and of no rank
+    assert ally["actor_id"].endswith(":2")
 
 
 def test_from_a_guardian_the_hero_walks_away_unpursued() -> None:

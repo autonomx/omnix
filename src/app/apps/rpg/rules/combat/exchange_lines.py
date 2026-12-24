@@ -181,6 +181,10 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
         return f"{who} is too big for the way there, and stoops to go on."
     if kind == "no_way_round":
         return f"{who} finds no way round {fighter_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
+    if kind == "no_guard":
+        ward = fighter_name(combat_state, safe_str(entry.get("target_id")), subject=False)
+        alone = "" if entry.get("guarded") else f" Nobody is guarding {'you' if ward == 'you' else 'them'}."
+        return f"{who} can't get to {ward}.{alone}"
     if kind == "order_lapsed":
         power = safe_str(entry.get("ability")) or "a power"
         return f"{who} was told to use {power}, and can't now."

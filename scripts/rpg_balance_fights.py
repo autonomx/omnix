@@ -27,7 +27,8 @@ TO_THE_END = frozenset({"foes_beaten", "hero_lost"})  # one side was defeated
 # After 100 turns and after 500 alike (first values, but for the rounds and potions, which are EV-2's).
 TARGETS = {"ordinary_rounds": (3, 5), "past_10_share": (0.0, 0.10), "past_20_share": (0.0, 0.01),
            "boss_rounds": (8, 12), "boss_potion_share": (0.0, 0.25)}
-MEASURED_FROM = 20  # fewer boss fights than this are "not measured", which isn't a pass
+MEASURED_FROM = 20  # fewer boss fights fought to the end than this are "not measured", which isn't a pass
+BOSS_SET = 4  # the bosses each campaign's hero is set against: half of them break off, and a median needs the rest
 _ORDINARY, _BOSS = ("ordinary_rounds", "past_10_share", "past_20_share"), ("boss_rounds", "boss_potion_share")
 
 
@@ -153,8 +154,8 @@ def fights_report(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
 
 def boss_report(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     fought = [row for row in rows if row["struck"]]
-    return {"boss_fights": len(fought),
-            "boss_rounds": _middle([row["rounds"] for row in fought if row["ending"] in TO_THE_END]),
+    finished = [row["rounds"] for row in fought if row["ending"] in TO_THE_END]
+    return {"boss_fights": len(fought), "boss_to_the_end": len(finished), "boss_rounds": _middle(finished),
             "boss_potion_share": _share(sum(row["potion_rounds"] for row in fought), sum(row["rounds"] for row in fought)),
             "boss_endings": dict(Counter(row["ending"] for row in fought))}
 
@@ -163,10 +164,10 @@ def missed(report: Mapping[str, Any], *, fixed_bosses: Mapping[str, Any] | None 
     """The targets a checkpoint's figures miss. Too few boss fights in play are judged on the fixed set of them, which is
     reported apart; with too few of those as well they are "not measured", which isn't a pass."""
     found = [_against(report, key) for key in _ORDINARY]
-    bosses = report if int(report.get("boss_fights") or 0) >= MEASURED_FROM else _d(fixed_bosses)
-    if int(bosses.get("boss_fights") or 0) < MEASURED_FROM:
-        found.append(f"boss fights not measured: {int(report.get('boss_fights') or 0)} in play, "
-                     f"{int(_d(fixed_bosses).get('boss_fights') or 0)} in the fixed set, {MEASURED_FROM} are needed")
+    bosses = report if int(report.get("boss_to_the_end") or 0) >= MEASURED_FROM else _d(fixed_bosses)
+    if int(bosses.get("boss_to_the_end") or 0) < MEASURED_FROM:
+        found.append(f"boss fights not measured: {int(report.get('boss_to_the_end') or 0)} to the end in play, "
+                     f"{int(_d(fixed_bosses).get('boss_to_the_end') or 0)} in the fixed set, {MEASURED_FROM} are needed")
     else:
         where = "" if bosses is report else " (the fixed set)"
         found += [line + where if (line := _against(bosses, key)) else "" for key in _BOSS]
@@ -184,6 +185,12 @@ def _against(report: Mapping[str, Any], key: str) -> str:
 # -- the fixed set of boss fights --------------------------------------------------------------------------------------
 
 
+def boss_set(document: Mapping[str, Any], number: int) -> list[dict[str, Any]]:
+    """One campaign's share of the fixed set: its hero as they stand, against each of ``BOSS_SET`` bosses in turn."""
+    met = (against_a_boss(document, number * BOSS_SET + one) for one in range(BOSS_SET))
+    return [row for row in met if row is not None]
+
+
 def against_a_boss(document: Mapping[str, Any], number: int, *, most_turns: int = 60) -> dict[str, Any] | None:
     """The hero of a campaign as it stands, rested and out of any fight, against a boss of their level: one of the wild
     creatures of their world, raised as a site's last room raises it (enemies.md, 7), where it lives. ``None`` when the
@@ -192,7 +199,7 @@ def against_a_boss(document: Mapping[str, Any], number: int, *, most_turns: int 
 
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.combat.fight import fight
-    from app.apps.rpg.rules.ecology import definitions, is_unique
+    from app.apps.rpg.rules.ecology import definitions, hero_level, is_unique
     from app.apps.rpg.rules.exploration import _as_boss
 
     ready = _rested(document)
@@ -201,6 +208,10 @@ def against_a_boss(document: Mapping[str, Any], number: int, *, most_turns: int 
             if (one := _as_boss(simulation, key)) is not None]
     if not fits:
         return None
+    # A boss is met at the hero's level + 1. A creature of the low country can't be raised so far for a hero who has
+    # outgrown it, and no site of theirs would end with it: the set keeps to those nearest that level.
+    highest = max(row["level"] for row in fits)
+    fits = [row for row in fits if row["level"] >= min(highest, hero_level(simulation))]
     opened = fight(simulation, action="confront", turn_key=f"boss-set:{number}",
                    encounter={"members": [fits[number % len(fits)]], "context": "defending"})
     if opened is None or opened.refused:
@@ -234,4 +245,4 @@ def _rested(document: Mapping[str, Any]) -> dict[str, Any]:
     return ready
 
 
-__all__ = ["Book", "ENDINGS", "MEASURED_FROM", "TARGETS", "against_a_boss", "boss_report", "fights_report", "missed"]
+__all__ = ["BOSS_SET", "Book", "ENDINGS", "MEASURED_FROM", "TARGETS", "against_a_boss", "boss_report", "boss_set", "fights_report", "missed"]

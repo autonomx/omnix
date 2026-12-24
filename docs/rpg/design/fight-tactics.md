@@ -342,7 +342,8 @@ cheapest square it reaches from, if their points pay for both and they leave no 
 
 | Order | In a fight on the map |
 |---|---|
-| `guard` | goes beside that person and stays with them |
+| `guard` | goes beside that person and stays with them, takes the blows meant for them, and strikes whoever attacks them, else whoever is in reach. When they can't get there the turn says so once, and that nobody is guarding that person, unless another is |
+| `back` ("hang back") | keeps away from the foes and stays at the back: no first blow, no free blow and no power aimed at a foe, and no walking off to mend. One who struck them last and is in their reach they strike. With every way out past a foe's reach they stay where they are |
 | `flank` | goes to a square opposite one of the party beside their target. If there is none in reach, they go beside it as usual, and the turn says they couldn't get round. With a foe named, it is that foe they go round, every round while that one stands (section 21, the review of the build) |
 | `strike` | as today, for one turn, walking there if they must, also away from another foe |
 | `power` | as today: used at the start of their turn, **from the square they stand on**, before any walk (section 4); one that mends is walked for, as above. An order that can't be carried out so is refused when it is given (`companion_powers.on_whom`), with what is in the way: too far, not in sight. If that comes about only later, before their turn, the order lapses as it does today (`chosen` passes it over), and the turn says so, which is new. With the power used or lapsed, the rest of the turn is their role's or their standing order's |
@@ -363,7 +364,7 @@ the nearest to the companion that can be held. The reading gives the key in a sl
 - **If the way closes later,** or somebody comes to stand on the square, she goes as near as she can and strikes what she reaches from there. The order stays, and each turn she tries again. If she is pushed off it, she goes back.
 - **A square under a locked power** (section 11) is held all the same: she was told to.
 
-An order costs what it does today. In a text fight `stay` is still refused, and the answer says why.
+An order costs what it does today. In a text fight `stay` is still refused, and the answer says why. The answer to an order says what the companion will do, and which order of before it ends ("Mira stops guarding you. Mira will hang back …").
 
 **Falling back together** (`get_clear` with the party) becomes a walk for each of them: each companion goes as far from the foes as their points take them, and each foe left strikes as they part, as today. **That walk is their coming turn**: without that, whoever is `front` would walk straight back in the same command, since the companions play right after the hero. `get_clear` writes `walked_back` on each who walked, `_turn_of` takes it off and passes that turn over,
 and from the next one on they do what their role does. It is an order to all, so a held square is given up with it: the loop in `fight._told` that takes `hold_at` back at the end of a fight does so here too. One who is pinned, down or has nowhere to go stays, and has their turn. Scenario 31.

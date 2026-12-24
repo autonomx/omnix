@@ -172,7 +172,7 @@ def test_a_member_scouting_ahead_adds_to_a_search_and_one_waiting_helps_nothing(
 def test_an_order_names_whom_to_guard_or_which_foe_to_strike() -> None:
     simulation = _simulation(members=[_member(DACE), _member(INES)], profiles={})
     guarding = order(simulation, DACE, "guard", target=INES)
-    assert guarding is not None and guarding.lines == ["Dace will guard Ines."]
+    assert guarding is not None and guarding.lines[0].startswith("Dace will guard Ines. Beside them, ")
     assert guarding.changes == [CompanionOrdered(npc_id=DACE, order="guard Ines", stance="guard", target=INES)]
     document, _ = reduce(_document(simulation), guarding.changes)
     row = document["simulation_state"]["player_state"]["party_state"]["companions"][0]

@@ -19,7 +19,7 @@ from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, 
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import blow_price, member_accuracy, member_power_dice, member_shoots
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, living_party_ids, participant
-from app.apps.rpg.rules.combat.tactics import HURT_SHARE, guard_of, most_hurt
+from app.apps.rpg.rules.combat.tactics import HURT_SHARE, guard_of, last_striker, most_hurt, ordered_back
 from app.apps.rpg.rules.party import member_powers
 from app.apps.rpg.rules.powers import harm, risk, things
 from app.apps.rpg.rules.powers.blow import PowerBlow
@@ -167,13 +167,15 @@ def weakens(combat: Mapping[str, Any], target_id: str, use: Use) -> bool:
 
 def _looks_at(combat: Mapping[str, Any], actor_id: str, role: str, target_id: str) -> list[str]:
     """The foes one looks at for a power, the one they would go for first, then the fight's order; one ordered at a foe
-    looks at no other, and one who keeps back only at those who came for them."""
+    looks at no other, and one who keeps back only at those who came for them: told to hang back, at the one that struck them last."""
     standing = [foe for foe in living_enemy_ids(dict(combat)) if not distance.waiting(combat, foe)]
     ordered = _s(participant(dict(combat), actor_id).get("strike_at"))
     if ordered in standing:
         return [ordered]
     if role == "keeps_back":
         standing = [foe for foe in distance.engaged_with(combat, actor_id) if foe in standing]
+        if ordered_back(combat, actor_id):
+            standing = [foe for foe in standing if foe == last_striker(combat, at={actor_id}, side="enemy")]
     return sorted(standing, key=lambda foe: foe != target_id)
 
 
@@ -185,7 +187,11 @@ def mending(combat: Mapping[str, Any], uses: list[Use]) -> Iterator[tuple[Use, s
 
 def _by_themselves(combat: Mapping[str, Any], actor_id: str, role: str, target_id: str, uses: list[Use],
                    ground: Any = None) -> Iterator[tuple[Use, str]]:
-    """What the table of section 8 would have them use, and on whom, its rows in order."""
+    """What the table of section 8 would have them use, and on whom, its rows in order. One told to hang back uses
+    nothing that takes more foes than the one who struck them."""
+    if ordered_back(combat, actor_id):
+        uses = [use for use in uses if not (use.aimed and use.effect.power and use.effect.power.area)
+                and not (use.lays and not use.barrier and not use.summons)]
     foes = _looks_at(combat, actor_id, role, target_id)
     preparing = [foe for foe in foes if foe_powers.preparing(participant(dict(combat), foe))]
     strikes = [use for use in uses if use.aimed and use.effect.strikes]

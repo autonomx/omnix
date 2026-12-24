@@ -83,7 +83,7 @@ from app.apps.rpg.rules.combat.fighters import (
 )
 from app.apps.rpg.rules.combat.hero_acts import Scene
 from app.apps.rpg.rules.combat.meetings import encounter_foe, named_encounter, not_met_here, still_wanted
-from app.apps.rpg.rules.combat.others import advance, member_role_of, until_hero
+from app.apps.rpg.rules.combat.others import advance, placed_as, until_hero
 from app.apps.rpg.rules.crime.notice import present
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -580,7 +580,7 @@ def _joined(scene: Scene, *, leaving: bool = False) -> None:
     if not scene.on_map:
         return
     left = leftovers.left_behind(scene.combat) if leaving else []
-    scene.ground.enter(scene.combat, role_of=lambda npc_id: member_role_of(scene.simulation, npc_id), leaving=leaving)
+    scene.ground.enter(scene.combat, role_of=lambda npc_id: placed_as(scene.simulation, npc_id), leaving=leaving)
     if not distance.on_the_grid(scene.combat):
         scene.said.extend(left)
     scene.read()

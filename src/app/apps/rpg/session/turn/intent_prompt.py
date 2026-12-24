@@ -155,10 +155,12 @@ _CHECK_SAID = {"pick_a_lock": "pick_lock", "recall": "recall_lore"}  # a kind as
 _SAID_TO = frozenset({"talk", "party", "order"})  # what a line does by speaking to its target
 # Orders whose line in the story reads too widely for the prompt: "hang back in a fight" left them behind for good.
 _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes elsewhere without them (never what to do in a "
-                        "fight: 'if we fight, hang back and stay safe' is guard)",
-                "guard": "stand guard over the hero or one of the party; in a fight, keep close, or hang back out of it"}
+                        "fight: 'if we fight, hang back and stay safe' is back)",
+                "guard": "stand guard over the hero or one of the party; in a fight, keep close to them and strike whoever "
+                         "attacks them",
+                "back": "in a fight, keep out of it: 'hang back', 'get back', 'stay out of it'"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "61",
+    "rpg.turn_intent.readings", "62",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "

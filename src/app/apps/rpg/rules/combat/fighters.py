@@ -350,7 +350,7 @@ def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any
             encounter: str = "", on_grid: bool = False) -> None:
     """A companion's standing order in a fight (EV-2): guarding the hero, or the one of the party they were told to
     guard (party.md, 3), takes the blows aimed at them; flanking strikes truer; a foe named for their next blow is
-    struck this turn (``strike_at``, one turn), and a power they were told to use is used (``power_order``, one turn).
+    struck this turn (``strike_at``, one turn); one told to hang back is marked (``holds_back``), and a power they were told to use is used (``power_order``, one turn).
     Whether they have powers at all is marked, for what silences them.
 
     On the map (``on_grid``, in the fight ``encounter``; fight-tactics.md, 8) one told to flank goes round the foe
@@ -369,7 +369,7 @@ def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any
             ward = _s(companion.get("guards"))
             row["guards"] = ward if ward and ward in participants and ward != _s(companion.get("npc_id")) else "player"
             row["ordered_guard"] = True  # the order names the ward; their role does not move it (combat.md, part 1)
-        elif row.pop("ordered_guard", None):
+        elif row.pop("ordered_guard", None) or stance == "back":
             row.pop("guards", None)
         row["flanking"] = stance == "flank" and not on_grid
         aimed = _s(companion.get("strike_at"))
@@ -384,6 +384,7 @@ def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any
         back = int(called.get("round") or 0) if on_grid and _s(called.get("encounter")) == encounter else 0
         reach = distance.melee_reach(_member_weapon(companion))  # a polearm's is two squares (section 9)
         for key, value in (("power_order", given), ("has_powers", bool(powers_held(companion))),
+                           ("holds_back", stance == "back"),
                            ("reach", reach if reach > distance.REACH else 0),
                            ("goes_round", on_grid and stance == "flank" and (named or True)), ("post", list(post) if post else None),
                            ("comes_back", back if back != int(row.get("came") or 0) else 0)):
