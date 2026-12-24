@@ -33,21 +33,25 @@ def definition_of(row: Mapping[str, Any]) -> str:
     return definition_id_of(row)
 
 
-def carried_of(simulation: Mapping[str, Any], definition_id: str) -> list[dict[str, Any]]:
-    """The carried rows of one definition that can go into a piece, the cheapest first: not what the hero has on, nor
-    what is hired. Of alike ones in one row the one in use is left out."""
+def _to_spare(simulation: Mapping[str, Any], row: dict[str, Any]) -> dict[str, Any]:
+    """A pack row as far as it can go into a piece: not what the hero has on (of alike ones in one row the one in use is
+    left out), nor what is hired; {} for none of it."""
     from app.apps.rpg.rules.economy.carrying import is_hired
-    from app.apps.rpg.rules.interactions.gear_items import value_of
     from app.apps.rpg.rules.interactions.items import is_worn
 
-    rows = []
-    for row in pack(simulation):
-        if definition_of(row) != definition_id or is_hired(row):
-            continue
-        if not is_worn(simulation, row):
-            rows.append(row)
-        elif count_of(row) > 1:
-            rows.append({**row, "qty": count_of(row) - 1})
+    if is_hired(row):
+        return {}
+    if not is_worn(simulation, row):
+        return row
+    return {**row, "qty": count_of(row) - 1} if count_of(row) > 1 else {}
+
+
+def carried_of(simulation: Mapping[str, Any], definition_id: str) -> list[dict[str, Any]]:
+    """The carried rows of one definition that can go into a piece, the cheapest first."""
+    from app.apps.rpg.rules.interactions.gear_items import value_of
+
+    rows = [spare for row in pack(simulation) if definition_of(row) == definition_id
+            and (spare := _to_spare(simulation, row))]
     return sorted(rows, key=lambda row: value_of(simulation, row)) if len(rows) > 1 else rows
 
 
@@ -56,6 +60,10 @@ def has_on(simulation: Mapping[str, Any], definition_id: str) -> bool:
     from app.apps.rpg.rules.interactions.items import is_worn
 
     return any(definition_of(row) == definition_id and is_worn(simulation, row) for row in pack(simulation))
+
+
+def has_on_told(name: str) -> str:
+    return f"The {name} you have on isn't counted: put it away first."
 
 
 def group_of(simulation: Mapping[str, Any], definition_id: str) -> str:
@@ -83,8 +91,8 @@ def carried_goods(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any
     out: dict[str, list[dict[str, Any]]] = {}
     for row in pack(simulation):
         group = group_of(simulation, definition_of(row))
-        if group:
-            out.setdefault(group, []).append(row)
+        if group and (spare := _to_spare(simulation, row)):
+            out.setdefault(group, []).append(spare)
     return out
 
 
@@ -152,5 +160,5 @@ def good_row(simulation: Mapping[str, Any], group: str, count: int) -> Any:
     return make(simulation, good_for(simulation, group)[0], quantity=count)
 
 
-__all__ = ["carried_goods", "carried_of", "count_of", "definition_of", "good_for", "good_row", "group_of", "has_on", "have",
+__all__ = ["carried_goods", "carried_of", "count_of", "definition_of", "good_for", "good_row", "group_of", "has_on", "has_on_told", "have",
            "input_name", "item_id", "pack", "parts_used", "taken"]

@@ -148,12 +148,15 @@ def _whom(simulation: Mapping[str, Any], definition_id: str, willing: list[str])
 
 def _pattern(simulation: Mapping[str, Any], definition_id: str, npc_id: str, now: int) -> Outcome:
     if not npc_id:
-        shown = [one for one in teachers.here(simulation)
-                 if any(row["definition_id"] == definition_id for row in patterns.teaches(simulation, one))]
-        willing = [one for one in shown if teachers.will_teach(simulation, one)]
-        if len(willing) > 1 and not patterns.knows(simulation, definition_id):
-            return _whom(simulation, definition_id, willing)
-        npc_id = next(iter(willing), shown[0] if shown else "")
+        shown = {one: row for one in teachers.here(simulation) for row in patterns.teaches(simulation, one)
+                 if row["definition_id"] == definition_id}
+        willing = [one for one in shown if not teachers.why_not(simulation, one)]
+        # only those whose lesson the day still holds, and none when the hero can't learn it from any of them
+        able = [one for one in willing if not T.too_long(simulation, shown[one]["hours"] * T.HOUR)
+                and not patterns.too_early(simulation, shown[one])]
+        if len(able) > 1 and not patterns.knows(simulation, definition_id):
+            return _whom(simulation, definition_id, able)
+        npc_id = next(iter((*able, *willing, *shown)), "")
         if not npc_id:
             made = recipes.ingredients(simulation, definition_id)
             return _no(f"Nobody here could teach you how to make {made['name']}." if made else

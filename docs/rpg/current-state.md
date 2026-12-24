@@ -367,8 +367,9 @@ The four strict xfails in the playthrough suite:
   (`test_crafts_measured.py`): able in 8 to 11 days with a teacher and 8 to 39 alone, a master in 62 days or more with a master
   and 255 to 265 alone, doing nothing else. The worlds' recipes, teachers and patterns and the `craft` set's labels are Claude's
   and wait for the owner's reading. Run: the focused tests of each step and its neighbours, the published-world golden, the
-  feature's web tests and types, the maps and the line audit. Owed: the full unit and playthrough suites (the owner's), and the
-  intent (with `scripts/rpg_owed_intent_gates.py --set craft`), narration, latency and World Forge model gates: the intent
+  feature's web tests and types, the maps, the line audit and the architecture lint. Three agents reviewed the branch and were
+  satisfied in the second round (`design/professions-reviews.md`); the minor points of that round are mended and tested, and
+  have had no reading of their own. Owed: the full unit and playthrough suites (the owner's), and the intent (with `scripts/rpg_owed_intent_gates.py --set craft`), narration, latency and World Forge model gates: the intent
   prompt is version 43 and the forge asks five more fields of a thing.
 - **Stealth and intrigue** (`design/stealth-and-intrigue.md`; every recommendation taken, owner 2026-12-22; all seven steps built
   on branch `rpg-stealth` and on `main` since 2026-12-23; document version 72). Guises and false names, whom each person takes the hero for, hiding that lasts, following and

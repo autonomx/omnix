@@ -161,7 +161,10 @@ def test_teaching_what_nobody_has_to_learn_is_noted_and_no_lesson_is_longer_than
     assert not {one for one in _notes(SECTION) if one.startswith("teaches_no_pattern")}
     simulation = begun(_merged(SECTION, **taught), {"metadata": {}}, (), _tree({}))
     rows = {row["definition_id"]: row for row in P.teaches(simulation, SMITH)}
-    assert set(rows) == {BLADE} and rows[BLADE]["hours"] == P.HOURS["rare"]  # forty is no number of hours to teach for
+    assert set(rows) == {BLADE} and rows[BLADE]["hours"] == P.HOURS_MOST  # forty hours are a day's work
+    for gone in ("item:gone", {"item_id": "item:gone"}, ["item:gone"]):  # however its author wrote the row
+        wrong = {SMITH: {**ENTITIES[SMITH], "teaches_patterns": gone}}
+        assert "unknown_item:teaches_patterns:item:gone" in _findings(SECTION, **wrong)
 
 
 def test_a_world_begins_for_its_notes_as_a_campaign_does() -> None:

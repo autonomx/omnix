@@ -96,6 +96,33 @@ def test_two_who_teach_a_pattern_are_asked_between() -> None:
         assert bool(_of(done, "purse_changed")) is (card["second"] == SMITH)
 
 
+def test_only_those_who_can_teach_it_today_are_offered(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.apps.rpg.rules.intrigue import gate
+
+    doc = _two_smiths()
+
+    def asked(of: dict[str, Any], **more: Any) -> Any:
+        return acts.act(_sim(of), acts.PATTERN, target_id=SWORD, turn_key="t", now=0, **more)
+
+    tired = reduce(doc, [T.spent(_sim(doc), T.minutes_left(_sim(doc)) - 120)])[0]  # Brenna's three hours don't fit
+    (learned,) = _of(asked(tired), "pattern_learned")
+    assert learned.source == SECOND
+    spent = reduce(doc, [T.spent(_sim(doc), T.minutes_left(_sim(doc)))])[0]
+    late = asked(spent)
+    assert late.refused and not late.asks and "Who shall" not in late.lines[0]
+    novice = _two_smiths()
+    _sim(novice)["crafts"]["trades"].clear()
+    early = asked(novice)
+    assert early.refused and not early.asks and "spoil good metal" in early.lines[0]
+    # one who takes the hero for somebody else offers them nothing, and one who isn't here is said not to be
+    monkeypatch.setattr(gate, "only_knows", lambda _simulation, npc_id: "They don't know you." if npc_id == SMITH else "")
+    (learned,) = _of(asked(doc), "pattern_learned")
+    assert learned.source == SECOND
+    _sim(doc)["present_npc_state"]["present_npc_ids"].remove(SECOND)
+    _sim(doc)["world_model"]["npcs"][SECOND]["location_id"] = WILD
+    assert asked(doc, second_id=SECOND).lines == ["Tova isn't here, or is asleep."]
+
+
 def test_a_favour_isnt_spent_on_what_costs_nothing() -> None:
     doc = _two_smiths()
     _sim(doc).setdefault("quest_state", {}).setdefault("quests", []).append(
@@ -142,6 +169,10 @@ def test_what_the_hero_has_on_goes_into_nothing() -> None:
     assert M.has_on(_sim(doc), KNIFE) and not M.carried_of(_sim(doc), KNIFE)
     refused = _make(doc, SWORD)
     assert refused.refused and "The Plain Knife you have on isn't counted: put it away first." in refused.lines[0]
+    _sim(doc)["world_model"]["professions"].setdefault("materials", []).append(
+        {"item_id": KNIFE, "group": "metal", "units": 1, "gives": "material:silver", "on": ["blade"]})
+    assert "The Plain Knife you have on isn't counted" in _make(doc, SWORD, things=(KNIFE,)).lines[0]
+    del _sim(doc)["world_model"]["professions"]["materials"]
     # one like it beside it, in the same row of the pack: that one goes, and the one in hand stays
     next(row for row in M.pack(_sim(doc)) if M.item_id(row) == held)["qty"] = 2
     done = _make(doc, SWORD)
@@ -285,6 +316,18 @@ def test_a_room_of_a_site_is_the_sites_own_ground(monkeypatch: pytest.MonkeyPatc
     places = _sim(worked)["world_model"]["locations"]
     places[room]["land"] = {**places[room]["land"], "site": "forest"}  # a ground of its own has its own stand
     assert "metal" not in stands.stands(_sim(worked), room)
+
+
+def test_a_room_bears_and_hides_what_the_author_wrote_for_its_site() -> None:
+    doc = light(wild("mine"))
+    world = _sim(doc)["world_model"]
+    room = f"{WILD}:room:1"
+    world["locations"][room] = {**world["locations"][WILD], "site_id": WILD, "land": dict(world["locations"][WILD]["land"])}
+    world["professions"] = {"yields": [{"place": WILD, "goods": [{"good": "luxury", "rich": "rich"}]}],
+                            "finds": [{"place": WILD, "things": [{"item_id": SWORD, "once": True}]}]}
+    assert stands.stands(_sim(doc), room) == stands.stands(_sim(doc), WILD) == {"luxury": 2}
+    assert stands.to_be_found(_sim(doc), room) == [SWORD]
+    assert stands._listed(_sim(doc), room)[0] == WILD  # noted as the site's, so found once it is gone from both
 
 
 def test_a_gem_mine_gives_one_stone_and_the_next_in_thirty_days(monkeypatch: pytest.MonkeyPatch) -> None:

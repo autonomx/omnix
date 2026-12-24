@@ -477,6 +477,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
                   or working == "mend" and kinds.get(second) == "item" and second in here)
         # A second material put into a piece is heard, so that the rule can say that one goes in (professions.md, 5.3).
         worked = worked or family == "craft" and kind != "person" and kinds.get(second) == "item"
+        # A pattern asked of somebody who isn't here is asked of nobody else: the rule says so (the same, 4.1).
+        worked = worked or family == "craft" and kinds.get(second) == "person" and _d(row.get("slots")).get("craft") == "pattern"
         if second and not opened and not worked and (kinds.get(second) not in allowed or second not in here):
             second = ""  # a receiver, seller or buyer is someone here; an ability's or an order's, the foe it names
         try:

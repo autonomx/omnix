@@ -1,7 +1,7 @@
 # Professions: a trade to learn, recipes to find, and ground that gives what it has
 
 Status: built 2026-12-23 on branch `rpg-professions`, all ten steps (section 15), document version 73 there; not on `main`. Where a thing was built otherwise than first planned, the section says what was built. What is owed: `docs/rpg/current-state.md`.
-Reviews: [professions-reviews.md](professions-reviews.md); the Claude agent was satisfied with the twelfth draft. It then read the next three against the web side, World Forge and the world bundles, and was satisfied with the fifteenth; this one takes its last four minor points. The owner's questions Q-939 to Q-949, Q-963, Q-964 and Q-972 (section 17) were decided on 2026-12-22, all as recommended.
+Reviews: [professions-reviews.md](professions-reviews.md); the Claude agent was satisfied with the twelfth draft. It then read the next three against the web side, World Forge and the world bundles, and was satisfied with the fifteenth; this one takes its last four minor points. The build was reviewed by three agents, satisfied in the second round (the same file). The owner's questions Q-939 to Q-949, Q-963, Q-964 and Q-972 (section 17) were decided on 2026-12-22, all as recommended.
 
 The owner asked for deeper professions: "crafting uses one generic recipe per type of gear, with no recipes to discover. Gathering is one
 check per site per day." Q-235 (world-economy.md) has already settled where recipes come from: the code's shapes, the world's named
@@ -248,7 +248,8 @@ A person teaches the patterns:
 legendary one. **A favour** instead of coin: the first pattern is free from a `friend` (40), and from anybody whose quest the hero has finished. The debt is counted per person
 (`favours`, section 10), so ten patterns don't come from one quest, and a friend gives one for nothing, not all they know. What costs nothing anyway uses up no favour.
 No pattern takes longer to teach than a day's ten hours. When several people here would teach the same pattern and the line named none of them, the
-hero is asked which, with what each one asks and a card for each.
+hero is asked which, with what each one asks and a card for each: of those who would teach them, and whose lesson the day still holds. A line that names
+somebody who isn't here is told so; nobody else teaches it instead.
 
 The hero needs the trade's level first. Hesta says so: "You'd only spoil good metal."
 
@@ -298,7 +299,7 @@ An author can write a recipe for a definition; it replaces the code's shape for 
 | `note` | a line of the author's about it, shown with it and told to the narrator |
 
 An exact input is what makes a recipe a reason to go somewhere: "the horn of a marsh stag". It is never what the hero has on, nor what is hired; when
-that is all there is, the refusal says so. A unit of goods counts once, as an exact input or for its group. One that a quest or an upgrade here
+all there is of it is what they have on, the refusal says so. A unit of goods counts once, as an exact input or for its group. One that a quest or an upgrade here
 asks for is asked about first, as creatures' parts are (5.2).
 
 **How much it takes** is the code's to say, because a thing's worth grows with the hero's level and a number written once would be too little at one level and too

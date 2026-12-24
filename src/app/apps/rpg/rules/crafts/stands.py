@@ -77,6 +77,7 @@ def _ground_id(simulation: Mapping[str, Any], place_id: str) -> str:
 
 def _rich(simulation: Mapping[str, Any], place_id: str) -> dict[str, int]:
     """{group: how rich} of the goods a place bears: its author's ``yields``, which replace the table, else the table."""
+    place_id = _ground_id(simulation, place_id)
     for row in _authored(simulation, "yields"):
         if _s(row.get("place")) == place_id:
             return {_s(_d(one).get("good")): RICH.get(_s(_d(one).get("rich")), RICH["fair"])
@@ -308,14 +309,14 @@ def _worked(simulation: Mapping[str, Any], place_id: str, group: str, taken: int
 # --- finds ---------------------------------------------------------------------------------------------------------
 
 def _listed(simulation: Mapping[str, Any], place_id: str) -> tuple[str, list[dict[str, Any]]]:
-    """(where its list is written, the author's things still to be found) for a place: its own list, else its
-    ground's."""
+    """(where its list is written, the author's things still to be found) for a place: its own list, else its site's,
+    else its ground's."""
     from app.apps.rpg.rules.interactions.gear_items import definition
 
     gone = set(_l(T.part(simulation).get(C.FINDS)))
     rows = _authored(simulation, "finds")
     land = _land(simulation, place_id)
-    for key, where in (("place", place_id), ("ground", ground_of(land))):
+    for key, where in (("place", place_id), ("place", _ground_id(simulation, place_id)), ("ground", ground_of(land))):
         things = [_d(one) for row in rows if where and _s(row.get(key)) == where for one in _l(row.get("things"))]
         things = [one for one in things if definition(simulation, _s(one.get("item_id")))
                   and not (one.get("once") is True and f"{where}:{_s(one.get('item_id'))}" in gone)]

@@ -13,11 +13,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.rules.budgets import MAX_LEVEL
-from app.apps.rpg.rules.crafts import patterns as P, recipes as R, trades as T
+from app.apps.rpg.rules.crafts import recipes as R, trades as T
 from app.apps.rpg.rules.interactions import gear, gear_properties
 
 from .lore_sections import _KINDS, _of_kind, lore_rows
-from .published_items import published_items, published_words
+from .published_items import published_items, published_words, taught_patterns
 from .world_play_sections import WorldPlaySections
 
 # A recipe's result is worth at most this many quarters of its inputs (5.1): the economy's rule, not advice.
@@ -141,7 +141,7 @@ def _materials(sections: WorldPlaySections, has: Any) -> list[str]:
 def _taught(canon: Mapping[str, Any], has: Any) -> list[str]:
     return [f"play_section_unknown_item:teaches_patterns:{_s(row['item_id'])}"
             for section in ("characters", "items") for holder in lore_rows(canon, section)
-            for row in P.rows_of(_d(holder).get("teaches_patterns")) if not has(_s(row["item_id"]))]
+            for row in taught_patterns(_d(holder).get("teaches_patterns")) if not has(row["item_id"])]
 
 
 def profession_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *,

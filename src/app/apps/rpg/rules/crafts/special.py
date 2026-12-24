@@ -147,7 +147,7 @@ def put_in(simulation: Mapping[str, Any], made: Mapping[str, Any], things: tuple
     of, name, row = chosen[0]
     trade, gives = made["trade"], _s(row.get("gives"))
     if not M.carried_of(simulation, of):
-        return {**made, "stopped": f"You carry no {name}."}
+        return {**made, "stopped": M.has_on_told(name) if M.has_on(simulation, of) else f"You carry no {name}."}
     if made["shots"] or not fits(row, made["kind"]) or not props.allowed(made["kind"], gives):
         return {**made, "stopped": f"{name} is of no use in {made['name']}."}
     if trade not in T.held(simulation) or T.level(simulation, trade) == C.LEARNING:

@@ -26,15 +26,16 @@ def taught(value: Any, key: str) -> list[Any]:
 
 def taught_patterns(value: Any) -> list[dict[str, Any]]:
     """The makings a person teaches or a writing holds (professions.md, section 4): each its thing, with its author's
-    price in copper and hours, a price of nothing among them and no more hours than a day's work."""
+    price in copper and hours, a price of nothing among them; more hours than a day's work are a day's work."""
     from app.apps.rpg.rules.crafts.patterns import HOURS_MOST
 
     out = []
     for row in value if isinstance(value, (list, tuple)) else [value]:
         given = _mapping(row) or {"item_id": row}
-        figures = {name: given[name] for name, least, most in (("price", 0, None), ("hours", 1, HOURS_MOST))
-                   if isinstance(given.get(name), int) and not isinstance(given[name], bool) and given[name] >= least
-                   and (most is None or given[name] <= most)}
+        figures = {name: given[name] for name, least in (("price", 0), ("hours", 1))
+                   if isinstance(given.get(name), int) and not isinstance(given[name], bool) and given[name] >= least}
+        if "hours" in figures:
+            figures["hours"] = min(HOURS_MOST, figures["hours"])
         if definition_id := clean_text(given.get("item_id")):
             out.append({"item_id": definition_id, **figures})
     return out

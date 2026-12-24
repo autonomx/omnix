@@ -92,7 +92,7 @@ def short_line(simulation: Mapping[str, Any], made: Mapping[str, Any], short: Ma
                ) -> str:
     lacks = ", ".join(f"{lack} more {M.input_name(simulation, key, made['items'])}" for key, lack in short.items())
     told = [line for line in (stands.where_told(simulation, key) for key in short if key in made["units"]) if line]
-    told += [f"The {M.input_name(simulation, key, made['items'])} you have on isn't counted: put it away first."
+    told += [M.has_on_told(M.input_name(simulation, key, made["items"]))
              for key in short if key in made["items"] and M.has_on(simulation, key)]
     where = f" {' '.join(dict.fromkeys(told))}" if told else ""
     return f"To {to} {made['name']} you need {needs_told(simulation, made)}; you lack {lacks}.{where}"

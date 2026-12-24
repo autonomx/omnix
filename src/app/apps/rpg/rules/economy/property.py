@@ -437,7 +437,7 @@ def _keep(simulation: Mapping[str, Any], action: str, target_id: str, quantity: 
             changes.append(ItemPickedUp(item_id=_s(item.get("item_id") or item.get("id")), quantity=units,
                                         location_id=key))
             taken.append(_s(item.get("name")) if units == there else f"{units} × {_s(item.get('name'))}")
-        left = f"You have no room for {', '.join(stays)}, which stays there." if stays else ""
+        left = f"You have no room for {', '.join(stays)}, which stays where it is." if stays else ""
         if changes:
             return Outcome(changes, [f"You take {', '.join(taken)} from {title(simulation, holdings(simulation)[key])}.",
                                      *([left] if left else [])])

@@ -36,6 +36,11 @@ def test_each_act_is_aimed_at_its_own_kind_of_thing() -> None:
     assert read(target=SMITH, craft="lesson", trade="smithing")[0].target_id == SMITH
     assert read(target=SMITH, craft="make")[0].target_id is None  # a person is no thing to make: it is asked
     assert read(target=SWORD, second=SMITH, craft="pattern")[0].second_target_id == SMITH
+    away = SceneEntity("npc:tova", "person", ("Tova",), here=False)
+    gone = SceneView(entities=(*scene.entities, away))
+    asked = lambda craft: valid_readings([_row(target=SWORD, second="npc:tova", craft=craft)], gone)[0]  # noqa: E731
+    assert asked("pattern").second_target_id == "npc:tova"  # the rule says that she isn't here: nobody else is meant
+    assert asked("make").second_target_id is None
     assert read(craft="leave", trade="smithing")[0].slots.trade == "smithing"
     assert not valid_readings([_row(target="item:nobody-knows")], scene)
     assert plan_action(read(craft="take_apart")[0]).question == "What do you want to take apart?"

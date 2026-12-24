@@ -353,3 +353,26 @@ The code of all ten steps was reviewed by three Claude agents, each with a part 
 | C5. A bundle whose `teaches_patterns` had the wrong shape was taken for an older one | It is version 5 |
 
 Found while mending: of alike things in one row of the pack, the one in use stays out and the others can go in. Four tests elsewhere still named document version 72.
+
+### Round 2
+
+The first two reviewers read the changes of round 1 again; the second of them read the third's points too.
+
+| Part | Verdict |
+|---|---|
+| A. The hero's trades, making, the turn | Satisfied, 3 minor |
+| B and C. Gathering, orders, the economy, worlds, the web | Satisfied, 3 minor and one wording |
+
+| Point | What was done |
+|---|---|
+| A pattern asked of somebody who isn't here was taught, for coin, by somebody else who is | The refusal says they aren't here |
+| The question between teachers offered one who takes the hero for a stranger, and was put when the day was used up or the pattern beyond the hero | Only those who can teach it today are offered; the reason is said at once otherwise |
+| A special material the hero has on was said not to be carried | It is said to be on them. Trade goods that are worn stay out as well |
+| A room of a site shared its stand, but not what its author wrote that it bears and hides | Both |
+| A person's or a book's `teaches_patterns` written as one id or one row was not checked at a release | It is refused when the thing is unknown |
+| More hours than ten were dropped at a release and cut to ten in a campaign | Ten in both |
+| "Which stays there", of a thing in the other house | "Which stays where it is" |
+
+These last changes are covered by tests and have had no review of their own.
+
+Settled without a change: gathering, making and handing over an order are refused in a fight (`session/turn/planning.py`), and a stall the hero owns gives them no orders.
