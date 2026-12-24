@@ -889,6 +889,24 @@ About 4 ms at p95 over the three rooms, inside the 5 ms allowed; the companions'
   against four the hero won 0.80 instead of 0.91 at level 5, and 0.35 instead of 0.56 at level 9 (80 fights a room). Now a foe that nobody holds goes for the hero. Tried as well, and no better than chance: no flanking for foes, companions kept near the hero, companions striking the hero's target or the most hurt.
 - **A finding for the owner: one of the twelve standard fights is still out of the band,** with two companions against four at level 9: 0.46 to 0.49, by the number of fights played, where it was 0.56 to 0.60. The corridor does most of it (0.35 to 0.39, the other rooms 0.48 to 0.54): there the companions can fill the squares in front of the foes, and the hero waits behind them.
   A companion's health at level 9 is 32 and the hero's 78. `MEMBER_HP_PER_LEVEL` (party.md, 5) is the lever, and it would change the fights in text too, so it is left as it is.
+- **What is playing well worth in that fight?** (`scripts/rpg_tactics_sim.py skill`, asked by the owner after the build; 40 fights in each of the four rooms, the best of four ways of moving in each room.) The six ways of playing behind the 0.49 use nothing but blows and steps. "Plain" here is 0.64, because one of its four ways is to fight from the narrowest place near, which the comparison with the game before the plan leaves out.
+
+| What the hero does beside their blows | Won | Health left | Won in the corridor |
+|---|---|---|---|
+| Nothing (plain) | 0.64 | 0.20 | 0.40 |
+| Strikes the most hurt foe in reach | 0.65 | 0.21 | 0.47 |
+| The same, and sends the companions at that foe | 0.71 | 0.17 | 0.55 |
+| The same, and sends the companions round it | 0.72 | 0.15 | 0.78 |
+| Has the companions guard them | 0.32 | 0.18 | 0.30 |
+| Uses powers (Champion, Second Wind, Cleave, Power Strike) | 0.82 | 0.46 | 0.65 |
+| Drinks up to three common healing potions, below half health | 0.83 | 0.42 | 0.72 |
+| Target, companions at it, powers and potions together | 0.97 | 0.64 | 0.93 |
+| Nothing, with a real campaign's health (148, not 78) | 0.86 | 0.38 | 0.75 |
+| Everything, with a real campaign's health | 1.00 | 0.66 | 1.00 |
+
+  - A figure is good to about 0.07 either way, and in the corridor alone to about 0.15. So striking the most hurt foe shows no gain, and what the two orders add over all the rooms is not certain; what going round adds in the corridor is.
+  - **The scripts' hero is weaker than a player's.** They have 30 health at level 1, where a new campaign's hero has about 100 (`session/new_game.STARTING_BUILDS`), so the figures of these scripts say how one version of the game compares with another, not how often a player wins.
+  - **For the owner:** no companion health needs to change for this fight. Guarding the hero halves the fights won, so it is worth a look whether that order does what a player expects of it. No number was changed.
 - The players of the scripts now defend when they can't get at anybody. Before, a hero behind their own companions in a corridor waited for ever, and the script counted the fight as lost.
 
 **Step 6, size, reach and pace.** What the note left open, and what was taken:

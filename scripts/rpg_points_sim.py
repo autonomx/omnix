@@ -240,7 +240,7 @@ def ability_fight(made: Row, seed: int, known: Sequence[Row], *, wants: Callable
         for number, (ability, asked) in enumerate([*((row, {}) for row in known), *((None, dict(row)) for row in KEEP_STRIKING)]):
             after, gives = made, None
             if ability is not None:
-                if (ability_use.not_ready(made, ability) or ability_use.refused_in_a_fight(made, ability) or not wants(made, ability)):
+                if (ability_use.not_ready(made, ability) or ability_use.waits_for_peace(ability) or not wants(made, ability)):
                     continue
                 cost = ability_use.spend(made, ability)
                 after, _ = reduce(made, cost)
@@ -427,7 +427,7 @@ HERO_AT = (20, 10)
 
 
 def grid_fight(made: Row, seed: int, cells: Sequence[tuple[int, int]], *, rows: Sequence[str] = tuple(OPEN),
-               hero: tuple[int, int] = HERO_AT) -> GridFight:
+               hero: tuple[int, int] = HERO_AT, of: type[GridFight] = GridFight) -> GridFight:
     """A fight met on a map: so many foes of the one kind, each on its square, the hero in the middle or where told."""
     met = fight(made["simulation_state"], action="confront", target_ref=FOE, turn_key=f"{seed}")
     assert met is not None
@@ -440,7 +440,7 @@ def grid_fight(made: Row, seed: int, cells: Sequence[tuple[int, int]], *, rows: 
         combat["participants"][name] = {**deepcopy(combat["participants"][first]), "actor_id": name}
         combat["initiative_order"].append({"actor_id": name, "initiative": -index, "roll": 1, "bonus": 0})
         names.append(name)
-    return GridFight(made, list(rows), hero, dict(zip(names, cells, strict=True)), key=f"{seed}:")
+    return of(made, list(rows), hero, dict(zip(names, cells, strict=True)), key=f"{seed}:")
 
 
 def _standing(play: GridFight) -> list[str]:
