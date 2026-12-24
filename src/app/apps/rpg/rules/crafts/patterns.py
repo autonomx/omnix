@@ -18,6 +18,7 @@ HOURS = {"uncommon": 1, "rare": 2, "epic": 3, "legendary": 4}
 PRICE_PART = 4  # a pattern costs a quarter of what the thing is worth
 FINEST = ("epic", "legendary")
 FINISHED = "completed"
+HOURS_MOST = 10  # a day's work: a making that took longer could never be taught
 
 
 def rows_of(raw: Any) -> list[dict[str, Any]]:
@@ -33,7 +34,7 @@ def _taught_row(simulation: Mapping[str, Any], definition_id: str, authored: Map
     price = authored.get("price")
     return {**{key: made[key] for key in ("trade", "rarity", "level", "name")}, "definition_id": definition_id,
             "price": _price(simulation, definition_id) if price is None else max(0, _i(price)),
-            "hours": _i(authored.get("hours")) or HOURS.get(made["rarity"], 1)}
+            "hours": min(HOURS_MOST, max(0, _i(authored.get("hours")))) or HOURS.get(made["rarity"], 1)}
 
 
 def _price(simulation: Mapping[str, Any], definition_id: str) -> int:
@@ -167,7 +168,8 @@ def learn(simulation: Mapping[str, Any], npc_id: str, definition_id: str, *, now
     minutes = row["hours"] * T.HOUR
     if late := T.too_long(simulation, minutes):
         return no(late)
-    free, quest = favour(simulation, npc_id)
+    # a favour is given once, so it isn't spent on what costs nothing anyway
+    free, quest = favour(simulation, npc_id) if row["price"] else (False, "")
     cost = 0 if free else row["price"]
     if purse(simulation) < cost:
         return no(f"{who} asks {coins(cost, simulation)} to teach you {row['name']}; "
@@ -184,5 +186,5 @@ def learn(simulation: Mapping[str, Any], npc_id: str, definition_id: str, *, now
                    minutes=minutes)
 
 
-__all__ = ["FINEST", "HOURS", "early", "favour", "finished_for", "knows", "learn", "reaches", "rows_of", "sold_by", "taught_ids", "teaches",
+__all__ = ["FINEST", "HOURS", "HOURS_MOST", "early", "favour", "finished_for", "knows", "learn", "reaches", "rows_of", "sold_by", "taught_ids", "teaches",
            "too_early"]

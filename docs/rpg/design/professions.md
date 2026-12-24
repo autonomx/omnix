@@ -246,7 +246,9 @@ A person teaches the patterns:
 
 `will_teach` for the hero (3.4) decides whether they will. The price is a quarter of the thing's value at the hero's level. It takes one hour for an uncommon thing, two for a rare one, three for an epic and four for a
 legendary one. **A favour** instead of coin: the first pattern is free from a `friend` (40), and from anybody whose quest the hero has finished. The debt is counted per person
-(`favours`, section 10), so ten patterns don't come from one quest, and a friend gives one for nothing, not all they know.
+(`favours`, section 10), so ten patterns don't come from one quest, and a friend gives one for nothing, not all they know. What costs nothing anyway uses up no favour.
+No pattern takes longer to teach than a day's ten hours. When several people here would teach the same pattern and the line named none of them, the
+hero is asked which, with what each one asks and a card for each.
 
 The hero needs the trade's level first. Hesta says so: "You'd only spoil good metal."
 
@@ -295,7 +297,9 @@ An author can write a recipe for a definition; it replaces the code's shape for 
 | `known` | true: nobody has to learn it |
 | `note` | a line of the author's about it, shown with it and told to the narrator |
 
-An exact input is what makes a recipe a reason to go somewhere: "the horn of a marsh stag".
+An exact input is what makes a recipe a reason to go somewhere: "the horn of a marsh stag". It is never what the hero has on, nor what is hired; when
+that is all there is, the refusal says so. A unit of goods counts once, as an exact input or for its group. One that a quest or an upgrade here
+asks for is asked about first, as creatures' parts are (5.2).
 
 **How much it takes** is the code's to say, because a thing's worth grows with the hero's level and a number written once would be too little at one level and too
 much at another:
@@ -929,7 +933,7 @@ Playthrough scenarios (31 to 40 came with the tenth draft, 41 to 45 with the ele
 19. A medicine stand emptied in late autumn, read again through winter and early spring, in a world with the usual year and in one whose winter has no days.
 20. A recipe with an exact horn and metal at levels 1, 10 and 30: more metal each time, the horn once; at level 1, where the horn is worth more than the piece asks, one unit of metal. The same with the
     horn alone: the world isn't released.
-21. A gem mine: one stone on a strong success, two in all, the next after 20 days.
+21. A gem mine: one stone on a strong success, two in all on a rich ground, the next after 30 days.
 22. A weapon with every property its rarity may carry takes a special material that gives `material: silver`, and is silver in the next fight; one that gives a property is refused before anything is spent.
 23. A hero who has worked four hours begins a six-hour piece at eight in the evening: it is done at two, the day before has its ten hours, and the new day begins with ten. Paid work begun at that hour counts the same.
 24. A stolen cloak is taken apart: what comes out has no mark, the theft is still on record, and its value stays owed.

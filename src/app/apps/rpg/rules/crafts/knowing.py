@@ -13,7 +13,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
-from app.apps.rpg.rules.crafts import materials as M, parts, patterns as P, recipes as R, trades as T
+from app.apps.rpg.rules.crafts import materials as M, parts, patterns as P, recipes as R, teachers, trades as T
 
 _ORDER = ("common", "uncommon", "rare", "epic", "legendary")
 
@@ -232,7 +232,8 @@ def _teachers(simulation: Mapping[str, Any], people: set[str]) -> dict[str, list
     sold = P.sold_by(simulation)
     npcs = _d(_world(simulation).get("npcs"))
     for npc_id in sorted(people):
-        if _d(npcs.get(npc_id)).get("dead") is True or kinship.is_minor(simulation, npc_id):
+        one = _d(npcs.get(npc_id))
+        if one.get("dead") is True or kinship.is_minor(simulation, npc_id) or teachers.teaches_nobody(simulation, npc_id):
             continue
         for definition_id in P.taught_ids(simulation, npc_id, sold):
             taught.setdefault(definition_id, []).append(npc_id)

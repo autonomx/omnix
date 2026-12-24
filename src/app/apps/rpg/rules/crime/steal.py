@@ -436,9 +436,11 @@ def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int 
         changes.append(ItemPickedUp(item_id=item_id, quantity=count, location_id=kept, new_item_id=new_id,
                                     marks=marks))
         from app.apps.rpg.rules.interactions import ammunition
+        from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
         shots = ammunition.type_of(simulation, row)
-        value = (ammunition.worth(simulation, shots, count) if shots is not None else
+        good = carrying.good_of(simulation, definition_id_of(row))  # a trade good is worth its base price
+        value = (ammunition.worth(simulation, shots, count) if shots is not None else good["base"] * count if good else
                  max(0, int(_d(row.get("gear")).get("value") or row.get("value") or 0)) * count)
         taken.append({"item_id": new_id, "quantity": count, "source": "floor", "target": here, "place_id": here,
                       "name": name})

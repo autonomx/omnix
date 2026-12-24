@@ -277,9 +277,11 @@ def next_step(simulation: Mapping[str, Any], trade: str) -> str:
 
 def definitions_of(simulation: Mapping[str, Any], trade: str) -> list[str]:
     """The definitions of a trade that ``made`` or ``apart`` keeps a row for: what giving it up sets back."""
+    from app.apps.rpg.rules.crafts.recipes import named
+
     book = part(simulation)
     return sorted(one for one in {*_d(book.get(C.MADE)), *_d(book.get(C.APART))}
-                  if trade_of(simulation, one) == trade)
+                  if (_s(named(simulation, one).get("trade")) or trade_of(simulation, one)) == trade)
 
 
 def patterns(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:

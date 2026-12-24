@@ -154,6 +154,16 @@ def test_a_pattern_nobody_has_is_noted() -> None:
     assert f"pattern_nowhere:professions:{BLADE}" not in _notes(SECTION)
 
 
+def test_teaching_what_nobody_has_to_learn_is_noted_and_no_lesson_is_longer_than_a_day() -> None:
+    taught = {SMITH: {**ENTITIES[SMITH], "teaches_patterns": [{"item_id": BLADE, "hours": 40}, {"item_id": KNIFE_}]}}
+    noted = {one for one in _notes(SECTION, **taught) if one.startswith("teaches_no_pattern")}
+    assert noted == {f"teaches_no_pattern:professions:{KNIFE_}"}
+    assert not {one for one in _notes(SECTION) if one.startswith("teaches_no_pattern")}
+    simulation = begun(_merged(SECTION, **taught), {"metadata": {}}, (), _tree({}))
+    rows = {row["definition_id"]: row for row in P.teaches(simulation, SMITH)}
+    assert set(rows) == {BLADE} and rows[BLADE]["hours"] == P.HOURS["rare"]  # forty is no number of hours to teach for
+
+
 def test_a_world_begins_for_its_notes_as_a_campaign_does() -> None:
     merged = _merged(SECTION)
     simulation = begun(merged, {"metadata": {}}, (), _tree({}))
@@ -178,6 +188,7 @@ def test_the_editor_keeps_a_section_an_older_draft_never_had() -> None:
 def test_a_bundle_with_any_of_it_is_version_5() -> None:
     assert bundle_version({"professions": {"trade_words": {"smithing": "ironcraft"}}}) == 5
     assert bundle_version({"characters": [{"id": SMITH, "teaches_patterns": [BLADE]}]}) == 5
+    assert bundle_version({"characters": [{"id": SMITH, "teaches_patterns": BLADE}]}) == 5  # of the wrong shape, and there
     assert not uses_professions({"professions": {"recipes": []}, "characters": [{"id": SMITH, "teaches_patterns": []}],
                                  "lore": {"professions": "The guilds and their crafts.", "teaches_patterns": ["a chapter"]}})
 
@@ -214,7 +225,7 @@ def test_a_writing_with_something_left_in_it_is_kept_and_one_with_nothing_new_to
     doc = _with_notes(FINE, "item:t:grand-sword")
     held = give(doc, "item:t:notes")
     read = items.use_item(doc["simulation_state"], held)
-    assert [type(one) for one in read.changes] == [c.PatternLearned]
+    assert [type(one) for one in read.changes] == [c.HandsUsed, c.PatternLearned]
     assert "The rest of it is beyond you for now." in read.lines
     doc, _ = reduce(doc, read.changes)
     assert _carried(doc, held)

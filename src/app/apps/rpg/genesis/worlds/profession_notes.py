@@ -12,7 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.aspirations import trades as craft
-from app.apps.rpg.rules.crafts import acts, knowing, recipes as R, teachers, trades as T
+from app.apps.rpg.rules.crafts import acts, knowing, patterns as P, recipes as R, teachers, trades as T
 
 from .beginning import Hero, begun_economy, begun_world
 from .lore_sections import lore_rows
@@ -82,6 +82,16 @@ def _recipes(simulation: Mapping[str, Any], seen: knowing.Seen, could: set[str])
         notes += [_note("recipe_input_nowhere", one) for one in R.exact_items(_d(row))
                   if one not in could and not seen.there(one)]
     return notes
+
+
+def _taught(simulation: Mapping[str, Any], seen: knowing.Seen) -> list[str]:
+    """The things a person or a writing is said to teach the making of that nobody has to learn or can make."""
+    from app.apps.rpg.rules.interactions.gear_items import definition
+
+    taught = [row for who in sorted(seen.people) for row in P.rows_of(teachers.person(simulation, who).get("teaches_patterns"))]
+    taught += [row for one in sorted(seen.all_ids()) for row in P.rows_of(definition(simulation, one).get("teaches_patterns"))]
+    return [_note("teaches_no_pattern", one) for one in dict.fromkeys(_s(row["item_id"]) for row in taught)
+            if definition(simulation, one) and not R.ingredients(simulation, one).get("pattern")]
 
 
 def _trade(simulation: Mapping[str, Any], trade: str, seen: knowing.Seen, things: Mapping[str, Mapping[str, Any]],
@@ -160,6 +170,7 @@ def professions_notes(revision: Any, world: Mapping[str, Any], openings: Sequenc
     notes = _recipes(simulation, seen, could)
     notes += [_note("pattern_nowhere", one) for one, made in things.items()
               if made["rarity"] in _TAUGHT and not knowing.pattern_to_be_had(seen, one)]
+    notes += _taught(simulation, seen)
     for trade in T.TRADES:
         notes += _trade(simulation, trade, seen, things, could, again)
     return list(dict.fromkeys([*notes, *_stations(simulation, things), *_lived_by(simulation, seen)]))

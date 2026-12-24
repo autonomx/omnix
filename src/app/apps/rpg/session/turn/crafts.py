@@ -105,8 +105,10 @@ def resolve(session: Mapping[str, Any], planned_act: PlannedAction) -> Resolutio
     slots = planned_act.slots
     act, turn = slots.craft or acts.MAKE, str(next_turn(session).turn_count)
     if act == acts.MAKE:
+        second = planned_act.second_target_id  # somebody named beside a making is no material
+        second = "" if second in _d(_sections.world_model_of(simulation).get("npcs")) else second
         done = crafting.craft(simulation, planned_act.target_id, turn_key=turn, number=slots.quantity or 0,
-                              agreed=planned_act.agreed, things=(slots.with_thing, planned_act.second_target_id))
+                              agreed=planned_act.agreed, things=(slots.with_thing, second))
     else:
         done = acts.act(simulation, act, target_id=planned_act.target_id, second_id=planned_act.second_target_id,
                         trade=slots.trade, number=slots.quantity or 0, turn_key=turn, now=clock_minute(session),

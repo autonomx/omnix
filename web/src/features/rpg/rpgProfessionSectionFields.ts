@@ -184,6 +184,7 @@ const THINGS: Record<string, string> = {  // about a thing, by its name
   yield_twice: 'has two rows of what it gives; it can have one',
   recipe_input_nowhere: `is needed for a recipe and to be had nowhere: let someone sell it, a creature leave it, a place hold it or a quest give it ${NOTE}`,
   pattern_nowhere: `can’t be learned by anyone: let someone teach how it is made, a writing hold it or someone sell one to take apart ${NOTE}`,
+  teaches_no_pattern: `is taught by someone or some writing, and nobody has to learn it or nobody can make it, so nothing comes of it ${NOTE}`,
 };
 const OF_A_TRADE: Record<string, string> = {
   trade_nobody: 'nobody in the world is able in it: give someone the trade',

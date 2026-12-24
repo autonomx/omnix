@@ -441,8 +441,8 @@ def _keep(simulation: Mapping[str, Any], action: str, target_id: str, quantity: 
         if changes:
             return Outcome(changes, [f"You take {', '.join(taken)} from {title(simulation, holdings(simulation)[key])}.",
                                      *([left] if left else [])])
-        if left:
-            return Outcome(lines=[left], refused=True)
+    if stays:  # none of the houses here has a thing there is room for
+        return Outcome(lines=[left], refused=True)
     return Outcome(lines=["You keep nothing there by that name."], refused=True)
 
 

@@ -65,6 +65,11 @@ def would_teach(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return not only_knows(simulation, npc_id) and will_teach(simulation, npc_id, shown_trust(simulation, npc_id))
 
 
+def teaches_nobody(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether its author wrote that somebody never teaches, whoever asks."""
+    return _s(person(simulation, npc_id).get("teaches")) == NOBODY
+
+
 def will_teach(simulation: Mapping[str, Any], npc_id: str, trust: int | None = None) -> bool:
     """Whether somebody would teach the hero what they know (3.4); ``trust``: theirs in the hero, when not all of it."""
     from app.apps.rpg.foundation.state import kinship
@@ -74,9 +79,9 @@ def will_teach(simulation: Mapping[str, Any], npc_id: str, trust: int | None = N
     trust = bond_of(simulation, npc_id) if trust is None else trust
     if trust < 0 or kinship.is_minor(simulation, npc_id):
         return False
-    written = _s(person(simulation, npc_id).get("teaches"))
-    if written == NOBODY:
+    if teaches_nobody(simulation, npc_id):
         return False
+    written = _s(person(simulation, npc_id).get("teaches"))
     if written == ANYONE:
         return True
     at_ease = bond.at_least(trust, bond.AT_EASE)
@@ -97,7 +102,7 @@ def why_not(simulation: Mapping[str, Any], npc_id: str) -> str:
     who = name(simulation, npc_id)
     if bond_of(simulation, npc_id) < 0:
         return f"{who} has no wish to teach you anything, as things stand between you."
-    if _s(person(simulation, npc_id).get("teaches")) == NOBODY:
+    if teaches_nobody(simulation, npc_id):
         return f"{who} teaches nobody."
     return f"{who} doesn't know you well enough to teach you."
 
@@ -205,5 +210,5 @@ def teachers_known(simulation: Mapping[str, Any], people: Any) -> list[dict[str,
 
 
 __all__ = ["LESSON_MINUTES", "above", "bond_of", "had_lesson_today", "here", "is_friend", "keeps_shop", "lesson", "name",
-           "person", "price", "teachers_known", "teaches_something", "trades_taught", "why_not", "will_teach",
+           "person", "price", "teachers_known", "teaches_nobody", "teaches_something", "trades_taught", "why_not", "will_teach",
            "would_teach"]

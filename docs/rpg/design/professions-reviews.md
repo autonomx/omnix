@@ -315,3 +315,41 @@ It didn't check: what `attainable` and `_view` cost; the size of the goldens; ot
 Taken as well: the slot `with` is a reserved word in Python and needs an alias (10).
 
 It advises the recommended answer on Q-963, Q-964 and Q-972. Not checked: whether the byte-for-byte launch test passes on the shipped worlds, the time `_view` takes with the new notes, the cost of `attainable`, the size of the goldens, and sections 3.3 to 5, 7 to 9 and 13 this time.
+
+## The build, 2026-12-23
+
+The code of all ten steps was reviewed by three Claude agents, each with a part of it. They read the code and ran small trials of their own.
+
+### Round 1
+
+| Part | Verdict |
+|---|---|
+| A. The hero's trades, making, the turn, the upgrade, what the narrator is told | Not satisfied: 4 major, 6 minor |
+| B. Gathering, orders, the economy | Satisfied, 7 minor |
+| C. Worlds, World Forge, the web | Satisfied, 5 minor |
+
+| Point | What was done |
+|---|---|
+| A1, major. Reading a book of making took none of the day's hours | It takes its hour, and is refused when none is left |
+| A2, major. Of two people who teach a pattern the first by id was taken, at their price | The hero is asked which, with a card for each |
+| A3, major. A pattern from before the trades could make a thing finer than it is | It can't |
+| A4, major. A worn or hired thing could go into a piece, and one a quest asks for without a question | Neither goes in; an exact thing that is asked for is asked about |
+| A5. Giving up a trade missed recipes that name their trade | They are set back too |
+| A6. A person named beside a making was taken for a material | Left out |
+| A7. The author's note of a recipe was never said | It is, with the piece |
+| A8. A unit counted twice, by name and for its group | Once |
+| A9. A favour was used up on what costs nothing | It isn't |
+| A10. A recipe's input without an id asked for nothing by name | Left out |
+| B1. Something sold at a counter that somebody else keeps now was remembered by the one who left | Whoever keeps it remembers |
+| B2. Each room of a mine was a mine of its own | One ground |
+| B3. No room for what the first house holds ended the fetching | The other houses are asked too |
+| B4. Stolen goods without a value of their own were worth nothing | Worth their base price |
+| B5. Scenario 21 said two things about the gem mine | One |
+| B6, B7. Scenarios 21, 41 and 45 had no test | They have |
+| C1. The trades page offered cards in a fight | Each says why not |
+| C2. One who teaches nobody stood on the page as a way to a pattern | Not any more |
+| C3. An author could ask for more hours than a day has | Ten at most |
+| C4. Teaching a thing nobody has to learn went unsaid | A note says so |
+| C5. A bundle whose `teaches_patterns` had the wrong shape was taken for an older one | It is version 5 |
+
+Found while mending: of alike things in one row of the pack, the one in use stays out and the others can go in. Four tests elsewhere still named document version 72.

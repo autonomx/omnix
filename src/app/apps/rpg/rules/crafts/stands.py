@@ -67,6 +67,14 @@ def ground_of(land: Mapping[str, Any]) -> str:
     return kind if kind in BEARS else ""
 
 
+def _ground_id(simulation: Mapping[str, Any], place_id: str) -> str:
+    """The place whose stand is worked at a place: a room of a found site is its site's ground, not one more of it."""
+    places = _d(_world(simulation).get("locations"))
+    site_id = _s(_d(places.get(place_id)).get("site_id"))
+    site = _d(places.get(site_id))
+    return site_id if site and _d(site.get("land")) == _d(_d(places.get(place_id)).get("land")) else place_id
+
+
 def _rich(simulation: Mapping[str, Any], place_id: str) -> dict[str, int]:
     """{group: how rich} of the goods a place bears: its author's ``yields``, which replace the table, else the table."""
     for row in _authored(simulation, "yields"):
@@ -110,7 +118,7 @@ def _held(simulation: Mapping[str, Any], place_id: str, group: str, rich: int, d
     """What a stand holds on ``day``, in sixtieths of a unit; one nobody took from is full. ``row``: read by this row
     instead of the one that is written."""
     full = FULL[group][rich] * C.STAND_PARTS
-    row = _d(row) or _d(_d(_d(T.part(simulation).get(C.STANDS)).get(place_id)).get(group))
+    row = _d(row) or _d(_d(_d(T.part(simulation).get(C.STANDS)).get(_ground_id(simulation, place_id))).get(group))
     if not row:
         return full
     return min(full, _i(row.get("left")) + _come_back(simulation, group, _i(row.get("day")), day))
@@ -288,12 +296,13 @@ def _worked(simulation: Mapping[str, Any], place_id: str, group: str, taken: int
     from app.apps.rpg.foundation.state.changes import StandWorked
 
     day, rich = T.today(simulation), _rich(simulation, place_id)
-    rows = _d(_d(T.part(simulation).get(C.STANDS)).get(place_id))
+    ground = _ground_id(simulation, place_id)
+    rows = _d(_d(T.part(simulation).get(C.STANDS)).get(ground))
     full = [] if besides else [other for other in sorted(rows) if other != group and (
         other not in rich or _held(simulation, place_id, other, rich[other], day)
         >= FULL[other][rich[other]] * C.STAND_PARTS)]
     left = _held(simulation, place_id, group, rich[group], day) - taken * C.STAND_PARTS
-    return StandWorked(place_id=place_id, good=group, left=max(0, left), day=day, full=full)
+    return StandWorked(place_id=ground, good=group, left=max(0, left), day=day, full=full)
 
 
 # --- finds ---------------------------------------------------------------------------------------------------------

@@ -175,7 +175,8 @@ def shots_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> Any:
 
 def exact_items(own: Mapping[str, Any]) -> dict[str, int]:
     """The exact things a named recipe takes, by definition, with their number."""
-    return {_s(_d(one).get("item_id")): max(1, _i(_d(one).get("quantity"), 1)) for one in _l(own.get("items"))}
+    return {_s(_d(one).get("item_id")): max(1, _i(_d(one).get("quantity"), 1)) for one in _l(own.get("items"))
+            if _s(_d(one).get("item_id"))}
 
 
 def work_units(simulation: Mapping[str, Any], made: Mapping[str, Any], added: int) -> dict[str, int]:

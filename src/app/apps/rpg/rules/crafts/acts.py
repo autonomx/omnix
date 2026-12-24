@@ -129,11 +129,31 @@ def _lesson(simulation: Mapping[str, Any], npc_id: str, trade: str) -> Outcome:
     return teachers.lesson(simulation, npc_id, trade)
 
 
+def _whom(simulation: Mapping[str, Any], definition_id: str, willing: list[str]) -> Outcome:
+    """Which of those here who teach a pattern the hero learns it from: what each asks, and a card for each (10)."""
+    from app.apps.rpg.rules.economy.trade import coins
+
+    thing, offers, cards = "", [], []
+    for npc_id in willing:
+        row = next(one for one in patterns.teaches(simulation, npc_id) if one["definition_id"] == definition_id)
+        who, cost = teachers.name(simulation, npc_id), 0 if patterns.favour(simulation, npc_id)[0] else row["price"]
+        thing = row["name"]
+        hours = "an hour" if row["hours"] == 1 else f"{row['hours']} hours"
+        offers.append(f"{who} in {hours}, {f'for {coins(cost, simulation)}' if cost else 'for nothing'}")
+        cards.append({"label": f"Learn it from {who}", "command": f"I have {who} teach me to make {thing}.",
+                      "family": "craft", "craft": PATTERN, "target": definition_id, "second": npc_id, "agreed": []})
+    return Outcome(lines=[f"Who shall show you how {thing} is made? {'; '.join(offers)}."], refused=True,
+                   asks=tuple(cards))
+
+
 def _pattern(simulation: Mapping[str, Any], definition_id: str, npc_id: str, now: int) -> Outcome:
     if not npc_id:
         shown = [one for one in teachers.here(simulation)
                  if any(row["definition_id"] == definition_id for row in patterns.teaches(simulation, one))]
-        npc_id = next((one for one in shown if teachers.will_teach(simulation, one)), shown[0] if shown else "")
+        willing = [one for one in shown if teachers.will_teach(simulation, one)]
+        if len(willing) > 1 and not patterns.knows(simulation, definition_id):
+            return _whom(simulation, definition_id, willing)
+        npc_id = next(iter(willing), shown[0] if shown else "")
         if not npc_id:
             made = recipes.ingredients(simulation, definition_id)
             return _no(f"Nobody here could teach you how to make {made['name']}." if made else

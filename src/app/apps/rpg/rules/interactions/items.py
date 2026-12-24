@@ -31,7 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines, survival
 from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.combat.stakes import conditions, healing
-from app.apps.rpg.rules.crafts import writings
+from app.apps.rpg.rules.crafts import trades, writings
 from app.apps.rpg.rules.health.injuries import open_wound
 from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of, value_of
 from app.apps.rpg.foundation.state import access as _sections
@@ -209,6 +209,10 @@ def _read(simulation: Mapping[str, Any], item: Mapping[str, Any], used: list[Sta
         simulation, item) else ([], [], False)
     if not (found or learned):
         return ItemOutcome(lines=[*of_powers, *of_makings], refused=True)
+    if learned:  # learning a making is work of the day's ten hours (professions.md, 3.5)
+        if late := trades.too_long(simulation, learning.READ_MINUTES):
+            return ItemOutcome(lines=[late], refused=True)
+        learned = [trades.spent(simulation, learning.READ_MINUTES), *learned]
     told = [*(of_powers if found else []), *(of_makings if learned or left else [])]
     return ItemOutcome([*([] if left else used), *found, *learned], told, minutes=learning.READ_MINUTES)
 

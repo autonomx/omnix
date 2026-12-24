@@ -101,6 +101,18 @@ def _worked(simulation: Mapping[str, Any], changes: Sequence[Any]) -> list[tuple
     return [(T.trade_of(simulation, one), text) for one, text in found]
 
 
+def _keeper(simulation: Mapping[str, Any], provider_id: str) -> str:
+    """Who stands at a counter now and saw what was sold there: whoever runs a stall kept for a child, whom the keeper
+    who moved away handed it to, else its own keeper."""
+    from app.apps.rpg.foundation.state import kinship
+    from app.apps.rpg.rules.occupation import handed
+
+    if (kept := kinship.kept_stall(simulation, provider_id)) is not None:
+        return kept["runner"]
+    providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
+    return handed(simulation, provider_id) or _s(_d(providers.get(provider_id)).get("npc_id")) or provider_id
+
+
 def witnessed(simulation: Mapping[str, Any], changes: Sequence[Any], there: Sequence[str]) -> list[tuple[str, str, str]]:
     """(who, the trade, what they remember) of the turn's changes, for a hero who is able or better in the trade now;
     ``there``: who was there and awake. One who knows it already keeps the memory they have."""
@@ -110,9 +122,8 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[Any], there: Sequ
         return []
     found: list[tuple[str, str, str]] = [(npc_id, trade, text) for trade, text in _worked(simulation, changes)
                                          for npc_id in there]
-    providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
-    shops = [_s(_d(providers.get(change.provider_id)).get("npc_id")) or change.provider_id
-             for change in changes if isinstance(change, TradeRemembered) and change.deal == "sold"]
+    shops = [keeper for change in changes if isinstance(change, TradeRemembered) and change.deal == "sold"
+             and (keeper := _keeper(simulation, change.provider_id))]
     for change in changes:
         if isinstance(change, ItemRemoved) and (change.to_npc or shops):
             one = change.definition_id

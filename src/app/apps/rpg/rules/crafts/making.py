@@ -92,6 +92,8 @@ def short_line(simulation: Mapping[str, Any], made: Mapping[str, Any], short: Ma
                ) -> str:
     lacks = ", ".join(f"{lack} more {M.input_name(simulation, key, made['items'])}" for key, lack in short.items())
     told = [line for line in (stands.where_told(simulation, key) for key in short if key in made["units"]) if line]
+    told += [f"The {M.input_name(simulation, key, made['items'])} you have on isn't counted: put it away first."
+             for key in short if key in made["items"] and M.has_on(simulation, key)]
     where = f" {' '.join(dict.fromkeys(told))}" if told else ""
     return f"To {to} {made['name']} you need {needs_told(simulation, made)}; you lack {lacks}.{where}"
 
@@ -195,14 +197,15 @@ def _parts_told(used: parts.Used) -> str:
     return ", ".join(f"{some} × {_s(row.get('name'))}" for row, some in used.rows)
 
 
-def parts_asked(simulation: Mapping[str, Any], asks: Questions, used: parts.Used) -> None:
-    """Asks about creatures' parts that go into a piece: where a good deal of their worth is lost, and each that a quest
-    or an upgrade offered here takes (5.2)."""
+def parts_asked(simulation: Mapping[str, Any], asks: Questions, used: parts.Used, items: Iterable[str] = ()) -> None:
+    """Asks about creatures' parts that go into a piece, where a good deal of their worth is lost, and about each of
+    them, and of the exact ``items``, that a quest or an upgrade offered here takes (5.2)."""
     from app.apps.rpg.rules.crafts.apart import quest_things
 
     if used.lost > parts.LOST_MOST:
         asks.ask("rounding", f"{_parts_told(used)}: {used.lost} parts in a hundred of what they are worth would be lost.")
     going = {M.definition_of(row): _s(row.get("name")) for row, _ in used.rows}
+    going |= {one: M.input_name(simulation, one, {one: 1}) for one in items}
     quests, offers = (quest_things(simulation), parts.wanted_here(simulation)) if going else (set(), set())
     for one, name in going.items():
         if one in quests or one in offers:
@@ -227,14 +230,16 @@ def last_asked(simulation: Mapping[str, Any], asks: Questions, removed: Mapping[
 
 
 def _goes_up(simulation: Mapping[str, Any], made: Mapping[str, Any]) -> tuple[str, bool]:
-    """(the rarity a brilliant piece has, whether it gets its first improvement with it)."""
+    """(the rarity a brilliant piece has, whether it gets its first improvement with it): never finer than the thing
+    itself by a pattern from before the trades (10.1)."""
     from app.apps.rpg.rules.interactions import gear
 
     rarity = made["rarity"]
     at = gear.RARITIES.index(rarity) if rarity in gear.RARITIES else 0
     better = gear.RARITIES[min(len(gear.RARITIES) - 1, at + 1)]
     level = T.level(simulation, made["trade"]) if made["trade"] in T.held(simulation) else ""
-    opened = better != rarity and (rarity == "common" or T.opens(level, better))
+    before = made["pattern"] and _s(_d(T.patterns(simulation).get(made["id"])).get("how")) == "before"
+    opened = better != rarity and not before and (rarity == "common" or T.opens(level, better))
     return (better, rarity == "uncommon") if opened else (rarity, True)
 
 
@@ -324,7 +329,7 @@ def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, n
         return Outcome(lines=[plan["why"]], refused=True)
     asks = Questions(agreed)
     asks.ask(plan_key(plan), plan_told(simulation, plan, number))
-    parts_asked(simulation, asks, M.parts_used(simulation, plan["units"], plan["items"]))
+    parts_asked(simulation, asks, M.parts_used(simulation, plan["units"], plan["items"]), plan["items"])
     last_asked(simulation, asks, plan["items"], plan["trade"])
     amount, mark = amount_told(plan), _d(plan.get("special"))
     using = f" with {mark['name']}" if mark else ""
@@ -351,7 +356,8 @@ def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, n
     at = (f"You work {told} at your own {bare}" if plan["at_own"] else
           f"You rent {_s(plan['keeper'].get('provider_name'))}'s {bare} for {told} ({coins(plan['rent'], simulation)})")
     return Outcome(changes, [f"{at} and make {amount}{using} ({roll}){how}.",
-                              *([f"The mark of {mark['name']} is on it: {mark['told']}."] if mark else []), *learned], minutes=plan["minutes"],
+                              *([f"The mark of {mark['name']} is on it: {mark['told']}."] if mark else []),
+                              *([plan["note"]] if plan["note"] else []), *learned], minutes=plan["minutes"],
                    rolls=(die("Craft", natural, bonus=bonus, against=target,
                               result="success" if step >= 0 else "failure", chosen=True, terms=plan["terms"]),))
 

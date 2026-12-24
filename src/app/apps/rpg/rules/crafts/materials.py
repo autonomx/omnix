@@ -34,11 +34,28 @@ def definition_of(row: Mapping[str, Any]) -> str:
 
 
 def carried_of(simulation: Mapping[str, Any], definition_id: str) -> list[dict[str, Any]]:
-    """The carried rows of one definition, the cheapest first."""
+    """The carried rows of one definition that can go into a piece, the cheapest first: not what the hero has on, nor
+    what is hired. Of alike ones in one row the one in use is left out."""
+    from app.apps.rpg.rules.economy.carrying import is_hired
     from app.apps.rpg.rules.interactions.gear_items import value_of
+    from app.apps.rpg.rules.interactions.items import is_worn
 
-    rows = [row for row in pack(simulation) if definition_of(row) == definition_id]
+    rows = []
+    for row in pack(simulation):
+        if definition_of(row) != definition_id or is_hired(row):
+            continue
+        if not is_worn(simulation, row):
+            rows.append(row)
+        elif count_of(row) > 1:
+            rows.append({**row, "qty": count_of(row) - 1})
     return sorted(rows, key=lambda row: value_of(simulation, row)) if len(rows) > 1 else rows
+
+
+def has_on(simulation: Mapping[str, Any], definition_id: str) -> bool:
+    """Whether the hero wears or wields a thing of this definition."""
+    from app.apps.rpg.rules.interactions.items import is_worn
+
+    return any(definition_of(row) == definition_id and is_worn(simulation, row) for row in pack(simulation))
 
 
 def group_of(simulation: Mapping[str, Any], definition_id: str) -> str:
@@ -71,11 +88,30 @@ def carried_goods(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any
     return out
 
 
+def _exact(simulation: Mapping[str, Any], items: Mapping[str, int]) -> list[tuple[dict[str, Any], int]]:
+    """The rows the exact inputs come out of, the cheapest first, with how many of each."""
+    going = []
+    for one, count in sorted(items.items()):
+        for row in carried_of(simulation, one):
+            some = min(count, count_of(row))
+            if some > 0:
+                going.append((row, some))
+                count -= some
+    return going
+
+
+def _goods_besides(simulation: Mapping[str, Any], items: Mapping[str, int]) -> dict[str, list[tuple[dict[str, Any], int]]]:
+    """The trade goods by group that are left when the exact inputs are out: a unit goes into a piece once."""
+    out = {item_id(row): some for row, some in _exact(simulation, items)}
+    return {group: [(row, count_of(row) - out.get(item_id(row), 0)) for row in rows]
+            for group, rows in carried_goods(simulation).items()}
+
+
 def have(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mapping[str, int]) -> dict[str, int]:
     """How many of each input the hero carries: groups by their name, creatures' parts among the ``materials`` (5.2),
     exact items by their definition."""
-    goods = carried_goods(simulation)
-    found = {group: sum(count_of(row) for row in goods.get(group, ())) for group in units}
+    goods = _goods_besides(simulation, items)
+    found = {group: sum(count for _, count in goods.get(group, ())) for group in units}
     if parts.GROUP in found:
         found[parts.GROUP] += parts.units(simulation, items)
     return {**found, **{one: sum(count_of(row) for row in carried_of(simulation, one)) for one in items}}
@@ -83,7 +119,7 @@ def have(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mapping
 
 def parts_used(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mapping[str, int]) -> parts.Used:
     """The creatures' parts that go into a piece, where the market's own goods don't reach."""
-    goods = sum(count_of(row) for row in carried_goods(simulation).get(parts.GROUP, ()))
+    goods = sum(count for _, count in _goods_besides(simulation, items).get(parts.GROUP, ()))
     return parts.used(simulation, max(0, units.get(parts.GROUP, 0) - goods), items)
 
 
@@ -98,18 +134,15 @@ def taken(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mappin
     rest, each exact item the cheapest first."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved
 
-    goods, changes = carried_goods(simulation), []
-    wanted = [(count, goods.get(group, [])) for group, count in sorted(units.items())]
-    wanted += [(count, carried_of(simulation, one)) for one, count in sorted(items.items())]
-    for count, rows in wanted:
-        for row in rows:
-            if count <= 0:
-                break
-            some = min(count, count_of(row))
-            changes.append(ItemRemoved(item_id=item_id(row), quantity=some, definition_id=definition_of(row)))
-            count -= some
-    return changes + [ItemRemoved(item_id=item_id(row), quantity=some, definition_id=definition_of(row))
-                      for row, some in parts_used(simulation, units, items).rows]
+    goods, going = _goods_besides(simulation, items), []
+    for group, count in sorted(units.items()):
+        for row, there in goods.get(group, ()):
+            some = min(count, there)
+            if some > 0:
+                going.append((row, some))
+                count -= some
+    going += [*_exact(simulation, items), *parts_used(simulation, units, items).rows]
+    return [ItemRemoved(item_id=item_id(row), quantity=some, definition_id=definition_of(row)) for row, some in going]
 
 
 def good_row(simulation: Mapping[str, Any], group: str, count: int) -> Any:
@@ -119,5 +152,5 @@ def good_row(simulation: Mapping[str, Any], group: str, count: int) -> Any:
     return make(simulation, good_for(simulation, group)[0], quantity=count)
 
 
-__all__ = ["carried_goods", "carried_of", "count_of", "definition_of", "good_for", "good_row", "group_of", "have",
+__all__ = ["carried_goods", "carried_of", "count_of", "definition_of", "good_for", "good_row", "group_of", "has_on", "have",
            "input_name", "item_id", "pack", "parts_used", "taken"]

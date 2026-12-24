@@ -68,6 +68,7 @@ describe('the professions section', () => {
     expect(say('invalid:professions:recipes.0:Value error, recipe_shares_not_1000')).toMatch(/don’t add up to 1000/);
     expect(say('making_dropped:professions:item:blade:recipe_one_too_many')).toMatch(
       /^Professions: World Forge’s own way to make Oath Blade was left out: .*\(a note: it can be published\)$/);
+    expect(say('teaches_no_pattern:professions:item:blade')).toMatch(/nobody has to learn it or nobody can make it/);
     expect(say('unknown_item:professions:item:gone')).not.toBe('play_section_unknown_item:professions:item:gone');
   });
 });

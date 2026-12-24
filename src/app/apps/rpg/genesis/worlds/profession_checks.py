@@ -11,7 +11,7 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.rules.budgets import MAX_LEVEL
 from app.apps.rpg.rules.crafts import patterns as P, recipes as R, trades as T
 from app.apps.rpg.rules.interactions import gear, gear_properties
@@ -172,8 +172,8 @@ def uses_professions(data: Any) -> bool:
     from .intrigue_checks import rows_of_data
 
     return _has_section(data) or any(
-        _l(row.get("teaches_patterns")) and (section in ("characters", "items")
-                                             or _of_kind(_s(row.get("kind")), _KINDS["characters"] | _KINDS["items"]))
+        row.get("teaches_patterns") and (section in ("characters", "items")
+                                          or _of_kind(_s(row.get("kind")), _KINDS["characters"] | _KINDS["items"]))
         for section, row in rows_of_data(data))
 
 

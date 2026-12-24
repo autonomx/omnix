@@ -26,7 +26,7 @@ def trades_view(document: Mapping[str, Any]) -> dict[str, Any]:
     simulation = _d(_sections.simulation_state_of(document))
     seen, turn = knowing.known(simulation), _sections.turn_count_of(document)
     names = knowing.names(simulation, seen)
-    return {
+    page = {
         "hours_left": T.minutes_left(simulation) / T.HOUR,
         "trades": [_trade(simulation, trade, row, seen, turn) for trade, row in T.held(simulation).items()],
         "makes": _makes(simulation, names, seen, turn),
@@ -34,6 +34,21 @@ def trades_view(document: Mapping[str, Any]) -> dict[str, Any]:
         "lessons": _lessons(simulation, turn),
         "ground": _ground(simulation, turn),
     }
+    if _d(_sections.combat_state_of(simulation)).get("active") is True:
+        _shut(page)
+    return page
+
+
+def _shut(part: Any) -> None:
+    """None of the page's actions can be done in a fight, and each says so."""
+    if isinstance(part, dict):
+        if "card" in part and "why_not" in part:
+            part["why_not"] = "Not in the middle of a fight."
+        for one in part.values():
+            _shut(one)
+    elif isinstance(part, list):
+        for one in part:
+            _shut(one)
 
 
 def _ground(simulation: Mapping[str, Any], turn: int) -> list[dict[str, Any]]:
@@ -150,7 +165,8 @@ def _specials(simulation: Mapping[str, Any], plan: Mapping[str, Any], marks: Map
     """The special materials carried that this piece takes, each with what it would give and the card that puts it in."""
     rows, definition_id = [], _s(plan["id"])
     for of, row in marks.items():
-        if not special.fits(row, _s(plan["kind"])):
+        free = M.carried_of(simulation, of)  # none of it is what the hero has on or has hired
+        if not free or not special.fits(row, _s(plan["kind"])):
             continue
         plan_with = making.considered(simulation, definition_id, things=(of,))
         mark = _d(plan_with.get("special"))
@@ -158,7 +174,7 @@ def _specials(simulation: Mapping[str, Any], plan: Mapping[str, Any], marks: Map
         rows.append({"name": name, "gives": special.mark_told(_s(row.get("gives"))), "use": _action(
             f"With {name}", f"I make {_s(plan['name'])} with {name}.",
             turn_card(turn, definition_id, agreed=(making.plan_key(plan_with),), craft=acts.MAKE,
-                      **{"with": _s(mark.get("item_id")) or M.item_id(M.carried_of(simulation, of)[0])}),
+                      **{"with": _s(mark.get("item_id")) or M.item_id(free[0])}),
             _s(plan_with["why"]))})
     return rows
 
