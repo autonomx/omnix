@@ -433,6 +433,20 @@ def test_listening_in_on_two_named_in_typed_words_is_the_same_as_from_the_card(m
     assert read is None or read.family == "check"
 
 
+def test_listening_in_is_a_try_at_hearing_and_not_a_question_of_what_was_found_out(monkeypatch) -> None:
+    """The Vesper-9 playthrough: "I listen in on what they are saying" was told what the hero had found out so far."""
+    from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn.scene import SceneEntity, SceneView
+    from tests.unit.rpg.test_turn_intent import _gateway
+
+    scene = SceneView((SceneEntity(MIRI, "person", ("Miri Kestrel", "Miri"), here=True),))
+    _gateway(monkeypatch, *['{"readings": [{"family": "status", "confidence": 0.8, "slots": {"status": "doings"}}]}'] * 4)
+    read = intent.read_with_model(_begun(), scene, "I listen in on what they are saying.").reading
+    assert read is not None and (read.family, read.reason) == ("check", "check:notice")
+    read = intent.read_with_model(_begun(), scene, "What were those two planning?").reading
+    assert read is not None and read.family == "status"
+
+
 def test_what_the_hero_has_found_out_of_others_is_told_when_asked_of_no_one() -> None:
     """The Vesper-9 playthrough: "what were Ilse and Teodor up to?" was a look round the station."""
     from app.apps.rpg.rules.player.requests import status

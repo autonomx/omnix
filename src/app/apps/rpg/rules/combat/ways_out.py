@@ -124,9 +124,11 @@ def can_pay(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
     if _s(combat.get("law")):  # an arrest's fines (crime-and-law.md, 9)
         from app.apps.rpg.rules.crime.arrest import can_pay as can_pay_fines
         from app.apps.rpg.rules.crime.law import legal_status
+        from app.apps.rpg.rules.intrigue.tie import read_by
 
-        owed = legal_status(simulation, _s(combat.get("law"))).fine_due  # the live record: all that pay settles
-        if not can_pay_fines(simulation, _s(combat.get("law")), owed):
+        against = read_by(simulation, _s(combat.get("law")))  # what it has against whoever it stopped
+        owed = legal_status(against, _s(combat.get("law"))).fine_due  # the live record: all that pay settles
+        if not can_pay_fines(against, _s(combat.get("law")), owed):
             return f"The fines come to {coins(owed, simulation)}, more than you can pay here."
     elif carried(simulation) < int(combat.get("toll") or 0):
         return f"They want {coins(int(combat['toll']), simulation)}, and you carry {coins(carried(simulation), simulation)}."
@@ -152,8 +154,21 @@ def pay(scene: Scene) -> str:
     simulation, combat, law = scene.simulation, scene.combat, _s(scene.combat.get("law"))
     toll, short, paid = int(combat.get("toll") or 0), False, []
     if law:
-        from app.apps.rpg.rules.crime.arrest import due_after, paid as paid_fines
+        from app.apps.rpg.rules.crime.arrest import can_pay as can_pay_fines, due_after, paid as paid_fines, talkable
+        from app.apps.rpg.rules.intrigue.arrests import named
 
+        if (name := named(simulation, law, goods_back=True)) is not None:  # their name is taken down first
+            simulation = name.simulation
+            scene.changes.extend(name.changes)
+            scene.said.append("They write down who you are.")
+            combat.pop("guise", None)
+            left = due_after(simulation, law, [])
+            combat.update(toll=left, talkable=talkable(simulation, law), payable=can_pay_fines(simulation, law, left))
+            if name.hostile:  # what they have against that name leaves nothing to pay
+                combat.update(toll=0, payable=False, talkable=False)
+                scene.said.append("At your name they put the coin aside and draw steel. There are no terms now.")
+                scene.report["reason"] = "combat_named"
+                return ""
         paid, said = paid_fines(simulation, law)
         scene.said.extend(said)
         short = due_after(simulation, law, paid) > 0  # the goods fetched less than owed
@@ -186,11 +201,19 @@ def pay(scene: Scene) -> str:
     return ""
 
 
-def go_quietly(scene: Scene) -> str:
-    """The cells (crime-and-law.md, 10)."""
+def go_quietly(scene: Scene, *, asked: bool = False) -> str:
+    """The cells (crime-and-law.md, 10), ``asked`` for a hearing before the court (stealth-and-intrigue.md, 13)."""
     from app.apps.rpg.rules.crime.cells import jail
 
-    went, said = jail(scene.simulation, _s(scene.combat.get("law")), went_quietly=True, hunters=bool(scene.combat.get("hunters")))
+    from app.apps.rpg.rules.intrigue.arrests import named
+
+    law = _s(scene.combat.get("law"))
+    name = named(scene.simulation, law)
+    went, said = jail(name.simulation if name else scene.simulation, law, went_quietly=True,
+                      hunters=bool(scene.combat.get("hunters")), asked=asked)
+    if went and name:
+        went = [*name.changes, *went]
+        scene.combat.pop("guise", None)
     if not went:  # a law with no cells to take the hero to (only an authored world's): nothing to go quietly to
         return "There are no cells to take you to. Pay, talk, break away, or fight."
     scene.changes.extend(went)
@@ -208,7 +231,9 @@ def bribe(scene: Scene) -> str:
         offered = hunters.bribe(simulation, law)
     else:
         band = [_s(participant(combat, foe).get("npc_id")) for foe in living_enemy_ids(combat)]
-        offered = offers.bribe(simulation, law, [npc for npc in band if npc], turn_key=scene.turn_key)
+        from app.apps.rpg.rules.intrigue.tie import read_by
+
+        offered = offers.bribe(read_by(simulation, law), law, [npc for npc in band if npc], turn_key=scene.turn_key)
     if offered.refused:
         return " ".join(offered.lines)
     scene.changes.extend(offered.changes)
@@ -217,13 +242,16 @@ def bribe(scene: Scene) -> str:
         from app.apps.rpg.rules.crime.arrest import due_after
         from app.apps.rpg.rules.crime.dealings import chest_back
 
-        due = due_after(simulation, law, offered.changes)
+        from app.apps.rpg.rules.intrigue.tie import arrest_look, owed
+
+        look = arrest_look(simulation, law)
+        due = owed(simulation, law, look, pending=offered.changes) if look else due_after(simulation, law, offered.changes)
         if due > 0:
             combat["toll"] = due
             scene.report["reason"] = "combat_bribe_offered"
             _tried(scene)
             return ""
-        chest, told = chest_back(simulation, law, list(offered.changes))
+        chest, told = ([], []) if look else chest_back(simulation, law, list(offered.changes))
         scene.changes.extend(chest)
         scene.said.extend(["With nothing more owed, the watch lets you go.", *told])
     _ends(scene, "combat_bribed", "bribed")
@@ -238,8 +266,9 @@ def avoid(scene: Scene, kind: str) -> str:
         return ("The watch has its eye on you: there's no slipping past. Pay, go quietly, talk, break away, or fight.")
     if watch:  # small offences only, and one warning an arrest: then half the fine, paid now or the cells
         from app.apps.rpg.rules.crime.arrest import talkable
+        from app.apps.rpg.rules.intrigue.tie import read_by
 
-        if not talkable(simulation, law):
+        if not talkable(read_by(simulation, law), law):
             return "The watch won't be talked out of this. Pay, break away, or fight."
         if combat.get("warned"):
             return "You've had your warning. Pay the fine, or go quietly."
@@ -253,12 +282,15 @@ def avoid(scene: Scene, kind: str) -> str:
     scene.rolls.extend(checked)
     if ended == "talked_down" and watch:  # a warning and half the fines: the arrest stands, and the turn is the hero's
         from app.apps.rpg.rules.crime.arrest import due_after, talked_down
+        from app.apps.rpg.rules.intrigue.tie import arrest_look, owed, read_by
 
-        warned, said = talked_down(simulation, law)
+        warned, said = talked_down(read_by(simulation, law), law)
+        look = arrest_look(simulation, law)
         scene.changes.extend(warned)
         scene.said.extend(said)
         combat.pop("ended_reason", None)
-        combat.update(active=True, warned=True, toll=due_after(simulation, law, warned))
+        combat.update(active=True, warned=True, toll=owed(simulation, law, look, pending=warned) if look
+                      else due_after(simulation, law, warned))
         scene.report["reason"] = "combat_warned"
         return ""
     tried = "sneak" if kind == "sneak" else "parley"

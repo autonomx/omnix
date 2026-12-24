@@ -20,10 +20,10 @@ Family = Literal[
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
     "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "word",
-    "rite", "undertaking", "treat", "settle",
+    "rite", "undertaking", "stealth", "treat", "settle",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
-                     "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking", "spot",
+                     "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking", "stealth", "spot",
                      "matter"]
 
 # Families that change the campaign's state when carried out.
@@ -94,6 +94,14 @@ class ReadingSlots(BaseModel):
     parting: bool = False  # a party reading that parts ways with the companion
     choice: str = ""  # growth (ability-trees.md): "skill:<id>", "ability:<id>", "attribute:<name>", "install:<augment>",
     # "remove:<augment>" or "respec"
+    # The name the hero gives as their own on a talk reading ("Call me Tam"): a proposal, accepted only when the line
+    # says it (stealth-and-intrigue.md, 6).
+    given_name: str = Field(default="", max_length=60)
+    # What the hero claims to be, on a check to deceive a person (stealth-and-intrigue.md, 6): that they belong in a
+    # place, that somebody (``claim_name``, as the line names them) sent them, or that a deed wasn't theirs. A proposal:
+    # code decides whether it has a use here.
+    claim: Literal["", "belong", "sent_by", "not_me"] = ""
+    claim_name: str = Field(default="", max_length=60)
     topics: tuple[str, ...] = ()  # what a line asks a person about: ids of the topics they may be asked of
     step: str = ""  # the open quest step a line answers: "<quest id>|<step id>|<way>" (EV-3)
     # The hero promises to help with one of ``topics`` (a goal of the person's, or something they know): a lead

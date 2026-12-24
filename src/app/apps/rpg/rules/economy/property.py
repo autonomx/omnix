@@ -134,6 +134,16 @@ def own_stations(simulation: Mapping[str, Any]) -> set[str]:
     return out
 
 
+def _only_knows(simulation: Mapping[str, Any], seller: str) -> str:
+    """Why the person who keeps ``seller`` (a counter, a holder's account or themself), when they are here, won't let or
+    sell it: they take the hero for somebody else (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.economy.credit import _present
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    keeper = _s(_d(_d(_world(simulation).get("providers")).get(seller)).get("npc_id")) or seller
+    return only_knows(simulation, keeper) if keeper in _present(simulation) else ""
+
+
 def _lodging_here(simulation: Mapping[str, Any], wanted: str = "") -> tuple[str, str]:
     """Someone here who lets rooms: (their provider id, name); the one ``wanted`` (them, or a bed they offer) first."""
     from app.apps.rpg.rules import routines
@@ -192,6 +202,8 @@ def _rent(simulation: Mapping[str, Any], market: str, kind: str, wanted: str = "
         provider_id, landlord_name = _lodging_here(simulation, wanted)
         if not provider_id:
             return Outcome(lines=["No one here lets rooms."], refused=True)
+        if stranger := _only_knows(simulation, provider_id):
+            return Outcome(lines=[stranger], refused=True)
         landlord = market_trade.payee(simulation, provider_id, _book.households_of(market))
     else:
         landlord = _book.households_of(market)
@@ -572,6 +584,8 @@ def _stake(simulation: Mapping[str, Any], target_id: str, money: str) -> Outcome
     holder, name = _seller_here(simulation, target_id)
     if not holder or holder.startswith(BUSINESS_PREFIX):
         return Outcome(lines=["Take a stake in whom? Name a seller here."], refused=True)
+    if stranger := _only_knows(simulation, target_id):
+        return Outcome(lines=[stranger], refused=True)
     amount = sum(read(_world(simulation), money)) if money else 0
     if amount <= 0:
         return Outcome(lines=[f"How much would you put into {name}?"], refused=True)
@@ -629,6 +643,8 @@ def _cash_stake(simulation: Mapping[str, Any], target_id: str) -> Outcome:
                               "seller, or ask where they are."], refused=True)
     key, row = stakes[0]
     seller, contract = _s(row.get("seller")), _s(row.get("contract"))
+    if stranger := _only_knows(simulation, target_id or seller):
+        return Outcome(lines=[stranger], refused=True)
     dividends, principal = stake_value(simulation, row)
     principal = min(principal, _book.cash_of(market_trade.book_of(simulation), seller))
     changes: list[Any] = []

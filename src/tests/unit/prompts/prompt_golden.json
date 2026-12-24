@@ -355,6 +355,10 @@
     "sha256": "4400f1e3c54de98032999698657af5a55c6ae862bc9356216f3a3ff7cf6e273f",
     "version": "1"
   },
+  "rpg.ai_compact_dialogue.again_hero_name": {
+    "sha256": "fddf31d4059f0dc6be8da7cf64c10a38a1167b8bbb55f93a1b0bee7afc5e30ee",
+    "version": "1"
+  },
   "rpg.ai_compact_dialogue.again_kept": {
     "sha256": "07c634f435d6820613ce743957505d86647ef1b1aa168201d9ad8b374ce64a2a",
     "version": "1"
@@ -388,8 +392,8 @@
     "version": "2"
   },
   "rpg.ai_compact_dialogue.plan": {
-    "sha256": "8191e42a74ac332c2c82108be51f59ee4c6040ca7c6c2266362d64e1f563f257",
-    "version": "48"
+    "sha256": "fec0ac4138d05b5632803db22c37cfbcef0b34ddc3b10a2fb5ce1ae0b5d558e9",
+    "version": "49"
   },
   "rpg.ai_conversation_prompt_builder.build_npc_conversation_line_prompt": {
     "sha256": "b4d541d7a929afa4e4d44c7207df694029656e8e23001c32d76aa5b0afd74a51",
@@ -684,8 +688,8 @@
     "version": "6"
   },
   "rpg.turn_intent.readings": {
-    "sha256": "c8ce46dd6a9fe324b7cc069c88f6f8d7227f8c4880c6c83ce8eaa6067e357f02",
-    "version": "55"
+    "sha256": "1726c1a1d406c32205a0225bd1a9e2e9c904895108b214ef6ce26375d688730c",
+    "version": "56"
   },
   "rpg.worlds_creature_portrait.system": {
     "sha256": "c3775fd71819169693e895b785ffcaf3a5c857a424786c42f000c3efa3e42e48",

@@ -1489,6 +1489,19 @@
         "trouble",
         "rumor"
        ]
+      },
+      {
+       "fact_id": "fact:mira:quarry-light",
+       "text": "A pale light has been seen in the old quarry at night, from a fissure that should have gone dark years ago.",
+       "shares": "when_trusted",
+       "trust_needed": 20,
+       "topics": [
+        "quarry",
+        "light",
+        "lights",
+        "glow",
+        "fissure"
+       ]
       }
      ]
     },
@@ -1550,6 +1563,18 @@
         "smuggling",
         "dusk",
         "night"
+       ]
+      },
+      {
+       "fact_id": "fact:mira:crates",
+       "text": "Tomas the porter carries sealed crates out along the northern road after dusk.",
+       "shares": "never",
+       "topics": [
+        "crates",
+        "tomas",
+        "smugglers",
+        "smuggling",
+        "porter"
        ]
       }
      ]

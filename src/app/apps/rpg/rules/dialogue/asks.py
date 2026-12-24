@@ -191,11 +191,13 @@ def _way_of(row: Mapping[str, Any]) -> str:
     return _s(row.get("subject"))
 
 
-def met_by(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> dict[str, str]:
+def met_by(simulation: Mapping[str, Any], applied: Sequence[StateChange], whom: Any = None) -> dict[str, str]:
     """The standing asks the turn has met, by id, and how: a purchase or a favour, a payment for it, or a check aimed
-    at it that didn't fail."""
+    at it that didn't fail. Never one held off while its person takes the hero for somebody else (``whom``)."""
+    from app.apps.rpg.rules.intrigue.quests import held_off
+
     rows = {_s(row.get("ask_id")): row for row in _rows(simulation)}
-    met = dict(_bought_or_brought(simulation, applied))
+    met = dict(_bought_or_brought(simulation, applied, whom))
     for change in applied:
         if isinstance(change, PurseChanged) and change.reason.startswith(PAY_REASON) and change.delta_copper < 0:
             ask_id, way = change.reason.removeprefix(PAY_REASON), "coin"
@@ -203,7 +205,7 @@ def met_by(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> dic
             ask_id, way = change.ask_id, change.kind
         else:
             continue
-        if rows.get(ask_id, {}).get("status") == "open":
+        if rows.get(ask_id, {}).get("status") == "open" and not held_off(simulation, rows[ask_id], whom):
             met.setdefault(ask_id, way)
     return met
 
@@ -216,11 +218,12 @@ def _told_now(row: Mapping[str, Any], applied: Sequence[StateChange]) -> bool:
 
 
 def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange], *,
-                     revision: int) -> tuple[list[StateChange], list[str]]:
+                     revision: int, whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """What the turn did to asks: a payment's reason or a check's ``ask_id`` meets that ask; a check aimed when no
     ask stood (``CheckResolved.subject`` without ``ask_id``) makes it, after closing a lapsed one, and meets it on a
     success; a way's ask is granted on the turn its step completes through that way; and every unresolved ask that
-    no longer stands closes (moot, void), whatever ended it."""
+    no longer stands closes (moot, void), whatever ended it. An ask that its person join the hero isn't met while they
+    take the hero for somebody else (stealth-and-intrigue.md, 7)."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue.disposition import fact_subject, terms, way_subject
     from app.apps.rpg.rules.quest.marks import open_way
@@ -232,7 +235,7 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
     rows = {_s(row.get("ask_id")): row for row in _rows(simulation)}
     met_now: set[str] = set()
     granted: set[str] = set()
-    for ask_id, way in met_by(simulation, applied).items():
+    for ask_id, way in met_by(simulation, applied, whom).items():
         changes.append(AskMet(ask_id=ask_id, way=way, met_at=now))
         met_now.add(ask_id)
         if _told_now(rows.get(ask_id, {}), applied):  # a thing it was for changed hands with the coin (layer_steps)
@@ -285,10 +288,13 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
     return changes, lines
 
 
-def _bought_or_brought(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> list[tuple[str, str]]:
+def _bought_or_brought(simulation: Mapping[str, Any], applied: Sequence[StateChange],
+                       whom: Any = None) -> list[tuple[str, str]]:
     """Asks met by buying first or by a favour (version 2): each person's oldest open ask whose ``buy`` the turn's
     purchases from them reach, and whose ``favour`` item the hero gave them. A purchase is the trade rule's ledger row
     (``TradeRemembered``), which names its seller by id."""
+    from app.apps.rpg.rules.intrigue.quests import held_off
+
     spent: dict[str, int] = {}
     given: dict[str, set[str]] = {}
     for change in applied:
@@ -305,7 +311,7 @@ def _bought_or_brought(simulation: Mapping[str, Any], applied: Sequence[StateCha
         ways = _d(row.get("ways"))
         way = ("buy" if int(ways.get("buy") or 0) > 0 and spent.get(npc_id, 0) >= int(ways["buy"])
                else "favour" if _s(_d(ways.get("favour")).get("item")) in given.get(npc_id, set()) else "")
-        if way and npc_id not in met:
+        if way and npc_id not in met and not held_off(simulation, row, whom):
             found.append((_s(row.get("ask_id")), way))
             met.add(npc_id)
     return found

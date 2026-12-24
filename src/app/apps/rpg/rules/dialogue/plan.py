@@ -20,9 +20,7 @@ memory of this line may be about, for the writer's ``REMEMBERS:`` line.
 """
 from __future__ import annotations
 
-import json
-import re
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from collections.abc import Collection
 from typing import Any, Mapping, Sequence
 
@@ -37,10 +35,14 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.consequences import standing_band, standing_with
+from app.apps.rpg.rules.consequences import standing_band
 from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.dialogue import asks as _asks, disposition as _disposition, profiles as _profiles
-from app.apps.rpg.rules.dialogue.names import hero_as_known
+from app.apps.rpg.rules.dialogue.line_checks import (
+    _stem, line_keeps_the_plan, line_names_a_wrong_price, line_names_the_quest, line_names_the_wares, names_an_amount, untold,
+    without_untold,
+)
+from app.apps.rpg.rules.dialogue.names import hero_as_known, names_the_hero
 from app.apps.rpg.rules.economy import credit
 from app.apps.rpg.rules.economy.dealings import dealings_with
 from app.apps.rpg.rules.economy.trade import asked_for, buys_line, offers_of, sellers_here, stock_left
@@ -49,7 +51,7 @@ from app.apps.rpg.rules.people_memory import recall, subjects as memory_subjects
 from app.apps.rpg.rules.quest import asking as _asking
 from app.apps.rpg.rules.rest import bed_held_told
 from app.apps.rpg.rules.rumours import NEWS, news_here, tell
-from app.apps.rpg.rules.secrets import meaning_overlap as _overlap, meaning_words as _words, names_a_secret as _names_a_secret, sayable
+from app.apps.rpg.rules.secrets import meaning_words as _words, names_a_secret as _names_a_secret, sayable
 from app.apps.rpg.rules.undertakings.card import in_hand_told
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state import access as _sections
@@ -104,7 +106,10 @@ class DialoguePlan:
     hands_wanted: tuple[str, ...] = ()  # asked for work, who takes on hands for pay here today (livelihood.hands_wanted)
     vouching: str = ""  # asked to vouch for the hero with a broker, what they can do (rules/brokers/members.vouching)
     sells: tuple[str, ...] = ()  # all they have in stock, asked about or not: theirs to offer (rules/dialogue/offers.py)
-    dealings: tuple[str, ...] = ()  # the hero's last trades with them, oldest first (rules/economy/dealings)
+    # The hero's true name, while the speaker takes them for somebody else (stealth-and-intrigue.md, 18): never told to
+    # the writer, and a line that says it can't stand. "" when they know the hero, or the hero has just named them.
+    unsaid_name: str = ""
+    dealings: tuple[str, ...] = ()  # the hero's last trades with them, oldest first (rules/economy/dealings.py)
     remembers: tuple[str, ...] = ()  # what they remember of the hero, each with its day (rules/people_memory.recall)
     memory_subjects: dict[str, str] = field(default_factory=dict)  # what a memory of this line may be about
     player_said: str = ""
@@ -117,6 +122,7 @@ class DialoguePlan:
     changed: str = ""  # what has become of them since that was written (conduct-and-character.md, 6), in words
     asking: tuple[dict[str, str], ...] = ()  # what they want first, by subject, with the rules' terms (section 2)
     refusing: tuple[str, ...] = ()  # what they won't tell, by what it is about: trust would change it
+    untold: bool = False  # the hero speaks of something they never told anybody: overheard, and they don't know it
     withheld: tuple[str, ...] = ()  # the text of what they keep back: never in the prompt, matched like a secret
     granted: tuple[str, ...] = ()  # what they now give for an ask met, by what it is about
     ask_changes: tuple[StateChange, ...] = ()  # asks made, granted or closed on this line
@@ -166,6 +172,7 @@ class DialoguePlan:
             **({"between_them_and_the_hero": self.romance} if self.romance else {}),
             **({"has_heard_of_the_hero": dict(self.heard_of_hero)} if self.heard_of_hero else {}),
             "wants_first": [dict(row) for row in self.asking], "will_not_tell": list(self.refusing),
+            **({"hero_speaks_of_what_they_never_told": True} if self.untold else {}),
             "gives_for_what_was_met": list(self.granted),
             "personality": list(self.personality), "goals": list(self.goals), "background": self.background,
             **({"now": self.now} if self.now else {}),
@@ -226,21 +233,10 @@ class DialoguePlan:
         return f"{self.speaker_name} considers the question and says nothing useful."
 
 
-# Words an objective is built with, which say nothing of what it is about.
-_UNTELLING = frozenset({"about", "from", "have", "hear", "help", "into", "that", "their", "them", "then", "there", "they", "this",
-                        "what", "where", "which", "with", "your", "yours", "speak", "talk", "tell", "find", "bring", "back"})
-
-
-def _stem(word: str) -> str:
-    """``rooms`` and ``room`` are one word to a buyer."""
-    return word[:-1] if word.endswith("s") and len(word) > 3 else word
-
-
 def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    """Their trust with the hero: a member's is their bond, the same one number (party.md, 2)."""
-    from app.apps.rpg.rules.party.members import bond
-
-    return bond(simulation, npc_id)
+    """Their trust in whoever they take the hero for (stealth-and-intrigue.md, 7): a member's is their bond, the same
+    one number (party.md, 2)."""
+    return _disposition.trust_met(simulation, npc_id)
 
 
 def _facts(world: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
@@ -444,8 +440,12 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
         found.append((BUYS, "what they would buy, what the hero can sell them"))
     if not _l(_d(world.get("offers")).get(speaker_id)) and _others_sell(simulation, speaker_id, {WARES}):  # one who sells nothing knows who does
         found.append((WARES, "what is sold here, and who sells it"))
+    from app.apps.rpg.rules.intrigue.overhearing import never_told
+
+    overheard = never_told(simulation, speaker_id)  # what they would never tell can be put to them once it was heard
     for fact in facts_of(simulation, speaker_id):
-        if _s(fact.get("fact_id")) and ((_s(fact.get("shares")) or "freely") != "never" or fact.get("pressed") is True):
+        if _s(fact.get("fact_id")) and ((_s(fact.get("shares")) or "freely") != "never" or fact.get("pressed") is True
+                                        or _s(fact.get("fact_id")) in overheard):
             found.append((_s(fact.get("fact_id")), ", ".join(_s(topic) for topic in _l(fact.get("topics"))) or "news"))
     from app.apps.rpg.rules.quest.asking import topics as quest_topics
 
@@ -489,11 +489,17 @@ def _weather_ahead(simulation: Mapping[str, Any], speaker_id: str, npc: Mapping[
 
 
 def stance_toward_hero(simulation: Mapping[str, Any], npc_id: str) -> str:
-    """How ``npc_id`` takes the hero: "friendly", "neutral" or "wary", from their own trust and the standing of the
-    group they answer for (EV-1). Their line's writer is told it, and their card shows it."""
-    trust = _trust(simulation, npc_id)
+    """How ``npc_id`` takes whoever they take the hero for: "friendly", "neutral" or "wary", from their own trust and
+    the standing of the group they answer for (EV-1). Their line's writer is told it; their card shows the hero's own
+    (``intrigue/esteem.shown_to_hero``)."""
+    from app.apps.rpg.rules.intrigue.esteem import standing_met
+
+    return stance_of(_trust(simulation, npc_id), standing_met(simulation, npc_id))
+
+
+def stance_of(trust: int, group: tuple[str, int] | None) -> str:
+    """The stance of ``trust`` and of the group they answer for with its standing (EV-1)."""
     stance = "friendly" if trust >= FRIENDLY_TRUST else "wary" if trust < 0 else "neutral"
-    group = standing_with(simulation, npc_id)  # the group they answer for, and its standing with the hero (EV-1)
     if group is not None and standing_band(group[1]) in {"wary", "hostile"} and stance != "wary":
         return "wary"
     if group is not None and standing_band(group[1]) in {"respected", "trusted"} and stance == "neutral":
@@ -514,7 +520,10 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         return None
     asked = frozenset(topics)
     stance = stance_toward_hero(simulation, speaker_id)
-    known = set(_l(_d(_d(simulation.get("dialogue")).get("known_facts")).get(speaker_id)))
+    from app.apps.rpg.rules.intrigue.overhearing import never_told
+
+    overheard, untold = never_told(simulation, speaker_id), False  # of theirs, and whether the hero speaks of it now
+    known = set(_l(_d(_d(simulation.get("dialogue")).get("known_facts")).get(speaker_id))) - overheard
     reveals, revealed_ids, new_texts, priced, held = [], [], [], [], 0
     landed = _disposition.manner_landed(simulation, speaker_id, manner)  # the line's manner, counted once today
     terms = _Terms(simulation, speaker_id, revision, landing=landed.points if landed else 0)
@@ -543,6 +552,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
                 new_texts.append(_s(fact.get("text")))
         elif said == "held":
             held += 1
+        untold = untold or (said != "give" and fact_id in overheard)
     told, told_ids, aside = _of_the_question(simulation, speaker_id, terms, matter, asked | set(revealed_ids))
     reveals += told
     if held and not reveals and not aside:  # kept back, not unknown: they put it aside, and never deny it
@@ -619,6 +629,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     from app.apps.rpg.foundation.state import kinship as _kinship
     from app.apps.rpg.rules.aspirations.view import now_line
     from app.apps.rpg.rules.character.telling import line as _changed
+    from app.apps.rpg.rules.intrigue.gate import fooled
+    from app.apps.rpg.rules.intrigue.rows import by_another
     from app.apps.rpg.rules.powers import wards
     from app.apps.rpg.rules.powers.learning import offered_writing, told_by
     from app.apps.rpg.rules.powers.trail import found_out
@@ -634,7 +646,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         reveals=tuple(reveals), revealed_ids=tuple(revealed_ids),
         revealed_texts=tuple(new_texts), for_a_price=tuple(priced), held_back=held,
         secrets=secrets, quest_offer=quest_offer, offered_rows=new_quests, hero_quests=hero_quests,
-        common_knowledge=common, settled_now=settled, hero=hero_as_known(simulation, speaker_id, hero or {}, text),
+        common_knowledge=by_another(simulation, speaker_id, common), settled_now=settled, hero=hero_as_known(simulation, speaker_id, hero or {}, text),
+        unsaid_name=_unsaid_name(simulation, speaker_id, _s(_d(hero).get("name")), text),
         wares=tuple(f"{in_sentence(_s(offer.get('label')))} for {_charged(simulation, world, speaker_id, here, offer)}"
                     + (f" (it teaches {teaches})" if (teaches := offered_writing(simulation, offer)) else "")
                     for offer in on_sale),
@@ -646,15 +659,15 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         board=board_told(simulation, speaker_id) if WORK in asked and not terms.brushed else (),
         hands_wanted=livelihood.hands_wanted(simulation) if WORK in asked and not terms.brushed else (),
         vouching="" if terms.brushed else vouching_asked(simulation, speaker_id, topics),
-        sells=tuple(_s(offer.get("label")) for offer in offers), dealings=dealings_with(simulation, speaker_id),
+        sells=tuple(_s(offer.get("label")) for offer in offers), dealings=dealings_with(simulation, speaker_id, met=True),
         remembers=recall(simulation, speaker_id, topics),
         memory_subjects=memory_subjects(simulation, speaker_id, topics, secrets),
         player_said=text, step=carried if settled else "",
-        news=tuple(news), heard=tuple(heard),
+        news=by_another(simulation, speaker_id, tuple(news)), heard=tuple(heard),
         weather=_weather_ahead(simulation, speaker_id, npc) if WEATHER in asked and not terms.brushed else "",
         person=_profiles.told(simulation, speaker_id, secrets_kept),
-        changed=_changed(simulation, speaker_id, secrets_kept), asking=tuple(terms.asking),
-        refusing=tuple(terms.refusing), withheld=tuple(terms.withheld), granted=tuple(terms.granted),
+        changed=by_another(simulation, speaker_id, _changed(simulation, speaker_id, secrets_kept)), asking=tuple(terms.asking),
+        refusing=tuple(terms.refusing), withheld=tuple(terms.withheld), untold=untold, granted=tuple(terms.granted),
         ask_changes=tuple(terms.changes), brushed=terms.brushed,
         landed=(landed,) if landed else (),
         came_across=f"{landed.manner}, and it {'pleased' if landed.points > 0 else 'put off'} them" if landed else "",
@@ -669,7 +682,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         aspiration_changes=(*aspiration_changes, *word_changes),
         powers_asked_about=tuple(powers), records_asked_about=tuple(records),
         power_changes=(*power_changes, *record_changes),
-        powers_in_their_places=found_out(simulation, speaker_id),
+        powers_in_their_places="" if fooled(simulation, speaker_id) else found_out(simulation, speaker_id),
         now=now_line(simulation, speaker_id, _kinship.today(simulation)),
     )
 
@@ -767,22 +780,27 @@ def _word(simulation: Mapping[str, Any], speaker_id: str, asked: frozenset[str],
 
 def _heard_of_hero(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, Any]:
     """What the speaker's place has heard of the hero (news-and-reputation.md, 6 and 7), as hearsay."""
+    from app.apps.rpg.rules.intrigue.fame import met
     from app.apps.rpg.rules.word.reputation import heard_here
 
-    return heard_here(simulation, speaker_id)
+    return heard_here(simulation, speaker_id, whose=met(simulation, speaker_id))
 
 
 def _romance_told(simulation: Mapping[str, Any], speaker_id: str) -> str:
+    from app.apps.rpg.rules.intrigue.gate import fooled
     from app.apps.rpg.rules.party.romance import told
 
-    return told(simulation, speaker_id)
+    return "" if fooled(simulation, speaker_id) else told(simulation, speaker_id)
 
 
 def _senders(simulation: Mapping[str, Any], speaker_id: str) -> tuple[str, ...]:
     """Who sent the hero to the speaker: the sender of each of their open ways whose ``sent_by`` holds (Q-143). They
     expect the hero and don't ask who they are; the ask and the price stand."""
+    from app.apps.rpg.rules.intrigue.gate import fooled
     from app.apps.rpg.rules.quest.marks import open_ways, referred
 
+    if fooled(simulation, speaker_id):
+        return ()  # they expect the hero, not whoever they take the hero for
     names = [_asks.person_name(simulation, _s(way.marks.get("sent_by"))) for way in open_ways(simulation)
              if way.person == speaker_id and referred(way)]
     return tuple(dict.fromkeys(name for name in names if name))
@@ -809,12 +827,19 @@ class _Terms:
         self.told_anyway: set[str] = set()  # the words of what a quest step done by this line tells the hero
         # Every met fact of theirs is granted on this line, oldest first (step 1 of the order).
         self.granted_ids: list[str] = []
-        for row in _asks.asks_to_grant(simulation, speaker_id):
+        for row in self._owed():
             if row.get("kind") == "fact":
                 self.granted_ids.append(_s(row.get("subject")))
                 self.granted.append(_s(row.get("about")))
                 self.changes.append(AskGranted(ask_id=_s(row.get("ask_id"))))
         self._closed_change = AskClosed
+
+    def _owed(self) -> list[Mapping[str, Any]]:
+        """The met asks they owe the one they take the hero for."""
+        from app.apps.rpg.rules.intrigue.rows import same_one
+
+        return [row for row in _asks.asks_to_grant(self.simulation, self.speaker_id)
+                if same_one(self.simulation, self.speaker_id, row)]
 
     def _ask(self, subject: Any, decision: Any) -> None:
         held = dict(decision.ask)
@@ -848,8 +873,14 @@ class _Terms:
     def way(self, step: str) -> str:
         """The step the line carries (section 2): the one the reading names, when the plan accepts it (ungated, they
         give, arranged, or met); else the longest-met way of theirs that would settle now; else none."""
+        from app.apps.rpg.rules.intrigue.quests import takes_for_another
         from app.apps.rpg.rules.quest.marks import open_way
 
+        if step and takes_for_another(self.simulation, self.speaker_id):
+            way = open_way(self.simulation, step)
+            if way is not None and _s(way.marks.get("joins")) == self.speaker_id:  # they don't come with a stranger
+                self.refusing.append(_disposition.way_subject(self.simulation, way).about)
+                step = ""
         if step:
             way = open_way(self.simulation, step)
             if way is None or not way.gated or way.person != self.speaker_id:
@@ -866,7 +897,7 @@ class _Terms:
                     return step
                 if decision.answer == "ask":
                     self._ask(subject, decision)
-        for row in _asks.asks_to_grant(self.simulation, self.speaker_id):
+        for row in self._owed():
             if row.get("kind") == "way" and _settled_now(self.simulation, self.speaker_id, _s(row.get("subject")))[0]:
                 return _s(row.get("subject"))
         return ""
@@ -888,91 +919,12 @@ def plan_changes(plan: DialoguePlan) -> list[StateChange]:
     return changes
 
 
-def line_keeps_the_plan(plan: DialoguePlan, line: str) -> bool:
-    """The written line may be shown: it is not empty, and repeats none of the speaker's secrets and nothing they
-    keep back (a weighed fact not given: real-people.md, 4)."""
-    return bool(line.strip()) and not _names_a_secret(line, [*plan.secrets, *plan.withheld])
+def _unsaid_name(simulation: Mapping[str, Any], speaker_id: str, name: str, text: str) -> str:
+    from app.apps.rpg.rules.intrigue.seen_as import fooled
+    from app.apps.rpg.rules.intrigue.reading import whom_of
 
-
-# A refusal to come down ("not one copper less", but not "why not ten silver?"): never a demand that only starts with
-# "no" ("no nine silver, no talk"), though "not one copper, no matter how you ask" is still a refusal.
-_NEGATED = re.compile(r"(?<!why )\b(?:not|nor|no|never)(?:\s+(?:a|one|single|even|so much as))*\s*$", re.IGNORECASE)
-_DEMAND = re.compile(r"^(?:\s+coins?)?\s*[,;]?\s*(?:and\s+)?no\b(?!\s+(?:matter|more|less|doubt|way|chance|one))",
-                     re.IGNORECASE)
-def _runs(text: str, coins: tuple[Any, ...] = ()) -> list[tuple[int, int, int]]:
-    """Each amount the text names in the world's coins, with where it starts and ends, in internal units: coins named
-    one after another are one amount ("1 silver, 8 copper" is 18, never 8 on its own)."""
-    return _currency.runs_in(tuple(coins) or _currency.MEDIEVAL, text)
-
-
-def names_an_amount(text: str, coins: tuple[Any, ...] = ()) -> bool:
-    """Whether the text names a coin amount ("two silver", "a copper"), not the metal ("a silver ring")."""
-    return bool(_runs(text, coins))
-
-
-def _amounts(texts: Sequence[str], coins: tuple[Any, ...] = ()) -> set[int]:
-    """Every coin amount the texts name, in internal units, each whole ("1 gold, 2 silver" is 120)."""
-    return {copper for text in texts for _, _, copper in _runs(text, coins)}
-
-
-def line_names_a_wrong_price(plan: DialoguePlan, line: str, *, also: Sequence[str] = ()) -> bool:
-    """Whether the line names a coin amount it may not, where a price is at stake (real-people.md, 4: "it names no
-    coin amount but the ask's"; "no conditions of their own"): with something asked of the hero, wares, a priced
-    fact, something refused or a brush-off. An amount in digits or words, with its coin, in copper ("12 silver" is "1
-    gold, 2 silver"), stands when the plan gives it (all the writer was told). One only heard (the hero's line, or
-    ``also``: the scene it is said in, an earlier answer included) stands beside a price the plan sets, so a line may
-    turn the hero's offer down but neither take it nor repeat a price it once made up instead; and, where the plan
-    sets no price (a refusal, a brush-off), it stands alone: "keep your ten silver". A refusal to come down ("not one
-    copper less") names no price. A line that gives what an ask met bought, and prices nothing else, names no amount
-    but one the plan gives: what was asked is paid, so the price heard before is not asked again."""
-    granting = bool(plan.granted) and not (plan.asking or plan.wares or plan.for_a_price)
-    if not (granting or plan.asking or plan.wares or plan.for_a_price or plan.refusing or plan.brushed):
-        return False
-    priced = _amounts([*(row.get("terms", "") for row in plan.asking), *plan.wares, *plan.for_a_price], plan.coins)
-    given = priced | _amounts([*plan.dealings, *plan.reveals, *plan.news, *plan.remembers,
-                               json.dumps(plan.context(), ensure_ascii=False, default=str)], plan.coins)
-    heard = set() if granting else _amounts([plan.player_said, *also], plan.coins)
-    named = {copper for start, end, copper in _runs(line, plan.coins)
-             if not _NEGATED.search(line[:start]) or _DEMAND.match(line[end:])}
-    if named - given - heard:
-        return True
-    return bool(priced) and bool(named - given) and not named & priced
-
-
-def line_names_the_wares(plan: DialoguePlan, line: str) -> bool:
-    """The line names each ware asked about, by a word of its name. A line that leaves one out is asked for again;
-    if the second leaves it out too, the line is still shown (the wares card lists the game's prices)."""
-    said = {_stem(word) for word in _words(line)}
-    return all(said & {_stem(word) for word in _words(name)} for name in plan.ware_names)
-
-
-_TOLD = 0.15  # of a fact's meaning words: a line with fewer says nothing of it, however it is put
-
-
-def untold(plan: DialoguePlan, line: str) -> tuple[str, ...]:
-    """The facts told for the first time on this line that its words say nothing of (Wil Tarrow, with the night of
-    the empty crane to tell, said again that he had been asleep, and the log had it as told)."""
-    return tuple(text for text in plan.revealed_texts if _overlap(text, line) < _TOLD)
-
-
-def without_untold(plan: DialoguePlan, line: str) -> DialoguePlan:
-    """The plan without what the line shown left untold: nothing is known, or logged, that nobody said, and asked
-    again they still have it to tell. What an ask met bought stays: it is paid for."""
-    missing = set() if plan.granted else set(untold(plan, line))
-    if not missing:
-        return plan
-    left = [(fact, text) for fact, text in zip(plan.revealed_ids, plan.revealed_texts) if text not in missing]
-    return replace(plan, reveals=tuple(text for text in plan.reveals if text not in missing),
-                   revealed_ids=tuple(fact for fact, _ in left), revealed_texts=tuple(text for _, text in left))
-
-
-def line_names_the_quest(plan: DialoguePlan, line: str) -> bool:
-    """The line says something of the quest it offers: a telling word of its title or its objective (the speaker's own
-    name is none). As with wares, a line that leaves it out is asked for again, and shown if the second does too."""
-    offered = plan.quest_offer
-    telling = {_stem(word) for word in _words(f"{offered.get('title') or ''} {offered.get('objective') or ''}")
-               if len(word) > 3 and word not in _UNTELLING} - {_stem(word) for word in _words(plan.speaker_name)}
-    return not telling or bool({_stem(word) for word in _words(line)} & telling)
+    unsaid = fooled(simulation, speaker_id) or whom_of(simulation, speaker_id).knew  # who knows and lets nobody see it
+    return name if name and unsaid and not names_the_hero(text, name) else ""
 
 
 __all__ = ["ASPIRATION", "BUYS", "DISSUADE", "SERVICE", "URGE", "WARES", "WEATHER", "WORK", "WORTH", "DialoguePlan", "build_plan", "facts_of", "line_keeps_the_plan", "line_names_a_wrong_price",

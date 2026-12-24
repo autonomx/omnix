@@ -38,6 +38,7 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     there with no one to be present), and a settlement's provisions stall anywhere in it (``rules/economy/staples.py``,
     needs.md)."""
     from app.apps.rpg.rules.homes import living, moved_to
+    from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.occupation import handed
     from app.apps.rpg.rules.survival import land_of
     from app.apps.rpg.rules.word.travel import settlement_of
@@ -47,12 +48,15 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     closed = closed_providers(simulation)  # a seller the world's facts closed (rules/consequences.py)
     settlement = _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
+    not_free = captives.held(simulation)
     moved = set(living(simulation))  # who moved (lives-that-change.md, section 3)
 
     def here(provider_id: str, provider: Mapping[str, Any]) -> bool:
         kept = kinship.kept_stall(simulation, provider_id)  # a dead seller's stall run for their child (family.md, 5):
         if kept is not None:  # it stands where it stood while someone runs it, their day kept whole
             return bool(kept["runner"]) and _s(provider.get("location_id")) == location
+        if provider_id in not_free:  # nobody trades while held (stealth-and-intrigue.md, 15)
+            return False
         if provider.get("always_present") is True:
             return bool(settlement) and _s(provider.get("settlement")) == settlement
         if provider_id in moved and moved_to(simulation, provider_id) != settlement_of(
@@ -149,6 +153,8 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
         price = market_trade.stall_price(simulation, provider_id, _s(offer.get("offer_key")), price)
     elif economy and _s(offer.get("service_kind")) in {"lodging", "meal"}:  # by the settlement's class (16)
         price = _figures.half_up(price * market_trade.service_level(simulation, provider), _figures.K)
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
+
     factor, why = price_factor(simulation, provider_id, _s(provider.get("location_id")))
     left, full = stock_left(simulation, offer), int(offer.get("stock") or 0)
     if left is not None and full and left <= full * SCARCE_SHARE:
@@ -156,7 +162,7 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
     access = _trade_access(simulation, _s(provider.get("location_id")))
     if access is not None and access < CHOKED_TRADE:
         factor, why = factor * CHOKED_MARKUP, [*why, "the roads choke trade"]
-    if int(_d(_d(simulation.get("relationship_state")).get(provider_id)).get("trust") or 0) >= TRUSTED:
+    if trust_met(simulation, provider_id) >= TRUSTED:
         factor, why = factor * TRUSTED_DISCOUNT, [*why, "you are trusted"]
     if haggled(simulation, provider_id):
         factor, why = factor * HAGGLE_DISCOUNT, [*why, "you haggled"]
@@ -176,8 +182,10 @@ def discount_of(simulation: Mapping[str, Any], provider: Mapping[str, Any]) -> t
     """What moves the hero's ask for a market good, in thousandths, and why (world-economy.md, section 9): the world's
     facts, trust, a haggle won and the Prices setting; never the scarcity or the choked roads, which the stock shows."""
     provider_id = _s(provider.get("provider_id"))
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
+
     factor, why = price_factor(simulation, provider_id, _s(provider.get("location_id")))
-    if int(_d(_d(simulation.get("relationship_state")).get(provider_id)).get("trust") or 0) >= TRUSTED:
+    if trust_met(simulation, provider_id) >= TRUSTED:
         factor, why = factor * TRUSTED_DISCOUNT, [*why, "you are trusted"]
     if haggled(simulation, provider_id):
         factor, why = factor * HAGGLE_DISCOUNT, [*why, "you haggled"]

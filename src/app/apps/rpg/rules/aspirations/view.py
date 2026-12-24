@@ -48,13 +48,13 @@ def known(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def tells(simulation: Mapping[str, Any], npc_id: str, aspiration: Mapping[str, Any]) -> bool:
     """Whether they tell the hero (section 8): code decides; the model only puts it into words."""
-    from app.apps.rpg.rules.party.members import bond
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     shares = _s(aspiration.get("shares"))
     if shares == "never":
         return False
-    trusted = bond(simulation, npc_id) >= TRUSTED
+    trusted = trust_met(simulation, npc_id) >= TRUSTED
     if shares == "freely":
         return True
     if shares == "when_trusted":

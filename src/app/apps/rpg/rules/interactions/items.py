@@ -363,9 +363,9 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
         returned = given_back(simulation, {**item, "qty": quantity}, recipient_id)  # as many as were given
         if returned is not None:
             return ItemOutcome(returned, [f"You give {given} back to {person}."])
-    relation = _d(_d(simulation.get("relationship_state")).get(recipient_id))
-    trust = int(relation.get("trust") or relation.get("score") or 0)
-    warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust))
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
+
+    warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust_met(simulation, recipient_id)))
     from app.apps.rpg.rules import routines
 
     if recipient_id in routines.companions(simulation):  # a member's bond: a gift that suits them (party.md, 2)
@@ -431,6 +431,9 @@ def floor_owner(simulation: Mapping[str, Any], location: str) -> str:
 def _slot(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     """Where a thing is worn or held: its kind's slot (none for what is eaten, drunk or only carried)."""
     return _s(_gear(simulation, item).get("slot"))
+
+
+wearing_slot = _slot  # where a thing is worn, for the guise it may be part of (stealth-and-intrigue.md, 4)
 
 
 def _two_handed(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
@@ -598,4 +601,4 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
 
 
 __all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "each_of", "equip_item", "in_a_fight", "inventory_items", "is_worn", "kind_of", "pack_actions", "pick_up", "pools_after_leaving",
-           "unequip_item", "use_item", "use_of"]
+           "unequip_item", "use_item", "use_of", "wearing_slot"]

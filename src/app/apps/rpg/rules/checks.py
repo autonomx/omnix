@@ -133,7 +133,9 @@ def _terms(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
              # worn points and effects included (needs.md)
              rolls.term(attribute.capitalize(), survival.attribute_modifier(simulation, attribute))]
     if target_kind == "person" and kind in {"persuade", "deceive", "intimidate", "haggle"}:
-        trust = int(_d(_d(simulation.get("relationship_state")).get(target_id)).get("trust") or 0)
+        from app.apps.rpg.rules.dialogue.disposition import trust_met
+
+        trust = trust_met(simulation, target_id)  # in whoever they take the hero for
         terms.append(rolls.term("Trusts you" if trust >= 50 else "Wary of you", 2 if trust >= 50 else -2 if trust < 0 else 0))
         terms += finding.wants_terms(simulation, kind, target_id)  # what a power read they want (powers.md, 6)
     from app.apps.rpg.rules.party.callings import help_terms

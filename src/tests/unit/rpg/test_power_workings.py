@@ -304,12 +304,12 @@ def test_one_hidden_or_too_far_hides_no_other_of_the_same_thing(monkeypatch: pyt
     powers = [contract.power_of(_working(kind="seek", tier=tier)) for tier in (1, 3)]
     asked, strong = [workings.Working(power, contract.SEEKING, 60, 10, thing, "The odd lens") for power in powers if power]
     monkeypatch.setattr(workings, "_whereabouts_of_thing", lambda state, item: ["place:cellar", "place:afar"])
-    assert workings._found(simulation, asked) == workings.NOTHING_FOUND
+    assert workings._found(simulation, asked) == ([], workings.NOTHING_FOUND)
     monkeypatch.setattr(workings, "_whereabouts_of_thing", lambda state, item: ["place:cellar", "place:afar", SQUARE])
     near = workings._found(simulation, asked)
-    assert near != workings.NOTHING_FOUND and workings._found(simulation, strong) == near  # the nearer, for one who could tell both
+    assert near != ([], workings.NOTHING_FOUND) and workings._found(simulation, strong) == near  # the nearer, for one who could tell both
     monkeypatch.setattr(workings, "_whereabouts_of_thing", lambda state, item: ["place:afar"])
-    assert workings._found(simulation, strong) == "The odd lens is in Farmarch now."
+    assert workings._found(simulation, strong) == ([], "The odd lens is in Farmarch now.")
 
 # -- what an author writes ----------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize(("change", "said"), [

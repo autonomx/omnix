@@ -11,8 +11,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state.changes import QUEST_ENDED
 
-KINDS = ("undertaking", "hook", "news", "quest", "worry", "the_hero", "pair", "private", "small_talk")  # Q-435
-LEARN_KINDS = frozenset({"hook", "news"})  # the kinds whose ``must_say`` the hero learns
+KINDS = ("guarded", "undertaking", "hook", "news", "quest", "worry", "the_hero", "pair", "private", "small_talk")  # Q-435
+LEARN_KINDS = frozenset({"guarded", "hook", "news"})  # the kinds whose ``must_say`` the hero learns
 TELLABLE = ("won_a_fight", "quest_done", "gift")  # witnessed memories a person tells in company (section 3)
 EARSHOTS = ("room", "party", "none")
 CONVERSATION_MINUTES = 60  # no ambient conversation begins at a place within the hour of the last
@@ -84,9 +84,10 @@ def person_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 
 def _foe(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """Someone the hero attacked: they do not chat in the hero's hearing (section 3)."""
-    return any(_s(_d(row).get("event")) == "attacked"
-               for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id)))
+    """Someone attacked by whoever they take the hero for now: they do not chat in the hero's hearing (section 3)."""
+    from app.apps.rpg.rules.people_memory import memories_met
+
+    return any(_s(_d(row).get("event")) == "attacked" for row in memories_met(simulation, npc_id))
 
 
 def _int(value: Any) -> int:
@@ -119,7 +120,9 @@ def people_here(simulation: Mapping[str, Any], place: str, minute: int, *, heari
     from app.apps.rpg.rules.hero_knowledge import world_entries
 
     from app.apps.rpg.foundation.state import law_book as _law
+    from app.apps.rpg.rules.intrigue.hiding import concealed
 
+    unseen = concealed(simulation) is not None  # they don't know the hero hears
     world = _d(_sections.world_model_of(simulation))
     found = routines.whereabouts(simulation, minute, hero_at=place)
     party = routines.with_hero(simulation)
@@ -134,7 +137,7 @@ def people_here(simulation: Mapping[str, Any], place: str, minute: int, *, heari
         where = found.get(npc_id)
         if (npc_id == addressee or npc_id == escorted or not names.get(npc_id) or entry.get("hidden") is True or entry.get("secret") is True
                 or person_of(simulation, npc_id).get("dead") is True or (where is not None and where.activity == "held")
-                or asleep(world, npc_id, minute) or _foe(simulation, npc_id)
+                or asleep(world, npc_id, minute) or (not unseen and _foe(simulation, npc_id))
                 or K.stage_of(simulation, npc_id) == "infant"):  # a babe in arms makes no talk
             continue
         pool.append(npc_id)
@@ -303,9 +306,12 @@ def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
 
 
 def deed_words(row: Mapping[str, Any]) -> str:
-    """A tellable memory's deed in code's phrase for its kind (section 3), from the memory's own record."""
+    """A tellable memory's deed in code's phrase for its kind (section 3), from the memory's own record; one of a guise
+    is told of the name or the look it was done in (stealth-and-intrigue.md, 7)."""
     text = _s(row.get("text")).rstrip(".")
     event = _s(row.get("event"))
+    if row.get("guise"):
+        return _deed_of_a_guise(text, event)
     if event == "won_a_fight" and " against " in text:
         return f"the hero won a fight against {text.split(' against ', 1)[1]}"
     if event == "quest_done" and text.startswith("The hero did "):
@@ -316,6 +322,17 @@ def deed_words(row: Mapping[str, Any]) -> str:
             "gift": "the hero gave them a gift"}.get(event, "")
 
 
+def _deed_of_a_guise(text: str, event: str) -> str:
+    verb, put = {"won_a_fight": (" won a fight", "{who} won a fight{rest}"), "quest_done": (" did ", "{who} did {rest} for them"),
+                 "gift": (" gave me ", "{who} gave them {rest}")}.get(event, ("", ""))
+    who, found, rest = text.partition(verb) if verb else ("", "", "")
+    if not found or not who:
+        return ""
+    if re.match(r"(?:An?|The|Somebody|Someone)\b", who):
+        who = who[:1].lower() + who[1:]
+    return put.format(who=who, rest=rest.removesuffix(" for me") if event == "quest_done" else rest)
+
+
 def tellable(row: Mapping[str, Any]) -> bool:
     """A witnessed memory a person would tell in company: a fight won (never an assault crime charged), a quest done,
     a gift; never what was said to them, a crime's, or a threat, a death or a romance."""
@@ -324,7 +341,9 @@ def tellable(row: Mapping[str, Any]) -> bool:
 
 
 def tellable_memories(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
-    return [_d(row) for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id)) if tellable(_d(row))]
+    """Those they would tell in company; never one of a guise they had seen through (stealth-and-intrigue.md, 7)."""
+    return [_d(row) for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id))
+            if tellable(_d(row)) and _d(row).get("knew") is not True]
 
 
 def _days_ago(simulation: Mapping[str, Any], day: int) -> str:
@@ -360,6 +379,7 @@ def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
     that has heard of them, held by its first local, hearsay in its telling (``heard_here``); after the speakers' own
     memories. Its key moves with the reading, so a changed reputation is talked of again. Whoever its words are about
     is its subjects: never talked of in their hearing (section 3), named in the hearsay or not."""
+    from app.apps.rpg.rules.intrigue.fame import met
     from app.apps.rpg.rules.word import state as W
     from app.apps.rpg.rules.word.records import day_of
     from app.apps.rpg.rules.word.reputation import heard_here, person_settlement, reputation
@@ -371,7 +391,8 @@ def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
         settlement = person_settlement(simulation, npc_id)
         if not settlement or settlement in done:
             continue
-        read = heard_here(simulation, npc_id)
+        whose = met(simulation, npc_id)  # somebody who takes the hero for another talks of that other (stealth, 9)
+        read = heard_here(simulation, npc_id, whose=whose)
         if not read:
             continue
         done.add(settlement)
@@ -379,7 +400,7 @@ def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
         standing = f"the stranger is {_s(read.get('level'))}" + (f", known as {known}" if known else "")
         hearsay = [_s(line) for line in _l(read.get("hearsay")) if _s(line)]
         must_say = hearsay[0] if hearsay else standing
-        told = reputation(simulation, settlement, day_of(simulation))["words"][:2]
+        told = reputation(simulation, settlement, day_of(simulation), whose)["words"][:2]
         about = {_s(person) for item in told for person in _l(_d(W.word(simulation, item["word_id"])).get("subjects"))}
         traits = ",".join(sorted(_s(trait) for trait in _l(read.get("known_for"))))  # its set: a reorder is no news
         out.append(_Topic(kind="the_hero", key=f"reputation:{settlement}:{_s(read.get('level'))}:{traits}",
@@ -529,8 +550,27 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     return out
 
 
-_READERS = {"undertaking": _undertakings, "private": _private, "hook": _hooks, "news": _news, "quest": _quests, "worry": worries, "the_hero": _the_hero,
-            "pair": _pairs, "small_talk": _small_talk}
+def _guarded(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+    """What two here keep between them, with nobody near they know of: the hero is hidden (stealth-and-intrigue.md, 12).
+    It holds nothing of the fact until the roll is won (``_hearing``)."""
+    from app.apps.rpg.rules.intrigue.hiding import concealed
+    from app.apps.rpg.rules.intrigue.overhearing import shared
+
+    if concealed(simulation) is None:
+        return []
+    return [guarded_topic(fact) for fact in shared(simulation, here.locals, present=frozenset(here.present))]
+
+
+def guarded_topic(fact: Any, *, won: bool = False) -> _Topic:
+    """The talk of a guarded fact (``overhearing.Shared``): what is said is in it only once ``won``."""
+    return _Topic(kind="guarded", key=f"guarded:{'|'.join(fact.pair)}", about=fact.fact_id if won else "",
+                  holder=fact.lead, pair=fact.pair, subjects=fact.subjects, must_say=fact.text if won else "",
+                  learns=[{"kind": "fact", "id": fact.fact_id, "npc_id": fact.lead, "text": fact.text}] if won else [],
+                  row={"fact": fact} if won else {"fact": fact, "hushed": True})
+
+
+_READERS = {"guarded": _guarded, "undertaking": _undertakings, "private": _private, "hook": _hooks, "news": _news,
+            "quest": _quests, "worry": worries, "the_hero": _the_hero, "pair": _pairs, "small_talk": _small_talk}
 
 
 def conversation_id(revision: int, place: str) -> str:

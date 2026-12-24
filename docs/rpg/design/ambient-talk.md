@@ -934,8 +934,8 @@ starvation count, the 7 days, the 3 hours a thread stays open, the 20 closed thr
 
 **Out of scope in this version:**
 
-- Eavesdropping: sneaking up on a private talk, plotting foes, secrets said in confidence. Later, with stealth; it
-  would be the one way overhearing gives a secret, under its own rules.
+- Eavesdropping: sneaking up on a private talk, plotting foes, secrets said in confidence. Built since by
+  stealth-and-intrigue.md (section 12); it is the one way overhearing gives a secret, under its own rules.
 - Distances and acoustics within a place: earshot is the place's `talk`.
 - Conversations away from the hero: people talking where the hero isn't makes nothing the hero could ever know.
 - Conversations that change the world: no one learns from another, agrees to anything, sells anything or falls out

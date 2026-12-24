@@ -6,7 +6,8 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import JournalWritten, StateChange, TimeAdvanced
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.foundation.state.witnesses import WITNESSED
+from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
+from app.apps.rpg.rules.intrigue.reading import Reading
 from app.apps.rpg.rules.later import FactPass, causes_learned
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.request import TurnRequest
@@ -31,7 +32,7 @@ def _to_do(document: Mapping[str, Any]) -> list[str]:
 
 
 def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int, summary: str,
-             story: str = "", witnessed: Mapping[str, Any] | None = None) -> JournalWritten:
+             story: str = "", witnessed: Mapping[str, Any] | None = None, guise: bool = False) -> JournalWritten:
     from app.apps.rpg.narration.campaign_journal_runtime import advance_campaign_journal_for_turn
     from app.apps.rpg.rules.routines import hero_location
 
@@ -52,7 +53,7 @@ def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int,
         # Where it happened, without quest notices: what a person here is told just happened (real-people.md, 4).
         # With who was there and who missed something in it (conduct-and-character.md, step 1b).
         happened={"place": hero_location(_d(_sections.simulation_state_of(document))), "text": story,
-                  WITNESSED: dict(witnessed or {})},
+                  WITNESSED: dict(witnessed or {}), TOLD_GUISE: guise},
         to_do=_to_do(document),
     )
     return JournalWritten(calendar=_d(_sections.campaign_calendar_of(runtime_state)),
@@ -107,7 +108,7 @@ def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[di
 def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                       player: bool = True, seen: dict[str, Any] | None = None, start: int | None = None,
                       before: Mapping[str, Any] | None = None,
-                      facts: FactPass | None = None) -> tuple[dict[str, Any], list[StateChange], list[str]]:
+                      facts: FactPass | None = None, whom: Reading | None = None) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
@@ -166,6 +167,12 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.quest.writing import asking, opening
     from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
     from app.apps.rpg.rules.undertakings.kinds.revenge import warned as undertakings_warned
+    from app.apps.rpg.rules.intrigue.as_seen import as_seen, names_heard, read
+    from app.apps.rpg.rules.intrigue.guise import ends as guise_ends
+    from app.apps.rpg.rules.intrigue.hiding import concealed, ends as hiding_ends
+    from app.apps.rpg.rules.intrigue.tie import due as guise_tied
+    from app.apps.rpg.rules.intrigue.uncover import asked as asked_to_uncover
+    from app.apps.rpg.rules.intrigue.captives_day import captives_turn
     from app.apps.rpg.rules.wayside import settle as settle_wayside
     from app.apps.rpg.rules.word.deeds import deeds as word_deeds
 
@@ -173,24 +180,29 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     lines: list[str] = []
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
     facts = facts or FactPass.after(_d(_sections.simulation_state_of(document)), applied)
+    whom = whom or read(_d(_sections.simulation_state_of(document)))
+    # nobody comes up to a hero they don't know is there (stealth-and-intrigue.md, 10)
+    met = concealed(_d(_sections.simulation_state_of(document))) is None
     for step in (lambda simulation: settle_wayside(simulation, applied),
+                 # who is held where the hero is, freed by a fight won there, or safe with them (stealth, 15)
+                 lambda simulation: captives_turn(simulation, applied),
                  # those who yielded in the fight won, let go by a turn that did something else (Q-182)
                  lambda simulation: let_go(simulation, applied),
                  # what a scout spotted on the road moves on while the hero waits, or is left behind (party.md, 3)
                  lambda simulation: moved_on(simulation, applied),
                  # an ask to join met by this turn's payment, check or gift: they come before the quests are judged,
                  # so a step that wants a companion sees them (party.md, 1)
-                 lambda simulation: recruits_met(simulation, applied),
-                 lambda simulation: quest_progress(simulation, applied, rewarder(simulation)),
+                 lambda simulation: recruits_met(simulation, applied, whom),
+                 lambda simulation: quest_progress(simulation, applied, rewarder(simulation), whom),
                  # quests with layers (deep-quests.md, 8): what the turn did to them, then every question judged
-                 lambda simulation: layer_turn(simulation, applied),
+                 lambda simulation: layer_turn(simulation, applied, whom),
                  lambda simulation: (opening(document), []),  # a layer written in play joins as its question opens
                  judged,
                  lambda simulation: (asking(simulation, revision), []),  # and the one under it is asked for
                  # who minds the hero asking, what they do about it, and the marks of it (deep-quests.md, 2)
-                 lambda simulation: minding(simulation, applied),
+                 lambda simulation: minding(simulation, applied, whom),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
-                 lambda simulation: story_turn(simulation, [*applied, *changes]),
+                 lambda simulation: story_turn(simulation, [*applied, *changes], whom),
                  lambda simulation: turn_facts(simulation, [*applied, *changes]),
                  # what the facts changed since the last pass lead to (delayed-consequences.md, 3)
                  lambda simulation: facts_lead_on(facts, simulation),
@@ -199,39 +211,43 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: lever_pulls(simulation, [*applied, *changes],
                                                 pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls,
                                                                                                cause=cause)),
-                 pressure_offers,
+                 lambda simulation: pressure_offers(simulation) if met else ([], []),
                  # hauling contracts: offered, lapsed, or their surety forfeit (world-economy.md, 13)
-                 haul_offers,
+                 lambda simulation: haul_offers(simulation) if met else ([], []),
                  # goods asked for where a market runs short (world-economy.md, 17)
-                 shortage_offers,
+                 lambda simulation: shortage_offers(simulation) if met else ([], []),
                  # brokers of paid work where the hero is: a first board, a keeper, workers, a promotion taken
                  # (guilds-and-fixers.md, 9)
-                 lambda simulation: broker_visits(simulation, [*applied, *changes]),
+                 lambda simulation: broker_visits(simulation, [*applied, *changes]) if met else ([], []),
                  # loans' interest, notices and seizures, and the hero's loans repaid (world-economy.md, 18)
                  credit_turn,
                  # rent run out, upkeep paid or owed (world-economy.md, 19)
                  property_turn,
                  # the watch collects smuggling debts and unpaid loans where the hero stands (world-economy.md, 15;
                  # crime-and-law.md, 0b)
-                 law_turn,
+                 lambda simulation: law_turn(simulation) if met else ([], []),
                  # a quest with layers that has nothing left in it, after the turn's last change to any quest
                  bottoms,
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the
                  # last step that can end a quest, so it sees every step done and quest ended this turn
-                 lambda simulation: ask_consequences(simulation, [*applied, *changes], revision=revision),
+                 lambda simulation: ask_consequences(simulation, [*applied, *changes], revision=revision, whom=whom),
                  # the party (party.md, 1): a story recruit, a story recruit's quest ended
-                 lambda simulation: join_consequences(simulation, [*applied, *changes]),
+                 lambda simulation: join_consequences(simulation, [*applied, *changes], whom),
                  # a member's own story (party.md, 7): its steps and ending for their bond, or opened at friend
                  lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
                  # a member of someone's plan who trusts the hero, just spoken with, asks them in (undertakings.md,
                  # section 8: being told), after the quests and before crime's (section 14)
-                 lambda simulation: undertakings_told(simulation, [*applied, *changes]),
+                 lambda simulation: undertakings_told(simulation, [*applied, *changes], whom) if met else ([], []),
                  # word that someone has been asking about the hero: revenge's sign (section 10)
-                 lambda simulation: undertakings_warned(simulation, [*applied, *changes]),
+                 lambda simulation: undertakings_warned(simulation, [*applied, *changes], whom) if met else ([], []),
                  # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)
                  lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
+                 # a look put to the hero by a law (stealth-and-intrigue.md, 8.2), once every report of the turn is in
+                 lambda simulation: guise_tied(simulation),
+                 # and what it is to those there who took the hero for that look (the same, 7)
+                 lambda simulation: (names_heard(simulation), []),
                  # a taboo broken by a committed act (belief-and-culture.md, 5.1), before anyone is said to see it
                  lambda simulation: taboos_broken(simulation, [*applied, *changes]),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision, seen=seen), []),
@@ -247,15 +263,23 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # what the hero's own deeds say of them, seen or not (conduct-and-character.md, 3)
                  lambda simulation: conduct_moved(simulation, [*applied, *changes], before=before, player=player),
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
-                 lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision),
+                 lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision,
+                                                                 whom=whom),
                  # family (family.md, 3): the ties that follow from romance's vows and endings, after romance
                  lambda simulation: family_consequences(simulation, [*applied, *changes], revision=revision,
-                                                                seen=seen),
+                                                                seen=seen, whom=whom),
                  # the brokers' answers to every quest ended and offence identified this turn, last of all
                  # (guilds-and-fixers.md, 9)
                  lambda simulation: broker_outcomes(simulation, [*applied, *changes]),
                  # the hero's deeds as word, after every step that makes one (news-and-reputation.md, 3)
                  lambda simulation: word_deeds(simulation, [*applied, *changes], seen=seen, revision=revision),
+                 # a guard on duty who doesn't take a covered face (the same, 5)
+                 lambda simulation: asked_to_uncover(simulation, [*applied, *changes]),
+                 # the guise worn ends where the turn took it off the hero (stealth-and-intrigue.md, 4); after every
+                 # step that reads whom the hero was taken for
+                 lambda simulation: guise_ends(simulation, [*applied, *changes]),
+                 # and the hiding place left, or fought from (the same, 10)
+                 lambda simulation: (hiding_ends(simulation), []),
                  # the talk within the hero's earshot, after every other step, so a deed done this turn can be
                  # talked of and the turn's banter is a thread (ambient-talk.md, 8)
                  lambda simulation: conversations(simulation, [*applied, *changes], revision=revision,
@@ -263,6 +287,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: ([], causes_learned(simulation, facts.knew, lines))):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
+            # as those they are about saw it (stealth-and-intrigue.md, 7)
+            made = as_seen(_d(_sections.simulation_state_of(document)), made, whom)
             document, _ = reduce(document, made, owned=bool(changes))  # after its first change, this function's own copy
             facts.note(made)
         changes += made

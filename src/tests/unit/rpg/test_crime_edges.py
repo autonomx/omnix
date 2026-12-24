@@ -91,7 +91,7 @@ def test_no_one_here_to_sell_to_reports_nothing() -> None:
 
 def test_map_travel_is_refused_in_the_cells() -> None:
     from app.apps.rpg.rules.combat.fight import fight
-    from app.apps.rpg.session.turn.run import _map_travel_turn
+    from app.apps.rpg.session.turn.map_travel import map_travel_turn
 
     from .test_crime_reach import ALDRIC, _arrested, _wanted
     from .test_crime_reach import _at as _at_minute
@@ -99,7 +99,7 @@ def test_map_travel_is_refused_in_the_cells() -> None:
     doc = _arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,))))
     went = fight(_sim(doc), action="go_quietly", turn_key="t-quiet")
     doc, _ = reduce(doc, went.changes)
-    refused = _map_travel_turn(None, doc, {"location_id": "location:market-road:rusty-flagon"})
+    refused = map_travel_turn(None, doc, {"location_id": "location:market-road:rusty-flagon"})
     assert refused["status_code"] == 409 and "cells" in refused["detail"]
 
 
@@ -384,6 +384,9 @@ def test_the_people_at_the_cells_do_not_arrive_when_the_hero_is_brought_there() 
     # A look from the cell tells the sentence left, and no path to take.
     looked = " ".join(outcome_lines(PlannedAction(mechanic="look"), doc))
     assert f"{cells.left_to_serve(_sim(doc)) // 60} hours are still to serve" in looked and "Paths lead" not in looked
+    there = _sim(doc)["present_npc_state"]["present_npc_ids"][0]
+    close = " ".join(outcome_lines(PlannedAction(mechanic="look", target_id=there), doc))
+    assert "You look closely at" in close and "hours are still to serve" in close
 
 
 def test_two_of_the_same_thing_from_a_strongbox_remit_and_keep_their_whole_worth() -> None:

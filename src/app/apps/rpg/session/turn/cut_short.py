@@ -7,22 +7,8 @@ from app.apps.rpg.foundation.state.changes import StateChange, TimeAdvanced
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state import access as _sections
 from .resolution_acts import (
-    _wards_saw as _wards_saw, MINUTES_PER_TICK, next_turn, Resolution, seen_at_it as seen_at_it, timed_changes,
+    _expected_within, _wards_saw as _wards_saw, MINUTES_PER_TICK, next_turn, Resolution, seen_at_it as seen_at_it, timed_changes,
 )
-
-
-def _expected_within(session: Mapping[str, Any], minutes: int) -> int:
-    """The minutes until what the hero believes is on, that they are in or mean to be at, when that comes inside
-    ``minutes`` from now, in whole ticks (at least one); else 0 (undertakings.md, section 11: a wait or a rest stops
-    at the expected time)."""
-    from app.apps.rpg.rules.undertakings.played import expected_at
-    from app.apps.rpg.session.turn.world_tick import clock_minute
-
-    now = clock_minute(session)
-    expected = expected_at(_d(_sections.simulation_state_of(session)), now)
-    if expected is None or expected >= now + minutes:
-        return 0
-    return max(MINUTES_PER_TICK, (expected - now) // MINUTES_PER_TICK * MINUTES_PER_TICK)
 
 
 def _lived(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: str, segment: str) -> Any:

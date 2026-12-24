@@ -46,6 +46,8 @@
            "description": "A dense bar that eases hunger for a shift.", "price": {"copper": 4}, "stock": 10, "restock_per_day": 10},
           {"offer_key": "dive-manual", "service": "shop_goods", "name": "Burned Dive Manual", "item_id": "ent:equipment_vehicles:burned-dive-manual",
            "description": "Paper. It leaves no trail.", "price": {"silver": 6}, "stock": 1, "restock_per_day": 0},
+          {"offer_key": "filter-hood", "service": "shop_goods", "name": "Filter Hood", "item_id": "ent:equipment_vehicles:filter-hood",
+           "description": "Keeps the rain off, and the cameras.", "price": {"silver": 1}, "stock": 6, "restock_per_day": 3},
           {"offer_key": "overlay-notes", "service": "shop_goods", "name": "Coroner's Overlay Notes", "item_id": "ent:equipment_vehicles:coroners-overlay-notes",
            "description": "How to read a room in layers, in a night coroner's hand.", "price": {"silver": 6}, "stock": 1, "restock_per_day": 0}
         ],
@@ -83,6 +85,12 @@
            "description": "Caseless, untagged.", "price": {"copper": 6}},
           {"offer_key": "rifle-rounds", "service": "shop_goods", "name": "Bundle of 20 rifle rounds", "item_id": "ammo:heavy_round",
            "description": "Long and heavy, in a strip.", "price": {"copper": 6}},
+          {"offer_key": "duty-jacket", "service": "shop_goods", "name": "Kestrel Duty Jacket", "item_id": "ent:equipment_vehicles:kestrel-duty-jacket",
+           "description": "Contractor grey. The name strip is your problem.", "price": {"silver": 5}, "stock": 2, "restock_per_day": 1},
+          {"offer_key": "courier-slicker", "service": "shop_goods", "name": "Courier Slicker", "item_id": "ent:equipment_vehicles:courier-slicker",
+           "description": "Nobody looks at a courier twice.", "price": {"silver": 2}, "stock": 3, "restock_per_day": 2},
+          {"offer_key": "skinprint-kit", "service": "shop_goods", "name": "Skinprint Kit", "item_id": "ent:equipment_vehicles:skinprint-kit",
+           "description": "Three faces in a tin.", "price": {"silver": 6}, "stock": 2, "restock_per_day": 1},
           {"offer_key": "ghosthand-notes", "service": "shop_goods", "name": "Ghosthand Field Notes", "item_id": "ent:equipment_vehicles:ghosthand-field-notes",
            "description": "Exact until the page where they stop.", "price": {"silver": 10}, "stock": 1, "restock_per_day": 0}
         ],
@@ -99,6 +107,11 @@
     ]
   },
   "routines": [
+    {"npc_id": "ent:actors:halden-ferris", "schedule": [
+      {"from_hour": 0, "to_hour": 7, "location_id": "ent:places:black-rain-station", "activity": "asleep in a capsule bunk in the dead corridors", "kind": "home"},
+      {"from_hour": 7, "to_hour": 19, "location_id": "ent:places:black-rain-station", "activity": "hearing cases behind the closed ticket window", "kind": "work"},
+      {"from_hour": 19, "to_hour": 24, "location_id": "ent:places:black-rain-station", "activity": "reading tomorrow's files over noodles", "kind": "leisure"}],
+      "goals": []},
     {"npc_id": "ent:actors:dell-lomax", "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:tidebreak-docks", "activity": "asleep in the crew bunks", "kind": "home"}, {"from_hour": 7, "to_hour": 19, "location_id": "ent:places:tidebreak-docks", "activity": "standing the picket under crane four", "kind": "work"}, {"from_hour": 19, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "over a bowl in the union shed, going back through last night", "kind": "leisure"}], "goals": []},
     {"npc_id": "ent:actors:wil-tarrow", "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:tidebreak-docks", "activity": "on the night picket, over a lamp", "kind": "work"}, {"from_hour": 7, "to_hour": 14, "location_id": "ent:places:tidebreak-docks", "activity": "asleep in the crew bunks", "kind": "home"}, {"from_hour": 14, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "in the union shed, keeping count of the crew", "kind": "leisure"}], "goals": []},
     {"npc_id": "ent:actors:sefa-hask", "schedule": [{"from_hour": 0, "to_hour": 6, "location_id": "ent:places:tidebreak-docks", "activity": "asleep in a net loft under the seawall", "kind": "home"}, {"from_hour": 6, "to_hour": 18, "location_id": "ent:places:tidebreak-docks", "activity": "sorting salvage below the seawall", "kind": "work"}, {"from_hour": 18, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "mending gloves at the far end of the shed", "kind": "leisure"}], "goals": []},
@@ -158,7 +171,8 @@
                {"fact_id": "mara-vey-traced", "text": "Someone at Helix has been tracing her courier routes; two drops this month had watchers waiting.", "shares": "freely", "topics": ["helix", "routes", "deliveries", "watchers"], "hook": true}]},
     {"npc_id": "ent:actors:ilya-sorn",
      "facts": [{"fact_id": "ilya-sorn-moth", "text": "He helped build the containment tools that hold Moth, and now believes they are torturing it into instability.", "shares": "freely", "topics": ["moth", "containment", "orison"]},
-               {"fact_id": "ilya-sorn-hunted", "text": "Orison's diagnostics are narrowing down where he hides; the chapel's shielding will not hold forever.", "shares": "freely", "topics": ["orison", "hiding", "chapel", "diagnostics"], "hook": true}]},
+               {"fact_id": "ilya-sorn-hunted", "text": "Orison's diagnostics are narrowing down where he hides; the chapel's shielding will not hold forever.", "shares": "freely", "topics": ["orison", "hiding", "chapel", "diagnostics"], "hook": true},
+               {"fact_id": "burned-reel", "text": "The reel that Null Chapel's index lists as burned was never burned. Tamsin and Ilya put a blank one in the fire, and the real one is still in the stacks under a wrong label.", "shares": "never", "topics": ["archive", "reel", "tape", "index", "fire"]}]},
     {"npc_id": "ent:actors:nadi-vale",
      "facts": [{"fact_id": "nadi-vale-warrants", "text": "She keeps paper warrants outside the official systems, because files on the net change.", "shares": "freely", "topics": ["warrants", "paper", "evidence"]},
                {"fact_id": "nadi-vale-closure", "text": "Her superiors want the memory-theft cases closed as unrelated, and she is sure they are coordinated.", "shares": "freely", "topics": ["thefts", "cases", "superiors", "closure"], "hook": true},
@@ -180,7 +194,8 @@
                {"fact_id": "oren-pike-papers", "text": "His supply of counterfeit identities has dried up this week, and he will not say who cut it off.", "shares": "freely", "topics": ["identities", "papers", "supply"], "hook": true}]},
     {"npc_id": "ent:actors:tamsin-rho",
      "facts": [{"fact_id": "tamsin-rho-evidence", "text": "She rejects dramatic leaks until the evidence can survive hostile verification.", "shares": "freely", "topics": ["evidence", "leaks", "ghostline", "archive"]},
-               {"fact_id": "tamsin-rho-records", "text": "Messages addressed to her have been turning up inside private records no one should be able to write to.", "shares": "freely", "topics": ["messages", "records", "moth"], "hook": true}]},
+               {"fact_id": "tamsin-rho-records", "text": "Messages addressed to her have been turning up inside private records no one should be able to write to.", "shares": "freely", "topics": ["messages", "records", "moth"], "hook": true},
+               {"fact_id": "burned-reel", "text": "The reel that Null Chapel's index lists as burned was never burned. Tamsin and Ilya put a blank one in the fire, and the real one is still in the stacks under a wrong label.", "shares": "never", "topics": ["archive", "reel", "tape", "index", "fire"]}]},
     {"npc_id": "ent:actors:ines-okoro",
      "facts": [{"fact_id": "ines-okoro-routes", "text": "She knows which stairwells flood at high tide, which checkpoints take bribes, and which ones log them.", "shares": "freely", "topics": ["routes", "stairwells", "checkpoints", "tide"]},
                {"fact_id": "ines-okoro-certified-day", "text": "A certified day of someone's life fetches about 40 credits from a broker, twice a bunk; commuters ask her where to sell theirs, and someone has been buying ordinary days by the dozen.", "shares": "freely", "weight": 3, "topics": ["certified day", "voucher", "worth", "day", "price"]}]},
@@ -188,10 +203,12 @@
      "facts": [{"fact_id": "pell-sato-prices", "text": "Pell's prices are fair until a train is late.", "shares": "freely", "topics": ["prices", "kiosk", "trains"]},
                {"fact_id": "pell-sato-certified-day", "text": "A certified day of someone's life fetches about 40 credits from a broker, twice a bunk; someone has been buying ordinary days by the dozen, and Pell would like to know what for.", "shares": "freely", "weight": 3, "topics": ["certified day", "voucher", "worth", "day", "price"]},
                {"fact_id": "pell-sato-kiosk", "text": "Helix wants the kiosk's spot on the platform for a clinic kiosk, and has sent someone twice to ask nicely.", "shares": "freely", "topics": ["helix", "kiosk", "platform"], "hook": true},
-               {"fact_id": "pell-sato-bench", "text": "The night the stranger died, the station cleaners kept everyone away from the third bench on the eastbound platform, and something was pushed under it before Kestrel Dynamics' security came.", "shares": "freely", "weight": 3, "topics": ["body", "stranger", "bench", "cleaners", "coldcase"]}]},
+               {"fact_id": "pell-sato-bench", "text": "The night the stranger died, the station cleaners kept everyone away from the third bench on the eastbound platform, and something was pushed under it before Kestrel Dynamics' security came.", "shares": "freely", "weight": 3, "topics": ["body", "stranger", "bench", "cleaners", "coldcase"]},
+               {"fact_id": "bunkhouse-back-stair", "text": "When Kestrel locks the platforms down, one way out of Black Rain Station still opens: a back stair behind Pell's kiosk shutter. Dex has the only key.", "shares": "when_trusted", "trust_needed": 40, "topics": ["lockdown", "stair", "key", "platforms", "way out"]}]},
     {"npc_id": "ent:actors:dex-marlowe",
      "facts": [{"fact_id": "dex-marlowe-sleepers", "text": "Dex never asks a sleeper's name and never forgets a face.", "shares": "freely", "topics": ["bunks", "sleepers", "faces"]},
-               {"fact_id": "dex-marlowe-crews", "text": "Maintenance crews have started mapping the dead corridors where the bunkhouse hides.", "shares": "freely", "topics": ["maintenance", "corridors", "bunkhouse", "map"], "hook": true}]}
+               {"fact_id": "dex-marlowe-crews", "text": "Maintenance crews have started mapping the dead corridors where the bunkhouse hides.", "shares": "freely", "topics": ["maintenance", "corridors", "bunkhouse", "map"], "hook": true},
+               {"fact_id": "bunkhouse-back-stair", "text": "When Kestrel locks the platforms down, one way out of Black Rain Station still opens: a back stair behind Pell's kiosk shutter. Dex has the only key.", "shares": "when_trusted", "trust_needed": 40, "topics": ["lockdown", "stair", "key", "platforms", "way out"]}]}
   ],
   "quests": [
     {"id": "ent:quests:clean-signal", "giver_id": "ent:actors:brother-static",
@@ -463,7 +480,8 @@
   "watch": [
     {"location_id": "ent:places:saint-voltage-market", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority",
      "forbids": ["technology"], "licence": {"name": "Mesh-work Permit", "price": 20000}},
-    {"location_id": "ent:places:black-rain-station", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority", "jail_id": "ent:places:black-rain-station"}
+    {"location_id": "ent:places:black-rain-station", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority", "jail_id": "ent:places:black-rain-station",
+     "court_id": "ent:places:black-rain-station", "judge_id": "ent:actors:halden-ferris", "court_name": "the Continuity Window"}
   ],
   "group_members": [
     {"group_id": "ent:groups:ghostline-collective", "members": ["ent:actors:nell-kessick", "ent:actors:tamsin-rho"]}

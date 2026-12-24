@@ -161,6 +161,9 @@ def _companions_powers(simulation: Mapping[str, Any]) -> list[Suggestion]:
     return offered[:MAX_ABILITIES]
 
 
+NAMED = ". They will write down who you are"  # what paying or going quietly in a disguise means (stealth-and-intrigue.md)
+
+
 def _before_blows(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes: list[dict[str, Any]],
                   offered: list[Suggestion]) -> list[Suggestion]:
     """Before blows: paying, slipping past, and for a foe that speaks, talking it down (encounters.md)."""
@@ -173,17 +176,19 @@ def _before_blows(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes
     if arrest:  # an arrest reads the live record: what is owed now, and whether the hero can pay it
         from app.apps.rpg.rules.crime import arrest as arrests
         from app.apps.rpg.rules.crime import law as crime_law
+        from app.apps.rpg.rules.intrigue.tie import read_by
 
-        toll = crime_law.legal_status(simulation, law).fine_due if toll else 0
-        toll = toll if toll and arrests.can_pay(simulation, law, toll) else 0
+        against = read_by(simulation, law)  # what it has against whoever it stopped
+        toll = crime_law.legal_status(against, law).fine_due if toll else 0
+        toll = toll if toll and arrests.can_pay(against, law, toll) else 0
     if toll and combat.get("fine") is True:  # the watch's fine (Q-137)
-        offered.insert(0, card(f"Pay the fine ({coins(toll, simulation)})", "I pay the fine.", "wayside", wayside="pay"))
+        offered.insert(0, card(f"Pay the fine ({coins(toll, simulation)}){NAMED if arrest and _s(combat.get('guise')) else ''}", "I pay the fine.", "wayside", wayside="pay"))
     elif toll:  # a band's toll, paid to pass (Q-90)
         offered.insert(0, card(f"Pay the toll ({coins(toll, simulation)})", "I pay the toll.", "wayside", wayside="pay"))
     if not arrest:  # the watch: no slipping past
         offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
     if (foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes)
-            and not (arrest and (combat.get("warned") or not arrests.talkable(simulation, law)))):  # small
+            and not (arrest and (combat.get("warned") or not arrests.talkable(against, law)))):  # small
         offered.append(card("Talk it down", "I try to talk it down.", "check", check="persuade"))
     return offered
 

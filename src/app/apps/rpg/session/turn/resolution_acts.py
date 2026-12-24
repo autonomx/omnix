@@ -187,23 +187,38 @@ def let_go(session: Mapping[str, Any], ref: str = "") -> Resolution:
                       action_result={"kind": "let_go", "detail": " ".join(lines)})
 
 
+def went_to(planned: PlannedAction) -> str:
+    """Where a journey goes: a hired passage to its stop, else the place chosen."""
+    return planned.stop_id or planned.target_id
+
+
 def trespassed(session: Mapping[str, Any], went: Resolution, planned: PlannedAction) -> Resolution:
     """A journey's resolution with what it does to a visit where the hero may not be (crime-and-law.md, 6): the one
     left ends; going in where they may not be is the act, noticed by whoever is there; a guard who saw it arrests."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime import trespass
+    from app.apps.rpg.rules.intrigue.doors import counts
+    from app.apps.rpg.session.turn.hidden import arrive_hidden
 
     if went.refused:
         return went
     simulation = _d(_sections.simulation_state_of(session))
-    left = trespass.leaving(simulation, planned.target_id)
+    goal = went_to(planned)
+    # where the hero ends, not where they set out for: one turned away at an inner door is still on their visit
+    ends = routines.hero_location(_d(_sections.simulation_state_of(reduce(dict(session), went.changes)[0])))
+    left = trespass.leaving(simulation, ends if ends == routines.hero_location(simulation) else goal)
     changes = [*went.changes, *left]
     after, _ = reduce(dict(session), changes)
     arrived = _d(_sections.simulation_state_of(after))
     place = routines.hero_location(arrived)
-    if place != planned.target_id or not trespass.trespassing(arrived, place):
-        return replace(went, changes=changes) if left else went
+    if place != goal or not trespass.trespassing(arrived, place):
+        return arrive_hidden(session, replace(went, changes=changes) if left else went, planned, goal)
     turn_key = str(next_turn(session).turn_count)
+    if not planned.entering and counts(arrived, place, minute=L.now(arrived) + went.minutes):
+        # their dress got them in: whoever keeps the place has looked, on the road's last step
+        dressed = trespass.guised(arrived, place, turn_key=turn_key)
+        return replace(went, changes=[*changes, *dressed.changes])
     entered = trespass.entered(arrived, place, entering=planned.entering or "open", turn_key=turn_key)
     changes, lines = [*changes, *entered.changes], [*went.lines, *entered.lines]
     reacted = _crime_reaction(session, changes, arrest=entered.arrest, attacker="", turn_key=turn_key)
@@ -268,3 +283,19 @@ def _wards_saw(session: Mapping[str, Any], resolved: Resolution | None) -> Resol
     after, _ = reduce(dict(session), resolved.changes)
     told, lines = wards.reports(_d(_sections.simulation_state_of(after)), acts)
     return replace(resolved, changes=[*resolved.changes, *told], lines=[*resolved.lines, *lines]) if told else resolved
+
+
+def _expected_within(session: Mapping[str, Any], minutes: int) -> int:
+    """The minutes until what the hero believes is on, that they are in or mean to be at, or their own hearing, when
+    it comes inside ``minutes`` from now, in whole ticks (at least one); else 0 (undertakings.md, 11: it ends a wait)."""
+    from app.apps.rpg.rules.crime import court
+    from app.apps.rpg.rules.undertakings.played import expected_at
+    from app.apps.rpg.session.turn.world_tick import clock_minute
+
+    now = clock_minute(session)
+    simulation = _d(_sections.simulation_state_of(session))
+    expected = min((at for at in (expected_at(simulation, now), court.expected_at(simulation, now)) if at is not None),
+                   default=now + minutes)
+    if expected >= now + minutes:
+        return 0
+    return max(MINUTES_PER_TICK, (expected - now) // MINUTES_PER_TICK * MINUTES_PER_TICK)

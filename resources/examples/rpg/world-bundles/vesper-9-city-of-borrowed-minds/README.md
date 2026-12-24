@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `1a54f84c5cb8021ac81b6706c66d6cee52f9c89fa51335efdff92c212a74ecd4`
+Bundle SHA-256: `70501a55cc990085dfc0cb74bfe7e58075f68e5dc2b24dc91ec92d4acf3736a7`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -30,6 +30,9 @@ Three files beside the catalogue are applied when the bundle is built (`material
   (one of Juno Rask's crane hands remembers a shift he never worked, at Tidebreak Docks). That one is a question with
   two more under it (`docs/rpg/design/deep-quests.md`, section 3): its layers, the five people of the docks who know
   something of it, the five spots of Tidebreak Docks that can be searched, a child's red mitten, and the Union Meal Chit she pays with.
+  To go as somebody else (`docs/rpg/design/stealth-and-intrigue.md`): a Filter Hood (Pell sells it), a Kestrel Duty
+  Jacket, a Courier Slicker and a Skinprint Kit (Oren does); couriers may call at Halcyon Memory Clinic and Meridian
+  Stack 77. Halden Ferris, hearing officer of the Continuity Window at Black Rain Station, judges the cases of its watch.
 - `map-atlas.json`: what each place is on the map (a town, a building in it, a site, a venue) and how its regions lie. The five settlements of the economy exist because this file says so.
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
   Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the

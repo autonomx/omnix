@@ -278,3 +278,12 @@ def test_after_failures_it_waits_twice_as_long_each_time_up_to_ten_minutes() -> 
     from app.apps.rpg.foundation.persistence.rpg_chatter_repository import wait_after
 
     assert [wait_after(count) for count in (0, 1, 2, 3, 4, 5, 6, 60)] == [0, 20, 40, 80, 160, 320, 600, 600]
+
+
+def test_nobody_talks_of_a_hero_who_is_hidden_from_them() -> None:
+    from app.apps.rpg.rules.crime.law import now
+
+    simulation = _scene(LIORA, ORIK)
+    assert any("is nearby, out of their talk" in text for text in _prompts(simulation))
+    simulation["intrigue"] = {"hidden": {"place_id": HERE, "band": "success", "minute": now(simulation)}}
+    assert not any("is nearby, out of their talk" in text for text in _prompts(simulation))

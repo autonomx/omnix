@@ -12,7 +12,9 @@ their own**, since one may be caught while the other runs: ``free``, ``charged``
 ``dead``.
 
 At most ``MOST`` acts are kept. A settled or closed one is folded first into its law's count, never one with a doer
-still held or sought.
+still held or sought. ``hero_saw`` marks an act the hero saw done, who may then speak at its doer's hearing: a held
+doer's row has the day of it (``hearing``), what the hero ``spoke`` there and what it ``found``
+(stealth-and-intrigue.md, section 13).
 """
 from __future__ import annotations
 
@@ -24,7 +26,7 @@ ACTS = "acts"
 PAST = "past"
 MOST = 60
 CASE_STATES = ("unknown", "reported", "settled", "closed")
-DOER_STATES = ("free", "charged", "held", "sought", "dropped", "served", "dead")
+DOER_STATES = ("free", "charged", "held", "sought", "dropped", "served", "acquitted", "dead")
 OUT = frozenset({"held", "sought"})  # a doer the law still has, or is still after
 EVIDENCE = ("witness", "seen_before", "tool", "told")
 
@@ -58,7 +60,7 @@ def _act(raw: Mapping[str, Any]) -> dict[str, Any]:
     if state not in CASE_STATES:
         raise OthersRefused(f"no such state of a case: {state}")
     row = {key: raw[key] for key in ("kind", "law_id", "account", "from", "undertaking", "victim", "band",
-                                     "looks_at", "cover") if raw.get(key) not in (None, "", 0)}
+                                     "looks_at", "cover", "hero_saw") if raw.get(key) not in (None, "", 0)}
     row.update({"id": act_id, "place_id": place, "coins": max(0, int(raw.get("coins") or 0)),
                 "minute": int(raw.get("minute") or 0), "day": int(raw.get("day") or 0),
                 "seen": [{**_d(seen), "done": _s(_d(seen).get("done"))} for seen in raw.get("seen") or ()],
@@ -122,6 +124,7 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
             doer["place_id"] = change.place_id
         if change.state == "held":
             doer["until"] = change.until
+            doer.update({key: value for key in ("hearing", "spoke", "found") if (value := getattr(change, key))})
         if change.state == "sought":
             doer["wanted"] = {"reward": change.reward, "since": change.day, "paid": False}
         row["doers"] = dict(sorted({**_d(row.get("doers")), change.npc_id: doer}.items()))
@@ -134,7 +137,7 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
             wanted = {**_d(doer.get("wanted")), "paid": True} if doer.get("wanted") else None
             row["doers"] = {**_d(row.get("doers")), change.npc_id: {
                 "state": "held", "since": doer.get("since", 0), "place_id": change.place_id, "until": change.until,
-                **({"wanted": wanted} if wanted else {})}}
+                **({"wanted": wanted} if wanted else {}), **({"hearing": change.hearing} if change.hearing else {})}}
             found = True
         if not found:
             raise OthersRefused(f"{change.npc_id} is wanted for no act of theirs")

@@ -39,6 +39,7 @@ class TravelResolution:
     camps: int = 0  # the nights slept on the way
     used: dict[str, int] = field(default_factory=dict)  # what was eaten and drunk from the pack on it, by name
     toll_lines: list[str] = field(default_factory=list)  # what a border took of the hero's goods on it
+    turned_away: bool = False  # refused at the door they were dressed for: the hero ends at ``destination``
     halted: bool = False  # the journey ends short at ``destination`` (a ride ran dry with no one left to go on)
     ill: bool = False  # stopped at ``destination`` where a grave illness begins (disease-and-medicine.md, section 3)
 
@@ -418,6 +419,10 @@ def means_action(planned: PlannedAction | None) -> dict[str, Any]:
         return {}
     return {key: value for key, value in (("means", planned.means), ("ride_id", planned.ride_id),
                                           ("ride_act", planned.ride_act)) if value}
+
+
+def _place_name(simulation: Mapping[str, Any], place: str) -> str:
+    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place)).get("name")) or place
 
 
 def _took(minutes: int) -> str:

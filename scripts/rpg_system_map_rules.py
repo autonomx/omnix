@@ -75,11 +75,45 @@ RULE_NODES = [
          "market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's "
          "roll and haul, what those who saw it do, the box found robbed, the watch's one piece a day, a charge, the "
          "cells for their days or a run to a hideout and a place on the board, and bringing them in. They live in "
-         "law.others (foundation/state/others_book.py), apart from the hero's record.",
+         "law.others (foundation/state/others_book.py), apart from the hero's record. A law with a judge hears a case "
+         "(stealth-and-intrigue.md, section 13): bail and the day set, the four moves and the finding (court.py, "
+         "court_moves.py, court_card.py), lies told there that come out (perjury.py), other people's hearings "
+         "(others_court.py). The cells' other ways out, the one who helps and the chest of evidence are cells_ways.py; "
+         "calling on the law's prisoners is visiting.py.",
          [A + "rules/crime/", A + "foundation/state/others_book.py"],
          key_files=[A + "rules/crime/steal.py", A + "rules/crime/record.py", A + "rules/crime/tick.py",
-                    A + "rules/crime/others.py", A + "rules/crime/scene.py"],
-         tests=["src/tests/unit/rpg/test_crime_law.py"], docs=["docs/rpg/design/crime-and-law.md"]),
+                    A + "rules/crime/others.py", A + "rules/crime/scene.py", A + "rules/crime/court.py",
+                    A + "rules/crime/cells_ways.py"],
+         tests=["src/tests/unit/rpg/test_crime_law.py", "src/tests/unit/rpg/test_intrigue_cells.py",
+                "src/tests/unit/rpg/test_intrigue_law.py"],
+         docs=["docs/rpg/design/crime-and-law.md", "docs/rpg/design/stealth-and-intrigue.md"]),
+    node("intrigue", "Unseen, and as somebody else", "rules",
+         "Who the hero is taken for, and what is done out of sight (stealth-and-intrigue.md). seen_as.py answers, for "
+         "one person and one moment, whether they see the hero, a covered face or the one a look claims to be; "
+         "reading.py settles it once a turn; as_seen.py writes what was seen on the right account, so a covered hero's "
+         "deeds move no trust and no name of theirs. guise.py, claims.py, names.py, looks.py and marks.py are the looks, "
+         "the false names and what gives them away; uncover.py what follows. gate.py and doors.py let a look through a "
+         "door. hiding.py, following.py and overhearing.py are hiding, trailing and listening from there; kept.py what "
+         "two people keep back. arrests.py and tie.py take whoever the law or the hero takes; debts.py and esteem.py "
+         "say whose they are. captives*.py, freeing.py, free_ways.py and moves.py are those held: who took them, the "
+         "price and the last day, the ways to free them, leading them home. quests.py reads the freed and guise "
+         "conditions; view.py, captives_card.py and telling.py word it for the player.",
+         [A + "rules/intrigue/", A + "foundation/state/intrigue_book.py", A + "foundation/state/captives_book.py",
+          A + "session/upgrades/intrigue.py"],
+         key_files=[A + "rules/intrigue/seen_as.py", A + "rules/intrigue/as_seen.py", A + "rules/intrigue/reading.py",
+                    A + "rules/intrigue/gate.py", A + "rules/intrigue/hiding.py", A + "rules/intrigue/captives.py",
+                    A + "foundation/state/intrigue_book.py"],
+         invariants=["Who was taken in, who knows and who doubts never reaches the browser or a speaker's prompt.",
+                     "Whom each person took the hero for is read once a turn, before the act, and every rule of the "
+                     "turn asks that reading.",
+                     "What a person didn't see the hero do moves neither their trust nor the hero's name; it is kept, "
+                     "and counts once they learn who it was.",
+                     "A campaign without the part reads as it did before: everybody sees the hero.",
+                     "Nobody a world's author wrote as held is freed, moved or killed but by a rule that says so."],
+         tests=["src/tests/unit/rpg/test_intrigue_reported.py", "src/tests/unit/rpg/test_intrigue_as_seen.py",
+                "src/tests/unit/rpg/test_intrigue_names.py", "src/tests/unit/rpg/test_intrigue_speakers.py",
+                "src/tests/unit/rpg/test_intrigue_captives.py", "src/tests/unit/rpg/test_intrigue_checks.py"],
+         docs=["docs/rpg/design/stealth-and-intrigue.md"]),
     node("politics", "Politics", "rules",
          "Who holds power over a place (sovereign, law, market, customs, occupier) through the region > settlement > "
          "location chain, each policy's authority and revenue recipient, the watch rows the crime rules read, and "

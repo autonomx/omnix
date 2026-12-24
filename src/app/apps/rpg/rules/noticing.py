@@ -28,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     BribeTaken,
     CheckResolved,
     ConversationJoined,
+    HeroFound,
     DialogueExchanged,
     LieExposed,
     OtherActCommitted,
@@ -40,7 +41,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.witnesses import WITNESSED
 
-UNNOTICED_KINDS = frozenset({"theft", "pickpocket", "break_in", "trespass"})  # an act of these says who noticed it
+UNNOTICED_KINDS = frozenset({"theft", "pickpocket", "break_in", "trespass", "jailbreak"})  # an act of these says who noticed it
 PASSED = frozenset({"strong", "success", "cost"})
 DEED, LIE = "deed", "lie"  # what a turn may hold that someone there can miss
 _QUIET_CHECKS = frozenset({"sneak", "pick_lock"})
@@ -63,6 +64,8 @@ def _noticers(changes: Sequence[StateChange]) -> set[str]:
             found |= deciders(change)
         elif isinstance(change, ActNoticed):
             found.add(change.npc_id)
+        elif isinstance(change, HeroFound):  # hiding, and seen at it
+            found |= set(change.by)
         elif isinstance(change, RegardChanged) and (change.reason.endswith(":noticed") or change.reason == "attacked"):
             found.add(change.npc_id)
     return found

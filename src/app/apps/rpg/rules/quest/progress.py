@@ -132,7 +132,7 @@ def _handed(way: Sequence[Mapping[str, Any]], applied: Sequence[StateChange], wa
 
 def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied: Sequence[StateChange],
            counts: Mapping[str, int], address: str = "", gated: bool = False,
-           way: Sequence[Mapping[str, Any]] = ()) -> bool:
+           way: Sequence[Mapping[str, Any]] = (), whom: Any = None) -> bool:
     if condition.get("reach"):
         return routines.hero_location(simulation) == _s(condition["reach"])
     if condition.get("talk"):
@@ -148,6 +148,14 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         return any(isinstance(change, DialogueExchanged) and change.npc_id == _s(condition["talk"])
                    and (not (about or gated) or change.step == address)
                    for change in applied)
+    if condition.get("guise"):  # said to them while they took the hero for one of these (stealth-and-intrigue.md, 7)
+        from app.apps.rpg.rules.intrigue.quests import spoken_to_as
+
+        return spoken_to_as(simulation, applied, _s(condition["guise"]), _s(condition.get("target")), whom)
+    if condition.get("freed"):  # one of the world's captives, got out alive (section 15)
+        from app.apps.rpg.rules.intrigue.captives import was_freed
+
+        return was_freed(simulation, _s(condition["freed"]))
     if condition.get("hold"):  # ``count``: so many of it at least (a hauled load, world-economy.md 13)
         wanted = _s(condition["hold"])
         held = sum(max(1, int(_d(item).get("qty") or _d(item).get("quantity") or 1))
@@ -236,9 +244,13 @@ def _for_this(quest_id: str, simulation: Mapping[str, Any], applied: Sequence[St
 
 
 def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange],
-                   rewards: Any) -> tuple[list[StateChange], list[str]]:
+                   rewards: Any, whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """What this turn did to the hero's stepped quests: stages done, quests completed (``rewards(quest)`` pays
-    them) or failed, and how to say it."""
+    them) or failed, and how to say it. ``whom``: whom each person took the hero for; a way whose person would come
+    with the hero isn't taken while they think the hero somebody else (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue.as_seen import has_dealt
+    from app.apps.rpg.rules.intrigue.quests import stays, too_late, won_t_come
+
     changes: list[StateChange] = []
     lines: list[str] = []
     felled = victories(applied)
@@ -254,6 +266,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             continue
         title = _s(quest.get("title")) or quest_id
         failed, late = _failed(quest, steps, now, facts)
+        failed = failed or ("" if waiting else too_late(simulation, quest, steps))
         if failed:
             # a deadline that passed while its next chapter was awaited was nobody's to keep (conduct-and-character.md, 3)
             _fail(simulation, quest, facts, failed, changes, lines, cause="time" if late and not waiting else "")
@@ -273,13 +286,21 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             ways = step_ways(steps[stage])
             step_id = _s(steps[stage].get("id"))
             gated = [bool(way_marks(steps[stage], index).get("needs")) for index in range(len(ways))]
-            branch = next((index for index, way, _ in hero_ways(simulation, steps[stage])
-                           if way and all(_holds(condition, simulation, applied, counts,
-                                                 step_address(quest_id, step_id, index), gated[index], way)
-                                          for condition in way)), None)
+            branch, staying = None, ""
+            for index, way, _ in hero_ways(simulation, steps[stage]):
+                if way and all(_holds(condition, simulation, applied, counts,
+                                      step_address(quest_id, step_id, index), gated[index], way, whom)
+                               for condition in way):
+                    if held := stays(simulation, steps[stage], index, whom):
+                        staying = staying or held
+                        continue
+                    branch = index
+                    break
             if branch is None:
+                if staying and has_dealt(simulation, applied, staying):
+                    lines.append(won_t_come(simulation, staying))
                 if stage == first and quest.get("story") is True:  # a failed check of the stage's fails forward
-                    fell, said_fell = _failed_forward(quest, steps[stage], simulation, applied, counts)
+                    fell, said_fell = _failed_forward(quest, steps[stage], simulation, applied, counts, whom)
                     changes.extend(fell)
                     lines.extend(said_fell)
                 break
@@ -400,7 +421,8 @@ def _given(simulation: Mapping[str, Any], way: Mapping[str, Any]) -> list[StateC
 
 
 def _failed_forward(quest: Mapping[str, Any], step: Mapping[str, Any], simulation: Mapping[str, Any],
-                    applied: Sequence[StateChange], counts: Mapping[str, int]) -> tuple[list[StateChange], list[str]]:
+                    applied: Sequence[StateChange], counts: Mapping[str, int],
+                    whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """A story's fail-forward (main-story.md, 3): each way of the current stage with an ``on_failure`` whose check
     failed this turn (its kind and target matching the turn's ``CheckResolved`` of band ``failure``) and whose other
     conditions hold sets its facts and tells its line. The way is not taken."""
@@ -420,7 +442,7 @@ def _failed_forward(quest: Mapping[str, Any], step: Mapping[str, Any], simulatio
         address = step_address(quest_id, _s(step.get("id")), index)
         matched = any(change.kind == _s(check["check"]) and (not _s(check.get("target")) or change.target_id == _s(check["target"]))
                       for check in checks for change in failures)
-        others = all(_holds(condition, simulation, applied, counts, address) for condition in conditions
+        others = all(_holds(condition, simulation, applied, counts, address, whom=whom) for condition in conditions
                      if not condition.get("check"))
         if not matched or not others:
             continue

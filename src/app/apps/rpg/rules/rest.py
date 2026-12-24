@@ -60,10 +60,13 @@ def _room(simulation: Mapping[str, Any], location: str) -> dict[str, Any]:
 
 
 def bed_held_told(simulation: Mapping[str, Any], provider_id: str) -> str:
-    """The bed the hero already has with ``provider_id``, for what they say of it; "" when none."""
+    """The bed the hero already has with ``provider_id``, for what they say of it; "" when none, or when they take the
+    hero for somebody else, who has none."""
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
     beds = [service for row in _l(simulation.get("active_services")) if (service := _d(row)).get("status") == "active"
             and service.get("service_kind") == "lodging" and _s(service.get("provider_id")) == provider_id]
-    if not beds:
+    if not beds or fooled(simulation, provider_id):
         return ""
     return (f"{in_sentence(_s(beds[-1].get('label')) or 'a bed')} is the hero's already, settled and not slept in yet: "
             "nothing more is owed for it")

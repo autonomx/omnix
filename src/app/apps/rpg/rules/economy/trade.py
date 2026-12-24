@@ -251,7 +251,11 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
                             kind=ABSENT)
     # Several here sell it (a town's made stallholders, population.md; the provisions stall): the author's own seller
     # first, then a made one, the stall last; the reading names a seller when the hero speaks to one.
-    provider, offer = min(matches, key=lambda pair: (_s(pair[0].get("provider_id")).startswith("stall:"),
+    # One who takes the hero for somebody else comes after the rest (stealth-and-intrigue.md, 7).
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
+    provider, offer = min(matches, key=lambda pair: (fooled(simulation, _s(pair[0].get("provider_id"))),
+                                                     _s(pair[0].get("provider_id")).startswith("stall:"),
                                                      _s(pair[0].get("provider_id")).startswith("pop:")))
     name, label = _s(provider.get("provider_name")), _in_line(_s(offer.get("label")))
     price, why = price_of(simulation, provider, offer)
@@ -362,6 +366,7 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     for, each unit priced at the margin."""
     from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
     from app.apps.rpg.rules.economy import carrying
+    from app.apps.rpg.rules.intrigue.gate import fooled
 
     market = market_trade.market_here(simulation)
     priced = []
@@ -378,7 +383,8 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     fee = market_trade.licence_due(simulation)
     if fee and _purse(simulation) < fee:
         return _unlicensed(simulation, fee)
-    _, holder, provider, offer, discount, why, free = min(priced, key=lambda row: (row[0], row[1]))
+    _, holder, provider, offer, discount, why, free = min(
+        priced, key=lambda row: (fooled(simulation, row[1]), row[0], row[1]))
     definition, name, label = _s(offer.get("market_good")), _s(provider.get("provider_name")), _s(offer.get("label"))
     asked = 1 if free else max(1, min(_figures.MOST_GOODS_AT_ONCE, quantity or 1))  # a gift is given once
 
@@ -475,7 +481,8 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                            **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})},
                  # its description, and food's and drink's size and quality (needs.md)
                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
-                         **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses")
+                         **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses",
+                                                    "covers", "passes_for", "disguise_kit")
                             if item.get(key)}})
     return [added] if added is not None else []
 
@@ -781,7 +788,7 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         return TradeOutcome(lines=[f"No one here trades in goods to buy the {name}."], refused=True, kind=ABSENT)
     shop = shops[0]
     buyer = _s(shop.get("provider_name"))
-    known = _known_stolen(simulation, item)  # the one who would buy it knows it for stolen (crime-and-law.md, 14)
+    known = _known_stolen(simulation, item, _s(shop.get("provider_id")))  # the one who would buy it knows it for stolen (crime-and-law.md, 14)
     if known is not None:
         return known
     from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
@@ -859,14 +866,14 @@ def swap(simulation: Mapping[str, Any], given: str, wanted: str, party_id: str =
                         minutes=max(sold.minutes, got.minutes))
 
 
-def _known_stolen(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> TradeOutcome | None:
+def _known_stolen(simulation: Mapping[str, Any], item: Mapping[str, Any], seller_id: str = "") -> TradeOutcome | None:
     """An honest buyer here, offered a thing the hero stole whose theft is known here: refused, and reported."""
     if not _s(item.get("act_id")):
         return None
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime import goods
 
-    reported = goods.refused_by_seller(simulation, item, routines.hero_location(simulation))
+    reported = goods.refused_by_seller(simulation, item, routines.hero_location(simulation), seller_id=seller_id)
     return TradeOutcome(changes=reported[0], lines=reported[1], kind="refused") if reported is not None else None
 
 
@@ -900,7 +907,7 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
             return TradeOutcome(lines=[f"{name} is banned here: no one will buy it in the open."], refused=True,
                                 kind="refused")
         return TradeOutcome(lines=[f"No one here deals in {name}."], refused=True, kind=ABSENT)
-    known = _known_stolen(simulation, item)  # a holder who would buy it knows it for stolen (crime-and-law.md, 14)
+    known = _known_stolen(simulation, item, buyer_id)  # a holder who would buy it knows it for stolen (crime-and-law.md, 14)
     if known is not None:
         return known
     fee = market_trade.licence_due(simulation)

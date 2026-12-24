@@ -55,7 +55,7 @@ def gear_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str,
     definition_id = gear_items.definition_id_of(item)
     row = gear_items.definition(simulation, definition_id, fallback={
         "name": _s(item.get("name")), "type": _s(item.get("category") or item.get("type")),
-        **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})})
+        **{key: item[key] for key in ("equipment", "passes_for") if item.get(key)}})
     if not row:
         return {}
     return gear.snapshot(gear_items.made_from(row, level=gear_items.hero_level(simulation)),

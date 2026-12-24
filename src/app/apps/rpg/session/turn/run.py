@@ -14,7 +14,7 @@ from typing import Any, Callable
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, StateChange, TimeAdvanced, TurnCounted, TurnPlayed
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.foundation.state.witnesses import WITNESSED
+from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
 from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
@@ -33,6 +33,7 @@ from .consequences import (
     turn_consequences, turn_still_open,
 )
 from .health_told import health_told, stops_at
+from .map_travel import map_travel_turn
 from .matter import matter_turn
 from .player_text import card_action as card_action, command_for, plan_player_text, present_addressee, replace_reading
 from .told import (
@@ -67,8 +68,19 @@ def run_planned_turn(
     # as the turn found them, and what was written since; its own copy, for a turn may be played twice
     facts = folded.facts_of(request.session_id, session).copy()
     resolution = _paced(session, resolution)
+    from app.apps.rpg.rules.intrigue.marks import looks_of
+
+    # what those who noticed its acts made of the look they were done in, as the turn found the hero
+    looked = looks_of(_d(_sections.simulation_state_of(session)), resolution.changes)
+    if looked:
+        resolution = replace(resolution, changes=[*resolution.changes, *looked])
     # The one copy of the turn-start campaign: from here ``document`` is this turn's own, and later steps change it in
     # place (``owned``), as the world's tick and a journey do. ``session`` stays as the turn found it.
+    from app.apps.rpg.session.turn.seen import before_the_fooled, first_seen
+
+    marked, whom = first_seen(session, resolution.changes)  # whom each person took the hero for, as the action left them
+    if marked is not None:
+        resolution = replace(resolution, changes=marked)
     document, _ = reduce(session, resolution.changes)
     facts.note(resolution.changes)
     open_turn = turn_still_open(session, document)
@@ -97,7 +109,8 @@ def run_planned_turn(
     witnessed_by = witnesses(_d(_sections.simulation_state_of(session)), _d(_sections.simulation_state_of(document)),
                              resolution.changes)
     if minutes:  # the world moves on only when time passed
-        road = resolution.stepped if planned.mechanic == "travel" else 0  # the journey's minutes (undertakings, 11)
+        road = resolution.stepped if planned.mechanic == "travel" else (  # the journey's minutes (undertakings, 11)
+            resolution.minutes if planned.reason == "follow" and resolution.stepped else 0)  # and what led up to it
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road,
                                                 facts=facts)
         health = causal.pop("health", {})
@@ -131,13 +144,13 @@ def run_planned_turn(
     seen_taken = planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused
     if seen_taken:  # step 5: what it led to
         document, quested, quest_lines = turn_consequences(document, applied, seen=witnessed_by,
-                                                           start=clock_minute(session), facts=facts,
+                                                           start=clock_minute(session), facts=facts, whom=whom,
                                                            before=_d(_sections.simulation_state_of(session)))
     elif planned.mechanic != "rewind" and (went_on := [*folded.changes, *lived.changes, *slipped, *tick_changes]):
         # the hero did nothing in the world, but what the load folded in and the turn's hours brought still lead
         # somewhere (delayed-consequences.md, 3); a game put back had its effects already. No one's talk is overheard
         # on such a turn (ambient-talk.md, 3: the player's turn in the world only)
-        document, quested, quest_lines = turn_consequences(document, went_on, player=False, facts=facts,
+        document, quested, quest_lines = turn_consequences(document, went_on, player=False, facts=facts, whom=whom,
                                                            before=_d(_sections.simulation_state_of(session)))
     applied += quested
     maps_made: list[dict[str, Any]] = []
@@ -189,6 +202,7 @@ def run_planned_turn(
     from app.apps.rpg.rules.noticing import kept
 
     kept_of_it = kept(_d(_sections.simulation_state_of(document)), applied, witnessed_by)
+    guise = before_the_fooled(_d(_sections.simulation_state_of(document)), whom)
     lines = [*resolution.lines, *warnings, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
@@ -198,7 +212,7 @@ def run_planned_turn(
                            summary=" ".join([*warnings, *seen, *quest_lines] if shown else [*lines, *notices]),
                            # what a person here is told of it holds no cause: the hero alone knows it
                            story=" ".join([*(line for line in _story(lines) if not isinstance(line, Cause)), *notices]),
-                           witnessed=kept_of_it)
+                           witnessed=kept_of_it, guise=guise)
         document, _ = reduce(document, [journal], owned=True)
         applied.append(journal)
 
@@ -252,6 +266,7 @@ def run_planned_turn(
         **_your_character(session, document),
         # Moved into the turn's own event at the commit, never sent to the player (interaction_timeline.py).
         **({WITNESSED: kept_of_it} if kept_of_it else {}),
+        **({TOLD_GUISE: True} if guise else {}),
         # An exchange of small talk marks its interaction as well (npc-chatter.md, 6).
         **next(({"small_talk": {"with": change.npc_id}} for change in applied
                 if isinstance(change, DialogueExchanged) and change.small_talk is not None), {}),
@@ -625,70 +640,6 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 
 
-def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
-    """A journey chosen on the world map: the travel rule's, its lines the game's own; a road that cannot be taken
-    refuses the request, with no turn taken."""
-    from app.apps.rpg.session.turn.resolution import journey, law_around, trespassed
-    from app.apps.rpg.session.turn.travel import resolve_travel
-
-    from app.apps.rpg.session.turn.planning import means_fields
-
-    planned = PlannedAction(mechanic="travel", target_id=_s(action.get("location_id")), reason="map_travel",
-                            confirmed=action.get("confirm_supplies") is True, **means_fields(action))
-    from app.apps.rpg.rules.crime.cells import held
-    from app.apps.rpg.rules.crime.trespass import entry
-
-    if held(_d(_sections.simulation_state_of(session))):  # the cells hold the hero (crime-and-law.md, 10)
-        return {"ok": False, "error": "map_travel_refused", "status_code": 409,
-                "detail": "You are in the cells. Wait out the day, serve the rest, or try to get out."}
-    from app.apps.rpg.session.turn import bed
-
-    ill = bed.refusal(session, planned)
-    if ill:  # too ill for the road (disease-and-medicine.md, section 8)
-        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": ill}
-
-    door = entry(_d(_sections.simulation_state_of(session)), planned.target_id)  # crime-and-law.md, 6
-    if door is not None:  # locked, or a place the hero may not be: said in words, not chosen on the map
-        detail = " ".join(door.lines) + (" Say so if you mean to go in anyway, or to sneak in." if door.ask else "")
-        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": detail}
-    travel = resolve_travel(planned, session)
-    if travel.refused and travel.choices:  # asked first (needs.md): the play screen asks, and sends it confirmed
-        return {"ok": False, "error": "travel_supplies_confirm", "status_code": 409, "detail": " ".join(travel.lines),
-                **({"shortfall": dict(travel.stock), "offered_turn": _sections.turn_count_of(session)}
-                   if travel.stock.get("ration") or travel.stock.get("waterskin") else {})}
-    if travel.refused:
-        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
-    from app.apps.rpg.session.turn.world_tick import clock_minute
-
-    door = entry(_d(_sections.simulation_state_of(session)), planned.target_id,
-                 arrives=clock_minute(session) + int(travel.minutes or 0))  # shut by the time the road gets there
-    if door is not None:
-        detail = " ".join(door.lines) + (" Say so if you mean to go in anyway, or to sneak in." if door.ask else "")
-        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": detail}
-    from dataclasses import replace
-
-    from app.apps.rpg.rules.routines import hero_location
-
-    # A visit left behind ends; the law comes first, as on any turn (an arrest waiting, a stop, a report).
-    def went(plan: PlannedAction, way: Any) -> Resolution | None:
-        done = law_around(plan, session, lambda current: trespassed(current, journey(current, way, told=False), plan))
-        if done is None:  # never: a journey always resolves
-            return None
-        ended, _ = reduce(dict(session), done.changes)  # where the hero is: arrived, or taken in after a death
-        return replace(done, action_result={
-            "kind": "map_travel", "current_location_id": hero_location(_d(_sections.simulation_state_of(ended))),
-            "detail": " ".join(done.lines)})
-
-    resolution = went(planned, travel)
-    if resolution is None:
-        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
-    reading = IntentCandidate(family="move", target_id=planned.target_id, target_kind="place", confidence=1.0,
-                              reason="map_travel")
-    request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
-    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution,
-                            resolve=lambda plan: went(plan, resolve_travel(plan, session)))
-
-
 def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
     """A grid move or attack in a fight (``session/turn/tactical.py``): the campaign revision the player saw is its
     only token; what the fight refuses refuses the request, with no turn taken."""
@@ -708,7 +659,7 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
     if action.get("type") == "loadout":
         return _loadout_turn(ctx, session, action)
     if action.get("type") == "map_travel":
-        return _map_travel_turn(ctx, session, action)
+        return map_travel_turn(ctx, session, action)
     if action.get("type") == "ability":
         return _ability_turn(ctx, session, action)
     if action.get("type") == "let_go":
@@ -970,9 +921,17 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
 
     name = _s(action.get("move"))
     simulation = _d(_sections.simulation_state_of(session))
+    out: list[StateChange] = []
+    said: list[str] = []
+    if name != "listen":  # said or done to somebody's face: out of hiding first (stealth-and-intrigue.md, 10)
+        from app.apps.rpg.rules.intrigue.hiding import come_out
+
+        out, said = come_out(simulation, turn=count)
+        simulation = _d(_sections.simulation_state_of(reduce(dict(session), out)[0])) if out else simulation
     if name == "listen":
         done = listen(simulation, conversation_id=_s(action.get("conversation_id")),
-                      speakers=[_s(npc) for npc in _l(action.get("speakers"))][:2], turn_key=f"turn:{count}")
+                      speakers=[_s(npc) for npc in _l(action.get("speakers"))][:2], turn_key=f"turn:{count}",
+                      turn=count, revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0))
     elif name in MOVES or name in DAY_MOVES:
         done = move(simulation, name, undertaking_id=_s(action.get("undertaking_id")), target=_s(action.get("target")),
                     step=_s(action.get("step")), choice=_s(action.get("choice")), price=action.get("price") is True,
@@ -982,8 +941,8 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
     if done.refused:
         return {"ok": False, "error": "undertaking_refused", "status_code": 409, "detail": " ".join(done.lines)}
     minutes = F.MOVE_MINUTES[name]
-    resolution = Resolution(timed_changes(session, done.changes, minutes), done.lines, minutes=minutes,
-                            needs="standard_turn", paced=True, rolls=done.rolls,
+    resolution = Resolution(timed_changes(session, [*out, *done.changes], minutes), [*said, *done.lines],
+                            minutes=minutes, needs="standard_turn", paced=True, rolls=done.rolls,
                             action_result={"kind": "undertaking", "move": name, "detail": " ".join(done.lines)})
     planned = PlannedAction(mechanic="undertaking", ticks=1, reason=name)
     reading = IntentCandidate(family="status", confidence=1.0, reason="undertaking")

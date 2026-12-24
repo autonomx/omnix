@@ -75,7 +75,7 @@ ACTIVITY: dict[str, Activity] = {
     **dict.fromkeys(("travel", "trade", "use_item", "give", "take", "rest", "quest", "practice", "party", "order",
                      "talk", "fight", "ability", "check", "growth_service", "learn_power", "act", "explore", "provision", "wayside",
                      "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "kin",
-                     "word", "rite", "undertaking", "spare", "treat", "settle"), "busy"),
+                     "word", "rite", "undertaking", "spare", "stealth", "treat", "settle"), "busy"),
 }
 MINUTES_PER_DAY = 24 * 60
 # The wishes a player may note, and the values each takes; a person or a thread names an entry (``entry:<id>``).
@@ -282,7 +282,7 @@ def protected(simulation: Mapping[str, Any], *, offers: bool = True) -> set[str]
         for step in map(_d, _l(quest.get("steps"))):
             for way, _ in step_ways(step):
                 found.update(_s(condition.get("talk") or condition.get("companion") or condition.get("regard")
-                                or (condition.get("give") and condition.get("target"))) for condition in way)
+                                or condition.get("freed") or ((condition.get("give") or condition.get("guise")) and condition.get("target"))) for condition in way)
     found |= minors(simulation)  # every child and youth (family.md, section 4, Q-387)
     return {npc for npc in found if npc and npc != "anyone"}
 

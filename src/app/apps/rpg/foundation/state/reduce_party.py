@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from .bond import HISTORY_KEPT
 from .affection import AFFECTION_MOST, ROMANCE_KEPT, affection_held, romance_default, romance_held
 from .member_path import PICK_HEALTH, POWER_PICK, POWERS_MOST, picks_taken, picks_waiting, powers_held
@@ -15,9 +16,10 @@ from .changes import (
 )
 
 from .reduce_health import _health_moved
+from .reduce_intrigue import _held_is_out, _regard_of_a_guise
 from .reduce_shown import _show_dead, _show_party, _show_regard, _show_worn, NEED_MOST
 from .reduce_writer import (
-    _d_inventory, _items, _key, _member_gear, _member_row, _PLAYER, _put, _STORE, _take, _unowned, _WORLD, _write_items,
+    _INTRIGUE, _d_inventory, _items, _key, _member_gear, _member_row, _PLAYER, _put, _STORE, _take, _unowned, _WORLD, _write_items,
     _Writer, ChangeRejected,
 )
 
@@ -123,6 +125,10 @@ def apply_companions(writer: _Writer, change: StateChange) -> bool:  # noqa: C90
         companions = [dict(row) for row in party.get("companions") or ()]
         if any(row.get("npc_id") == change.npc_id for row in companions):
             raise ChangeRejected(f"{change.npc_id} is already in the party")
+        from app.apps.rpg.foundation.state.captives_book import held as held_now
+
+        if change.npc_id in held_now(writer.get(_INTRIGUE)):
+            raise ChangeRejected(f"{change.npc_id} is held")
         if sum(1 for row in companions if not row.get("waiting_at")) >= change.limit:  # active only (party.md, 3)
             raise ChangeRejected("the party is full")
         companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": change.max_hp,
@@ -231,7 +237,9 @@ def apply_companions(writer: _Writer, change: StateChange) -> bool:  # noqa: C90
 
 def apply_bonds(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
     """What the hero's people feel: regard, romance, ultimatums, and those who are gone. ``False`` for a change that is not of these."""
-    if isinstance(change, RegardChanged):
+    if isinstance(change, RegardChanged) and (change.guise or change.held):
+        _regard_of_a_guise(writer, change)
+    elif isinstance(change, RegardChanged):
         kept = writer.get(("simulation_state", "relationship_state", change.npc_id))
         # a row first written gets the romance's defaults, as the romance upgrade gives an older one (party.md, 10)
         kept = dict(kept) if isinstance(kept, dict) else {"affection": 0, "romance": romance_default()}
@@ -247,6 +255,8 @@ def apply_bonds(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - o
         _show_regard(writer, change.name or change.npc_id, trust, member=member)
         if member:
             _show_party(writer)  # a member's tier, as the card words it
+        if change.reason == "seen_through":  # it was kept back, and is out now (stealth-and-intrigue.md, 7)
+            _held_is_out(writer, change.npc_id)
     elif isinstance(change, (AffectionChanged, RomanceStageChanged, RomanceScene, RomanceEnded)):
         _romance(writer, change)
     elif isinstance(change, PairRegardChanged):  # two members' regard for each other (party.md, 8)
@@ -305,7 +315,9 @@ def apply_bonds(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - o
         if change.npc_id in settled:
             raise ChangeRejected(f"{change.npc_id} was already finished or let go")
         settled[change.npc_id] = "finished" if change.finished else "spared"
-        writer.set(("simulation_state", "combat_state"), {**combat, "settled": settled})
+        looks = {**_d(combat.get("settled_look")), **({change.npc_id: dict(change.look)} if change.look else {})}
+        writer.set(("simulation_state", "combat_state"),
+                   {**combat, "settled": settled, **({"settled_look": looks} if looks else {})})
     else:
         return False
     return True

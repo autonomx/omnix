@@ -272,7 +272,7 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
     and the changes). Only about one the hero knows of, from a hero they trust, once a season for one person."""
     from app.apps.rpg.rules.aspirations import lessons, view
     from app.apps.rpg.rules.aspirations.day import moved
-    from app.apps.rpg.rules.party.members import bond
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
 
     wish = view.known(simulation, npc_id)
     if not wish:
@@ -281,8 +281,7 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
     last = _d(told.get("word")).get("day")
     if last is not None and day - int(last) < SEASON_DAYS:
         return "they have heard what you think of it already", []
-    trust = bond(simulation, npc_id)
-    if trust < view.TRUSTED:
+    if trust_met(simulation, npc_id) < view.TRUSTED:
         return "they don't see that it is any of your business", []
     noted = AspirationLearned(npc_id=npc_id, aspiration_id=_s(wish.get("id")), how=how, day=day)
     row = N.row_of(simulation, npc_id)
@@ -296,7 +295,7 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
     if state != "pursued":
         return "it is already set aside, and they leave it there", [noted]
     near = lessons.has_teacher(simulation, npc_id) and _s(wish.get("wants")) == "learn_trade"
-    if near or not (_cautious(simulation, npc_id) or trust >= WORD_MOVES):
+    if near or not (_cautious(simulation, npc_id) or trust_met(simulation, npc_id) >= WORD_MOVES):
         return "they hear you out, but their mind is made up", [noted]
     if not row:  # an author's or their nature's: its row is written now, set aside
         of = N.of_for(simulation, npc_id, _s(wish.get("wants")), wish.get("of"), day)

@@ -93,8 +93,18 @@ def _rites(simulation: Mapping[str, Any], creed_id: str) -> list[str]:
 
 
 def officiant_here(simulation: Mapping[str, Any], creed_id: str) -> str:
-    """An officiant of the creed among those present (first by id), else ""."""
-    return next((npc for npc in sorted(_present(simulation)) if C.is_officiant(simulation, npc, creed_id)), "")
+    """An officiant of the creed among those present (first by id, one who knows the hero before one who takes them for
+    somebody else), else ""."""
+    from app.apps.rpg.rules.intrigue.gate import known_first
+
+    return next((npc for npc in known_first(simulation, sorted(_present(simulation))) if C.is_officiant(simulation, npc, creed_id)), "")
+
+
+def _only_knows(simulation: Mapping[str, Any], creed_id: str) -> str:
+    """Why the officiant here won't give the hero a rite: they take them for somebody else (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    return only_knows(simulation, officiant_here(simulation, creed_id))
 
 
 def anathema_here(simulation: Mapping[str, Any], creed_id: str) -> bool:
@@ -309,6 +319,8 @@ def _service(simulation: Mapping[str, Any], creed_id: str, *, money: str = "") -
         return _refused(f"The service is held from {start}:00 to {end}:00.")
     if not officiant_here(simulation, creed_id):
         return _refused("No one is here to lead a service.")
+    if stranger := _only_knows(simulation, creed_id):
+        return _refused(stranger)
     if S.hero_creed(simulation) != creed_id:
         return Done(lines=[f"You attend a service of {_name(simulation, creed_id)}."], minutes=MINUTES["service"])
     made: list[StateChange] = [RiteObserved(creed=creed_id, rite="service", day=day, place=here, held=True),
@@ -323,6 +335,8 @@ def _initiation(simulation: Mapping[str, Any], creed_id: str, *, money: str = ""
         return _refused(f"You hold {_name(simulation, held)}: renounce it first.")
     if not officiant_here(simulation, creed_id):
         return _refused(f"No one of {_name(simulation, creed_id)} is here to initiate you.")
+    if stranger := _only_knows(simulation, creed_id):
+        return _refused(stranger)
     return Done([CreedTaken(creed=creed_id, day=K.today(simulation))],
                 [f"You are initiated into {_name(simulation, creed_id)}."], MINUTES["initiation"])
 
@@ -347,6 +361,8 @@ def _may_confess(simulation: Mapping[str, Any], creed_id: str) -> str:
         return f"Only one who holds {_name(simulation, creed_id)} confesses to it."
     if not officiant_here(simulation, creed_id):
         return f"No one of {_name(simulation, creed_id)} is here to hear you."
+    if stranger := _only_knows(simulation, creed_id):
+        return stranger
     if S.penance(simulation):
         return "You have a penance to do already."
     if not unforgiven(simulation, creed_id):

@@ -144,6 +144,7 @@ class YieldedSettled(_Change):
     npc_id: str = Field(min_length=1)
     finished: bool = False
     chosen: bool = False
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it
 
 
 class CompanionKindChanged(_Change):
@@ -259,6 +260,11 @@ class RegardChanged(_Change):
     # With reason ``attacked``: they were left standing in the hero's last fight, neither beaten nor yielded
     # (conduct-and-character.md, 3), so striking first at them was no attack on someone harmless.
     danger: bool = False
+    # Of whom they take the hero for (stealth-and-intrigue.md, 7): the ``look`` and ``name`` whose trust moves in place
+    # of the hero's, and the look's ``words``, to say it by. ``held``: they know better, and keep back what it does to
+    # their trust in the hero. The turn's report says neither.
+    guise: dict[str, str] = Field(default_factory=dict)
+    held: bool = False
 
 
 RomanceStage = Literal["none", "interested", "courting", "together", "committed"]

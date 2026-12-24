@@ -506,6 +506,9 @@ def test_every_reading_asked_about_is_said_in_words() -> None:
     assert command_for(IntentCandidate(family="rite", target_id="rite:prayer"), scene) == "pray"
     meal = SceneView((SceneEntity("offer:meal", "offer", ("A plain meal",), here=True),))
     assert command_for(IntentCandidate(family="buy", target_id="offer:meal"), meal) == "I buy a plain meal"
+    hood = SceneView((SceneEntity("guise:hood", "stealth", ("Pull your hood up",), here=True), *scene.entities))
+    assert command_for(IntentCandidate(family="stealth", target_id="guise:hood"), hood) == "pull your hood up"
+    assert command_for(IntentCandidate(family="stealth", target_id="npc:bran"), hood) == "I follow Bran unseen"
     for family in FAMILIES:
         assert command_for(IntentCandidate(family=family, target_id="npc:bran"), scene) != family
 

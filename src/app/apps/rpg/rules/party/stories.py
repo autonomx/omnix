@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.bond import FRIEND, at_least
 from app.apps.rpg.foundation.state.changes import (
     QUEST_ENDED,
+    CaptiveFreed,
     CompanionDied,
     CompanionFlagged,
     CompanionLeft,
@@ -32,7 +33,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import active_members, all_members, bond, member, person
+from app.apps.rpg.rules.party.members import active_members, all_members, bond, held_members, member, person
 from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 
@@ -121,7 +122,17 @@ def _moves(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tup
     quests = {_s(row.get("quest_id") or row.get("id")): row for row in _logged(simulation) if whose(simulation, row)}
     made: list[StateChange] = []
     lines: list[str] = []
+    held = held_members(simulation)
     for change in changes:
+        if isinstance(change, CaptiveFreed) and change.how != "dead":  # what a story that ended meanwhile left open
+            row = member(simulation, change.npc_id)
+            own = next((one for one in quests.values() if personal_of(one) == change.npc_id
+                        and _s(one.get("status")) == "completed"), None)
+            if row is not None and own is not None and change.npc_id not in held:
+                after, said = _what_then(simulation, own, row)
+                made += after
+                lines += said if after else []
+            continue
         quest = quests.get(getattr(change, "quest_id", ""))
         if quest is None:
             continue
@@ -134,17 +145,27 @@ def _moves(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tup
             made.append(RegardChanged(npc_id=npc_id, name=name, delta=STEP_BOND, reason=STEP))
         elif isinstance(change, QuestStatusChanged) and change.status == "completed" and served(quest):
             made.append(RegardChanged(npc_id=npc_id, name=name, delta=END_BOND, reason=END))
-            if _ending_member(simulation, quest) == STAYS_BEHIND:
-                from app.apps.rpg.rules.party.join import home
-
-                made.append(CompanionLeft(npc_id=npc_id, reason="their_story", home_id=home(simulation, npc_id)))
-                lines.append(f"With their story behind them, {name} stays here, and parts from you as a friend.")
-            elif _s(row.get("kind")) == "hireling" and row.get("offer_made") is not True:
-                made.append(CompanionFlagged(npc_id=npc_id, offer_made=True))
-                lines.append(f"{name} offers to stay on without pay, as a companion, if you'll have them.")
-            else:
-                lines.append(f"{name} is glad of what you did for them, and stays at your side.")
+            if npc_id not in held:  # while they are held, the rest waits for the turn that frees them
+                after, said = _what_then(simulation, quest, row)
+                made += after
+                lines += said
     return made, lines
+
+
+def _what_then(simulation: Mapping[str, Any], quest: Mapping[str, Any], row: Mapping[str, Any]
+               ) -> tuple[list[StateChange], list[str]]:
+    """What a member does once their own story is over: they stay behind, offer to stay unpaid, or go on as before."""
+    npc_id = personal_of(quest)
+    name = _s(row.get("name")) or npc_id
+    if _ending_member(simulation, quest) == STAYS_BEHIND:
+        from app.apps.rpg.rules.party.join import home
+
+        return ([CompanionLeft(npc_id=npc_id, reason="their_story", home_id=home(simulation, npc_id))],
+                [f"With their story behind them, {name} stays here, and parts from you as a friend."])
+    if _s(row.get("kind")) == "hireling" and row.get("offer_made") is not True:
+        return ([CompanionFlagged(npc_id=npc_id, offer_made=True)],
+                [f"{name} offers to stay on without pay, as a companion, if you'll have them."])
+    return [], [f"{name} is glad of what you did for them, and stays at your side."]
 
 
 def _opening(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,

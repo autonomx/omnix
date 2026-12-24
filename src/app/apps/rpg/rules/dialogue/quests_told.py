@@ -52,6 +52,7 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
     """Where a quest of steps goes on now: the places its stage's ways send the hero to (a place to reach, where the
     one to talk to is at this hour, the quest's own places for a creature), "here" for the hero's own place (the
     playtest: a quest's unvisited places said "come to Valecourt" to a hero standing in it)."""
+    from app.apps.rpg.rules.intrigue.captives import unknown_place
     from app.apps.rpg.rules.quest.progress import ANYONE, hero_ways
 
     steps = [_d(step) for step in _l(quest.get("steps"))]
@@ -59,10 +60,13 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
     if stage >= len(steps):
         return []
     places, people, hero = _d(world.get("locations")), _d(world.get("npcs")), routines.hero_location(simulation)
+    unknown = unknown_place(simulation)  # carried off: a step about them has no place (stealth-and-intrigue.md, 15)
     found: list[str] = []
     now = routines.whereabouts(simulation, routines.clock(simulation))
     for _, way, _told in hero_ways(simulation, steps[stage]):
         for condition in way:
+            if unknown & {_s(condition.get(key)) for key in ("talk", "companion", "target", "freed")}:
+                continue
             if condition.get("reach"):
                 found.append(_s(condition["reach"]))
             elif condition.get("talk"):
@@ -73,7 +77,10 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
                              or _grounds(simulation, world, _s(condition["defeat"])))
             elif condition.get("companion") and _s(condition["companion"]) != ANYONE:
                 found.append(_s(_d(people.get(_s(condition["companion"]))).get("location_id")))
-            elif condition.get("give") and condition.get("target"):  # where to find whom it goes to
+            elif condition.get("freed"):  # the hero knows where they are held
+                where = now.get(_s(condition["freed"]))
+                found.append(where.location_id if where else "")
+            elif (condition.get("give") or condition.get("guise")) and condition.get("target"):  # where to find them
                 where = now.get(_s(condition["target"]))
                 found.append(where.location_id if where else _s(_d(people.get(_s(condition["target"]))).get("location_id")))
     return list(dict.fromkeys("here" if place == hero else _s(_d(places.get(place)).get("name")) or place
@@ -88,6 +95,8 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
     travelling with the hero), each with where the game says it goes on: the places it has not
     reached yet. A line then points there rather than inventing an errand the game does not have (the playtest: asked
     how to mend the phone, Brindle wanted "aether-coil wire"; the quest goes on at the Moonroot Ruins)."""
+    from app.apps.rpg.rules.intrigue.rows import same_one
+
     companions = {_s(_d(row).get("npc_id")) for row in
                   _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))}
     places = _d(world.get("locations"))
@@ -105,7 +114,7 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
         # Only a quest they are part of: theirs, one whose step now names them, or any for a companion (real-people.md,
         # 4: an inspector who never met the hero knew their errand).
         if not (speaker_id in companions or _s(quest.get("giver_id") or quest.get("offered_by")) == speaker_id
-                or _names_in_step(simulation, quest, speaker_id)):
+                or _names_in_step(simulation, quest, speaker_id)) or not same_one(simulation, speaker_id, quest):
             continue
         if quest.get("status") == "completed":  # done: a line does not send the hero back to it
             found.append({"title": _s(quest.get("title")), "done": True})
@@ -150,7 +159,7 @@ def _names_in_step(simulation: Mapping[str, Any], quest: Mapping[str, Any], spea
     if stage >= len(steps):
         return False
     return any(speaker_id in {_s(value) for key, value in condition.items() if key in {"talk", "give", "target",
-                                                                                       "companion", "regard"}}
+                                                                                       "companion", "regard", "freed"}}
                for _, way, _told in hero_ways(simulation, steps[stage]) for condition in way)
 
 

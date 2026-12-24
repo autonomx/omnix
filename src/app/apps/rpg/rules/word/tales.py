@@ -28,6 +28,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import BoastTried, PurseChanged, StateChange
+from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.word import telling as Tl
@@ -68,10 +69,31 @@ def _reached(row: Mapping[str, Any], settlement: str, day: int) -> bool:
 
 def _named_here(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str, day: int, *,
                 known: bool | None = None) -> bool:
-    """Whether ``row`` is told here naming its actor (``known``: the hero known here, read once by a caller)."""
+    """Whether ``row`` is told here naming its actor (``known``: the hero known here, read once by a caller). What a
+    guise did names the hero only where the two are tied, or while the hero goes as that guise."""
+    if F.guise_of(row):
+        if not _own_here(simulation, row, settlement, day):
+            return False
+        if F.hers_since(simulation, row, settlement, day) is not None:
+            return bool(Tl.telling(row, settlement, day))
+        known = R.doer_known_at(simulation, row, settlement, day)
     known = R.hero_known_at(simulation, settlement, day) if known is None else known
     told = Tl.telling(row, settlement, day, known=known)
     return bool(told) and told["named"] is True
+
+
+def _own_here(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str, day: int) -> bool:
+    """Whether the hero can speak of ``row`` here as their own doing: a deed of theirs, or of the guise they go as now
+    (stealth-and-intrigue.md, 9)."""
+    if not S.about_hero(row):
+        return False
+    return (F.hers_since(simulation, row, settlement, day) is not None
+            or F.goes_as(simulation, settlement).get("look") == F.guise_of(row).get("look"))
+
+
+def _claims_here(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str, day: int) -> bool:
+    """Whether "that was me" says something new of ``row`` here: not of a masked stranger's deed, from the same mask."""
+    return not F.guise_of(row) or not _own_here(simulation, row, settlement, day)
 
 
 def _first_weight(row: Mapping[str, Any]) -> int:
@@ -128,7 +150,7 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         mine = S.about_hero(row)
         reached = _reached(row, settlement, day)
         named = _named_here(simulation, row, settlement, day, known=known) if reached else False
-        if reached and not named and _claimable(row):
+        if reached and not named and _claimable(row) and _claims_here(simulation, row, settlement, day):
             out.append((f"{PREFIX}claim:{word_id}", f"Say it was you: {_label(simulation, row)}"))
         if reached and mine and row.get("true") is not False and named and _s(row.get("act")) in R.HERO_ACTS:
             if settlement not in S.tried(simulation, word_id):
@@ -160,7 +182,8 @@ def _lie_level(simulation: Mapping[str, Any], settlement: str, day: int, witness
     known here as a liar, moderate otherwise."""
     from app.apps.rpg.rules.word.reputation import reputation
 
-    if "liar" in reputation(simulation, settlement, day)["traits"]:
+    whose = F.seen_from(F.goes_as(simulation, settlement))
+    if "liar" in reputation(simulation, settlement, day, whose)["traits"]:
         return "very_hard"
     world = T.world_of(simulation)
     people = _d(world.get("npcs"))
@@ -191,13 +214,18 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str = "", da
 def _claim(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement: str, day: int,
            turn_key: str) -> Told:
     word_id = _s(row.get("id"))
-    if not _reached(row, settlement, day) or _named_here(simulation, row, settlement, day) or not _claimable(row):
+    if (not _reached(row, settlement, day) or _named_here(simulation, row, settlement, day) or not _claimable(row)
+            or not _claims_here(simulation, row, settlement, day)):
         return Told(lines=["Everyone here already knows whose deed that was."], refused=True)
     weight = _first_weight(row)
     if S.about_hero(row) and row.get("true") is not False:
         sent = R.transmit(simulation, word_id, kind="claimed", origin=settlement, day=day, weight=weight, named=True,
                           start_band="near", teller="hero")
-        return Told([sent], [f"You tell the people here it was you: {_told_of(simulation, row, day)}."], minutes=MINUTES)
+        # the doer and whoever stands here saying so are one: a deed of the hero's claimed from a coat ties the coat,
+        # and a coat's deed claimed ties the coat it was done in (stealth-and-intrigue.md, 9)
+        looks = {_s(F.guise_of(row).get("look")), _s(F.goes_as(simulation, settlement).get("look"))} - {""}
+        tied = [change for look in sorted(looks) for change in F.put_to_the_hero(simulation, look, settlement, how="claim")]
+        return Told([sent, *tied], [f"You tell the people here it was you: {_told_of(simulation, row, day)}."], minutes=MINUTES)
     lie_id = f"claim:{word_id}"
     return _lie(simulation, lie_id, act=_s(row.get("act")), subjects=_l(row.get("subjects")), contradicts=word_id,
                 weight=weight, settlement=settlement, day=day, turn_key=turn_key, witnesses=_l(row.get("witnesses")),
@@ -267,7 +295,7 @@ def _carry(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement:
     if mine:
         weight = _first_weight(row) if S.transmissions(row) else R.release_weight(
             simulation, _s(row.get("act")), _l(row.get("subjects")), onlookers=0, witnesses=0, counted=False)
-        band, named = "near", True
+        band, named = "near", bool(not F.guise_of(row) or F.guise_of(row).get("name"))
     else:
         weight, band, named = _first_weight(row), _s(heard.get("band")) or "near", heard.get("named") is True
     sent = R.transmit(simulation, word_id, kind="carried", origin=settlement, day=day, weight=weight, named=named,
@@ -376,16 +404,27 @@ def tale(simulation: Mapping[str, Any], act_name: str, subject: str, *, settleme
         row = R.word_row(word_id=f"own:{act_name}:{subject}", act=act_name, day=day, minute=day * T.MINUTES_PER_DAY,
                          source="hero", actor=S.HERO, subjects=[subject], place=settlement, settlement=settlement,
                          base_weight=R.base_weight(simulation, act_name, [subject]), described="a stranger")
+        row = _as_told(simulation, row, settlement)
         if R.exists(simulation, row["id"]):
             return _carry(simulation, S.word(simulation, row["id"]), settlement=settlement, day=day, turn_key=turn_key)
         weight = R.release_weight(simulation, act_name, [subject], onlookers=0, witnesses=0, counted=False)
-        sent = T.transmission(simulation, kind="release", origin=settlement, day=day, weight=weight, named=True,
+        sent = T.transmission(simulation, kind="release", origin=settlement, day=day, weight=weight, named=_names(row),
                               start_band="near", teller="hero")
         return Told([R.made(row, [sent])], [f"You tell the people here of it: {_told_of(simulation, row, day)}."], minutes=MINUTES)
     weight = R.release_weight(simulation, act_name, [subject], onlookers=0, witnesses=0, counted=False)
     return _lie(simulation, f"tale:{act_name}:{subject}", act=act_name, subjects=[subject], contradicts="",
                 weight=weight, settlement=settlement, day=day, turn_key=turn_key, witnesses=[],
                 home=_home(simulation, subject), place=settlement)
+
+
+def _as_told(simulation: Mapping[str, Any], row: dict[str, Any], settlement: str) -> dict[str, Any]:
+    """A tale's row as the town hears it: of whoever the hero goes as while they tell it."""
+    guise = F.goes_as(simulation, settlement)
+    return {**row, "guise": guise, "described": F.called(simulation, {"guise": guise}, named=False)} if guise else row
+
+
+def _names(row: Mapping[str, Any]) -> bool:
+    return not F.guise_of(row) or bool(F.guise_of(row).get("name"))
 
 
 def _lie(simulation: Mapping[str, Any], word_id: str, *, act: str, subjects: list[Any], contradicts: str,
@@ -411,9 +450,10 @@ def _lie(simulation: Mapping[str, Any], word_id: str, *, act: str, subjects: lis
                      subjects=[_s(item) for item in subjects], place=place or settlement, settlement=settlement,
                      base_weight=R.BASE_WEIGHT.get(act, 1), true=False, contradicts=contradicts, home=home,
                      described="a stranger")
+    row = _as_told(simulation, row, settlement)
     changes: list[StateChange] = list(outcome.changes)
     if passed:
-        sent = T.transmission(simulation, kind="release", origin=settlement, day=day, weight=weight, named=True,
+        sent = T.transmission(simulation, kind="release", origin=settlement, day=day, weight=weight, named=_names(row),
                               start_band="near", teller="hero")
         changes.append(R.made(row, [sent]))
     else:

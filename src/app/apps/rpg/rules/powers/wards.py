@@ -225,11 +225,12 @@ def act_against(simulation: Mapping[str, Any], ward: Ward, power: contract.Power
 
 
 def told_owner(simulation: Mapping[str, Any], ward: Ward, so_far: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
-    """The owner told by the ward itself of what failed on it: the watch has the act where there is a law."""
-    from app.apps.rpg.rules.crime import record as R
+    """The owner told by the ward itself of what failed on it: the watch has the act where there is a law. A ward sees
+    who works against it, whatever they wear."""
+    from app.apps.rpg.rules.intrigue import tie
 
     act = next((change for change in so_far if isinstance(change, ActCommitted)), None)
-    told = (R.reported(simulation, act.model_dump(), how="witness", pending=so_far) if act is not None and act.law_id
+    told = (tie.at_once(simulation, act.model_dump(), how="named", pending=so_far) if act is not None and act.law_id
             else owner_learns(simulation, "player", ward.owner))
     return told, [f"{_upper(ward.name)} felt it, and {trail.owner_name(simulation, ward.owner)} knows whose work it was."] if told else []
 
@@ -275,7 +276,7 @@ def saw_powers(simulation: Mapping[str, Any], uses: Iterable[trail.Use], so_far:
 def reports(simulation: Mapping[str, Any], acts: Sequence[ActCommitted]) -> tuple[list[StateChange], list[str]]:
     """The offences a turn left in places with a ward that sees, told of on the spot, from the campaign after them: the
     watch has each, known and with its doer, where there is a law; else the ward's owner knows, and nothing follows."""
-    from app.apps.rpg.rules.crime import record as R
+    from app.apps.rpg.rules.intrigue import tie
 
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -284,7 +285,7 @@ def reports(simulation: Mapping[str, Any], acts: Sequence[ActCommitted]) -> tupl
         ward = next(iter(seers(simulation, act.place_id, of=doer)), None)
         if ward is None:
             continue
-        told = (R.reported(simulation, act.model_dump(), how="witness", pending=changes) if act.law_id
+        told = (tie.at_once(simulation, act.model_dump(), how="named", pending=changes) if act.law_id
                 else owner_learns(simulation, doer, ward.owner))
         changes += told
         if told:

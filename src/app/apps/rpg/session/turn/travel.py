@@ -20,7 +20,8 @@ from app.apps.rpg.world.travel_graph import travel_graph_for_state
 from app.apps.rpg.foundation.state import access as _sections
 from .travel_leg import _brought_round, _going_lines as _going_lines, _leg, _listed, _nights as _nights, _road_lines
 from .travel_means import (
-    A_SHORT_WAY, _assignment, _camps, clock_minute_of, _closed_on_the_way, _first_road as _first_road, _means, _next_edge, _party_rides, _routes_line,
+    A_SHORT_WAY, _assignment, _camps, clock_minute_of, _closed_on_the_way, _first_road as _first_road, _means, _next_edge, _party_rides, _place_name,
+    _routes_line,
     _starts, _took, _way as _way, CAMP_AFTER as CAMP_AFTER, Choice, choice_of, DEFAULT, LAST_PUSH as LAST_PUSH,
     marching_minutes, means_action, MOST_ROADS, STOP as STOP, TravelResolution, walk as walk, Walked as Walked,
 )
@@ -190,10 +191,11 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
                 refused=True)
         document = after
     if len(found.edges) > 1:
-        went = _journey(document, graph, counted, current, target, memo=memo, choice=choice, stop_at=planned.stop_at)
+        went = _journey(document, graph, counted, current, target, memo=memo, choice=choice, entering=planned.entering,
+                        stop_at=planned.stop_at)
     else:
         went = _leg(document, counted, current, target, turn_key=str(counted.turn_count), segment="road0",
-                    edge=found.edges[0], choice=choice, stop_at=planned.stop_at)
+                    edge=found.edges[0], choice=choice, door=(planned.entering, current), stop_at=planned.stop_at)
     if leaving and not went.refused:
         went = replace(went, changes=[went.changes[0], *leaving, *went.changes[1:]],
                        lines=[*left_lines, *went.lines])
@@ -253,10 +255,6 @@ def travel_choices(document: Mapping[str, Any], target: str, *, group: str = "go
         made = card(f"Walk to {goal} (about {_took(walked)})", f"I walk to {goal}.", "move", target, group=group)
         cards.append(made.model_copy(update={"action": {**made.action, "means": "walk"}}))
     return cards
-
-
-def _place_name(simulation: Mapping[str, Any], place: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place)).get("name")) or place
 
 
 def way_told(document: Mapping[str, Any], target: str) -> str:
@@ -584,14 +582,15 @@ def _in_one(lines: Sequence[str], changes: Sequence[StateChange]) -> list[str]:
 
 
 def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, current: str,
-             target: str, *, memo: Any = None, choice: Choice = DEFAULT, stop_at: int | None = None
-             ) -> TravelResolution:
+             target: str, *, memo: Any = None, choice: Choice = DEFAULT, entering: str = "",
+             stop_at: int | None = None) -> TravelResolution:
     """The way to a place further off, one turn: road by road, stopping where a quest's place is reached or the road
     is barred (a dangerous road's creature where the hero would pass), after ``MOST_ROADS`` roads (more
     where they are short: ``A_SHORT_WAY``), or at ``stop_at``."""
     from app.apps.rpg.foundation.state.changes import RideMoved
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.exploration import room_waits
+    from app.apps.rpg.rules.intrigue.doors import turned_back_to
     from app.apps.rpg.rules.pressures import road_encounter
     from app.apps.rpg.rules.wayside import due as wayside_due
 
@@ -610,6 +609,7 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
     camps, tolls = 0, list[str]()
     used: dict[str, int] = {}  # eaten and drunk from the pack
     setting_out = clock_minute(document)
+    way = [current]  # the places behind the hero, for one turned away at the last door (stealth-and-intrigue.md, 4)
     for index in range(3 * MOST_ROADS):
         if index >= MOST_ROADS and minutes >= A_SHORT_WAY:
             break
@@ -628,7 +628,8 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
                 told = f"You set out for {goal} and stop at {passed}, {_took(minutes)} on. {closed}"
             break
         leg = _leg(travelled, None, here, step, turn_key=str(counted.turn_count), segment=f"road{index}",
-                   gone=minutes, edge=road, choice=choice, stop_at=stop_at)
+                   gone=minutes, edge=road, choice=choice, stop_at=stop_at,
+                   door=(entering, turned_back_to(on, way)) if step == target else None)
         if index:  # unasked, a later road that reaches a new stage (death too) waits for the hero's word
             was = survival.stages(_d(_sections.simulation_state_of(travelled)))
             now = survival.stages(_d(_sections.simulation_state_of(reduce(dict(travelled), leg.changes)[0])))
@@ -646,10 +647,11 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
                                     critical_at={need: at + minutes - leg.minutes for need, at in leg.critical_at.items()})
         for need, at in leg.critical_at.items():
             critical.setdefault(need, minutes + at)
-        if leg.stopped or leg.halted or leg.ill:
+        if leg.stopped or leg.halted or leg.ill or leg.turned_away:
             return TravelResolution([*changes, *leg.changes], [*_road_lines(camps, used), *tolls, *leg.lines, *quest_lines], minutes=minutes + leg.minutes,
                                     destination=leg.destination, quest_lines=quest_lines, target=target,
                                     critical_at=critical, stopped=leg.stopped, halted=leg.halted, ill=leg.ill,
+                                    turned_away=leg.turned_away, choices=leg.choices,
                                     ride_lines=[*ride_lines, *leg.ride_lines])
         changes += leg.changes
         quest_lines += leg.quest_lines
@@ -670,6 +672,7 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
         elif any(isinstance(change, RideMoved) and change.place == "waiting" for change in leg.changes):
             door_lines = leg.ride_lines[-1:]  # the line ``_wait_at_door`` says
         here = step
+        way.append(step)
         arrived = _d(_sections.simulation_state_of(travelled))
         passed = _s(_d(_d(_d(_sections.world_model_of(arrived)).get("locations")).get(step)).get("name")) or step
         if step == target:

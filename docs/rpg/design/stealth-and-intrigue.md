@@ -1,9 +1,11 @@
 # Stealth and intrigue: you can be somebody else, stay unseen, and be judged for it
 
-Status: **twenty-second draft, 2026-12-22. Checked against `main` at document version 69 by reading the code; nothing here was
-run and nothing is built. Reviews: [stealth-and-intrigue-reviews.md](stealth-and-intrigue-reviews.md);
+Status: **all seven steps built on branch `rpg-stealth` by 2026-12-23** (document version 70 there), and on `main` since
+the same day as document version 72. What the build settled where this note left room is in section 24. **Twenty-second draft, 2026-12-22, checked against `main` at document
+version 69 by reading the code. Reviews: [stealth-and-intrigue-reviews.md](stealth-and-intrigue-reviews.md);
 the Claude agent was satisfied with the tenth draft. The owner then had the web side, World Forge and the world bundles
-reviewed, and it was satisfied with the twenty-first. This one takes that round's four minor points. The owner's
+reviewed, and it was satisfied with the twenty-first. This one takes that round's four minor points. Three Claude agents then
+reviewed the built branch, each its own part, and were satisfied by the third round (2026-12-23). The owner's
 questions Q-901 to Q-914, Q-950 to Q-955 and Q-970 (section 22) were decided on 2026-12-22, all as recommended.**
 
 The owner asked for it on 2026-12-22: "Stealth and intrigue: disguise, false names, eavesdropping, trials, jailbreaks
@@ -327,6 +329,8 @@ this table says:
 | `word` | The place, by talk or by its crier | Carrying word, a tale, a denial and a boast of what the guise did, all under the guise's name. Claiming a deed of the hero's is allowed, and ties the two (section 9) |
 | `wayside`, `ride` | Who is met on the road; who lets or minds the ride | Yes, for coin |
 | `party`, `romance`, `kin`, `lend`, `own`, `politics`, `rite`, `growth_service`, `learn_power` | The person asked, the lender, the owner who sells or lets, the office's holder, the priest, the teacher | No |
+| `treat` | The healer who is asked | Yes, for coin. During an outbreak at a stranger's price, whatever the hero's creed or friends |
+| `settle` | Whoever a deep quest's ending is told to, or offers coin to leave a question alone | No. Letting a question lie, and looking into one, deals with nobody and isn't asked |
 | `order` | A companion | Not asked: whoever travels with the hero always sees the hero (section 3) |
 | `wait`, `clarify`, `travel`, `drop`, `take`, `rest`, `practice`, `status`, `equip`, `unequip`, `let_go`, `hotbar`, `grow`, `rewind`, `act`, `note_preference`, `explore`, `settings`, `provision`, `story_arc`, `craft`, `work` | Nobody | Not asked. What it costs or records is the hero's |
 
@@ -358,6 +362,8 @@ them today, and the gate is asked as soon as they are found, before anything is 
 | `learn_power` | `powers/learning.teacher_here` |
 | `rite` | `belief/acts.officiant_here`. A prayer or an offering at a shrine finds nobody and isn't asked |
 | `politics` | `politics/acts.holders_here`: the holder of the office |
+| `treat` | `health/treat.may_ask` |
+| `settle` | `quest/settling.settle`: those the ending needs here, or whose regard it needs. `quest/minding.offers`: whoever offers |
 | `kin` | The person that `family/acts.act` is given. A funeral has a rule of its own (below) |
 | `word` | Nobody. `word/tales.act` tells the *place*, and the crier has no person's id. What the guise changes there is under whose name it goes (section 9) |
 
@@ -372,7 +378,7 @@ included, and another that every row with a person has an entry in the table of 
 answer both questions.
 
 **The gate holds as well for what a turn leads to.** After the mechanics the turn runs its consequence steps
-(`turn_consequences` in `session/turn/run.py`), and some of them begin something between a person and the hero without anybody
+(`turn_consequences` in `session/turn/consequences.py`), and some of them begin something between a person and the hero without anybody
 having asked for it that turn. For somebody who is fooled they don't. For one who has seen through the look and hasn't shown it, `guise.shown`
 comes first, since what they then say or do tells it anyway. The steps that ask:
 
@@ -383,6 +389,7 @@ comes first, since what they then say or do tells it anyway. The steps that ask:
 | `quest_progress`, for a way that `joins` somebody (`party/join.join_consequences` acts on it) | While they are here and fooled, `quest_progress` doesn't take that way, and neither does the plan of their own line (`DialoguePlan.way`). The way itself stays in `open_ways`: an ask that belongs to it and is met already would be closed as `moot` if it went. When the hero deals with them in that turn and the way would have been taken, the player is told: "She'd come with somebody she knew. She only knows Tam." |
 | `quest_progress` and whatever else ends a quest: its giver's thanks or displeasure | By the rule for a quest's end below, which also holds when the giver is far away |
 | `story_turn` | An act of the main story and a deep or a director's quest stay held while their giver is fooled. An ordinary quest is offered to Tam |
+| `quest/minding.minding`: whoever minds a deep quest's question comes to the hero with an offer or a threat | They let it wait. What a person was asked by a guise is no asking of the hero's either, so nobody hears of it and minds |
 | `brokers/visits`: a promotion | It waits while every keeper here is fooled. The step asks again on each visit, so it comes later by itself. One who works by message sees nobody and isn't asked |
 | `economy/crime.law_turn`: an unpaid loan taken in coin and goods ("The watch knows you here") | While a look is worn it waits, unless a guard on duty here takes the hero for the hero or the look is tied with that law. The guards on duty *now* look for this, as at a stop (section 8): it is a look of its own and not the turn's reading, since the tick may have changed the watch. Collecting takes down the name, so it ties the look, and that law's cases with it are named `tied` (8.2). Where no law holds there is no guard, and a masked debtor pays only when they come bare-faced. A false name on a bare face changes nothing |
 | `brokers/outcomes`: the hero expelled for good for killing one of the broker's group | With a look worn as the action left it, not before the group knows that it was the hero. That is when the killing is identified (`OffenceIdentified` for a case that is a killing then counts as `killed` and not only as `wronged`), or by what one of the group's people remembers: a `SAW_KILLING` of that look whose victim is one of the group, once whoever has it openly takes the hero for the hero or the look is tied where they live. A `SAW_KILLING` without a mark counts at once: whoever has it, a companion of the hero's among them, knew the hero and let it show. The memory is written with a law or without one, while an act is stored only under a law (`crime/acts.killing`), so this holds on any ground, for as long as they remember. It is asked in the turn of the killing, and in one in which a look is tied, found out or shown. A bare face is judged as today, seen or not |
@@ -617,6 +624,7 @@ Everybody who calls `reported` or `identify` today, and what they do when there 
 | `dealings._confess` | Ties at once, by `confessed`: once for each look among what is confessed, before the arrest is opened on what that leaves |
 | `goods.recognized`, which an owner and an honest dealer (`refused_by_seller`) both come to | On the bare face, or by an owner or a dealer who sees through the look worn now: ties at once, by `recognized`. By an owner or a dealer who is fooled: the case becomes known, with the look worn now if it had none, and nobody is tied. They see their ring on a masked stranger. It is said on the turn in which they look, so once a day |
 | `cells.escape` | Never has a guise: the cells end it |
+| `court.missed`, `perjury.offence` | A hearing missed, and a lie to a court: always the hero's own, since a hearing knows them |
 
 A test lists the callers of both functions, so a new one has to have a row.
 
@@ -892,7 +900,7 @@ open cases.
 What another law has against the hero stays open there, and has a hearing of its own, if that law has a court, when that
 law arrests the hero. There is never a second hearing while one is set: the hero is in the cells, or free on bail with a
 day to keep. If another law arrests a hero who is on bail, and holds them past the hour, the hearing is put off to the
-first morning after they are free, once, and the bail stands. A tie or a report that arrives before the hearing opens
+first morning at least a full day after they are free, once, and the bail stands. A tie or a report that arrives before the hearing opens
 adds its offence to it; one that arrives later waits for the next arrest.
 
 **When.** The hero can ask for a hearing instead of paying or serving, for any offence. When they are taken to the cells
@@ -1507,6 +1515,9 @@ stays so: the section says who was fooled. Each row below is built from it by a 
 | `captives` | The party's card for a companion, the current goals for others | "Held", by whom, the price, the last day if they were told it, and where: the place once `known`, before that what a power named (`told_as`) | The place while it isn't known; an authored captive the hero hasn't found or been told of | 6 |
 | `help` | The current goals, while the hero is in the cells | Who came and what they brought | | 6 |
 
+- **To type.** The reading of a line is also shown the ways out that can't be done now (a guise with nothing for one,
+  a guise taken off, coming out of hiding), so such a line is refused with its reason and not read as another act
+  (`moves.to_read`).
 - **To click.** What can be done now is offered as the suggestion cards are (`session/turn/suggestions.py`): take the look
   off or put on one from the pack; come out of hiding, or strike; the moves before the court and at the hearing; pay,
   visit or free a captive who is here. A card is for what is certain to be allowed; what needs a roll says so. No card
@@ -1769,3 +1780,74 @@ others were decided.
 A player who robs a place in a mask, is asked by the innkeeper whether they have heard of it, and later loses it all
 because they sold the wrong ring, should be able to say afterwards what gave them away. If the answer is a dice roll
 they never saw a reason for, it has failed.
+
+## 24. What the build settled
+
+Where the sections above left a choice, or the code asked for one. Each is what the branch does, and each can be changed.
+
+**False names (sections 6, 7)**
+
+- The false names of a bare face are found out one by one: learning that "Tam" was the hero says nothing of "Jory". A name that
+  nobody believed was still given, so introducing oneself doesn't also tell that person the hero's own. Whoever grew wary
+  of a name and is told the truth finds out only the last one they had believed, and only if they remember something of it.
+
+**Hiding, following (sections 10, 11)**
+
+- "Hide" is a choice of its own among the scene's stealth cards, also in an empty room. A bare sneak check with somebody awake
+  there is the same rule.
+- The hero comes out before an act that can't be done from hiding. If the act is then refused they stay hidden. Leaving without
+  sneaking comes out first.
+- `notice.cover` is 0 by day, so by day nobody hides while somebody looks on.
+- In a private or restricted place, coming out or failing to hide makes the visit open (or guised), and those awake notice by
+  crime's own rule. No `HeroHid` row is kept in a trespass.
+- Being found hiding in public costs 2 trust once a day a person (`found_hiding`), kept in `intrigue.found`, which section 16
+  doesn't list.
+- Following "again" is another follow.
+
+**Listening, and what two people keep back (section 12)**
+
+- A lost roll on a guarded talk leaves the hiding place and the talk as they were. At band cost, everybody awake looks once.
+- With an undertaking and a guarded talk between the same two, the undertaking is heard first. A guarded talk can't be joined.
+- The roll for talk that is about and the explicit "listen" share the day's mark.
+- World Forge lets one confidant (kin or the same group, the same place, grown) in on at most four kept facts.
+
+**The court (section 13)**
+
+- The finding's points are summed with a floor of 0. The day in court is a window of three hours, and the court rises after eight.
+- A second put-off is a missed hearing. Bribery refused by a judge waits for the next arrest. Pleading, offence by offence, uses one
+  of the four moves each.
+- In the cells the play screen offers only the law's choices.
+- A hearing put off because another law held the hero leaves a full day to come to it: those cells may be a day's walk away.
+  It is put off too when they let the hero out less than a full day before it.
+- A wait or a rest stops when the hearing is due. The road excuses nobody: a journey that ends after the court has risen is a
+  missed hearing. A hero arrested again gets a paid bail back; one who runs from the cells has lost it.
+- A judge who is held or sought can't judge, and a court without a judge counts as none. Aurelia's judge is Orik.
+- Other people's hearings are read by the day's tick after the hearing's day. Speaking against somebody is the truth, for +2 and
+  without a roll; speaking for them is `deceive` at 13. Nobody is heard who wears a look.
+
+**The cells and those held (sections 14, 15)**
+
+- Nobody held can be recruited or sells anything, and no opening scene places them away from where they are held.
+- Whoever the hero is leading out slips away if the hero is jailed on the way. A law's own prisoner stays wanted.
+- When somebody is taken a second time, the first captors leave where they stood, unless they are busy or are the new ones.
+- Somebody unseen who dies in captivity or gets free by other means isn't reported to the player.
+- A failed talk or a refused coin adds a day, as a failed escape does. Ways that need a turnkey aren't offered with none on duty.
+- Speaking to a law's prisoner is the visit itself; no visit is stored.
+- A masked rescue's word is never the hero's, even when the look is later tied to them.
+- A fact-made captive comes from a one-time `captive` effect of a world fact, which section 15 names without a shape. It is
+  refused if anybody holds them already.
+- `intrigue.freed` keeps who was freed, so that a quest's `freed` step stays met if they die later. The key is an addition.
+- A quest whose step asks only for the freedom of somebody who died fails.
+- A chosen person who is led home can't be joined by a second: that one goes their own way.
+- An unseen jailbreak is found by the law's guards or the household there. A guard who believes a "to be moved" claim reports the
+  coat next morning at eight.
+
+**The editor and World Forge (section 17)**
+
+- A guard's work place is the `work` step of their written routine, and otherwise where the lore has them. Children are never guards.
+- `licence` on a watch has no field in the form.
+
+**Old campaigns (section 16)**
+
+- The upgrade adds only the hood to a stall beside a clothes seller. Rebuilding the stalls would have cost them the shots that an
+  inventor's or a world's own weapon put there.

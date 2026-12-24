@@ -16,6 +16,7 @@ from typing import Any
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.rules.word import travel as T
@@ -114,7 +115,7 @@ def facts_carried(row: Mapping[str, Any], band: str) -> list[str]:
 
 # -- what is said -------------------------------------------------------------------------------------------------
 
-_VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "attacked": "attacked",
+_VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "rescued": "freed", "attacked": "attacked",
           "defeated": "beat", "robbed": "robbed", "offence": "broke the law against", "gave": "gave a gift to",
           "helped": "did a service for", "kept_word": "kept their word to", "broke_word": "broke their word to",
           "lied": "lied about", "fought": "fought in the battle at", "took_office": "took office in",
@@ -199,7 +200,8 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[st
          day: int, hero_name: str = "") -> str:
     """What the people of ``settlement`` say of ``row`` on ``day``, at its telling: as it happened ``here`` and
     ``near``, the actor described and the numbers grown ``far`` (one seeded roll), the act alone ``distant``; with its
-    age. Hearsay: never the word behind it."""
+    age. Hearsay: never the word behind it. What a guise of the hero's did is that somebody's where the two aren't
+    tied (stealth-and-intrigue.md, 9)."""
     band = _s(told.get("band")) or "here"
     age = max(0, day - int(row.get("day") or 0))
     place = _s(row.get("place"))
@@ -214,7 +216,9 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[st
             when = f"the talk began {when}"  # older deed ("They are saying you killed...": "yesterday" was the talk's age)
         return f"{text} ({when})" if band != "here" or age else text
     actor = _s(row.get("actor"))
-    if told.get("named") is True:
+    if F.guise_of(row) and F.hers_since(simulation, row, settlement, day) is None:
+        who = F.called(simulation, row, named=told.get("named") is True) if band != "distant" else "someone"
+    elif told.get("named") is True:
         who = hero_name if actor == S.HERO and hero_name else _name(simulation, actor) if actor else "someone"
     else:
         who = _s(row.get("described")) if band != "distant" and _s(row.get("described")) else "someone"

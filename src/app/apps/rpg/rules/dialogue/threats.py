@@ -164,19 +164,24 @@ def _law_called(simulation: Mapping[str, Any], law_id: str, about: str, *, turn_
     from app.apps.rpg.rules.crime import law as crime_law, reach, record
     from app.apps.rpg.rules.crime.arrest import open_arrest
 
-    from app.apps.rpg.foundation.state.changes import OffenceIdentified
+    from app.apps.rpg.foundation.state.changes import IncidentKnown, OffenceIdentified
 
     if not reach.on_duty(simulation, law_id, routines.hero_location(simulation), leave_out=[about]):
         return None
-    if source != "threat" and not any(isinstance(change, OffenceIdentified) for change in pending):
+    if source != "threat" and not any(isinstance(change, (OffenceIdentified, IncidentKnown)) for change in pending):
         return None  # nobody saw it: no one calls the watch (section 12)
     charged: list[StateChange] = []
     incident_id = ""
     if source == "threat":
         incident_id = f"inc:{law_id}:threat:{turn_key}"
+        from app.apps.rpg.rules.intrigue import marks
+
+        # in a look the one threatened doesn't see through, it is known of whoever wears it (stealth-and-intrigue.md, 8)
+        guise = marks.shown_now(simulation, [about]) if marks.unnamed(simulation, about) else {}
         charged = [record.known(law_id, incident_id, "threat", place_id=routines.hero_location(simulation),
-                                victim_id=about, day=crime_law.today(simulation), simulation=simulation),
-                   *record.identify(simulation, law_id=law_id, incident_id=incident_id, kind="threat", how="witness")]
+                                victim_id=about, day=crime_law.today(simulation), simulation=simulation, guise=guise)]
+        if not guise:
+            charged += record.identify(simulation, law_id=law_id, incident_id=incident_id, kind="threat", how="witness")
     alerted, said, here = reach.alert(simulation, law_id, incident_id, turn_key=turn_key, leave_out=[about])
     if here:
         opened = open_arrest(simulation, law_id, here, turn_key=turn_key, pending=[*pending, *charged])

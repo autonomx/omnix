@@ -305,6 +305,10 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
             asked_for = {**asked_for, "choice": aimed}  # the choice named as the target ("skill:netcraft")
         slots = _slots(asked_for, target=target, scene=scene,
                        choices=list(choices) if choices is not None else None, family=family)
+        if slots.claim and family == "talk" and kind == "person" and row.get("asks") is not True:
+            family, reason = "check", "check:deceive"  # a claim is tested (stealth-and-intrigue.md, 6)
+        elif slots.claim and reason != "check:deceive":
+            slots = slots.model_copy(update={"claim": "", "claim_name": ""})
         kept.append(IntentCandidate(family=family, target_id=target or None, target_kind=kind or None,  # type: ignore[arg-type]
                                     confidence=confidence, reason=reason, second_target_id=second or None,
                                     slots=slots, asks=row.get("asks") is True))
@@ -712,6 +716,10 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
         # "What can I make here?" is the rule's to answer, with the goods each takes; a refused craft makes nothing.
         return ModelReading(reading=IntentCandidate(family="craft", confidence=readings[0].confidence,
                                                     reason=readings[0].reason, asks=True))
+    if readings and not line_asks and readings[0].slots.status == ("doings",) and _LISTENS.search(text):
+        # "I listen in on what they are saying" was told what the hero had found out so far: it is a try at hearing.
+        readings[0] = replace(readings[0], family="check", reason="check:notice", confidence=max(TRUSTED, readings[0].confidence),
+                              slots=ReadingSlots())
     if readings and readings[0].reason == "check:notice" and _LISTENS.search(text):
         # "I listen in on what Ilse and Teodor are talking about" was a try at noticing nothing in particular, though
         # the two had something under way: it is the same move as listening closer from the card (undertakings.md, 8).

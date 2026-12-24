@@ -17,7 +17,7 @@ from app.apps.rpg.world.map_wayside import STEPS, wayside_id, wayside_spot
 from app.apps.rpg.foundation.state import access as _sections
 
 from .travel_means import (
-    _assignment, _fill_here, _means, _route, _took, Choice, DEFAULT, marching_minutes, MINUTES_PER_TICK,
+    _assignment, _fill_here, _means, _place_name, _route, _took, Choice, DEFAULT, marching_minutes, MINUTES_PER_TICK,
     TravelResolution, walk, Walked,
 )
 
@@ -29,14 +29,16 @@ def _listed(assignment: Any, rows: list[str]) -> str:
 
 def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str, target: str, *, turn_key: str,
          segment: str, gone: int = 0, edge: Any = None, choice: Choice = DEFAULT,
-         stop_at: int | None = None) -> TravelResolution:
+         door: tuple[str, str] | None = None, stop_at: int | None = None) -> TravelResolution:
     """One road, from ``current`` to the neighbouring ``target``: the waterskin filled where water is free, the road
     walked (``walk``: meals, camps), and its changes (the turn counted, when ``counted`` is given) and what the hero
     sees there; or, when the body can go no further, a stop on the road (``stopped``, at the ``wayside_id`` spot as
     far along as the hero came). From a spot on the road, the rest of the way to one of its ends. ``gone``: the
-    minutes the turn's earlier roads took (the clock moves only at the turn's world tick)."""
+    minutes the turn's earlier roads took (the clock moves only at the turn's world tick). ``door``, on the journey's
+    last road: how the hero said they go in, and where they end if whoever keeps the place turns them away."""
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.assignment import HERO, assign
+    from app.apps.rpg.rules.intrigue.doors import at_the_door
     from app.apps.rpg.rules.ways import indoors
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -44,12 +46,13 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     locations = _d(world.get("locations"))
     name = _s(_d(locations.get(target)).get("name")) or target
     # Rides wait at a building's or a site's door and rejoin when the party moves on from there (section 5).
-    door = indoors(world, current) or indoors(world, target)
-    rejoined = [] if door else _rejoined(simulation, current)
+    inside = indoors(world, current) or indoors(world, target)
+    rejoined = [] if inside else _rejoined(simulation, current)
     if rejoined:
         document = reduce(dict(document), rejoined)[0]
         simulation = _d(_sections.simulation_state_of(document))
-    assignment = (assign(simulation, walk=True, rows=[]) if door else _assignment(simulation, current, choice))
+    assignment = (assign(simulation, walk=True, rows=[]) if inside else _assignment(simulation, current, choice))
+    let_in_lines: list[str] = []
     spot = wayside_spot(current)
     # the road walked, as its far end (``start_end``) and the share of it behind the hero (``start``)
     start_end, start = current, 0.0
@@ -102,6 +105,14 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
                                 [f"On the road to {name} you have nothing left to eat or drink."], minutes=minutes,
                                 died=walked.died, target=target, critical_at=walked.critical_at)
     simulation = _d(_sections.simulation_state_of(reduce(dict(document), body)[0]))  # the hero as they arrive
+    if door is not None and (looked := at_the_door(simulation, target, entering=door[0], minute=now + minutes,
+                                                   since=now)) is not None:
+        if not looked.opened:  # before anything an arrival gives (stealth-and-intrigue.md, 4)
+            return _turned_away(simulation, looked, [*([counted] if counted is not None else []), *body], passing,
+                                target, door[1], now + minutes, walked, ride_lines)
+        body = [*body, *looked.changes]
+        let_in_lines = looked.lines
+        simulation = _d(_sections.simulation_state_of(reduce(dict(document), body)[0]))
     present = routines.present_at(simulation, target, now + minutes, since=now)
     first_visit = target not in routines.visited(simulation)  # a first visit to a named place earns experience
     quests, quest_lines = arrival_changes(simulation, target, discovery_xp=DISCOVERY_XP if first_visit else 0)
@@ -130,7 +141,7 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     lines += _going_lines(going, paced, road)
     lines += ["You catch the rain in your waterskin on the way."] if caught else []
     lines += _road_lines(walked.camps, walked.used)
-    lines += customs_lines
+    lines += [*customs_lines, *let_in_lines]
     lines += routines.who_is_here(simulation, present, now + minutes, since=now, hero_at=target)
     from app.apps.rpg.rules.population import crowd_line
 
@@ -371,6 +382,25 @@ def _calm_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], means
     return max(1, half_up(base * amount(simulation, "time_pace") * means_k, 100 * K)) if base else 0
 
 
+def _turned_away(simulation: Mapping[str, Any], looked: Any, body: list[StateChange], passing: TimeAdvanced, target: str,
+                 back: str, minute: int, walked: Walked, ride_lines: list[str]) -> TravelResolution:
+    """Refused at the door they were dressed for (stealth-and-intrigue.md, 4): the road's time gone, the looks kept,
+    the hero back at ``back``, and never at the place: it counts as no visit."""
+    from app.apps.rpg.rules.crime.trespass import entry
+    from app.apps.rpg.session.turn.travel_cards import entry_cards
+
+    stored = routines.hero_location(simulation)
+    present = () if wayside_spot(back) is not None else tuple(routines.present_at(simulation, back, minute))
+    moved: list[StateChange] = [] if back == stored else [
+        LocationChanged(location_id=back, location_name=_place_name(simulation, back))]
+    asks = entry(simulation, target, arrives=minute, dressed=False) if looked.empty else None
+    lines = [*looked.lines, *ride_lines, *_road_lines(walked.camps, walked.used)]
+    return TravelResolution([*body, *looked.changes, *moved, PresenceChanged(location_id=back, present_npc_ids=present),
+                             passing], lines, minutes=walked.minutes, destination=back, target=target, turned_away=True,
+                            critical_at=walked.critical_at, ride_lines=ride_lines,
+                            choices=entry_cards(target, asks.name) if asks is not None and asks.ask else ())
+
+
 def _stopped(document: Mapping[str, Any], counted: TurnCounted | None, body: list[StateChange], passing: TimeAdvanced,
              walked: Walked, current: str, road: tuple[str, str], along: float, goal: str,
              route_id: str = "") -> TravelResolution:
@@ -393,7 +423,7 @@ def _stopped(document: Mapping[str, Any], counted: TurnCounted | None, body: lis
     changes = [*([counted] if counted is not None else []), *body, *moved, passing]
     if walked.ill and not walked.stopped:  # why is the illness's own line to say (rules/health/day.py)
         return TravelResolution(changes, [f"You set out for {goal}, and stop on the road, {_took(walked.minutes)} on.",
-                                          *_road_lines(walked)], minutes=walked.minutes, destination=here,
+                                          *_road_lines(walked.camps, walked.used)], minutes=walked.minutes, destination=here,
                                 target=road[1], critical_at=walked.critical_at, ill=True)
     stages = survival.stages(_d(_sections.simulation_state_of(reduce(dict(document), changes)[0])))
     need = max(stages, key=lambda key: (stages[key], key == "thirst"))

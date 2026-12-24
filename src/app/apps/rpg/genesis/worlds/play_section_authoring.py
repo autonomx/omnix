@@ -20,8 +20,9 @@ from app.security.tenant_context import current_tenant
 
 from .contracts import WorldRevisionDocument
 from .generation_jobs import canonical_hash
+from .intrigue_checks import intrigue_notes, trades, watch_notes
 from .lifecycle_service import require_world_writable
-from .lore_sections import lore_rows
+from .lore_sections import lore_rows, polity_rows
 from .play_section_checks import ammunition_notes, power_notes
 from .play_section_later import later_notes
 from .power_checks import tree_notes
@@ -41,6 +42,7 @@ from .world_play_sections import (
     with_play_sections,
 )
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.rules.politics.polities import from_factions
 from app.apps.rpg.rules.powers.contract import sources
 
 
@@ -107,9 +109,10 @@ def _shots(canon: Mapping[str, Any]) -> list[dict[str, str]]:
 
 def _references(revision: WorldRevisionDocument | None) -> dict[str, list[dict[str, str]]]:
     """What a section may name, for the editor's choices: the world's people, places, items, creatures, regions and
-    quests as launch reads them."""
+    quests as launch reads them, its groups, its governments' offices, and the trades there are."""
     if revision is None:
-        return {key: [] for key in ("people", "places", "items", "creatures", "regions", "quests", "shots")}
+        return {key: [] for key in ("people", "places", "items", "creatures", "regions", "quests", "shots", "groups", "trades",
+                                      "offices")}
     canon = dict(revision.canon)
 
     def named(rows: Any) -> list[dict[str, str]]:
@@ -127,6 +130,12 @@ def _references(revision: WorldRevisionDocument | None) -> dict[str, list[dict[s
         "regions": named(lore_rows(canon, "regions")),
         "quests": named(lore_rows(canon, "quests")),
         "shots": named(_shots(canon)),
+        "groups": named({clean_text(row.get("id")): row for row in [
+            *(row for row in canon.get("factions") or () if isinstance(row, Mapping)), *lore_rows(canon, "groups")]}.values()),
+        "trades": named({"id": trade, "name": trade.replace("_", " ")} for trade in trades(canon)),
+        "offices": named({"id": office, "name": clean_text(row.get("title"))}
+                         for polity in from_factions(polity_rows(canon)).values()
+                         for office, row in dict(polity.get("offices") or {}).items()),
     }
 
 
@@ -155,7 +164,9 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
          *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
          *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world)),
          *ward_notes(_places(revision), sources(_tree(world))),
-         *later_notes(parse_play_sections(drafted_canon)[0])]
+         *later_notes(parse_play_sections(drafted_canon)[0]),
+         *intrigue_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _places(revision)),
+         *watch_notes(world, revision, drafted_canon)]
         if revision is not None else []
     )
     return {
@@ -237,7 +248,7 @@ def draft_play_sections_from_lore(world_id: str, *, database: Any | None = None)
         raise ValueError(f"world_play_sections_need_a_published_revision:{world_id}")
     start = clean_text(dict(world.get("metadata") or {}).get("starting_location"))
     drafted = PlaySectionsDraft.model_validate(generate_play_sections(
-        revision, start_location_id=start, genre=clean_text(world.get("genre"))))
+        revision, start_location_id=start, genre=clean_text(world.get("genre")), world=world))
     return {"ok": True, "world_id": world_id, "document": drafted.model_dump(mode="json")}
 
 

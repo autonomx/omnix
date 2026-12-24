@@ -249,6 +249,34 @@
           "speech_style": "Dry, unhurried, a full stop after everything",
           "image_role": "portrait",
           "image_prompt": "Cyberpunk RPG concept art for Oda Brandt. An old dock worker with cropped white hair sits at the end of a long shed table, a worn rescue cutter beside her bowl. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:actors:halden-ferris",
+          "kind": "actor",
+          "name": "Halden Ferris",
+          "short_summary": "A Continuity Authority hearing officer who judges the station's cases from a closed ticket window.",
+          "description": "A Continuity Authority hearing officer who judges the station's cases from a closed ticket window. He reads every file twice, because the second reading is where the corporations hide things.\n\nHe was a claims clerk for eleven years, and still trusts a receipt over a witness.",
+          "public_truth": "Halden Ferris hears the cases of Black Rain Station, two mornings' worth of them every morning.",
+          "lived_detail": "He stamps his own hand by mistake about once a week, and leaves it there until it wears off.",
+          "location_id": "ent:places:black-rain-station",
+          "group_ids": [
+            "ent:groups:civic-continuity-authority"
+          ],
+          "culture_id": "ent:cultures:contract-citizens",
+          "goal": "Clear the docket before the licence that lets him hear it is sold",
+          "dependency": "The Authority's shrinking budget, and inspectors who bring him real evidence",
+          "current_pressure": "A contractor has offered to run the hearings by machine, at half the price",
+          "next_action": "Ask for the file nobody attached",
+          "reaction_conditions": [
+            "Softens for anyone who owns up before he asks",
+            "Hardens at a story that changes"
+          ],
+          "knowledge_limits": [
+            "Knows what is in the file, and that it is never everything"
+          ],
+          "speech_style": "Dry, exact, tired, with clerk's words for terrible things",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Halden Ferris. A thin, tired man in a worn municipal jacket sits behind the cracked glass of a closed ticket window, paper files stacked to his elbows and old ink on the back of his hand, in a leaking underground transit station. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
         }
       ]
     },
@@ -368,6 +396,57 @@
           "description": "A stamped tin token, good for one hot meal at the Red Knives' kitchen.\n\nThe kitchen has never turned one down. Hands who are owed a favour are paid in these, and some never spend them.",
           "rarity": "common",
           "image_prompt": "Cyberpunk RPG item art of a Union Meal Chit: a palm-sized stamped tin token with a rescue-cutter emblem worn smooth, lying on a wet steel table beside a dented bowl under a caged work lamp, rain on the dock window behind, shallow depth of field, muted teal and rust palette, no text, no logos, no watermark.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:filter-hood",
+          "kind": "equipment",
+          "item_type": "clothing",
+          "item_kind": "helm",
+          "covers": true,
+          "name": "Filter Hood",
+          "short_summary": "A rain hood with a filter mask stitched into it, worn up by half the platform.",
+          "description": "A rain hood with a filter mask stitched into it, worn up by half the platform.\n\nBlack Rain Station sells more of them on dry days than on wet ones. The cameras count hoods and give up; people who know your walk don't need the face.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Filter Hood: a charcoal waxed rain hood with a stitched-in filter mask, hanging from a kiosk hook with water beading on it, cold blue platform light behind. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:kestrel-duty-jacket",
+          "kind": "equipment",
+          "item_type": "clothing",
+          "item_kind": "light_armour",
+          "passes_for": "ent:groups:kestrel-dynamics",
+          "name": "Kestrel Duty Jacket",
+          "short_summary": "A contractor's jacket in Kestrel Dynamics grey, with the name strip picked off.",
+          "description": "A contractor's jacket in Kestrel Dynamics grey, with the name strip picked off.\n\nKestrel hires by the week and never collects its jackets, so the market has them. From across a street it is a guard; up close, somebody will ask whose shift you are on.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Kestrel Duty Jacket: a grey padded security contractor's jacket with a bare patch where the name strip was, folded on a market booth counter under magenta neon. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:courier-slicker",
+          "kind": "equipment",
+          "item_type": "clothing",
+          "item_kind": "light_armour",
+          "passes_for": "courier",
+          "name": "Courier Slicker",
+          "short_summary": "A courier's yellow slicker, cracked at the elbows, with a dead delivery tag on the chest.",
+          "description": "A courier's yellow slicker, cracked at the elbows, with a dead delivery tag on the chest.\n\nCouriers go in by the side and are gone before anyone has looked up. That is most of what the slicker is for.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Courier Slicker: a cracked yellow courier's rain slicker with a dead delivery tag clipped to the chest, on a wire hanger at a market booth, wet with neon-lit rain. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:skinprint-kit",
+          "kind": "equipment",
+          "item_type": "tool",
+          "disguise_kit": 3,
+          "name": "Skinprint Kit",
+          "short_summary": "A tin of printable skin, lash glue and colour, good for three faces.",
+          "description": "A tin of printable skin, lash glue and colour, good for three faces.\n\nClubs sell them for fun and fixers sell them for work. A face takes twenty minutes and lasts until you sleep.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Skinprint Kit: a dented flat tin holding strips of printable skin, small jars of colour and a folding mirror, open on a fixer's counter under magenta neon. Grounded industrial design, visible wear, no text or logos.",
           "image_role": "item"
         }
       ]
@@ -2983,6 +3062,7 @@
         },
         {
           "id": "ent:places:halcyon-memory-clinic",
+          "callers": ["courier"],
           "environment": {
             "climate_profile_id": "coast",
             "weather": "Rainy",
@@ -3010,6 +3090,7 @@
         },
         {
           "id": "ent:places:meridian-stack-77",
+          "callers": ["courier"],
           "environment": {
             "climate_profile_id": "coast",
             "weather": "Rainy",

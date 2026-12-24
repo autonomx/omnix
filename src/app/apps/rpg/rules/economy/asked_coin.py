@@ -44,6 +44,10 @@ def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     if _s(row.get("npc_id")) not in present:
         return Payment(lines=[f"{name} isn't here to pay."], refused=True)
+    from app.apps.rpg.rules.intrigue.gate import joins, only_knows
+
+    if joins(simulation, _s(row.get("subject"))) and (stranger := only_knows(simulation, _s(row.get("npc_id")))):
+        return Payment(lines=[stranger], refused=True)
     if purse(simulation) < amount:
         return Payment(lines=[f"You don't have {coins(amount, simulation)} for {name}."], refused=True)
     return Payment([PurseChanged(delta_copper=-amount, reason=f"{asks.PAY_REASON}{ask_id}",

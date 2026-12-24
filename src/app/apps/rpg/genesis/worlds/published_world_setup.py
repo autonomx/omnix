@@ -76,6 +76,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "roams": character.get("roams") is True,
                 # the law that wants them, and its reward (crime-and-law.md, 14)
                 "wanted_by": dict(_mapping(character.get("wanted_by"))),
+                "captive": dict(_mapping(character.get("captive"))),  # who holds them (stealth-and-intrigue.md, 15)
                 # the creed and devotion its author gave them (belief-and-culture.md, section 4, step 1.2): "none" is
                 # a choice too; a minor's is never read (they follow their guardian's)
                 "creed": clean_text(character.get("creed")),
@@ -171,6 +172,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             **({"spots": spots} if (spots := place_spots(row)) else {}),
             # The wards on it (powers.md, 10): what each bars, sees or holds stays on the server until it gives way.
             **({"wards": wards} if (wards := [dict(ward) for ward in _rows(row.get("wards"))]) else {}),
+            # The trades that come and go here, whose dress opens its door (stealth-and-intrigue.md, 4).
+            **({"callers": callers} if (callers := [clean_text(trade) for trade in row.get("callers") or ()
+                                                    if clean_text(trade)]) else {}),
         }
     return {
         "schema_version": WORLD_MODEL_SCHEMA,
@@ -190,13 +194,16 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 if isinstance(item.get(key), (str, int, dict)) and not isinstance(item.get(key), bool) and item.get(key)},
              # what one blow, shot or use costs in a fight, and how often a turn holds it (action-points.md, 3); how
              # many uses a device holds (powers.md, section 3)
-             **{key: item[key] for key in ("points", "a_turn", "device_uses")
+             **{key: item[key] for key in ("points", "a_turn", "device_uses", "disguise_kit")
                 if isinstance(item.get(key), int) and not isinstance(item.get(key), bool) and item.get(key)},
              # how many shots a weapon is loaded with (0: it isn't), and what reloading it costs (ammunition.md, 3)
              **{key: item[key] for key in ("holds", "reload")
                 if isinstance(item.get(key), int) and not isinstance(item.get(key), bool)},
              # what a weapon shoots, and which type shots are (ammunition.md, 2)
              **({"ammunition": clean_text(item.get("ammunition"))} if clean_text(item.get("ammunition")) else {}),
+             # what hides who somebody is: a hood, or the dress of a group or a trade (stealth-and-intrigue.md, 4)
+             **({"covers": True} if item.get("covers") is True else {}),
+             **({"passes_for": clean_text(item.get("passes_for"))} if clean_text(item.get("passes_for")) else {}),
              # the powers a writing holds (powers.md, section 9)
              **({"teaches_powers": _teaches(item.get("teaches_powers"))} if _teaches(item.get("teaches_powers")) else {}),
              # what using it does, where its author says so (gear-and-items.md section 8)
@@ -255,7 +262,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"conduct_label": sections.conduct.model_dump(mode="json")} if sections.conduct else {}),
         # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
         **({"watch": [{key: value for key, value in row.model_dump(mode="json", exclude_none=True).items()
-                       if value or key not in {"forbids", "licence"}} for row in sections.watch]} if sections.watch else {}),
+                       if value or key not in _SAID_ONLY} for row in sections.watch]} if sections.watch else {}),
         # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.
         **({"brokers": [row.model_dump(mode="json") for row in sections.brokers]} if sections.brokers else {}),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.
@@ -280,6 +287,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                    if clean_text(quest.get("id"))},
     }
 
+
+# A watch's row keeps these only when the world says them.
+_SAID_ONLY = frozenset({"forbids", "licence", "court_id", "judge_id", "judge_office", "court_name"})
 
 # Who will travel with the player when asked, from the world's own words: a "guide and first companion" at
 # once, a "reluctant protector" once trusted.

@@ -394,16 +394,18 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
     """A person and the hero, as the hero could tell it: how they take the hero, whether they know the hero's name
     (Q-128), what they remember of the hero (Q-75), the hero's trades with them, what they sell, and the quests they
     gave. Never their trust as a number, a secret, or a quest the log does not hold."""
-    from app.apps.rpg.rules.contracts import memories_of
     from app.apps.rpg.rules.dialogue.names import knows_hero_name
-    from app.apps.rpg.rules.dialogue.plan import stance_toward_hero
     from app.apps.rpg.rules.economy.dealings import dealings_with
     from app.apps.rpg.rules.economy.trade import stock_left
+    from app.apps.rpg.rules.intrigue.esteem import shown_to_hero
+    from app.apps.rpg.rules.intrigue.view import on_card
     from app.apps.rpg.rules.secrets import for_the_model
+
+    regard, memories = shown_to_hero(simulation, npc_id)  # as the hero could know it, whatever a guise has done
 
     remembers = [{"day": int(row.get("day") or 1), "text": _s(row.get("text")),
                   **({"promise": _s(row.get("status")) or "open"} if row.get("kind") == "promised" else {})}
-                 for _, row in sorted(enumerate(memories_of(simulation, npc_id)), reverse=True,
+                 for _, row in sorted(enumerate(memories), reverse=True,
                                       key=lambda item: (int(item[1].get("day") or 1), item[0])) if _s(row.get("text"))]
     dealings = [re.sub(r"^the hero ", "You ", line) for line in dealings_with(simulation, npc_id)]
     world = _d(_sections.world_model_of(simulation))
@@ -413,10 +415,10 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
               for quest in (_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests")))
               if npc_id in {_s(quest.get("giver_id")), _s(quest.get("offered_by"))} and _s(quest.get("title"))
               and _s(quest.get("status")) != "held"]
-    return {"regard": stance_toward_hero(simulation, npc_id), "knows_your_name": knows_hero_name(simulation, npc_id),
+    return {"regard": regard, "knows_your_name": knows_hero_name(simulation, npc_id),
             "remembers": [{**row, "text": for_the_model(row["text"], secrets)} for row in remembers],
             "dealings": for_the_model(dealings, secrets), "sells": list(dict.fromkeys(sells)), "quests": quests,
-            **_kin_lines(simulation, npc_id)}
+            **_kin_lines(simulation, npc_id), **on_card(simulation, npc_id)}
 
 
 def _kin_lines(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:

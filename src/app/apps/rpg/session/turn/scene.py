@@ -242,7 +242,7 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
             add(_s(row.get("ask_id")), "ask", ask_name(state, row), True)
         for row in open_hushes(state, npc_id):  # a witness's price for keeping quiet (crime-and-law.md, 7)
             add(hush_id(_s(row.get("act_id")), npc_id), "ask", hush_name(state, row), True)
-    from app.apps.rpg.rules.crime.dealings import choices as law_choices
+    from app.apps.rpg.rules.crime.dealings import readable as law_choices
 
     for law_id, name in law_choices(state):  # what the hero can do with the law now (crime-and-law.md, 9, 10)
         add(law_id, "law", (name,), True)
@@ -262,6 +262,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in rite_choices(state):  # the hero's acts of faith (belief-and-culture.md, 6)
         add(act_id, "rite", (name,), True)
+    from app.apps.rpg.rules.intrigue.moves import to_read as stealth_choices
+
+    for act_id, name in stealth_choices(state):  # a guise to put on or take off (stealth-and-intrigue.md, 4)
+        add(act_id, "stealth", (name,), True)
     from app.apps.rpg.rules.undertakings.moves import choices as undertaking_choices
 
     for move_id, name in undertaking_choices(state):  # a hand in what someone is up to (undertakings.md, 9)

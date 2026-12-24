@@ -186,6 +186,13 @@ def _member_here(at: _At, target: str) -> str:
     return target if target in at.members and target in at.here else ""
 
 
+def _only_knows(at: _At, target: str) -> str:
+    """Why they won't do it with whoever they take the hero for (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    return only_knows(at.simulation, target)
+
+
 def _ended(at: _At, result: str, cause: Mapping[str, Any]) -> list[StateChange]:
     """It ends now, by the hero's hand: its kind gives back what its pot raised, else it ends when its pot is empty."""
     from app.apps.rpg.foundation.state import coin_book as _book
@@ -221,6 +228,8 @@ def ask_in(at: _At, target: str) -> Moved:
         return _no("They want nothing more to do with you.")
     if not npc:
         return _no("None of them is here to ask.")
+    if stranger := _only_knows(at, npc):
+        return _no(stranger)
     if not (_has(at, "what") or _has(at, "who")):
         return _no("You know too little of it to ask to be let in.")
     name = _name(at.simulation, npc)
@@ -345,6 +354,8 @@ def advise(at: _At, choice: str) -> Moved:
         return _no("Say whether it should be later or earlier.")
     if head not in at.here:
         return _no("The one who leads it isn't here.")
+    if stranger := _only_knows(at, head):
+        return _no(stranger)
     shift = DAY if choice == "later" else -DAY
     start, end = int(window.get("from") or 0) + shift, int(window.get("to") or 0) + shift
     last = max((int(_d(step).get("to") or 0) for step in _l(at.row.get("steps"))
@@ -431,7 +442,9 @@ def warn(at: _At, target: str) -> Moved:
     name = _name(at.simulation, target)
     if aim.get("warned"):
         return _no(f"{name} has been warned already.")
-    if _trust(at, target) < F.WARN_TRUST and not _believed(at):
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
+
+    if trust_met(at.simulation, target) < F.WARN_TRUST and not _believed(at):
         return Moved([at.hero("warn", with_=target, believed=False)], [f"{name} doesn't believe you."])
     watching = sorted(set(at.members) & at.here)
     return Moved([PlanChanged(undertaking_id=at.undertaking_id, aim={**aim, "warned": {"day": at.day, "by": target}},
@@ -498,6 +511,8 @@ def turn(at: _At, target: str) -> Moved:
     npc = _member_here(at, target)
     if not npc:
         return _no("None of them is here.")
+    if stranger := _only_knows(at, npc):
+        return _no(stranger)
     if (set(at.members) & at.here) - {npc}:
         return _no("Not with the others there.")
     name = _name(at.simulation, npc)
@@ -531,6 +546,8 @@ def answer_need(at: _At, target: str) -> Moved:
     who = _s(trouble.get("who"))
     if target != who or who not in at.here:
         return _no("The one it is for isn't here.")
+    if stranger := _only_knows(at, who):
+        return _no(stranger)
     cost = int(trouble.get("sum") or 0)
     if purse(at.simulation) < cost:
         return _no(f"It would take {coins(cost, at.simulation)}, more than you carry.")
@@ -782,11 +799,14 @@ def chosen(simulation: Mapping[str, Any], choice: str, *, turn_key: str = "", pr
 
 # -- being told: a consequence step ---------------------------------------------------------------------------------
 
-def told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
+def told(simulation: Mapping[str, Any], applied: Sequence[StateChange],
+         whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """A member who trusts the hero far enough, holds nothing against them and has just spoken with them brings it up
-    and asks them in (section 8: being told): the hero learns what it is. Once: only while the hero has no part."""
+    and asks them in (section 8: being told): the hero learns what it is. Once: only while the hero has no part. Nobody asks in whoever they take for a stranger."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue.disposition import trust_of
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
+    from app.apps.rpg.rules.intrigue.quests import takes_for_another
     from app.apps.rpg.rules.undertakings.steps import live
 
     spoken = {change.npc_id for change in applied if isinstance(change, DialogueExchanged)}
@@ -800,11 +820,12 @@ def told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple
                 _s(_d(row.get("aim")).get("against")) == "hero":  # never asked into one aimed at them
             continue
         npc = next((one for one in D.members(row) if one in spoken and trust_of(simulation, one) >= F.INVITE_TRUST
-                    and not D.held(row, one)), "")
+                    and not D.held(row, one) and not takes_for_another(simulation, one, whom)), "")
         if not npc:
             continue
         from app.apps.rpg.rules.undertakings.finding import facts_of
 
+        out += show_first(simulation, npc, whom)
         out += [HeroPartChanged(undertaking_id=undertaking_id, part="invited", by=npc,
                                 did={"move": "told", "with": npc}, day=day),
                 *[UndertakingLearned(undertaking_id=undertaking_id, fact=fact, value=value, how="told", source=npc,

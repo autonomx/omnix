@@ -13,6 +13,7 @@ interface FormContext {
 
 const REF_LABELS: Record<RefKind, string> = {
   people: 'People', places: 'Places', items: 'Items', creatures: 'Creatures', regions: 'Regions', quests: 'Quests', shots: 'Ammunition',
+  groups: 'Groups', trades: 'Trades', offices: 'Offices',
 };
 
 /** A condition on the world's facts (EV-1), ``{fact: value}``, as an author writes it: ``fact=value, …``. */
@@ -55,6 +56,32 @@ function RefSelect({ field, value, onChange, context }: {
         </optgroup>
       ))}
     </select>
+  );
+}
+
+/** Several of the world's, each by name: those chosen, and one more to choose. */
+function RefsInput({ field, value, onChange, context }: {
+  field: Extract<PlayField, { kind: 'refs' }>;
+  value: unknown;
+  onChange: (next: string[]) => void;
+  context: FormContext;
+}) {
+  const chosen = Array.isArray(value) ? value.map(String) : [];
+  const known = new Map(field.refs.flatMap((kind) => context.refs[kind].map((row) => [row.id, row.name] as const)));
+  return (
+    <span className="rpg-play-refs">
+      {chosen.map((id) => (
+        <button aria-label={`Take out ${known.get(id) ?? id}`} className="rpg-secondary-button" key={id} type="button" onClick={() => onChange(chosen.filter((other) => other !== id))}>
+          {known.get(id) ?? `${id} (not in this world)`} ×
+        </button>
+      ))}
+      {chosen.length < (field.max ?? Infinity) ? (
+        <select aria-label="Add one" value="" onChange={(event) => { if (event.currentTarget.value) onChange([...chosen, event.currentTarget.value]); }}>
+          <option value="">Add…</option>
+          {[...known].filter(([id]) => !chosen.includes(id)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      ) : null}
+    </span>
   );
 }
 
@@ -118,7 +145,7 @@ function SubjectInput({ kind, value, onChange, context }: { kind: unknown; value
       </select>
     );
   }
-  return <RefSelect field={{ key: 'subject', label: REF_LABELS[refs], kind: 'ref', refs: [refs] }} value={current} onChange={onChange} context={context} />;
+  return <RefSelect field={{ key: 'subject', label: REF_LABELS[refs[0]], kind: 'ref', refs }} value={current} onChange={onChange} context={context} />;
 }
 
 function PriceInput({ value, onChange, nullable, coins }: { value: unknown; onChange: (next: PlayRow | null) => void; nullable?: boolean; coins?: CoinUnit[] | null }) {
@@ -220,6 +247,8 @@ function FieldInput({ field, value, row, onChange, context }: {
       );
     case 'ref':
       return <RefSelect field={field} value={value} onChange={onChange} context={context} />;
+    case 'refs':
+      return <RefsInput field={field} value={value} onChange={onChange} context={context} />;
     case 'tags':
       return <ParsedInput value={value} text={tagsText} parse={parseTags} onChange={onChange} />;
     case 'facts':
@@ -252,7 +281,7 @@ function FieldGrid({ fields, row, onChange, context }: {
       {fields.filter((field) => field.shown?.(row) ?? true).map((field) => {
         const wide = field.kind === 'list' || field.kind === 'group' || field.kind === 'textarea';
         const control = <FieldInput field={field} value={field.read ? field.read(row) : row[field.key]} row={row} onChange={(next) => onChange(field.edit ? field.edit(row, next) : { ...row, [field.key]: next })} context={context} />;
-        return wide || field.kind === 'price' || field.kind === 'lever'
+        return wide || field.kind === 'price' || field.kind === 'lever' || field.kind === 'refs'
           ? <div className={wide ? 'rpg-play-field is-wide' : 'rpg-play-field'} key={field.key} role="group" aria-label={field.label}><span>{field.label}</span>{control}</div>
           : <label className="rpg-play-field" key={field.key}><span>{field.label}</span>{control}</label>;
       })}

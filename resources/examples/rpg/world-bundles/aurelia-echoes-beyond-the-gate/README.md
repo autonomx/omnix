@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `18ea7e47266309121887121f5b855110e245655a1f7971d1d86b8b25d3b45ba9`
+Bundle SHA-256: `60dd5da17e2f609ad82da130d45934206d11a4d3adc541c1a5c447359759d483`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 

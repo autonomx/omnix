@@ -161,3 +161,31 @@ def test_invalid_provider_output_falls_back_to_deterministic_blocks() -> None:
     assert result.validation.passed is True
     assert result.writer_result.source == "deterministic_writer"
     assert len(result.writer_result.blocks) == len(plan.beats)
+
+
+def test_somebody_who_takes_the_hero_for_another_never_says_their_name() -> None:
+    """stealth-and-intrigue.md, 18: the narrator knows both names; a fooled person's words hold only the one."""
+    from dataclasses import replace
+
+    from app.apps.rpg.narration.narrative_engine.writer import writer_payload
+
+    request, evidence, plan = _setup()
+    guise = {"goes_as": "Tam Reeve, a porter", "hero": "Lonewarrior", "uneasy": [{"npc_id": "npc:ines", "name": "Ines"}],
+             "taken_in": [{"npc_id": "npc:bran", "name": "Bran", "take_them_for": "Tam Reeve, a porter"}]}
+    worn = replace(request, metadata={**request.metadata, "hero_guise": guise, "response_mode": "narration"})
+
+    def codes(speaker: str, asked: TurnPresentationRequest = worn) -> set[str]:
+        told = [_block_from_beat(beat, "Rain falls.") for beat in plan.beats]
+        said = '"Lonewarrior!"'
+        told[0] = replace(told[0], text=f"One says {said} and turns.",
+                          metadata={"quotes": [{"speaker_id": speaker, "start": 9, "end": 9 + len(said)}]})
+        return {issue.code for issue in NarrativeValidator().validate(asked, plan, evidence, tuple(told)).issues}
+
+    assert "fooled_names_hero" in codes("npc:bran")
+    assert "fooled_names_hero" not in codes("npc:ines")  # who knows may say it
+    assert "fooled_names_hero" not in codes("npc:bran", request)
+    payload = writer_payload(worn, plan, evidence)
+    assert payload["hero_guise"] == {"goes_as": guise["goes_as"], "taken_in": guise["taken_in"]}
+    assert payload["uneasy_about_the_hero"] == guise["uneasy"]
+    plain = writer_payload(replace(request, metadata={**request.metadata, "response_mode": "narration"}), plan, evidence)
+    assert "hero_guise" not in plain and not any("hero_guise" in rule for rule in plain["forbidden_rules"])

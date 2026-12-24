@@ -324,4 +324,29 @@ money word in a game master's text, the notice check made alone, and a search th
 in words) and 303 (the repairer's price) have tests but weren't tried again in play. Many readings added to
 the intent prompt have no line in the intent corpus.
 
+**Stealth and intrigue**, merged after these campaigns and tried in some thirty turns of two new ones on the merged code
+(document version 72): a hood bought, worn, and seen through by all who watched it go on, a false name, hiding with
+people about, listening in, somebody followed, a theft in the open. The faults found and fixed:
+
+- "I pull my hood up" was read as hiding, and taking a hood off or coming out of hiding when neither was so was told as
+  done: what can't be done now is shown to the reading too, and refused with the reason.
+- "I listen in on what they are saying" told what the hero had found out so far; it is a check of what they notice.
+- "Who am I to the people here?" now says whom the hero goes as and who has seen through it.
+- The refusal to hide says who is looking.
+- A keeper, a lender or somebody asked to vouch who takes the hero for another was told of the hero's bed, debt or
+  standing; coin given in a guise went by the hero's own trust.
+
+- "I give myself up to the watch" where nobody of the watch is was talk, or a question back; it is refused with the
+  reason, and so is paying a fine there.
+- A look at one thing from a cell left out that the hero is locked in, and for how long.
+- An arrest whose offences always go before a court did not say so, so asking for a hearing was read as nothing on
+  offer. "Go quietly" now says it is to a hearing.
+
+Played on to the end of the law: a strongbox picked and robbed, an arrest with the goods returned, the cells, the
+evidence chest tried, the cell's lock picked, a second surrender, and the hearing at the Continuity
+Window before Halden Ferris: the charges read, a plea on the law that failed, each count found proved or not, and the
+time still to serve.
+
+Not played: a dress at a guarded door, a captive freed.
+
 **In the other worlds:** neither Aurelia nor the Market Road names who may lead its creeds' rites, so none is held there.

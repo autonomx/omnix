@@ -28,7 +28,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import undertakings_book as book
-from app.apps.rpg.foundation.state.changes import ConversationClosed, StateChange, UndertakingLearned
+from app.apps.rpg.foundation.state.changes import ConversationClosed, DoubtRaised, StateChange, UndertakingLearned
 
 DAY = 1440
 FACTS = ("who", "what", "where", "when", "why", "how")
@@ -39,6 +39,8 @@ LISTEN_DIFFICULTY = 13
 CAREFUL_SPEAKER = 2  # more, against a speaker of caution 4 or more
 SIGN_DAYS = 3  # seen at the same place for its steps within this many days
 CUE = "They lower their voices when you look over."
+FROM_HIDING = 2  # less, from hiding (stealth-and-intrigue.md, 12)
+CUE_UNSEEN = "They keep their voices down, and don't know you are there."
 WHAT = {"burgle": "a break-in", "venture": "a stall of their own", "revenge": "a grudge against you",
         "raise_coin": "raising a sum", "employment": "looking for work", "collect": "asking for what they're owed",
         "learn": "finding someone to teach them", "help": "helping someone in need",
@@ -221,8 +223,11 @@ def _speakers(row: Mapping[str, Any], pool: set[str], minute: int) -> tuple[str,
 
 def talk_topics(simulation: Mapping[str, Any], place: str, minute: int, pool: Sequence[str]) -> list[Talk]:
     """What of the world's undertakings the hero could overhear at ``place`` now, by id."""
+    from app.apps.rpg.rules.intrigue.hiding import concealed
+
     day, out = minute // DAY, []
     here = set(pool)
+    unseen = concealed(simulation) is not None  # they don't know anybody hears (stealth-and-intrigue.md, 12)
     for undertaking_id, row in sorted(live(simulation).items()):
         if row.get("end"):
             continue
@@ -231,7 +236,7 @@ def talk_topics(simulation: Mapping[str, Any], place: str, minute: int, pool: Se
             continue
         lead, other = pair
         people = [npc for npc in pair if npc in members(row)]
-        if lawless(row) and not (all(_careless(simulation, npc) for npc in pair) or _their_own(simulation, place, pair)):
+        if lawless(row) and not unseen and not (all(_careless(simulation, npc) for npc in pair) or _their_own(simulation, place, pair)):
             out.append(Talk(undertaking_id, lead, other, hushed=True,
                             learns=tuple(_who(simulation, undertaking_id, people, "seen", "", day))))
             continue
@@ -274,10 +279,13 @@ def pair_here(simulation: Mapping[str, Any], speakers: Sequence[str]) -> tuple[s
 
 
 def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers: Sequence[str] = (),
-           turn_key: str = "") -> Listened:
-    """The hero listens closer to two people's talk: a thread's, or the two chatter showed lowering their voices."""
+           turn_key: str = "", revision: int = 0, turn: int = 0) -> Listened:
+    """The hero listens closer to two people's talk: a thread's, or the two chatter showed lowering their voices. From
+    hiding it is easier, the two may have something else to speak of (``intrigue/overhearing``), and to fail is to
+    lose the hiding place (stealth-and-intrigue.md, section 12)."""
     from app.apps.rpg.rules import ambient_talk, routines
     from app.apps.rpg.rules.checks import check
+    from app.apps.rpg.rules.intrigue import hiding, overhearing
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     thread = ambient_talk.open_threads(simulation).get(conversation_id) if conversation_id else None
@@ -291,14 +299,20 @@ def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers
     if len(speakers) != 2:
         return _refused("There is nothing there to listen to.")
     found = pair_here(simulation, speakers)
-    if found is None:
-        return _refused("They are not talking of anything you could catch.")
-    undertaking_id, row = found
-    fact, value = next_fact(simulation, undertaking_id, row)
+    undertaking_id, row = found or ("", {})
+    fact, value = next_fact(simulation, undertaking_id, row) if found else ("", "")
     if not fact:
-        return _refused("You have heard all you will of it.")
+        kept = None if thread is not None else overhearing.between(simulation, speakers)
+        if kept is None:
+            return _refused("You have heard all you will of it." if found else
+                            "They are not talking of anything you could catch.")
+        heard = overhearing.hear(simulation, kept, turn_key=turn_key or f"listen:{kept.lead}", revision=revision)
+        talk = ambient_talk.guarded_talk(simulation, kept, heard, revision=revision) if heard.won else []
+        return Listened([*talk, *heard.changes], heard.lines, rolls=heard.rolls)
+    unseen = hiding.concealed(simulation) is not None
     lead = next((npc for npc in speakers if npc in members(row)), speakers[0])
-    level = LISTEN_DIFFICULTY + (CAREFUL_SPEAKER if character_of(simulation, lead).trait("caution") >= 4 else 0)
+    level = LISTEN_DIFFICULTY + (CAREFUL_SPEAKER if character_of(simulation, lead).trait("caution") >= 4 else 0) - (
+        FROM_HIDING if unseen else 0)
     tried = check(simulation, "notice", lead, turn_key=turn_key or f"listen:{undertaking_id}", difficulty=level)
     day = routines.clock(simulation) // DAY
     if tried.band in ("strong", "success", "cost"):
@@ -307,23 +321,34 @@ def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers
         return Listened([*tried.changes, *got], [*tried.lines, "You catch a little more of it."], rolls=tried.rolls)
     from app.apps.rpg.rules.undertakings.doubts import raised
 
+    given: list[StateChange] = []
+    told, saw = ["They notice you listening, and stop."], list(speakers)
+    if unseen:
+        given, told, saw = hiding.given_away(simulation, turn_key=turn_key or f"listen:{undertaking_id}", turn=turn)
+        given = [change for change in given if not (isinstance(change, DoubtRaised)
+                                                   and change.undertaking_id == undertaking_id)]  # its own is below
+    if not set(saw) & set(speakers):  # they heard something, or somebody else came upon the hero: the talk goes on
+        return Listened([*tried.changes, *given], [*tried.lines, *told], rolls=tried.rolls)
     stop = [ConversationClosed(conversation_id=conversation_id)] if thread is not None else []
-    doubt = raised(row, lead, "listened", f"listen:{turn_key or routines.clock(simulation)}", day,
-                   seen_by=[npc for npc in speakers if npc in members(row)])  # a reason they could have (section 10)
-    return Listened([*tried.changes, *stop, *doubt], [*tried.lines, "They notice you listening, and stop."],
-                    rolls=tried.rolls)
+    seers = [npc for npc in speakers if npc in members(row) and npc in saw]  # a reason they could have (section 10)
+    doubt = raised(row, lead if lead in seers else seers[0], "listened",
+                   f"listen:{turn_key or routines.clock(simulation)}", day, seen_by=seers) if seers else []
+    return Listened([*tried.changes, *stop, *given, *doubt], [*tried.lines, *told], rolls=tried.rolls)
 
 
 def cue(simulation: Mapping[str, Any], speakers: Sequence[str]) -> str:
     """Chatter's cue for two near the hero who really have something going between them (section 8): code's words,
     which say nothing of what; "" otherwise."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.intrigue.hiding import concealed
+    from app.apps.rpg.rules.intrigue.overhearing import between
 
     minute = routines.clock(simulation)
+    unseen = concealed(simulation) is not None
     for row in live(simulation).values():
         if not row.get("end") and _speakers(row, set(speakers), minute) is not None:
-            return CUE
-    return ""
+            return CUE_UNSEEN if unseen else CUE
+    return CUE_UNSEEN if unseen and between(simulation, speakers) is not None else ""
 
 
 # -- signs ------------------------------------------------------------------------------------------------------------

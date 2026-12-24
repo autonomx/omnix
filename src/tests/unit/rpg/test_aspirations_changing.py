@@ -7,7 +7,7 @@ from app.apps.rpg.rules.aspirations import day as D
 from app.apps.rpg.rules.aspirations import kinds as A
 from app.apps.rpg.rules.aspirations import nature, turns
 from app.apps.rpg.rules.dialogue import plan
-from app.apps.rpg.rules.party import members
+from app.apps.rpg.rules.intrigue import esteem
 from app.apps.rpg.rules.social import ties
 from app.apps.rpg.rules.undertakings import bent
 from tests.unit.rpg.test_aspirations_getting_there import BRINDLE, ORIK, _ambitious, _character, _wish
@@ -161,9 +161,9 @@ def test_the_hero_s_word_needs_one_they_know_of_and_their_trust_and_code_decides
     monkeypatch.setattr(bent, "character_of", _character(caution=4))
     assert turns.word(_sim(_learning_shop()), ELARA, turns.DISCOURAGE, 5) == ("", [])  # not told of it
     document = _told(_document())
-    monkeypatch.setattr(members, "bond", lambda *_: 0)
+    monkeypatch.setattr(esteem, "trust_met", lambda *_: 0)
     assert turns.word(_sim(document), ELARA, turns.DISCOURAGE, 5)[1] == []
-    monkeypatch.setattr(members, "bond", lambda *_: 30)
+    monkeypatch.setattr(esteem, "trust_met", lambda *_: 30)
     said, changes = turns.word(_sim(document), ELARA, turns.DISCOURAGE, 5)
     assert said == "they agree to put it aside for now"
     assert [(type(ch).__name__, getattr(ch, "state", None)) for ch in changes] == [

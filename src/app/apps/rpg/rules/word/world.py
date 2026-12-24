@@ -339,13 +339,17 @@ def crime_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
             if not known or not act:
                 continue
             word_id, text, subjects = f"crime:known:{_deed_key(act)}", f"Someone has robbed {_robbed(simulation, act)}.", []
-        elif isinstance(change, OtherDoerMoved) and change.state in ("held", "sought"):
+        elif isinstance(change, OtherDoerMoved) and (change.found or (
+                change.state in ("held", "sought") and not change.spoke)):
             act = _d(kept.get(change.act_id))
             if not act:
                 continue
             name = _person(simulation, change.npc_id)
-            word_id = f"crime:{change.state}:{_deed_key(act)}:{change.npc_id}:{change.day}"
-            text = (f"{name} has been taken to the cells for robbing {_robbed(simulation, act)}."
+            word_id = f"crime:{change.found or change.state}:{_deed_key(act)}:{change.npc_id}:{change.day}"
+            text = (f"{name} was heard for robbing {_robbed(simulation, act)}: "
+                    + ("it wasn't proved." if change.found == "acquitted" else "guilty.") if change.found else
+                    f"{name} has been taken to the cells for robbing {_robbed(simulation, act)}"
+                    + (", and will be heard in three days." if change.hearing else ".")
                     if change.state == "held" else
                     f"{name} is wanted by the watch for robbing {_robbed(simulation, act)}.")
             subjects = [change.npc_id]

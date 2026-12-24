@@ -17,10 +17,12 @@ AUTHORED_CANON = "published_world"
 # they like and don't and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
 # What a being can do and what hurts it, whom a power is learned from (powers.md, 9): also learned in play, by asking.
 _OF_POWERS = frozenset({"power_user", "powers", "harm", "teaches_powers", "wards"})
+# Who is held, by whom and where is learned in play too (stealth-and-intrigue.md, 17).
 # These in no part of the bible at all, whose places' entities go to the model whole (runtime_lore_materialization.py):
 # a ward's row says what it holds, and from whom it may be had (powers.md, 10).
-_LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "wards"})
-_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades",
+_LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "wards", "captive"})
+_LEARNED_BY_ASKING = frozenset({"guise", "freed"})  # a quest's conditions (stealth-and-intrigue.md, 7 and 15)
+_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "captive",
                               "roams"}) | _OF_POWERS
 
 
@@ -36,6 +38,25 @@ def _without_powers(value: Any) -> Any:
     if isinstance(value, Mapping):
         return {key: _without_powers(row) for key, row in value.items() if key not in _LEARNED_IN_PLAY}
     return [_without_powers(row) for row in value] if isinstance(value, (list, tuple)) else value
+
+
+def _asks_who(way: Any) -> bool:
+    """Whether a quest's way says what coat opens a door, or who is held (stealth-and-intrigue.md, 17)."""
+    whole = isinstance(way, Mapping) and ("all_of" in way or "conditions" in way)
+    rows = [*(way.get("all_of") or ()), *(way.get("conditions") or ())] if whole else way if isinstance(way, (list, tuple)) else [way]
+    return any(isinstance(row, Mapping) and _LEARNED_BY_ASKING & set(row) for row in rows)
+
+
+def _without_guised_ways(quest: dict[str, Any]) -> dict[str, Any]:
+    """The quest's row for its page, without those ways; a step of one such way keeps its summary alone."""
+    steps = []
+    for step in _rows(quest.get("steps")):
+        if step.get("any_of"):
+            step["any_of"] = [way for way in step["any_of"] if not _asks_who(way)]
+        elif _asks_who(step):
+            step = {key: step[key] for key in ("id", "summary") if key in step}
+        steps.append(step)
+    return {**quest, "steps": steps} if steps else quest
 
 
 def _slug(value: str) -> str:
@@ -256,6 +277,7 @@ def project_published_canon(
                 "visibility": "public",
             }
             if kind == "quest":
+                row = _without_guised_ways(row)
                 page = _page(document_id=f"lore:published:{_slug(entity_id)}", topic_id=topic_id, title=title,
                              value=row, canon_revision=revision)
                 if page is not None:

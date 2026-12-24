@@ -189,6 +189,7 @@ def act(at: _At) -> Moved:
 def stop(at: _At) -> Moved:
     """Step out and stop them: nothing taken, the hero has seen who, and each of them holds it against the hero."""
     from app.apps.rpg.rules.crime.others import stopped_by_hero
+    from app.apps.rpg.rules.intrigue.quests import takes_for_another
     from app.apps.rpg.rules.undertakings.finding import lawless
     from app.apps.rpg.rules.undertakings.troubles import grudge
 
@@ -211,6 +212,8 @@ def stop(at: _At) -> Moved:
     made = 0
     for npc in at.members:
         out.append(UndertakingLearned(undertaking_id=at.undertaking_id, fact="who", value=npc, how="seen", day=at.day))
+        if takes_for_another(at.simulation, npc):  # somebody else stopped them, for all they know
+            continue
         held = grudge(at.simulation, at.row, npc, why="stopped", day=at.day, key=at.undertaking_id, pending=made)
         made += len(held)
         out += held

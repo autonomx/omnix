@@ -59,6 +59,7 @@ _PROMISE_SETTLED = {"completed": "kept", "failed": "broken", "abandoned": "broke
 # What the rules saw the hero do, and how much it matters to the one who saw it.
 ATTACKED, SAW_ATTACK, WON_A_FIGHT, FORCED_A_LOCK, GIFT, QUEST_DONE = (
     "attacked", "saw_attack", "won_a_fight", "forced_a_lock", "gift", "quest_done")
+FREED = "freed"  # somebody the hero freed from those who held them (stealth-and-intrigue.md, 15)
 THREATENED, SAW_THREAT = "threatened", "saw_threat"  # a threat that went wrong (real-people.md, 4, Q-137)
 DEED = "deed"  # a deed a member saw (party.md, 2): its subject carries the turn and the kind
 SAW_KILLING = "saw_killing"  # a person who had yielded, finished in their sight (Q-182): its subject is the victim
@@ -69,7 +70,7 @@ SAW_ROMANCE = "saw_romance"
 # belief-and-culture.md, sections 5.1 and 7.2: a taboo broken in sight (its subject is the act's key), and a deed seen
 # by someone not of the party (its subject as a member's deed memory's): what belief's judging reads.
 SAW_PROFANED, SAW_DEED = "profaned", "saw_deed"
-IMPORTANCE = {ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
+IMPORTANCE = {FREED: 5, ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
               SAW_THREAT: 2, DEED: 2, SAW_PROFANED: 4, SAW_DEED: 2}
 SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 
@@ -84,9 +85,34 @@ def today(simulation: Mapping[str, Any]) -> int:
     return routines.clock(simulation) // MINUTES_PER_DAY + 1
 
 
-def memories_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
-    """What ``npc_id`` remembers of the hero, oldest first."""
+def memories_kept(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """Everything ``npc_id`` keeps, oldest first: of the hero, and of anybody they took the hero for."""
     return [_d(row) for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id)) if _d(row)]
+
+
+def memories_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """What ``npc_id`` remembers of the hero, oldest first: only what they know to be the hero's
+    (stealth-and-intrigue.md, 7), so Tam's gift is never the hero's."""
+    from app.apps.rpg.rules.intrigue.esteem import of_the_hero
+
+    return [row for row in memories_kept(simulation, npc_id)
+            if "guise" not in row or of_the_hero(simulation, npc_id, row)]
+
+
+def memories_met(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """What ``npc_id`` remembers of whoever they take the hero for now (the line writer's): a guise's own, or the
+    hero's."""
+    from app.apps.rpg.rules.intrigue.esteem import of_the_guise, seen
+
+    whom = seen(simulation, npc_id)
+    if not whom.fooled:
+        return memories_of(simulation, npc_id)
+    return [row for row in memories_kept(simulation, npc_id) if of_the_guise(whom, row)]
+
+
+def memories_shown(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """What they remember of the hero as the hero could know it: never one of a guise, whoever it is known to be."""
+    return [row for row in memories_kept(simulation, npc_id) if not row.get("guise")]
 
 
 def _when(day: int, now: int) -> str:
@@ -108,7 +134,7 @@ def recall(simulation: Mapping[str, Any], npc_id: str, topics: Iterable[str]) ->
     hero themself, each ranked by importance and then the newest; and up to 2 open promises not among them. A memory
     on another topic waits for the talk to turn to it. By day, oldest first, each with its day (a promise with its
     subject, which the writer names to settle it)."""
-    rows = memories_of(simulation, npc_id)
+    rows = memories_met(simulation, npc_id)
     asked = set(topics)
 
     def ranked(indexes: list[int]) -> list[int]:
@@ -139,6 +165,7 @@ def subjects(simulation: Mapping[str, Any], speaker_id: str, topics: Iterable[st
             names.update({_s(_d(fact).get("fact_id")): ", ".join(_s(topic) for topic in _l(_d(fact).get("topics")))
                           for fact in _l(_d(entry).get("facts"))})
     from app.apps.rpg.rules.aspirations.view import goals_told
+    from app.apps.rpg.rules.intrigue.rows import same_one
 
     names.update({f"goal:{_s(goal.get('goal_id'))}": _s(goal.get("summary")) for goal in goals_told(simulation, speaker_id)})
     quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
@@ -147,8 +174,8 @@ def subjects(simulation: Mapping[str, Any], speaker_id: str, topics: Iterable[st
     found = {_s(topic): names.get(_s(topic), "") for topic in topics if _s(topic)}
     found.update({_s(row.get("quest_id") or row.get("id")): _s(row.get("title")) for row in quests
                   if _s(row.get("giver_id") or row.get("offered_by")) == speaker_id
-                  and _s(row.get("status")) in {"active", "inactive"}})
-    for row in memories_of(simulation, speaker_id):  # a promise still open, which the hero's words may settle
+                  and _s(row.get("status")) in {"active", "inactive"} and same_one(simulation, speaker_id, row)})
+    for row in memories_met(simulation, speaker_id):  # a promise still open, which the hero's words may settle
         if _s(row.get("kind")) == "promised" and _s(row.get("status")) in {"", "open"} and _s(row.get("subject")):
             found.setdefault(_s(row.get("subject")), names.get(_s(row.get("subject")), ""))
     found = {key: (label if label and not names_a_secret(label, secrets) else key) for key, label in found.items() if key}
@@ -191,7 +218,7 @@ def remembered(simulation: Mapping[str, Any], speaker_id: str, proposals: Sequen
     secrets = tuple(secrets)
     spoken = meaning_words(said)
     keep = memory_per_person(simulation)
-    promises = {_s(row.get("subject")): row for row in memories_of(simulation, speaker_id)
+    promises = {_s(row.get("subject")): row for row in memories_met(simulation, speaker_id)
                 if _s(row.get("kind")) == "promised" and _s(row.get("status")) in {"", "open"}}
     changes: list[StateChange] = []
     for row in proposals[:MAX_PROPOSED]:
@@ -211,8 +238,13 @@ def remembered(simulation: Mapping[str, Any], speaker_id: str, proposals: Sequen
                                    subject=subject, text=_s(held.get("text")) or text,
                                    importance=_importance(held.get("importance") or row.get("importance")),
                                    status=settled or ("open" if kind == "promised" else ""),  # type: ignore[arg-type]
-                                   keep=keep))
+                                   keep=keep, **_as_made(held)))
     return changes
+
+
+def _as_made(row: Mapping[str, Any]) -> dict[str, Any]:
+    """A promise settled is still the one they were made: by the guise that made it (stealth-and-intrigue.md, 7)."""
+    return {**({"guise": dict(_d(row.get("guise")))} if row.get("guise") else {}), **({"knew": True} if row.get("knew") else {})}
 
 
 def _people(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -279,6 +311,8 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             note(change.npc_id, SAW_ATTACK, attacked[0], f"I saw the hero attack {victim}.")
         elif isinstance(change, RegardChanged) and change.reason == "pick_lock:noticed":
             note(change.npc_id, FORCED_A_LOCK, HERO, "I saw the hero try to force a lock.")
+        elif isinstance(change, RegardChanged) and change.reason == "rescued":
+            note(change.npc_id, FREED, HERO, "The hero freed me from those who held me.")
         elif isinstance(change, ItemRemoved) and change.to_npc:
             note(change.to_npc, GIFT, HERO, f"The hero gave me {_item_name(simulation, change.definition_id or change.item_id)}.")
         elif isinstance(change, ThreatAnswered):  # one witnessed event: the person, and each who saw it
@@ -322,14 +356,15 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
         if change.status == "completed" and helped:
             note(giver, QUEST_DONE, change.quest_id, f"The hero did {_s(quest.get('title')) or 'what I asked'} for me.")
         on = {change.quest_id, _s(quest.get("lead_topic"))} - {""}
-        for row in memories_of(simulation, giver):
+        for row in memories_kept(simulation, giver):  # whomever it was made to
             if (_s(row.get("kind")) == "promised" and _s(row.get("subject")) in on
                     and _s(row.get("status")) in {"", "open"}):
                 noted.append(MemoryNoted(
                     npc_id=giver, memory_id=memory_id(revision, giver, f"{SETTLED_TAG}{_s(row.get('subject'))}"),
                     day=int(row.get("day") or day), kind="promised", subject=_s(row.get("subject")),
                     text=_s(row.get("text"))[:MAX_TEXT] or "The hero promised.", importance=_importance(row.get("importance")),
-                    status=_PROMISE_SETTLED[change.status] if helped else "broken", keep=keep))  # type: ignore[arg-type]
+                    status=_PROMISE_SETTLED[change.status] if helped else "broken", keep=keep,  # type: ignore[arg-type]
+                    **_as_made(row)))
     _members_saw(simulation, [*changes, *noted], attacked, note, revision=revision)
     _profaned_seen(simulation, changes, note, onlookers)
     _strangers_saw(simulation, changes, note, onlookers, revision=revision)
@@ -416,5 +451,6 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
                  tag=f"{DEED}:{deed.kind}")
 
 
-__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEED", "SAW_PROFANED", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
+__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEED", "SAW_PROFANED", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED",
+           "memories_kept", "memories_met", "memories_of", "memories_shown",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

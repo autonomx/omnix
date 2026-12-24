@@ -85,6 +85,9 @@ class QuestStatusChanged(_Change):
     by_log: bool = False  # the player's own management of the quest log, not an event of the story
     # Why it ended, where the hero answers for it (conduct-and-character.md, 3): its time ran out, or they gave it up.
     cause: Literal["", "time", "given_up"] = ""
+    # How the hero went when they took it up before its giver (stealth-and-intrigue.md, 16): ``look`` is ``hero`` for
+    # their bare face under their own name, which takes an older look off the row.
+    look: dict[str, str] = Field(default_factory=dict)
 
 
 class QuestArchived(_Change):
@@ -140,6 +143,7 @@ class DialogueExchanged(_Change):
     manner: str = ""  # how the hero said it, the reading's label when it is one of MANNERS (party.md, 10: a flirt)
     small_talk: SmallTalkMark | None = None
     present: tuple[str, ...] = ()  # who was there and awake to hear it (conduct-and-character.md, step 1b)
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it
 
     def reported(self) -> "DialogueExchanged":
         """As the turn's outcome tells it: a mark's entries are people and places the hero has never heard of, and who
@@ -230,6 +234,7 @@ class KnowledgeShared(_Change):
     type: Literal["knowledge_shared"] = "knowledge_shared"
     npc_id: str = Field(min_length=1)
     fact_id: str = Field(min_length=1)
+    overheard: bool = False  # heard from hiding: this person never told the hero (stealth-and-intrigue.md, 12)
 
 
 # A group's standing with the hero, in words: the band's lower bound, highest first (EV-1, question 2).
@@ -352,6 +357,7 @@ class QuestOffered(_Change):
     quest: dict[str, Any] = Field(default_factory=dict)
     # An author's story is paid at the hero's level when it is offered (director-quests.md); not private.
     reward: dict[str, Any] = Field(default_factory=dict)
+    look: dict[str, str] = Field(default_factory=dict)  # how the hero went: a guise and the name given in it
 
 
 class CombatStarted(_Change):
@@ -683,6 +689,10 @@ class MemoryNoted(_Change):
     # A fight won that crime charged as the hero's assault (ambient-talk.md, 3): never told in company. Kept on the row
     # only when set, so no stored memory is reshaped.
     assault: bool = False
+    # Of a guise, not of the hero (stealth-and-intrigue.md, 7): its look and the name they were given; ``knew``: they
+    # knew who it was, and keep it to themself. Never sent, and kept on the row only when set.
+    guise: dict[str, str] = Field(default_factory=dict)
+    knew: bool = False
 
 
 class LocalMapEntered(_Change):

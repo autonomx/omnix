@@ -94,7 +94,11 @@ def _reason(simulation: Mapping[str, Any], npc_id: str, because: Mapping[str, An
         if wants_hidden(simulation, npc_id):
             return ""
         return "they gave up what they had long wanted" if event == T.GAVE_UP else "they got what they had long wanted"
-    return {T.CELLS: "they came out of the cells", T.YIELDED: "the hero beat them in a fight and let them go",
+    if event == T.YIELDED:
+        from app.apps.rpg.rules.intrigue.rows import doer
+
+        return f"{doer(simulation, npc_id, because)} beat them in a fight and let them go"
+    return {T.CELLS: "they came out of the cells",
             T.ROBBED: "they were robbed", T.SPOILED: "their work was spoiled",
             T.QUARREL: "a quarrel of theirs was never mended",
             T.EXAMPLE: "they have travelled with the hero"}.get(event, "")

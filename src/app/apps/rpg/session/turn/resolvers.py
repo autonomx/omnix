@@ -53,10 +53,12 @@ def outcome_lines(planned: PlannedAction, document: Mapping[str, Any]) -> list[s
         how_long = "a while" if waited == A_WHILE else said(waited)
         return [f"You wait {how_long} in {name}; time passes.", *routines.who_is_here(simulation, present, clock_minute(document), said="Around you"),
                 *crowd_line(simulation, location_id, clock_minute(document))]
+    stay = left_to_serve(simulation)
+    locked = [f"The hero is locked in a cell here: {-(-stay // 60)} hours are still to serve."] if stay else []
     if planned.target_id:  # a close look at one thing: what the world says of it
         looked = _looked_at(simulation, world, planned.target_id)
         if looked:
-            return [looked]
+            return [looked, *locked]
     lines = [f"You look around {name}.", *place_lines(simulation, location_id)]  # and what the world's facts changed
     lines += routines.who_is_here(simulation, present, clock_minute(document))
     lines += crowd_line(simulation, location_id, clock_minute(document))  # unnamed: a phrase, never people (population.md)
@@ -66,9 +68,8 @@ def outcome_lines(planned: PlannedAction, document: Mapping[str, Any]) -> list[s
         if asks:  # talking someone round, aimed at no one person, is of a crowd: it is here, though no one of it is named
             crowd = " The crowd it is about is here, unnamed." if {"persuade", "intimidate", "deceive"} & set(checks) else ""
             lines.append(f"What the hero is here to do: {asks}.{crowd}")
-    stay = left_to_serve(simulation)
-    if stay:  # behind a locked door: the sentence, and no paths to take (crime-and-law.md, 10)
-        return [*lines, f"The hero is locked in a cell here: {-(-stay // 60)} hours are still to serve."]
+    if locked:  # behind a locked door: the sentence, and no paths to take (crime-and-law.md, 10)
+        return [*lines, *locked]
     exits = routines.paths_from(world, location_id)
     if exits:
         lines.append(f"Paths lead to {', '.join(exits)}.")

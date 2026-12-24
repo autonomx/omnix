@@ -191,8 +191,13 @@ def dealings_told(simulation: Mapping[str, Any], npc_id: str) -> str:
 
     if not market_trade.active(simulation):
         return ""
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
+    if stranger := fooled(simulation, npc_id):  # a debt of the hero's is nothing to whoever they take them for
+        if lender_kind(simulation, npc_id):
+            return "they lend coin, but only to somebody they know"
     today, week = market_trade.today(simulation), market_trade.week(simulation)
-    for row in loans(simulation).values():
+    for row in () if stranger else loans(simulation).values():
         ends = (_s(row.get("borrower")), _s(row.get("lender_id")), _s(row.get("borrower_id")))
         if _s(row.get("state")) not in (OPEN, DEFAULTED) or not (ends[:2] == (HERO, npc_id) or ends[2] == npc_id):
             continue
@@ -223,6 +228,10 @@ def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outco
     if not lender:
         who = _name(simulation, target_id) if target_id else ""
         return Outcome(lines=[f"{who} does not lend coin." if who else "No one here lends coin."], refused=True)
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    if stranger := only_knows(simulation, lender):
+        return Outcome(lines=[stranger], refused=True)
     name = _name(simulation, lender)
     if any(_s(row.get("lender_id")) == lender and _s(row.get("borrower")) == HERO and _s(row.get("state")) == DEFAULTED
            for row in loans(simulation).values()):
@@ -276,6 +285,11 @@ def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcom
                            refused=True)
         owing = here or sorted(owing, key=lambda item: (_int(item[1].get("due")), item[0]))
     key, row = owing[0]
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    stranger = only_knows(simulation, _s(row.get("lender_id")))
+    if stranger and _s(row.get("lender_id")) in _present(simulation):  # one who is elsewhere is paid through their books
+        return Outcome(lines=[stranger], refused=True)
     today = market_trade.today(simulation)
     owed, remainder, weeks = owed_now(row, today, market_trade.week(simulation))
     have = purse(simulation)
@@ -298,6 +312,10 @@ def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int 
 
     if not target_id or target_id not in _present(simulation):
         return Outcome(lines=["Lend to whom? Name someone here."], refused=True)
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    if stranger := only_knows(simulation, target_id):
+        return Outcome(lines=[stranger], refused=True)
     name = _name(simulation, target_id)
     if amount <= 0:
         return Outcome(lines=[f"How much would you lend {name}?"], refused=True)
@@ -343,6 +361,7 @@ def _give(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue.asks import coin_asked, payable_asks
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
     from app.apps.rpg.rules.economy.asked_coin import pay_ask
     from app.apps.rpg.rules.interactions.items import GIFT_REGARD, GIFT_TRUST_CEILING
 
@@ -359,7 +378,7 @@ def _give(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome
         return Outcome(paid.changes, paid.lines, refused=paid.refused)
     to = market_trade.household_of_person(simulation, target_id, "sink:gift")
     changes: list[Any] = [PurseChanged(delta_copper=-amount, reason=f"given to {name}", counterparty=to)]
-    warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - _trust(simulation, target_id)))
+    warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust_met(simulation, target_id)))
     if warmed and amount >= median_meal(_world(simulation)):
         changes.append(RegardChanged(npc_id=target_id, name=name, delta=warmed, reason="coin_given"))
     return Outcome(changes, [f"You give {name} {coins(amount, simulation)}."])

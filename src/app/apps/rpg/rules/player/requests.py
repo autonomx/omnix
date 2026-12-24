@@ -57,6 +57,7 @@ def _whom_to_find(simulation: Mapping[str, Any], quests: list[dict[str, Any]]) -
     names: "Hear from Inspector Nadi Vale", and no one would say where Vale was."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.hero_knowledge import known_entries
+    from app.apps.rpg.rules.intrigue.captives import unknown_place
     from app.apps.rpg.rules.quest.progress import hero_ways
 
     world = _d(_sections.world_model_of(simulation))
@@ -73,9 +74,23 @@ def _whom_to_find(simulation: Mapping[str, Any], quests: list[dict[str, Any]]) -
         return []
     here, known = routines.hero_location(simulation), set(known_entries(simulation))
     now = routines.whereabouts(simulation, routines.clock(simulation))
-    found = [(who, getattr(now.get(who), "location_id", "")) for who in asked]
+    unknown = unknown_place(simulation)  # carried off: nobody knows where (stealth-and-intrigue.md, 15)
+    found = [(who, getattr(now.get(who), "location_id", "")) for who in asked if who not in unknown]
     return [f"{_s(_d(people[who]).get('name'))} is at {_s(_d(places[place]).get('name'))} at this hour." for who, place in found
             if place in places and place != here and (place in known or place in asked[who])][:4]
+
+
+def _for_the_hero_alone(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
+    """Why the giver of a main story's act or a deep quest, here and taking the hero for somebody else, won't have them
+    take it on (stealth-and-intrigue.md, 7): it is meant for the hero. "" for an ordinary one, or a giver elsewhere."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+    from app.apps.rpg.rules.quest.layers import layered
+    from app.apps.rpg.rules.routines import present_now
+
+    giver = _s(quest.get("giver_id"))
+    if not (isinstance(quest.get("arc"), Mapping) or layered(quest)) or giver not in present_now(simulation)[1]:
+        return ""
+    return only_knows(simulation, giver)
 
 
 def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome:
@@ -112,6 +127,8 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
                               refused=True, minutes=0)
     if status != "available":
         return RequestOutcome(lines=[f"{title} is already under way."], refused=True, minutes=0)
+    if stranger := _for_the_hero_alone(simulation, quest):
+        return RequestOutcome(lines=[stranger], refused=True, minutes=0)
     full = no_room(simulation, quest)
     if full:
         return RequestOutcome(lines=[full], refused=True, minutes=0)
@@ -133,7 +150,10 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
         if not taken:
             return RequestOutcome(lines=[why], refused=True, minutes=0)
         said = [why]
-    return RequestOutcome([*claimed, QuestStatusChanged(quest_id=_quest_id(quest), status="active"), *taken],
+    from app.apps.rpg.rules.intrigue.quests import taken_in
+
+    look = taken_in(simulation, _s(quest.get("giver_id") or quest.get("offered_by")))
+    return RequestOutcome([*claimed, QuestStatusChanged(quest_id=_quest_id(quest), status="active", look=look), *taken],
                           [f"You take on the quest {title}" + (f": {objective}." if objective else "."), *said])
 
 
@@ -368,7 +388,9 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
         if abilities:  # "What abilities have I got?" was told what more could be learned, never what they had
             lines.append(f"Your abilities: {', '.join(abilities)}.")
     if "standing" in topics:
-        lines += _standings(simulation)
+        from app.apps.rpg.rules.intrigue.view import told as goes_as
+
+        lines += goes_as(simulation) + _standings(simulation)  # "who am I to the people here?"
     if "wares" in topics:
         from app.apps.rpg.rules.economy.trade import wares_here
 

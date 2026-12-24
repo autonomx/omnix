@@ -12,7 +12,7 @@ from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.witnesses import WITNESSED
+from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
 from app.apps.rpg.rules.dialogue.scene import SMALL_TALK
 from app.apps.rpg.rules.noticing import may_have
 from app.apps.rpg.rules.wording import health_words
@@ -39,11 +39,13 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
     all of ``people`` were there for it and missed nothing in it (conduct-and-character.md, step 1b): whoever's line is
     written, or everyone in the scene the narrator tells. One left out is not made up for by an older one.
     ``to_a_person``: for the writer of a person's line, so without a turn that told the hero why something came about:
-    the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8)."""
+    the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8); and without one told of a
+    hero whom somebody there took for another (stealth-and-intrigue.md, 18)."""
     told: list[str] = []
     people = [person for person in people if person]
     rows = [row for row in _before(session, interaction_id)
-            if not (to_a_person and row.get("told_cause") is True) and may_have(row, people)]
+            if not (to_a_person and (row.get("told_cause") is True or row.get(TOLD_GUISE) is True))
+            and may_have(row, people)]
     tellings = _tellings(session, rows)
     for row in rows:
         text = _shown(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))

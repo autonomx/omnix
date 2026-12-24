@@ -24,7 +24,8 @@ COPPER = COIN_WORTH
 STAPLE_IDS = ("item:ration", "item:snack", "item:waterskin")
 # What a pack row keeps of its definition beside the snapshot: a description, food's and drink's size and quality.
 KEPT_FIELDS = ("description", "kcal", "ml", "quality", "augment_id", "permit",
-               "device_uses", "teaches_powers")  # a permit: the access it gives; a device, a writing (powers.md, 3 and 9)
+               "device_uses", "teaches_powers",  # a permit: the access it gives; a device, a writing (powers.md, 3 and 9)
+               "covers", "passes_for", "disguise_kit")  # what hides who somebody is (stealth-and-intrigue.md, 4)
 
 
 def copper_of(price: Any) -> int:
@@ -57,7 +58,8 @@ def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     equipment = _d(row.get("equipment"))
     found = gear.classify(_s(row.get("name")), type_word=_s(row.get("type") or row.get("category")),
                           authored_kind=_s(row.get("kind")) if _s(row.get("kind")) in gear.KINDS else "",
-                          slot=_s(equipment.get("slot")), world_types=words["types"], world_words=words["words"])
+                          slot=_s(equipment.get("slot")) or ("body" if _s(row.get("passes_for")) else ""),
+                          world_types=words["types"], world_words=words["words"])
     if found.kind == "ammunition":  # shots of a type the world or the engine has; of none, nothing a rule reads
         from app.apps.rpg.rules.interactions.ammunition import named_type
 

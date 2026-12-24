@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { RpgEntityPlayFields } from './RpgEntityPlayFields';
+import { RpgEntityPlayFields, withClearedFields } from './RpgEntityPlayFields';
 
 describe('RpgEntityPlayFields', () => {
   it("writes an item's gear: the slot it is worn in and its numbers", () => {
@@ -85,5 +85,45 @@ describe('RpgEntityPlayFields', () => {
     rerender(<RpgEntityPlayFields entity={{ id: 'npc:liora', kind: 'npc', profile: { ...profile, romance: 'open', exclusive: false } }} title="Liora" onChange={onChange} />);
     fireEvent.change(screen.getByLabelText('Wants to be the only one'), { target: { value: '' } });
     expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:liora', kind: 'npc', profile: { ...profile, romance: 'open' } });
+  });
+
+  it("writes a thing's part in a disguise, and who calls at a place", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<RpgEntityPlayFields entity={{ id: 'item:coat', kind: 'item' }} title="Coat" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(/Passes its wearer off as/), { target: { value: 'porter' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'item:coat', kind: 'item', passes_for: 'porter' });
+    fireEvent.click(screen.getByLabelText('Covers the face'));
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'item:coat', kind: 'item', covers: true });
+    fireEvent.change(screen.getByLabelText(/Make-up and false hair/), { target: { value: '3' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'item:coat', kind: 'item', disguise_kit: 3 });
+    rerender(<RpgEntityPlayFields entity={{ id: 'loc:hall', kind: 'location' }} title="Hall" onChange={onChange} />);
+    const callers = screen.getByLabelText(/Trades that come and go here/);
+    fireEvent.change(callers, { target: { value: 'porter, baker' } });
+    fireEvent.blur(callers);
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'loc:hall', kind: 'location', callers: ['porter', 'baker'] });
+  });
+
+  it('writes who is held when the story begins, and lets them go again', () => {
+    const onChange = vi.fn();
+    const ann = { id: 'npc:ann', kind: 'npc' };
+    const { rerender } = render(<RpgEntityPlayFields entity={ann} title="Ann" onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText('Is held when the story begins'));
+    expect(onChange).toHaveBeenLastCalledWith({ ...ann, captive: { by: '', at: '' } });
+    const captive = { by: '', at: 'loc:cellar', until_day: 9 };
+    rerender(<RpgEntityPlayFields entity={{ ...ann, captive }} title="Ann" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('And on that day'), { target: { value: 'dead' } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...ann, captive: { ...captive, then: 'dead' } });
+    fireEvent.change(screen.getByLabelText(/^Moved to/), { target: { value: 'loc:mill' } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...ann, captive: { ...captive, then: { moved: 'loc:mill' } } });
+    fireEvent.click(screen.getByLabelText('Is held when the story begins'));
+    expect(onChange).toHaveBeenLastCalledWith(ann);
+  });
+
+  it('sends null for a play field that was cleared, and for no other', () => {
+    const opened = { id: 'item:coat', kind: 'item', covers: true, points: 3, summary: 'A coat.' };
+    expect(withClearedFields(opened, { id: 'item:coat', kind: 'item', points: 3 })).toEqual({
+      id: 'item:coat', kind: 'item', points: 3, covers: null,
+    });
+    expect(withClearedFields(opened, opened)).toBe(opened);
   });
 });

@@ -4,7 +4,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Mapping, Sequence
 
-from app.apps.rpg.rules.economy import currency as _currency
 from app.apps.rpg.narration.narrative_engine import (
     AuthorityClass,
     BeatKind,
@@ -30,6 +29,9 @@ from app.apps.rpg.genesis.forge.turn_grounding import (
     TurnGroundingPacket,
     build_turn_grounding_packet,
     narrative_grounding_footer,
+)
+from app.apps.rpg.session.narration_facts import (
+    _fact_claims, _health, _life_facts, _market_words, _minor_names, _purse_left, _world_money,
 )
 from app.apps.rpg.session.first_telling import FirstTelling, note_first_telling
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
@@ -73,73 +75,6 @@ _TRIGGER_KIND = {
     "perceptual_change": "perceptual_change",
     "changed_return_visit": "changed_return_visit",
 }
-
-
-
-def _world_money(session: Mapping[str, Any]) -> dict[str, Any]:
-    """The world's own money for the writer and the claim check, when it names one; nothing for gold, silver and
-    copper, which both already know."""
-    world = _sections.world_model_of(_sections.simulation_state_of(session))
-    if _currency.units(world) == _currency.MEDIEVAL:
-        return {}
-    return {"money": _currency.told(world), "coin_words": list(_currency.words(world))}
-
-
-def _purse_left(result: Mapping[str, Any]) -> dict[str, Any]:
-    """What the hero has left after a trade, so its telling never has them spend their last coin when they didn't."""
-    if clean_text(_mapping(result.get("resolved_result") or result.get("result")).get("action_type")) != "trade":
-        return {}
-    from app.apps.rpg.rules.economy.trade import coins, purse
-
-    simulation = _sections.simulation_state_of(_mapping(result.get("session")))
-    return {"purse_left": coins(purse(simulation), simulation)} if simulation else {}
-
-
-def _market_words(session: Mapping[str, Any]) -> dict[str, Any]:
-    """What the market the hero stands in is short of, has plenty of and holds steady, for the claim check
-    (world-economy.md, 17); nothing outside a market."""
-    from app.apps.rpg.rules.economy.story import market_words
-
-    words = market_words(_sections.simulation_state_of(session))
-    return {"market_words": words} if words else {}
-
-
-def _life_facts(session: Mapping[str, Any]) -> dict[str, Any]:
-    """Who of the world's people is dead, has wed, has a child, for the claim check that refuses a narration claiming
-    one that wasn't committed (living-world.md, section 6)."""
-    from app.apps.rpg.rules.family.claims import facts
-
-    found = facts(_sections.simulation_state_of(session))
-    return {"life_facts": found} if found else {}
-
-
-def _health(session: Mapping[str, Any]) -> dict[str, Any]:
-    """The party's conditions and the place's outbreak for the writer, and who is ill or over it for the claim check
-    (disease-and-medicine.md, section 9)."""
-    from app.apps.rpg.rules.health.claims import facts, telling
-
-    simulation = _mapping(_sections.simulation_state_of(session))
-    told = telling(simulation)
-    return {"health_facts": facts(simulation), **({"health_told": told} if told else {})}
-
-
-def _fact_claims(session: Mapping[str, Any]) -> dict[str, Any]:
-    """What the hero could know to have changed of the sellers, regions and people the world's facts speak of, for the
-    claim check that refuses a change nothing bears out (delayed-consequences.md, section 8, Q-898). No unheard
-    landing is in it."""
-    from app.apps.rpg.rules.fact_claims import facts
-
-    found = facts(_sections.simulation_state_of(session))
-    return {"fact_claims": found} if found else {}
-
-
-def _minor_names(session: Mapping[str, Any]) -> dict[str, Any]:
-    """The names of the campaign's children and youths, for the claim check that refuses claimed harm to them
-    (family.md, section 4, Q-387)."""
-    from app.apps.rpg.rules.family.safety import minor_names
-
-    names = minor_names(_sections.simulation_state_of(session))
-    return {"minor_names": names} if names else {}
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -515,6 +450,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
         family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
     )
     from app.apps.rpg.rules.dialogue.asks import person_name
+    from app.apps.rpg.rules.crime.notice import present
+    from app.apps.rpg.rules.intrigue.hiding import concealed
+    from app.apps.rpg.rules.intrigue.telling import before_the_court, for_the_narrator
     from app.apps.rpg.rules.noticing import here_now, in_the_dark
     from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why, witnesses_of
 
@@ -524,7 +462,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     dark = in_the_dark(simulation, witnesses_of(session, interaction_id))
     # The member whose reaction the turn committed speaks it; the others are described, never quoted (party.md, 8),
     # like whoever is asleep and whoever noticed nothing of what the hero did (conduct-and-character.md, step 1b).
-    quiet = sorted({*quiet_members(simulation), *scene_now["asleep"], *dark["unaware"]})
+    unseen = concealed(simulation) is not None  # nobody but the companions knows the hero is there: none has words
+    around = present(simulation).awake if unseen else ()
+    quiet = sorted({*quiet_members(simulation), *scene_now["asleep"], *dark["unaware"], *around})
     told: dict[str, Any] = {"moment": moment(simulation, _mapping(session.get("setup_payload"))),
                             "quote_speakers": [who for who in quote_speakers(simulation) if who not in quiet]}
     for key, who in (("unaware", dark["unaware"]), ("unaware_of_lie", dark["fooled"])):
@@ -532,6 +472,14 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
             told[key] = [{"npc_id": npc_id, "name": person_name(simulation, npc_id)} for npc_id in who]
     if quiet:
         told["quiet_members"] = quiet
+    if unseen:
+        told["hero_hidden"] = True  # stealth-and-intrigue.md, 18
+    hearing = before_the_court(simulation)
+    if hearing:
+        told["hero_hearing"] = hearing  # stealth-and-intrigue.md, 18
+    guise = for_the_narrator(simulation)
+    if guise:
+        told["hero_guise"] = guise  # stealth-and-intrigue.md, 18: both names, and who takes the hero for whom
     reaction = member_reaction(simulation)
     if reaction and reaction["speaker_id"] not in quiet:
         told["member_reaction"] = reaction

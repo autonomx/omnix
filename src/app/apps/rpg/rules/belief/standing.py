@@ -144,6 +144,10 @@ def willingness_terms(simulation: Mapping[str, Any], npc_id: str, day: int | Non
     0 in a world with no creed and no culture."""
     if not W.any_belief(simulation):
         return 0
+    from app.apps.rpg.rules.intrigue.esteem import seen
+
+    if seen(simulation, npc_id).fooled:  # a creed has no standing with somebody nobody has met: outsiders alone
+        return U.outsiders_term(simulation, npc_id)
     day = K.today(simulation) if day is None else day
     return (creed_term(simulation, npc_id, day) + culture_term(simulation, npc_id, day)
             + U.outsiders_term(simulation, npc_id))
