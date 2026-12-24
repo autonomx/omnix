@@ -478,5 +478,10 @@ every market with the best lead there can be. The figures are thousandths of a c
   paid, a cheat ends with nothing at the best and with a heavy loss as a rule. For every 100 tries, 25 to 293 people have
   seen one and play no more for a month.
 
-**Owed:** the full unit and playthrough suites (the owner's); the intent gate on the `game` set, not run yet; the narration, latency and World Forge gates, since those
-prompts have changed; and the owner's reading of the games and contests written for the three worlds.
+**The intent gate** on the `game` set (24 lines, Haiku low, `docs/measurements/rpg-game-intent-haiku-low-2026-12-24*.json`):
+20 of 24 wholly right on the first run. "Keep your stake" was read as lending, so the prompt now says that it is a stake
+given back, and that a named opponent is the target. Three runs after that: 21, 22 and 22. What is left differs from run
+to run, and mostly asks the player again. No line that isn't cheating was read as cheating in any run.
+
+**Owed:** the full unit and playthrough suites (the owner's); the intent corpus, narration, latency and World Forge gates,
+since those prompts have changed; and the owner's reading of the games and contests written for the three worlds.

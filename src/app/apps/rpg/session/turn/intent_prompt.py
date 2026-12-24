@@ -143,7 +143,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
               "limb, nurse the sick, give a remedy, or look them over for what ails them; also asking a healer here to "
               "do it", frozenset({"", "person"})),
     "game": ("play a game with someone here, for nothing or for coin (dice, cards, a board, an arm-wrestle, a match of "
-             "skill), aimed at them, or at nothing when the line names no one; give back the stake just won from them; or "
+             "skill), aimed at the one the line names (\"I play Tom at dice\" at Tom), or at nothing when it names no one; give "
+             "back the stake just won from them, or let them keep it (\"keep your stake\": this, not lend); or "
              "a festival's contest, aimed at nothing: enter it, take part in it or watch it. Asking someone to play, or "
              "naming a stake to them, is this, with asks false (\"fancy a hand of cards?\", \"two coppers says I beat "
              "you\"); asking about a game, who plays or who won, is talk", frozenset({"", "person"})),
