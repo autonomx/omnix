@@ -91,7 +91,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
              rolls.term("Dimmed", afflictions.to_hit(participant(combat, actor_id))),
              *rolls.encumbrance_terms(numbers), *body]
     total = roll + rolls.total(terms)
-    defense = (int(target.get("defense") or 10) + max(0, cover) + int(target.get("unspent") or 0)
+    defense = (int(target.get("defense") or 10) + max(0, cover) + taken.braced + int(target.get("unspent") or 0)
                - (distance.CHARGE_DEFENCE if target.get("charging") else 0) + afflictions.defence(target))
     if target_id == "player":
         defense += boost(simulation, "defense")  # a running boost (gear-and-items.md section 8)
@@ -134,6 +134,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
             "condition_penalty": penalty, "target_defense": defense, "damage_applied": damage,
             "target_hp_before": before, "target_hp_after": after, "defeated": after <= 0,
             **({"critical": True} if critical else {}), **({"cover": cover} if cover > 0 else {}),
+            **({"braced": taken.braced} if taken.braced else {}),
             **_newly_flanked(combat, actor_id, target_id, causes), **({"guarded_by": taken.guard} if taken.guard and kind in GUARDED else {}),
             **({"stepped_between": aimed_at} if taken.perk else {}), **({"halved": True} if halved and damage else {}),
             **({"resisted": True, "material": material} if hit and blunted else {}),

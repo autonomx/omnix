@@ -8,8 +8,10 @@ plan gave; ``bands`` shows each fight beside it, by the habit that did best.
 
 ``habits`` puts each way foes have of moving (section 6) before each player, ``worth`` asks what a size, a reach and a
 pace are worth, and ``called`` what a creature is that the hero calls (section 12), beside a power that strikes.
+``skill`` asks what playing well is worth in the hardest of the standard fights: a hero who picks whom to strike, orders
+companions, uses powers and drinks potions, each by itself and all together, and one with a real campaign's health.
 
-    python scripts/rpg_tactics_sim.py [seeds] [table ...]     # tables: bands habits worth called
+    python scripts/rpg_tactics_sim.py [seeds] [table ...]     # tables: bands habits worth called skill
     python scripts/rpg_tactics_sim.py [seeds] --write-baseline
 """
 from __future__ import annotations
@@ -26,6 +28,7 @@ for path in (ROOT / "src", ROOT / "scripts"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from rpg_party_balance import HERO_BASE_HP  # noqa: E402
 from rpg_points_sim import (  # noqa: E402
     FOE,
     Row,
@@ -45,7 +48,11 @@ from rpg_points_sim import (  # noqa: E402
 from app.apps.rpg.foundation.state import reduce  # noqa: E402
 from app.apps.rpg.rules import ability_use  # noqa: E402
 from app.apps.rpg.rules.combat import summoning  # noqa: E402
-from app.apps.rpg.rules.combat.fight import fight  # noqa: E402
+from app.apps.rpg.rules.combat.fight import FightTurn, fight  # noqa: E402
+from app.apps.rpg.rules.combat.offers import item_price  # noqa: E402
+from app.apps.rpg.rules.interactions.items import inventory_items, use_item  # noqa: E402
+from app.apps.rpg.rules.party.orders import order  # noqa: E402
+from app.apps.rpg.rules.player.progression import level_growth  # noqa: E402
 from tests.support.rpg_grid import GridFight  # noqa: E402
 
 BASELINE = Path(__file__).with_name("rpg_tactics_baseline.json")
@@ -316,6 +323,157 @@ def _by_help(rows: Sequence[Row]) -> None:
             print(f"    {where:<5} {help_:<9} win {won:.3f}  left {left:.3f}   {'  '.join(f'''{row['won']:.2f}''' for row in mine)}")
 
 
+# -- what playing well is worth ------------------------------------------------------------------------------------------
+TREE = ROOT / "resources/examples/rpg/world-bundles/the-market-road/progression-tree.json"
+# What the sixteen points of a hero of level 9 buy of the warrior's path, with the skills these ask for. The skills' own
+# help to blows is left out, so the powers are worth no less than the table says.
+KIT = ("champion", "second_wind", "cleave", "power_strike")
+POTION: Row = {"item_id": "item:healing-potion", "name": "Healing Potion", "category": "potion", "qty": 3,
+               "description": "restores health"}
+A_NEW_HERO = 100  # the health and the stamina a campaign's hero begins with (session/new_game.STARTING_BUILDS)
+SKILLS: dict[str, frozenset[str]] = {  # the player, and what they do beside their habit
+    "plain": frozenset(),
+    "picks the target": frozenset({"aim"}),
+    "orders: strike mine": frozenset({"aim", "strike"}),
+    "orders: go round mine": frozenset({"aim", "flank"}),
+    "orders: guard me": frozenset({"guard"}),
+    "powers": frozenset({"powers"}),
+    "three potions": frozenset({"potions"}),
+    "everything": frozenset({"aim", "strike", "powers", "potions"}),
+    "plain, real health": frozenset({"health"}),
+    "everything, real health": frozenset({"aim", "strike", "powers", "potions", "health"}),
+}
+SKILL_HABITS = ("stand and strike", "let them come", "stand and shoot", "keep the narrowest place")
+
+
+class SkilledFight(GridFight):
+    """A fight by a hero who does more than strike whoever is nearest: ``does`` says what."""
+
+    does: frozenset[str] = frozenset()
+    shoots = False
+
+    def chosen(self) -> str:
+        """The most hurt of the foes the hero can get at from where they stand, else the nearest."""
+        def far(foe: str) -> int:
+            return max(abs(a - b) for a, b in zip(self.who(foe)["cell"], self.field.hero, strict=True))
+
+        def near(foe: str) -> bool:
+            return self.shoots or far(foe) <= 1
+
+        return min(_standing(self), key=lambda foe: (not near(foe), int(self.who(foe)["hp"]) if near(foe) else far(foe), foe), default="")
+
+    def do(self, action: str, target: str = "", **more: Any) -> FightTurn:
+        if action == "attack" and not target and "aim" in self.does:
+            aimed = super().do(action, self.chosen(), **more)
+            if not aimed.refused:
+                return aimed
+        return super().do(action, target, **more)
+
+    def after(self, changes: Sequence[Any], action: str, target: str = "", **more: Any) -> bool:
+        """A command with what it uses up taken first, as a turn does it; nothing is used up by one that is refused."""
+        before = self.document
+        self.document, _ = reduce(before, changes)
+        if self.do(action, target, **more).refused:
+            self.document = before
+            return False
+        return True
+
+    @property
+    def health(self) -> float:
+        return int(self.who("player")["hp"]) / int(self.who("player")["max_hp"])
+
+
+def _orders(play: SkilledFight, stance: str) -> None:
+    for npc_id in [key for key, row in play.combat["participants"].items() if row.get("side") == "party" and key != "player"
+                   and int(row.get("hp") or 0) > 0]:
+        said = order(play.document["simulation_state"], npc_id, stance, target="" if stance == "guard" else play.chosen(), ground=play.field)
+        if said is not None and not said.refused:
+            play.document, _ = reduce(play.document, said.changes)
+
+
+def _drink(play: SkilledFight) -> bool:
+    simulation = play.document["simulation_state"]
+    potion = next((row for row in inventory_items(simulation) if row.get("item_id") == POTION["item_id"]), None)
+    if potion is None or play.left < item_price(simulation, potion):
+        return False
+    drunk = use_item(simulation, POTION["item_id"], turn_key=f"{play.key}{play.count}")
+    return not drunk.refused and play.after(drunk.changes, "pass", cost=item_price(simulation, potion), thing="item:Healing Potion")
+
+
+def _use(play: SkilledFight, ability: Row, target: str = "") -> bool:
+    if ability_use.not_ready(play.document, ability) or ability_use.waits_for_peace(ability):
+        return False
+    return play.after(ability_use.spend(play.document, ability), "ability", target, ability=ability_use.in_fight(ability),
+                      ability_name=ability["name"], cost=ability_use.price(ability, 4))
+
+
+def _well(play: SkilledFight, turn: int, habit: Callable[[GridFight, int], None]) -> None:
+    """A turn: the orders, which cost nothing; health while half of it or more is gone; one power that strikes; the habit."""
+    play.document["state"]["played_turns"] = 10 + turn  # what a power's turns until it is ready are counted in
+    this_round = play.combat["round"]
+    for stance in play.does & {"strike", "flank", "guard"}:
+        _orders(play, stance)
+    known = {row["ability_id"]: row for row in ability_use.known(play.document)}
+    for ability_id in ("champion", "second_wind"):
+        if ability_id in known and play.health < 0.5:
+            _use(play, known[ability_id])
+    while "potions" in play.does and play.active and play.combat["round"] == this_round and play.health < 0.5 and _drink(play):
+        pass
+    for ability_id in ("cleave", "power_strike"):
+        if ability_id in known and play.active and play.combat["round"] == this_round and _use(play, known[ability_id], play.chosen()):
+            break
+    if play.active and play.combat["round"] == this_round:
+        habit(play, turn)
+
+
+def skill_row(asked: tuple[str, str, str, int, int, int, int]) -> Row:
+    """One standard fight by one habit, played plainly or better."""
+    skill, habit, room, level, members, many, seeds = asked
+    plays, shoots = PLAYERS[habit]
+    does = SKILLS[skill]
+    kit = [row for name in KIT for row in json.loads(TREE.read_text(encoding="utf-8"))["abilities"]
+           if row["ability_id"] == name and row["level_required"] <= level]
+
+    def one(seed: int) -> Row:
+        made = document(level, foe_of(level, many, members), weapon(4, shoots=shoots), members=members)
+        player = made["simulation_state"]["player_state"]
+        pool = A_NEW_HERO + (level - 1) * level_growth({"stats": player["stats"], "resources": {"stamina": {"max": 1}}})["stamina"]
+        player["resources"]["stamina"] = {"current": pool, "max": pool}
+        if "health" in does:
+            most = int(player["hp"]) - HERO_BASE_HP + A_NEW_HERO
+            player.update(hp=most)
+            player["resources"]["hp"] = {"current": most, "max": most}
+        if "potions" in does:
+            player["inventory_state"]["items"].append(deepcopy(POTION))
+        if "powers" in does:
+            made["state"].update(ability_tree={"abilities": kit}, ability_state={"unlocked": [row["ability_id"] for row in kit]})
+        play = grid_fight(made, seed, FOES_AT[:many], rows=ROOMS[room], hero=HERO_AT, of=SkilledFight)
+        assert isinstance(play, SkilledFight)
+        play.does, play.shoots = does, shoots
+        return map_fight_by(play, lambda _play, turn: _well(play, turn, plays))
+
+    runs = [one(seed) for seed in range(seeds)]
+    return {"skill": skill, "habit": habit, "room": room, "level": level, "members": members, "foes": many, **summary(runs)}
+
+
+def _skills(seeds: int) -> list[tuple[Any, ...]]:
+    return [(skill, habit, room, 9, 2, 4, seeds) for room in ROOMS for habit in SKILL_HABITS for skill in SKILLS]
+
+
+def _by_skill(rows: Sequence[Row]) -> None:
+    """Fights won with the habit that does best in each room, and with the one the plain player does best with, so that a
+    better figure is the skill's and not another habit's."""
+    print(f"    {'':<26} best habit   the plain one's   health left   {'  '.join(ROOMS)}")
+    plain = {room: next(iter(best([row for row in rows if (row["skill"], row["room"]) == ("plain", room)]).values())) for room in ROOMS}
+    for skill in SKILLS:
+        mine = [next(iter(best([row for row in rows if (row["skill"], row["room"]) == (skill, room)]).values())) for room in ROOMS]
+        same = [row for row in rows if row["skill"] == skill and row["habit"] == plain[row["room"]]["habit"]]
+        won, kept, left = sum(row["won"] for row in mine) / len(mine), sum(row["won"] for row in same) / len(same), sum(row["left"] for row in mine) / len(mine)
+        shown = [(row["won"], row["habit"]) for row in mine]
+        print(f"    {skill:<26} {won:.2f}         {kept:.2f}              {left:.2f}          "
+              f"{'  '.join(f'{one:.2f} {name}' for one, name in shown)}")
+
+
 def best(rows: Sequence[Row]) -> dict[str, Row]:
     """The habit that won most often in each standard fight, by its name."""
     found: dict[str, Row] = {}
@@ -328,8 +486,9 @@ def best(rows: Sequence[Row]) -> dict[str, Row]:
 
 TABLES: dict[str, tuple[Callable[[Any], Row], Callable[[int], list[tuple[Any, ...]]]]] = {
     "bands": (band_row, _bands), "habits": (habit_row, _habits), "worth": (worth_row, _worths),
-    "called": (called_row, _called)}
-SHOWN = {"bands": lambda rows: _against_the_baseline(rows), "habits": _by_habit, "worth": _by_worth, "called": _by_help}
+    "called": (called_row, _called), "skill": (skill_row, _skills)}
+SHOWN = {"bands": lambda rows: _against_the_baseline(rows), "habits": _by_habit, "worth": _by_worth, "called": _by_help,
+         "skill": _by_skill}
 
 
 def measure(name: str, *, seeds: int, jobs: int = 1) -> list[Row]:
