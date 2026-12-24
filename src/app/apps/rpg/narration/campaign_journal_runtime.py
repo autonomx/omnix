@@ -417,7 +417,8 @@ _FIRST_PERSON = (
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“])")
 # A roll as the game tells it: what was tried, and its dice (rules/checks.py). The hero writes how it came out.
-_ROLLED = re.compile(r"^(You (?:try to|work) .+?): d20 .* against \d+, a (strong success|success at a cost|success|failure)\.$")
+_ROLLED = re.compile(r"^(You (?:try to|work) .+?): d20 .* against \d+, "
+                     r"(?:.* )?a (strong success|success at a cost|success|failure)\.$")
 _CAME_TO = {"strong success": "succeed", "success": "succeed", "success at a cost": "succeed, at a cost", "failure": "fail"}
 _BARRED = re.compile(r"^(.+ bars your way(?: and strikes first)?): .+$")
 _SPOKE = re.compile(r"^(.+) answers \([^)]*\)\.$")

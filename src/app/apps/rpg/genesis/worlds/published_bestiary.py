@@ -88,14 +88,29 @@ def creature_ecology(row: Mapping[str, Any], play: Any = None, *, behaviour: str
 def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
     """What World Forge chose for a creature from the game's closed lists (enemies.md, 14), as ``CreaturePlay``
     fields, each kept only when it is on its list: its kind, archetype, company and behaviour, the terrain and site
-    kind it lives in, its regions and how common it is."""
+    kind it lives in, its regions, how common it is, and how it likes to stand, its build and its pace
+    (fight-tactics.md, 13). The lore row has them under names of their own, since publishing play takes every play field
+    off it; a world published before that has four of them under the play field's name."""
+    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS, ranged_foe
+    from app.apps.rpg.rules.combat.habits import HABITS
     from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
     from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
     from app.apps.rpg.rules.ecology import GROUPS
 
-    lists = {"kind": KINDS, "archetype": ARCHETYPES, "group": GROUPS, "behaviour": BEHAVIOURS}
-    chosen: dict[str, Any] = {key: clean_text(row.get(key)) for key, values in lists.items()
-                              if clean_text(row.get(key)) in values}
+    named = (("kind", "creature_kind", KINDS), ("archetype", "creature_archetype", ARCHETYPES),
+             ("group", "creature_company", GROUPS), ("behaviour", "creature_behaviour", BEHAVIOURS))
+    chosen: dict[str, Any] = {}
+    for key, own, values in named:
+        word = next((word for word in (clean_text(row.get(own)), clean_text(row.get(key))) if word in values), "")
+        if word:
+            chosen[key] = word
+    moves = clean_text(row.get("fights_from"))
+    if moves in HABITS and (moves != "keep_away" or ranged_foe({**row, "tags": row.get("traits")})):
+        chosen["moves"] = moves  # nobody keeps away without a shot: it fights by its archetype
+    if clean_text(row.get("build")) in SIZE_WORDS:
+        chosen["size"] = SIZE_WORDS[clean_text(row.get("build"))]
+    if clean_text(row.get("pace_word")) in PACES:
+        chosen["pace"] = clean_text(row.get("pace_word"))
     if clean_text(row.get("terrain")) in TERRAINS:
         chosen["terrains"] = (clean_text(row.get("terrain")),)
     if clean_text(row.get("site_kind")) in SITE_KINDS:
@@ -157,11 +172,13 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             # boss half of what it lost, by default; another all of it, as before).
             "resists": list(play.resists) if play is not None else [],
             **({"harm": play.harm.model_dump(mode="json", exclude_defaults=True)} if play is not None and play.harm else {}),
-            "phases": [phase.model_dump() for phase in play.phases] if play is not None else [],
+            "phases": [phase.model_dump(exclude_none=True) for phase in play.phases] if play is not None else [],
             "no_escape": bool(play is not None and play.no_escape),
             "recovers": (play.recovers if play is not None and play.recovers is not None else 0.5 if boss else 1.0),
             "boss": boss,
-            "behaviour": play.behaviour if play is not None and row.get("behaviour") else derived_behaviour(row),
+            # Its author's word, else World Forge's, else its lore's.
+            "behaviour": (play.behaviour if play is not None and row.get("behaviour") else None)
+            or chosen.get("behaviour") or derived_behaviour(row),
             "threat": threat,
             "loot": [drop.model_dump() for drop in play.loot] if play is not None else [],
             **creature_habitats(row, play),
@@ -199,6 +216,9 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             creature["ammunition"] = play.ammunition
         if play is not None and play.carries == "bite":  # what its bite gives (disease-and-medicine.md, 13)
             creature["carries"] = play.carries
+        # How it fights on the map, as far as somebody said (fight-tactics.md, 13).
+        creature.update({key: value for key in ("moves", "tactics", "size", "reach", "pace")
+                         if (value := getattr(play, key, None))})
         if play is not None and play.signature:  # a boss's own (enemies.md, 10)
             creature["signature"] = play.signature
         if play is not None and play.entrance:

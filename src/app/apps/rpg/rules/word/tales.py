@@ -173,7 +173,7 @@ def _claimable(row: Mapping[str, Any]) -> bool:
 def _check(simulation: Mapping[str, Any], kind: str, level: str, turn_key: str) -> tuple[bool, Any]:
     from app.apps.rpg.rules.checks import check
 
-    outcome = check(simulation, kind, "", turn_key=turn_key, difficulty=DIFFICULTY[level])
+    outcome = check(simulation, kind, "", turn_key=turn_key, difficulty=DIFFICULTY[level], second_chance=True)
     return outcome.band in {"strong", "success", "cost"}, outcome
 
 

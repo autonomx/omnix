@@ -87,7 +87,7 @@ export function diceLine(roll: RpgDiceRollPreview): string {
   const against = roll.against !== null && roll.against !== undefined ? ` against ${roll.against}` : '';
   const rolled = roll.edge && roll.other !== null && roll.other !== undefined
     ? `rolled ${roll.natural} and ${roll.other}, ${edgeWords(roll)}, kept ${roll.natural}` : `rolled ${roll.natural}`;
-  return `${roll.label}: ${rolled}${bonus}${against}${roll.result ? `, ${roll.result}` : ''}`;
+  return `${roll.label}: ${rolled}${bonus}${against}${roll.result ? `, ${roll.result}` : ''}${(roll.notes ?? []).map((note) => `, ${note}`).join('')}`;
 }
 
 /** The roll the game shows first (dice.md, Q-124): the player's line, and Roll to play it. */

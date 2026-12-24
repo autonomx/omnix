@@ -28,6 +28,8 @@ class RpgObserveMapRequestBody(_TypedRequestModel):
     detection_radius: int | None = _typed_field(default=None, ge=0, le=128)
     remember_terrain: bool | None = None
     expected_knowledge_revision: int | None = _typed_field(default=None, ge=0)
+    # One of the hero's powers, to have the grid mark where it may go (fight-tactics.md, 15).
+    aiming: str | None = _typed_field(default=None, max_length=200)
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_observer_routes_registered"
@@ -74,6 +76,7 @@ def register_rpg_observer_routes(router: APIRouter, state) -> None:
     ) -> dict[str, Any]:
         payload = dict(_body(request_body.model_dump(exclude_unset=True, by_alias=True)))
         expected = payload.pop("expected_knowledge_revision", None)
+        aiming = str(payload.pop("aiming", None) or "")
         try:
             policy = ObserverPerceptionPolicy.model_validate(payload)
             return observe_campaign_map(
@@ -83,6 +86,7 @@ def register_rpg_observer_routes(router: APIRouter, state) -> None:
                 expected_knowledge_revision=(
                     int(expected) if expected is not None else None
                 ),
+                aiming=aiming,
             )
         except Exception as exc:
             _raise_domain_error(exc)

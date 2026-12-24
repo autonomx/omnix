@@ -16,6 +16,7 @@ it, and the game master (EV-0), crafting (EV-5) and areas filled in (EV-10) read
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import lru_cache
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -80,6 +81,7 @@ def _band(value: float, spread: float = 0.35) -> Band:
     return Band(low=max(0, round(value * (1 - spread))), high=max(1, round(value * (1 + spread))))
 
 
+@lru_cache(maxsize=MAX_LEVEL + 1)
 def derived(level: int) -> LevelBudget:
     """The default row for ``level``: a lone creature of the hero's level, by the bestiary's threat numbers (a level 1
     creature has some 10 health and hits for up to 4; a level 5 one 28 and 8); goods priced as the shops price them."""

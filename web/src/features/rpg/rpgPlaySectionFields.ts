@@ -4,6 +4,7 @@ import { ILLNESS_ROWS, readIllnesses, writeIllnesses } from './rpgIllnessSection
 import { conductProblem } from './rpgConductSectionFields';
 import { describePlaceWorks } from './rpgPlaceWorksFields';
 import { PROFESSION_SECTIONS, describeProfession } from './rpgProfessionSectionFields';
+import { leavesFields, PUSHES } from './rpgLeavingFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { INTRIGUE_WORDS, NOTHING_SHARED, WATCH, watchRow } from './rpgWatchSectionFields';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
@@ -399,6 +400,14 @@ const LOOT: PlayRows = {
   add: 'Add drop',
 };
 
+// How a creature fights on the squares (fight-tactics.md, 6 and 9), its own or a phase's: empty, as its archetype would.
+const MOVES: Array<[string, string]> = [['press', 'Comes straight at them'], ['surround', 'Goes round to the far side'],
+  ['hold', 'Holds its place'], ['keep_away', 'Keeps its distance (it needs a shot)']];
+const PACES: Array<[string, string]> = [['slow', 'Slow'], ['ordinary', 'Ordinary'], ['quick', 'Quick']];
+const TACTICS: Array<[string, string]> = [['nearest', 'Whoever is nearest'], ['weakest', 'The weakest'],
+  ['caster', 'Whoever uses powers'], ['protect', 'Whoever struck its leader last'], ['pack', 'Whoever stands most alone'],
+  ['avenge', 'Whoever struck its side last']];
+
 const PHASES: PlayRows = {
   fields: [
     { key: 'at', label: 'Below this share of its health (0–1)', kind: 'number', min: 0.05, max: 0.95, step: 0.05 },
@@ -406,14 +415,18 @@ const PHASES: PlayRows = {
     { key: 'damage_bonus', label: 'Damage bonus', kind: 'number', min: -10, max: 20 },
     { key: 'calls_ally', label: 'Calls an ally', kind: 'bool' },
     { key: 'exposes_weakness', label: 'Lays its weakness bare', kind: 'bool' },
+    { key: 'moves', label: 'Now fights from', kind: 'select', nullable: 'As before', options: MOVES },
+    { key: 'pace', label: 'Now goes', kind: 'select', nullable: 'As before', options: PACES },
+    { key: 'tactics', label: 'Now goes for', kind: 'select', nullable: 'As before', options: TACTICS },
     { key: 'told', label: 'Said when it begins', kind: 'textarea' },
   ],
-  blank: () => ({ at: 0.5, defense_bonus: 0, damage_bonus: 2, calls_ally: false, exposes_weakness: false, told: '' }),
+  blank: () => ({ at: 0.5, defense_bonus: 0, damage_bonus: 2, calls_ally: false, exposes_weakness: false, told: '',
+    moves: null, pace: null, tactics: null }),
   title: (row) => `Below ${Math.round(Number(row.at ?? 0.5) * 100)}%`,
   add: 'Add phase',
 };
 
-// The ways a creature strikes (action-points.md, 6), used in the order they are written; all blows or all shots.
+// The ways a creature strikes (action-points.md, 6), used in the order they are written, blows and shots together.
 const ATTACKS: PlayRows = {
   fields: [
     { key: 'name', label: 'Attack', kind: 'text' },
@@ -422,8 +435,9 @@ const ATTACKS: PlayRows = {
     { key: 'damage_max', label: 'Damage to', kind: 'number', min: 1, max: 200 },
     { key: 'a_turn', label: 'At most this often a turn (empty: as its points allow)', kind: 'number', min: 1, max: 7, nullable: true },
     { key: 'mode', label: 'Way', kind: 'select', options: [['blow', 'A blow'], ['shot', 'A shot']] },
+    PUSHES,
   ],
-  blank: () => ({ name: '', points: 4, damage_min: 1, damage_max: 2, a_turn: null, mode: 'blow' }),
+  blank: () => ({ name: '', points: 4, damage_min: 1, damage_max: 2, a_turn: null, mode: 'blow', pushes: null }),
   title: (row) => `${text(row.name, 'New attack')} (${Number(row.points ?? 0)})`,
   add: 'Add attack',
 };
@@ -451,10 +465,12 @@ const POWERS: PlayRows = {
     { key: 'damage_max', label: 'Damage to', kind: 'number', min: 1, max: 200, nullable: true },
     { key: 'condition', label: 'Leaves its target', kind: 'select', nullable: 'As it was', options: CONDITION_KINDS },
     { key: 'strength', label: 'Strength of that (1 to 4; empty: by its level)', kind: 'number', min: 1, max: 4, nullable: true },
+    PUSHES,
+    ...leavesFields(HARMS),
     { key: 'rest', label: 'Turns it rests after', kind: 'number', min: 0, max: 6 },
   ],
   blank: () => ({ name: '', power: 'magic', points: 4, shape: 'one', range: null, harm: 'heat', damage_min: 1,
-    damage_max: 4, condition: null, strength: null, rest: 2 }),
+    damage_max: 4, condition: null, strength: null, pushes: null, leaves: null, rest: 2 }),
   title: (row) => `${text(row.name, 'New power')} (${Number(row.points ?? 0)})`,
   add: 'Add power',
 };
@@ -482,6 +498,11 @@ const BESTIARY: PlayRows = {
     { key: 'attacks', label: 'Attacks, in the order it uses them (none: one blow a turn, by its numbers)', kind: 'list', rows: ATTACKS },
     { key: 'powers', label: 'Powers, in the order it uses them', kind: 'list', rows: POWERS },
     { key: 'power_user', label: 'Or it has a plain power of', kind: 'select', nullable: 'No source', options: SOURCES },
+    { key: 'moves', label: 'Fights from', kind: 'select', nullable: 'As its archetype would', options: MOVES },
+    { key: 'tactics', label: 'Goes for', kind: 'select', nullable: 'As its name and traits tell', options: TACTICS },
+    { key: 'size', label: 'Squares it is wide (1 to 3; empty: 1)', kind: 'number', min: 1, max: 3, nullable: true },
+    { key: 'reach', label: 'Squares its blows reach (1 or 2; empty: 1)', kind: 'number', min: 1, max: 2, nullable: true },
+    { key: 'pace', label: 'Goes', kind: 'select', nullable: 'At an ordinary pace', options: PACES },
     { key: 'ammunition', label: 'Shots it may leave (a type: arrow, bolt, light_round; empty: none)', kind: 'text' },
     { key: 'carries', label: 'Its bite carries', kind: 'select', nullable: 'As its lore tells', options: [
       ['bite', 'An illness'], ['none', 'Nothing'],
@@ -503,7 +524,8 @@ const BESTIARY: PlayRows = {
     { key: 'phases', label: 'Phases (a boss)', kind: 'list', rows: PHASES },
   ],
   blank: () => ({ id: '', stats: null, behaviour: null, loot: [], resists: [], no_escape: false, recovers: null, phases: [],
-    points: null, attacks: [], powers: [], power_user: null, ammunition: '', carries: null }),
+    points: null, attacks: [], powers: [], power_user: null, ammunition: '', carries: null, moves: null, tactics: null,
+    size: null, reach: null, pace: null }),
   title: (row, name) => name(row.id),
   add: 'Add creature',
 };
@@ -757,6 +779,13 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_turn_over_band: 'has a creature whose worst whole turn does more than its level allows',
     play_section_power_too_strong: 'has a creature whose power does more than three times what its level allows',
     play_section_power_too_weak_to_prepare: 'has a creature that prepares a power that does less than twice what its level allows',
+    play_section_creature_keeps_away_without_a_shot: 'has a creature that is to keep its distance and has nothing to shoot with',
+    play_section_creature_power_leaves_a_barrier: 'has a creature whose power leaves a barrier: a creature leaves only what harms',
+    play_section_summon_unknown_creature: 'has a creature whose power calls a creature the world does not have',
+    play_section_summon_summons: 'has a creature whose power calls one that calls others itself',
+    play_section_ability_summons_nobody: 'has a power that calls a creature the world does not have, so nobody comes (a note: it can be published)',
+    play_section_ability_summons_a_summoner: 'has a power that calls a creature that calls others itself, which it will not do (a note: it can be published)',
+    play_section_creature_too_big_for_its_sites: 'has a creature three squares wide that lives only where no room holds it, so it goes stooping (a note: it can be published)',
     play_section_unknown_source: 'names a source of powers the world’s ability tree does not have (a note: it can be published)',
     play_section_unknown_power: 'teaches a power the world’s ability tree does not have (a note: it can be published)',
     play_section_nobody_teaches: 'has a power that has to be found, and nobody teaches it or sells a writing of it; the nearest stall sells a plain one (a note: it can be published)',

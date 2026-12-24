@@ -161,7 +161,9 @@ class CompanionOrdered(_Change):
     (party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the
     foe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the
     same with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no
-    power clears it)."""
+    power clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used
+    (fight-tactics.md, 8). ``flank`` with a ``target`` goes round that foe of the fight ``encounter``. ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their
+    standing order too (no ``cell`` lets go of it); any other standing order takes the square away."""
 
     type: Literal["companion_ordered"] = "companion_ordered"
     npc_id: str = Field(min_length=1)
@@ -171,6 +173,9 @@ class CompanionOrdered(_Change):
     since: int = Field(default=0, ge=0)
     target: str = ""
     power: str = ""
+    cell: tuple[int, int] | None = None
+    encounter: str = ""
+    round: int = Field(default=0, ge=0)
 
 
 class MemberPowerUsed(_Change):

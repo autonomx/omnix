@@ -105,7 +105,8 @@ def _check(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, leve
            ) -> tuple[str, list, list, tuple]:
     from app.apps.rpg.rules.checks import check
 
-    rolled = check(simulation, "steal", target_id, turn_key=turn_key, difficulty=level, named=named)
+    rolled = check(simulation, "steal", target_id, turn_key=turn_key, difficulty=level, named=named,
+                   second_chance=True)
     return rolled.band, list(rolled.changes), list(rolled.lines), tuple(rolled.rolls)
 
 

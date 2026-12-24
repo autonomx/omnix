@@ -188,6 +188,7 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
                and _holds_news(change.word)} | {word_id for document in (before, after) for word_id, word in words(
                    _d(_sections.simulation_state_of(_d(document)))).items() if _holds_news(word)}
     unheard = {word_id for word_id in unheard if not heard(told, word_id)}
+    from app.apps.rpg.rules.combat.told import fight_told
     from app.apps.rpg.rules.intrigue.captives import unknown_place
 
     unknown = unknown_place(told) | unknown_place(_d(_sections.simulation_state_of(_d(before))))
@@ -219,9 +220,9 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
         if isinstance(change, ActCommitted):  # who saw it and what they mean to do is theirs
             out.append(change.model_copy(update={"decisions": [], "present": [], "guise": {}}))
             continue
-        if isinstance(change, CombatAdvanced) and FIGHT_PRIVATE & change.combat_state.keys():
+        if isinstance(change, CombatAdvanced):  # nor where anybody stands: the map's answer tells what they see of it
             out.append(change.model_copy(update={"combat_state": {
-                key: value for key, value in change.combat_state.items() if key not in FIGHT_PRIVATE}}))
+                key: value for key, value in fight_told(change.combat_state).items() if key not in FIGHT_PRIVATE}}))
             continue
         if isinstance(change, OffenceIdentified):  # "by a witness" would say that somebody there wasn't fooled
             out.append(change.model_copy(update={"how": "witness"}))

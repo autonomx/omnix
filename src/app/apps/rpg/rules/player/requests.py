@@ -267,15 +267,18 @@ def practise(simulation: Mapping[str, Any], skill_id: str) -> RequestOutcome:
     skills = _d(_d(_sections.player_state_of(simulation)).get("skills"))
     if skill_id not in skills:
         return RequestOutcome(lines=["You have no such skill to practise."], refused=True, minutes=0)
-    from app.apps.rpg.rules.player.progression import SKILL_RANK_MAX, practice, practiced_to
+    from app.apps.rpg.rules.player.progression import (SKILL_RANK_MAX, can_practise, practice, practiced_to,
+                                                       ranks_waiting)
+    from app.apps.rpg.rules.player.tree import hero_rank
 
     row = _d(skills.get(skill_id))
     name = _s(row.get("name")) or skill_id.replace("_", " ")
     if practiced_to(row) >= SKILL_RANK_MAX:
         return RequestOutcome(lines=[f"Your {name} is as good as practice can make it."], refused=True, minutes=0)
-    if practiced_to(row) > int(row.get("level") or 0):  # a full bar waits for a point (Q-44)
-        return RequestOutcome(lines=[f"Your {name} practice is full: a point buys its next rank."], refused=True,
-                              minutes=0)
+    if not can_practise(row):  # two ranks or more wait for points, and the next is as near as it can come (Q-1049)
+        waiting = ranks_waiting(hero_rank(row), practiced_to(row))
+        return RequestOutcome(lines=[f"Your {name} practice is full: points buy {waiting} before you can go further."],
+                              refused=True, minutes=0)
     changes, lines = practice(simulation, skill_id, PRACTICE_XP)
     return RequestOutcome(changes, [f"You practise {name} for an hour.", *lines], minutes=60)
 
@@ -384,11 +387,10 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
         if available:
             lines.append(f"Quests you could take on: {', '.join(available)}.")
     if "skills" in topics:
-        from app.apps.rpg.rules.player.progression import practiced_to
+        from app.apps.rpg.rules.player.progression import practice_words, practiced_to
 
-        trained = [f"{_s(_d(row).get('name')) or skill.replace('_', ' ')} rank {int(_d(row).get('level') or 0)} ("
-                   + ("practice full: a point buys the next rank" if practiced_to(_d(row)) > int(_d(row).get("level") or 0)
-                      else f"practice {int(_d(row).get('xp') or 0)} of {int(_d(row).get('xp_to_next') or 50)}") + ")"
+        trained = [f"{_s(_d(row).get('name')) or skill.replace('_', ' ')} rank {int(_d(row).get('level') or 0)} "
+                   f"({practice_words(_d(row))})"
                    for skill, row in _d(player.get("skills")).items()
                    if int(_d(row).get("xp") or 0) or int(_d(row).get("level") or 0) or practiced_to(_d(row))]
         lines.append(f"Your skills: {'; '.join(trained)}." if trained else "None of your skills has progressed yet.")

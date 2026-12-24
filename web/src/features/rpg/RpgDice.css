@@ -72,6 +72,12 @@
   font-size: 0.68rem;
 }
 
+.rpg-die-note {
+  color: var(--fg-green-870);
+  font-size: 0.68rem;
+  text-align: center;
+}
+
 .rpg-die-shape {
   inset: 0;
   position: absolute;

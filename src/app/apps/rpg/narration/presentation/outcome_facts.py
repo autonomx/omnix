@@ -287,12 +287,17 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                                      tone="loss" if change.failed else "gain"))
         elif isinstance(change, EndingShut):
             facts.append(OutcomeFact(kind="quest", text=f"No longer open to you: {change.label}", tone="loss"))
+        elif isinstance(change, CheckResolved) and change.kind == "forecast":
+            continue  # the sky read: the rule's own line tells it, with its roll (rules/forecast.py)
         elif isinstance(change, CheckResolved):
             facts.append(OutcomeFact(
                 kind="check", text=(f"{change.kind.replace('_', ' ').capitalize()}: d20 {change.natural} "
                                     f"{'+' if change.bonus >= 0 else '-'} {abs(change.bonus)} = {change.total} against "
                                     f"{change.difficulty}, {_BANDS[change.band]}"),
                 tone="loss" if change.band == "failure" else "gain"))
+            # Every perk that acted, by its name and with what came of it (perks-and-styles.md, 8).
+            facts += [OutcomeFact(kind="check", text=f"{perk['name']}: {perk['did']}", tone="gain")
+                      for perk in change.perks]
         elif isinstance(change, RegardChanged) and change.held and not change.guise:
             continue  # kept to themself (stealth-and-intrigue.md, 7)
         elif isinstance(change, RegardChanged) and change.delta and change.guise:
@@ -313,7 +318,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
             facts = [fact for fact in facts if not (fact.kind == "fight" and fact.text.endswith(" health"))]
             for row in _d(change.combat_state.get("participants")).values():
                 row = _d(row)
-                if _s(row.get("side")) == "enemy" and int(row.get("max_hp") or 0) > 0:
+                if _s(row.get("side")) == "enemy" and int(row.get("max_hp") or 0) > 0 and _s(row.get("status")) != "gone":
                     facts.append(OutcomeFact(kind="fight", text=f"{_s(row.get('name')) or 'The foe'}: "
                                              f"{max(0, int(row.get('hp') or 0))} of {int(row['max_hp'])} health"))
         elif isinstance(change, CombatAdvanced) and change.combat_state.get("active") is not True:

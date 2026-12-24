@@ -20,9 +20,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.upgrades.fight_squares import upgrade_fight_squares
 from app.apps.rpg.session.upgrades.inventories import merge_inventories
 
-CURRENT_SCHEMA_VERSION = 75
+CURRENT_SCHEMA_VERSION = 77
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -786,6 +787,12 @@ def _to_v75_trades(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_trades(document)
 
 
+def _to_v76_perks(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 76 (docs/rpg/design/perks-and-styles.md, section 7): a check's or a fight's row without the new fields
+    reads as it did, so nothing is written into old ones; the version alone keeps an older Omnix from dropping them."""
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -860,6 +867,8 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (73, _to_v73_life_stories),
     (74, _to_v74_place_works),
     (75, _to_v75_trades),
+    (76, _to_v76_perks),
+    (77, upgrade_fight_squares),
 )
 
 

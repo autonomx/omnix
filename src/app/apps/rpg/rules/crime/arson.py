@@ -120,7 +120,7 @@ def burn(simulation: Mapping[str, Any], place_id: str = "", *, turn_key: str) ->
         return _no("You have nothing to start a fire with.")
     owner = P.owner_of(L.world_of(simulation), building) or works.holder_at(simulation, building)  # an inn's keeper
     who = N.present(simulation, owner if owner in routines.present_now(simulation)[1] else "")
-    rolled = check(simulation, KIND, building, turn_key=turn_key, bare=True)
+    rolled = check(simulation, KIND, building, turn_key=turn_key, bare=True, quick_work=True)
     changes: list[StateChange] = [change for change in rolled.changes if not isinstance(change, RegardChanged)]
     lines, value = list(rolled.lines), 0
     if rolled.band not in N.DONE_BANDS:

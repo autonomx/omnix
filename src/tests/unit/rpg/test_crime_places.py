@@ -329,7 +329,7 @@ def test_a_clumsy_try_costs_the_trust_of_the_awake_only() -> None:
         for key in range(200):
             tried = check(_sim(doc), kind, turn_key=f"t{key}", difficulty=30)
             if tried.band == "failure":
-                return [change.npc_id for change in tried.changes if isinstance(change, c.RegardChanged)], tried.lines[-1]
+                return [change.npc_id for change in tried.changes if isinstance(change, c.RegardChanged)], " ".join(tried.lines)
         raise AssertionError("no failure in 200 keys")
 
     for kind in ("pick_lock", "sneak"):

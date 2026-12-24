@@ -313,7 +313,8 @@ def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers
     lead = next((npc for npc in speakers if npc in members(row)), speakers[0])
     level = LISTEN_DIFFICULTY + (CAREFUL_SPEAKER if character_of(simulation, lead).trait("caution") >= 4 else 0) - (
         FROM_HIDING if unseen else 0)
-    tried = check(simulation, "notice", lead, turn_key=turn_key or f"listen:{undertaking_id}", difficulty=level)
+    tried = check(simulation, "notice", lead, turn_key=turn_key or f"listen:{undertaking_id}", difficulty=level,
+                  second_chance=True)
     day = routines.clock(simulation) // DAY
     if tried.band in ("strong", "success", "cost"):
         got = [*_who(simulation, undertaking_id, [npc for npc in speakers if npc in members(row)], "listened", lead,

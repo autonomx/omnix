@@ -11,6 +11,7 @@ from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_cr
 from app.apps.rpg.rules.combat.runtime_core import (
     combat_seed,
     deterministic_roll,
+    hurt,
     participant,
 )
 from app.apps.rpg.rules.dice import die
@@ -19,19 +20,20 @@ from app.apps.rpg.rules.health import injuries, kits
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost
-from app.apps.rpg.rules.combat.tactics import guard_of
-from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, lost_turns, points
+from app.apps.rpg.rules.combat import afflictions, distance, fight_perks, foe_powers, habits, lost_turns, points
 from app.apps.rpg.rules.combat.fighters import blow_price, hero_accuracy_terms, in_fight_size, numbers_of
 from app.apps.rpg.rules.powers import blow as power_blow, harm as harms
 
-GUARDED = frozenset({"attack", "parting_blow", "early_blow", "reaction"})  # the blows a guard takes for another
+GUARDED = frozenset({"attack", "parting_blow", "early_blow", "reaction", "answer"})  # the blows a guard takes for another
+DICE_LABELS = {"reaction": "As it leaves", "answer": "You strike back"}
 
 
 def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
             actor_id: str, target_id: str, *, kind: str = "attack", causes: Sequence[str] = (),
             cover: int = 0, sharper: int = 0, once: int = 0, ranged: bool = False, price: int = 0,
             attack: Mapping[str, Any] | None = None, number: int = 1,
-            power: power_blow.PowerBlow | None = None) -> dict[str, Any]:
+            power: power_blow.PowerBlow | None = None, settled: fight_perks.Taken | None = None,
+            halved: bool = False) -> dict[str, Any]:
     """One blow, applied to the combat section (and a heavy one's wound to ``conditions``); an ability's blow is
     ``sharper`` (to hit), and ``once`` is what comes once a turn and adds to its damage. It does its ``price``'s share
     of the weapon's numbers (the weapon's own price when not given); a creature's numbers, or those of the ``attack``
@@ -39,10 +41,13 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     a foe is less true (combat.md, part 3), but for a shot made early at someone stepping away. ``number``: which blow
     of its turn it is, so a second at the same foe rolls its own dice. A ``power`` (powers.md, 4) carried by the weapon
     is this blow with what it adds; any other is struck with its own numbers and no weapon's, as ``kind`` "power", at
-    whoever is given: who a guard steps in for was settled as it was aimed."""
-    guard = guard_of(combat, target_id)  # the one guard rule, either side (combat.md, part 1)
-    if guard and kind in GUARDED:
-        target_id = guard  # the guard takes the blow aimed at the one guarded
+    whoever is given: who a guard steps in for was settled as it was aimed. ``settled``: who takes it, where that was
+    settled before (a shot's cover is theirs); nobody looks again. ``halved``: half its damage at the very end, after
+    armour and the campaign's own setting (perks-and-styles.md, 4.2)."""
+    aimed_at = target_id
+    taken = settled or (fight_perks.takes(simulation, combat, actor_id, target_id) if kind in GUARDED
+                        else fight_perks.Taken(target_id))
+    target_id, halved = taken.who, halved or taken.halved
     numbers = numbers_of(simulation, combat, actor_id)
     if attack:
         numbers.update({key: int(attack[key]) for key in ("damage_min", "damage_max") if attack.get(key) is not None})
@@ -57,7 +62,12 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     pressed = distance.ENGAGED_SHOT if ranged and kind != "early_blow" and distance.engaged_with(combat, actor_id) else 0
     numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + pressed}
     target = participant(combat, target_id)
-    causes = _causes(combat, actor_id, target, kind=kind, given=causes)
+    causes = _causes(combat, actor_id, target, kind=kind, given=causes, ranged=ranged)
+    # A blow of the hero's weapon alone: not a power, though the weapon carries it, nor a bomb (perks-and-styles.md, 4.2).
+    own_weapon = actor_id == "player" and power is None and not attack
+    fresh = fight_perks.fresh(simulation, combat, target_id) if own_weapon else None
+    if fresh:
+        causes = (*causes, "fresh_foe")
     nth = (number,) if number > 1 else ()
 
     def seed(what: str) -> str:
@@ -110,24 +120,35 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
             from app.apps.rpg.rules.settings import percent_of
 
             damage = percent_of(simulation, "damage_taken", damage)
+        damage = max(1, damage // 2) if halved and damage else damage
         if _s(target.get("side")) == "party" and kits.carried(simulation, participant(combat, actor_id)):
             target["bitten"] = kits.carried(simulation, participant(combat, actor_id))  # rolled once, at the fight's end
     after = max(0, before - damage)
     target["hp"] = after
+    hurt(combat, target, before - after)
+    if own_weapon:
+        fight_perks.tried(combat, target_id)
     if after <= 0:
         target["status"] = "defeated"
     blow = {"actor_id": actor_id, "target_id": target_id, "hit": hit, "attack_roll": roll, "attack_total": total,
             "condition_penalty": penalty, "target_defense": defense, "damage_applied": damage,
             "target_hp_before": before, "target_hp_after": after, "defeated": after <= 0,
-            **({"critical": True} if critical else {}),
-            **({"guarded_by": guard} if guard and target_id == guard else {}),
+            **({"critical": True} if critical else {}), **({"cover": cover} if cover > 0 else {}),
+            **_newly_flanked(combat, actor_id, target_id, causes), **({"guarded_by": taken.guard} if taken.guard and kind in GUARDED else {}),
+            **({"stepped_between": aimed_at} if taken.perk else {}), **({"halved": True} if halved and damage else {}),
             **({"resisted": True, "material": material} if hit and blunted else {}),
             **(_power_record(simulation, combat, actor_id, target_id, power, hit=hit,
                              strong=hit and harms_it and (critical or total - defense >= harms.STRONG_HIT))
                if power is not None else {}), **rolls.edge_record(rolled_d20)}
     heavy = hit and after > 0 and damage > max(1, int(target.get("max_hp") or 20)) * WOUNDING_SHARE
-    if target_id == "player" and (heavy or after <= 0):  # what the hero holds, they hold no more (Q-630)
+    kept = fight_perks.keeps_hold(simulation, combat) if target_id == "player" and heavy else None
+    if target_id == "player" and (heavy and not kept or after <= 0):  # what the hero holds, they hold no more (Q-630)
         held_abilities.lose_hold(combat, "heavy_blow" if heavy else "downed")
+    acted = [*([taken.perk.acted("you took it instead")] if taken.perk else []),
+             *([fresh.acted("a first blow at advantage")] if fresh else []),
+             *([kept.acted("you keep what you hold")] if kept else [])]
+    if acted:
+        blow["perks"] = acted
     if heavy and _s(target.get("side")) == "party":
         rows = conditions.setdefault(target_id, [])
         if not any(injuries.open_wound(row) for row in rows):
@@ -136,22 +157,22 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
         if damage * 2 > int(target.get("max_hp") or 20):  # a crushing blow may leave more, at the fight's end
             target["crushed"] = True
         blow["wounded"] = True
-    combat.setdefault("combat_log", []).append({"kind": kind, "round": int(combat.get("round") or 1), **blow})
+    combat.setdefault("combat_log", []).append({"kind": kind, "round": int(combat.get("round") or 1), **blow,
+                                                **({"bomb": True} if actor_id == "player" and attack else {})})
     if actor_id == "player":  # the hero's blow as its dice show it (dice.md): the attack, and its damage when it lands
-        shown = [die(f"{'As it leaves' if kind == 'reaction' else 'Attack'} · {_s(target.get('name')) or 'the foe'}", roll, bonus=total - roll, against=defense,
+        shown = [die(f"{DICE_LABELS.get(kind, 'Attack')} · {_s(target.get('name')) or 'the foe'}", roll, bonus=total - roll, against=defense,
                      against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True,
                      terms=terms, rolled=rolled_d20, causes=causes)]
         if hit and harms_it:
             worth = points.share(rolled + most, price) - rolled - most
-            shown.append(die("Damage", rolled, bonus=most + worth + once, low=numbers["damage_min"],
+            shown.append(die("Damage, halved" if halved else "Damage", rolled, bonus=most + worth + once, low=numbers["damage_min"],
                              high=numbers["damage_max"], terms=[
                                  rolls.term("Critical", most), rolls.term(f"A blow of {price} points", worth),
                                  rolls.term("Once a turn", once)]))
         blow = {**blow, "dice": shown}
-    if kind == "reaction":
-        blow["reaction"] = True
-    if _s(target.get("side")) == "enemy":
-        foe_powers.struck(combat, target_id, blow)  # what it was preparing may be lost to this (powers.md, 7)
+    if kind in {"reaction", "answer"}:
+        blow[kind] = True
+    foe_powers.struck(combat, target_id, blow)  # what it was preparing may be lost to this (powers.md, 7)
     if after > 0 and _s(target.get("side")) == "enemy" and phase_entered(simulation, combat, target_id):
         for row in _l(blow.get("conditions")):  # they landed first, and the phase took them with the rest (powers.md, 5)
             row["cleared"] = True
@@ -193,16 +214,36 @@ def _two_handed(simulation: Mapping[str, Any], actor_id: str, rows: Sequence[Map
 
 
 def _causes(combat: dict[str, Any], actor_id: str, target: Mapping[str, Any], *, kind: str,
-            given: Sequence[str]) -> tuple[str, ...]:
+            given: Sequence[str], ranged: bool = False) -> tuple[str, ...]:
     """What gives this blow an edge (``rolls.EDGES``; edge-reactions-and-sustain.md, 2.2): what the blow is
-    (``given``), a companion ordered to flank, a target reeling from its weakness, and, for the first attack the hero or a companion makes, having
-    seen the foe first, which that attack spends."""
-    causes: list[str] = [*given, *(["flanking"] if participant(combat, actor_id).get("flanking") else [])]
+    (``given``), a companion ordered to flank in a text fight and on the map one who stands opposite another of their
+    side (fight-tactics.md, 7: their turn's first blow by hand), a target reeling from its weakness, and, for the first
+    attack the hero or a companion makes, having seen the foe first, which that attack spends."""
+    causes: list[str] = list(given)
+    if not distance.on_the_grid(combat):
+        causes += ["flanking"] if participant(combat, actor_id).get("flanking") else []
+    elif kind in {"attack", "power"} and not ranged and not participant(combat, actor_id).get("struck_by_hand"):
+        participant(combat, actor_id)["struck_by_hand"] = True
+        causes += ["flanking"] if distance.opposite(combat, actor_id, _s(target.get("actor_id"))) else []
     if lost_turns.reeling(target):
         causes.append("reeling")
+    if target.get("stooping"):
+        causes.append("stooping")
     if kind in {"attack", "power"} and _s(participant(combat, actor_id).get("side")) == "party" and combat.pop("party_saw_first", False):
         causes.append("saw_first")
     return tuple(causes)
+
+
+def _newly_flanked(combat: dict[str, Any], actor_id: str, target_id: str, causes: Sequence[str]) -> dict[str, Any]:
+    """With whom somebody has the one they strike between them, on the record as it begins (fight-tactics.md, 15)."""
+    row = participant(combat, actor_id)
+    if not distance.on_the_grid(combat) or "flanking" not in causes:
+        return {}
+    pair = [target_id, distance.across(combat, actor_id, target_id)]
+    if _l(row.get("flanks")) == pair or _l(participant(combat, pair[1]).get("flanks")) == [target_id, actor_id]:
+        return {}
+    row["flanks"] = pair
+    return {"flanked_with": pair[1]}
 
 
 WEAKNESS_DAMAGE = 4  # a weakness that hurts more: what it adds to the blow
@@ -236,6 +277,7 @@ def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
             actor["damage_max"] = max(int(actor["damage_min"]), int(actor.get("damage_max") or 3) + bonus)
         if phase.get("exposes_weakness"):
             actor["exposed"] = True
+        habits.takes_up(actor, moves=_s(phase.get("moves")), tactics=_s(phase.get("tactics")), pace=_s(phase.get("pace")))
         entry: dict[str, Any] = {"kind": "phase", "round": int(combat.get("round") or 1), "actor_id": actor_id,
                                  "phase": index, "told": _s(phase.get("told"))}
         if phase.get("calls_ally"):
@@ -243,7 +285,7 @@ def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
                       if _s(_d(row).get("definition_id")) == _s(actor.get("definition_id")))
             ally = instantiate_campaign_creature(simulation, _s(actor.get("definition_id")), instance_index=kin + 1)
             if ally is not None:
-                ally = foe_powers.joined(simulation, in_fight_size(ally))
+                ally = habits.recalled(simulation, habits.fitted(foe_powers.joined(simulation, in_fight_size(ally)), later=True))
                 ally_id = _s(ally["actor_id"])
                 hp_share = max(1, int(ally.get("max_hp") or 1) // 3)  # a lesser echo of it
                 combat["participants"][ally_id] = {**ally, "hp": hp_share, "max_hp": hp_share, "phases": [],

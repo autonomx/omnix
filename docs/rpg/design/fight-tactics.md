@@ -1,6 +1,6 @@
 # Fight tactics: where you stand matters, and foes know it
 
-Status: fifteenth draft, 2026-12-22. Not built. Checked against `main` at document version 69 by reading the code; nothing here was run.
+Status: built 2026-12-23 and 24 on branch `rpg-fight-tactics`, all nine steps, document version 73 there and 77 on `main`, where it came the same day with perks and styles, from the fifteenth draft of 2026-12-22. Three Claude agents reviewed the build and were satisfied in the fourth round. What the build settled, its measurements and what waits for the owner are in section 21. Sections 0 to 20 are the plan as it was written, but for the numbers and rules that the measuring changed.
 Reviews: [fight-tactics-reviews.md](fight-tactics-reviews.md); the Claude agent was satisfied with the tenth draft. It then read the eleventh against the web side, World Forge and the import and export of world bundles, which nobody had done before, and was satisfied with the fourteenth; the fifteenth takes its last two minor points. The owner's questions Q-929 to Q-938 and Q-958 to Q-962 (section 19) were decided on 2026-12-22, all as recommended.
 
 The owner asked for foes that surround or keep their distance, and companions with their own squares, and noted that the summons,
@@ -162,7 +162,7 @@ So for this side a calling never gives `hold`; only an author's `moves` does, an
 | `casts`, `foe_casting` | no: powers.md gives a guard none | its powers, against the foes. `foe_powers.joined` fits it out, and `fighting_for_the_hero` in `_turn_of`, `foe_powers` and `foe_casting` becomes "the other side" of whoever casts |
 | `_behaves`: fleeing, calling | no | no: it doesn't flee, and calls nobody |
 
-In a text fight a guard of the road does what they do today, roll for roll (scenario 15). Scenario 29. A creature summoned for the hero counts there as such a guard does: it is beside every foe (`distance.engaged`), and every second foe goes for the first of them (`others.target_of`). That is meant. Standing between is what a servant is for, and text has no other way to say it. Section 14 measures what it is worth.
+In a text fight a guard of the road does what they do today, roll for roll (scenario 15). Scenario 29. A creature summoned for the hero counts there as such a guard does: it is beside every foe (`distance.engaged`), and every third foe goes for the first of them, where every second one goes for a guard (`others.target_of`). That is meant. Standing between is what a servant is for, and text has no other way to say it. Section 14 measured what it is worth: with every second foe it was too much.
 
 **In a text fight** there is no `reaches`, `company` or `opposite`: a hand gets to whoever is `engaged`, which `engage`, `parted` and `fall_back` go on writing as they do now, and guarding and
 the flanking order work as they do today.
@@ -216,11 +216,11 @@ The list stays. On the map its words mean this:
 
 | Tactics | On the map |
 |---|---|
-| `nearest` | The one it can get in reach of for the fewest points. Someone in its reach already costs none. Ties: the hero, then the party's order |
+| `nearest` | Someone in its reach already. With nobody there, a foe goes for the hero if it gets at them by its next turn and draws no more than one free blow on the way; else for the one it can get in reach of for the fewest points. Ties: the hero, then the party's order. So those who stand beside a foe hold it, and being a square nearer to it doesn't draw it (measured: section 21, step 5) |
 | `weakest`, `caster`, `avenge`, `protect` | The same one as today. But it leaves those beside it for them only if it can strike them this very turn and no more than one of the party would get a free blow; else it takes the nearest |
 | `pack` | The first of its kind still standing chooses, and the others follow. It chooses the one who stands **most alone**: the fewest of their own side within 2 squares, then the lowest share of health, then the party's order. One that can't get at that one by its next turn, or would draw more than one free blow on the way, takes the nearest |
 
-"The party" in this table is everyone who fights for the hero, the road's guards among them. The rule that every second foe goes for the first guard stays for text fights (section 3).
+"The party" in this table is everyone who fights for the hero, the road's guards among them. The rule that every second foe goes for the first guard, and every third for what the hero summoned, stays for text fights (section 3).
 
 ### Where: a habit
 
@@ -343,7 +343,7 @@ cheapest square it reaches from, if their points pay for both and they leave no 
 | Order | In a fight on the map |
 |---|---|
 | `guard` | goes beside that person and stays with them |
-| `flank` | goes to a square opposite one of the party beside their target. If there is none in reach, they go beside it as usual, and the turn says they couldn't get round |
+| `flank` | goes to a square opposite one of the party beside their target. If there is none in reach, they go beside it as usual, and the turn says they couldn't get round. With a foe named, it is that foe they go round, every round while that one stands (section 21, the review of the build) |
 | `strike` | as today, for one turn, walking there if they must, also away from another foe |
 | `power` | as today: used at the start of their turn, **from the square they stand on**, before any walk (section 4); one that mends is walked for, as above. An order that can't be carried out so is refused when it is given (`companion_powers.on_whom`), with what is in the way: too far, not in sight. If that comes about only later, before their turn, the order lapses as it does today (`chosen` passes it over), and the turn says so, which is new. With the power used or lapsed, the rest of the turn is their role's or their standing order's |
 | `stay` | refused in a fight today. On the map it means **hold here**: they keep their square and strike what they reach. With a square named, they go there first. It lasts until another standing order or the end of the fight |
@@ -387,7 +387,7 @@ Three fields on a creature's row, all optional. **Nothing guesses them from a na
   - *Standing up.* At the start of its own turn, for nothing and drawing no blows. Its body could lie in 4 ways over the square it stoops on (9 at size 3). Of those whose squares are all open and free it takes the one nearest its target, then the highest, then the leftmost;
     `cell` is then the upper left square of that body. With none it goes on stooping.
 - **People** have size 1 and ordinary pace. Their reach is their weapon's, as the hero's is (`melee_reach`).
-- **What it costs in an encounter's budget.** `ecology.toughness` counts health and blows. Reach 2 and a quick pace make a creature worth more, and what they are worth is measured (section 14) before a number is written, as `POWERS_COST` was.
+- **What it costs in an encounter's budget.** `ecology.toughness` counts health and blows. What reach 2 and a quick pace are worth was measured (section 14) before a number was written, as `POWERS_COST` was: nothing that shows in an ordinary fight, so none is written (section 21, step 6).
 
 ## 10. Shots, sight and cover
 
@@ -639,8 +639,8 @@ So the cost is ten short searches and one field for each goal that lies far off.
 | Do the answers differ? | No single way of playing is the best against all four. This is the edge note's own test, that different fights must call for different choices |
 | Does `keep_away` drag on? | No more than a third more rounds than the same foe fighting by `press` |
 | Does every fight end? | Each habit against each and against each role of a companion, in every room, a wall between them included: none lasts over 40 rounds, and no three rounds running pass without a blow, a shot or a power from anybody while both sides can get at each other |
-| What are reach 2 and a quick pace worth? | The figure goes into `ecology.toughness` |
-| What is a summoned creature worth, on the map and in text, where it draws every second foe? | The hero who summons wins no more than 10 in 100 oftener than the same hero using a power that strikes for the same price. If not, it draws every third foe in text, or its maker pays more |
+| What are reach 2 and a quick pace worth? | The figure goes into `ecology.toughness`. Measured: none is needed (section 21) |
+| What is a summoned creature worth, on the map and in text, where it draws some of the foes? | The hero who summons wins no more than 10 in 100 oftener than the same hero using a power that strikes for the same price. If not, it draws fewer foes in text, or its maker pays more. Measured: every third foe, not every second (section 21) |
 
 Numbers in sections 6 to 12 are to begin from. The ones that fail are changed, and this note with them.
 
@@ -754,7 +754,7 @@ Step 5 brings `moves` into the fight from the archetype alone. What an author, W
 12. A foe called in the middle of a fight, and no square free: it waits, and comes when one is.
 13. A fight on the map open since before the change, with a companion, a creature that holds and one that shoots: the upgrade gives the foes their habits and leaves their squares; the companion has a square when the next turn begins; the holder's place is where it stood; nobody loses a turn. Upgrading twice changes nothing more.
 14. The map can't be had any longer, with a barrier up and a summoned creature about: every fighter's square and the barrier go, the creature stays, and the fight goes on in text.
-15. A fight without a map: the same rolls and the same end as before this plan. A power that leaves a hazard is refused there and costs nothing; one that strikes and pushes strikes; one that summons summons, and every second foe goes for what was summoned.
+15. A fight without a map: the same rolls and the same end as before this plan. A power that leaves a hazard is refused there and costs nothing; one that strikes and pushes strikes; one that summons summons, and every third foe goes for what was summoned.
 16. A barrier of 10 health in a corridor, made in round 2: struck for 6 and then 5 it is gone; in another run left alone it is gone as round 5 begins, though its maker fell in round 3. A foe that can't get out of a fire without leaving the hero's reach stands in it through two of its turns: it is harmed twice, and not a third time when it is pushed about inside it.
 17. The last foe but its servant falls: the servant is gone and the fight is won.
 18. The hero opens a fight on the map with a sword blow at somebody right beside them: they stand where they stood. At somebody four squares off: they are walked up to them, once.
@@ -829,3 +829,159 @@ The owner decided all of them on 2026-12-22, as recommended. The last five came 
 
 A player who has fought wolves, soldiers in a doorway and a sniper tells the three fights apart by what they themselves did: kept together, drew them out, went from cover to cover. And with the companions' names
 taken off the screen, they could still say who guarded whom, by where they stood.
+
+## 21. What the build settled
+
+Written step by step as each was built, in the order of section 16.
+
+**Step 1, the game as it was.** `scripts/rpg_tactics_sim.py` plays the standard fights (levels 1, 5 and 9; one foe and three against the hero alone, two and four against the hero with two companions) in four rooms by
+six ways of playing, 60 times each, and keeps the best way's figures in `scripts/rpg_tactics_baseline.json`. The best way won, on average over the four sizes of fight:
+
+| Level | Open ground | Doorway | Corridor | Cover | Rounds |
+|---|---|---|---|---|---|
+| 1 | 0.97 | 0.97 | 0.97 | 0.97 | 6 |
+| 5 | 0.90 | 0.90 | 0.90 | 0.91 | 12 |
+| 9 | 0.54 | 0.54 | 0.54 | 0.55 | 16 |
+
+The room made no difference, which is the plan's point. Standing and striking was the best way in 24 of the 48 fights, letting them come in 17, shooting in 6.
+
+**Step 2, a square for everybody.** Document version 73. A row says whose square it holds by `cell`; a companion's row has the side `party`, a road guard's `ally`. Two fights that were under way in text at the upgrade go on in text: a
+fight comes onto the map when it begins or when the hero's next command finds the ground (section 3).
+
+**Step 3, companions on the map.** What the note left open, and what was taken:
+
+- A **run** (twice the points) is only for a whole turn's walk, as for the hero: whoever has done anything before it walks on what is left. The walk back to a post costs the turn's points, and a walk to mend somebody may be a run.
+- A companion **sent at a foe** still mends one who is badly hurt within reach first, as in a text fight.
+- The words that send a companion to a square name it only through choices the engine gives to the reading: beside somebody, by a way out, in a part of the place. The engine picks the square. Intent prompt version 43.
+- **On the grid** a companion is chosen from their square or from the list "Who is here", which also holds those out of sight. They stay chosen after an order until Escape, a second pick of them, Done or the end of the turn, so that a
+  double click can't walk the hero.
+- A foe's square of one who strikes by hand is marked (`struck_by_hand`) until its own next turn, for the edge of standing opposite, which is had once a turn.
+
+**The cost,** a hero and three companions against six on 30 by 22 squares, the command that ends the hero's turn, in ms:
+
+| Room | Before: middle, p95 | After step 3: middle, p95 |
+|---|---|---|
+| Open | 26.2, 31.4 | 29.9, 36.6 |
+| Doorway | 25.4, 29.1 | 29.8, 35.9 |
+| Cover | 26.6, 33.8 | 29.3, 34.0 |
+
+About 4 ms at p95 over the three rooms, inside the 5 ms allowed; the companions' and foes' own searches are most of it. Measured again after step 6.
+
+**Step 4, sight and cover.** What the note left open, and what was taken:
+
+- A square the grid offers the hero is marked with the worst cover it gives: nothing is marked where no foe shoots, and a square no shooter sees is marked as full cover.
+- A foe's shot is let off by cover as a companion's is, one rule for both (`rules/combat/shooting.py`). A power that goes as shots do counts cover from where the one who casts stands.
+- A creature with both blows and shots that walks to get somebody in sight and ends beside someone uses its blows, on whoever its tactics choose among those beside it.
+
+**Step 5, habits.** What the note left open, and what was taken:
+
+- A creature's public page says nothing of how it fights: everything `BESTIARY_PLAY` adds is hidden there, its archetype and behaviour included. What the hero has seen of it is told in words on its card in the fight and in the hero's own bestiary.
+- `tactics` is one word, never a list.
+- **Do fights stay as hard as they were?** (`scripts/rpg_tactics_sim.py bands`, 48 fights in each of the four rooms, measured again after step 9.) Won with the best way of playing, and in brackets before the plan:
+
+| Level | Alone, one foe | Alone, three | With two, against two | With two, against four |
+|---|---|---|---|---|
+| 1 | 0.98 (0.97) | 0.98 (0.98) | 1.00 (0.97) | 0.98 (0.97) |
+| 5 | 0.83 (0.85) | 0.95 (0.95) | 0.84 (0.86) | 0.91 (0.93) |
+| 9 | 0.33 (0.35) | 0.77 (0.78) | 0.43 (0.44) | **0.49 (0.60)** |
+
+- **`nearest` was changed for this** (section 6). As it was first written, a foe went for whoever a square's difference made the nearest. Companions stood nowhere before the plan and couldn't be singled out; now the one in front was met by several at once and fell early, and the party dealt less from then on. With two companions
+  against four the hero won 0.80 instead of 0.91 at level 5, and 0.35 instead of 0.56 at level 9 (80 fights a room). Now a foe that nobody holds goes for the hero. Tried as well, and no better than chance: no flanking for foes, companions kept near the hero, companions striking the hero's target or the most hurt.
+- **A finding for the owner: one of the twelve standard fights is still out of the band,** with two companions against four at level 9: 0.46 to 0.49, by the number of fights played, where it was 0.56 to 0.60. The corridor does most of it (0.35 to 0.39, the other rooms 0.48 to 0.54): there the companions can fill the squares in front of the foes, and the hero waits behind them.
+  A companion's health at level 9 is 32 and the hero's 78. `MEMBER_HP_PER_LEVEL` (party.md, 5) is the lever, and it would change the fights in text too, so it is left as it is.
+- The players of the scripts now defend when they can't get at anybody. Before, a hero behind their own companions in a corridor waited for ever, and the script counted the fight as lost.
+
+**Step 6, size, reach and pace.** What the note left open, and what was taken:
+
+- A row says `size`, `reach` and `pace` only when they are not the usual ones. A companion's reach is worked out again from their weapon with each command; a person among the foes has no known weapon, and a reach of 1.
+- One that is pinned doesn't stand up. One that stands up turns to the target chosen for that turn.
+- The map draws the whole body, and any of its squares can be clicked.
+- What a creature is comes from its author, else from World Forge's word, else from its lore's tags. The check for untouched creatures of a world (`power_checks._untouched`) reads its traits as a launch does.
+- The kinds of site too narrow for size 3 are the cellar and the sewer only: every other plan has room for three by three.
+- What makes a bundle need the higher number is in `genesis/worlds/fight_checks.py`.
+- Of the shipped worlds, five creatures of Aurelia, six of Vesper-9 and those of Market Road got their fields. They are Claude's, and wait for the owner's review; each world's README names them.
+
+**What reach and pace are worth** (levels 5 and 9, three foes against the hero alone and with two companions, open ground and cover, all six ways of playing, 16 times each). The hero won:
+
+| The foes as they are | A tenth more health | A quarter more | Reach 2 | Quick | Slow | Size 2 |
+|---|---|---|---|---|---|---|
+| 0.56 | 0.54 | 0.50 | 0.61 | 0.58 | 0.58 | 0.58 |
+
+None of the four makes the foe harder by as much as a tenth more health does. `ecology.toughness` stays as it is.
+
+**Does each habit have an answer?** (level 5, 24 times each; won, and the health left. Measured before the change of `nearest`, which touches only the fights with companions.) Two players that use the ground were added for this: they go to the narrowest place near and fight from there.
+
+| Against | Stand and strike | The other way that does best |
+|---|---|---|
+| `press` | 0.81, 0.55 | let them come: 0.85, 0.59; alone in the narrowest place 1.00, 0.75 against 0.96, 0.71 |
+| `surround` | 0.83, 0.50 | alone in the narrowest place: 1.00, 0.75 against 0.96, 0.64 |
+| `hold` | 0.81, 0.54 | stand and shoot: 0.90, 0.49 |
+| `keep_away` | 0.96, 0.55 | stand and shoot: 0.98, 0.60; whoever waits for them in a corner loses (0.09) |
+
+- The answers differ, and no way of playing is the best against all four: a corner is the best a lone hero can do against a pack and the worst against those who keep away.
+- The tenth asked for in section 14 is reached against `surround` alone (0.11 of the hero's health) and nearly against `hold` (0.09 more fights won). Against the other two standing and striking is still about as good. **A finding for the owner,** with no number changed: the scripts play one way from start to end, and don't change it as a player does.
+- `keep_away` takes 9.6 rounds where the same foe pressing takes 10.0. No fight is without an end: where both sides can get at each other the longest was 41 rounds, against `hold` by a hero who steps clear every other turn, and that one was a round over the 40.
+
+**The cost, measured again,** both versions in turn on the same machine, in ms (middle, p95):
+
+| | Before the plan | After step 6, not mended | After step 6 | The same with two foes of size 2 |
+|---|---|---|---|---|
+| Open ground | 27, 34 | p95 about 8 over the one before | 17.5, 26.5 | 18, 27 |
+
+It had gone over the 5 ms, and searching was the least of it. Most went into working out worn gear and the points of a level again for every blow, and into copying the fight's record at every turn of the others. All three are mended (`worn_snapshots`, `budgets.derived`, `others.advance`), and a turn is quicker than before the plan. So the searches
+of section 13 need no bound, and there is no scenario 27.
+
+**Step 7, areas.** What the note left open, and what was taken:
+
+- One of the user's own side never takes the whole of an area: half, on its middle square too, since it is never aimed at them.
+- Guards who fight beside the hero are asked about like companions. If somebody else of theirs stands in it by the time the turn runs, it asks again, and names everybody in it.
+- An area that is **laid** as the fight gets its squares isn't looked at for the foe's fellows, since it began before there were any.
+- Foes don't keep out of squares that somebody on the hero's side has locked, as nobody tells them, and the hero may walk into any. Those who come late (section 3) enter wherever their way ends, locked or not.
+- "Told to stay" is an order to hold a square, to guard somebody or to stay by them. Whoever holds to it is caught.
+- The grid's "Use a power" also aims a power at one foe and a line. A power around the hero stays with the cards, since there is nothing to choose. A square is offered only if it catches a foe the hero sees; whoever they don't see isn't given away by it.
+- Where the cards propose an area, each of the hero's own in it counts as two foes missed.
+- **A mistake found on the way:** the card "Go anyway", for walking off while foes stand beside the hero, could not be made since it came in (edge-reactions-and-sustain.md, 3.5): the turn that should ask failed instead. It is mended here, with a test.
+
+**Step 8, what powers leave and pushes.** What the note left open, and what was taken:
+
+- **Ways through a fire.** The 4 a hazard's square adds is a weight for choosing the way. It isn't paid in points.
+- A barrier that is seen through gives no cover.
+- **Striking a barrier.** A foe strikes one only when barriers alone cut it off from everybody. It goes to the nearest of its squares, and strikes with blows and shots, never with a power. One that keeps its place stays there.
+- **Stepping out of a fire.** One that the fire can't touch needn't, and one that prepares a power or flees doesn't do it first.
+- **What a hazard does.** Its harm is doubled against foes, as that of the conditions is. Where several lie on one square, the strongest counts. Laying one harms nobody at once: it is laid after the strikes and the pushes, on squares settled before them.
+- A barrier can't be laid again where the old one still stands.
+- **Pushes.** Blows struck early or for free push nobody. Whoever stands on the middle of a burst is pushed away from the one who used it.
+- **A creature's hazard.** The squares of a prepared one are locked with the power. If the map is lost meanwhile, a power aimed at one fighter keeps its aim and leaves nothing.
+- **The hero is asked first** when the fire would lie under themselves, too.
+- **Who isn't there.** A power that strikes nobody but does something else besides leaving a hazard lays it on the square chosen, or under the foe named if in range and sight, and else leaves nothing. One that only leaves a hazard goes under the nearest foe in range that it can touch.
+- A companion's mending power that also leaves something only mends when she uses it by herself.
+- A barrier turned "down" in a doorway reaches into the room.
+- **On the grid.** `harm` on a square is the most the first hazard on the way could take, as the campaign sets the damage the hero takes. A power's `wants` has a third word, `way`, for a barrier, and the squares for it come twice, once for each way. A card that only leaves something opens the aiming when the story shows the grid, and is sent as it is without one.
+- New kinds of entry in a fight's record: `ground_laid`, `ground_gone`, `ground_harm`, `barrier_struck` and `pushed`.
+- The growth tree's prompt is at version 9 with this step, and at 10 with the next.
+
+**Step 9, summoned creatures.** What the note left open, and what was taken:
+
+- **What it is worth**, measured as section 14 asks: the four standard fights at levels 1, 5 and 9, the hero using the power up to three times, 100 fights of each kind. The creature that is called has a third or a half of the health and harm of one that would be a match for the hero, or is that match.
+
+  | The hero wins, in 100 fights | On the map | In text |
+  |---|---|---|
+  | with a power that strikes, for the same price | 78 | 81 |
+  | calling one worth a third | 85 | 86 |
+  | calling one worth a half | 87 | 88 |
+  | calling a match | 92 | 90 |
+
+  In text the first try, where every second foe went for it, came to 11 above the power that strikes for a third, and 15 for a match. So **every third foe goes for it**. A guard of the road still draws every second.
+- **A finding for the owner:** a creature that is itself a match for the hero is worth 13 in 100 on the map, over the bound of 10. A dearer power hardly changes that: at 6 points instead of 4 it is 12. So the price stays, and the growth tree's prompt asks for a creature weaker than a hero of the tier. Nothing refuses a stronger one, since a world may want one.
+- A companion who is a scholar may learn to summon, as they may learn a power that harms an area.
+- Where several reasons keep a power from being used, "already used this turn" is said before "one at a time".
+- One whose maker is gone leaves with them, whether they fell, fled or yielded, and it never keeps a fight open. It leaves no spoils and no experience, teaches the bestiary nothing, and leads nobody.
+- One for whom no square is free waits off the map: it isn't struck, and comes beside its maker when a square is.
+- **On the grid** it has a broken ring, and its title says who called it ("Bram, called by Mira"). The view has `called` for that, from the creature to its maker.
+
+**The review of the build.** What the plan left open and the review brought up:
+
+- **"Go round" with a foe named.** On the map the order `flank` keeps the foe it names: she goes to that one's far side, and comes back to it every round, also when another is nearer. When they are down, or the fight is over, the order is the plain one again. In a text fight the name changes nothing, as before. While no way at all leads to that foe, she fights the others, and the turn says once that she finds no way round.
+- **"The party's order"**, by which foes settle a tie and the lines name the party, is on the map that of the fight, the initiative rolled as it began. The rows' own order comes from their ids and would favour the same companion in every fight.
+- The browser is told neither a foe's powers, its attacks nor its phases, as it isn't told its habit.
+- While a power is aimed, the words beside the grid are those of the chosen square; before one is chosen, those of the square under the pointer or the cursor.

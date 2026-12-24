@@ -105,7 +105,9 @@ def _combat_changes(before: CampaignStateView, after: CampaignStateView) -> list
             if previous is not None and row.hp != previous.hp:
                 changes.append(CombatantHpChanged(actor_id=actor, delta=row.hp - previous.hp))
         if not now.active:
-            enemies = [row for actor, row in now.participants.items() if actor.startswith("enemy:")]
+            # Not whoever was called to fight for somebody: they go with their maker, and nobody has to beat them.
+            enemies = [row for actor, row in now.participants.items()
+                       if actor.startswith("enemy:") and not row.extensions.get("summoned_by")]
             hero = now.participants.get("player")
             if enemies and all(row.hp <= 0 for row in enemies):
                 outcome = "victory"
@@ -287,7 +289,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "regard_changed": "npcs", "affection_changed": "npcs", "romance_stage_changed": "npcs",
     "romance_ended": "npcs", "romance_scene": "npcs", "resources_changed": "player", "ability_used": "player", "ability_held": "player", "ability_ended": "player", "hotbar_changed": "player", "interaction_recorded": "interactions", "interactions_replayed": "interactions",
     "lifecycle_recorded": "interactions", "interaction_presented": "interactions",
-    "check_resolved": "player", "points_spent": "player", "points_refunded": "player",
+    "check_resolved": "player", "perk_used": "player", "points_spent": "player", "points_refunded": "player",
     "augment_installed": "player", "augment_removed": "player", "revision_restored": "meta",
     "quest_step_completed": "quests", "quest_progressed": "quests", "pressures_moved": "world",
     "local_map_entered": "location", "map_state_projected": "location",

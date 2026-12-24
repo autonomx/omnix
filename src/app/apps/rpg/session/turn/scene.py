@@ -205,6 +205,15 @@ def _fought(state: Mapping[str, Any]) -> set[str] | None:
             if _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) > 0}
 
 
+def fighters(state: Mapping[str, Any]) -> frozenset[str]:
+    """Everyone still standing in an open fight, by the id they have in it; nobody with no fight on."""
+    from app.apps.rpg.rules.combat.distance import in_the_fight
+
+    combat = _d(_sections.combat_state_of(state))
+    return frozenset(_s(actor) for actor, row in _d(combat.get("participants")).items()
+                     if combat.get("active") is True and in_the_fight(_d(row)))
+
+
 def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, Any] | None = None,
                abilities: tuple[tuple[str, ...], ...] = (), lots: Sequence[tuple[int, str]] | None = None) -> SceneView:
     """The scene the player stands in, as the intent call is told it (with whom they are talking to, and the hero's
@@ -381,11 +390,13 @@ def scene_of(session: Mapping[str, Any]) -> SceneView:
 
 
 def hero_abilities(document: Mapping[str, Any]) -> tuple[tuple[str, ...], ...]:
-    """The abilities the hero has, as ``scene_view`` takes them: id, name, and the kind of working each is, if one."""
-    from app.apps.rpg.rules.ability_use import known
+    """The abilities the hero has to use, as ``scene_view`` takes them: id, name, and the kind of working each is, if
+    one. One that works by itself is no act, and isn't listed (perks-and-styles.md, 8)."""
+    from app.apps.rpg.rules.ability_use import by_itself, known
     from app.apps.rpg.rules.powers.contract import working_of
 
-    return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document))
+    return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document)
+                 if not by_itself(row))
 
 
 def reading_record(reading: IntentCandidate) -> dict[str, Any]:
@@ -404,4 +415,4 @@ def reading_record(reading: IntentCandidate) -> dict[str, Any]:
     }
 
 
-__all__ = ["hero_abilities", "reading_record", "scene_of", "scene_view"]
+__all__ = ["fighters", "hero_abilities", "reading_record", "scene_of", "scene_view"]
