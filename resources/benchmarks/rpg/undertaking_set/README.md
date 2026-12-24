@@ -14,10 +14,12 @@ the misses among the first thirty, 0046 and 0047 with the change. The two are al
 about asking, and nobody is asked.
 
 The lines tagged `review`, 0048 to 0065, are a reviewer's, written before the prompt could tell wondering from asking
-(prompt 44): thirteen that only wonder and must do nothing, and five real requests in wondering words. The first run
+(prompt 44, 2026-12-23): thirteen that only wonder and must do nothing, and five real requests in wondering words. The first run
 with that prompt had 10 of the 13 and 3 of the 5, 58 of all 65. One sentence of it was then sharpened by what was
-missed, so the score that stands, 62 of 65, is no blind one: all 13 and 4 of the 5
-([results](../../../../docs/measurements/rpg-undertaking-intent-2026-12-23-prompt44.json)).
+missed, and then the whole reworded, since it spoiled other sets; so the score that stands, 62 of 65 with prompt 47
+(63 in a run before it, on the same words), is no blind one: all 13 and 4 of the 5
+([results](../../../../docs/measurements/rpg-undertaking-intent-2026-12-23-prompt47.json)). What is still missed: 0038 is
+read as exploring, 0046 asks where it only wonders, and 0062 is taken for talk.
 
 0005 and 0033 are read right, and yet the turn answers HTTP 500 in this gate. Both name two people who are there, so the
 game asks for a reply written by the model, and the gate runs with the writer switched off. It isn't so in play.

@@ -224,3 +224,20 @@ talked out of a plan. Verdict: not satisfied, for one major point in the first. 
 | R5-4. The notes say that no code reads the player's words, which the list made untrue | True again |
 | R5-5. Two lines of the test set end in HTTP 500 | Not a fault in play: the test runs with the writer switched off, and these two need a written reply. The set's README says so |
 | R5-6, a remark. Folding still later news could put it out of order; nothing is lost | Left as it is |
+
+**The same reviewer, after these changes:** satisfied, with two remarks on the notes. The general intent gate is owed with
+the new prompt, and the roadmap still spoke of four rounds. Both are written down now.
+
+**Found afterwards, and mended.** Repeated runs against the version before showed that asking the model in every scene
+whether a line only wonders cost other lines: proposals to kin ("let's have the wedding") fell from 14 to 2 of 16, and
+questions about goods were no longer put to the seller. The question is now asked only where someone here has a plan the
+hero may have a hand in (`_PLANS_PROMPT`, `session/turn/intent.py`), and counts only for a move in that plan. The reviewer
+read a first form of this, where the sentence stood among the families' meanings: satisfied, with two minor points.
+
+| Review point | What was done |
+|---|---|
+| R7-1, minor. The sentence was outside the test that ties a prompt's words to its version | It is part of a prompt of its own, with a version and a place in that test |
+| R7-2, a remark. In a scene with such a plan the side effect was not measured | Measured with six questions about other things, six times each, on both versions. The three put to somebody by name are read as before. Of those put to nobody by name, one goes nowhere on both; the other two reach somebody 4 times in 12, against 9 in 12 before. Nothing is done that wasn't asked. Left as it is |
+
+The model left the flag out too often in that first form (55 of 65 lines), so the sentence went back into the prompt's
+own text, in the version sent where there is a plan (62 of 65). No reviewer has read this last form.

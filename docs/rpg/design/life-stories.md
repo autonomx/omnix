@@ -2,7 +2,7 @@
 
 Status: **eleventh draft, 2026-12-23, revised after the owner's sixth review and five rounds with an agent, which is
 satisfied. The owner took the recommended answer to all thirty-four questions that day (section 11), and said to build
-it. Steps 1 to 5 are built on the branch `rpg-life-stories`, document version 72, not merged;** section 10 says how far,
+it. Steps 1 to 5 are built on the branch `rpg-life-stories` and on `main` since that day, document version 73;** section 10 says how far,
 and what was built differently. What is left is the owner's reading of
 [three stories, three ways each](../../measurements/rpg-life-stories-three-ways-2026-12-23.md). Each review since the sixth draft is in [life-stories-reviews.md](life-stories-reviews.md).
 Checked against `main` at document version 71 by reading the code and the bundles, and by listing who could have a story
