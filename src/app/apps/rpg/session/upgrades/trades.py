@@ -9,7 +9,8 @@ What is above common asks from now on for a pattern and a trade. What the hero c
 Goods of the ground that weighed nothing so far weigh from now on (8.1): each such pack row gets its snapshot anew from
 its definition, so old and new units lie in one pile. Nothing is taken from a hero who is over the limit by it.
 
-The first turn after says what has changed (``untold``). Deterministic, and it adds nothing twice.
+A campaign with no turn played (a new one) starts with no trade and is told nothing. The first turn after says what has
+changed (``untold``). Deterministic, and it adds nothing twice.
 """
 from __future__ import annotations
 
@@ -24,6 +25,8 @@ def upgrade_trades(document: dict[str, Any]) -> dict[str, Any]:
     simulation = _sections.simulation_state_of(document)
     world = _sections.world_model_of(simulation) if isinstance(simulation, dict) else None
     if not isinstance(world, dict) or not world.get("locations") or _sections.crafts_of(simulation):
+        return document
+    if _sections.turn_count_of(document) <= 0:  # a new game runs every upgrade: it has made nothing yet, and starts plain
         return document
     from app.apps.rpg.rules.crafts import recipes, trades
 

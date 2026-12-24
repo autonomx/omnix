@@ -56,6 +56,8 @@ def rents(simulation: Mapping[str, Any], provider: Mapping[str, Any], station: s
         return True
     keeper = _s(provider.get("npc_id")) or _s(provider.get("provider_id"))
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    if station == TABLE and _d(people.get(keeper)).get("heals") is True:  # who the world says treats the sick
+        return True
     return bool(STATION_KEEPERS[station].search(" ".join((role_of(simulation, keeper) if keeper in people else "",
                                                           _s(provider.get("provider_name"))))))
 

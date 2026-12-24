@@ -74,7 +74,7 @@ Seven of the ten trades of `aspirations_book.TRADE_LIST` make something the hero
 | cooking | food, drink | the kitchen hearth | — |
 | masonry | nothing carried; the hands of a work (building-and-places.md, 6) | none | stone |
 
-These are the engine's four stations (`crafting.FORGE`, `WORKBENCH`, `TABLE`, `HEARTH`), and no trade brings a fifth. A piece's station is its shape's, or its named recipe's (5.1).
+These are the engine's four stations (`crafting.FORGE`, `WORKBENCH`, `TABLE`, `HEARTH`), and no trade brings a fifth. A piece's station is its shape's, or its named recipe's (5.1). A table is for rent from an apothecary and from whoever the world says treats the sick (`heals`).
 
 **A book** is the one exception to the rule that a curio can't be made. By its type alone the engine reads it as a curio (`gear._TYPES` has no `book`); a definition whose author gave it the `kind` `book` is a tool of that kind
 (`gear.KINDS`) and is made as one, as long as it teaches nothing (4.2). A book without the `kind` stays a curio.
@@ -684,7 +684,7 @@ that of section 6, the step up stops at the rarity of the thing itself, and one 
 **What they carry.** Goods of the ground that weighed nothing so far weigh from now on (8.1). The upgrade writes the snapshot of each such row anew from its definition, so that old and new units lie in one pile. Nothing is taken from a hero who is over the limit by it: they walk and ride on as they are, and can sell, use or lay down goods.
 They can't take up, fetch, gather, buy or steal more goods until there is room (8.4), and to leave a ride or a wagon behind whose room is needed is refused with that reason, as it is today (`session/turn/travel.py`, `rules/ride_acts.py`).
 
-What a hero made years ago isn't on record, so it can't be more exact than that (Q-939). The first turn after says in one line what has changed.
+What a hero made years ago isn't on record, so it can't be more exact than that (Q-939). The first turn after says in one line what has changed. A new campaign runs the upgrade too; with no turn played it is left as it is: no trade, no pattern, no line.
 
 ### 10.2 What a turn costs
 

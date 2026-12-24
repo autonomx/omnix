@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `60dd5da17e2f609ad82da130d45934206d11a4d3adc541c1a5c447359759d483`
+Bundle SHA-256: `ff3c10cf91b6678e0cc9fa0c2799d8855f2fb354fc377cf998586f11291776a8`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -34,6 +34,8 @@ The sections are written in the way a world author writes them, by the world lib
 OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \
     python resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate/author_play_sections.py --allow-database <disposable db>
 ```
+
+What its people make (professions.md; `professions` in `play-sections.json`, the things and trades in `lore-additions.json`): smithing and carpentry can each be followed to a master's piece. Hollis Brask is a master smith and Elyra Moonroot an able carpenter; the makings of the skybridge crossbow and the Cloudspine longbow are in the Bridge-bowyer's Roll, sold at the Wayfarers' Guild. Skybridge Pass and Starfall Grove bear metal, which no market in Aurelia deals in. Three things were added for it: the Foundry Row Sword, the Cloudspine Longbow and the roll. The recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
 
 ## Production artwork
 

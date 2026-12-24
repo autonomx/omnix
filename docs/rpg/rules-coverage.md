@@ -727,6 +727,8 @@ The reasons are in [professions.md](design/professions.md).
 | `craft.authored` | A world's own recipes, special materials, yields, finds and trade names are what its campaigns play | enforced | `genesis/worlds/play_sections_professions.py` | `unit/rpg/test_crafts_authoring.py::test_what_an_author_writes_is_what_the_campaign_plays` |  |
 | `craft.released` | A world is not released with a recipe worth more or less than its goods, or of a thing that is not there | enforced | `genesis/worlds/profession_checks.py` | `unit/rpg/test_crafts_authoring.py::test_a_release_refuses` |  |
 | `craft.noted` | An author is told which trades nobody in the world teaches and how far each one goes | enforced | `genesis/worlds/profession_notes.py` | `unit/rpg/test_crafts_authoring.py::test_the_notes_say_how_far_a_trade_goes_and_stop_when_the_world_mends_it` |  |
+| `craft.healers_table` | Whoever the world says treats the sick has a table for rent, whatever their role is called | enforced | `rules/economy/crafting.py` | `unit/rpg/test_crafts_worlds.py::test_each_named_trade_has_its_station_for_rent` |  |
+| `trade.before` | A running campaign keeps what it could make; a new one starts with no trade | enforced | `session/upgrades/trades.py` | `unit/rpg/test_crafts_turn.py::test_a_new_game_starts_with_no_trade_and_is_told_nothing` |  |
 
 ## Not our rules
 

@@ -369,6 +369,43 @@
           "rarity": "common",
           "image_prompt": "Cyberpunk RPG item art of a Union Meal Chit: a palm-sized stamped tin token with a rescue-cutter emblem worn smooth, lying on a wet steel table beside a dented bowl under a caged work lamp, rain on the dock window behind, shallow depth of field, muted teal and rust palette, no text, no logos, no watermark.",
           "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:coldfeed-pistol",
+          "kind": "equipment",
+          "item_type": "weapon",
+          "item_kind": "pistol",
+          "points": 3,
+          "name": "Coldfeed Pistol",
+          "short_summary": "A machined pistol with a chilled feed, made one at a time and never numbered.",
+          "description": "A machined pistol with a chilled feed, made one at a time and never numbered.\n\nThe Saints make one when somebody has earned it, and nobody at Undertone will say how that is judged. The frost on the slide is how a buyer tells it from a copy.",
+          "rarity": "rare",
+          "image_prompt": "Cyberpunk RPG item art of a Coldfeed Pistol: a slim hand-machined pistol with a rime of frost along its slide and no serial number, lying on an oil-dark cloth in the pump room of the Undertone under low amber light, with a coil of chilled feed line and three hand-turned rounds laid beside it in a row.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:clinic-ampoule",
+          "kind": "consumable",
+          "item_type": "potion",
+          "points": 4,
+          "name": "Clinic Ampoule",
+          "short_summary": "A sealed glass ampoule of clinical coagulant that restores health.",
+          "description": "A sealed glass ampoule of clinical coagulant that restores health.\n\nHalcyon writes them off by the case at the end of every quarter. What is written off is not always thrown away.",
+          "rarity": "uncommon",
+          "image_prompt": "Cyberpunk RPG item art of a Clinic Ampoule: a slim sealed glass ampoule of pale coagulant with a printed Halcyon lot number, standing in a white foam tray under cold clinic light, a red WRITTEN OFF stamp across its paper sleeve and the ward behind it out of focus.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:second-pulse",
+          "kind": "consumable",
+          "item_type": "potion",
+          "points": 4,
+          "name": "Second Pulse",
+          "short_summary": "A hand-mixed cardiac injector that restores health to somebody nearly gone.",
+          "description": "A hand-mixed cardiac injector that restores health to somebody nearly gone.\n\nIt is Selene Kade's own mixture and it is on no Halcyon list. The clinic has asked twice what it is called.",
+          "rarity": "rare",
+          "image_prompt": "Cyberpunk RPG item art of a Second Pulse injector: a matte steel injector with a hand-written paper label and a warm red window, held over a gurney rail in a dim night ward of the Halcyon Memory Clinic, monitor glow and drawn curtains behind it.",
+          "image_role": "item"
         }
       ]
     },
@@ -1634,6 +1671,11 @@
           "power_user": "technology",
           "teaches_powers": [
             "iris_overlay"
+          ],
+          "teaches_patterns": [
+            {
+              "item_id": "ent:equipment_vehicles:coldfeed-pistol"
+            }
           ]
         },
         {
@@ -1839,7 +1881,12 @@
               "level": "master"
             }
           ],
-          "heals": true
+          "heals": true,
+          "teaches_patterns": [
+            {
+              "item_id": "ent:equipment_vehicles:second-pulse"
+            }
+          ]
         },
         {
           "id": "ent:actors:tamsin-rho",

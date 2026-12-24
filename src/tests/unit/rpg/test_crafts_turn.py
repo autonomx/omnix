@@ -93,6 +93,15 @@ def test_a_running_campaign_keeps_what_it_could_make_and_is_told_once() -> None:
     assert acts.told_first(simulation) == ([], [])
 
 
+def test_a_new_game_starts_with_no_trade_and_is_told_nothing() -> None:
+    """A new campaign runs every upgrade too: what its first town sells is nothing its hero ever made."""
+    doc = forge_city(sells=(SWORD, FINE, KNIFE))
+    del doc["simulation_state"]["crafts"]
+    for part in ("state", "manifest"):
+        doc.get(part, {}).pop("turn_count", None)
+    assert "crafts" not in upgrade_trades(doc)["simulation_state"]
+
+
 def test_a_card_of_an_earlier_turn_is_refused() -> None:
     from app.apps.rpg.session.turn.run import _card_turn
 
