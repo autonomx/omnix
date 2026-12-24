@@ -6,9 +6,11 @@ from typing import Any, Mapping
 
 from .lore_sections import lore_rows
 from .world_play_sections import CreaturePlay, parse_play_sections
+from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 
+from .play_sections_nature import SeasonalGrounds
 from .published_places import _label_from_id, _mapping, region_play
 
 # A creature's fighting numbers by the world's threat rating for it (the bestiary rates threat, not stats).
@@ -28,6 +30,8 @@ def threat_stats(threat: str) -> dict[str, int]:
     threat = threat.casefold()
     return dict(_THREAT_STATS.get(_THREAT_ALIASES.get(threat, threat), _THREAT_STATS["medium"]))
 
+
+MOVING_KINDS = ("beast", "vermin")  # those World Forge may send elsewhere for a season; an author may send any
 
 # A creature's behaviour as its lore tells it, where the world names none (encounters.md): the first that fits.
 _BEHAVIOUR_WORDS = (
@@ -118,6 +122,9 @@ def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
     regions = tuple(clean_text(region) for region in row.get("region_ids") or () if clean_text(region))
     if regions:
         chosen["regions"] = regions
+    season, away = clean_text(row.get("away_season")), clean_text(row.get("away_terrain"))
+    if season in SEASON_ORDER and away in TERRAINS and row.get("creature_kind") in MOVING_KINDS:
+        chosen["grounds"] = (SeasonalGrounds(seasons=(season,), terrains=(away,)),)  # where it goes (living-nature.md, 3.1)
     if clean_text(row.get("how_common")) in WEIGHT_WORDS:
         chosen["encounter_weight"] = WEIGHT_WORDS[clean_text(row.get("how_common"))]
     if clean_text(row.get("carries")) == "bite":  # what its bite gives (disease-and-medicine.md, 13)
@@ -219,6 +226,12 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
         # How it fights on the map, as far as somebody said (fight-tactics.md, 13).
         creature.update({key: value for key in ("moves", "tactics", "size", "reach", "pace")
                          if (value := getattr(play, key, None))})
+        # Where it goes with the year (living-nature.md, 3.1).
+        if play is not None and play.grounds:
+            creature["grounds"] = [{key: list(value) for key, value in entry.model_dump().items() if value}
+                                   for entry in play.grounds]
+        if play is not None and play.follows:
+            creature["follows"] = play.follows
         if play is not None and play.signature:  # a boss's own (enemies.md, 10)
             creature["signature"] = play.signature
         if play is not None and play.entrance:

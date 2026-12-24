@@ -304,12 +304,13 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
     from app.apps.rpg.rules import ecology
     from app.apps.rpg.rules.wayside import band_rank
 
+    # A site's end is made once and stays: whatever lives there in any season (living-nature.md, 3.5).
     rows = ecology.definitions(simulation)
     if (boss_id in rows and _master_of(simulation, site_id, boss_id)
             and not ecology.master_beaten(simulation, boss_id)):  # a fallen master is gone (enemies.md, 10)
         return master_ending(simulation, site_id, boss_id, rows[boss_id])
     boss = (_as_boss(simulation, boss_id, site_id)
-            if boss_id in rows and ecology.lives_at(simulation, rows[boss_id], site_id) else None)
+            if boss_id in rows and ecology.lives_at(simulation, rows[boss_id], site_id, anytime=True) else None)
     if boss:
         return {"encounter": {"members": [boss], "context": "defending"}}
     quest_foe = _quest_foe(simulation, site_id)
@@ -328,7 +329,8 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
         if boss:
             return {"encounter": {"members": [boss], "context": "defending"}}
         break
-    living = [key for key, row in rows.items() if not ecology.is_unique(row) and ecology.lives_at(simulation, row, site_id)]
+    living = [key for key, row in rows.items()
+              if not ecology.is_unique(row) and ecology.lives_at(simulation, row, site_id, anytime=True)]
     for definition_id in sorted(living, key=lambda key: (-ecology.member_cost(
             simulation, {"definition_id": key, "level": int(rows[key].get("level") or 1)}), key)):
         boss = _as_boss(simulation, definition_id, site_id)

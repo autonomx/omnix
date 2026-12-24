@@ -7369,7 +7369,7 @@ export interface components {
          *     foe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the
          *     same with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no
          *     power clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used
-         *     (fight-tactics.md, 8). ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their
+         *     (fight-tactics.md, 8). ``flank`` with a ``target`` goes round that foe of the fight ``encounter``. ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their
          *     standing order too (no ``cell`` lets go of it); any other standing order takes the square away.
          */
         CompanionOrdered: {
@@ -7984,6 +7984,16 @@ export interface components {
              * @default
              */
             family: string;
+            /**
+             * Follows
+             * @default
+             */
+            follows: string;
+            /**
+             * Grounds
+             * @default []
+             */
+            grounds: components["schemas"]["SeasonalGrounds"][];
             /** Group */
             group?: ("solitary" | "pair" | "pack" | "swarm" | "band") | null;
             harm?: components["schemas"]["CreatureHarm"] | null;
@@ -23929,6 +23939,30 @@ export interface components {
          *     call's own reply sees them, and only a description, if any, is stored.
          */
         ScreenFrames: core["schemas"]["ScreenFrames"];
+        /**
+         * SeasonalGrounds
+         * @description Where a creature goes in some seasons (living-nature.md, 3.1): what it names stands in place of the creature's
+         *     own, what it leaves out stays.
+         */
+        SeasonalGrounds: {
+            /**
+             * Regions
+             * @default []
+             */
+            regions: string[];
+            /** Seasons */
+            seasons: ("early_spring" | "spring" | "summer" | "early_autumn" | "late_autumn" | "winter")[];
+            /**
+             * Site Kinds
+             * @default []
+             */
+            site_kinds: ("cave" | "mine" | "crypt" | "ruin" | "camp" | "lair" | "tower" | "cellar" | "sewer" | "grove")[];
+            /**
+             * Terrains
+             * @default []
+             */
+            terrains: ("road" | "fields" | "forest" | "jungle" | "hills" | "mountain" | "snow" | "volcanic" | "swamp" | "desert" | "coast" | "water" | "underground" | "ruin")[];
+        };
         /**
          * SecretAdded
          * @description A story's hidden truth, kept by one of the world's people as a secret of theirs (section 3).

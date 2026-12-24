@@ -59,6 +59,7 @@ from .play_sections_people import (
     sleep_state as sleep_state, WorldCurrency, WorldPressure,
 )
 from .play_sections_professions import Professions
+from .play_sections_nature import SeasonalGrounds
 from .play_sections_quests import (
     _attacks_hold, BestiaryPlay, CharacterEffect as CharacterEffect, CreatureAttack, CreatureHarm, CreaturePhase,
     CreaturePower, CreatureStats, FactEffect, LevelRange, LootDrop, Moves, Pace, PowerSource, QuestPlay, QuestStep,
@@ -117,7 +118,7 @@ BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_
                  "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
                  "archetype", "levels", "family", "rank", "champion_names",
                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries",
-                 "moves", "tactics", "size", "reach", "pace")
+                 "moves", "tactics", "size", "reach", "pace", "grounds", "follows")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -283,6 +284,7 @@ def play_section_findings(
 ) -> tuple[str, ...]:
     """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
+    from .nature_checks import nature_findings
     from .play_section_later import later_findings
     from .profession_checks import profession_findings
 
@@ -336,6 +338,7 @@ def play_section_findings(
                 unknown.append(f"play_section_unknown_item:bestiary:{drop.item_id}")
     unknown += gear_findings(canon, sections)
     unknown += creature_findings(canon, sections)
+    unknown += nature_findings(sections, creature_ids=creature_ids, region_ids=region_ids)
     known = {"reach": (location_ids, "place"), "talk": (npc_ids, "person"), "hold": (item_ids, "item"),
              "defeat": (creature_ids, "creature"), "companion": (npc_ids | {ANYONE}, "person"),
              "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"), "freed": (npc_ids, "person"),
@@ -471,6 +474,8 @@ class CreaturePlay(_Section):
     size: Size | None = None
     reach: Reach | None = None
     pace: Pace | None = None
+    grounds: tuple[SeasonalGrounds, ...] = Field(default=(), max_length=6)  # where it goes, and with whom (living-nature.md)
+    follows: str = Field(default="", max_length=120)
 
     @model_validator(mode="after")
     def _attacks(self) -> "CreaturePlay":

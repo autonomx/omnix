@@ -2292,6 +2292,17 @@
     {
      "id": "creature:market-road:wolf",
      "name": "Wolf",
+     "grounds": [
+      {
+       "seasons": [
+        "late_autumn"
+       ],
+       "terrains": [
+        "fields",
+        "road"
+       ]
+      }
+     ],
      "threat": "low",
      "moves": "surround",
      "pace": "quick",
@@ -2359,6 +2370,16 @@
     {
      "id": "creature:market-road:icefang-wolf",
      "name": "Icefang Wolf",
+     "grounds": [
+      {
+       "seasons": [
+        "summer"
+       ],
+       "terrains": [
+        "snow"
+       ]
+      }
+     ],
      "threat": "high",
      "moves": "surround",
      "tactics": "pack",

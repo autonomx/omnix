@@ -911,6 +911,17 @@ The reasons are in [professions.md](design/professions.md).
 | `craft.told` | The turn's card says a pattern learned, a level reached and a trade given up | enforced | `narration/presentation/outcome_facts.py` | `unit/rpg/test_crafts_orders.py::test_the_outcome_card_states_a_pattern_a_level_and_a_trade_given_up` |  |
 | `trade.before` | A running campaign keeps what it could make; a new one starts with no trade | enforced | `session/upgrades/trades.py` | `unit/rpg/test_crafts_turn.py::test_a_new_game_starts_with_no_trade_and_is_told_nothing` |  |
 
+## The living land: living-nature.md
+
+| Rule | What the rulebook says | Status | Owner | Test | Note |
+|---|---|---|---|---|---|
+| `nature.season_grounds` | A creature its author sends elsewhere for a season lives there then, and is met and hunted there | enforced | `rules/nature/ranges.py` | `unit/rpg/test_nature_ranges.py::test_a_creature_goes_where_its_season_has_it_and_comes_back` |  |
+| `nature.passage` | It sets out on a day of its own among the season's first and lives in both grounds for four days | enforced | `rules/nature/ranges.py` | `unit/rpg/test_nature_ranges.py::test_it_sets_out_in_the_seasons_first_days_and_lives_in_both_on_the_way` |  |
+| `nature.passage_road` | On its way between two regions it is met twice as often by the road between them | enforced | `rules/nature/ranges.py` | `unit/rpg/test_nature_ranges.py::test_a_creature_on_its_way_weighs_twice_on_the_road_between_its_regions` |  |
+| `nature.follows` | A hunter goes where its prey goes, one step only | enforced | `rules/nature/ranges.py` | `unit/rpg/test_nature_ranges.py::test_one_that_follows_takes_the_others_entries_with_its_own_ground_for_the_rest` |  |
+| `nature.quest_keeps` | One a taken quest still asks for is met at its ordinary grounds too, whatever the season | enforced | `rules/nature/ranges.py` | `unit/rpg/test_nature_ranges.py::test_a_taken_quest_still_finds_it_at_its_ordinary_grounds` |  |
+| `nature.lives_somewhere` | No world is released with a creature that a season leaves nowhere to live | enforced | `genesis/worlds/nature_checks.py` | `unit/rpg/test_nature_ranges.py::test_an_author_is_told_of_a_season_that_leaves_a_creature_nowhere` |  |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

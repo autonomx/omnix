@@ -688,6 +688,7 @@ EDGE_ROWS = [
     ("maps", "repositories", "sql", "map instances, interior designs, observers"),
     ("rules_core", "state", "uses", "StateChange values"),
     ("combat", "state", "uses", "StateChange values"),
+    ("combat", "nature", "calls", "where a creature lives today, and in any season"),
     ("economy", "state", "uses", "StateChange values"),
     ("economy", "crafts", "calls", "the craft mechanic: make, take apart, study, a lesson, a pattern"),
     ("crafts", "economy", "uses", "stations and rents, prices, the world's sellers"),

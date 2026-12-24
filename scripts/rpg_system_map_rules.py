@@ -37,6 +37,14 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_companions_on_the_grid.py", "src/tests/unit/rpg/test_ground_of_a_fight.py", "src/tests/unit/rpg/test_encounters.py"],
          docs=["docs/rpg/design/combat.md", "docs/rpg/design/fight-tactics.md", "docs/rpg/design/action-points.md", "docs/rpg/design/ammunition.md", "docs/rpg/design/edge-reactions-and-sustain.md",
                "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md"]),
+    node("nature", "Living nature", "rules",
+         "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on "
+         "its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for "
+         "every meeting, hunt and road.",
+         [A + "rules/nature/"], key_files=[A + "rules/nature/ranges.py"],
+         invariants=["Where a creature lives is asked of ecology.lives_at alone.",
+                     "No season makes a taken quest's creature impossible to find."],
+         tests=["src/tests/unit/rpg/test_nature_ranges.py"], docs=["docs/rpg/design/living-nature.md"]),
     node("powers", "Powers", "rules",
          "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is "
          "accepted (contract.py), what one leaves on the ground of a fight (leavings.py), the kinds of harm and how each kind of creature stands to them (harm.py), and a power's own "

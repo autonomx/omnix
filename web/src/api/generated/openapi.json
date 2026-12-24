@@ -16593,7 +16593,7 @@
       },
       "CompanionOrdered": {
         "additionalProperties": false,
-        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the\nsame with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no\npower clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used\n(fight-tactics.md, 8). ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their\nstanding order too (no ``cell`` lets go of it); any other standing order takes the square away.",
+        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the\nsame with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no\npower clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used\n(fight-tactics.md, 8). ``flank`` with a ``target`` goes round that foe of the fight ``encounter``. ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their\nstanding order too (no ``cell`` lets go of it); any other standing order takes the square away.",
         "properties": {
           "cell": {
             "anyOf": [
@@ -19600,6 +19600,21 @@
             "title": "Family",
             "type": "string"
           },
+          "follows": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Follows",
+            "type": "string"
+          },
+          "grounds": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SeasonalGrounds"
+            },
+            "maxItems": 6,
+            "title": "Grounds",
+            "type": "array"
+          },
           "group": {
             "anyOf": [
               {
@@ -19963,7 +19978,9 @@
           "entrance",
           "attacks",
           "powers",
-          "ammunition"
+          "ammunition",
+          "grounds",
+          "follows"
         ],
         "title": "CreaturePlay",
         "type": "object"
@@ -85895,6 +85912,89 @@
           "lines"
         ],
         "title": "ScriptVersionSummary",
+        "type": "object"
+      },
+      "SeasonalGrounds": {
+        "additionalProperties": false,
+        "description": "Where a creature goes in some seasons (living-nature.md, 3.1): what it names stands in place of the creature's\nown, what it leaves out stays.",
+        "properties": {
+          "regions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "seasons": {
+            "items": {
+              "enum": [
+                "early_spring",
+                "spring",
+                "summer",
+                "early_autumn",
+                "late_autumn",
+                "winter"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Seasons",
+            "type": "array"
+          },
+          "site_kinds": {
+            "default": [],
+            "items": {
+              "enum": [
+                "cave",
+                "mine",
+                "crypt",
+                "ruin",
+                "camp",
+                "lair",
+                "tower",
+                "cellar",
+                "sewer",
+                "grove"
+              ],
+              "type": "string"
+            },
+            "title": "Site Kinds",
+            "type": "array"
+          },
+          "terrains": {
+            "default": [],
+            "items": {
+              "enum": [
+                "road",
+                "fields",
+                "forest",
+                "jungle",
+                "hills",
+                "mountain",
+                "snow",
+                "volcanic",
+                "swamp",
+                "desert",
+                "coast",
+                "water",
+                "underground",
+                "ruin"
+              ],
+              "type": "string"
+            },
+            "title": "Terrains",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seasons",
+          "terrains",
+          "site_kinds",
+          "regions"
+        ],
+        "title": "SeasonalGrounds",
         "type": "object"
       },
       "SecretAdded": {

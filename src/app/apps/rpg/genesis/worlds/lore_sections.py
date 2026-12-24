@@ -155,7 +155,8 @@ def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
 _CREATURE_CHOICES = (("creature_kind", "creature_kind"), ("archetype", "creature_archetype"),
                      ("company", "creature_company"), ("fights_by", "creature_behaviour"),
                      ("fights_from", "fights_from"), ("build", "build"), ("pace_word", "pace_word"), ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
-                     ("master_of", "master_of"), ("lair_place_id", "lair"), ("carries", "carries"))
+                     ("master_of", "master_of"), ("lair_place_id", "lair"), ("carries", "carries"),
+                     ("away_season", "away_season"), ("away_terrain", "away_terrain"))
 
 
 def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:

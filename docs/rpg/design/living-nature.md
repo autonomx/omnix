@@ -88,11 +88,11 @@ the signs. The party panel gets a small card for the animal, with its trust, its
 A creature's definition may name where it goes and when:
 
 ```json
-"moves": [{"seasons": ["late_autumn", "winter"], "terrains": ["fields", "forest"], "regions": ["lowlands"]}]
+"grounds": [{"seasons": ["late_autumn", "winter"], "terrains": ["fields", "forest"], "regions": ["lowlands"]}]
 ```
 
 In a season an entry names, its regions, terrains and site kinds stand **in place of** the creature's own; what an
-entry leaves out stays as it was. The first entry that names the season counts. A creature with no `moves` stays where
+entry leaves out stays as it was. The first entry that names the season counts. A creature with no `grounds` stays where
 it is, all year. Seasons are the calendar's six ids (`foundation/core/seasons.SEASON_ORDER`): `early_spring`, `spring`,
 `summer`, `early_autumn`, `late_autumn`, `winter`.
 
@@ -134,7 +134,7 @@ it gets the place, and counts weights in thousandths, so that a half and a share
 ### 3.4 Who doesn't move
 
 - One of a kind, and a region's master: they have their lair, and no event drives them from it.
-- Undead, constructs and spirits, unless the author wrote `moves` for them. A flood or a fire doesn't drive them out.
+- Undead, constructs and spirits, unless the author wrote `grounds` for them. A flood or a fire doesn't drive them out.
 - **A creature a quest the hero has taken still asks for.** While `meetings.still_wanted` says a quest wants more of it
   beaten, it also lives at its ordinary grounds. A season never makes a quest impossible, and nor does a fire: where
   its ordinary grounds are taken, its refuges stand in for them. **Where it has none, it stays at its ordinary
@@ -652,16 +652,17 @@ Generated API contracts, component tests and CSS go with each.
 
 ## 9. World Forge, the editor and bundles
 
-- Creature definitions take `moves`, `follows`, `tame`, `diet` and `large`, and a launch writes `kind_told` on each
-  (section 5.1); items `food_of` (see below); places take `floods` and `downstream`, roads `floods`. The launch checks
-  refuse a season, region, place or creature that isn't there, a `follows` of two steps, a `downstream` that comes back
-  to where it began, and a creature whose moves leave it nowhere to live.
+- Creature definitions take `grounds` (the drafts said `moves`, which fight tactics took for how a creature stands),
+  `follows`, `tame`, `diet` and `large`, and a launch writes `kind_told` on each (section 5.1); items `food_of` (see
+  below); places take `floods` and `downstream`, roads `floods`. The launch checks refuse a season, region, place or
+  creature that isn't there, a `follows` of two steps, a `downstream` that comes back to where it began, and a creature
+  whose `grounds` leave it nowhere to live.
 - `food_of` reaches a campaign only if `published_items._item` copies it: it names every field it keeps. The game reads
   it from the world's item, as it reads kcal. `gear_items.KEPT_FIELDS`, `gear_kit.py` and `economy/trade.py` name
   fields too and are gone through with it. A test follows the field from a bundle to the food in a pack.
-- World Forge proposes `moves` for beasts where the world has seasons that differ, and the same checks read them.
+- World Forge proposes `grounds` for beasts where the world has seasons that differ, and the same checks read them.
 - Bundles carry the new fields through export and import. One without them imports as it does now.
-- The shipped worlds get one to three entries of `moves` each, and `floods` and `downstream` on the places by water.
+- The shipped worlds get one to three entries of `grounds` each, and `floods` and `downstream` on the places by water.
   Their beasts get `diet` and `large`, and their food `food_of` where it is plainly one or the other. No world's names
   go into code.
 - **That is content to be written, not only marks.** By their atlases, Aurelia has flood ground at one place alone, a
@@ -675,14 +676,14 @@ Generated API contracts, component tests and CSS go with each.
 
 A new document version (the next free one when it is built; 76 today) adds the empty section. Floods and
 wildfires read **Off** in a campaign from before, as sickness did, and can be turned on. Creatures move only once the
-world's definitions have `moves`; a running campaign has its own copy of those, so its creatures stay as they were.
+world's definitions have `grounds`; a running campaign has its own copy of those, so its creatures stay as they were.
 Taming works at once.
 
 ## 11. Build steps
 
 | Step | What | Useful alone because |
 |---|---|---|
-| 1 | `ranges.py`: seasonal grounds and passage, behind `lives_at`; the callers' table; checks; `moves` in the shipped worlds | Winter is a different hunt from summer |
+| 1 | `ranges.py`: seasonal grounds and passage, behind `lives_at`; the callers' table; checks; `grounds` in the shipped worlds | Winter is a different hunt from summer |
 | 2 | Signs and `whereabouts` by season; bestiary | The player can learn it |
 | 3 | The event core: the record with its whole course, the daily roll and the turn's `Ahead`, signs, what the hero knows, the setting, the narrator, `floods` in the shipped worlds. **It closes nothing yet**, and says nothing of closed roads | The land has weather with consequences to read |
 | 4 | The consequences, together: closed roads for every caller in section 4.3, stops, the way out, quests' time, trade, the economy kinds, driven creatures, burnt ground, the map | The consequences are felt |
@@ -787,7 +788,7 @@ came from the next review.
 - Over 100 seeded campaign years in each shipped world: events per year near a hero in a region with ground for them
   inside the band Q-1026 names, none in a region without, none without its sign stage, and no hour in which the hero
   can't leave.
-- Every creature with `moves` lives somewhere on each day of the year.
+- Every creature with `grounds` lives somewhere on each day of the year.
 - No place where others live has encounters that weigh more than double because of driven creatures, a quest's creature
   aside (section 3.3).
 - A reader who sees only the scenes of a sign stage says what is coming in at least 8 of 10.

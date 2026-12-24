@@ -225,27 +225,21 @@ def is_active(simulation: Mapping[str, Any], definition: Mapping[str, Any], loca
 
 def lives_at(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str, *,
              anytime: bool = False) -> bool:
-    """Whether a creature lives at a place (section 2) and is out there now (2.10; ``anytime``: whatever the season
-    or hour): in its regions, if it names any; outdoors where its terrains include the place's; in a site where its
-    site kinds include the site's (a ruin site too where its terrains name the ruins), or its terrains the ground
-    around it. One whose habitats name nothing lives anywhere (in its regions)."""
-    if not anytime and not is_active(simulation, definition, location_id):
-        return False
-    regions = regions_of(definition)
-    if regions and region_of_place(simulation, location_id) not in regions:
-        return False
-    terrains, kinds = habitats_of(definition)
-    if not terrains and not kinds:
-        return True
-    kind = site_kind_of(simulation, location_id)
-    if kind and (kind in kinds or (kind == "ruin" and "ruin" in terrains)):  # the ruins, as ground or as a site
-        return True
-    return terrain_of(simulation, location_id) in terrains
+    """Whether a creature lives at a place (section 2) and is out there now (2.10): in its regions, if it names any;
+    outdoors where its terrains include the place's; in a site where its site kinds include the site's (a ruin site
+    too where its terrains name the ruins), or its terrains the ground around it. One whose habitats name nothing
+    lives anywhere (in its regions). One that moves with the year has its grounds of today
+    (docs/rpg/design/living-nature.md, 3). ``anytime``: whether it lives there in any season, whatever the hour."""
+    from app.apps.rpg.rules.nature import ranges
+
+    if anytime:
+        return ranges.lives_ever(simulation, definition, location_id)
+    return is_active(simulation, definition, location_id) and ranges.lives_today(simulation, definition, location_id)
 
 
 def lives_in_region(simulation: Mapping[str, Any], definition: Mapping[str, Any], region_id: str) -> bool:
-    """Whether a creature lives somewhere in a region: at one of its places (hidden ones too, and the rooms of its
-    sites)."""
+    """Whether a creature lives somewhere in a region in some season: at one of its places (hidden ones too, and the
+    rooms of its sites)."""
     return any(_s(_d(row).get("region_id")) == region_id and lives_at(simulation, definition, place_id, anytime=True)
                for place_id, row in sorted(_locations(simulation).items()))
 
@@ -256,10 +250,17 @@ def _said(names: Iterable[str]) -> str:
 
 
 def keeps_to(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> str:
-    """Where a creature keeps to, in the game's words ("the forest and the fields", "caves"); "" when it lives
+    """Where a creature keeps to now, in the game's words ("the forest and the fields", "caves"); "" when it lives
     anywhere."""
-    regions = regions_of(definition)
-    terrains, kinds = habitats_of(definition)
+    from app.apps.rpg.rules.nature.ranges import today
+
+    return _grounds_said(simulation, today(simulation, definition))
+
+
+def _grounds_said(simulation: Mapping[str, Any], grounds: Iterable[Any]) -> str:
+    grounds = list(grounds)
+    regions, terrains, kinds = (set().union(*(getattr(one, key) for one in grounds))
+                                for key in ("regions", "terrains", "kinds"))
     where = [_TERRAIN_SAID[terrain] for terrain in TERRAINS if terrain in terrains]
     where += [_SITE_SAID[kind] for kind in SITE_KINDS if kind in kinds and _SITE_SAID[kind] not in
               {said.removeprefix("the ") for said in where}]  # the ruins, as ground and as a site, said once
@@ -277,6 +278,7 @@ def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) ->
     """Where to look for a creature that is not here, as one sentence: what it keeps to, and up to
     ``MAX_KNOWN_GROUNDS`` places the hero knows, where no one lives and it does; "" when it lives anywhere."""
     from app.apps.rpg.rules.hero_knowledge import known_entries
+    from app.apps.rpg.rules.nature.ranges import lives_today
     from app.apps.rpg.rules.routines import hero_location, is_wild, visited
 
     where = keeps_to(simulation, definition)
@@ -285,7 +287,7 @@ def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) ->
     known, here = {*visited(simulation), *known_entries(simulation)}, hero_location(simulation)
     grounds = [_s(_d(row).get("name")) for place, row in sorted(_locations(simulation).items())
                if place in known and place != here and _s(_d(row).get("name")) and is_wild(simulation, place)
-               and lives_at(simulation, definition, place, anytime=True)]
+               and lives_today(simulation, definition, place)]
     return f"It keeps to {where}" + (f"; you know of {_said(grounds[:MAX_KNOWN_GROUNDS])}." if grounds else ".")
 
 
@@ -610,7 +612,9 @@ def _living_here(simulation: Mapping[str, Any], location_id: str, among: Iterabl
                     if (allowed is None or key in allowed) and not is_unique(row) and lives_at(simulation, row, location_id))
     kind = site_kind_of(simulation, location_id)
     if kind:
-        of_the_site = [key for key in living if kind in habitats_of(rows[key])[1]]
+        from app.apps.rpg.rules.nature.ranges import kinds_today
+
+        of_the_site = [key for key in living if kind in kinds_today(simulation, rows[key])]
         return of_the_site or living
     return living
 
@@ -630,16 +634,23 @@ def chosen_here(simulation: Mapping[str, Any], place: str, rng: Any, among: Iter
     budget = danger_high(simulation)
     fitting = [key for key in living if _cheapest(simulation, key, place) <= budget]
     if fitting:
-        return _weighted(rng, fitting, rows)
+        return _weighted(simulation, place, rng, fitting, rows)
     nearest = sorted(living, key=lambda key: (_cheapest(simulation, key, place), key))
     return nearest[0] if nearest and within_reach(simulation, nearest[0], place) else ""
 
 
-def _weighted(rng: Any, candidates: list[str], rows: Mapping[str, Mapping[str, Any]]) -> str:
-    total = sum(weight_of(rows[key]) for key in candidates)
-    pick = rng.randint(1, total)
-    for key in candidates:
-        pick -= weight_of(rows[key])
+def _weighted(simulation: Mapping[str, Any], place: str, rng: Any, candidates: list[str],
+              rows: Mapping[str, Mapping[str, Any]]) -> str:
+    """One of the candidates, drawn by how common each is, times the share of it the place has now (living-nature.md,
+    3.2). Counted in thousandths only where a share isn't whole, so a place nothing has changed draws as it did."""
+    from app.apps.rpg.rules.nature.ranges import WHOLE, share
+
+    weights = [weight_of(rows[key]) * share(simulation, rows[key], place) for key in candidates]
+    if all(weight % WHOLE == 0 for weight in weights):
+        weights = [weight // WHOLE for weight in weights]
+    pick = rng.randint(1, sum(weights))
+    for key, weight in zip(candidates, weights):
+        pick -= weight
         if pick <= 0:
             return key
     return candidates[-1]

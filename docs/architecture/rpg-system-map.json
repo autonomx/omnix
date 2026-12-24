@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 81,
-      "edges": 191,
+      "nodes": 82,
+      "edges": 192,
       "flows": 10
     }
   },
@@ -1243,6 +1243,28 @@
         "docs/rpg/design/edge-reactions-and-sustain.md",
         "docs/rpg/design/enemies.md",
         "docs/rpg/design/encounters.md"
+      ]
+    },
+    {
+      "id": "nature",
+      "label": "Living nature",
+      "layer": "rules",
+      "summary": "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for every meeting, hunt and road.",
+      "paths": [
+        "src/app/apps/rpg/rules/nature/"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/nature/ranges.py"
+      ],
+      "invariants": [
+        "Where a creature lives is asked of ecology.lives_at alone.",
+        "No season makes a taken quest's creature impossible to find."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_nature_ranges.py"
+      ],
+      "docs": [
+        "docs/rpg/design/living-nature.md"
       ]
     },
     {
@@ -3243,6 +3265,13 @@
       "label": "StateChange values"
     },
     {
+      "id": "combat->nature:calls",
+      "from": "combat",
+      "to": "nature",
+      "kind": "calls",
+      "label": "where a creature lives today, and in any season"
+    },
+    {
       "id": "economy->state:uses",
       "from": "economy",
       "to": "state",
@@ -5225,6 +5254,7 @@
     "src/app/apps/rpg/rules/life_stories/": "life_stories",
     "src/app/apps/rpg/rules/loot.py": "combat",
     "src/app/apps/rpg/rules/meeting_places.py": "undertakings",
+    "src/app/apps/rpg/rules/nature/": "nature",
     "src/app/apps/rpg/rules/noticing.py": "conduct",
     "src/app/apps/rpg/rules/occupation.py": "occupation",
     "src/app/apps/rpg/rules/party/": "party",

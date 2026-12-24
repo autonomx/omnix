@@ -454,6 +454,7 @@ def _fallback_sections(
             "short_summary", "description", "dossier", "visibility", "schema_version",
             # how a creature fights is learned by fighting it (fight-tactics.md, 15)
             "fights_from", "build", "pace_word", "archetype", "fights_by", "moves", "tactics",
+            "grounds", "follows", "away_season", "away_terrain",  # and where it goes, by meeting it (living-nature.md, 3.5)
             "creature_archetype", "creature_behaviour", "behaviour",
             *consumed,
         }
