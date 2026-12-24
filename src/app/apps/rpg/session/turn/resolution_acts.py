@@ -12,7 +12,7 @@ from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.interactions.items import inventory_items
 from app.apps.rpg.rules.powers import contract, noticed, paying, wards
-from app.apps.rpg.session.turn.fighting import fought
+from app.apps.rpg.session.turn.fighting import asks_first, fought
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -90,7 +90,8 @@ def seen_at_it(session: Mapping[str, Any], used: Any, turn_key: str, *, who: Any
     return [*changes, *reacted[0]], [*lines, *reacted[1]], reacted[2]
 
 
-def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resolution:
+def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Mapping[str, Any],
+             text: str = "") -> Resolution:
     """One of the hero's abilities in a fight, or aimed at a foe to open one (combat.md); out of a fight, one that is
     no blow is paid for and its heal heals, and the story tells the rest (``ability_use.out_of_fight``)."""
     ability = ability_use.find(session, planned.target_id)
@@ -99,6 +100,8 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
     effect = ability_use.in_fight(ability)
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     against = effect.strikes or effect.aimed
+    if not fighting and effect.only_leaves:  # whoever it is aimed at: it is for a fight's ground (fight-tactics.md, 12)
+        return Resolution([next_turn(session)], [ability_use.gives_nothing(session, ability)], refused=True, told=False)
     if not fighting and against and not planned.second_target_id:
         return Resolution([next_turn(session)], [f"{_s(ability.get('name'))} needs a foe to aim at."], refused=True,
                           told=False)
@@ -123,15 +126,22 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
              *([ability_use.STORY_ONLY] if held_abilities.uses(ability).story else []), *held_abilities.told(spent)]
     done = fought(session, "ability", after=paid, spent=spent, said=begun, target_ref=planned.second_target_id,
                   ability=effect, ability_name=_s(ability.get("name")), cost=ability_use.price(ability, blow_price(simulation)),
-                  to=_square(planned.slots.square))
+                  to=square_said(planned.slots.square), turned=planned.slots.turned, confirmed=planned.catching)
     if done is None:  # aimed at something that cannot be fought
         return Resolution([next_turn(session)], [f"There is nothing here to aim {_s(ability.get('name'))} at."],
                           refused=True, told=False)
-    return done[1]
+    turn, resolved = done
+    if turn.catching:  # one of their own stands in it: asked first (fight-tactics.md, 11)
+        from app.apps.rpg.session.turn.suggestions import card
+
+        go_on = card("Use it anyway", text or f"I use {_s(ability.get('name'))} anyway.", "ability", planned.target_id,
+                     second_target_id=planned.second_target_id, square=planned.slots.square)
+        return replace(resolved, choices=asks_first(session, turn, go_on))
+    return resolved
 
 
-def _square(said: str) -> tuple[int, int] | None:
-    """The square a card's burst is centred on (``ReadingSlots.square``)."""
+def square_said(said: str) -> tuple[int, int] | None:
+    """The square of the map a card or a click names (``ReadingSlots.square``)."""
     column, _, row = said.partition(",")
     return (int(column), int(row)) if row else None
 

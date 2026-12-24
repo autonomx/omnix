@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `88084ec56de875639fd77918099c72f9f6e5e0804d04c993719982c4b84a62f3`
+Bundle SHA-256: `2f8e95dba9bba7339728e4e73944f853612a57b51d04934ef775df50b3d00819`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -29,6 +29,8 @@ Liora Fen's profile (who she is apart from her job: real-people.md, 1) is her au
 What makes its people ill (disease-and-medicine.md, section 13): `play-sections.json`'s `illnesses` names echo fever, moonwell flux and echo-bite, which an Echo Wolf's bite carries, and its pressure *Echo fever in the March* breaks out in a settlement of the Starfall March once it grows bad enough. Naia of the Open Hand treats the sick (`heals`), and every bloc with a polity has a leaning on sickness, which decides whether its council shuts a stricken settlement (both in `lore-additions.json`). All of it is Claude's, and waits for the owner's review.
 
 Its atlas (`lore-additions.json`'s `map_atlas`) says what each of its places is, as its lore does: Valecourt a city, Cinderhold a town, Starfall Village a village, and the Wayfarers' Guild a hall of that village, which can therefore burn and be repaired (building-and-places.md, section 12). The rest of its towns' houses are no places of their own.
+
+How its creatures fight on the squares (fight-tactics.md, sections 6 and 9; `play-sections.json`'s `bestiary`): the Sky Manta is two squares wide and quick; the Glass Wight goes for the weakest; the Rootbound Knight holds its ground and is slow; Echo Wolves are quick and come from two sides; the Hollow Archon is two squares wide with a reach of two, comes from two sides once it splits, and is slow at the last. All of it is Claude's, and waits for the owner's review.
 
 The sections are written in the way a world author writes them, by the world library's own lifecycle: `author_play_sections.py` imports the bundle into a disposable database, saves and publishes the sections (a new world revision, each opening pinned to it), exports the world, and writes its `world.json` into the source parts, the checksum above and this README.
 

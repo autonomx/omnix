@@ -135,6 +135,11 @@ class ReadingSlots(BaseModel):
     fight_move: Literal["", "close_in", "charge", "fall_back", "keep_striking", "step_clear", "reload"] = ""
     # The square of the map a power's burst is centred on, as "column,row" (powers.md, 4): a card's own, never read.
     square: str = Field(default="", max_length=12, pattern=r"^(\d+,\d+)?$")
+    # Which way a barrier runs from that square (fight-tactics.md, 12): a card's or a click's own, never read.
+    turned: Literal["", "across", "down"] = ""
+    # Where a companion told to stay is to stand in a fight on the map (fight-tactics.md, 8): one of the places the
+    # reading was offered, or "elsewhere" when the line names a place that is none of them. Code picks the square.
+    place: str = Field(default="", max_length=120)
     # The hero's answer to "Her or me" (party.md, 8), aimed at a member: keep them, or refuse to choose.
     ultimatum: Literal["", "keep", "refuse"] = ""
     # A romance with a person (party.md, 10), on a party reading aimed at them: the hero asks for more (to court them,

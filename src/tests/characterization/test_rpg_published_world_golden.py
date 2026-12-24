@@ -61,7 +61,7 @@ STEPS: tuple[str | tuple[str, tuple[int, int]], ...] = (
     "wait",
     "go to Skybridge Pass",  # where no one lives: a Glass Wight bars the way (encounters.md)
     "I attack the Glass Wight.",  # a turn of several actions, told once it ends (action-points.md)
-    ("tactical_move", (9, 5)),
+    ("tactical_move", (8, 5)),
     "I attack the Glass Wight.",
     "I flee from the Glass Wight.",  # refused: it takes a whole turn
     "I end my turn.",

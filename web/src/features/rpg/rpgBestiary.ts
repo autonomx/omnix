@@ -1,5 +1,6 @@
 import { creatureLookOf } from './figures/CreatureFigure';
 import type { CreatureLook } from './figures/creatureParts';
+import { habitWords } from './rpgHabits';
 import { recordValue } from './rpgUiRecords';
 import type { RpgSession } from './rpgUiTypes';
 
@@ -15,6 +16,8 @@ export interface RpgBestiaryEntry {
   met: number;
   beaten: number;
   weakness: string;
+  /** How its kind fights, in words, once the hero has seen it (fight-tactics.md, 15). */
+  habit?: string;
   resisted: string[];
   drops: string[];
   /** How it looks, from what the world says of it (docs/rpg/design/looks.md); null when the view carries none. */
@@ -48,6 +51,7 @@ export function buildBestiary(session: RpgSession | undefined): RpgBestiaryEntry
       met: count(row.met),
       beaten: count(row.beaten),
       weakness: typeof row.weakness === 'string' ? row.weakness : '',
+      habit: habitWords(row.habit),
       resisted: words(row.resisted),
       drops: words(row.drops),
       look: creatureLookOf(row.look),

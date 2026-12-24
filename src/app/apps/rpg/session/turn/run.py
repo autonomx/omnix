@@ -795,7 +795,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     """A card the player clicked (EV-9): the reading it carries, planned directly, with no model call. A card from an
     older turn, or one whose reading the scene cannot take, is refused, with no turn taken."""
     from app.apps.rpg.session.turn.intent import valid_readings
-    from app.apps.rpg.session.turn.scene import scene_of
+    from app.apps.rpg.session.turn.scene import fighters, scene_of
 
     card = _d(action.get("card"))
     turn_count = _sections.turn_count_of(session)
@@ -806,7 +806,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     if _s(card.get("family")) == "spare":  # its own turn: not a reading, so no scene has it
         return _spare_turn(ctx, session, action, _s(card.get("target_id")))
     scene = crafts.with_thing(scene_of(session), simulation, card)
-    readings = valid_readings([{**card, "confidence": 1.0}], scene)
+    readings = valid_readings([{**card, "confidence": 1.0}], scene, fighters=fighters(simulation))
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     planned = None
     if readings:
@@ -818,6 +818,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
             planned = planned.model_copy(update={"agreed": tuple(map(_s, card["agreed"]))})  # (professions.md, 6.1)
         if planned is not None and planned.mechanic == "fight" and isinstance(card.get("leaving"), list):
             planned = planned.model_copy(update={"leaving": tuple(map(_s, card["leaving"]))})  # struck as they go
+        if planned is not None and planned.mechanic == "ability" and isinstance(card.get("catching"), list):
+            planned = planned.model_copy(update={"catching": tuple(map(_s, card["catching"]))})  # caught by an area
         if planned is not None and planned.mechanic in {"travel", "ride"}:  # the means a card chose (travel-modes, 11)
             from app.apps.rpg.session.turn.planning import means_fields
 
@@ -832,7 +834,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     planned = second_act.carried(planned, card, scene)  # the second act of the line this card answers for
     resolution = resolve_turn(planned, session, text)
     # A card the player has not rolled yet (a suggestion, an answer) is offered first, as a typed line is (dice.md).
-    offer = None if card.get("rolled") is True else roll_offer(session, resolution, offer_card(planned, reading))
+    offer = None if card.get("rolled") is True else roll_offer(session, resolution, offer_card(planned, reading, card))
     if offer is not None:
         return offer_result(ctx.session_id, text, offer, trace_id=_s(ctx.trace_id))
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=text, action=action)

@@ -67,6 +67,8 @@ def instantiate_campaign_creature(
     definition = campaign_creature_definition(simulation_state, creature_ref)
     if definition is None:
         return None
+    from app.apps.rpg.rules.combat.habits import of_creature
+
     if level is not None:
         from app.apps.rpg.rules.creature_kinds import numbers_at
 
@@ -120,6 +122,7 @@ def instantiate_campaign_creature(
         # combat depth (combat.md): how it picks its prey, whether it leads, its rank and kind (enemies.md)
         **{key: clean_text(definition.get(key)) for key in ("tactics", "rank", "creature_kind")
            if clean_text(definition.get(key))},
+        **of_creature(definition),  # how it likes to stand and move (fight-tactics.md, 6)
         **({"leader": True} if definition.get("leader") is True else {}),
         **({"traits": [clean_text(trait) for trait in definition.get("traits") or () if clean_text(trait)]}
            if definition.get("traits") else {}),

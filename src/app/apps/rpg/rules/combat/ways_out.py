@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
-from app.apps.rpg.rules.combat import afflictions, distance, hero_turn
+from app.apps.rpg.rules.combat import afflictions, distance, hero_turn, summoning
 from app.apps.rpg.rules.combat.hero_acts import PINNED, WHOLE_TURN, Scene, held_fast
 from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.blows import strike
@@ -110,9 +110,7 @@ def _avoid(simulation: Mapping[str, Any], combat: dict[str, Any], *, kind: str, 
     tried = check(simulation, kind, target, turn_key=turn_key, difficulty=difficulty)
     if tried.band == "failure":
         return tried.changes, tried.lines, "", tried.rolls
-    ended = "evaded" if kind == "sneak" else "talked_down"
-    combat.update(active=False, ended_reason=ended)
-    return tried.changes, tried.lines, ended, tried.rolls
+    return tried.changes, tried.lines, "evaded" if kind == "sneak" else "talked_down", tried.rolls
 
 
 def can_pay(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
@@ -136,6 +134,7 @@ def can_pay(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
 
 
 def _ends(scene: Scene, reason: str, ended: str, *, why: str = "") -> None:
+    summoning.over(scene.combat)
     scene.combat.update(active=False, ended_reason=why or ended)
     scene.report["reason"] = reason
     scene.ended = ended
@@ -298,15 +297,17 @@ def avoid(scene: Scene, kind: str) -> str:
         look = arrest_look(simulation, law)
         scene.changes.extend(warned)
         scene.said.extend(said)
-        combat.pop("ended_reason", None)
-        combat.update(active=True, warned=True, toll=owed(simulation, law, look, pending=warned) if look
+        combat.update(warned=True, toll=owed(simulation, law, look, pending=warned) if look
                       else due_after(simulation, law, warned))
         scene.report["reason"] = "combat_warned"
         return ""
     tried = "sneak" if kind == "sneak" else "parley"
     scene.report["reason"] = f"combat_{ended or tried + '_failed'}"
     scene.ended = ended
-    if not ended:
+    if ended:
+        summoning.over(combat)
+        combat.update(active=False, ended_reason=ended)
+    else:
         _tried(scene)  # the try was the hero's turn
     return ""
 
@@ -314,7 +315,7 @@ def avoid(scene: Scene, kind: str) -> str:
 def _barring(combat: Mapping[str, Any]) -> list[str]:
     """The foes no one breaks away from, but one that has no way to the hero (EV-2, a finale)."""
     return [foe for foe in living_enemy_ids(dict(combat))
-            if participant(dict(combat), foe).get("no_escape") and not distance.cut_off(combat, foe)]
+            if participant(dict(combat), foe).get("no_escape") and not distance.walled_off(combat, foe)]
 
 
 def may_break_away(combat: Mapping[str, Any]) -> bool:
@@ -370,6 +371,7 @@ def break_away(scene: Scene) -> str:
         scene.report.setdefault("parting_blows", []).append({**blow, "parting_blow": True})
     scene.ended = settle(combat) if not living_party_ids(combat) else "fled"
     if scene.ended == "fled":
+        summoning.over(combat)
         combat.update(active=False, ended_reason="party_fled")
     return ""
 

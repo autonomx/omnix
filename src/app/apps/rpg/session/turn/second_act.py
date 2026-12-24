@@ -55,24 +55,25 @@ def in_its_words(said: str, text: str) -> str:
     return said if f" {' '.join(theirs)} " in f" {' '.join(line)} " else ""
 
 
-def with_second(decided: ModelReading, raw: str, scene: SceneView, text: str) -> ModelReading:
+def with_second(decided: ModelReading, raw: str, scene: SceneView, text: str,
+                places: Mapping[str, str] | None = None) -> ModelReading:
     """What was decided of a line, with the second act the model marked in it (``then``, and its words). Nothing is
-    added when it marked none, or was unsure of it."""
+    added when it marked none, or was unsure of it. ``places``: what an order to hold may name (``places_to_hold``)."""
     from app.apps.rpg.session.turn.intent import FAMILIES, _parse, _with_ids, valid_readings
     from app.apps.rpg.session.turn.intent_asked import ASKING, on_the_way
     from app.apps.rpg.session.turn.intent_deals import swap
     from app.apps.rpg.session.turn.player_text import command_for
 
-    row = marked(raw)
+    row, places = marked(raw), places or {}
     if not row or decided.unavailable or decided.nothing_to_give:
         return decided
-    second = next(iter(valid_readings([_with_ids(row, scene, text)], scene)), None)
+    second = next(iter(valid_readings([_with_ids(row, scene, text)], scene, places=places)), None)
     if second is not None and second.asks and second.family not in ASKING:
         return decided  # asked about, not done
     said = in_its_words(_s(row.get("said")), text)
     if second is None:  # not here to do it with yet ("I buy a stew and eat it"): its words, read anew when it is pressed
         return replace(decided, then_said=said) if said and _s(row.get("family")) in FAMILIES else decided
-    first = next(iter(valid_readings([_with_ids(one, scene, text) for one in _parse(raw)[0][:1]], scene)), None)
+    first = next(iter(valid_readings([_with_ids(one, scene, text) for one in _parse(raw)[0][:1]], scene, places=places)), None)
     if decided.between and any(_same(one, second) for one in decided.between):
         rest = [one for one in decided.between if not _same(one, second)]  # the two acts, and no doubt between them
         decided = replace(decided, between=tuple(rest) if len(rest) > 1 else None, reading=rest[0] if len(rest) == 1 else None)

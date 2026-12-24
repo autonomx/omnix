@@ -46,6 +46,7 @@ class PlannedAction(BaseModel):
     leaving: tuple[str, ...] = ()  # the foes the player was told would strike as the hero leaves them: set only by a card
     # What the player was asked about an act of a trade and agreed to (professions.md, 6.1): set only by a card.
     agreed: tuple[str, ...] = ()
+    catching: tuple[str, ...] = ()  # those of their own the player was told an area would catch: set only by a card
     for_journey: str = ""  # a buy that stocks up for the road to this place (needs.md): set only by a card
     # Going in where the hero may not be (crime-and-law.md, 6): openly (a card's "go in anyway") or sneaking (a card,
     # or a line that says to sneak in); unset, the travel asks first.

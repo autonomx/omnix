@@ -313,7 +313,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
             facts = [fact for fact in facts if not (fact.kind == "fight" and fact.text.endswith(" health"))]
             for row in _d(change.combat_state.get("participants")).values():
                 row = _d(row)
-                if _s(row.get("side")) == "enemy" and int(row.get("max_hp") or 0) > 0:
+                if _s(row.get("side")) == "enemy" and int(row.get("max_hp") or 0) > 0 and _s(row.get("status")) != "gone":
                     facts.append(OutcomeFact(kind="fight", text=f"{_s(row.get('name')) or 'The foe'}: "
                                              f"{max(0, int(row.get('hp') or 0))} of {int(row['max_hp'])} health"))
         elif isinstance(change, CombatAdvanced) and change.combat_state.get("active") is not True:

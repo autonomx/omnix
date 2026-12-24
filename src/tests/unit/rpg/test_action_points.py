@@ -74,9 +74,9 @@ def test_a_blow_does_its_prices_share_once_rounded_and_what_comes_once_a_turn_wh
 
 def test_the_attacks_a_creature_uses_with_so_many_points() -> None:
     claws = {"attacks": [{"name": "bite", "points": 4, "a_turn": 1, "damage_max": 9}, {"name": "claw", "points": 2, "damage_max": 3}]}
-    used = {left: [attack["name"] for attack in points.attacks_used(claws, left)] for left in (1, 2, 4, 6, 8)}
+    used = {left: [attack["name"] for attack in points.attacks_used(claws, left, shoots=False)] for left in (1, 2, 4, 6, 8)}
     assert used == {1: [], 2: ["claw"], 4: ["bite"], 6: ["bite", "claw"], 8: ["bite", "claw", "claw"]}
-    assert points.attacks_used({}, 4) == [] and points.attacks_used({}, 5) == [{}] and points.attacks_used({}, 14) == [{}]
+    assert points.attacks_used({}, 4, shoots=False) == [] and points.attacks_used({}, 5, shoots=False) == [{}] and points.attacks_used({}, 14, shoots=False) == [{}]
     assert points.least_blow(claws) == 2 and points.least_blow({}) == 5
     assert points.worst_turn(claws) == 15 and points.worst_turn({"damage_max": 7}) == 7
     cheap = {"points": 8, "attacks": [{"points": 5, "damage_max": 2}, {"points": 4, "a_turn": 1, "damage_max": 9}]}

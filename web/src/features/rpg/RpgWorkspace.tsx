@@ -46,6 +46,7 @@ import { useRpgAutoplay } from './useRpgAutoplay';
 import { HERO_WIDTH, PANEL_WIDTH } from './useRpgColumnWidths';
 import '../../design/motion.css';
 import { RpgStoryScene } from './RpgStoryScene';
+import { aimedOnTheGrid } from './rpgGridAiming';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { RpgWorkspaceHeader } from './RpgWorkspaceHeader';
 import { RpgWorldRail } from './RpgWorldRail';
@@ -594,9 +595,11 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
               isPending={createJobMutation.isPending || isReconcilingTimedOutTurn}
               liveSessionId={selectedLiveSessionId ?? ''}
               onAskGameMaster={() => choosePanel('game-master', { gameMaster: 'ask' })}
-              onQuickAction={(action) => (action.card && selectedLiveSessionId
-                ? createJobMutation.mutate({ sessionId: selectedLiveSessionId, command: action.command, card: action.card })
-                : selectCommand(action.command))}
+              onQuickAction={(action) => {
+                if (aimedOnTheGrid(action.card)) return;  // it wants a place: the grid in the story asks for it
+                if (!action.card || !selectedLiveSessionId) selectCommand(action.command);
+                else createJobMutation.mutate({ sessionId: selectedLiveSessionId, command: action.command, card: action.card });
+              }}
               onSubmit={handleSubmit((values) => {
                 createJobMutation.mutate({ ...values, addressee: talk.addressee, joining: talk.joining, chatter: talk.chatter }, {
                   onError: (error) => {  // the conversation ended, or the hero moved: the strip shows it as it stands

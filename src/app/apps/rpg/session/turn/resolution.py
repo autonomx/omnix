@@ -33,9 +33,10 @@ from app.apps.rpg.rules.interactions.items import (
     use_item,
 )
 from app.apps.rpg.rules.party.join import join, leave
-from app.apps.rpg.rules.party.orders import POWER, can_use_now, order
+from app.apps.rpg.rules.party.orders import POWER, can_use_now
 from app.apps.rpg.rules.player.requests import accept_quest, manage_quest, practise, status
 from app.apps.rpg.rules.waiting import A_WHILE, wait_for, wait_minutes
+from app.apps.rpg.session.turn.companion_orders import ordered
 from app.apps.rpg.session.turn.fighting import asks_first, fought
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolvers import outcome_lines, resolve
@@ -578,7 +579,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, paced=True, needs="standard_turn",
                           action_result={"kind": "spare", "target_id": planned.target_id, "detail": " ".join(lines)})
     if mechanic == "ability":
-        return _ability(planned, session, simulation)
+        return _ability(planned, session, simulation, text)
     if mechanic == "wayside":  # the hero's choice about the encounter on the road (rules/wayside.py, encounters.md)
         from app.apps.rpg.rules import wayside
 
@@ -806,10 +807,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                      else join(simulation, planned.target_id,
                                revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)))
         else:
-            ordered = order(simulation, planned.target_id, slots.order, target=planned.second_target_id)
-            if ordered is None:
+            given = ordered(session, planned)
+            if given is None:
                 return takes_no_orders(session, planned.target_id)
-            asked = ordered
+            asked = given
             power = slots.order.removeprefix(POWER) if slots.order.startswith(POWER) else ""
             if power and can_use_now(simulation, planned.target_id):  # with no fight on, at once (powers.md, 8)
                 from app.apps.rpg.rules.party.powers import use

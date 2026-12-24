@@ -131,8 +131,9 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **{key: [dict(row) for row in entity[key] if isinstance(row, Mapping)] for key in ("ties", "trades", "owes")
            if isinstance(entity.get(key), list)},
         **({"born": dict(entity["born"])} if isinstance(entity.get("born"), Mapping) else {}),
-        # The powers they have or teach, and how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them.
-        **{key: entity[key] for key in ("power_user", "harm", "teaches_powers", "teaches_patterns") if entity.get(key)},
+        # The powers they have or teach, how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them, and
+        # how they like to stand in a fight (fight-tactics.md, 6).
+        **{key: entity[key] for key in ("power_user", "harm", "teaches_powers", "teaches_patterns", "moves") if entity.get(key)},
     }
 
 
@@ -148,9 +149,11 @@ def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
 
 
 # What World Forge's threats choose from the game's closed lists (enemies.md, 14), as a creature row names them;
-# the play sections check each against its list.
-_CREATURE_CHOICES = (("creature_kind", "kind"), ("archetype", "archetype"), ("company", "group"), ("fights_by", "behaviour"),
-                     ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
+# ``published_bestiary.lore_choices`` checks each against its list. None has the name of a play field: publishing play
+# takes those off every creature's lore, and the word would go with them (fight-tactics.md, 13).
+_CREATURE_CHOICES = (("creature_kind", "creature_kind"), ("archetype", "creature_archetype"),
+                     ("company", "creature_company"), ("fights_by", "creature_behaviour"),
+                     ("fights_from", "fights_from"), ("build", "build"), ("pace_word", "pace_word"), ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
                      ("master_of", "master_of"), ("lair_place_id", "lair"), ("carries", "carries"))
 
 

@@ -43,6 +43,15 @@ describe('the fight on the play screen', () => {
     expect(read({ ...wolf, hp: 0 })).toBeUndefined();
   });
 
+  it('says how a foe fights only once the hero has seen it, and never of a companion', () => {
+    const read = (id: string, row: object) => buildRpgFight(session({ ...FIGHT, participants: {
+      ...FIGHT.participants, [id]: { ...FIGHT.participants['enemy:creature-echo-wolf:1'], ...row } } }), 'Wren')
+      ?.fighters.find((fighter) => fighter.id === id)?.habit;
+    expect(read('enemy:creature-echo-wolf:1', { habit: 'surround' })).toBe('Goes round to the far side');
+    expect(read('enemy:creature-echo-wolf:1', { habit: '' })).toBeUndefined();
+    expect(read('npc:liora-fen', { side: 'party', habit: 'hold' })).toBeUndefined();
+  });
+
   it("carries each fighter's look: a creature's seeded by its definition, as in the bestiary, a person's by their id", () => {
     const participants = {
       player: { ...FIGHT.participants.player, look: { style: 'village', outfit: 'hunter' } },

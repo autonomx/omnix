@@ -75,11 +75,14 @@ def player_session_view(session: Any) -> Any:
     view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
                                                    simulation, style)
     view["simulation_state"] = with_shown_bodies(simulation, view["simulation_state"])
+    from app.apps.rpg.rules.combat.told import fight_told
     from app.apps.rpg.rules.undertakings.view import FIGHT_PRIVATE
 
     fight = view["simulation_state"].get("combat_state")
     if isinstance(fight, Mapping):  # which look the watch wants, and the one a foe was let go by, stay the law's own
-        view["simulation_state"]["combat_state"] = {key: value for key, value in fight.items() if key not in FIGHT_PRIVATE}
+        # And nobody's square: those go with the map's answer, cut to what the hero sees (fight-tactics.md, 15).
+        view["simulation_state"]["combat_state"] = {key: value for key, value in fight_told(fight).items()
+                                                    if key not in FIGHT_PRIVATE}
     _redact_quests(view, simulation, session)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
@@ -227,9 +230,9 @@ def _mapping(value: Any) -> Mapping[str, Any]:
 
 def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dict[str, Any]]:
     """Each kind of creature the hero has met, as they know it (enemies.md, 13b): its name and kind, its look
-    (looks.md), where it was met, the ranks met, how many beaten, its weakness once learned, what it resisted and what
-    it left. No numbers, and nothing the hero has not seen; the record itself (``ecology``) and the definitions stay
-    private."""
+    (looks.md), where it was met, the ranks met, how many beaten, its weakness once learned, how it fights once seen
+    (fight-tactics.md, 15), what it resisted and what it left. No numbers, and nothing the hero has not seen; the
+    record itself (``ecology``) and the definitions stay private."""
     from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.creature_kinds import kind_of
@@ -253,7 +256,7 @@ def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dic
             "terrains": [_s(row) for row in _l(entry.get("terrains"))],
             "ranks": [_s(row) for row in _l(entry.get("ranks"))],
             "met": int(entry.get("met") or 0), "beaten": int(entry.get("beaten") or 0),
-            "weakness": _s(entry.get("learned")),
+            "weakness": _s(entry.get("learned")), "habit": _s(entry.get("habit")),
             "resisted": [_s(row) for row in _l(entry.get("resisted"))],
             "drops": [_s(row) for row in _l(entry.get("drops"))]})
     return sorted(rows, key=lambda row: row["name"].casefold())
@@ -416,7 +419,7 @@ def _with_fighter_looks(shown: Mapping[str, Any], hero: Mapping[str, Any], simul
     people = _people(simulation)
 
     def look(actor_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
-        if row.get("side") == "enemy":
+        if row.get("side") == "enemy" or row.get("summoned_by"):  # a creature called to the hero's side is one still
             definition_id = str(row.get("definition_id") or actor_id)
             definition = _d(creatures.get(definition_id)) or row
             return creature_look(definition, key=definition_id, style=style, kind=kind_of(definition))

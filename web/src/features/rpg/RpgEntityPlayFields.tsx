@@ -36,7 +36,7 @@ const PLACE_KINDS = new Set(['location', 'place', 'settlement', 'site']);
 export const PLAY_FIELDS = [
   'equipment', 'points', 'covers', 'passes_for', 'disguise_kit', 'callers', 'wards', 'location_id', 'aliases', 'group_id',
   'recruitable', 'personal_story', 'age_band', 'kin', 'profile', 'captive', 'wanted_by', 'power_user', 'harm', 'teaches_powers',
-  'teaches_patterns',
+  'teaches_patterns', 'moves',
 ];
 
 /** What a save sends: the draft, with ``null`` for a play field the opened entity had and the draft no longer has. The

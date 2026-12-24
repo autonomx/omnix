@@ -42,17 +42,30 @@ def rolls_first() -> bool:
     return _ROLL_FIRST.get()
 
 
-def offer_card(planned: Any, reading: Any) -> dict[str, Any]:
+#: What a card says that its reading does not carry: what the player was asked about first and went on with (whom a
+#: burst catches, whose reach they leave, the supplies), and what they buy it for.
+CONFIRMED = ("catching", "leaving", "confirm_supplies", "for_journey")
+
+
+def offer_card(planned: Any, reading: Any, played: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """The card that plays the planned action again: a check as the check it is (a search read as handling something
-    is a check), anything else as its reading's card."""
+    is a check), anything else as its reading's card. A check keeps what it is about (a claim, a topic), and a way in
+    that was said ("sneak into") stays said, so that the roll made is the one offered. ``played``: the card the player
+    chose, when it was one; what they confirmed with it stays confirmed, and is not asked again (fight-tactics.md, 15)."""
+    from app.apps.rpg.session.turn.planning import means_fields
     from app.apps.rpg.session.turn.run import card_action
     from app.apps.rpg.session.turn.second_act import with_then
 
+    said = card_action(reading)
     if planned.mechanic == "check":
         return with_then({"family": "check", "check": planned.reason,
-                          **({"target_id": planned.target_id} if planned.target_id else {})}, planned)
+                          **({"target_id": planned.target_id} if planned.target_id else {}),
+                          **({"slots": said["slots"]} if "slots" in said else {})}, planned)
+    played = dict(played or {})
     # What an act of a trade was asked about and agreed to goes along, or the roll would ask again (professions.md, 6.1).
-    return with_then({**card_action(reading), **({"agreed": list(planned.agreed)} if planned.agreed else {})}, planned)
+    return with_then({**said, **means_fields(played), **{key: played[key] for key in CONFIRMED if key in played},
+                      **({"agreed": list(planned.agreed)} if planned.agreed else {}),
+                      **({"enter": planned.entering} if planned.entering else {})}, planned)
 
 
 def roll_offer(session: Mapping[str, Any], resolution: Any, card: Mapping[str, Any]) -> dict[str, Any] | None:

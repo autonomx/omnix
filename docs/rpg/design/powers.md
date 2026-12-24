@@ -393,8 +393,9 @@ meant for foes: a power that mends or helps is for `one`. Walls stop it: a `line
 - **Which two more:** the foes engaged with the same person as the target, in the fight's own order (`living_enemy_ids`). If the target is engaged
   with several people, that person is the hero, or else the first beside it, as when a foe parts from the party (`distance.parted`). If it
   is engaged with nobody, the two more are others engaged with nobody. So a pack still coming on can be caught together.
-- **Companions aren't caught** by the hero's. They have no squares yet, so the rules can't say fairly where they stand. The plan that
-  gives them squares (the edge note's item 3) decides this again. Whom a foe's area catches is in section 7.
+- **In a text fight companions aren't caught** by the hero's: nobody can say fairly where they stand. On the map they have squares, and whoever
+  of them stands in the area is caught by half, once the player has been asked ([fight-tactics.md](fight-tactics.md), 11). Whom a foe's area
+  catches is in section 7.
 - People who aren't in the fight are never harmed by an area. Letting one off among them is a matter for the law
   (section 9).
 
@@ -653,22 +654,20 @@ check refuses a price above the points the creature has in a turn.
 
   | | Power for one | Area |
   |---|---|---|
-  | **the hero, on the grid** | locks **the hero**. They are clear of it if out of its range or its sight when it comes | locks its **squares**, which are shown. It strikes the hero if they stand in them **when it comes**: whoever steps out is clear, and whoever walks in is struck, named before or not |
-  | **anybody in a text fight, and companions and guards on the grid** | locks **the one named** | locks **the ones named**: the one it aims at and up to two more. Nobody joins them later, since there is no square to walk into |
+  | **anybody, on the grid** | locks **the one named**. They are clear of it if out of its range or its sight when it comes | locks its **squares**, which are shown. It strikes whoever stands in them **when it comes**, on whichever side ([fight-tactics.md](fight-tactics.md), 11): whoever steps out is clear, and whoever walks in is struck, named before or not |
+  | **anybody in a text fight** | locks **the one named** | locks **the ones named**: the one it aims at and up to two more. Nobody joins them later, since there is no square to walk into |
 
 - **Which two more:** those of the party engaged with the same foe as the one aimed at, the hero first and then in the party's order. If the one
   aimed at is engaged with several foes, that foe is the one using the power if it is among them, else the first of them in the fight's order. If
   with none, others engaged with none, and then any guards. For `around`, everyone of the party engaged with the foe itself, however many. "The
   party" here takes in anyone fighting beside them, such as a caravan's guards, who come after the companions in the order and, being engaged
   with every foe, are always among those who can be added.
-- **On the grid the two never mix.** An area aimed at the hero locks squares, and so can't catch a companion, who has none. One aimed at a
-  companion or a guard locks names and leaves the hero out.
+- **On the grid nobody is locked by name for an area** since everybody has squares there. A foe begins none whose squares hold one of its own.
 - **Every fight opens in text,** and one on a map gets its squares at the end of its first turn (`local_map`, `TacticalField.enter`). By then a foe may
   have begun something. As the squares are given:
-  - an area **aimed at the hero** is laid as squares, as if it began then, with the hero where they now stand. The squares take the place of all its
-    names, so a companion named beside the hero is let go. If it can't be laid so that it holds the hero, it is **taken back** (below);
-  - from an area **aimed at a companion or a guard**, the hero's name is taken off, and the others stay;
-  - a **power for one** keeps the one it named. If that is the hero, and they are out of its range or its sight, it is taken back;
+  - an **area** is laid as squares, as if it began then, with the one it is aimed at where they now stand. The squares take the place of all its
+    names. If it can't be laid so that it holds the one it is aimed at, it is **taken back** (below);
+  - a **power for one** keeps the one it named. If they are out of its range or its sight, it is taken back;
   - whatever a foe that found no square itself was preparing is taken back.
 
   **Taken back** means as if it had never been begun: it is still rested, nothing is paid, and nothing is told of it. The turn it was begun in is gone,
@@ -682,8 +681,8 @@ check refuses a price above the points the creature has in a turn.
   squares is lost at once: nothing is paid, its rest begins then, and the foe's next turn goes by the table. One line says that what it was
   gathering has come to nothing. Whatever was locked by name stays so, by the rules of a text fight.
 - **When it comes,** it strikes those it locked who are still in the fight and haven't got clear. The one it was aimed at takes the whole and the
-  others half, as in section 4. For the hero on the grid that goes by the square: in a `line` or an `around` they take the whole; in a `burst`, the
-  whole in its middle square and half in the eight around it. If none is left, it is spent on nothing, at its
+  others half, as in section 4. On the grid whoever stands in its squares is caught: the one it was aimed at takes the whole in a `line` or an
+  `around`, and in a `burst` whoever is on its middle square; the others half. If none is left, it is spent on nothing, at its
   price, and its rest begins.
 - The fight says four things: **what** is coming, **whom or where** it will strike, **when**, and **what would stop or soften it**. "The hag
   draws the cold in around her. Next turn it breaks over you and Mira. Hurting her badly would scatter it; falling back would spare you both."
@@ -695,8 +694,8 @@ Before it comes, the player can:
   **added up as it is lost**, on the foe (`preparing`), and healing takes nothing off that sum. The power is lost and its rest begins. (Adding up
   is deliberate. A single blow of that size, today's "heavy blow", is out of a hero's reach against a tough foe: about 10 against 28 health at
   level 1, and about 33 against 126 at level 9);
-- **get clear**. On the grid, step out of the squares, or out of the range or sight of a power for one; falling back with the party clears the
-  companions as it does in text, and the hero is still judged by where they stand. In a text fight, fall back, at its usual price: the whole
+- **get clear**. On the grid, step out of the squares, or out of the range or sight of a power for one; companions walk out by
+  themselves unless they were told to stay, and falling back clears nobody but by where they then stand. In a text fight, fall back, at its usual price: the whole
   turn, and a blow from each foe beside any of the party, at the hero first. The party falls back together, so all of the party who were named
   are spared, **even if other foes reach them again before it comes**. Guards aren't the party's to call back: they hold where they are, and are
   struck. Today falling back is refused when no foe stands beside anyone. While a power is being prepared it is allowed, and then costs only the
@@ -791,7 +790,8 @@ yet**, so this step builds that. One pick may then be a **power** (Q-765):
   standing isn't theirs.
 - **They use it by themselves** by a plain rule, asked at the start of their turn, before they close in or strike. The first that applies and
   that they can pay for, and one a turn; their blows get the points left, and closing in after it is paid as section 7 says of a foe in a text
-  fight, on the grid too, since they have no squares there: 4 points, or they stay where they are:
+  fight: 4 points, or they stay where they are. On the grid they walk ([fight-tactics.md](fight-tactics.md), 7), and use no area that would catch
+  the hero or another of the party:
 
   | | Power | Used by itself when | On |
   |---|---|---|---|
@@ -807,7 +807,7 @@ yet**, so this step builds that. One pick may then be a **power** (Q-765):
       sums above says.
   - If several foes are preparing, the one they would go for comes first, then the fight's order.
   - A power for one that strikes is kept for a foe who prepares. That is meant: it is theirs once in a fight.
-  - Range is section 7's rule for a text fight seen from their side, on the grid too: one by hand (range 1 or 2) or `around` needs the foe
+  - Range is section 7's rule for a text fight seen from their side, and squares and sight on the grid. In text one by hand (range 1 or 2) or `around` needs the foe
     engaged with them, and a longer one reaches any foe who can be struck. A mending power reaches anyone of the party.
   - **Each row looks only at those the power can reach and can do something to.** If there are none, the next row is asked. A foe with no square yet is
     never among them, nor caught beside another.
@@ -1253,8 +1253,9 @@ A last test, played by a person, is in section 19.
 
 - Spell slots, prepared lists, classes, saving throws and the rest of "Not our rules".
 - Gods or spirits acting by any rule. Miracles.
-- Summoned creatures, drones, barriers and hazards on the grid: they need the edge note's items 2 and 3 first.
-- Pushing and disarming (section 5). Companions caught in an area (section 4).
+- Barriers and hazards on the grid, and pushing: built later, as [fight-tactics.md](fight-tactics.md), 12 has them (`leaves` and `pushes` on an
+  ability and on a creature's power).
+- Summoned creatures and drones: built later too, as the same section has them (its step 9). Disarming (section 5).
 - A network or spirit world with rooms of its own.
 - Powers that control a person's will, erase a memory or read a secret. What a power may do to a person outside a fight is what a check could.
 - Bringing back the dead.

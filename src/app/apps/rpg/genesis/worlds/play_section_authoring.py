@@ -19,6 +19,7 @@ from app.persistence.unit_of_work import unit_of_work
 from app.security.tenant_context import current_tenant
 
 from .contracts import ScenarioRevisionDocument, WorldRevisionDocument
+from .fight_checks import fight_notes
 from .generation_jobs import canonical_hash
 from .intrigue_checks import intrigue_notes, trades, watch_notes
 from .lifecycle_service import require_world_writable
@@ -40,6 +41,7 @@ from .world_play_sections import (
     draft_findings,
     parse_play_sections,
     play_sections_document,
+    plays,
     unknown_creatures,
     with_play_sections,
 )
@@ -65,9 +67,6 @@ def _stored(world: Mapping[str, Any]) -> dict[str, Any] | None:
     return dict(stored["document"]) if isinstance(stored, Mapping) and isinstance(stored.get("document"), Mapping) else None
 
 
-def _plays(row: Any) -> bool:
-    return isinstance(row, Mapping) and any(row.get(key) for key in ("stats", "behaviour", "loot", "points", "attacks", "harm", "powers", "power_user", "carries"))
-
 
 def _quest_plays(row: Any) -> bool:
     return isinstance(row, Mapping) and any(row.get(key) for key in ("steps", "giver_id", "deadline_hours"))
@@ -76,7 +75,7 @@ def _quest_plays(row: Any) -> bool:
 def _as_played(document: Mapping[str, Any]) -> str:
     """A draft's hash as it plays: a revision lists its creatures and quests in the lore's order, the draft in the
     author's, and a row that says nothing of how it fights (or how it is done) is no row at all."""
-    bestiary = sorted((row for row in document.get("bestiary") or () if _plays(row)),
+    bestiary = sorted((row for row in document.get("bestiary") or () if plays(row)),
                       key=lambda row: clean_text(dict(row).get("id")))
     quests = sorted((row for row in document.get("quests") or () if _quest_plays(row)),
                     key=lambda row: clean_text(dict(row).get("id")))
@@ -201,6 +200,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
          *place_works_release_notes(revision.model_copy(update={"canon": drafted_canon}), world),
          *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world)),
          *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
+         *fight_notes(drafted_canon, parse_play_sections(drafted_canon)[0]),
          *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world)),
          *ward_notes(_places(revision), sources(_tree(world))),
          *later_notes(parse_play_sections(drafted_canon)[0]),
@@ -260,8 +260,8 @@ def save_play_sections(
     if draft is None:
         raise PlaySectionsInvalidError(findings)
     written = draft.model_dump(mode="json", exclude_none=True)
-    # A creature row that names no numbers, behaviour, attacks, powers or loot is the creature as its lore has it: not kept.
-    written["bestiary"] = [row for row in written.get("bestiary") or () if _plays(row)]
+    # A creature row that says nothing of how it plays is the creature as its lore has it: not kept.
+    written["bestiary"] = [row for row in written.get("bestiary") or () if plays(row)]
     context = current_tenant()
     with unit_of_work(database) as work:
         world = require_world_writable(work, context, world_id)

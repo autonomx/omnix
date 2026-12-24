@@ -40,7 +40,9 @@ What its people make (professions.md; `professions` in `world.source.json`): smi
   and, out in the Brushland, Wenna, who minds four sheep and doesn't say much about it;
 - how the world plays (RQ-2.0 sections): three sellers with prices, stock, restock and buy-back; a daily routine
   and goals for each person; what each knows and on what terms; four pressures; a bestiary with fighting numbers,
-  behaviour and loot;
+  behaviour and loot, and how each fights on the squares (`docs/rpg/design/fight-tactics.md`, 6 and 9): archers keep
+  their distance, wolves are quick and come from two sides, a husk holds its ground, and the Icefang Alpha is three
+  squares wide with a reach of two;
 - 15 quests and the story seeds that lead to them, the town's naming the opening hook a new game can choose;
 - *The Missing Guards*, a quest that is a question with another under it (`docs/rpg/design/deep-quests.md`): what
   happened to the two guards, and then why they wouldn't trust the town. Its two layers, the three spots that can

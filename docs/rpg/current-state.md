@@ -53,6 +53,11 @@ The playthrough suite has no expected failures left.
 - Disease and medicine ([disease-and-medicine.md](design/disease-and-medicine.md), section 19): play it, outbreaks included
   (they were built without waiting for the play of steps 1 to 3), and review what Claude wrote for the shipped worlds:
   their illnesses, carriers, healers and the blocs' stances on sickness.
+- Fight tactics ([fight-tactics.md](design/fight-tactics.md), section 21): play a few fights on the map, with and without
+  companions, and review the size, reach, pace and habits Claude gave the creatures of Aurelia, Vesper-9 and Market Road.
+  Two findings to decide on: with two companions against four foes at level 9 the hero wins 0.46 to 0.49 of the fights where
+  they won 0.56 to 0.60 before (`MEMBER_HP_PER_LEVEL` is the lever, and changes text fights too); and a summoned creature that is
+  itself a match for the hero is worth 13 in 100 on the map, over the bound of 10.
 - Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
   house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
 - Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
@@ -359,6 +364,13 @@ The playthrough suite has no expected failures left.
 
 ## Open engineering work
 
+- **Fight tactics** (`design/fight-tactics.md`; every recommendation taken, owner 2026-12-22; all nine steps built on branch
+  `rpg-fight-tactics`, merged into `rpg-after-vesper` 2026-12-24 as document version 76 (73 on its own branch), not on `main`). Everybody in a fight on the map has a square, companions included; foes press, surround, hold a
+  place or keep away; guarding, flanking, cover and areas go by where people stand; creatures have a size, a reach and a pace;
+  powers leave barriers and hazards, push, and call creatures. Run: the focused unit tests, the feature's web tests, types and lint, the published-world golden (re-recorded, its
+  differences explained in the commits). Three agents reviewed the build, satisfied in the fourth round
+  ([reviews](design/fight-tactics-reviews.md)). Owed: the full unit and playthrough suites (the owner's), and the intent, narration,
+  latency, World Forge and growth-tree gates, since those prompts changed.
 - **Professions** (`design/professions.md`; every recommendation taken, owner 2026-12-22; all ten steps built 2026-12-23 on
   branch `rpg-professions`; on `main` since 2026-12-23, merged after building and changing places; document version 75, 73 on its
   branch). What the merge settled is at the end of `design/professions-reviews.md`; no agent has reviewed it. The hero's trades (three at most: learning, able, master), lessons
