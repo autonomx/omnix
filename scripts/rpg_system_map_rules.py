@@ -120,11 +120,14 @@ RULE_NODES = [
          "entered until noon, the draw, the bracket, prizes, and who stands at the fair for it. crime/cheat.py is a sitting "
          "cheated at: a pocket's check, who notices, and crime's own answer. leisure_claims.py refuses a telling's win, "
          "sum or prize the turn doesn't have. session/turn/leisure.py is the readings and cards; games_view.py the person's "
-         "menu, contest_view.py the contest in the Around you strip.",
+         "menu, contest_view.py the contest in the Around you strip. A world's own games and its festivals' contests "
+         "are authored (play_sections_leisure.py, checked in leisure_checks.py) or forged (world_forge_leisure.py).",
          [A + "rules/leisure.py", A + "rules/leisure_claims.py", A + "rules/contests.py",
           A + "foundation/state/leisure_book.py", A + "foundation/state/changes_leisure.py",
           A + "foundation/state/reduce_leisure.py", A + "session/turn/leisure.py", A + "edge/api/payloads/games_view.py",
-          A + "edge/api/payloads/contest_view.py", A + "edge/api/feature_routes/rpg_games_routes.py"],
+          A + "edge/api/payloads/contest_view.py", A + "edge/api/feature_routes/rpg_games_routes.py",
+          A + "genesis/worlds/play_sections_leisure.py", A + "genesis/worlds/leisure_checks.py",
+          A + "genesis/forge/world_forge_leisure.py"],
          key_files=[A + "rules/leisure.py", A + "rules/contests.py", A + "rules/crime/cheat.py",
                     A + "foundation/state/leisure_book.py"],
          invariants=["Coin only moves, between the hero and the account the other side is paid from; nobody goes into debt.",
@@ -133,7 +136,8 @@ RULE_NODES = [
                      "Who takes part is drawn from what is true now, and asks no one's whereabouts: whereabouts asks it.",
                      "What an opponent has left to lose is told only where a stake was refused for it."],
          tests=["src/tests/unit/rpg/test_leisure_games.py", "src/tests/unit/rpg/test_leisure_contests.py",
-                "src/tests/unit/rpg/test_leisure_cheating.py"],
+                "src/tests/unit/rpg/test_leisure_cheating.py", "src/tests/unit/rpg/test_leisure_forge.py",
+                "src/tests/unit/rpg/test_leisure_worlds.py"],
          docs=["docs/rpg/design/leisure.md"]),
     node("intrigue", "Unseen, and as somebody else", "rules",
          "Who the hero is taken for, and what is done out of sight (stealth-and-intrigue.md). seen_as.py answers, for "

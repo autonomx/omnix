@@ -934,6 +934,10 @@ The reasons are in [leisure.md](design/leisure.md).
 | `contest.prizes` | The fees make the prizes, the winner's more than the second's, and an author's prize is given once | enforced | `rules/contests.py` | `unit/rpg/test_leisure_contests.py::test_the_winner_gets_more_than_the_second_and_neither_more_than_there_is` |  |
 | `contest.noon` | A wait, sleep and time away stop for a contest the hero has entered; who comes too late has lost the place | enforced | `rules/contests.py` | `unit/rpg/test_leisure_contests.py::test_a_wait_stops_for_a_contest_entered` |  |
 | `contest.word` | Word of a contest won stays in the settlement | enforced | `rules/contests.py` | `unit/rpg/test_leisure_contests.py::test_word_of_a_contest_won_stays_in_the_settlement` |  |
+| `game.authored` | A world's own games are what its people play; dice where it lists none | enforced | `genesis/worlds/play_sections_leisure.py` | `unit/rpg/test_leisure_forge.py::test_a_world_says_what_its_people_play_and_what_its_fair_is_held_for` |  |
+| `contest.released` | A contest is of one of the world's own games that isn't chance, and its prize a thing of the world | enforced | `genesis/worlds/leisure_checks.py` | `unit/rpg/test_leisure_forge.py::test_a_contest_is_one_of_the_worlds_own_games_and_its_prize_a_thing` |  |
+| `game.forged` | A forged world has five games at most, and a contest for every festival | enforced | `genesis/forge/world_forge_leisure.py` | `unit/rpg/test_leisure_forge.py::test_publication_keeps_five_games_and_gives_every_festival_a_contest` |  |
+| `game.worlds` | Each shipped world has a game of each kind, and a contest for each festival | enforced | `genesis/worlds/play_sections_leisure.py` | `unit/rpg/test_leisure_worlds.py::test_each_festival_has_a_contest_in_a_town` |  |
 
 ## Not our rules
 

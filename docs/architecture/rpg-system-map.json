@@ -1392,7 +1392,7 @@
       "id": "leisure",
       "label": "Games and contests",
       "layer": "rules",
-      "summary": "Games with people (leisure.md): rules/leisure.py is one sitting, for nothing or for coin: who sits down, the lead, the most that may be staked, regard and the stake given back. rules/contests.py is a festival's contest: entered until noon, the draw, the bracket, prizes, and who stands at the fair for it. crime/cheat.py is a sitting cheated at: a pocket's check, who notices, and crime's own answer. leisure_claims.py refuses a telling's win, sum or prize the turn doesn't have. session/turn/leisure.py is the readings and cards; games_view.py the person's menu, contest_view.py the contest in the Around you strip.",
+      "summary": "Games with people (leisure.md): rules/leisure.py is one sitting, for nothing or for coin: who sits down, the lead, the most that may be staked, regard and the stake given back. rules/contests.py is a festival's contest: entered until noon, the draw, the bracket, prizes, and who stands at the fair for it. crime/cheat.py is a sitting cheated at: a pocket's check, who notices, and crime's own answer. leisure_claims.py refuses a telling's win, sum or prize the turn doesn't have. session/turn/leisure.py is the readings and cards; games_view.py the person's menu, contest_view.py the contest in the Around you strip. A world's own games and its festivals' contests are authored (play_sections_leisure.py, checked in leisure_checks.py) or forged (world_forge_leisure.py).",
       "paths": [
         "src/app/apps/rpg/rules/leisure.py",
         "src/app/apps/rpg/rules/leisure_claims.py",
@@ -1403,7 +1403,10 @@
         "src/app/apps/rpg/session/turn/leisure.py",
         "src/app/apps/rpg/edge/api/payloads/games_view.py",
         "src/app/apps/rpg/edge/api/payloads/contest_view.py",
-        "src/app/apps/rpg/edge/api/feature_routes/rpg_games_routes.py"
+        "src/app/apps/rpg/edge/api/feature_routes/rpg_games_routes.py",
+        "src/app/apps/rpg/genesis/worlds/play_sections_leisure.py",
+        "src/app/apps/rpg/genesis/worlds/leisure_checks.py",
+        "src/app/apps/rpg/genesis/forge/world_forge_leisure.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/leisure.py",
@@ -1421,7 +1424,9 @@
       "tests": [
         "src/tests/unit/rpg/test_leisure_games.py",
         "src/tests/unit/rpg/test_leisure_contests.py",
-        "src/tests/unit/rpg/test_leisure_cheating.py"
+        "src/tests/unit/rpg/test_leisure_cheating.py",
+        "src/tests/unit/rpg/test_leisure_forge.py",
+        "src/tests/unit/rpg/test_leisure_worlds.py"
       ],
       "docs": [
         "docs/rpg/design/leisure.md"
@@ -5210,6 +5215,7 @@
     "src/app/apps/rpg/genesis/forge/promoted_launch.py": "world_launch",
     "src/app/apps/rpg/genesis/forge/wizard_world.py": "world_launch",
     "src/app/apps/rpg/genesis/forge/world_forge_*": "world_generation",
+    "src/app/apps/rpg/genesis/forge/world_forge_leisure.py": "leisure",
     "src/app/apps/rpg/genesis/persistence/": "campaign_lore",
     "src/app/apps/rpg/genesis/worlds/": "world_library",
     "src/app/apps/rpg/genesis/worlds/approved_inventions.py": "world_people",
@@ -5222,9 +5228,11 @@
     "src/app/apps/rpg/genesis/worlds/generation_*": "world_generation",
     "src/app/apps/rpg/genesis/worlds/item_description_authoring.py": "world_maps_art",
     "src/app/apps/rpg/genesis/worlds/launch_repair_service.py": "world_launch",
+    "src/app/apps/rpg/genesis/worlds/leisure_checks.py": "leisure",
     "src/app/apps/rpg/genesis/worlds/map_*": "world_maps_art",
     "src/app/apps/rpg/genesis/worlds/person_profile_authoring.py": "world_people",
     "src/app/apps/rpg/genesis/worlds/play_section_*": "world_people",
+    "src/app/apps/rpg/genesis/worlds/play_sections_leisure.py": "leisure",
     "src/app/apps/rpg/genesis/worlds/population_authoring.py": "world_people",
     "src/app/apps/rpg/genesis/worlds/profile_aware_world_images.py": "world_maps_art",
     "src/app/apps/rpg/genesis/worlds/profile_generation_jobs.py": "world_generation",

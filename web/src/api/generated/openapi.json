@@ -58481,6 +58481,20 @@
             "title": "Fact Effects",
             "type": "array"
           },
+          "games": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WorldGame"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Games"
+          },
           "group_members": {
             "default": [],
             "items": {
@@ -109619,6 +109633,77 @@
           "units"
         ],
         "title": "WorldCurrency",
+        "type": "object"
+      },
+      "WorldGame": {
+        "additionalProperties": false,
+        "description": "One game: how it is decided, what the hero brings to it, and where it is played if not everywhere.",
+        "properties": {
+          "attribute": {
+            "anyOf": [
+              {
+                "enum": [
+                  "strength",
+                  "dexterity",
+                  "constitution",
+                  "intelligence",
+                  "wisdom",
+                  "charisma"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribute"
+          },
+          "id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9:_-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "chance",
+              "skill",
+              "body"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "places": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Places",
+            "type": "array"
+          },
+          "weapon": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Weapon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "weapon",
+          "places"
+        ],
+        "title": "WorldGame",
         "type": "object"
       },
       "WorldPressure": {

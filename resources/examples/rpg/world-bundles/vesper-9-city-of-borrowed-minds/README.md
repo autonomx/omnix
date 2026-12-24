@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `261b7924c3e2ab60afc3320ca1370733b12b4bb6901faefecc6952a425ab6cc3`
+Bundle SHA-256: `e7362d6bad72ef2a37333c04f744ad816a8516af39093237d2aaeb0ff0fabee3`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -84,6 +84,8 @@ Whom its people know, what they can do and what they want from life (social-life
 What makes its people ill (disease-and-medicine.md, section 13). `play-sections.json`'s `illnesses` names drift flu, condenser lung, canal gut, the Sump Rot and septic wounds. `lore-additions.json` adds one crisis, the Sump Rot, in the Sump Levels: a sickness that breaks out in a settlement there once it grows bad enough. Brother Static and Dr. Selene Kade treat the sick (`heals`), and every bloc has a leaning on sickness, which decides whether its council shuts a stricken district. No creature here carries an illness in its bite. All of it is Claude's, and waits for the owner's review.
 
 What its people make (professions.md; `professions` in `play-sections.json`, the things and what people teach in `lore-additions.json`): medtech and fabrication, the city's words for healing and smithing, can each be followed to a master's piece. Selene Kade now sells stims and clinic ampoules at the Halcyon clinic, rents its table and teaches her Second Pulse; Brother Static teaches the Coldfeed Pistol. Metal, timber and salvage come from Tidebreak Docks, scrap from Black Rain Station. The three things, the recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
+
+What its people play (leisure.md, section 6; `games` in `play-sections.json`, each festival's `contest` in its `belief`): static, which is chance; quorum, a game of wits; and deck running, which is quickness. The undercity runs the decks at the Lantern Drift, and the spires sit down to quorum at the Founders' Gala. The games and contests are Claude's, and wait for the owner's review.
 
 How its creatures fight on the squares (fight-tactics.md, sections 6 and 9; `play-sections.json`'s `bestiary`): a Cerberus Squad works round its target and turns on whoever hurt one of its three; Glass Wasps are quick and come from two sides; a Pale Choir Drone is two squares wide, slow, and holds the ground it patrols; the Nullborn hold theirs too; collectors and the Echo-Sick come straight on. All of it is Claude's, and waits for the owner's review.
 

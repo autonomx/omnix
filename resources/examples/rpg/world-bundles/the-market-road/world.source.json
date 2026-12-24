@@ -3503,6 +3503,26 @@
      }
     ]
    },
+   "games": [
+    {
+     "id": "dice",
+     "name": "dice",
+     "kind": "chance"
+    },
+    {
+     "id": "archery",
+     "name": "archery",
+     "kind": "skill",
+     "attribute": "dexterity",
+     "weapon": "bow"
+    },
+    {
+     "id": "back-hold",
+     "name": "back-hold wrestling",
+     "kind": "body",
+     "attribute": "strength"
+    }
+   ],
    "belief": {
     "creeds": [
      {
@@ -3577,7 +3597,10 @@
       "festivals": [
        {
         "name": "Founding Day",
-        "day_of_year": 120
+        "day_of_year": 120,
+        "contest": {
+         "game": "archery"
+        }
        }
       ]
      },
@@ -3598,7 +3621,11 @@
       "festivals": [
        {
         "name": "First Thaw",
-        "day_of_year": 75
+        "day_of_year": 75,
+        "contest": {
+         "game": "back-hold",
+         "prize": "item:pass-walkers-cordial"
+        }
        }
       ]
      }

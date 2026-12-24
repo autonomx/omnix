@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .fight_checks import uses_fight_tactics
 from .intrigue_checks import uses_intrigue
+from .leisure_checks import uses_leisure
 from .profession_checks import uses_professions
 
 WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
@@ -33,7 +34,9 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # yields, finds and words for the trades, and people and writings that teach a making. All came in before any release
 # read version 5.
 # Version 6 (perks-and-styles.md, 7): its growth tree may have perks and styles, and up to 14 abilities on a path. An
-# older install would drop the first two without a word, and refuse a longer path without saying why.
+# older install would drop the first two without a word, and refuse a longer path without saying why. And
+# (leisure.md, 6) games of its own, and contests at its festivals, which an older install would drop. Both came in
+# before any release read version 6.
 WORLD_BUNDLE_VERSION = 6
 SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6})
 _OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses", "wards"})
@@ -246,7 +249,8 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 def bundle_version(data: Any) -> int:
     """The oldest bundle version that holds the world (its exported data, as JSON): 6 when its growth tree has perks,
-    styles or a path of more than eight abilities (perks-and-styles.md, 7); 5 when a quest's way or the world
+    styles or a path of more than eight abilities (perks-and-styles.md, 7), or it has games of its own or a festival's
+    contest (leisure.md, 6); 5 when a quest's way or the world
     itself has a conduct, or a fact changes who someone is (conduct-and-character.md), or it uses powers anywhere
     (powers.md), or its things, places, watch, people or quests use what stealth and intrigue reads
     (stealth-and-intrigue.md, 17), or its author wrote of its buildings and works (building-and-places.md, 12), or it has
@@ -257,7 +261,7 @@ def bundle_version(data: Any) -> int:
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
-    if _uses_perks(data):
+    if _uses_perks(data) or uses_leisure(data):
         return 6
     if (_has_conduct(data) or _uses_powers(data) or uses_intrigue(data) or _has_place_works(data)
             or uses_professions(data) or uses_fight_tactics(data)):

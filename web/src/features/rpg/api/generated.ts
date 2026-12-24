@@ -15423,6 +15423,8 @@ export interface components {
              * @default []
              */
             fact_effects: components["schemas"]["FactEffect"][];
+            /** Games */
+            games?: components["schemas"]["WorldGame"][] | null;
             /**
              * Group Members
              * @default []
@@ -26644,6 +26646,33 @@ export interface components {
         WorldCurrency: {
             /** Units */
             units: components["schemas"]["CurrencyUnitPlay"][];
+        };
+        /**
+         * WorldGame
+         * @description One game: how it is decided, what the hero brings to it, and where it is played if not everywhere.
+         */
+        WorldGame: {
+            /** Attribute */
+            attribute?: ("strength" | "dexterity" | "constitution" | "intelligence" | "wisdom" | "charisma") | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chance" | "skill" | "body";
+            /** Name */
+            name: string;
+            /**
+             * Places
+             * @default []
+             */
+            places: string[];
+            /**
+             * Weapon
+             * @default
+             */
+            weapon: string;
         };
         /** WorldPressure */
         WorldPressure: {
