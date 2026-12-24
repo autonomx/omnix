@@ -770,7 +770,8 @@ Where the code differs from the text above, and why. The text is left as it was 
   turn the hero can come upon it (`rules/finds.quests_waiting`, `come_across`). Where only one copy of an ordinary
   item is a piece of a story, the item stays in the lore if the world has others of it: one lies somewhere, somebody
   sells it or a creature carries it. A release refuses a page or an entry of the lore that is about somebody or
-  something else and says what such a quest asks for; a quest's title is looked for only where the quest is named. It
+  something else and says what such a quest asks for: the whole of its objective, or a sentence of five words or more,
+  word for word. A paraphrase isn't caught. A quest's title is looked for only where the quest is named. The release
   also refuses such a quest as an opening quest of a place or of a story seed, and a main story can't begin with one.
 - **A hidden place's `difficulty` is 1 to 20.** The search is a d20 with the hero's skill, which may be nothing, so
   beyond that a beginner could never find the place.

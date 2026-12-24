@@ -148,7 +148,7 @@ def _given_away(hidden: Mapping[str, Mapping[str, Any]], canon: Mapping[str, Any
 def told_early_findings(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[str]:
     """The pages and entries of the lore, as a new campaign reads it, that say in its own words what a quest asks for
     which only an old story opens (section 8). A row about nothing but that quest isn't shown before it opens; whatever
-    else says it is refused. Its title is looked for only in a row that names the quest: the world may have a ferry
+    else says it is refused: the whole of what it asks, or a sentence of it, in its own words. Its title is looked for only in a row that names the quest: the world may have a ferry
     besides "The Ferry"."""
     quests = _waiting_quests(canon)
     if not quests:
@@ -180,6 +180,10 @@ def started_early_findings(canon: Mapping[str, Any], seeds: Iterable[Any]) -> li
             if quest_id in led_to or (clean_text(quest.get("tier")) == "intro" and _l(quest.get("locations")))]
 
 
+_SENTENCE_WORDS = 5  # fewer may be said of anything ("Talk to the miller")
+_ENDINGS = " .?!\"'\u201d\u2019"
+
+
 def _waiting_quests(canon: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """The world's quests that only an old story opens, by id."""
     if not _l(canon.get("old_stories")):
@@ -195,9 +199,14 @@ def waits_for_a_story(canon: Mapping[str, Any]) -> dict[str, str]:
 
 
 def _phrase(value: Any) -> re.Pattern[str] | None:
-    """What to look for: the words without an article before them, if there is more than one. One may be any word."""
-    text = re.sub(r"^(?:the|an?)\s+", "", clean_text(value).rstrip(". "), flags=re.IGNORECASE)
-    return re.compile(rf"(?<!\w){re.escape(text)}(?!\w)", re.IGNORECASE) if " " in text else None
+    """What to look for: the whole text, or any one sentence of it of at least ``_SENTENCE_WORDS`` words, each word for
+    word but for its article, its line breaks, its apostrophes and how it ends. One word alone may be any word."""
+    text = clean_text(value)
+    whole, *sentences = ([*re.sub(r"^(?:the|an?)\s+", "", one.rstrip(_ENDINGS), flags=re.IGNORECASE).split()]
+                         for one in (text, *re.split(r"(?<=[.?!])\s+", text)))
+    looked_for = [words for words in (whole, *sentences) if len(words) >= (2 if words is whole else _SENTENCE_WORDS)]
+    any_of = "|".join(r"\s+".join(re.sub("['\u2019]", "['\u2019]", re.escape(word)) for word in words) for words in looked_for)
+    return re.compile(rf"(?<!\w)(?:{any_of})(?!\w)", re.IGNORECASE) if any_of else None
 
 
 def _tells(row: Mapping[str, Any], words: re.Pattern[str] | None) -> bool:

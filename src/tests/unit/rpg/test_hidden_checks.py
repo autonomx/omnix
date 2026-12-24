@@ -136,6 +136,22 @@ def test_a_common_title_is_looked_for_only_where_the_quest_is_named() -> None:
     assert found("Old Debts", "They argue about old debts.", ["quest:q", SEXTON])
 
 
+def test_one_sentence_of_what_a_quest_asks_tells_it() -> None:
+    """The fifth review: only the whole of it, to the letter, was looked for, and its first sentence is the secret."""
+    def found(words: str, objective: str = "Ned's father climbed out of the quarry. Ask at the pass. Who hid the ladder?") -> list[str]:
+        return told_early_findings({
+            "quests": [{"id": "quest:q", "title": "Q", "objective": objective}],
+            "old_stories": [{"id": "s", "comes_of_it": [{"kind": "fact", "fact": "k"}]}],
+            "fact_effects": [{"when": {"k": True}, "quest": {"opens": "quest:q"}}],
+            "documents": [{"document_id": "page:x", "title": "P", "body": words}]}, {})
+
+    assert found("They say Ned's father climbed out of the quarry, years ago.")
+    assert found("They say Ned\u2019s father climbed\nout of the quarry.")
+    assert found("Nobody asks who hid the ladder now.", "Who hid the ladder?")  # the whole of it, however it ends
+    assert found("Ask at the pass for a guide.") == []  # a short sentence may be said of anything
+    assert found("The quarry is shut.") == []
+
+
 def test_whoever_a_page_of_the_quest_is_about_does_not_name_it() -> None:
     """The fourth review: a page naming the quest and its sexton had the title looked for in all said of the sexton."""
     def found(page: dict[str, Any]) -> list[str]:

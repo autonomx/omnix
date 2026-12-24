@@ -362,10 +362,28 @@ The three shipped worlds still keep the same five, two and three entries out of 
 
 ### Fourth round, 2026-12-24
 
-**In play. Verdict: satisfied.** All of the third round's findings are mended. Two new minor findings, both mended here.
-They were not reviewed again.
+**In play. Verdict: satisfied.** All of the third round's findings are mended. Two new minor findings, both mended here
+and reviewed in the fifth round.
 
 | Review point | What was done |
 |---|---|
 | 1, minor. A companion whose own quest the world has closed for good never has a story, and so can never be wed. The third round's change brought this in | Mended (`rules/consequences.quest_shut`): a quest that is closed or forbidden counts as none of theirs. The game master may write another, and a vow waits only for that |
 | 2, minor. A page that names the quest and a person had the quest's title looked for in everything about that person | Mended: only the page counts as naming the quest |
+
+### Fifth round, 2026-12-24
+
+The last of the five rounds the owner allowed. The reviewer of the written worlds read again what had changed there since
+the second round.
+
+**In play. Verdict: satisfied.** Both of the fourth round's findings are mended, and `quest_open` answers as it did
+before it was split (80,000 answers on made-up campaigns compared).
+
+**Written worlds. Verdict: satisfied.** The findings of rounds 1 and 2 stay mended. Two new minor findings.
+
+The two findings about written worlds were mended after this round, with tests, and have not been reviewed.
+
+| Review point | What was done |
+|---|---|
+| Worlds 1, minor. The check for lore that tells a quest too early looked only for the whole objective, to the letter: its first sentence alone passed, and so did a line break or a curly apostrophe | Mended: each sentence of five words or more is looked for as well, whatever its line breaks, apostrophes and closing mark. A paraphrase still passes, and section 16 of the plan now says so |
+| Worlds 2, minor. The main story's writer was shown the quests that wait for an old story, and was refused if a draft began with one | Mended (`main_story_drafting.story_digest`): it isn't shown a quest that can't begin a story. The editor's form still lists them |
+| Play 1, minor, older than this branch. A companion whose own story has failed can never be wed, though `party.md` asks only for a story that has ended and wasn't abandoned | Left as it is: it belongs to the romance rules and is the owner's to decide |
