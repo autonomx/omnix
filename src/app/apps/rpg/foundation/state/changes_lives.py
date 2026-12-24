@@ -243,7 +243,10 @@ class AspirationMoved(_Change):
     unfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2
     and 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a
     turn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled
-    life and move them on by the days between (life-stories.md, Q-996, Q-1002); ``replaces`` names a dead person's row dropped for room; ``keep_past``
+    life and move them on by the days between (life-stories.md, Q-996, Q-1002). ``step`` is what a step of it was about
+    (life-stories-next.md, section 3): ``with`` whom, the ``need``, the ``trouble`` that came first, the ``undertaking``
+    or ``lesson`` it came of, ``due``, the day of an answer, and ``hero`` when it was their doing; ``since``, the day it
+    began, for a step that is the first thing written of a wish they began the campaign with. ``replaces`` names a dead person's row dropped for room; ``keep_past``
     is 6 for someone the hero has met, else 1. Never sent."""
 
     type: Literal["aspiration_moved"] = "aspiration_moved"
@@ -261,6 +264,8 @@ class AspirationMoved(_Change):
     settlement: str = ""
     replaces: str = ""
     keep_past: int = Field(default=6, ge=1, le=6)
+    step: dict[str, Any] = Field(default_factory=dict)
+    since: int | None = Field(default=None, ge=0)
     day: int = Field(ge=0)
 
 
@@ -279,7 +284,7 @@ class TradeLevelMoved(_Change):
 
 class LessonsAgreed(_Change):
     """A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{"id", "teacher", "pupil", "trade",
-    "at", "hour", "weekdays", "since", "undertaking"}``. Never sent."""
+    "at", "hour", "weekdays", "since", "undertaking"}``, with ``way`` when the pupil travels to it. Never sent."""
 
     type: Literal["lessons_agreed"] = "lessons_agreed"
     lesson: dict[str, Any] = Field(default_factory=dict)
@@ -306,13 +311,14 @@ class LessonsEnded(_Change):
 
 class AspirationLearned(_Change):
     """The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from
-    ``source``). The only one of the aspirations' changes a turn's report carries."""
+    ``source``); or, ``step``, how it goes on, up to that step of it (life-stories-next.md, section 3). The only one of the aspirations' changes a turn's report carries."""
 
     type: Literal["aspiration_learned"] = "aspiration_learned"
     npc_id: str = Field(min_length=1)
     aspiration_id: str = Field(min_length=1)
     how: str = "told"
     source: str = ""
+    step: int = Field(default=0, ge=0)
     day: int = Field(ge=0)
 
 

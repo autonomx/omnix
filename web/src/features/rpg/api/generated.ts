@@ -5094,7 +5094,7 @@ export interface components {
         /**
          * AspirationLearned
          * @description The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from
-         *     ``source``). The only one of the aspirations' changes a turn's report carries.
+         *     ``source``); or, ``step``, how it goes on, up to that step of it (life-stories-next.md, section 3). The only one of the aspirations' changes a turn's report carries.
          */
         AspirationLearned: {
             /** Aspiration Id */
@@ -5114,6 +5114,11 @@ export interface components {
              */
             source: string;
             /**
+             * Step
+             * @default 0
+             */
+            step: number;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -5125,7 +5130,10 @@ export interface components {
          *     unfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2
          *     and 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a
          *     turn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled
-         *     life and move them on by the days between (life-stories.md, Q-996, Q-1002); ``replaces`` names a dead person's row dropped for room; ``keep_past``
+         *     life and move them on by the days between (life-stories.md, Q-996, Q-1002). ``step`` is what a step of it was about
+         *     (life-stories-next.md, section 3): ``with`` whom, the ``need``, the ``trouble`` that came first, the ``undertaking``
+         *     or ``lesson`` it came of, ``due``, the day of an answer, and ``hero`` when it was their doing; ``since``, the day it
+         *     began, for a step that is the first thing written of a wish they began the campaign with. ``replaces`` names a dead person's row dropped for room; ``keep_past``
          *     is 6 for someone the hero has met, else 1. Never sent.
          */
         AspirationMoved: {
@@ -5162,11 +5170,17 @@ export interface components {
              * @default
              */
             settlement: string;
+            /** Since */
+            since?: number | null;
             /**
              * State
              * @default pursued
              */
             state: string;
+            /** Step */
+            step?: {
+                [key: string]: unknown;
+            };
             /** Tried */
             tried?: {
                 [key: string]: unknown;
@@ -12339,7 +12353,7 @@ export interface components {
         /**
          * LessonsAgreed
          * @description A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{"id", "teacher", "pupil", "trade",
-         *     "at", "hour", "weekdays", "since", "undertaking"}``. Never sent.
+         *     "at", "hour", "weekdays", "since", "undertaking"}``, with ``way`` when the pupil travels to it. Never sent.
          */
         LessonsAgreed: {
             /** Lesson */
@@ -12565,8 +12579,9 @@ export interface components {
          * LifeStoryTold
          * @description A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one
          *     sentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and
-         *     which of the open things it turns on. ``failed`` for a try that came to nothing: what was written was refused, or no
-         *     model answered. Never sent: the card shows it.
+         *     which of the open things it turns on. ``missing`` are the questions a last chapter leaves without an answer, taken so
+         *     after enough tries. ``failed`` for a try that came to nothing: what was written was refused, or no model answered.
+         *     Never sent: the card shows it.
          */
         LifeStoryTold: {
             /** Day */
@@ -12587,6 +12602,8 @@ export interface components {
              * @default
              */
             lead: string;
+            /** Missing */
+            missing?: string[];
             /** N */
             n: number;
             /** Story Id */

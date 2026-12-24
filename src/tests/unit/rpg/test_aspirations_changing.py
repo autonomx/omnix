@@ -71,8 +71,8 @@ def test_the_rest_take_a_neighbour_of_it_and_a_counter_keeper_has_none_so_sets_i
 
 def test_a_refusal_more_than_180_days_old_may_be_asked_again() -> None:
     row = {"tried": [_tried(ORIK, 1)]}
-    assert ("teacher", ORIK) in A._tried(row, 180)
-    assert ("teacher", ORIK) not in A._tried(row, 181)
+    assert ("teacher", ORIK) in A.tried_with(row, 180)
+    assert ("teacher", ORIK) not in A.tried_with(row, 181)
 
 
 def test_no_way_left_or_the_other_dead_and_it_is_given_up(monkeypatch) -> None:

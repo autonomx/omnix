@@ -28,6 +28,7 @@ SO_FAR = "so_far"  # it is over, and nobody has told the hero what it left behin
 TROUBLE, WISH, DEBT = "trouble", "wish", "debt"
 COIN_TROUBLES = ("short", "owes")
 WORKED = ("worked", "partly")
+WISH_STEPS = {"found_nobody": HELD, "held_up": HELD, "refused": BACK, "broken_off": BACK, "set_aside": BACK}
 IDS_MOST = 8  # the ids of what it has been about, the latest last
 PASSES = 3  # how often a concern may pass on in one turn
 
@@ -146,6 +147,8 @@ def _of_it(concern: Mapping[str, Any], npc_id: str, event: Mapping[str, Any], ov
         return {"part": NEARER, "missed": BACK, "made": CHANGES if concern.get("trouble") else ""}.get(how, ENDS)
     if kind == E.NEW:
         return ""
+    if kind == E.WISH and how not in E.WISH_ENDS:  # a step of it, whatever else came of it the same day
+        return WISH_STEPS.get(how, NEARER)
     if over:
         return CHANGES if left else ENDS
     if kind == E.PLAN:
@@ -153,9 +156,17 @@ def _of_it(concern: Mapping[str, Any], npc_id: str, event: Mapping[str, Any], ov
             return NEARER
         theirs = _s((_l(event.get("who")) or [""])[0]) == npc_id
         return BACK if theirs or event.get("what") != "collect" else ""  # that somebody else couldn't collect is no loss
-    if kind == E.WISH:
-        return BACK if how == "set_aside" else NEARER
-    return NEARER if kind in (E.OVER, E.WORK, E.LOAN) else ""
+    return NEARER if kind in (E.WISH, E.OVER, E.WORK, E.LOAN) else ""
+
+
+def _another(npc_id: str, event: Mapping[str, Any], scene: Scene) -> bool:
+    """Whether somebody else agreed after the first was lost: what the wish hangs on is another person now."""
+    from app.apps.rpg.rules.aspirations.nature import row_of
+
+    row = row_of(scene.after, npc_id)
+    lost = [_d(one) for one in _l(row.get("steps")) if _s(_d(one).get("how")) == "broken_off"
+            and _s(_d(one).get("need")) == _s(event.get("need"))] if _s(row.get("id")) == event.get("of") else []
+    return bool(lost) and _s(lost[-1].get("with")) != _s(event.get("with"))
 
 
 def means(concern: Mapping[str, Any], npc_id: str, event: Mapping[str, Any], scene: Scene, left: str = "",
@@ -178,7 +189,11 @@ def means(concern: Mapping[str, Any], npc_id: str, event: Mapping[str, Any], sce
     else:
         was, over = True, ended
     if kind != E.CHARACTER and own & ids:
-        return _of_it(concern, npc_id, event, over, left), {"fact": "why"} if kind == E.PLAN else {}
+        answer = _of_it(concern, npc_id, event, over, left)
+        if kind == E.WISH and how == "agreed" and _another(npc_id, event, scene):
+            answer = CHANGES
+        more = {"fact": "why"} if kind == E.PLAN else {"needs": [event["trouble"]]} if event.get("trouble") else {}
+        return answer, more
     if concern.get("trouble") and kind == E.OVER and of == concern["trouble"]:
         return CHANGES, {}  # the loan covered it: what they owe the hero now is what is left of it
     if kind in (E.HOME, E.CELL, E.DEATH) and of and of == concern.get("about"):
@@ -263,13 +278,17 @@ def clear(event: Mapping[str, Any], heard: Collection[str]) -> bool:
 
 
 def under_way(story: Mapping[str, Any], simulation: Mapping[str, Any]) -> bool:
-    """Whether somebody is doing something about it now: a plan for it, or the lessons a wish is made of."""
+    """Whether somebody is doing something about it now: a plan for it, or the lessons a wish is made of, or an asking
+    for them."""
     from app.apps.rpg.rules.aspirations.lessons import lessons
+    from app.apps.rpg.rules.aspirations.nature import row_of
     from app.apps.rpg.rules.undertakings.troubles import section
 
     concern, npc_id = _d(story.get("concern")), _s(story.get("npc_id"))
     about = open_ids(concern, npc_id, simulation)
     if any(about & set(E.why_ids(_d(row))) for row in _d(section(simulation).get("live")).values()):
+        return True
+    if concern.get("kind") == WISH and about and row_of(simulation, npc_id).get("asking"):
         return True
     return concern.get("kind") == WISH and bool(about) and any(
         npc_id in (_s(row.get("teacher")), _s(row.get("pupil"))) for row in lessons(simulation).values())

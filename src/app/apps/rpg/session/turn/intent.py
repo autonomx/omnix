@@ -127,7 +127,9 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it; or give or lend someone here coin toward a "
                     "trouble of theirs, when SCENE lists that very choice (the sum in the money slot; giving is never "
-                    "a loan to be paid back). What HERO's plans hold is what those choices speak of: a line about the "
+                    "a loan to be paid back); or tell someone here of a person who could teach them what they want to learn, "
+                    "or learn what they want to teach, or ask someone here to teach or learn for another's sake, when "
+                    "SCENE lists that very choice. What HERO's plans hold is what those choices speak of: a line about the "
                     "plan or the job that fits a choice is that choice, before talk, party, explore or act",
                     frozenset({"undertaking"})),
     "stealth": ("cover who the hero is or show their own face again, aimed at one of its choices listed in SCENE: "
@@ -148,7 +150,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "48",
+    "rpg.turn_intent.readings", "49",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "

@@ -54,6 +54,29 @@ WISHES = {"reached": "{name} has what they wanted: {what}.", "changed": "What {n
           "set_aside": "{name} has set aside what they wanted: {what}.",
           "given_up": "{name} has given up what they wanted: {what}.",
           "unfulfilled": "{name} never had what they wanted: {what}."}
+STEPS = {("agreed", "teacher"): "{other} will teach {name}.", ("agreed", "pupil"): "{other} will learn from {name}.",
+         "agreed": "{name} has the place they were after.",
+         ("refused", "teacher"): "{other} won't teach {name}.", ("refused", "pupil"): "{other} won't learn from {name}.",
+         "refused": "{name} asked, and was told no.",
+         ("found_nobody", "teacher"): "{name} has found nobody to teach them.",
+         ("found_nobody", "pupil"): "{name} has found nobody to teach.",
+         "found_nobody": "{name} has found no way to it yet.",
+         ("halfway", "teacher"): "{name} is halfway through the lessons with {other}.",
+         ("halfway", "pupil"): "{other} is halfway through the lessons with {name}.",
+         ("broken_off", "teacher"): "The lessons {name} had from {other} have broken off.",
+         ("broken_off", "pupil"): "The lessons {name} gave {other} have broken off.",
+         "held_up": "What {name} wants waits until something else is settled: {trouble}.",
+         "resumed": "{name} has gone back to what they wanted: {what}."}
+WAITS_ON = {"short": "they are short of coin", "owes": "they owe money", "wants_out": "they want out of their work",
+            "wronged": "someone has done them wrong", "missing": "someone of theirs is missing",
+            "quarrel": "they have fallen out with someone"}
+FAR = "No hour would do for both of them."
+BROUGHT = {("agreed", "named"): "It was you who named {other} to {name}.",
+           ("agreed", "carried"): "It was you who asked {other} for {name}.",
+           ("refused", "named"): "You had named {other} to {name}.",
+           ("refused", "carried"): "You had asked {other} for {name}."}
+HELPED = {"with_help": "You helped with that.", "in_spite": "You had stood against it.",
+          "not_enough": PART["not_enough"], "against": PART["against"]}
 WORK = {"stall": "{name} keeps a stall of their own now.", "hand": "{name} works for {other} now.",
         "none": "{name} has left their work."}
 LOANS = {("made", True): "You lent {name} {sum}.", ("made", False): "{name} lent you {sum}.",
@@ -157,6 +180,26 @@ def _of_the_road(line: str) -> str:
     return line.removesuffix(".") + ROADS
 
 
+def _wished(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str) -> list[str]:
+    """A turn of somebody's wish. Whom a step was with is ``someone`` where the hero doesn't know it."""
+    how, by = _s(event.get("how")), _s(event.get("by"))
+    what, other = _wish(simulation, event.get("what"), event.get("to")), named(simulation, event.get("with"))
+    text = STEPS.get((how, _s(event.get("need")))) or STEPS.get(how) or (
+        WISHES.get(how, "") if what else "Something {name} had long wanted has come out one way or the other.")
+    wait = WAITS_ON.get(trouble_kind(simulation, event.get("trouble")), "a trouble of their own")
+    lines = [text.format(name=name, other=other, what=what, trouble=wait)]
+    if how == "refused" and event.get("reason") == "no_hour":
+        lines.append(FAR)
+    lines.append(BROUGHT.get((how, by), "").format(name=name, other=other) if event.get("with") else "")
+    return [said(line) for line in (*lines, *(HELPED[word] for word in part.says(event) if word in HELPED)) if line]
+
+
+def trouble_kind(simulation: Mapping[str, Any], trouble_id: Any) -> str:
+    from app.apps.rpg.rules.undertakings.troubles import troubles
+
+    return _s(_d(troubles(simulation).get(_s(trouble_id))).get("kind"))
+
+
 def _death(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str, npc_id: str) -> list[str]:
     tie = _s(_d(event.get("kin")).get(npc_id))
     return [said(f"{name} has died."), f"They were {named(simulation, npc_id)}'s {tie}." if tie else ""]
@@ -196,9 +239,7 @@ def told_lines(simulation: Mapping[str, Any], event: Mapping[str, Any], npc_id: 
     elif kind == E.CELL:
         lines = [said(f"{name} has been locked up." if how == "in" else f"{name} is out of the cells.")]
     elif kind == E.WISH:
-        what = _wish(simulation, event.get("what"), event.get("to"))
-        lines = [said(WISHES.get(how, "").format(name=name, what=what)) if what else
-                 said(f"Something {name} had long wanted has come out one way or the other.")]
+        lines = _wished(simulation, event, name)
     elif kind == E.DEATH:
         lines = _death(simulation, event, name, npc_id)
     else:

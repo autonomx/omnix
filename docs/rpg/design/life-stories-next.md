@@ -1,7 +1,7 @@
 # Life stories, the next step: chapters that carry the story
 
-**Status:** fifth draft, 2026-12-23. Being built on branch `rpg-life-stories` (document version 74): step 1 of section 7
-is done. A Claude agent reviewed it in four rounds and is
+**Status:** fifth draft, 2026-12-23. Being built on branch `rpg-life-stories` (document version 74): steps 1 and 2 of
+section 7 are done. A Claude agent reviewed it in four rounds and is
 satisfied; Codex had no usage left and read none of it ([what the reviews found](life-stories-next-reviews.md)). The
 fifth draft only takes the last round's three minor points. It builds on [life-stories.md](life-stories.md), whose steps 1
 to 5 are on `main`. The owner decided Q-1012 to Q-1023 on 2026-12-23, all as recommended (section 8). The next free
@@ -178,6 +178,8 @@ today's rules:
   author wrote, by their own wish to pass it on, or by nature;
 - a **pupil** agrees if they still want that trade, or a trade and no one in particular, have no teacher, aren't resting
   from a wish, and the teacher isn't cold to them;
+- somebody who wants to learn **no trade in particular** settles on one that somebody wants to pass on, in their own
+  town first, else within reach. The trade is the one they want to pass on, not another they happen to know;
 - and the hour must still fit on that day.
 
 There is room for 40 lessons at once in a campaign. While they are all taken nobody is asked, the hero can't carry an

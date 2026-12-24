@@ -202,6 +202,9 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(undertakings.settle_day(work.simulation, day))
     work.fold(look(work.simulation, day))
     work.fold(undertakings.left_day(work.simulation, day))  # after what ended today, before anybody chooses
+    from app.apps.rpg.rules.aspirations.further import steps_day
+
+    work.fold(steps_day(work.simulation, day))  # wishes nobody at home answers (life-stories-next.md, section 3)
     work.fold(undertakings.choose_day(work.simulation, day))
     work.fold(undertakings.doubts_told(work.simulation, day))
     work.fold(undertakings.doubts_acted(work.simulation, day))

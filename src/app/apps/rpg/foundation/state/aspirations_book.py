@@ -2,16 +2,24 @@
 
 - ``people``: one row a person, only once their aspiration was acted on or told, ``{"id", "wants", "of", "because",
   "since", "state", "until", "tried", "worked", "past"}``, and ``paused`` while its person leads a settled life: the
-  day its clocks stopped. A new aspiration takes the row under a new id and the old
+  day its clocks stopped. The steps of a wish (life-stories-next.md, section 3) add ``steps``, the last ``STEPS_MOST``
+  as ``{"n", "how", "day", "with", "trouble", "need", "hero", ...}``; ``asking``, somebody elsewhere asked who hasn't
+  answered yet (``{"with", "need", "about", "day", "due"}``); ``named``, whom the hero named to them (``{"with",
+  "day"}``); ``found``, the needs they have found nobody for; ``held``, the troubles it was held up by; ``turned``,
+  for one they began the campaign with, the day they last acted on it (-1 for never); and ``waited``, the days it stood
+  still. A new aspiration takes the row under a new id and the old
   one goes into ``past`` (``PAST_MOST``, or one for someone the hero hasn't met). At most ``PEOPLE_MOST``; a change
   that needs room names the dead person's row it ``replaces``.
 - ``trades``: what someone can do now that changed, ``{npc: {trade: {"level", "since", "why"}}}``, at most
   ``PERSON_TRADES_MOST`` a person and ``TRADES_MOST`` in all. What they came with is read from the world.
 - ``lessons``: arrangements to teach, ``{id: {"teacher", "pupil", "trade", "at", "hour", "weekdays", "since",
-  "undertaking", "days", "last"}}``, ``LESSONS_MOST``; a teacher has fewer than ``PUPILS_MOST`` pupils and a pupil one
+  "undertaking", "days", "last"}}``, with ``way`` (``{"there", "back"}``, minutes) when the pupil travels to it and
+  ``hero`` when the hero brought it about, ``LESSONS_MOST``; a teacher has fewer than ``PUPILS_MOST`` pupils and a pupil one
   teacher.
 - ``turned``: each settlement's last day a life turned there (section 5).
-- ``known``: what the hero was told (``told``, by person, with the hero's last ``word`` on it) and the day and minute
+- ``from``: the first day a need's wait counts from, in a campaign that began before wishes had steps; absent otherwise.
+- ``known``: what the hero was told (``told``, by person, with the hero's last ``word`` on it and the last ``step`` of
+  it they told) and the day and minute
   they last left each settlement (``left``, the last ``LEFT_MOST``, with the tick), and what they saw had changed
   coming back (``seen``, by person, ``{"what", "since", "settlement", "day"}``, the last ``SEEN_MOST``).
 """
@@ -27,11 +35,18 @@ TRADES = "trades"
 LESSONS = "lessons"
 TURNED = "turned"
 KNOWN = "known"
+FROM = "from"
 KINDS = ("learn_trade", "better_work", "own_place", "pass_it_on", "make_peace", "be_forgiven", "mastery")
 STATES = ("pursued", "set_aside", "reached", "given_up", "unfulfilled")
 ENDED = ("reached", "given_up", "unfulfilled")
 TURNS = ("taken", "acting", "changed", "set_aside", "resumed", "reached", "given_up", "unfulfilled", "tried", "worked",
-         "paused", "unpaused")
+         "paused", "unpaused", "found_nobody", "asked", "named", "refused", "agreed", "halfway", "broken_off", "held_up")
+# what a wish's own story is made of: each is kept on it with its day, and told by whoever has it
+STEPS = ("found_nobody", "refused", "agreed", "halfway", "broken_off", "held_up", "set_aside", "resumed", "reached",
+         "given_up")
+STEPS_MOST = 8
+HELD_MOST = 6  # troubles a wish was held up by, and needs with nobody for them: each is told once
+STEP = "step"  # how the hero learned: told how the wish goes on
 TRADE_LIST = ("shopkeeping", "smithing", "weaving", "carpentry", "masonry", "husbandry", "cooking", "healing",
               "fine_work", "guarding")
 LEVELS = ("learning", "able", "master")
@@ -56,7 +71,8 @@ class AspirationsRefused(ValueError):
 def part_of(raw: Any) -> dict[str, Any]:
     raw = _d(raw)
     known = _d(raw.get(KNOWN))
-    return {KNOWN: {"left": {_s(key): dict(_d(row)) for key, row in _d(known.get("left")).items()},
+    return {**({FROM: int(raw[FROM] or 0)} if raw.get(FROM) is not None else {}),
+            KNOWN: {"left": {_s(key): dict(_d(row)) for key, row in _d(known.get("left")).items()},
                     "seen": {_s(key): [dict(_d(one)) for one in _l(rows)] for key, rows in _d(known.get("seen")).items()},
                     "told": {_s(key): dict(_d(row)) for key, row in _d(known.get("told")).items()}},
             PEOPLE: {_s(key): dict(_d(row)) for key, row in _d(raw.get(PEOPLE)).items()},
@@ -78,8 +94,47 @@ def _paused(row: dict[str, Any], change: Any) -> dict[str, Any]:
     row["since"] = int(row.get("since") or 0) + days
     if row.get("until") is not None:
         row["until"] = int(row["until"]) + days
-    row["tried"] = [{**dict(_d(one)), "day": int(_d(one).get("day") or 0) + days} for one in _l(row.get("tried"))]
+    for key in ("tried", "steps"):
+        if key in row:
+            row[key] = [{**dict(_d(one)), "day": int(_d(one).get("day") or 0) + days} for one in _l(row[key])]
+    if int(row.get("turned", -1)) >= 0:
+        row["turned"] = int(row["turned"]) + days
+    if asking := _d(row.get("asking")):
+        row["asking"] = {**asking, "day": int(asking.get("day") or 0) + days, "due": int(asking.get("due") or 0) + days}
+    row["waited"] = int(row.get("waited") or 0) + days
     return row
+
+
+def _stepped(row: dict[str, Any], change: Any) -> None:
+    """The step kept on the wish, and what it does to an asking under way."""
+    step = {_s(key): value for key, value in dict(change.step).items()}
+    if change.turn == "asked":  # with nobody in it, it comes to nothing: whoever was asked, or named, is gone
+        gone = row.pop("asking", None)
+        if not step.get("with") and gone is None:
+            row.pop("named", None)
+        if step.get("with"):
+            row["asking"] = {**step, "day": change.day, "due": int(step.get("due") or change.day)}
+            if _s(_d(row.get("named")).get("with")) == step["with"]:
+                row.pop("named")
+        return
+    if change.turn == "named":
+        row["named"] = {"with": _s(step.get("with")), "day": change.day}
+        return
+    if change.turn == "acting" and "turned" in row:
+        row["turned"] = change.day
+    if change.turn not in STEPS:
+        return
+    if change.turn in ("refused", "agreed") and _s(_d(row.get("asking")).get("with")) in ("", _s(step.get("with"))):
+        row.pop("asking", None)
+    if _s(_d(row.get("named")).get("with")) == _s(step.get("with")):
+        row.pop("named", None)
+    for turn, key, what in (("found_nobody", "found", f"{_s(step.get('need'))}:{_s(step.get('about'))}"),
+                            ("held_up", "held", _s(step.get("trouble")))):
+        if change.turn == turn:
+            row[key] = [*(one for one in _l(row.get(key)) if one != what), what][-HELD_MOST:]
+    kept = [dict(_d(one)) for one in _l(row.get("steps"))]
+    row["steps"] = [*kept, {**step, "n": 1 + (int(kept[-1].get("n") or 0) if kept else 0), "how": change.turn,
+                            "day": change.day}][-STEPS_MOST:]
 
 
 def _moved(out: dict[str, Any], change: Any) -> None:
@@ -103,8 +158,10 @@ def _moved(out: dict[str, Any], change: Any) -> None:
                          "became": "changed", "day": change.day, "cause": dict(change.cause)})
         row = {}
     if not row:
-        row = {"id": change.id, "of": dict(change.of), "past": past, "since": change.day, "tried": tried,
-               "wants": change.wants, "worked": 0, "because": dict(change.because)}
+        begun = change.since is not None  # first written by a step: begun before today, and no direction taken since
+        row = {"id": change.id, "of": dict(change.of), "past": past, "since": change.since if begun else change.day,
+               "tried": tried, "wants": change.wants, "worked": 0, "because": dict(change.because),
+               **({"turned": -1} if begun else {})}
     row["state"] = change.state
     if change.until is not None:
         row["until"] = change.until
@@ -114,6 +171,7 @@ def _moved(out: dict[str, Any], change: Any) -> None:
         row["tried"] = [*_l(row.get("tried")), dict(change.tried)][-TRIED_MOST:]
     if change.worked is not None:
         row["worked"] = change.worked
+    _stepped(row, change)
     if change.turn in ("reached", "given_up", "unfulfilled", "changed", "set_aside", "resumed", "taken"):
         row["past"] = [*_l(row.get("past")), {"id": change.id, "wants": change.wants, "of": dict(change.of),
                                               "became": change.turn, "day": change.day,
@@ -195,6 +253,10 @@ def apply(part: Any, change: Any) -> dict[str, Any]:
         told = out[KNOWN]["told"]
         if change.how in WORDS:  # the hero's word on it: kept beside what they learned, once a season
             told[change.npc_id] = {**dict(_d(told.get(change.npc_id))), "word": {"how": change.how, "day": change.day}}
+        elif change.how == STEP:  # how it goes on: up to this step of it
+            if _s(_d(told.get(change.npc_id)).get("aspiration")) != change.aspiration_id:
+                raise AspirationsRefused("how a wish goes on is told to somebody who knows of it")
+            told[change.npc_id] = {**told[change.npc_id], "step": change.step}
         else:
             told[change.npc_id] = {"aspiration": change.aspiration_id, "how": change.how, "source": change.source,
                                    "day": change.day}
@@ -225,7 +287,8 @@ def lesson_of(part: Mapping[str, Any], pupil: str) -> dict[str, Any]:
     return next((dict(_d(row)) for row in _d(_d(part).get(LESSONS)).values() if _s(_d(row).get("pupil")) == pupil), {})
 
 
-__all__ = ["ENDED", "KINDS", "KNOWN", "LEFT_MOST", "LESSONS", "LESSONS_MOST", "LEVELS", "PAST_MOST", "PEOPLE",
-           "PEOPLE_MOST", "PERSON_TRADES_MOST", "PUPILS_MOST", "SEEN_AT_ONCE", "SEEN_MOST", "SHARES", "STATES", "TRADES",
+__all__ = ["ENDED", "FROM", "KINDS", "KNOWN", "LEFT_MOST", "LESSONS", "LESSONS_MOST", "LEVELS", "PAST_MOST", "PEOPLE",
+           "PEOPLE_MOST", "PERSON_TRADES_MOST", "PUPILS_MOST", "SEEN_AT_ONCE", "SEEN_MOST", "SHARES", "STATES", "STEP", "STEPS",
+           "STEPS_MOST", "TRADES",
            "TRADES_MOST", "TRADE_LIST", "TRIED_MOST", "TURNED", "TURNS", "WORDS", "AspirationsRefused", "apply",
            "lesson_of", "part_of"]

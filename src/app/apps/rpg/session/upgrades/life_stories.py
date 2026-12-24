@@ -3,7 +3,8 @@
 Each story gets the one it opened on, followed to what that has left behind since: else it would end on the first day
 after the upgrade. Its turning points get what they mean for the concern. Those with no meaning leave the ones no
 chapter has told; what a chapter has told stays, and so do its words. No picture is made up of a day gone by: such a
-story's last chapter holds nothing against how things stood when it opened.
+story's last chapter holds nothing against how things stood when it opened. What people want from life has steps from
+now on (section 3), and their waits count from this day.
 
 Deterministic and idempotent.
 """
@@ -45,7 +46,7 @@ class _Stories:
         """The event with what it means for the first of the concerns it means anything for."""
         for place, concern in enumerate(concerns):
             left = _s(concerns[place + 1]["id"]) if place + 1 < len(concerns) else ""
-            ends = event.get("kind") in _ENDS_BY or event.get("kind") == E.WISH and event.get("how") != "set_aside"
+            ends = event.get("kind") in _ENDS_BY or event.get("kind") == E.WISH and event.get("how") in E.WISH_ENDS
             over = ends and not M.open_ids(concern, npc_id, self.simulation)
             answer, needs = M.means(concern, npc_id, event, self.scene, left, over)
             if answer:
@@ -107,8 +108,22 @@ class _Stories:
         return out
 
 
+def _wishes(simulation: Mapping[str, Any]) -> None:
+    """A need that has had nobody begins to count on the day of the upgrade: else everyone in an older campaign would
+    find nobody on one day."""
+    from app.apps.rpg.foundation.state import aspirations_book as A
+
+    part = _sections.aspirations_of(simulation)
+    if isinstance(part, dict) and A.FROM not in part:
+        kept = dict(part)
+        part.clear()
+        part.update({A.FROM: K.today(simulation), **kept})
+
+
 def upgrade_life_stories(document: dict[str, Any]) -> dict[str, Any]:
     simulation = _sections.simulation_state_of(document)
+    if isinstance(simulation, dict):
+        _wishes(simulation)
     kept = _sections.life_stories_of(simulation) if isinstance(simulation, dict) else None
     if not isinstance(kept, dict) or not kept:
         return document

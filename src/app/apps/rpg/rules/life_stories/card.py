@@ -53,14 +53,16 @@ def _plans(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[dict
 
 
 def _coin(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The coin the hero could give or lend toward what is still needed, all of it at the press of a button."""
+    """What the hero could do for it beside a plan: the coin they could give or lend toward what is still needed, all of
+    it at the press of a button, and whoever they could name or ask for what is wanted."""
     from app.apps.rpg.rules.economy.trade import purse
-    from app.apps.rpg.rules.undertakings import giving
+    from app.apps.rpg.rules.undertakings import beside, giving, wishing
 
     had, ids = purse(simulation), set(_l(story.get("ids")))
-    return [{"move": row["move"], "trouble_id": row["trouble"], "target": row["target"], "money": "all of it",
+    coin = [{"move": row["move"], "trouble_id": row["trouble"], "target": row["target"], "money": "all of it",
              "label": row["label"], "cost": row["cost"]}
             for row in giving.offers(simulation) if row["trouble"] in ids and row["needed"] <= had]
+    return coin + [beside.button(row) for row in wishing.offers(simulation) if ids & set(row["wishes"])]
 
 
 def ways(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[str]:

@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 
 FOR, AGAINST = "for", "against"
 SIDES = {"ask_in": FOR, "help": FOR, "answer_need": FOR, "gift": FOR, "lend_for": FOR, "act": FOR,
+         "name_one": FOR, "carry": FOR,
          "turn": AGAINST, "spoil": AGAINST, "warn": AGAINST, "inform": AGAINST, "threaten": AGAINST, "stop": AGAINST,
          "take_bag": AGAINST}
 HERO = "hero"
@@ -87,11 +88,11 @@ def says(event: Mapping[str, Any]) -> list[str]:
 
 
 def _plain(event: Mapping[str, Any], sided: Sequence[str]) -> list[str]:
-    if _s(event.get("kind")) != "plan":
+    if _s(event.get("kind")) not in ("plan", "wish") or event.get("kind") == "wish" and not _d(event.get("hero")).get("did"):
         return []
     if _d(event.get("end")).get("no_longer_needed"):
         return ["not_needed"] if FOR in sided else []
-    worked = _s(event.get("how")) in ("worked", "partly")
+    worked = _s(event.get("how")) in ("worked", "partly", "agreed")
     words = {FOR: "with_help" if worked else "not_enough", AGAINST: "in_spite" if worked else "against"}
     return [words[side] for side in sided if side in words]
 

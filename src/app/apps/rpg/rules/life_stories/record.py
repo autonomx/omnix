@@ -57,6 +57,9 @@ class _After:
             knows = sorted({*_l(out.get("knows")), *why, *L.facts(self.simulation, _s(out.get("of")))})
             people = {*_l(out.get("known_who")), *L.people_known(out, self.simulation, self.heard)}
             out.update({**({"knows": knows} if knows else {}), **({"known_who": sorted(people)} if people else {})})
+        elif out.get("plan") and (people := {*_l(out.get("known_who")),
+                                             *L.people_known(out, self.simulation, self.heard)}):
+            out["known_who"] = sorted(people)
         if out.get("left") and not out.get("left_known") and M.left_known(out, self.heard, self.simulation):
             out["left_known"] = True
         if out.get("learned") and not out.get("clear") and M.clear(out, self.heard):
@@ -87,7 +90,7 @@ def _part(event: Mapping[str, Any]) -> list[dict[str, Any]]:
     hero = _d(event.get("hero"))
     return [{**{key: event[key] for key in (
         "kind", "of", "how", "what", "about", "who", "sum", "by", "to", "ids", "knows", "known_who", "named", "means", "left",
-        "left_known", "clear")
+        "left_known", "clear", "with", "need", "trouble", "reason", "plan", "n")
         if event.get(key)},
              **({"hero": dict(hero)} if hero else {}),
              **({"cause": dict(_d(event["cause"])), "cause_known": True} if hero.get("caused") and event.get("cause")

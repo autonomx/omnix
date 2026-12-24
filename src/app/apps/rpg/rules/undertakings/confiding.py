@@ -13,6 +13,9 @@ trust each other: nobody ever told the hero of their own. ``confided`` is a cons
 - **That it is over:** of a trouble the hero knew of, and it needs no trust: they told it, or it was talked of. What it
   left them with, another debt or being short for having paid, is told in the same breath, if they would tell that.
 
+- **How what they want goes on:** when there is nothing of that to tell, the newest step of a wish the hero knows of
+  (``confiding_wish.goes_on``).
+
 What is told is kept as anything private the hero hears is (``rules/social/telling.py``), so every reader of what the
 hero has heard has it. That it is over is a row of its own, ``over``, in place of the trouble's, gone the next day.
 """
@@ -29,6 +32,7 @@ from app.apps.rpg.rules.intrigue.reading import Reading
 from app.apps.rpg.rules.life_stories import causes
 from app.apps.rpg.rules.social import telling
 from app.apps.rpg.rules.undertakings import troubles as T
+from app.apps.rpg.rules.undertakings.confiding_wish import goes_on
 
 DAY = 1440
 TRUSTED = 20
@@ -119,6 +123,8 @@ def confided(simulation: Mapping[str, Any], applied: Sequence[StateChange],
             made, text = [*made, *left], f"{text}, but {more} now" if left else text
         else:
             made, text = _trouble(simulation, npc, day, f"{npc}:{day}")
+        if not made:
+            made, text = goes_on(simulation, npc, day)
         if made:
             out += [*show_first(simulation, npc, whom), *made]
             lines.append(f"{person_name(simulation, npc)} tells you how things stand: {text}.")

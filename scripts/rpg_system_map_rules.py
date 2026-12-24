@@ -456,6 +456,7 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_life_stories_turns.py",
                 "src/tests/unit/rpg/test_life_stories_card.py", "src/tests/unit/rpg/test_lives_ways.py",
                 "src/tests/unit/rpg/test_life_stories_upgrade.py", "src/tests/unit/rpg/test_life_stories_pace.py", "src/tests/unit/rpg/test_confiding.py",
+                "src/tests/unit/rpg/test_life_stories_wishes.py",
                 "src/tests/rpg/playthrough/test_lives_first_act.py"],
          docs=["docs/rpg/design/life-stories.md", "docs/rpg/design/life-stories-next.md"]),
     node("social_life", "People with each other", "rules",
@@ -512,13 +513,22 @@ RULE_NODES = [
          "by session/turn/run.py): a settlement left is SettlementLeft; back after 14 days, up to three visible "
          "changes among people met by then are ChangesSeen and the hero's lines; the person's lore entry carries "
          "since_you_met. Later aspirations (step 5): be_forgiven, from a new wrong by a warm one, is carried by "
-         "make_peace as amends, which forgives the wrong; mastery is lessons from a master, 60 more days.",
+         "make_peace as amends, which forgives the wrong; mastery is lessons from a master, 60 more days. The steps of "
+         "a wish (life-stories-next.md, section 3; wish_steps.py): found nobody, refused, agreed, halfway, broken off, "
+         "held up, each kept on it with its number and day. Looking further (further.py, once a day): thirty days with "
+         "nobody in town, and whoever would say yes within two hours on foot is asked and answers three days later; "
+         "arranged.py makes the lessons, travel.py the way to them. A trouble they could answer comes first "
+         "(rules/undertakings/waiting.py). What the hero can do for a wish they know of: name somebody, or ask them for "
+         "its person (rules/undertakings/wishing.py, offered by beside.py); its person tells how it goes on "
+         "(rules/undertakings/confiding_wish.py).",
          [A + "rules/aspirations/", A + "foundation/state/aspirations_book.py", A + "session/upgrades/aspirations.py"],
          key_files=[A + "rules/aspirations/nature.py", A + "rules/aspirations/trades.py",
                     A + "rules/aspirations/view.py", A + "foundation/state/aspirations_book.py",
                     A + "rules/aspirations/kinds.py", A + "rules/aspirations/lessons.py",
                     A + "rules/aspirations/day.py", A + "rules/aspirations/turns.py",
-                    A + "rules/aspirations/back.py"],
+                    A + "rules/aspirations/back.py", A + "rules/aspirations/further.py",
+                    A + "rules/aspirations/travel.py", A + "rules/aspirations/wish_steps.py",
+                    A + "rules/undertakings/wishing.py", A + "rules/undertakings/confiding_wish.py"],
          invariants=["Nearer only by what happened: no percentage, and nothing earned is held back.",
                      "A marked goal reaches no prompt, topic or memory until the hero knows of it.",
                      "Nobody undertakings never picks has an aspiration."],
@@ -526,8 +536,9 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_aspirations_getting_there.py",
                 "src/tests/unit/rpg/test_aspirations_changing.py",
                 "src/tests/unit/rpg/test_aspirations_back.py",
-                "src/tests/unit/rpg/test_aspirations_later.py"],
-         docs=["docs/rpg/design/npc-lives.md"]),
+                "src/tests/unit/rpg/test_aspirations_later.py", "src/tests/unit/rpg/test_aspirations_further.py",
+                "src/tests/unit/rpg/test_wishes_beside.py"],
+         docs=["docs/rpg/design/npc-lives.md", "docs/rpg/design/life-stories-next.md"]),
     node("health", "Wounds, illness & care", "rules",
          "What hurts and sickens the hero, the companions and the world's people, and what helps "
          "(disease-and-medicine.md). An illness is a course (rules/health/course.py): every minute it will have, caught, "

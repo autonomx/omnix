@@ -30,7 +30,16 @@ STOOD = {picture.FRIENDLY: "was friendly toward you", picture.WARY: "was wary of
          picture.NEUTRAL: "was neither warm nor wary toward you"}
 DID = {"gift": "You gave {name} {sum}.", "lend": "You lent {name} {sum}.",
        "encouraged": "You told {name} to go on with what they wanted.",
-       "discouraged": "You told {name} to let go of what they wanted."}
+       "discouraged": "You told {name} to let go of what they wanted.",
+       "name_one": "You told {name} of somebody who might help them to what they wanted.",
+       "carry": "You asked somebody on {name}'s behalf, for what they wanted."}
+# How far a wish had got, looking back: after "they wanted this, and".
+GOT = {("found_nobody", "teacher"): "had found nobody to teach them", ("found_nobody", "pupil"): "had found nobody to teach",
+       "found_nobody": "had found no way to it", "refused": "{other} had said no",
+       ("agreed", "teacher"): "{other} had agreed to teach them", ("agreed", "pupil"): "{other} had agreed to learn from them",
+       "agreed": "had the place for it", "halfway": "was halfway through the lessons with {other}",
+       "broken_off": "the lessons with {other} had broken off", "held_up": "it had to wait for something else",
+       "set_aside": "had put it aside", "resumed": "had gone back to it"}
 SIDED = {part.FOR: "You helped {name} with something they had in hand.",
          part.AGAINST: "You stood against something {name} had in hand."}
 
@@ -40,11 +49,21 @@ def _was(simulation: Mapping[str, Any], one: Mapping[str, Any], npc_id: str) -> 
     name = plain.named(simulation, npc_id)
     if one.get("what") == M.WISH:
         words = plain.wish_words(simulation, one, npc_id)
-        return f"{name} wanted {words}" if words else ""
+        step = _d(one.get("step"))
+        got = GOT.get((_s(step.get("how")), _s(step.get("need")))) or GOT.get(_s(step.get("how")), "")
+        got = f", and {got.format(other=plain.named(simulation, step.get('with')))}" if got else ""
+        return f"{name} wanted {words}{got}" if words else ""
     if one.get("what") == M.DEBT:
         return f"{name} owed you coin" if one.get("by") == E.HERO else f"you owed {name} coin"
     return WAS.get(_s(one.get("kind")), "something weighed on {name}").format(
         name=plain.named(simulation, one.get("who") or npc_id), other=plain.named(simulation, one.get("about")))
+
+
+def _with_step(one: Mapping[str, Any], pictured: Mapping[str, Any]) -> dict[str, Any]:
+    """What the story is about, with how far it had got where it is a wish and the picture has a step of it."""
+    wish = _d(pictured.get("wish"))
+    same = one.get("what") == M.WISH and one.get("id") == wish.get("id") and wish.get("step")
+    return {**one, "step": wish["step"]} if same else dict(one)
 
 
 def _held(rows: Sequence[Mapping[str, Any]], npc_id: str) -> int:
@@ -60,7 +79,7 @@ def _where(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping
     npc_id, end = _s(story.get("npc_id")), _s(row.get("end"))
     name, about = plain.named(simulation, npc_id), _d(row.get("about"))
     began = _d(_d((_l(story.get("chapters")) or [{}])[0]).get("about"))
-    then = _was(simulation, began, npc_id) if began else ""
+    then = _was(simulation, _with_step(began, was), npc_id) if began else ""
     lines = [f"When you first followed this, {then}."] if then else []
     if end == C.DIED:
         return [*lines, plain.said(f"{name} is dead.")]
@@ -112,16 +131,18 @@ def _changed(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mappi
     return lines if row.get("end") == C.DIED else [*lines, *_toward(simulation, npc_id, was, now)]
 
 
-def _still(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping[str, Any], over: str) -> list[str]:
+def _still(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping[str, Any], now: Mapping[str, Any],
+           over: str) -> list[str]:
     npc_id, day, end = _s(story.get("npc_id")), int(row.get("day") or 0), _s(row.get("end"))
     rows = [one for one in map(_d, _l(row.get("open"))) if one.get("what") != E.CELL]
     if lines := [line for one in rows if (line := plain.open_line(simulation, one, npc_id, day, still=True))]:
-        return lines
+        step = next((far for one in rows if (far := _with_step(one, now).get("step"))), None)
+        return [*lines, *(plain.told_lines(simulation, step, npc_id) if step else [])]  # and how far it got
     if over == C.SETTLED:
         return ["Nothing of it is left open."]
     if over == C.UNSAID:
         return ["What you heard of is over. If more has come of it, nobody has told you."]
-    was = _was(simulation, _d(row.get("about")), npc_id) if row.get("about") else ""
+    was = _was(simulation, _with_step(_d(row.get("about")), now), npc_id) if row.get("about") else ""
     if end == C.DIED:
         return [f"It was never settled, as far as you know: {was}."] if was else ["What they leave open you don't know."]
     return [f"When you last heard, {was}." if was else "", "How it stands now you don't know."]
@@ -159,7 +180,7 @@ def answers(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mappin
     was, now = _d(_d(story.get("opened")).get("picture")), _d(row.get("now"))
     over = C.known_over(C.meant(_l(story.get("chapters"))))
     found = {WHERE: _where(simulation, story, row, was, now), CHANGED: _changed(simulation, story, row, was, now, over),
-             OPEN: _still(simulation, story, row, over), PART: _part(simulation, story, now)}
+             OPEN: _still(simulation, story, row, now, over), PART: _part(simulation, story, now)}
     return {key: list(dict.fromkeys(line for line in lines if line)) for key, lines in found.items()}
 
 

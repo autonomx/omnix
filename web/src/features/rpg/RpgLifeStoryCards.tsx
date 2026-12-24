@@ -47,6 +47,8 @@ export interface RpgLifeStoryCard {
 export interface RpgLifeStoryFollowing {
   followed: string;
   canFollow: string[];
+  /** What the hero could do beside any plan with each person who is here, by who they are. */
+  personMoves: Record<string, RpgLifeStoryCardMove[]>;
 }
 
 function text(value: unknown): string {
@@ -107,9 +109,11 @@ export function buildLifeStoryCards(session: RpgSession | undefined): RpgLifeSto
 
 export function buildLifeStoryFollowing(session: RpgSession | undefined): RpgLifeStoryFollowing {
   const sent = recordValue((session as Record<string, unknown> | undefined)?.life_stories);
+  const byPerson = recordValue((session as Record<string, unknown> | undefined)?.person_moves) ?? {};
   return {
     followed: buildLifeStoryCards(session).find((card) => card.state === 'open')?.who ?? '',
     canFollow: firstArray(sent?.can_follow).map(text).filter(Boolean),
+    personMoves: Object.fromEntries(Object.entries(byPerson).map(([who, rows]) => [who, moves(rows)])),
   };
 }
 
@@ -211,6 +215,22 @@ export function RpgLifeStoryCards({ cards, onChanged, sessionId }: {
         </details>
       ) : null}
     </section>
+  );
+}
+
+/** What the hero could do for a person, or between them and another, on that person's own card. */
+export function RpgPersonMoves({ following, name, npcId, onChanged, sessionId }: {
+  following?: RpgLifeStoryFollowing; name: string; npcId: string; onChanged?: () => void; sessionId?: string;
+}) {
+  const { busy, refused, take } = useTurns(onChanged);
+  const rows = following?.personMoves[npcId] ?? [];
+  if (!sessionId || (!rows.length && !refused)) return null;
+  return (
+    <>
+      <Moves busy={busy} label={`What you could do with ${name}`} moves={rows}
+        onMove={(move) => void take(() => rpgTalkClient.undertakingMove(sessionId, move.request))} />
+      {refused ? <p className="rpg-talk-refused" role="alert">{refused}</p> : null}
+    </>
   );
 }
 

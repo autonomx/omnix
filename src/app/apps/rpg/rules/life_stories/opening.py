@@ -13,8 +13,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.foundation.state.aspirations_book import ENDED as WISH_OVER, WORDS
 from app.apps.rpg.foundation.state.changes import (
-    AspirationLearned, HeroPartChanged, LoanChanged, StateChange, TroubleEased,
+    AspirationLearned, AspirationMoved, HeroPartChanged, LoanChanged, StateChange, TroubleEased,
 )
+from app.apps.rpg.rules.aspirations.further import CARRIED
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import causes, part, who
 from app.apps.rpg.rules.life_stories import events as E
@@ -59,6 +60,9 @@ def deeds(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence
                     [change.loan_id, _s(row.get("trouble"))], int(row.get("principal") or 0))
         elif isinstance(change, AspirationLearned) and change.how in WORDS:
             did(change.npc_id, change.aspiration_id, change.how, _URGED[change.how], [change.aspiration_id])
+        elif isinstance(change, AspirationMoved) and change.turn == "named":  # a teacher or a pupil found for them
+            did(change.npc_id, change.id, "carry" if change.step.get("hero") == CARRIED else "name_one", part.FOR,
+                [change.id])
     return out
 
 

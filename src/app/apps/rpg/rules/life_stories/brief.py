@@ -133,7 +133,8 @@ def _heard_over(story: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> 
     known += [C.told_of(event) for event in map(_d, _l(story.get("events")))
               if C.tells(event) and int(_d(event["learned"]).get("day") or 0) <= day]
     known += [_d(one) for event in known for one in _l(event.get("parts"))]
-    over = {_s(event.get("of")) for event in known if event.get("kind") in (E.OVER, E.WISH) and event.get("what")
+    over = {_s(event.get("of")) for event in known if event.get("what") and (
+            event.get("kind") == E.OVER or event.get("kind") == E.WISH and event.get("how") in E.WISH_ENDS)
             or event.get("kind") == E.LOAN and event.get("how") not in ("made", "part", "missed")}
     ends = [(_d(event.get("end")), set(_l(event.get("who")))) for event in known if event.get("kind") == E.PLAN]
     mended = [who for end, who in ends if end.get("mended")]

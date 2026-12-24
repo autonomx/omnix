@@ -120,7 +120,8 @@ def route_edges(world: Mapping[str, Any]) -> list[_Edge]:
     return out
 
 
-def _edges(simulation: Mapping[str, Any], minute: int | None) -> dict[str, list[tuple[int, str]]]:
+def _edges(simulation: Mapping[str, Any], minute: int | None, *, ways: frozenset[str] = ALL_WAYS,
+           seasons: bool = True) -> dict[str, list[tuple[int, str]]]:
     from app.apps.rpg.rules.economy.routes import CLOSED
     from app.apps.rpg.rules.ways import road_open
 
@@ -138,7 +139,7 @@ def _edges(simulation: Mapping[str, Any], minute: int | None) -> dict[str, list[
         if {edge.from_location, edge.to_location, unit(world, edge.from_location),
                 unit(world, edge.to_location)} & besieged:
             continue
-        if road_open(edge, simulation, minute, ways=ALL_WAYS, access=False):
+        if road_open(edge, simulation, minute, ways=ways, seasons=seasons, access=False):
             continue
         out.setdefault(edge.from_location, []).append((max(1, edge.minutes), edge.to_location))
     return out
@@ -153,8 +154,9 @@ def _besieged(simulation: Mapping[str, Any]) -> set[str]:
         return set()
 
 
-def _minutes_from(simulation: Mapping[str, Any], sources: set[str], minute: int | None) -> dict[str, int]:
-    edges = _edges(simulation, minute)
+def _minutes_from(simulation: Mapping[str, Any], sources: set[str], minute: int | None, *,
+                  ways: frozenset[str] = ALL_WAYS, seasons: bool = True) -> dict[str, int]:
+    edges = _edges(simulation, minute, ways=ways, seasons=seasons)
     best: dict[str, int] = {}
     queue = [(0, place) for place in sorted(sources)]
     heapq.heapify(queue)
@@ -167,6 +169,14 @@ def _minutes_from(simulation: Mapping[str, Any], sources: set[str], minute: int 
             if nxt not in best:
                 heapq.heappush(queue, (minutes + cost, nxt))
     return best
+
+
+def on_foot(simulation: Mapping[str, Any], sources: set[str], minute: int | None, *, seasons: bool = True
+            ) -> dict[str, int]:
+    """The minutes to every place somebody can walk to from ``sources`` by the roads open at ``minute``."""
+    from app.apps.rpg.rules.ways import WALKING
+
+    return _minutes_from(simulation, sources, minute, ways=WALKING, seasons=seasons)
 
 
 def arrival_days(simulation: Mapping[str, Any], origin: str, minute: int | None = None, *,
@@ -268,5 +278,5 @@ def transmission(simulation: Mapping[str, Any], *, kind: str, origin: str, day: 
 
 
 __all__ = ["ALL_WAYS", "ERA_MEANS", "MINUTES_PER_DAY", "NO_ROUTE_DAYS", "REACH", "arrival_days", "means_of_word",
-           "nearest_settlement", "places_of", "reach_of", "route_edges", "settlement_of", "settlements", "transmission", "unit",
+           "nearest_settlement", "on_foot", "places_of", "reach_of", "route_edges", "settlement_of", "settlements", "transmission", "unit",
            "world_of"]

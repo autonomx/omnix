@@ -26,7 +26,8 @@ from app.apps.rpg.rules.life_stories import causes, part
 PLAN, OVER, NEW, WISH, LOAN = "plan", "trouble_over", "trouble_new", "wish", "loan"
 HOME, WORK, CELL, DEATH, CHARACTER, COIN, FOLD = "home", "work", "cell", "death", "character", "coin", "fold"
 HERO = "hero"
-WISHES = ("reached", "changed", "set_aside", "given_up", "unfulfilled")
+WISH_ENDS = ("reached", "changed", "given_up", "unfulfilled")
+WISHES = (*WISH_ENDS, "set_aside", "resumed", "found_nobody", "refused", "agreed", "halfway", "broken_off", "held_up")
 BROKEN = ("defaulted", "seized")
 PART_OF = 4  # a quarter of a loan paid back at once is news, less is not
 GIVING = ("gift", "lend_for", "answer_need")  # their coin is on the trouble itself (``TroubleEased``)
@@ -156,12 +157,31 @@ class _Turn:
                      about=_s(row.get("about")))
 
     def wish(self, change: AspirationMoved) -> dict[str, Any]:
+        """A turn of a wish. One of its steps (``n``, as the wish keeps it) has whom it was with and what it was about;
+        where a plan brought it, it takes the place of that plan's end, with the hero's part in it."""
+        from app.apps.rpg.rules.aspirations.nature import row_of
+
+        step = dict(change.step)
+        kept = _d(row_of(self.after, change.npc_id))
+        n = next((int(one.get("n") or 0) for one in map(_d, reversed(_l(kept.get("steps"))))
+                  if (one.get("how"), one.get("day")) == (change.turn, change.day)), 0) if kept.get("id") == change.id else 0
+        if step:
+            uid, other, by = _s(step.get("undertaking")), _s(step.get("with")), _s(step.get("hero"))
+            hero = {"sides": [part.FOR], **({"caused": by} if change.turn == "agreed" else {})} if by else {}
+            if uid:
+                done = part.acts(self.undertaking(uid))
+                hero = {"sides": part.sides(done), "did": done} if done else hero
+            out = event(WISH, change.id, change.turn, change.day, [change.npc_id, other],
+                        [change.id, uid, _s(step.get("lesson")), _s(step.get("trouble"))], {}, hero, what=change.wants,
+                        to=dict(change.of or {}), n=n, need=_s(step.get("need")), trouble=_s(step.get("trouble")),
+                        plan=uid, by=by, reason=_s(step.get("why")), **{"with": other})
+            return {**out, "id": f"{out['id']}:{n}"}
         plans = [one.undertaking_id for one in self.changes if isinstance(one, UndertakingSettled)
                  and why_ids(self.undertaking(one.undertaking_id))[1] == change.id]
         cause = {"kind": causes.PLAN, "id": plans[-1]} if plans else {}
         return event(WISH, change.id, change.turn, change.day, [change.npc_id],
                      [change.id, _s(_d(change.because).get("after")), *plans], cause, what=change.wants,
-                     to=dict(change.of or {}))
+                     to=dict(change.of or {}), n=n)
 
     def character(self, change: CharacterChanged) -> dict[str, Any]:
         because = _d(change.because)
@@ -275,8 +295,10 @@ def made(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[
                              to=_s(row.get("for"))))
         elif isinstance(change, CharacterChanged):
             out.append(turn.character(change))
+    told = {(_s(one.get("plan")), one["of"]) for one in out if one["kind"] == WISH and one.get("plan")}
+    out = [one for one in out if one["kind"] != PLAN or not any((one["of"], wish) in told for wish in one["ids"])]
     return [*out, *_of_people(turn, people)]
 
 
-__all__ = ["CELL", "CHARACTER", "COIN", "DEATH", "FOLD", "HERO", "HOME", "LOAN", "NEW", "OVER", "PLAN", "WISH", "WORK",
-           "event", "held", "leader_of", "made", "trouble_began", "tying", "undertaking_of", "why_ids"]
+__all__ = ["CELL", "CHARACTER", "COIN", "DEATH", "FOLD", "HERO", "HOME", "LOAN", "NEW", "OVER", "PLAN", "WISH",
+           "WISH_ENDS", "WORK", "event", "held", "leader_of", "made", "trouble_began", "tying", "undertaking_of", "why_ids"]

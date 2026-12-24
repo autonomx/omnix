@@ -20,11 +20,12 @@ from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.life_stories import opening, picture, ties, who
+from app.apps.rpg.rules.life_stories.learning import CARD
 from app.apps.rpg.rules.life_stories.picture import whom
 
 FIRST, NEWS, CLOSING = "first", "news", "closing"
 KEPT_BACK = ("ids", "promised", "because", "why", "known_who", "named", "needs", "fact", "clear", "left",
-             "left_known")  # code's own, never a chapter's
+             "left_known", "n", "plan")  # code's own, never a chapter's
 APART_DAYS = 2
 HELD_DAYS = 30  # locked up for longer, and the story is over
 QUIET_DAYS = 30  # nothing of it open that the hero knows of, and they never heard how it came out
@@ -117,7 +118,11 @@ def told_of(event: Mapping[str, Any]) -> dict[str, Any]:
         if "why" not in knows:
             out["end"] = {key: value for key, value in _d(event.get("end")).items() if key != "need_answered"}
     elif kind in (E.NEW, E.OVER, E.WISH) and not event.get("named"):
-        out.update(what="", **({"to": {}} if kind == E.WISH else {"about": ""}), who=_l(event.get("who"))[:1])
+        out.update(what="", **({"to": {}, "with": "", "trouble": ""} if kind == E.WISH else {"about": ""}),
+                   who=_l(event.get("who"))[:1])
+    elif kind == E.WISH:  # through a plan they know of, they know of the other one only what they learned of that
+        if _d(event.get("learned")).get("how") == CARD and _s(event.get("with")) not in _l(event.get("known_who")):
+            out.update({"with": ""}, who=_l(event.get("who"))[:1])
     elif kind in (E.NEW, E.OVER):
         out["about"] = whom(event.get("what"), event.get("about"))
         out["who"] = [one for one in _l(event.get("who")) if one != event.get("about") or out["about"]]

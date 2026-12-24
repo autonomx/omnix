@@ -59,7 +59,7 @@ def people_known(event: Mapping[str, Any], after: Mapping[str, Any], heard: froz
     from app.apps.rpg.rules.undertakings.finding import known_facts
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
-    uid = _s(event.get("of"))
+    uid = _s(event.get("plan") or event.get("of"))
     found = {_s(row.get("value")) for row in known_facts(after, uid) if _s(row.get("fact")) == "who"}
     if "why" in facts(after, uid):
         found |= {_s(row.get("who")) for key, row in troubles(after).items() if key in _l(event.get("ids")) and key in heard}
@@ -140,10 +140,33 @@ def _noticed(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
     return False
 
 
+def _wish_learned(event: Mapping[str, Any], after: Mapping[str, Any]) -> str:
+    """A turn of a wish: the person told of it, the hero had a hand in it, or they know the plan it came from. A step
+    of one the hero doesn't know of is never learned."""
+    from app.apps.rpg.rules.aspirations.view import told_row
+
+    told = told_row(after, _s((_l(event.get("who")) or [""])[0]))
+    knows, n = _s(told.get("aspiration")) == event.get("of"), int(event.get("n") or 0)
+    if event.get("how") == "held_up":
+        from app.apps.rpg.rules.undertakings.need import known
+
+        knows = knows and _s(event.get("trouble")) in known(after)  # what it waits for is said with it
+    if knows and (event.get("how") == "changed" or n and int(told.get("step") or 0) >= n):
+        return TOLD
+    if knows and _d(event.get("hero")).get("sides"):
+        return DID
+    cause = _d(event.get("cause"))
+    plan = _s(event.get("plan")) or (_s(cause.get("id")) if cause.get("kind") == causes.PLAN else "")
+    ends = event.get("how") in E.WISH_ENDS or event.get("how") == "set_aside"
+    return CARD if plan and (knows or ends) and _through(event, after, plan) else ""
+
+
 def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange] = (),
             heard: frozenset[str] | None = None) -> str:
     """How the hero knows of it by now, or "". ``heard`` are the troubles they know of, when the caller has them."""
     kind, of, cause = _s(event.get("kind")), _s(event.get("of")), _d(event.get("cause"))
+    if kind == E.WISH:
+        return _wish_learned(event, after)
     if kind in (E.LOAN, E.COIN) or _d(event.get("hero")).get("caused") in ("turned", "answered", "stopped", "absent",
                                                                           "there"):
         return DID
@@ -151,7 +174,7 @@ def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequenc
         return CARD if facts(after, of) or _d(event.get("hero")).get("sides") else ""
     if kind == E.OVER and _said_over(after, of):
         return TOLD
-    if kind in (E.OVER, E.WISH) and cause.get("kind") == causes.PLAN:
+    if kind == E.OVER and cause.get("kind") == causes.PLAN:
         return CARD if _through(event, after, _s(cause.get("id"))) else ""
     if kind == E.NEW:
         if event.get("about") == E.HERO and _d(event.get("hero")).get("sides"):
@@ -159,11 +182,6 @@ def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequenc
         from app.apps.rpg.rules.undertakings.need import known
 
         return HEARD if of in (known(after) if heard is None else heard) else ""
-    if kind == E.WISH:
-        from app.apps.rpg.rules.aspirations.view import told_row
-
-        return TOLD if event.get("how") == "changed" and _s(told_row(after, of.split(":", 1)[-1].rsplit(":", 1)[0]
-                                                                    ).get("aspiration")) == of else ""
     if kind in (E.HOME, E.WORK, E.DEATH) and _shown(event, changes):
         return SAW
     if kind == E.DEATH and f"death:{of}" in _records(after):
@@ -186,7 +204,7 @@ def way(event: Mapping[str, Any]) -> str:
         return WAITING
     if kind in (E.PLAN, E.NEW, E.OVER, E.CHARACTER) or kind == E.CELL and event.get("how") == "in":
         return COULD
-    if kind == E.WISH and cause.get("kind") == causes.PLAN or kind == E.WISH and event.get("how") == "changed":
+    if kind == E.WISH and (event.get("n") or event.get("how") == "changed" or cause.get("kind") == causes.PLAN):
         return COULD
     return NONE
 

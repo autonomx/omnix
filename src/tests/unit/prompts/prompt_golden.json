@@ -689,7 +689,7 @@
   },
   "rpg.turn_intent.readings": {
     "sha256": "71eaebd79829652a2884e8cb9279febad85f944f4496bab52fc16ee08a3e52ac",
-    "version": "48"
+    "version": "49"
   },
   "rpg.turn_intent.readings_with_plans": {
     "sha256": "c5b8d89443f8f8598ad7480915e1f42f69f6d5731b700b318078ad7de3f3032c",

@@ -102,8 +102,10 @@ def reserved_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Reserve
 
 
 def _taken_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int]:
-    """The hours of ``day`` another reservation already holds for ``npc_id``."""
-    hours: set[int] = set()
+    """The hours of ``day`` another reservation already holds for ``npc_id``, a lesson's and the way to it among them."""
+    from app.apps.rpg.rules.aspirations.lessons import hours_taken
+
+    hours = hours_taken(simulation, npc_id, day)
     for row in live(simulation).values():
         for step in map(_d, _l(row.get("steps"))):
             if npc_id not in (_s(step.get("who")), _s(step.get("with"))) or _s(step.get("state")) != "planned":
