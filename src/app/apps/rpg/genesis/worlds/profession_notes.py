@@ -130,6 +130,20 @@ def _lived_by(simulation: Mapping[str, Any], seen: knowing.Seen) -> list[str]:
     return [_note("trade_lives_unnamed", trade) for trade in sorted(lived - named)]
 
 
+def dropped_notes(revision: Any, sections: Any) -> list[str]:
+    """The makings World Forge proposed for a world it wrote and publication left out, each with the check's word for
+    why; none for a thing that has a recipe by now, or a writing that teaches something by now."""
+    from app.apps.rpg.genesis.forge.world_forge_professions import MAKINGS_DROPPED
+    from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
+
+    made = {recipe.makes.item_id for recipe in sections.professions.recipes}
+    teach = {_s(row.get("id")) for row in lore_rows(_d(revision.canon), "items") if row.get("teaches_patterns")}
+    rows = [_s(row) for row in _l(_d(getattr(revision, "provenance", None)).get(MAKINGS_DROPPED))]
+    split = [(row, *row.rpartition(":")[::2]) for row in rows if row]
+    return [_note("making_dropped", row) for row, which, why in split
+            if which not in (teach if why.startswith("teaches_") else made)]
+
+
 def professions_notes(revision: Any, world: Mapping[str, Any], openings: Sequence[Any],
                       tree: Mapping[str, Any]) -> list[str]:
     """``revision`` with the draft's canon; ``openings``, the world's that can be started; ``tree``, its heroes' own."""
@@ -151,4 +165,4 @@ def professions_notes(revision: Any, world: Mapping[str, Any], openings: Sequenc
     return list(dict.fromkeys([*notes, *_stations(simulation, things), *_lived_by(simulation, seen)]))
 
 
-__all__ = ["UNREAD", "begun", "professions_notes"]
+__all__ = ["UNREAD", "begun", "dropped_notes", "professions_notes"]

@@ -56,13 +56,22 @@ def keeps_shop(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return npc_id in providers or any(_s(_d(row).get("npc_id")) == npc_id for row in providers.values())
 
 
-def will_teach(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """Whether somebody would teach the hero what they know (3.4)."""
+def would_teach(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether somebody would teach the hero, as far as the hero can tell: without the grudge they keep to themself, and
+    never one who takes the hero for somebody else. What a page shows."""
+    from app.apps.rpg.rules.intrigue.esteem import shown_trust
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    return not only_knows(simulation, npc_id) and will_teach(simulation, npc_id, shown_trust(simulation, npc_id))
+
+
+def will_teach(simulation: Mapping[str, Any], npc_id: str, trust: int | None = None) -> bool:
+    """Whether somebody would teach the hero what they know (3.4); ``trust``: theirs in the hero, when not all of it."""
     from app.apps.rpg.foundation.state import kinship
     from app.apps.rpg.rules.aspirations.nature import aspiration_of
     from app.apps.rpg.rules.undertakings.bent import character_of
 
-    trust = bond_of(simulation, npc_id)
+    trust = bond_of(simulation, npc_id) if trust is None else trust
     if trust < 0 or kinship.is_minor(simulation, npc_id):
         return False
     written = _s(person(simulation, npc_id).get("teaches"))
@@ -191,9 +200,10 @@ def teachers_known(simulation: Mapping[str, Any], people: Any) -> list[dict[str,
         for trade, level in trades_taught(simulation, npc_id).items():
             if above(simulation, npc_id, trade):
                 out.append({"npc_id": npc_id, "trade": trade, "level": level,
-                            "willing": will_teach(simulation, npc_id)})
+                            "willing": would_teach(simulation, npc_id)})
     return out
 
 
 __all__ = ["LESSON_MINUTES", "above", "bond_of", "had_lesson_today", "here", "is_friend", "keeps_shop", "lesson", "name",
-           "person", "price", "teachers_known", "teaches_something", "trades_taught", "why_not", "will_teach"]
+           "person", "price", "teachers_known", "teaches_something", "trades_taught", "why_not", "will_teach",
+           "would_teach"]

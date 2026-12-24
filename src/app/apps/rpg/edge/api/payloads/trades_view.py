@@ -207,7 +207,7 @@ def _lessons(simulation: Mapping[str, Any], turn: int) -> list[dict[str, Any]]:
     """Who is here and would teach what, for how much and how long."""
     rows = []
     for npc_id in teachers.here(simulation):
-        if not teachers.will_teach(simulation, npc_id):
+        if not teachers.would_teach(simulation, npc_id):
             continue
         who = teachers.name(simulation, npc_id)
         for trade in teachers.trades_taught(simulation, npc_id):

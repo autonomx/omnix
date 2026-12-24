@@ -65,7 +65,7 @@ def ranges(levels: Iterable[int]) -> str:
     return ", ".join(str(first) if first == last else f"{first}-{last}" for first, last in runs)
 
 
-def _in_a_circle(takes: Mapping[str, Collection[str]]) -> list[str]:
+def in_a_circle(takes: Mapping[str, Collection[str]]) -> list[str]:
     """The definitions whose recipe needs one of themselves, directly or through others."""
     def needed(start: str) -> set[str]:
         seen: set[str] = set()
@@ -103,13 +103,14 @@ def _wrong(simulation: Mapping[str, Any], recipe: Any, has: Any) -> str:
     return ""
 
 
-def _recipes(simulation: Mapping[str, Any], sections: WorldPlaySections, has: Any) -> list[str]:
+def recipe_findings(simulation: Mapping[str, Any], sections: WorldPlaySections, has: Any) -> list[str]:
+    """What is wrong with the world's own recipes, each by itself and all of them together."""
     found: list[str] = []
     recipes = sections.professions.recipes
     twice = {one for one, count in Counter(recipe.makes.item_id for recipe in recipes).items() if count > 1}
     found += [f"play_section_recipe_twice:professions:{one}" for one in twice]
     takes = {recipe.makes.item_id: {item.item_id for item in recipe.items} for recipe in recipes}
-    circle = set(_in_a_circle(takes))
+    circle = set(in_a_circle(takes))
     found += [f"play_section_recipe_needs_itself:professions:{one}" for one in circle]
     for recipe in recipes:
         named = [recipe.makes.item_id, *(item.item_id for item in recipe.items)]
@@ -155,7 +156,7 @@ def profession_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *
 
     professions = sections.professions
     places = [row.place for row in professions.yields]
-    found = [*_recipes(simulation, sections, has), *_materials(sections, has), *_taught(canon, has)]
+    found = [*recipe_findings(simulation, sections, has), *_materials(sections, has), *_taught(canon, has)]
     found += [f"play_section_yield_twice:professions:{one}" for one, count in Counter(places).items() if count > 1]
     found += [f"play_section_unknown_place:professions:{one}"
               for one in (*places, *(row.place for row in professions.finds if row.place)) if one not in location_ids]
@@ -187,4 +188,4 @@ def _has_section(value: Any) -> bool:
     return any(_has_section(row) for row in value.values() if isinstance(row, (list, Mapping)))
 
 
-__all__ = ["measured", "probe", "profession_findings", "ranges", "uses_professions"]
+__all__ = ["in_a_circle", "measured", "probe", "profession_findings", "ranges", "recipe_findings", "uses_professions"]

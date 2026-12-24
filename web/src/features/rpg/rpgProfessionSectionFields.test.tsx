@@ -66,6 +66,8 @@ describe('the professions section', () => {
     expect(say('trade_nothing_finer:professions:smithing')).toMatch(/^Smithing: it ends at “able”.*Add an uncommon thing/);
     expect(say('station_nobody:professions:table')).toMatch(/nobody keeps an apothecary’s table/);
     expect(say('invalid:professions:recipes.0:Value error, recipe_shares_not_1000')).toMatch(/don’t add up to 1000/);
+    expect(say('making_dropped:professions:item:blade:recipe_one_too_many')).toMatch(
+      /^Professions: World Forge’s own way to make Oath Blade was left out: .*\(a note: it can be published\)$/);
     expect(say('unknown_item:professions:item:gone')).not.toBe('play_section_unknown_item:professions:item:gone');
   });
 });

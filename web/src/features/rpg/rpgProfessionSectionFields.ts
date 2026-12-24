@@ -194,6 +194,15 @@ const OF_A_TRADE: Record<string, string> = {
   trade_lessons_only: 'nothing of it can be made again and again, so only lessons bring a hero on',
   trade_lives_unnamed: 'someone keeps a shop by it, and the world has no recipe of its own for it',
 };
+const DROPPED: Record<string, string> = {  // why a making World Forge proposed was left out, by the check's word
+  recipe_for_a_common_thing: 'a common thing needs no recipe of its own',
+  recipe_unfit: 'what it is made of can’t be read as a recipe',
+  recipe_one_too_many: 'World Forge gives a world twelve recipes at most',
+  unknown_item: 'it names a thing the world hasn’t got',
+  teaches_and_is_no_writing: 'it teaches a making and is no writing',
+  teaches_too_many: 'it teaches more than three makings, or one twice',
+  teaches_what_nobody_learns: 'it teaches how something is made that nobody has to learn or nobody can make',
+};
 const STATIONS: Record<string, string> = { forge: 'a forge', workbench: 'a workbench', table: 'an apothecary’s table', hearth: 'a kitchen hearth' };
 const SHAPE: Record<string, string> = {  // the server's own word ends a ``play_section_invalid`` finding
   recipe_takes_nothing: 'A recipe takes nothing: name its goods or its exact things',
@@ -218,6 +227,11 @@ export function describeProfession(finding: string, name: NameOf): string {
   if (what === 'recipe_loses') {
     const levels = rest[rest.length - 1];
     return `Professions: at level ${levels}, ${name(rest.slice(0, -1).join(':'))} is worth less than what it is made of ${NOTE}`;
+  }
+  if (what === 'making_dropped') {
+    const why = rest[rest.length - 1];
+    const words = DROPPED[why] ?? (THINGS[why] ? `it ${THINGS[why]}` : 'it failed a check');
+    return `Professions: World Forge’s own way to make ${name(rest.slice(0, -1).join(':'))} was left out: ${words} ${NOTE}`;
   }
   if (what === 'station_nobody') return `Professions: nobody keeps ${STATIONS[which] ?? which}, which some of the world’s things are made at ${NOTE}`;
   if (OF_A_TRADE[what]) return `${tradeName(which)}: ${OF_A_TRADE[what]} ${NOTE}`;

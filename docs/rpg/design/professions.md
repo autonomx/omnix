@@ -785,7 +785,7 @@ The warnings ask the same function as the page does, with everything in view, fo
 It can't go the way the creeds and polities are meant to go. Their contracts are put into the request by `_payload` (`world_forge_foundation.py`), and the providers that run today replace that part whole by the contract made from the topic's own fields (`generation_first_pass_provider.py`, `generation_recovering_provider.py`); an answer with any other key is refused.
 So nothing of those three reaches the model now. That is a fault of its own, outside this plan, and it should be mended.
 
-1. **What the model may write.** Four fields of the topic `equipment_vehicles`, beside `item_kind` and `rarity` (`_ITEM_FIELDS`, `world_forge_profile_graph.py`), all of kinds the topics already have:
+1. **What the model may write.** Five fields of the topic `equipment_vehicles`, beside `item_kind` and `rarity` (`_ITEM_FIELDS`, `world_forge_profile_graph.py`), all of kinds the topics already have:
 
    | Field | Value | What the model is told |
    |---|---|---|
@@ -795,17 +795,17 @@ So nothing of those three reaches the model now. That is a fault of its own, out
    | `teaches_making_ids` | up to three things of the same topic | Only for a plan, a manual or a notebook |
 
    Each item is written by a call of its own, which can't count the world's recipes, so the rule is one for a single item and no number is asked for. It can name things that aren't written yet, since the list of the topic's things is settled before the first is written, and every call may refer to it.
-2. **What code makes of it.** `forged_professions(canon, topology)` runs in `generation_publication.py` after `forged_polities`. An item whose `made_by` isn't `usual` gets a recipe: that trade, 700 parts of the main good and 300 of the second, or 1000 of the one that is named, or the shape's own when neither is; one of each of `made_with_ids`; station, hours and level by the rules.
-   `teaches_making_ids` becomes `teaches_patterns`. Each is held to the import's own checks, the value band at levels 1 to 30 among them, and one that fails is dropped with a note, never repaired by guessing. At most twelve recipes are kept: those with an exact input first, then the rarer, then by id. No model is asked at this point.
-   The four fields are then taken off the item's row in the canon, so the section and `teaches_patterns` are the only place where it stands, and an author who changes one has changed it.
-3. **What code adds.** `trade_words` by the world's genre. Special materials, yields and teachers are left out: the engine derives them (4.1, 5.3, 8.1), and an author can write them.
+2. **What code makes of it.** `forged_professions(canon, world)` runs in `generation_publication.py` after `forged_polities`. An item whose `made_by` isn't `usual` gets a recipe: that trade, 700 parts of the main good and 300 of the second, or 1000 of the one that is named, or the shape's own when neither is; one of each of `made_with_ids`; station, hours and level by the rules.
+   `teaches_making_ids` becomes `teaches_patterns`. Each is held to the import's own checks, the value band at levels 1 to 30 among them, and one that fails is dropped with a note, never repaired by guessing: the publication's provenance lists each as `<item>:<why>` (`makings_dropped`), and the World Editor shows it among the notes until the thing has a recipe, or the writing teaches something. At most twelve recipes are kept: those with an exact input first, then the rarer, then by id. No model is asked at this point.
+   The five fields are then taken off the item's row in the canon, so the section and `teaches_patterns` are the only place a rule reads, and an author who changes one has changed it. The canon's facts keep them, as they keep every field of a topic: they are the record of what World Forge wrote, and no rule of the trades reads them.
+3. **What code adds.** `trade_words` by the world's era, which its period or genre names (`rules/crafts/words.py`); a world before industry keeps the plain words. Special materials, yields and teachers are left out: the engine derives them (4.1, 5.3, 8.1), and an author can write them.
 4. **For a world that has none,** "draft from lore" (`play_section_generation.generate_play_sections`, which asks no model) returns the section as it was written, and otherwise the trade words alone. It
    invents no recipes. Such a world plays by the code's shapes.
 
 A trade that a settlement lives by and that has no named recipe is a note of the release, not a refusal.
 
-The test runs a world through the providers that generation uses, with a model that is played by the test, and reads the four fields in the request it gets and the recipes in the world that is published. The new fields change the topic's prompt, so its golden changes, and step 10 says in its commit what becomes of a world whose items were written before: nothing in one that is published,
-and in one that is still being written the topic counts as out of date, if that is what the staleness rule makes of a changed prompt.
+The test runs a world through the providers that generation uses, with a model that is played by the test, and reads the five fields in the request it gets and the recipes in the world that is published (`test_world_forge_professions.py`). Nothing becomes of a world whose items were written before: one that is published stays as it is,
+and one that is still being written keeps the topics and the fields it was begun with, since a run stores its own graph; its things then name no making, and it gets the era's words alone.
 
 **The worlds that are shipped.** Worked out by hand from their sources, with the shapes of 5.4 and the grounds of 8.1, and without the people the engine adds at a first arrival:
 

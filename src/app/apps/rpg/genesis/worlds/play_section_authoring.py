@@ -27,7 +27,7 @@ from .play_section_checks import ammunition_notes, power_notes
 from .play_section_later import later_notes
 from .power_checks import tree_notes
 from .profession_choices import NONE as NO_CHOICES, profession_choices
-from .profession_notes import UNREAD, professions_notes
+from .profession_notes import UNREAD, dropped_notes, professions_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
@@ -180,6 +180,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
          *later_notes(parse_play_sections(drafted_canon)[0]),
          *intrigue_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _places(revision)),
          *watch_notes(world, revision, drafted_canon),
+         *dropped_notes(revision, parse_play_sections(drafted_canon)[0]),
          # a draft that can't be published can't be begun either
          *([UNREAD] if findings else professions_notes(revision.model_copy(update={"canon": drafted_canon}), world,
                                                        openings, _tree(world)))]

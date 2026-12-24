@@ -14,6 +14,8 @@ from .world_forge_planning import planning_contract_metadata
 from .world_forge_profiles import DomainDefinition, FieldDefinition, GenreProfile
 from .world_forge_spatial_routes import minimum_route_count
 from app.apps.rpg.rules.combat.points import BASE, PRICE_LEAST, PRICE_MOST
+from app.apps.rpg.rules.crafts.trades import MASONRY as _MASONRY, TRADES as _TRADES
+from app.apps.rpg.rules.economy.figures import BASE as _GOODS
 from app.apps.rpg.rules.interactions.ammunition import ENGINE as _SHOTS
 from app.apps.rpg.rules.interactions.gear import KINDS as _GEAR_KINDS, RARITIES as _GEAR_RARITIES
 
@@ -154,6 +156,27 @@ _ITEM_FIELDS: dict[str, tuple[FieldDefinition, ...]] = {
             description="Only for a bow, crossbow, pistol or rifle: usual for what its kind shoots, none for one that "
                         "needs no ammunition (a bow of light), or the type it takes instead.",
         ),
+        # How it is made, and what a writing teaches (professions.md, 11): code makes the world's recipes of them.
+        FieldDefinition(
+            field_id="made_by", value_type="enum", semantic_role="making",
+            enum_values=("usual", *(trade for trade in _TRADES if trade != _MASONRY)),
+            description="The trade that makes it, only for an uncommon or better thing that is made in a way of its own; "
+                        "usual for everything else, as most things are.",
+        ),
+        FieldDefinition(
+            field_id="main_good", value_type="enum", semantic_role="making", enum_values=("usual", *_GOODS),
+            description="What most of it is made of, where made_by names a trade and it isn't what its kind is made of.",
+        ),
+        FieldDefinition(
+            field_id="second_good", value_type="enum", semantic_role="making", enum_values=("usual", *_GOODS),
+            description="What else it is made of, where main_good says something; never the same as main_good.",
+        ),
+        _field("made_with_ids", "entity_ref_list", targets=("equipment_vehicles",), role="making",
+               description="Up to three other things of this topic, only where made_by names a trade and it can't be made "
+                           "without them: a horn, a core. Leave it out for everything else."),
+        _field("teaches_making_ids", "entity_ref_list", targets=("equipment_vehicles",), role="making",
+               description="Up to three uncommon or better things of this topic whose making is written in it, only for a "
+                           "plan, a manual or a notebook. Leave it out for everything else."),
     ),
 }
 

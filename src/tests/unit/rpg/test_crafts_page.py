@@ -8,8 +8,11 @@ from app.apps.rpg.edge.api.feature_routes.rpg_trades_routes import RpgTradesResp
 from app.apps.rpg.edge.api.payloads.player_view import player_session_view
 from app.apps.rpg.edge.api.payloads.trades_view import trades_view
 from app.apps.rpg.foundation.state import access as A
+from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.rules.crafts import teachers
 from tests.unit.rpg.crafts_world import (CITY, FINE, GRAND, KNIFE, ONE, SMITH, SWORD, forge_city, give, goods, pattern,
                                          thing, trade)
+from tests.unit.rpg.test_intrigue_law import _hooded
 
 
 def _page(doc: dict) -> dict:
@@ -97,3 +100,13 @@ def test_a_finer_piece_shows_why_it_cannot_be_made_yet() -> None:
     pattern(doc, GRAND)
     row = next(one for one in _page(doc)["makes"] if one["definition_id"] == GRAND)
     assert "a master in smithing" in row["make"]["why_not"]
+
+
+def test_who_keeps_a_grudge_to_themself_is_not_given_away_and_one_who_is_fooled_teaches_nobody() -> None:
+    doc = forge_city()
+    offered = [row["kind"] for row in _page(doc)["lessons"]]
+    doc["simulation_state"].setdefault("intrigue", {})["held"] = {SMITH: -40}
+    assert not teachers.will_teach(doc["simulation_state"], SMITH)
+    assert [row["kind"] for row in _page(doc)["lessons"]] == offered != []
+    masked = _hooded(forge_city(), seen=B.FOOLED, who=(SMITH,))
+    assert teachers.why_not(masked["simulation_state"], SMITH) and _page(masked)["lessons"] == []
