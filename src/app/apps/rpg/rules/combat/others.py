@@ -24,6 +24,7 @@ from app.apps.rpg.rules.combat import (
     afflictions,
     companion_powers,
     distance,
+    fight_perks,
     foe_casting,
     foe_powers,
     ground_harm,
@@ -576,17 +577,23 @@ def _strikes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
             if not _gets_at(combat, ground, actor_id, target_id, shoots):
                 break
         left = (left - points.attack_price(attack) if named else 0) if own else left - cost
+        taken = fight_perks.takes(simulation, combat, actor_id, target_id)  # settled once, so the cover is theirs too
         struck = strike(simulation, combat, conditions, actor_id, target_id, ranged=shoots, attack=attack, number=number,
-                        once=once if named else 0,
-                        cover=shooting.cover(combat, ground, actor_id, target_id) if shoots else 0)
+                        once=once if named else 0, settled=taken,
+                        cover=shooting.cover(combat, ground, actor_id, taken.who) if shoots else 0)
         once = 0 if struck["hit"] else once
         blows.append(struck)
         ground_harm.pushed(simulation, combat, ground, actor_id, [struck], leavings.pushes_of(attack), blows)
         blows.extend(nerve.tested(combat))  # right after the blow, before the next one acts
         ended = settle(combat)
+        answer = None if ended or shoots else walking.strikes_back(simulation, combat, conditions, actor_id, struck)
+        if answer:  # right after the miss, inside its turn: what it brings down strikes no more
+            blows.append(answer)
+            blows.extend(nerve.tested(combat))
+            ended = settle(combat)
         if ended:
             return left, ended
-        if not distance.in_the_fight(actor):  # its own side's nerve took it out of the fight
+        if not distance.in_the_fight(actor):  # its own side's nerve, or the hero's answer, took it out of the fight
             break
     return left, ""
 

@@ -25,10 +25,29 @@ def _squares(entry: dict[str, Any]) -> str:
     return f"{walked} square{'' if walked == 1 else 's'}"
 
 
+def _perks(attack: dict[str, Any]) -> str:
+    """Every perk of the hero's that acted in a blow, by its name and with what came of it (perks-and-styles.md, 8)."""
+    return "".join(f" {safe_str(perk.get('name'))}: {safe_str(perk.get('did'))}."
+                   for perk in map(safe_dict, safe_list(attack.get("perks"))))
+
+
+def _between(combat_state: dict[str, Any], attack: dict[str, Any], line: str) -> str:
+    """The line of an attack the hero took for a companion."""
+    ward = safe_str(attack.get("stepped_between"))
+    if not ward:
+        return line
+    return f"You step in front of {fighter_name(combat_state, ward, subject=False)}, and {line[:1].lower()}{line[1:]}"
+
+
 def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
+    """A blow and the perks that acted in it."""
+    return _blow_and_flank(combat_state, attack) + _perks(attack)
+
+
+def _blow_and_flank(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
     """A blow, and that whoever it was aimed at has a foe on either side of them, told as it begins
     (fight-tactics.md, 15)."""
-    line = _blow_alone(combat_state, attack)
+    line = _between(combat_state, attack, _blow_alone(combat_state, attack))
     if not safe_str(attack.get("flanked_with")) or attack.get("defeated"):
         return line
     target, one = fighter_name(combat_state, safe_str(attack.get("target_id")), subject=True), safe_str(attack.get("actor_id"))
@@ -48,7 +67,9 @@ def _blow_alone(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
     if attack.get("reaction"):
         actor = f"As {target} goes, {actor[:1].lower()}{actor[1:]}"
         target = "them" if safe_str(participant(combat_state, target_id).get("kind")) == "person" else "it"
-    elif attack.get("early"):
+    elif attack.get("answer"):
+        actor = "You strike back and"
+    elif attack.get("early") and not attack.get("stepped_between"):  # it was the companion who went, not the hero
         goes = "you go" if target_id == "player" else f"{target} goes"
         actor = f"As {goes}, {actor[:1].lower()}{actor[1:]}"
         target = target if target_id == "player" else "them"
@@ -308,7 +329,8 @@ _DOING = {"hunting": "hunting", "defending": "guarding its ground", "protecting_
 def _struck(combat_state: dict[str, Any], blow: dict[str, Any]) -> dict[str, Any]:
     """A blow of the hero's, with what the count of several needs (``summed``)."""
     target = safe_str(blow.get("target_id"))
-    return {"blow": _blow(combat_state, blow), "on": target, "foe": fighter_name(combat_state, target, subject=False),
+    acted = _perks(blow)
+    return {"blow": _blow_and_flank(combat_state, blow), **({"perks": acted} if acted else {}), "on": target, "foe": fighter_name(combat_state, target, subject=False),
             "hit": bool(blow.get("hit")), "shot": bool(blow.get("shot")), "damage": safe_int(blow.get("damage_applied"), 0),
             "left": safe_int(blow.get("target_hp_after"), 0), "down": bool(blow.get("defeated")),
             "most": safe_int(participant(combat_state, target).get("max_hp"), 0)}
@@ -316,7 +338,11 @@ def _struck(combat_state: dict[str, Any], blow: dict[str, Any]) -> dict[str, Any
 
 def each(entries: list[Any]) -> list[str]:
     """Every entry of an exchange as its own line."""
-    return [safe_str(entry.get("blow")) if isinstance(entry, dict) else safe_str(entry) for entry in entries]
+    return [_whole(entry) if isinstance(entry, dict) else safe_str(entry) for entry in entries]
+
+
+def _whole(entry: dict[str, Any]) -> str:
+    return safe_str(entry.get("blow")) + safe_str(entry.get("perks"))
 
 
 def summed(entries: list[Any]) -> list[str]:
@@ -327,7 +353,7 @@ def summed(entries: list[Any]) -> list[str]:
 
     def flush() -> None:
         if len(run) < 2:
-            lines.extend(safe_str(blow.get("blow")) for blow in run)
+            lines.extend(map(_whole, run))
         else:
             landed, last = sum(1 for blow in run if blow.get("hit")), run[-1]
             dealt = sum(safe_int(blow.get("damage"), 0) for blow in run)
@@ -342,6 +368,7 @@ def summed(entries: list[Any]) -> list[str]:
             else:
                 lines.append(f"You {at} {foe} {tries} and hit {hit}, for {dealt} in all "
                              f"({safe_int(last.get('left'), 0)} of {safe_int(last.get('most'), 0)} left).")
+            lines[-1] += "".join(safe_str(blow.get("perks")) for blow in run)
         run.clear()
 
     for entry in entries:

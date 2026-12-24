@@ -8,7 +8,6 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.rules.combat import distance
-from app.apps.rpg.rules.combat.tactics import guard_of
 from app.apps.rpg.rules.powers.contract import Power
 
 
@@ -27,10 +26,11 @@ def seen(combat: Mapping[str, Any], ground: Any, actor_id: str, those: Iterable[
 
 
 def cover(combat: Mapping[str, Any], ground: Any, actor_id: str, target_id: str) -> int:
-    """What cover adds to the defence of the one a shot takes: whoever guards the one it was aimed at has their own."""
+    """What cover adds to the defence of the one who takes a shot (``fight_perks.takes``): one who steps in or guards
+    has their own."""
     if not _on_the_map(combat, ground):
         return 0
-    return ground.shot(combat, actor_id, guard_of(combat, target_id) or target_id) or 0
+    return ground.shot(combat, actor_id, target_id) or 0
 
 
 def power_cover(combat: Mapping[str, Any], ground: Any, actor_id: str, target_id: str, power: Power, *, aside: bool) -> int:

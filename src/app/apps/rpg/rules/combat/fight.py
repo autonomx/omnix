@@ -46,7 +46,8 @@ from app.apps.rpg.rules.combat.runtime_core import (
 )
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.combat import (
-    companion_powers, distance, foe_powers, habits, hero_acts, hero_leaves, hero_turn, leftovers, points, quickened, shots, ways_out,
+    companion_powers, distance, fight_perks, foe_powers, habits, hero_acts, hero_leaves, hero_turn, leftovers, points, quickened,
+    shots, ways_out,
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import (
@@ -382,11 +383,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     _joined(scene)
     held_abilities.enter(simulation, combat, used=ability_name if action == "ability" else "")
     quickened.enter(simulation, combat, taken=quickens)
+    fight_perks.enter(simulation, combat)
     hero = participant(combat, "player")
     if current_actor_id(combat) != "player" or not hero_turn.record(combat) or not distance.in_the_fight(hero):
         # those who act before the hero's turn, and over a hero who is down everyone, to the fight's end
         before, scene.ended = until_hero(simulation, combat, conditions, ground=scene.ground if scene.on_map else None)
         scene.report["earlier_turns"] += before
+        _reactions(scene, before)
         _carried(scene)
         _settled(scene)
     guards: list[StateChange] = []
@@ -583,6 +586,12 @@ def _settled(scene: Scene) -> None:
         scene.simulation = shots.tried(scene.simulation, paid)
 
 
+def _reactions(scene: Scene, turns: list[dict[str, Any]]) -> None:
+    """The hero's blows in the turns of others, as their dice show them (dice.md)."""
+    for struck in turns:
+        scene.rolls.extend(struck.pop("dice", ()))
+
+
 def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, still_open: bool, log_start: int,
           regard: list[StateChange], recorded: list[StateChange], guards: list[StateChange], fighting: bool
           ) -> FightTurn:
@@ -675,8 +684,7 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
                                    int(entry.get("roll") or 0), bonus=int(entry.get("bonus") or 0),
                                    against=int(entry.get("needed") or 0), against_label="Needed",
                                    result="success" if entry.get("held") else "failure"))
-    for struck in report["other_turns"]:  # the hero's reactions, as their dice show them
-        scene.rolls.extend(struck.pop("dice", ()))
+    _reactions(scene, report["other_turns"])
     report["rolls"] = scene.rolls
     entries: list[Any] = [*scene.said]
     if report.get("guarded_id"):

@@ -175,7 +175,7 @@ export function RpgGridSelectedCell({ cell, who, thing, square, threat, lying = 
       </dl>
       {square && onWalk ? (
         <button type="button" className="rpg-grid-action" aria-label={`Move here, ${pointsWords(square.cost)}`} onClick={onWalk} {...pricePointer(square.cost)}>
-          Move here · {square.cost}
+          Move here · {square.cost || 'free'}
         </button>
       ) : null}
     </>

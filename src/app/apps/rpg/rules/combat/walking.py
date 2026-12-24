@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.rules import perks
 from app.apps.rpg.rules.combat import afflictions, distance, ground_harm, leftovers, nerve, points
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import member_shoots
@@ -57,6 +58,23 @@ def reacts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Co
         return None
     participant(combat, striker)["reacted"] = True
     return strike(simulation, combat, conditions, striker, foe_id, kind="reaction")
+
+
+def strikes_back(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Conditions, foe_id: str,
+                 missed: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The hero's blow at a foe whose own, by hand and at them, has just ``missed`` (perks-and-styles.md, 4.2,
+    ``answer``): with the one reaction, for half its damage, or all of it with the mastery. ``None`` when there is none.
+    Blows drawn by the hero walking away aren't answered, nor are shots, powers and areas: nobody asks here for those."""
+    if missed.get("hit") or missed.get("target_id") != "player" or not distance.is_foe(combat, foe_id):
+        return None
+    perk = perks.with_weapon(simulation, "answer", perks.in_hand(simulation))
+    if perk is None or not distance.in_the_fight(participant(combat, foe_id)) or not distance.gets_to(combat, "player", foe_id):
+        return None
+    if not distance.can_react(combat, "player") or distance.waiting(combat, "player") or not distance.strikes_by_hand(simulation):
+        return None
+    participant(combat, "player")["reacted"] = True
+    blow = strike(simulation, combat, conditions, "player", foe_id, kind="answer", halved=not perk.stronger)
+    return {**blow, "perks": [*_l(blow.get("perks")), perk.acted("you struck back")]}
 
 
 def as_it_flees(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Conditions, foe_id: str) -> list[dict[str, Any]]:
@@ -139,4 +157,4 @@ def stands_up(combat: dict[str, Any], ground: Any, actor_id: str, toward: str) -
     ground.read(combat)
 
 
-__all__ = ["as_it_flees", "goes", "reacts", "stands_up", "strikes_early"]
+__all__ = ["as_it_flees", "goes", "reacts", "stands_up", "strikes_back", "strikes_early"]

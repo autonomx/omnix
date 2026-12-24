@@ -40,6 +40,17 @@ def participant(combat_state: Dict[str, Any], actor_id: str) -> Dict[str, Any]:
     return safe_dict(safe_dict(combat_state.get("participants")).get(actor_id))
 
 
+WATCHED = "watched"  # on the fight: a perk of the hero's asks who has been hurt (``fight_perks.enter``)
+HURT = "lost_health"  # on a foe's row, while the fight is watched: they have lost health in it
+
+
+def hurt(combat_state: dict[str, Any], row: dict[str, Any], lost: int) -> None:
+    """Somebody lost health in the fight, whatever took it. Every rule that takes some says so here: a foe nobody has
+    hurt is one the hero's first blow may have an edge at (perks-and-styles.md, 4.2)."""
+    if lost > 0 and combat_state.get(WATCHED) and safe_str(row.get("side")) == "enemy":
+        row[HURT] = True
+
+
 def living_actor_ids(combat_state: Dict[str, Any], side: str) -> List[str]:
     ids: List[str] = []
     for actor_id, row in safe_dict(combat_state.get("participants")).items():

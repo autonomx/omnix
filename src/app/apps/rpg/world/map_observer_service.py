@@ -107,7 +107,7 @@ def _shown(turn: dict[str, Any], projection: dict[str, Any], definition: GridMap
     """The turn and the projection as the grid shows them: on the hero's turn in a fight on this map, with the squares
     and the foes their points get to and the party to be ordered (``TacticalField.choices``), of those the hero has
     seen, and their powers to aim; ``aiming``: with where that one of them may go (fight-tactics.md, 15)."""
-    from app.apps.rpg.rules.combat import aims
+    from app.apps.rpg.rules.combat import aims, fight_perks
     from app.apps.rpg.world.tactical_field import field_of
 
     simulation, runtime = dict(state.get("simulation_state") or {}), dict(state.get("runtime_state") or {})
@@ -130,7 +130,7 @@ def _shown(turn: dict[str, Any], projection: dict[str, Any], definition: GridMap
         if ground is not None:
             choices = ground.choices(combat, most=tactical["points_left"], blow=tactical["prices"]["blow"],
                                      reach=tactical["reach"], shoots=tactical["shoots"], seen=visible, known=known,
-                                     simulation=simulation)
+                                     simulation=simulation, free=fight_perks.free_steps(simulation, combat))
             turn = {**turn, "tactical": {**tactical, **choices, **aims.on_the_grid(state, ground, visible, aiming)}}
     return {**turn, "projection": shown}
 

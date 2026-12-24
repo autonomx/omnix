@@ -55,6 +55,7 @@ EDGES: dict[str, tuple[str, str]] = {
     "knows_the_way": ("Trying again", ADVANTAGE),  # a perk's (perks-and-styles.md, 4.2)
     "tried_again": ("Tried again", DISADVANTAGE),  # the same check, here, within two hours
     "reeling": ("It is reeling", ADVANTAGE),  # its weakness was struck, until the hero's next turn is over
+    "fresh_foe": ("Nobody has hurt it", ADVANTAGE),  # a perk's: the hero's first blow at a foe still unhurt
     "stooping": ("It stoops", ADVANTAGE),  # one too big for where it stands (fight-tactics.md, 9)
 }
 

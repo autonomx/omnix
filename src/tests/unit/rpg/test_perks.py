@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from typing import Any
 
 import pytest
@@ -130,6 +131,14 @@ def test_retraining_does_not_renew_the_day_s_chance(monkeypatch: pytest.MonkeyPa
     player = simulation_of(document)["player_state"]
     assert player["perk_day"] == {"day": 5, "used": 1} and not player["growth"].get("perks")
     assert perks.used_today(simulation_of(document), 5 * DAY + 9) == 1
+
+
+def test_the_day_s_count_comes_back_from_a_save() -> None:
+    document = _perked("streetwise", "second_chance", tier=3)
+    document, _ = reduce(document, [c.PerkUsed(day=5)])
+    loaded = json.loads(json.dumps(document))
+    assert perks.used_today(simulation_of(loaded), 5 * DAY + 9) == 1
+    assert perks.used_today(simulation_of(loaded), 6 * DAY) == 0
 
 
 def _respec(held: list[perks.Perk]) -> c.PointsRefunded:

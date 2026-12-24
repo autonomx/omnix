@@ -10,7 +10,9 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import afflictions, aims, distance, hero_acts, hero_turn, offers, points, shots, ways_out
+from app.apps.rpg.rules.combat import (
+    afflictions, aims, distance, fight_perks, hero_acts, hero_turn, offers, points, shots, ways_out,
+)
 
 MAX_MOVES, MAX_ABILITIES = 10, 3
 
@@ -56,17 +58,17 @@ def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Ma
     from app.apps.rpg.session.turn.fighting import ground_of
 
     ground = ground_of(document, written) if distance.on_the_grid(combat) else None
-    foe, price, charges = foes[0], points.CLOSE_IN, not hero_turn.acted(combat) and not shoots
+    foe, price, charges = foes[0], fight_perks.step_price(simulation, combat, points.CLOSE_IN), not hero_turn.acted(combat) and not shoots
     if ground is not None:
         field, reach = ground[0], distance.melee_reach(distance.hero_weapon(simulation))
         ways = [(way, row) for row in foes if (way := field.approach(combat, _s(row.get("actor_id")), reach=reach)) is not None]
         if not ways:
             return []
         way, foe = min(ways, key=lambda found: found[0].cost)
-        part = field.as_far_as(combat, way, hero_turn.left(combat))
+        part = field.as_far_as(combat, way, hero_turn.left(combat) + fight_perks.free_steps(simulation, combat))
         if len(part.path) < 2:
             return []
-        price, charges = part.cost, charges and way.cost <= points.CHARGE_SQUARES
+        price, charges = fight_perks.step_price(simulation, combat, part.cost), charges and way.cost <= points.CHARGE_SQUARES
     name = _s(foe.get("name"))
     offered = [_going(price, combat, f"Close in on the {name}", f"I close in on the {name}.", "attack", _ref(foe),
                       fight_move="close_in")]
