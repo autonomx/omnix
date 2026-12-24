@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.left_behind import turns_told
 from app.apps.rpg.narration.world_data import world_prompt
 from app.apps.rpg.rules.dialogue.plan import BUYS, SERVICE, WORTH
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, IntentCandidate, ReadingSlots, SceneView
@@ -495,7 +496,7 @@ def _wholly_spoken(text: str) -> bool:
 def _just_asked(document: Mapping[str, Any]) -> dict[str, str]:
     """The question the game ended the last turn with, and the line it was about: "Which power do you want to learn:
     Ghosthand or Talk to the Moth?" was answered with "Talk to the Moth", which was read as a line of its own."""
-    last = _d((_l(_d(_sections.runtime_state_of(document)).get("recent_interactions")) or [{}])[-1])
+    last = _d((turns_told(_d(_sections.runtime_state_of(document))) or [{}])[-1])
     question = _s(last.get("narration"))
     if last.get("action_type") != "clarification" or not question.endswith("?"):
         return {}

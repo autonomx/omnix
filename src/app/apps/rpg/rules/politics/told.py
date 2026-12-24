@@ -14,6 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.politics import authority as A
+from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics.sitting import SEAT_KINDS
 from app.apps.rpg.rules.wording import sentence
@@ -92,15 +93,12 @@ def _and(parts: list[str]) -> str:
 
 
 def _allows(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str, Any]) -> str:
-    """What an office lets the hero do, as the end of its line: "What does my office as councillor let me do?" was
-    answered with every faction's regard."""
+    """How a seat's vote stands now, as the end of its line: "What does my office as councillor let me do?" was
+    answered with every faction's regard. ``posts.said`` follows with what the office is."""
     from app.apps.rpg.rules.politics import government
 
-    kind = _s(office.get("kind"))
-    if kind in ("ruler", "chair"):
-        return ": its sittings are yours to decide"
-    if kind != "seat" or not government.council_seat(simulation, polity_id):
-        return ": an office of trust, with no vote at its sittings"
+    if _s(office.get("kind")) != "seat" or not government.council_seat(simulation, polity_id):
+        return ""
     return _before(simulation, polity_id, ": a vote")
 
 
@@ -160,7 +158,8 @@ def own_offices(simulation: Mapping[str, Any]) -> list[str]:
         for office_id, office in sorted(offices.items()):
             title = _s(_d(office).get("title")) or office_id
             if _s(_d(office).get("holder")) == HERO:
-                lines.append(f"You hold the office of {title} in {name}{_allows(simulation, pid, _d(office))}.")
+                lines.append(f"You hold the office of {title} in {name}{_allows(simulation, pid, _d(office))}. "
+                             + posts.said(row, office_id))
             elif _s(_d(_d(row.get("backed")).get(office_id)).get("candidate")) == HERO:
                 lines.append(f"You stand for the office of {title} in {name}, which its next sitting may fill.")
         if shares := int(_d(row.get("shares")).get(HERO) or 0):

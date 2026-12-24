@@ -29,24 +29,24 @@ def _health(combat: Mapping[str, Any]) -> int:
 
 def began(combat: dict[str, Any]) -> None:
     """The hero's turn of a round begins: what health the foes have between them is kept, for the last few rounds."""
-    now, pace = int(combat.get("round") or 1), _d(combat.get("pace"))
-    seen = [list(row) for row in _l(pace.get("seen")) if isinstance(row, (list, tuple)) and len(row) == 2]
+    now, health = int(combat.get("round") or 1), _d(combat.get("foes_health"))
+    seen = [list(row) for row in _l(health.get("seen")) if isinstance(row, (list, tuple)) and len(row) == 2]
     if any(int(row[0]) == now for row in seen):
         return
-    combat["pace"] = {**pace, "seen": [*seen, [now, _health(combat)]][-KEPT:]}
+    combat["foes_health"] = {**health, "seen": [*seen, [now, _health(combat)]][-KEPT:]}
 
 
 def said(simulation: Mapping[str, Any], combat: dict[str, Any]) -> str:
     """The word, when it is due, and that it was said kept on the fight; "" when it isn't."""
-    now, pace = int(combat.get("round") or 1), _d(combat.get("pace"))
-    earlier = [row for row in _l(pace.get("seen")) if int(row[0]) <= now - OVER_ROUNDS]
-    if not earlier or (pace.get("said") and now < int(pace["said"]) + OVER_ROUNDS):
+    now, health = int(combat.get("round") or 1), _d(combat.get("foes_health"))
+    earlier = [row for row in _l(health.get("seen")) if int(row[0]) <= now - OVER_ROUNDS]
+    if not earlier or (health.get("said") and now < int(health["said"]) + OVER_ROUNDS):
         return ""
     since, had = earlier[-1]
     left = _health(combat)
     if left <= 0 or left * (now - since) <= (had - left) * WITHIN_ROUNDS:
         return ""
-    combat["pace"] = {**pace, "said": now}
+    combat["foes_health"] = {**health, "said": now}
     return " ".join([f"This fight is going nowhere: as it goes, they won't be down within {WITHIN_ROUNDS} more rounds.",
                      *_ways(simulation, combat)])
 

@@ -12,6 +12,7 @@ from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.left_behind import turns_told
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
 from app.apps.rpg.rules.dialogue.scene import SMALL_TALK
 from app.apps.rpg.rules.noticing import may_have
@@ -28,6 +29,9 @@ def _plain(text: str) -> str:
 
 SO_FAR = 2  # the interactions before this one the writer is shown
 SO_FAR_CHARS = 1_200  # each one's text, at most
+BEFORE_THAT = 4  # the tellings before those the writer is shown, for their details alone
+BEFORE_THAT_CHARS = 300  # the start of each: where a telling sets its scene
+BEFORE_THAT_READ = 12  # as many of the turns kept are looked at for them
 
 
 def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
@@ -42,10 +46,7 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
     the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8); and without one told of a
     hero whom somebody there took for another (stealth-and-intrigue.md, 18)."""
     told: list[str] = []
-    people = [person for person in people if person]
-    rows = [row for row in _before(session, interaction_id)
-            if not (to_a_person and (row.get("told_cause") is True or row.get(TOLD_GUISE) is True))
-            and may_have(row, people)]
+    rows = _heard(_before(session, interaction_id)[-SO_FAR:], people, to_a_person)
     tellings = _tellings(session, rows)
     for row in rows:
         text = _shown(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))
@@ -54,18 +55,40 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
     return told
 
 
+def told_before(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
+                to_a_person: bool = False) -> list[str]:
+    """The start of up to ``BEFORE_THAT`` tellings from before ``scene_so_far``'s, oldest first, so their details are not
+    chosen again: those told where the hero stands now go first, then the newest. By the same rule as ``scene_so_far``
+    of who may have them, and of told turns alone: the game's own plain lines hold no details."""
+    from app.apps.rpg.rules.routines import hero_location
+
+    here = hero_location(_d(_sections.simulation_state_of(session)))
+    rows = _heard(_before(session, interaction_id)[:-SO_FAR], people, to_a_person)
+    nearest = sorted(reversed(rows), key=lambda row: not here or row.get("place_id") != here)[:BEFORE_THAT_READ]
+    tellings = _tellings(session, nearest)
+    shown = [(row, _shown(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))) for row in nearest
+             if row.get("narrative_response_id") or _s(row.get("interaction_id")) in tellings]
+    kept = [(row, text) for row, text in shown if text][:BEFORE_THAT]
+    return [text[:BEFORE_THAT_CHARS] for row, text in sorted(kept, key=lambda pair: rows.index(pair[0]))]
+
+
+def _heard(rows: list[Mapping[str, Any]], people: Iterable[str], to_a_person: bool) -> list[Mapping[str, Any]]:
+    people = [person for person in people if person]
+    return [row for row in rows
+            if not (to_a_person and (row.get("told_cause") is True or row.get(TOLD_GUISE) is True))
+            and may_have(row, people)]
+
+
 def told_why(session: Mapping[str, Any], interaction_id: str = "") -> bool:
     """Whether one of the interactions before this one told the hero why something came about."""
-    return any(row.get("told_cause") is True for row in _before(session, interaction_id))
+    return any(row.get("told_cause") is True for row in _before(session, interaction_id)[-SO_FAR:])
 
 
 def _before(session: Mapping[str, Any], interaction_id: str) -> list[Mapping[str, Any]]:
-    rows = [row for row in _l(_d(_sections.runtime_state_of(session)).get("recent_interactions"))
-            if isinstance(row, Mapping)]
+    """The turns kept from before ``interaction_id`` that still count, oldest first."""
+    rows = turns_told(_d(_sections.runtime_state_of(session)))
     ids = [_s(row.get("interaction_id")) for row in rows]
-    if interaction_id and interaction_id in ids:
-        rows = rows[: ids.index(interaction_id)]
-    return rows[-SO_FAR:]
+    return rows[: ids.index(interaction_id)] if interaction_id and interaction_id in ids else rows
 
 
 def witnesses_of(session: Mapping[str, Any], interaction_id: str) -> dict[str, Any]:
@@ -197,4 +220,4 @@ def fighting_with(session: Mapping[str, Any], outcome: str) -> dict[str, Any]:
     return {"hero_fights_with": {key: value for key, value in (("in_hand", held), ("abilities", used)) if value}}
 
 
-__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "scene_so_far", "told_why", "witnesses_of"]
+__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "scene_so_far", "told_before", "told_why", "witnesses_of"]

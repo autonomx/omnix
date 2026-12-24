@@ -1945,4 +1945,7 @@ of travel give the world that ten days of living would have.
 - **War on the ground.** Forces are said in people, not bands. The hero has one part in a day's fighting at a place, and
   a sally that tells costs the besiegers bands and heart. Soldiers standing in a place are seen on coming in and
   on looking round.
-- Open: no act answers an occupation once it stands, and an officer's post states no duty or pay.
+- **What a post is** (2026-12-24): taking one, being given one or being elected to one says its duties, what it lets the
+  hero do, and that it pays no wage (`rules/politics/posts.py`); a card on the politics tab says the same. The words
+  come from the polity's own row, so they never promise what the post can't do.
+- Open: no act answers an occupation once it stands.

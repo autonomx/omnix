@@ -197,11 +197,12 @@ def _reputation(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _politics(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """Who governs where the hero stands, and for a hero who rules or is at war, the court and war cards
-    (politics.md, section 21); {} in a world that keeps no politics."""
+    """Who governs where the hero stands, and for a hero who rules or is at war, the court and war cards, with
+    what each post they hold is (politics.md, section 21); {} in a world that keeps no politics."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.law import today
     from app.apps.rpg.rules.politics import authority as A
+    from app.apps.rpg.rules.politics import posts
     from app.apps.rpg.rules.politics import state as S
     from app.apps.rpg.rules.politics.card import court_cards, polity_card, war_cards
 
@@ -221,6 +222,7 @@ def _politics(simulation: Mapping[str, Any]) -> dict[str, Any]:
     heard = [str(row.get("text") or "") for row in reversed(S.part(simulation, S.HERO).get("tellings") or ())
              if isinstance(row, Mapping) and row.get("text")][:3]  # proclamations and tellings, newest first
     return {**({"here": card} if card and card.get("sovereign") else {}), **({"courts": courts} if courts else {}),
+            **({"posts": held} if (held := posts.held(simulation)) else {}),
             **({"wars": wars} if wars else {}), **({"heard": heard} if heard else {})}
 
 

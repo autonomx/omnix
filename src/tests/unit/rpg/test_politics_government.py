@@ -17,7 +17,7 @@ from app.apps.rpg.rules.politics import government as P
 from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics import war as W
-from app.apps.rpg.rules.politics.day import MESSENGER, close
+from app.apps.rpg.rules.politics.day import MESSENGER, close, own_office_words
 from app.apps.rpg.rules.politics.told import (
     asked_of_rule,
     asked_of_shares,
@@ -122,7 +122,9 @@ def test_the_hero_serves_when_a_trusting_ruler_is_present_and_stands_with_a_bloc
     _sim(document)["relationship_state"] = {"npc:bran": {"trust": 60}}
     serve = f"politics:serve:{COUNCIL}:office:clerk"
     assert serve in dict(H.choices(_sim(document)))
-    after = reduce(document, H.act(_sim(document), serve, turn_key="5", day=_day(document)).changes)[0]
+    served = H.act(_sim(document), serve, turn_key="5", day=_day(document))
+    assert "Its duties: none you are held to" in served.lines[0] and "It pays no wage." in served.lines[0]
+    after = reduce(document, served.changes)[0]
     assert _polity(after)["offices"]["office:clerk"]["holder"] == "hero"
 
     standing = copy.deepcopy(_governed())
@@ -135,6 +137,30 @@ def test_the_hero_serves_when_a_trusting_ruler_is_present_and_stands_with_a_bloc
     standing = reduce(standing, H.act(_sim(standing), stand, turn_key="5", day=_day(standing)).changes)[0]
     [filled] = U.fill(_sim(standing), COUNCIL, _day(standing))
     assert filled.holder == "hero"
+    [word] = own_office_words(_sim(standing), _sim(reduce(standing, [filled])[0]))
+    assert "you are now" in word and "Its duties: to vote on what comes before its sittings." in word
+    assert "It pays no wage." in word
+
+
+def test_every_post_says_its_duties_what_it_allows_and_its_pay_apart() -> None:
+    from app.apps.rpg.edge.api.payloads.player_view import player_session_view
+    from app.apps.rpg.rules.politics import kits as K
+    from app.apps.rpg.rules.politics import posts
+
+    for kit in K.KITS.values():
+        for form in kit.forms:
+            row = {"kit": kit.id, "form": form, "name": "The Town", "offices": {
+                kind: {"kind": kind, "title": kind, "holder": "hero"} for kind in ("ruler", "chair", "seat", "officer")}}
+            for kind in row["offices"]:
+                post = posts.post(row, kind)
+                assert all(post.values()) and post["pay"] == "It pays no wage." and not any(ch.isdigit() for ch in str(post))
+                assert ("vote" in post["duties"]) is (kind == "seat" and form != K.RULER)
+                assert ("steward" in post["duties"]) is (kind in ("ruler", "chair"))
+                assert ("host" in post["lets"]) is (kind == "ruler" and kit.id in ("feudal", "warlord", "clan", "imperial"))
+    document = _ruled()
+    [held] = player_session_view(document)["politics"]["posts"]
+    assert held["office"] == "reeve" and held["polity"] == _polity(document)["name"]
+    assert "posts" not in player_session_view(copy.deepcopy(_governed()))["politics"]
 
 
 def test_a_battle_scene_moves_the_heros_side() -> None:
@@ -433,14 +459,13 @@ def test_shares_are_told_with_their_price_and_the_seats_they_give() -> None:
 
 def test_the_hero_is_told_of_an_office_the_day_gave_or_took() -> None:
     """The playtest: elected councillor in the night, the hero slept on and was never told."""
-    from app.apps.rpg.rules.politics.day import own_office_words
-
     document = _governed()
     office = _polity(document)["offices"]["office:market-seat"]
     post = f"{office['title']} in {_polity(document)['name']}"
     held = copy.deepcopy(document)
     _polity(held)["offices"]["office:market-seat"]["holder"] = "hero"
-    assert own_office_words(_sim(document), _sim(held)) == [f"Word is sent to you: you are now {post}."]
+    [taken] = own_office_words(_sim(document), _sim(held))
+    assert taken.startswith(f"Word is sent to you: you are now {post}. Its duties: ")
     assert own_office_words(_sim(held), _sim(held)) == []
     [lost] = own_office_words(_sim(held), _sim(document))
     assert lost.startswith(f"Word is sent to you: you are no longer {post}; ")

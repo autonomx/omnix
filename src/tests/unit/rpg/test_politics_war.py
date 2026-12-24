@@ -270,7 +270,7 @@ def test_a_sally_costs_the_besiegers_bands_heart_and_a_day_and_is_counted_once()
     _, events = _war_day(document, day + W.HOLD_DAYS)
     assert events == []  # a day later than it would have fallen
     _, events = _war_day(document, day + W.HOLD_DAYS + 1)
-    assert events == [{"kind": "occupied", "place": town, "by": HAVEN}]
+    assert events == [{"kind": "occupied", "place": town, "by": HAVEN, "how": "held"}]
 
 
 def test_a_sally_driven_back_changes_nothing_and_one_against_a_failing_host_lifts_the_siege() -> None:

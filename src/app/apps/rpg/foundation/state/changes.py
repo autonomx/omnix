@@ -45,7 +45,7 @@ from .changes_hero import (
     EndedBy as EndedBy, ExperienceGained, Foraged, HeroNameHeard, HotbarChanged, HpChanged, ItemAdded, ItemDropped,
     ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped, LevelReached, MaximumsChanged, NeedsChanged, NeedsSet,
     PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken, ServiceUsed,
-    SkillProgressed, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
+    SkillProgressed, SuppliesNoted, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
 )
 from .changes_intrigue import (
     CaptiveFreed, CaptiveLed, CaptiveTaken, CaptiveTold, CaptorsGone, GuiseDropped, GuiseLooked, GuiseMade, GuiseTied,
@@ -127,7 +127,7 @@ StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | TurnPlayed | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
-    | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
+    | EffectEnded | Foraged | SuppliesNoted | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PairRegardChanged | UltimatumOpened | UltimatumAnswered
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted

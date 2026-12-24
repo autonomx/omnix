@@ -199,6 +199,7 @@ def _examples(doc: dict) -> list:
         (c.AttributesWorn(worn={"hunger": {"strength": 1}}), doc), (c.EffectGained(kind="well_fed", expires_at=9), doc),
         (c.EffectEnded(kind="well_fed"), reduce(doc, [c.EffectGained(kind="well_fed", expires_at=9)])[0]),
         (c.Foraged(location_id=here, day=1, kind="water"), doc), (c.WaterskinChanged(draughts=2), doc),
+        (c.SuppliesNoted(need="thirst", level="low"), doc),
         (c.MaximumsChanged(hp=95), doc),
         (c.QuestStatusChanged(quest_id="quest:voices-in-the-phone", status="active"), doc),
         (c.QuestPlaceReached(quest_id="quest:first-night-in-aurelia", location_id="location:aurelia:starfall-village"), doc),

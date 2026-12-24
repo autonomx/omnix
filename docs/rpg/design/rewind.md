@@ -42,6 +42,11 @@ points: `POST/GET /save-points`, `DELETE /save-points/{name}` (migration 0183 `s
 hardcore). The play screen (RQ-7.7): Undo beside Submit, and the Campaign Menu's save points (name this
 moment, return here, delete), each a turn in the story log. Not yet: the undone turns' narration marked superseded.
 
+**Since the improvements after Vesper-9 (2026-12-24):** the turns a rewind left behind are kept as ranges
+(`foundation/state/left_behind.py`), and nothing the story goes on from reads them: the scene so far, the older tellings,
+the talk before. Their rows stay in the story log and the history. Returning to a save point made on a line that was left
+behind brings that line back.
+
 ## Out of scope
 
 Branching timelines shown as a tree, sharing save points between campaigns.

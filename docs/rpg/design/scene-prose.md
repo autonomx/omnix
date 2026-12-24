@@ -411,6 +411,12 @@ published-world and production-turn goldens (all PostgreSQL; the scratch contain
 the 15 GB floor), and the model gates (the before/after sample, N1 with the judge re-calibrated, EV-13, S1, F1, F3)
 and U1.
 
+## Since the improvements after Vesper-9 (2026-12-24)
+
+Beside the last two turns, the writer is handed `told_before`: the start of up to four older tellings, those told in this
+place first, then the newest (`session/scene_telling.py`), so a detail once told is not chosen again some other way. Each
+timeline row keeps the place it was told in. Turns left behind by a rewind are not among them.
+
 ## Out of scope
 
 - A different narration model (storytelling.md keeps that a separate choice).

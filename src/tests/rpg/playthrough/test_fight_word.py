@@ -18,7 +18,7 @@ def _five_rounds_for_nothing(play) -> None:
         foe["hp"] = foe["max_hp"] = 400
     now, had = int(combat.get("round") or 1), sum(foe["hp"] for foe in foes)
     combat["round"] = now + OVER_ROUNDS
-    combat["pace"] = {"seen": [[now + passed, had] for passed in range(OVER_ROUNDS)]}
+    combat["foes_health"] = {"seen": [[now + passed, had] for passed in range(OVER_ROUNDS)]}
     save_session(session, compact=False)
 
 

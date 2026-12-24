@@ -1146,6 +1146,14 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
 Each step ships with its scenarios and the focused tests. Steps 1, 2 and 6 run the full RPG gate, and so do step C's
 part 2 and step D.
 
+## Since the improvements after Vesper-9 (2026-12-24)
+
+- **Food and water come round to everybody** (`rules/survival.py`): over each stretch of time the hero and the members
+  with them eat and drink from one pack, each when they need to, and a member is not left thirsty beside a full skin.
+- **Running short is said in time** (`rules/party/supplies.py`): once when food or water is low for the party, and once
+  when it is gone. It is said again only after the party has filled up past the mark. A hero alone is told nothing: the
+  needs on their own sheet say it.
+
 ## Out of scope
 
 Family: partnership beyond `committed`, a home, children (Q-181, its own note after romance). Errands where a

@@ -186,7 +186,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "skill_progressed": "player", "location_changed": "location", "presence_changed": "npcs",
     "time_advanced": "time", "turn_counted": "time", "turn_played": "time", "day_began": "time", "needs_changed": "survival",
     "needs_set": "survival", "body_clocked": "survival", "attributes_worn": "survival", "effect_gained": "survival",
-    "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "maximums_changed": "player",
+    "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "supplies_noted": "survival", "maximums_changed": "player",
     "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",
     "companion_left": "party", "companion_died": "party", "companion_paid": "party", "companion_wage_missed": "party",
     "companion_flagged": "party", "companion_kind_changed": "party", "party_reacted": "party",

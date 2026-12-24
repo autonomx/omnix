@@ -5,6 +5,7 @@ import re
 from copy import deepcopy
 from typing import Any
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.left_behind import turns_told
 
 
 def npc_profile_by_id(session: dict[str, Any], npc_id: str) -> dict[str, Any]:
@@ -99,11 +100,8 @@ def present_npc_ids(session: dict[str, Any]) -> set[str]:
 
 
 def recent_interactions(session: dict[str, Any]) -> list[dict[str, Any]]:
-    runtime = as_dict(_sections.runtime_state_of(session))
-    value = runtime.get("recent_interactions")
-    if not isinstance(value, list):
-        value = as_dict(runtime.get("interaction_timeline")).get("events")
-    return [item for item in (value or []) if isinstance(item, dict)][-12:]
+    """The last turns told that still count (an undo leaves none of its own)."""
+    return [dict(item) for item in turns_told(as_dict(_sections.runtime_state_of(session)))][-12:]
 
 
 def location_name(session: dict[str, Any]) -> str:

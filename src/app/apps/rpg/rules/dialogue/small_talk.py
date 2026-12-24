@@ -20,6 +20,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import SmallTalkMark
+from app.apps.rpg.foundation.state.left_behind import as_before, turns_told
 from app.apps.rpg.rules.dialogue.scene import exchanges_shown
 from app.apps.rpg.rules.noticing import may_have
 from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
@@ -98,7 +99,7 @@ def shown_to(simulation: Mapping[str, Any], runtime: Mapping[str, Any], speaker_
     listeners = [person for person in (speaker_id, also_id) if person]
     rows = [(row["npc_id"], row) for row in [*earlier, *here]]
     held = {id(row["row"]) for _, row in rows}
-    for interaction in _l(runtime.get("recent_interactions"))[-turns:]:  # someone no longer here, in the last turns told
+    for interaction in turns_told(runtime)[-turns:]:  # someone no longer here, in the last turns told
         row = exchange_of(simulation, _d(interaction))
         if row and id(row) not in held and may_have(_d(interaction), listeners) and all(
                 same_one(simulation, person, row) for person in listeners):
@@ -265,8 +266,7 @@ def links_of(document: Mapping[str, Any], revision: int) -> LinksOf:
     row = rows[at]
     if row.get("small_talk"):
         return LinksOf(only=frozenset(_ids(_d(exchange_of(simulation, row).get("small_talk")), "held")), hears=False)
-    before = {**runtime, "recent_interactions": rows[:at]}
-    return LinksOf(never=shown_to(simulation, before, _s(row.get("speaker_id"))).named)
+    return LinksOf(never=shown_to(simulation, as_before(runtime, int(row.get("sequence") or 0)), _s(row.get("speaker_id"))).named)
 
 
 __all__ = ["LinksOf", "Said", "SmallTalk", "exchange_of", "forgets", "links_of", "mark", "mentioned", "own_topics",

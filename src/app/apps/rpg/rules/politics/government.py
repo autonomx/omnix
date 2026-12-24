@@ -55,6 +55,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
+from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics.acts import rolled
@@ -237,8 +238,7 @@ def _fief(simulation: Mapping[str, Any], polity_id: str) -> str:
     from app.apps.rpg.rules.politics import polities as P
     from app.apps.rpg.rules.politics import war
 
-    row = S.polity(simulation, polity_id)
-    if "grant" not in (K.KITS.get(_s(row.get("kit"))) or K.kit_of({}, "")).moves or not P.may_make(simulation):
+    if not posts.may_grant(S.polity(simulation, polity_id)) or not P.may_make(simulation):
         return ""
     seat = war.seat_of(simulation, polity_id)
     return next((sid for sid in sorted(G.ground_settlements(simulation, polity_id)) if sid != seat), "")
@@ -348,7 +348,8 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
         office = _d(_d(row.get("offices")).get(need["office"]))
         return [OfficeFilled(polity_id=pid, office_id=need["office"], holder=HERO, how="appointed", day=day)], \
             [f"{_giver(simulation, row)}You take the office of {_s(office.get('title')) or need['office']}"
-             f"{' in ' + _s(row.get('name')) if _s(row.get('name')) else ''}."], (), False
+             f"{' in ' + _s(row.get('name')) if _s(row.get('name')) else ''}. "
+             + posts.said(row, need["office"])], (), False
     if kind == "grant":
         from app.apps.rpg.rules.politics.relations import granted
 
@@ -356,7 +357,9 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
         if not changes:
             return [], ["Not now: that ground is not the ruler's to give."], (), True
         place = _s(_d(_d(_world(simulation).get("locations")).get(need["place"])).get("name")) or need["place"]
-        return changes, [f"You kneel and rise lord of {place}: yours to rule, as a vassal owing dues."], (), False
+        fief = next((change.polity for change in changes if isinstance(change, PolityFounded)), {})
+        return changes, [f"You kneel and rise lord of {place}: yours to rule, as a vassal owing dues. "
+                         + posts.said_of_rule(fief)], (), False
     if kind == "stand":
         return [PoliticalActDone(polity_id=pid, act="back", subject=need["office"], value=HERO, day=day)], \
             ["You stand for the office, and your backers spread the word."], (), False
@@ -458,7 +461,7 @@ def _found(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: 
     return [PolityFounded(polity_id=new_id, polity=record), TreasuryRequested(polity_id=new_id),
             *A.won(simulation, place, new_id, kit.takes, day),
             PurseChanged(delta_copper=-cost, reason="founding", counterparty=A.treasury_of_polity(new_id))], \
-        [f"You found {record['name']}, and rule it."], (), False
+        [f"You found {record['name']}, and rule it. {posts.said_of_rule(record)}"], (), False
 
 
 def held(simulation: Mapping[str, Any], day: int) -> list[StateChange]:

@@ -199,6 +199,15 @@ class WaterskinChanged(_Change):
     quality: Literal["clean", "foul"] = "clean"
 
 
+class SuppliesNoted(_Change):
+    """The party was told how its food or its drink stands (party.md, 4): ``low``, ``gone``, or filled up past that
+    again, when the next word of it may come."""
+
+    type: Literal["supplies_noted"] = "supplies_noted"
+    need: Literal["hunger", "thirst"]
+    level: Literal["", "low", "gone"] = ""
+
+
 class ResourcesChanged(_Change):
     """The hero's stamina and mana spent (an ability) or restored (a rest), within their pools."""
 

@@ -55,6 +55,7 @@ from app.apps.rpg.foundation.state.changes import AuthorityChanged, StateChange,
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
+from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.rules.politics import state as S
 
 RAISE_DAYS, BAND, MORALE, SUPPLY = 3, 10, 60, 10
@@ -205,8 +206,7 @@ def seat_of(simulation: Mapping[str, Any], polity_id: str) -> str:
 
 
 def _commander(simulation: Mapping[str, Any], polity_id: str) -> str:
-    kit = _kit(simulation, polity_id)
-    if kit.id not in ("feudal", "warlord", "clan", "imperial"):
+    if not posts.leads_its_host(S.polity(simulation, polity_id)):
         return ""
     ruler = next((S.acting(_d(office)) for _, office in sorted(_d(S.polity(simulation, polity_id).get("offices")).items())
                   if _s(_d(office).get("kind")) == "ruler"), "")

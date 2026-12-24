@@ -44,7 +44,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "49",
+    "rpg.ai_compact_dialogue.plan", "50",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person (outside their words the hero is \"you\", never \"the "
     "hero\"): what they do as they answer, the words they say in "
@@ -173,7 +173,8 @@ _LINE_PROMPT = prompt_template(
     "them. This is one scene, going on: answer in light of this_scene (what was "
     "just said here, to them and to others present), earlier_with_them, just_happened and scene_so_far (the last "
     "turns here as the hero saw them told), in its mood, and repeat none of it: no phrase, gesture, image, detail "
-    "or saying of theirs again. "
+    "or saying of theirs again. told_before is how older turns began, there only so that you choose other gestures, "
+    "sounds and details than they did: answer nothing in it. "
     "What is marked small talk there was said idly, and nothing in it is established: go along with it and add to it as "
     "people do, and make nothing of it: no task, errand, offer, promise, danger or news. When small_talk_joined is set, "
     "the hero has just joined small talk the speaker was having with its with: said is what the hero heard of it, "
@@ -575,7 +576,7 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
     """The scene the speaker answers in, told without the hero's name when they have not heard it (Q-128). It holds only
     what they were there for and missed nothing in, and the person who may add a word too, since one call writes both
     (conduct-and-character.md, step 1b)."""
-    from app.apps.rpg.session.scene_telling import scene_so_far
+    from app.apps.rpg.session.scene_telling import scene_so_far, told_before
 
     also_id = _s(_d(plan.joining.get("also")).get("speaker_id"))
     scene = {**scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id, also_id),
@@ -585,6 +586,8 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
     told = scene_so_far(session, "", [plan.speaker_id, also_id], to_a_person=True)
     if told:
         scene = {**scene, "scene_so_far": told}
+    if before := told_before(session, "", [plan.speaker_id, also_id], to_a_person=True):
+        scene = {**scene, "told_before": before}
     name = _s(hero.get("name"))
     return scene if not name or plan.hero.get("name") == name else unnamed(scene, name)
 

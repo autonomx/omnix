@@ -475,7 +475,7 @@ class InteractionsSection(Section):
 
     PATHS = tuple(("runtime_state", key) for key in (
         "interaction_timeline", "interaction_seq", "state_revision", "recent_interactions", "last_interaction",
-        "interaction_lifecycles", "interaction_id_by_turn"))
+        "interaction_lifecycles", "interaction_id_by_turn", "turns_left_behind"))
 
     sequence: int = 0
     revision: int = 0

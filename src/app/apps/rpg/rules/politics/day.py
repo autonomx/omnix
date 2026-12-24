@@ -382,6 +382,7 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
 def own_office_words(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
     """The offices the day gave the hero, took from them, or gave to another they stood against: word is sent to them,
     wherever they are (the playtest: elected councillor in the night, and never told)."""
+    from app.apps.rpg.rules.politics import posts
     from app.apps.rpg.rules.politics.told import decision_words, last_decision
 
     then, lines = S.polities(before), []
@@ -395,7 +396,7 @@ def own_office_words(before: Mapping[str, Any], after: Mapping[str, Any]) -> lis
             post = f"{_s(_d(office).get('title')) or office_id} in {_s(_d(row).get('name')) or polity_id}"
             taker = _s(_d(people.get(holder)).get("name")) or "someone else"
             if holder == U.HERO:
-                lines.append(f"Word is sent to you: you are now {post}.")
+                lines.append(f"Word is sent to you: you are now {post}. {posts.said(_d(row), office_id)}")
             elif was == U.HERO:
                 lines.append(f"Word is sent to you: you are no longer {post}" + (f"; {taker} is." if holder else "."))
             elif holder and _s(_d(_d(old.get("backed")).get(office_id)).get("candidate")) == U.HERO:

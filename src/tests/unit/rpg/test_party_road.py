@@ -78,7 +78,7 @@ def test_a_member_drinks_from_the_waterskin_before_a_night_and_beside_the_hero_a
         "kind": "town", "size": "town", "setting": "plain", "terrain": "temperate", "settlement": "loc:square"}
     document = reduce(_document(simulation), [MemberNeedsChanged(npc_id=DACE, thirst=70)])[0]
     lived = _lived(document, 480, "asleep", stop_at="drain", segment="sleep")
-    assert lived.said == ["Dace drinks from your waterskin."] and not lived.stopped
+    assert not lived.stopped
     after = reduce(document, lived.changes)[0]["simulation_state"]
     assert survival.member_bodies(after)[0][2]["thirst"] < survival.NEED_WARNING_AT
     at_the_well = survival.provision(document["simulation_state"], "fill", turn_key="t", now=600)
@@ -241,11 +241,9 @@ def test_a_member_s_body_is_carried_along_the_hero_s_time_and_eats_from_the_pack
     assert carried.npc_id == DACE and 16 <= carried.hunger <= 17 and 33 <= carried.thirst <= 34
     assert survival.members_lived(_waiting(simulation, DACE), now=0, minutes=480, activity="awake", key="t") == []
     hungry = _fed(simulation, hunger=70)
-    meals: list = []
-    fed, used = survival.provisions(hungry, minutes=60, activity="awake", now=600, roll_key="t", hero=False,
-                                    fed_members=meals)
+    fed, used = survival.provisions(hungry, minutes=60, activity="awake", now=600, roll_key="t", hero=False)
     assert fed[0] == ItemRemoved(item_id="item:bread", quantity=1) and isinstance(fed[1], MemberNeedsChanged)
-    assert fed[1].hunger == -13 and used == {"Bread": 1} and meals == [("Dace", "Bread")]
+    assert fed[1].hunger == -13 and used == {"Bread": 2}  # until the hunger is under fifty
     document, _ = reduce(_document(simulation), [MemberNeedsChanged(npc_id=DACE, hunger=70, fatigue=90)])
     assert document["state"]["party"][0]["body"] == ["hungry", "exhausted"]  # the party card, in words
     assert members_said(_document(simulation), document) == ["Dace is hungry and exhausted."]

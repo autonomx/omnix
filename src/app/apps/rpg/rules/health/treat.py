@@ -660,7 +660,7 @@ def _asked(ask: _Asked, treatment: str, ailment: str) -> Treated:
 def treat(simulation: _Row, treatment: str, *, patient: str = "", healer: str = "", ailment: str = "",
           item: _Row | None = None, turn_key: str = "") -> Treated:
     """One treatment: the hero's own hands, or a healer asked. A healer of the hero's own party helps the hero's hands
-    (``party/callings.py``) and is asked for no fee. ``item``: the very supply used, when one was."""
+    (``party/callings.py``) and is asked for no fee; a companion who is none says so, and offers to stand guard. ``item``: the very supply used, when one was."""
     if treatment not in TREATMENTS:
         return _no(WHICH)
     actor = patient or HERO
@@ -671,6 +671,10 @@ def treat(simulation: _Row, treatment: str, *, patient: str = "", healer: str = 
     if healer and not _in_party(simulation, healer):
         why = may_ask(simulation, healer)
         return _no(why) if why else _asked(_Asked(simulation, healer, who, turn_key, now), treatment, ailment)
+    if healer and not healers.is_healer(simulation, healer):  # a companion, whose care the hero's own hands were told as
+        whom = who.says("you", "themselves" if healer == actor else "{}")
+        return _no(f"{_name(simulation, healer)} is no healer, and can't treat {whom}. They offer to stand guard "
+                   f"while a healer is found.")
     if treatment == DOSE:
         return _dose(simulation, who, ailment, now, item)
     return _by_hand(simulation, treatment, who, ailment, turn_key, now)

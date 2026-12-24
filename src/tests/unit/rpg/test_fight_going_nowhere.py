@@ -65,9 +65,9 @@ def test_a_fight_soon_over_says_nothing() -> None:
 def test_a_foe_that_stops_losing_health_is_noticed_though_the_first_rounds_went_well() -> None:
     combat = {"active": True, "round": 9, "initiative_order": ["player", "foe"],
               "participants": {"player": {"side": "party", "hp": 10}, "foe": {"side": "enemy", "hp": 40, "max_hp": 100}},
-              "pace": {"seen": [[4, 41], [5, 41], [6, 40], [7, 40], [8, 40]]}}
+              "foes_health": {"seen": [[4, 41], [5, 41], [6, 40], [7, 40], [8, 40]]}}
     going_nowhere.began(combat)
-    assert [row[0] for row in combat["pace"]["seen"]] == [4, 5, 6, 7, 8, 9]
+    assert [row[0] for row in combat["foes_health"]["seen"]] == [4, 5, 6, 7, 8, 9]
     assert going_nowhere.said(_document()["simulation_state"], combat).startswith(WORD)
 
 
@@ -89,7 +89,7 @@ def _stuck(document: dict[str, Any], **row: Any) -> str:
     """The word of a fight five rounds old, with ``row`` written on its foe."""
     document, _ = _rounds(document, 5)
     combat = deepcopy(document["simulation_state"]["combat_state"])
-    combat["pace"].pop("said", None)
+    combat["foes_health"].pop("said", None)
     for actor in combat["participants"].values():
         if actor.get("side") == "enemy":
             actor.update(row)

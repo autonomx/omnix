@@ -904,6 +904,17 @@ The reasons are in [professions.md](design/professions.md).
 | `craft.told` | The turn's card says a pattern learned, a level reached and a trade given up | enforced | `narration/presentation/outcome_facts.py` | `unit/rpg/test_crafts_orders.py::test_the_outcome_card_states_a_pattern_a_level_and_a_trade_given_up` |  |
 | `trade.before` | A running campaign keeps what it could make; a new one starts with no trade | enforced | `session/upgrades/trades.py` | `unit/rpg/test_crafts_turn.py::test_a_new_game_starts_with_no_trade_and_is_told_nothing` |  |
 
+## On the road together, and what the story goes on from: improvements-after-vesper-9.md, 5 to 7
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `ease.members_provisioned` | Companions eat and drink from the pack as the hero does, over every stretch of time, and never go short beside a full pack | enforced | `rules/survival.py` | `unit/rpg/test_party_supplies.py::test_companions_of_a_well_supplied_party_never_go_short_in_three_days` |  |
+| `ease.supplies_warned` | A party whose food or water runs low is told so once, and once more when it is gone | enforced | `rules/party/supplies.py` | `unit/rpg/test_party_supplies.py::test_a_party_that_runs_short_is_warned_once_when_low_and_once_when_gone_of_each` |  |
+| `ease.companion_no_healer` | A companion asked to heal who is no healer says so and offers to stand guard while one is found | enforced | `rules/health/treat.py` | `unit/rpg/test_health_asked.py::test_a_companion_who_is_no_healer_says_so_and_offers_to_stand_guard` |  |
+| `ease.undone_not_told` | A turn undone is not told on from, and its record stays | enforced | `foundation/state/left_behind.py` | `playthrough/test_rewind.py::test_the_words_of_an_undone_turn_are_not_told_again` |  |
+| `ease.told_here` | The writer is handed the start of up to four older tellings, those of this place first | enforced | `session/scene_telling.py` | `unit/rpg/test_left_behind.py::test_older_tellings_of_this_place_come_first_and_are_cut_short` | Whether the details then hold is the model's, and is measured |
+| `ease.post_said` | A post says its duties, what it lets its holder do, and that it pays no wage | enforced | `rules/politics/posts.py` | `unit/rpg/test_politics_government.py::test_every_post_says_its_duties_what_it_allows_and_its_pay_apart` |  |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

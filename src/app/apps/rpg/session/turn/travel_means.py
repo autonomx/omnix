@@ -150,10 +150,13 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
 
 
 def _fill_here(document: Mapping[str, Any], location_id: str) -> list[StateChange]:
+    """Where water is free, setting out: the waterskin filled, and the members with the hero drink their fill."""
     from app.apps.rpg.rules import survival
 
     simulation = _d(_sections.simulation_state_of(document))
-    return survival.filled(simulation) if survival.fills_freely(simulation, location_id) else []
+    if not survival.fills_freely(simulation, location_id):
+        return []
+    return [*survival.filled(simulation), *survival.members_drink(simulation)[0]]
 
 
 def _route(world_model: Mapping[str, Any], origin: str, target: str, route_id: str = "") -> dict[str, Any]:

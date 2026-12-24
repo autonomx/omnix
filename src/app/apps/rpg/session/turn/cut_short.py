@@ -20,11 +20,11 @@ def _lived(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: 
     from app.apps.rpg.session.turn.world_tick import clock_minute
 
     now, turn_key = clock_minute(session), str(next_turn(session).turn_count)
-    after, fed, said = members_fed(dict(session), minutes=minutes, activity=activity, now=now,
+    after, fed = members_fed(dict(session), minutes=minutes, activity=activity, now=now,
                                    roll_key=f"{turn_key}:members:{segment}")
     lived = survival.elapse(_d(_sections.simulation_state_of(after)), now=now, minutes=minutes, activity=activity,
                             turn_key=turn_key, segment=segment, stop_at=stop_at)
-    return replace(lived, changes=[*fed, *lived.changes], said=said)
+    return replace(lived, changes=[*fed, *lived.changes])
 
 
 STAGE_WORDS = {1: "{state}", 2: "{state} and weakened", 3: "{state} and weakened", 4: "{state} and failing"}
@@ -50,7 +50,6 @@ def _cut_short(session: Mapping[str, Any], turn: Resolution, lived: Any, said: s
         before = survival.stages(_d(_sections.simulation_state_of(session)))
         after = survival.stages(_d(_sections.simulation_state_of(reduce(dict(session), lived.changes)[0])))
         lines.append(f"{said}: you are {_stage_said(before, after) or 'weaker'}.")
-    lines += lived.said
     # the turn's ten-minute ticks may round the wait up: the body step lives the minutes past what was stepped
     return replace(turn, changes=[*turn.changes, *lived.changes], lines=lines, stepped=min(turn.minutes, lived.minutes))
 
@@ -124,8 +123,7 @@ def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any)
     if woken and not lived.stopped and not lived.died:
         return _woken(session, slept, rested, lived)
     if not lived.stopped and not lived.died:
-        return replace(slept, changes=[*slept.changes, *lived.changes], lines=[*slept.lines, *lived.said],
-                       stepped=rested.minutes)
+        return replace(slept, changes=[*slept.changes, *lived.changes], stepped=rested.minutes)
     if lived.died:
         return _fell(session, [next_turn(session), *lived.changes], [], lived.died, lived.minutes, told=True)
     share = max(1, lived.minutes * 100 // max(1, rested.minutes))
@@ -141,7 +139,7 @@ def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any)
     line = (f"You wake after {hours} hour{'s' if hours != 1 else ''}, at {up // 60:02d}:{up % 60:02d}"
             f"{' and still dark' if up >= 21 * 60 or up < 5 * 60 else ''}: you are {_stage_said(before, after) or 'weaker'}.")
     return replace(slept, changes=timed_changes(session, [*kept, *cut.changes, *lived.changes], lived.minutes),
-                   lines=[line, *lived.said], minutes=lived.minutes, stepped=lived.minutes)
+                   lines=[line], minutes=lived.minutes, stepped=lived.minutes)
 
 
 def _woken(session: Mapping[str, Any], slept: Resolution, rested: Any, lived: Any) -> Resolution:
@@ -157,7 +155,7 @@ def _woken(session: Mapping[str, Any], slept: Resolution, rested: Any, lived: An
     slept_for = f"{hours} hour{'s' if hours != 1 else ''}" if hours else "a short sleep"
     line = f"You wake after {slept_for}, in time for what you mean to be at."
     return replace(slept, changes=timed_changes(session, [*kept, *cut.changes, *lived.changes], lived.minutes),
-                   lines=[line, *lived.said], minutes=lived.minutes, stepped=lived.minutes)
+                   lines=[line], minutes=lived.minutes, stepped=lived.minutes)
 
 
 def _fell(session: Mapping[str, Any], changes: list[StateChange], lines: list[str], died: str, minutes: int, *,
