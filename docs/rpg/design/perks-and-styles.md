@@ -911,7 +911,8 @@ before and after). The share of practice lost to a full bar over the first 500 t
   before Q-1056's level 8. The strict test of that couldn't be judged: it counts campaigns in which a blow lands in one turn
   of five, and in these it was one in ten to sixteen.
 - **Level 9 is what comes late.** No campaign of the 96 reached it in 1,500 turns, and none did before, so none could
-  buy a mastery. Levels come at the same pace as before this plan.
+  buy a mastery. Levels come at the same pace as before this plan. **Decided 2026-12-24: masteries stay at level 9**,
+  knowing that they may hardly ever be seen.
 
 **Fights** (`scripts/rpg_perks_sim.py 20`, 20 seeds, four rooms, alone and with two companions). Win rates by hand:
 

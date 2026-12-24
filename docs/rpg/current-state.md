@@ -61,8 +61,8 @@ The playthrough suite has no expected failures left.
 - Perks and styles ([perks-and-styles.md](design/perks-and-styles.md)): play it and score Progression again, and read what
   Claude wrote for Aurelia, Vesper-9 and Market Road: the perks and the two styles of six skills, in each world's
   `progression-tree.json`. Its branch `rpg-perks` holds fight tactics too, so merging one merges both. The full suites
-  and the intent, narration and latency gates are owed. To decide: whether masteries should ask for less than level 9,
-  which no simulated hero reached in 1,500 turns.
+  and the intent, narration and latency gates are owed. Masteries stay at level 9 (decided 2026-12-24), though no
+  simulated hero reached it in 1,500 turns.
 - Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
   house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
 - Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
