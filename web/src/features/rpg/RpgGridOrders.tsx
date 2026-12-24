@@ -65,6 +65,12 @@ export function useRpgGridAim(mode: ReturnType<typeof useRpgGridMode>, queryKey:
   observe: (aiming: string) => Promise<RpgGridView>) {
   const aiming = mode.power?.id ?? '';
   const [pointed, point] = useState('');
+  // The square pointed at was pointed at for the last aim: the next one, of the same power too, starts with none.
+  const [aimed, setAimed] = useState(aiming);
+  if (aimed !== aiming) {
+    setAimed(aiming);
+    point('');
+  }
   const asked = useQuery({ queryKey: [...queryKey, 'aim', aiming, revision], queryFn: () => observe(aiming), enabled: Boolean(aiming), retry: false });
   const come = Boolean(aiming) && !asked.isFetching && (asked.isSuccess || asked.isError);
   const aim = come ? asked.data?.tactical.aim ?? NO_AIM : undefined;

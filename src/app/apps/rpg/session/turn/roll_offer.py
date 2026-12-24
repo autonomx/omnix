@@ -42,15 +42,23 @@ def rolls_first() -> bool:
     return _ROLL_FIRST.get()
 
 
-def offer_card(planned: Any, reading: Any) -> dict[str, Any]:
+#: What a card says that its reading does not carry: what the player was asked about first and went on with (whom a
+#: burst catches, whose reach they leave, the supplies, going in where they may not), and what they buy it for.
+CONFIRMED = ("catching", "leaving", "confirm_supplies", "enter", "for_journey")
+
+
+def offer_card(planned: Any, reading: Any, played: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """The card that plays the planned action again: a check as the check it is (a search read as handling something
-    is a check), anything else as its reading's card."""
+    is a check), anything else as its reading's card. ``played``: the card the player chose, when it was one; what they
+    confirmed with it stays confirmed, so that the roll is not asked about again (fight-tactics.md, 15)."""
+    from app.apps.rpg.session.turn.planning import means_fields
     from app.apps.rpg.session.turn.run import card_action
 
     if planned.mechanic == "check":
         return {"family": "check", "check": planned.reason,
                 **({"target_id": planned.target_id} if planned.target_id else {})}
-    return card_action(reading)
+    played = dict(played or {})
+    return {**card_action(reading), **means_fields(played), **{key: played[key] for key in CONFIRMED if key in played}}
 
 
 def roll_offer(session: Mapping[str, Any], resolution: Any, card: Mapping[str, Any]) -> dict[str, Any] | None:

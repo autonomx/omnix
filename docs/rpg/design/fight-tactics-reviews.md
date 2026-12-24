@@ -327,3 +327,28 @@ The nine steps as built, `b16d07b8a3..4f335d0ec2`. Three Claude agents read it, 
 | C4, minor. "Use it anyway" could open the aiming a second time | A card that says whom it catches was aimed already |
 | C5, minor. The card of an ability that pushes and is no power didn't say so | It does |
 | C6, minor. With the keyboard nothing was shown before Enter, and the pointer changed the words of the chosen square | The cursor shows it, and the chosen square comes first |
+
+### Round 2
+
+Of `2729c280f9`. The fixes of round 1 hold, in the words of all three.
+
+**Powers on the ground and the hero's own acts.** Verdict: **satisfied**. It compared some 1,500 cards, 840 aims and 4,200 choices of foes' powers, and played 194 upgraded fights.
+
+| Review point | What was done |
+|---|---|
+| B4, minor. After the fight the turn's state still told the powers of a creature a foe had called | Taken off as for any foe |
+
+**Movement, turns, habits, companions and the upgrade.** Verdict: not satisfied, for one major point. 400 text fights came out as before the plan again, and 500 fights with named flank orders showed no other fault.
+
+| Review point | What was done |
+|---|---|
+| A3, major. A companion told to go round a named foe that no way leads to stood idle, and nothing said why | She fights whoever else there is, whatever her role, until a way opens, and the turn says once that she finds none (section 21) |
+| A4, minor. On the way round the named foe she took a blow in passing that another way of the same length spares her | The way that leaves nobody's reach is tried first |
+
+**What the player sees, contracts, worlds and tools.** Verdict: not satisfied, for one major point.
+
+| Review point | What was done |
+|---|---|
+| C7, major. With "Click to roll" on, "Use it anyway" asked the same again after each click: the offered roll forgot what the player had confirmed. "Go anyway" and a few older questions had the same fault before this plan | What the chosen card confirmed goes on to the roll that is offered |
+| C8, minor. The same standstill as A3 | See A3 |
+| C9, minor. A power aimed next showed the words of the square pointed at for the one before | Each aim starts with no square |

@@ -824,7 +824,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     if resolution is None:
         planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session)
     # A card the player has not rolled yet (a suggestion, an answer) is offered first, as a typed line is (dice.md).
-    offer = None if card.get("rolled") is True else roll_offer(session, resolution, offer_card(planned, reading))
+    offer = None if card.get("rolled") is True else roll_offer(session, resolution, offer_card(planned, reading, card))
     if offer is not None:
         return offer_result(ctx.session_id, text, offer, trace_id=_s(ctx.trace_id))
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=text, action=action)

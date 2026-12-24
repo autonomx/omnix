@@ -8,10 +8,13 @@ from typing import Any
 import pytest
 
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.rules.party.members import member
 from app.apps.rpg.session.turn import run
+from app.apps.rpg.session.turn.planning import PlannedAction
+from app.apps.rpg.session.turn.roll_offer import offer_card, roll_first_scope
 from tests.support.rpg_grid import GridFight
-from tests.unit.rpg.test_companions_on_the_grid import FRONT, ROOM, T1, TOUGH, _by, _fight, _flanked, _turn
+from tests.unit.rpg.test_companions_on_the_grid import BACK, FRONT, ROOM, SHARP, T1, TOUGH, _by, _fight, _flanked, _turn
 from tests.unit.rpg.test_foe_powers import MIRA
 from tests.unit.rpg.test_grid_orders import _here, _with
 from tests.unit.rpg.test_powers import _ability
@@ -84,3 +87,48 @@ def test_she_is_sent_at_the_one_named(monkeypatch: pytest.MonkeyPatch) -> None:
     play = _fight(ROOM, (5, 4), {MIRA: {"cell": (4, 6), "role": FRONT}}, (5, 3), (9, 6), foe=TOUGH)
     _told(play, monkeypatch, "strike", T2)
     assert {row["target_id"] for row in _by(_turn(play), MIRA) if "hit" in row} == {T2}
+
+
+def test_what_the_player_confirmed_stays_confirmed_when_they_roll_it_themselves(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With "Click to roll" on, "Use it anyway" is offered as a roll; the Roll is not asked about again."""
+    play = _fight(ROOM, (2, 4), {MIRA: {"cell": (9, 6), "role": FRONT}}, (5, 2), (8, 6), foe=TOUGH)
+    card = {"family": "ability", "target_id": BURST["ability_id"], "second_target_id": T2}
+    _, asked = _sent(play, monkeypatch, card, BURST)
+    go_on = next(one.action for one in asked.choices if one.label == "Use it anyway")
+    ctx = type("Ctx", (), {"session_id": "s", "player_input": "Use it anyway", "trace_id": "t"})()
+    with roll_first_scope("1"):
+        offered = run._card_turn(ctx, _with(play, BURST), {"type": "card", "card": go_on})["roll_offer"]["card"]
+        assert offered["rolled"] is True and offered["catching"] == [MIRA]
+        _, turn = _sent(play, monkeypatch, offered, BURST)
+    assert not turn.choices and any("Fire Burst" in line for line in turn.lines), turn.lines
+
+
+def test_an_offered_roll_keeps_whose_reach_was_left_and_how_they_go() -> None:
+    planned = PlannedAction(mechanic="fight", ticks=1, reason="attack")
+    reading = IntentCandidate(family="attack", target_id=T2, confidence=1.0, reason="card")
+    card = {"family": "attack", "target_id": T2, "leaving": [T1], "means": "walk", "label": "Go anyway"}
+    assert offer_card(planned, reading, card) == {"family": "attack", "target_id": T2, "leaving": [T1], "means": "walk"}
+    assert offer_card(planned, reading) == {"family": "attack", "target_id": T2}
+
+
+def test_with_no_way_at_all_to_the_one_named_she_fights_the_others(monkeypatch: pytest.MonkeyPatch) -> None:
+    rows = ["#" * 14, *["#" + "." * 8 + "#" + "." * 3 + "#" for _ in range(6)], "#" * 14]
+    play = _fight(rows, (3, 4), {MIRA: {"cell": (3, 6), "role": FRONT}}, (6, 3), (11, 3), foe=TOUGH)
+    _told(play, monkeypatch, "flank", T2)
+    rows_of = [_by(_turn(play), MIRA) for _ in range(3)]
+    assert all({row["target_id"] for row in did if "hit" in row} == {T1} for did in rows_of), rows_of
+    assert [row["target_id"] for did in rows_of for row in did if row.get("kind") == "no_way_round"] == [T2]
+
+
+def test_one_who_keeps_back_and_is_cut_off_strikes_whoever_is_beside_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    rows = ["#" * 14, *["#" + "." * 8 + "#" + "." * 3 + "#" for _ in range(6)], "#" * 14]
+    play = _fight(rows, (1, 1), {MIRA: {"cell": (5, 5), "role": BACK}}, (6, 5), (11, 3), foe={**TOUGH, "moves": "hold"})
+    _told(play, monkeypatch, "flank", T2)
+    assert {row["target_id"] for row in _by(_turn(play), MIRA) if "hit" in row} == {T1}
+
+
+def test_on_the_way_round_the_one_named_she_keeps_clear_of_the_others_where_she_can(monkeypatch: pytest.MonkeyPatch) -> None:
+    play = _fight(ROOM, (12, 5), {MIRA: {"cell": (3, 4), "role": FRONT}}, (6, 4), (11, 4), foe={**SHARP, "moves": "hold"})
+    _told(play, monkeypatch, "flank", T2)
+    assert not [row for row in _by(_turn(play), T1) if row.get("target_id") == MIRA]
+    assert play.who(MIRA)["cell"] == [10, 3]

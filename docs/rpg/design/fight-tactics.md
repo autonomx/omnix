@@ -981,7 +981,7 @@ of section 13 need no bound, and there is no scenario 27.
 
 **The review of the build.** What the plan left open and the review brought up:
 
-- **"Go round" with a foe named.** On the map the order `flank` keeps the foe it names: she goes to that one's far side, and comes back to it every round, also when another is nearer. When they are down, or the fight is over, the order is the plain one again. In a text fight the name changes nothing, as before.
+- **"Go round" with a foe named.** On the map the order `flank` keeps the foe it names: she goes to that one's far side, and comes back to it every round, also when another is nearer. When they are down, or the fight is over, the order is the plain one again. In a text fight the name changes nothing, as before. While no way at all leads to that foe, she fights the others, and the turn says once that she finds no way round.
 - **"The party's order"**, by which foes settle a tie and the lines name the party, is on the map that of the fight, the initiative rolled as it began. The rows' own order comes from their ids and would favour the same companion in every fight.
 - The browser is told neither a foe's powers, its attacks nor its phases, as it isn't told its habit.
 - While a power is aimed, the words beside the grid are those of the chosen square; before one is chosen, those of the square under the pointer or the cursor.

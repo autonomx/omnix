@@ -371,7 +371,12 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(3);
     fireEvent.pointerEnter(container.querySelector('[data-cell="5,1"]')!);  // the words stay those of the chosen square
     expect(screen.getByText('Catches Wolf; Mira is standing in it.')).toBeInTheDocument();
-    fireEvent.pointerLeave(board);
+    // Let go with the pointer still on that square, and aimed again by the keys: nothing is said of the old square.
+    fireEvent.keyDown(board, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: /^Aim Fireball/ }));
+    await waitFor(() => expect(container.querySelectorAll('.rpg-grid-hold')).toHaveLength(2));
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(0);
+    fireEvent.click(container.querySelector('[data-cell="5,2"]')!);
     ['ArrowUp', 'Enter'].forEach((key) => fireEvent.keyDown(board, { key }));
     expect(screen.getByText('Catches Wolf by half.')).not.toHaveClass('rpg-grid-catches-party');
     expect(onCommand).not.toHaveBeenCalled();

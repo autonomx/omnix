@@ -18,6 +18,7 @@ from app.apps.rpg.genesis.worlds.world_bundle import bundle_version
 from app.apps.rpg.genesis.worlds.world_play_sections import draft_findings, parse_play_sections, play_sections_document, with_play_sections
 from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat import distance, foe_powers, spoils, summoning, tactics
+from app.apps.rpg.rules.combat.told import fight_told
 from app.apps.rpg.rules.combat.exchange_lines import exchange
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.party import member_powers, orders
@@ -132,6 +133,7 @@ def test_it_goes_with_its_maker_and_a_foes_last_servant_keeps_no_fight_open() ->
     turn = play.do("attack", T1)
     assert turn.ended == "victory", turn.lines
     assert play.who(wolf)["status"] == summoning.GONE and play.who(wolf)["side"] == summoning.OVER
+    assert not {"attacks", "phases", "powers"} & fight_told(play.combat)["participants"][wolf].keys()
 
 
 def test_a_servant_leaves_nothing_teaches_nothing_and_leads_nobody() -> None:
