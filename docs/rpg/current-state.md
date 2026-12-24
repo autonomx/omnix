@@ -469,8 +469,9 @@ The four strict xfails in the playthrough suite:
   mere questions, and nothing told the model what "this" or "the job" was. Whether a line only wonders is asked of the model
   only where someone here has a plan (`_PLANS_PROMPT`): asked everywhere, it spoiled lines about kin and questions put to
   sellers. The other intent sets read as before, and 200 lines of the general set better: 166 right, 161 before.
-  On `main` the text also reads stealth's lines (intent prompt 48, `_PLANS_PROMPT` 2), and that text is not measured yet:
-  the intent, narration, dialogue and latency gates are owed on it.
+  On `main` the text also reads stealth's lines (intent prompt 48, `_PLANS_PROMPT` 2): 64 of the same 65 lines
+  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt48.json)). The other intent sets and the general one,
+  narration, dialogue and latency are owed on that text.
   Whoever takes the hero for somebody else tells them no trouble of theirs and takes no coin for one
   (`rules/undertakings/confiding.py`, `giving.py`). A story takes no note yet of its person being taken captive or freed.
   Left: near such a plan, a question put to nobody by name ("if I slept here tonight, would anyone mind?") more often gets
