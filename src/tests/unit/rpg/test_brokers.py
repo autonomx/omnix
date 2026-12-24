@@ -7,6 +7,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+import pytest
+
 from app.apps.rpg.foundation.state import access as A
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
@@ -706,6 +708,30 @@ def test_a_job_kept_for_members_says_what_joining_asks_and_so_does_the_heros_sta
     joined = _sim(_joined())
     [line] = [line for line in told_standing(joined) if W.name(W.broker(joined, GUILD)) in line]
     assert "you still need" not in line and L.label(W.broker(joined, GUILD), 0) in line
+
+
+@pytest.mark.parametrize("ended, test_passed, taken_on", [
+    (("completed",) * 5, False, True), (("completed",) * 4 + ("failed",), False, False),
+    (("completed",) * 5, True, False), (("completed",) * 6, True, True)])
+def test_five_jobs_completed_for_a_broker_stand_in_for_an_introduction(ended, test_passed, taken_on) -> None:
+    """Q-1082: five gigs and every quest left a hero at 50 trust where a friend's 75 was asked. The test is no such job."""
+    document = _visited()
+    row = W.broker(_sim(document), GUILD)
+    row["joining"] = {"introduction": True}
+    for index in range(len(ended)):
+        document = _apply(document, [c.JobTaken(broker_id=GUILD, job_id=f"job:{index}", opportunity_id=f"opp:{index}",
+                                                quest_id=f"quest:job-{index}", minute=60)])
+    document = _apply(document, [c.JobEnded(broker_id=GUILD, job_id=f"job:{index}", outcome=outcome, ended_at_minute=600)
+                                 for index, outcome in enumerate(ended)])
+    if test_passed:
+        document = _apply(document, [c.BrokerTestRecorded(broker_id=GUILD, grade=L.grade_id(row, 0), passed=True, day=1)])
+    done = _deal(document, D.request_id("join", GUILD))
+    assert done.refused is not taken_on, done.lines
+    if taken_on:  # nobody vouched, so nobody is said to have
+        assert not any(change.type.startswith("ask_") for change in done.changes)
+        assert S.is_member(_sim(_apply(document, done.changes)), GUILD)
+    else:
+        assert "5 jobs completed for them; you have 4" in done.lines[0]
 
 
 def test_someone_asked_to_vouch_says_whether_they_can(monkeypatch) -> None:

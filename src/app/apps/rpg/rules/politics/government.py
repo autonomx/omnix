@@ -12,6 +12,8 @@ what is open where the hero stands, ``act`` resolves one; ``acts`` carries both 
 - **At a siege:** outside, ``scout`` (a check: the place scouted for a flank); inside, ``sally`` (a battle scene on
   the defenders' side) or ``gate`` (opened for the besiegers: the place falls that night, a ``sabotage`` offence
   against the defender's law).
+- **Under an occupation** (``resistance``): an ``ambush`` ``politics:ambush:<place>`` on a patrol of the garrison, for
+  a job of someone loyal; and the ``promise`` ``politics:promise:<place>`` to fight in the week's rising, given to one.
 
 **In power:**
 
@@ -228,6 +230,9 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
                         {"kind": "found", "place": here, "kit": kit}))
     from app.apps.rpg.rules.family import matches
 
+    from app.apps.rpg.rules.politics import resistance
+
+    out += resistance.acts(simulation, present)
     out += matches.offers(simulation, present)  # the ``marriage`` move: a match (family.md, section 6)
     return out
 
@@ -398,6 +403,10 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
             [f"Your host is ordered to {tactic}."], rolls, False
     if kind == "siege":
         return _siege(simulation, need, record, turn_key=turn_key, day=day)
+    if kind in ("ambush", "promise"):
+        from app.apps.rpg.rules.politics import resistance
+
+        return resistance.act(simulation, need, turn_key=turn_key, day=day)
     if kind == "found":
         return _found(simulation, need, turn_key=turn_key, day=day)
     return [], ["That isn't open to you here and now."], (), True

@@ -775,6 +775,17 @@
       "location_id": "location:market-road:rusty-flagon",
       "sells": [
        {
+        "offer_key": "shared-bed",
+        "service": "lodging",
+        "name": "Shared bed",
+        "description": "Half of a straw bed in the loft over the stable, and whoever comes for the other half.",
+        "price": {
+         "copper": 3
+        },
+        "stock": 8,
+        "restock_per_day": 8
+       },
+       {
         "offer_key": "common-room-cot",
         "service": "lodging",
         "name": "Common room cot",

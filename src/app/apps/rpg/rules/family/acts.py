@@ -13,6 +13,7 @@ family.md, sections 6 to 8). Pure; code decides every answer.
   the family pace's term (Q-386).
 - **adopt** / **foster** (Q-385): a child of the world with no living parent (adopt) or whose parents live (foster),
   with a home; their care begins at the home.
+- **meal** / **bed** (Q-1079): food or a bed for a hero in need, from family or a close friend (``family/help.py``).
 """
 from __future__ import annotations
 
@@ -523,6 +524,10 @@ def act(simulation: Mapping[str, Any], npc_id: str, what: str, *, second: str = 
     stranger = only_knows(simulation, npc_id) if _present(simulation, npc_id) else ""
     if stranger and not what.startswith("name"):  # a name is given to a child, and asks nobody
         return _no(stranger)
+    if what in ("meal", "bed"):  # what those close to the hero give them in need (family/help.py)
+        from app.apps.rpg.rules.family import help as family_help
+
+        return family_help.ask(simulation, npc_id, what)
     if what == "wed":
         return wed(simulation, npc_id)
     if what == "end_marriage":

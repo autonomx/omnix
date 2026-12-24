@@ -35,6 +35,18 @@
             "restock_per_day": 6
           },
           {
+            "offer_key": "shared-bed",
+            "service": "lodging",
+            "name": "A shared bed",
+            "description": "Half of a wide bed under the eaves of the Lantern Below, with a stranger in the other half.",
+            "price": {
+              "silver": 0,
+              "copper": 2
+            },
+            "stock": 8,
+            "restock_per_day": 8
+          },
+          {
             "offer_key": "meal",
             "service": "meal",
             "name": "A hot meal",

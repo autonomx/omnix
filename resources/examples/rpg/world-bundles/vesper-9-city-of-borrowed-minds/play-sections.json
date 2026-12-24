@@ -59,6 +59,8 @@
         "sells": [
           {"offer_key": "night", "service": "lodging", "name": "A capsule bunk for the night",
            "description": "A capsule bunk off every current map.", "price": {"silver": 2}, "stock": 8, "restock_per_day": 8},
+          {"offer_key": "shared-bunk", "service": "lodging", "name": "A shared bunk for the night",
+           "description": "A bunk by the pump room that two people sleep in turns, and the mattress never gets cold.", "price": {"copper": 3}, "stock": 8, "restock_per_day": 8},
           {"offer_key": "noodles", "service": "meal", "name": "Hot noodles", "description": "A bowl of hot noodles.",
            "price": {"copper": 6}}
         ]
@@ -68,7 +70,17 @@
         "location_id": "ent:places:undertone",
         "sells": [
           {"offer_key": "repair", "service": "repair", "name": "Ride repair", "description": "A bike or a cab that broke down on the road, brought in and set running again.",
-           "price": {"silver": 4}}
+           "price": {"silver": 4}},
+          {"offer_key": "shared-cot", "service": "lodging", "name": "A shared cot for the night",
+           "description": "A cot among the donated machines, next to whoever else had nowhere to go.", "price": {"copper": 3}, "stock": 8, "restock_per_day": 8}
+        ]
+      },
+      {
+        "provider_id": "ent:actors:oda-brandt",
+        "location_id": "ent:places:tidebreak-docks",
+        "sells": [
+          {"offer_key": "shared-bunk", "service": "lodging", "name": "A shared bunk for the night",
+           "description": "A bunk in the crew loft that the night picket leaves warm.", "price": {"copper": 3}, "stock": 8, "restock_per_day": 8}
         ]
       },
       {

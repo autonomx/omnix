@@ -227,6 +227,8 @@ def test_a_sleep_to_an_hour_too_near_is_refused_with_when_they_would_wake() -> N
     assert early.lines == ["06:00 is only 5 hours away, and a night's sleep takes 8 hours: you have not slept yet. You "
                            "can sleep and wake at 09:00, or only rest until 06:00."]
     assert [(offer.act, offer.minutes) for offer in early.offers] == [("camp", 480), ("while", 300)]
+    late = _asked(22 * 60 + 16, "sleep", 6)
+    assert late.lines[0].startswith("06:00 is a little less than 8 hours away, and a night's sleep takes 8 hours")
     assert [offer.act for offer in _asked(23 * 60, "sleep", 6).offers] == ["camp"]  # seven hours: no rest is that long
 
 

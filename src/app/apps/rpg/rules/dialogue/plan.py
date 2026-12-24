@@ -607,10 +607,11 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
             new_quests[quest_id] = quest
     from app.apps.rpg.rules.brokers.dealings import board_told, vouching_asked
     from app.apps.rpg.rules.economy import livelihood
+    from app.apps.rpg.rules.family.offered import told as help_told
     from app.apps.rpg.rules.health.asked import care_given, healers_known, named as sickness_named
 
     hero_quests = _hero_quests(simulation, world, speaker_id)
-    common = (*care_given(simulation, speaker_id), *healers_known(simulation, text, speaker_id, here),
+    common = (*help_told(simulation, speaker_id, text), *care_given(simulation, speaker_id), *healers_known(simulation, text, speaker_id, here),
               *sickness_named(simulation, text, here),
               *common_knowledge(world, topics, speaker_id, simulation=simulation))[:4]
     settled, revealed = _settled_now(simulation, speaker_id, carried)

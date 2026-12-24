@@ -580,6 +580,7 @@ def _home_examples(doc: dict, npc: str, tie: dict, tied: dict) -> list:
     return [
         (c.FamilyScene(scene={"kind": "home", "day": 4, "place": "loc:home", "children": [npc]}), doc),
         (c.ChildNamed(npc_id=child, name="Wren"), newborn),
+        (c.HelpGiven(npc_id=npc, what="meal", day=5), doc),
         (c.CarerSet(carer_id="carer:hand:s", carer=carer), doc),
         (c.CarerRemoved(carer_id="carer:hand:s", why="let_go", day=5), hired),
         (c.CarerPaid(carer_id="carer:hand:s", day=7, amount=6, paid=True), hired),

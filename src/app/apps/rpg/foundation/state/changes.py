@@ -30,7 +30,7 @@ from .changes_brokers import (
 from .changes_family import (
     Apprenticed, CareChanged, CarerPaid, CarerRemoved, CarerSet, ChildBorn, ChildExpected, ChildNamed, ClosenessChanged,
     ConflictResolved, ConflictTold, ConversationClosed, ConversationHeard, ConversationJoined, EstateSettled,
-    ExpectingHomeChosen, FamilyScene, FeudEnded, FeudMet, FeudSworn, HeroKinMade, HomeLost, HomeSet, HouseholdOwed,
+    ExpectingHomeChosen, FamilyScene, FeudEnded, FeudMet, FeudSworn, HelpGiven, HeroKinMade, HomeLost, HomeSet, HouseholdOwed,
     KinLearned, KinNewsNamed, KinNewsSent, KinTied, KinUntied, LivesExpected, LivesNamed, LivesSeason, MarriageAsked, MarriageEnded,
     MatchDeclined, MatchMade, MilestoneReached, NewsHeard, PersonBorn, PersonDied, RebandedTold, RelationCaused,
     StallKept, StrainCounted, Wed, WordPassed,
@@ -173,7 +173,7 @@ StateChange = Annotated[
     | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
     | KinNewsNamed
     | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
-    | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
+    | HomeLost | HelpGiven | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
     | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
     | MilestoneReached | ConversationHeard | ConversationJoined | ConversationClosed
     | WorkChanged

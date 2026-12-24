@@ -320,7 +320,7 @@ may take only open jobs (section 6). A job's grade is the opportunity's (section
 |---|---|
 | `fee` | the hero pays it, into the broker's reserve (section 10) |
 | `test` | a test job is completed (section 7) |
-| `introduction` | a member of the broker's group whose trust in the hero is at least 75 (real-people.md's friend) vouches. The hero asks them, and the real-people disposition answers with an ask of a new kind, `introduce` (`AskMade.kind`), met as any ask is met. |
+| `introduction` | a member of the broker's group whose trust in the hero is at least 75 (real-people.md's friend) vouches. The hero asks them, and the real-people disposition answers with an ask of a new kind, `introduce` (`AskMade.kind`), met as any ask is met. Five jobs completed for that broker, its tests not counted, stand in for it (Q-1082, 2026-12-24). |
 | `standing` | standing with the group is `neutral` or better |
 | `level` | the hero's level is at least this |
 

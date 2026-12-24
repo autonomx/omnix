@@ -137,6 +137,11 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
 
         home = home_here(simulation)
         room = {"label": home, "own": True, "place_id": home_place(simulation)} if home else {}
+    helped = None
+    if not room and how == "sleep" and not (for_minutes and for_minutes < SHORT_REST):
+        from app.apps.rpg.rules.family.help import bed_here
+
+        room, helped = bed_here(simulation)  # the bed of somebody close to the hero, in the home they stand in
     now = int(_d(simulation.get("environment")).get("absolute_minutes") or 0)
     if until_hour is not None and not for_minutes and how not in {"sleep", "camp"} and ahead(now, until_hour) < SHORT_REST:
         for_minutes = ahead(now, until_hour)  # "we rest until six", at one in the night, is five hours, a room or none
@@ -177,6 +182,8 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
     camped = _camp_weather(simulation, kind, None)
     if room and not room.get("own"):
         changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
+    if helped is not None:
+        changes.append(helped)
     if full:
         changes.append(RestTaken(location_id=location))
         began = clock(simulation)

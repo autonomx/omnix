@@ -660,10 +660,10 @@ And over three days on the road and in town:
 
   | An ambush on a patrol of the garrison | First values |
   |---|---|
-  | Who offers it | A named person of the place who is loyal to the side that lost it, in the way people already give
-  quests | | What success does | The garrison loses a quarter of the bands that took the place, a half rounded up, and
-  at least one. It never loses its last band | | What failure does | Nothing to the garrison | | What being seen or
-  caught does | It is sabotage under the occupier's law, an offence the game already has |
+  | Who offers it | A named person of the place who is loyal to the side that lost it, in the way people already give quests |
+  | What success does | The garrison loses a quarter of the bands that took the place, a half rounded up, and at least one. It never loses its last band |
+  | What failure does | Nothing to the garrison |
+  | What being seen or caught does | It is sabotage under the occupier's law, an offence the game already has |
 
   | Bands that took the place | Left after each success | A rising is possible, with a resistance of 30 |
   |---|---|---|

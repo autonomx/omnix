@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections import Counter
 from copy import deepcopy
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
@@ -229,6 +229,24 @@ def against_a_boss(document: Mapping[str, Any], number: int, *, most_turns: int 
     return rows[0] if rows else None
 
 
+def _rates(rows: Mapping[str, list[int]]) -> dict[str, float]:
+    return {key: round(won / fought, 3) for key, (won, fought) in sorted(rows.items()) if fought}
+
+
+def enemy_measures(tally: Any, turns: int, _median: Callable[[list[Any]], Any]) -> dict[str, Any]:
+    """Section 17's measures of the enemies met (the whole encounter's, not each creature's)."""
+    return {
+        "creatures_per_100": round(len(tally.met) * 100 / turns, 2),
+        "at_home_share": round(tally.at_home / tally.creatures_met, 3) if tally.creatures_met else None,
+        "ranks_met": dict(sorted(tally.ranks.items())), "group_sizes": dict(sorted(tally.group_sizes.items())),
+        "win_rate_by_rank": _rates(tally.by_rank), "win_rate_by_region": _rates(tally.by_region),
+        "hp_lost_per_encounter": _median(tally.hp_lost), "leaders_met": dict(sorted(tally.leaders.items())),
+        "quiet_share": round(tally.quiet_turns / tally.wild_turns, 3) if tally.wild_turns else None,
+        "boss_win_rate": round(tally.boss_won / tally.boss_fought, 3) if tally.boss_fought else None,
+        "boss_hp_lost": _median(tally.boss_hp_lost),
+    }
+
+
 def _rested(document: Mapping[str, Any]) -> dict[str, Any]:
     ready = deepcopy(dict(document))
     simulation = ready["simulation_state"]
@@ -245,4 +263,5 @@ def _rested(document: Mapping[str, Any]) -> dict[str, Any]:
     return ready
 
 
-__all__ = ["BOSS_SET", "Book", "ENDINGS", "MEASURED_FROM", "TARGETS", "against_a_boss", "boss_report", "boss_set", "fights_report", "missed"]
+__all__ = ["BOSS_SET", "Book", "ENDINGS", "MEASURED_FROM", "TARGETS", "against_a_boss", "boss_report", "boss_set", "enemy_measures",
+           "fights_report", "missed"]

@@ -161,6 +161,16 @@ class HomeSet(_Change):
     home: dict[str, Any] = Field(min_length=1)
 
 
+class HelpGiven(_Change):
+    """Food or a bed given to the hero by somebody close to them (improvements-after-vesper-9.md, 3): the day it was
+    given, kept under who gave it; a bed's is the day its night began."""
+
+    type: Literal["help_given"] = "help_given"
+    npc_id: str = Field(min_length=1)
+    what: Literal["meal", "bed"]
+    day: int = Field(ge=-1)
+
+
 class HomeLost(_Change):
     """The home lost (section 7): a house seized or sold, a rent lapsed; the residents go by rule."""
 

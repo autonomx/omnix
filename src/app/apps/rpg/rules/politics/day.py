@@ -359,9 +359,9 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
                 if row and _int(_d(row).get("since"), -1) == day and _s(_d(row).get("b")) in ruled:
                     lines.append(f"{MESSENGER}{names.get(_s(row['a']), _s(row['a']))} declares war on "
                                  f"{names.get(_s(row['b']), _s(row['b']))}.")
-    fought, said = war.day(state.now, day=day, week=days, week_end=week_end)
+    fought, said = war.day(state.now, day=day, week=days, week_end=week_end, hero_at=hero_at)
     changes += fought
-    lines += _war_words(state.now, said, ruled)
+    lines += _war_words(state.now, said, ruled, on_road=hero_at == "")
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.politics.told import marching
 
@@ -416,13 +416,18 @@ WAR_WORDS = {"battle": "{winner} wins a battle against {loser} at {place}.",
              "sallied": "The sally from {place} costs {by} bands and a day of its siege.",
              "lifted": "{by} gives up the siege of {place}.",
              "occupied": "{by} takes {place}; its law holds it now.",
-             "liberated": "{place} rises and throws out its occupiers."}
+             "liberated": "{place} rises and throws out its occupiers.",
+             "left": "The garrison is gone from {place}; its own law holds it again.",
+             "rising_failed": "{place} rises against {by}, and the rising is put down.",
+             "rising_off": "The night comes, and {place} doesn't rise after all.",
+             "rising_missed": "The night you promised to {place} has passed without you."}
+HERO_ROSE = {"liberated": " You were in it, as you promised.", "rising_failed": " You were in it, and got away."}
 
 
-def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], ruled: set[str] = frozenset()
-               ) -> list[str]:
+def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], ruled: set[str] = frozenset(), *,
+               on_road: bool = False) -> list[str]:
     """What the hero hears of the day's war: at the settlement they are in, and by messenger in the ground of a polity
-    they rule."""
+    they rule. A night they promised and weren't there for is theirs to know wherever they are."""
     from app.apps.rpg.rules import routines
 
     world = _d(_sections.world_model_of(simulation))
@@ -435,14 +440,15 @@ def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], rule
         place = event.get("place", "")
         if event.get("kind") not in WAR_WORDS:
             continue
-        if here and place == here:
+        if here and place == here and not on_road or event["kind"] == "rising_missed":
             prefix = ""
         elif A.sovereign_of(simulation, place) in ruled:
             prefix = MESSENGER
         else:
             continue
         words = {key: names.get(value, value) for key, value in event.items()}
-        out.append(prefix + WAR_WORDS[event["kind"]].format(**{**words, "place": places.get(place, place)}))
+        out.append(prefix + WAR_WORDS[event["kind"]].format(**{**words, "place": places.get(place, place)})
+                   + (HERO_ROSE.get(event["kind"], "") if event.get("hero") else ""))
     return out
 
 

@@ -68,7 +68,9 @@ def unkept(kind: str, now: int, hour: int, least: int) -> tuple[str, tuple[RestO
     if asked < least:
         ends = now + least
         short = (RestOffer("while", hour * 60 % 1440, minutes=asked),) if asked < SHORT_REST else ()
-        return (f"{at} is only {said_length(asked)} away, and a night's sleep takes {said_length(least)}: you have not "
+        short_of = said_length(asked)
+        away = f"only {short_of}" if short_of != said_length(least) else f"a little less than {short_of}"
+        return (f"{at} is {away} away, and a night's sleep takes {said_length(least)}: you have not "
                 f"slept yet. You can sleep and wake at {clock_time(ends)}"
                 + (f", or only rest until {at}." if short else "."),
                 (RestOffer(act, ends % 1440, minutes=least), *short))

@@ -1,0 +1,211 @@
+"""What family and close friends give a hero in need (docs/rpg/improvements-after-vesper-9.md, 3), on the starter town's
+Frost Haven: Bryn is the hero's mother and Tomas their brother, asleep under one roof; Elara, their sister, lives apart."""
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+import pytest
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state import coin_book as B
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import rest, survival
+from app.apps.rpg.rules.dialogue.plan import build_plan
+from app.apps.rpg.rules.economy import market_trade, thrift, trade
+from app.apps.rpg.rules.family import acts, help as H, offered
+from app.apps.rpg.rules.intent.reading import SceneEntity, SceneView
+from app.apps.rpg.session.turn.intent_help import help_asked
+from app.apps.rpg.session.turn.suggestions import suggestions
+from tests.unit.rpg.test_crime_reach import _at
+
+HAVEN = "location:market-road:frost-haven"
+TOWN = "location:market-road:frostpine-hollow"
+MOTHER, BROTHER, SISTER = "npc:bryn", "npc:tomas", "npc:elara"
+NOON, EVENING, NIGHT, DAWN = 12 * 60, 18 * 60, 22 * 60, 6 * 60
+TIES = [{"id": "kin:m", "kind": "parent", "a": MOTHER, "b": "hero", "since": 0, "source": "made"},
+        {"id": "kin:b", "kind": "sibling", "a": "hero", "b": BROTHER, "since": 0, "source": "made"},
+        {"id": "kin:s", "kind": "sibling", "a": "hero", "b": SISTER, "since": 0, "source": "made"}]
+
+
+def _day(npc_id: str, place: str, *, bed: str) -> dict[str, Any]:
+    return {"npc_id": npc_id, "schedule": [
+        {"from_hour": 0, "to_hour": 6, "location_id": bed, "activity": "asleep", "state": "asleep", "kind": "home"},
+        {"from_hour": 6, "to_hour": 24, "location_id": place, "activity": "about", "state": "awake", "kind": "leisure"}]}
+
+
+def _family(minute: int = NOON, *, day: int = 3, hunger: int = 70, coin: int = 0, here: tuple[str, ...] = (MOTHER, BROTHER, SISTER)) -> dict:
+    doc = _at(HAVEN, day * 1440 + minute, here)
+    sim = doc["simulation_state"]
+    world = sim["world_model"]
+    others = [row for row in world["routines"] if row["npc_id"] not in {MOTHER, BROTHER, SISTER, "npc:marta"}]
+    world["routines"] = [*others, _day(MOTHER, HAVEN, bed=HAVEN), _day(BROTHER, HAVEN, bed=HAVEN),
+                         _day(SISTER, HAVEN, bed="location:market-road:market-square")]
+    sim["family"] = {"ties": {row["id"]: row for row in TIES}}
+    sim["survival"] = {**sim["survival"], "hunger": hunger}
+    purse = {"gold": 0, "silver": 0, "copper": coin}
+    sim["player_state"]["currency"] = purse
+    if "currency" in (carried := sim["player_state"].get("inventory_state") or {}):
+        carried["currency"] = dict(purse)
+    return doc
+
+
+def _go_on(doc: dict, changes: list, *, to: int | None = None) -> dict:
+    doc, _ = reduce(copy.deepcopy(doc), list(changes))
+    if to is not None:
+        doc["simulation_state"]["environment"]["absolute_minutes"] = to
+    return doc
+
+
+def _sim(doc: dict) -> dict:
+    return doc["simulation_state"]
+
+
+def _hunger(doc: dict) -> int:
+    return int(survival.body_of(_sim(doc))["hunger"])
+
+
+def _account(doc: dict) -> int:
+    return B.cash_of(market_trade.book_of(_sim(doc)), B.households_of(TOWN))
+
+
+def _stock(doc: dict) -> int:
+    book, model = market_trade.book_of(_sim(doc)), market_trade.model_of(_sim(doc))
+    foods = model["settlements"][TOWN]["accept"]["food"]
+    return sum(int(count) for holder in book["holders"].values() for market in (holder.get("counts") or {}).values()
+               for definition, count in market.items() if definition in foods)
+
+
+def _all_coin(doc: dict) -> int:
+    book = market_trade.book_of(_sim(doc))
+    ledger = book["ledger"]
+    return sum(int(row["amount"]) if isinstance(row, dict) else int(row) for row in (ledger.get(B.MINTED) or {}).values())
+
+
+def test_at_noon_a_parent_offers_food_and_the_hero_eats_it() -> None:
+    doc = _family()
+    assert offered.meal_now(_sim(doc), MOTHER)
+    [row] = offered.told(_sim(doc), MOTHER, "Good day, mother.")
+    assert "food" in row["help_they_offer"] and "bed" not in row["help_they_offer"]
+    plan = build_plan(_sim(doc), MOTHER, "Good day, mother.")
+    assert plan is not None and any("help_they_offer" in fact for fact in plan.context()["common_knowledge"])
+    account, stock, coin = _account(doc), _stock(doc), _all_coin(doc)
+    eaten = acts.act(_sim(doc), MOTHER, "meal")
+    assert not eaten.refused and "gives you" in eaten.lines[0]
+    after = _go_on(doc, eaten.changes)
+    assert _hunger(after) <= _hunger(doc) - 35
+    assert _account(after) < account and _stock(after) < stock and _all_coin(after) == coin
+    assert trade.purse(_sim(after)) == 0
+    assert _sim(after)["family"]["helped"] == {MOTHER: {"meal": 3}}
+
+
+def test_one_meal_a_day_from_one_household_and_a_sister_apart_still_helps() -> None:
+    doc = _family()
+    after = _go_on(doc, acts.act(_sim(doc), MOTHER, "meal").changes)
+    _sim(after)["survival"]["hunger"] = 70
+    for npc_id, said in ((MOTHER, "has fed you today already"), (BROTHER, "of the same household, has fed you")):
+        again = acts.act(_sim(after), npc_id, "meal")
+        assert again.refused and said in again.lines[0] and not again.changes
+        assert "help_given_today" in offered.told(_sim(after), npc_id, "Hello.")[0]
+    assert not acts.act(_sim(after), SISTER, "meal").refused
+    tomorrow = _go_on(after, [], to=4 * 1440 + NOON)
+    assert not acts.act(_sim(tomorrow), BROTHER, "meal").refused
+
+
+def test_the_same_evening_a_bed_and_one_a_night() -> None:
+    doc = _family()
+    fed = _go_on(doc, acts.act(_sim(doc), MOTHER, "meal").changes, to=3 * 1440 + NIGHT)
+    assert offered.bed_now(_sim(fed), MOTHER)
+    assert "a bed for tonight" in offered.told(_sim(fed), MOTHER, "Good evening.")[0]["help_they_offer"]
+    promised = acts.act(_sim(fed), MOTHER, "bed")
+    assert not promised.refused and not promised.changes  # it reserves nothing
+    slept = rest.rest(_sim(fed), "sleep")
+    assert not slept.refused and slept.kind == "room" and "the bed" in slept.lines[0]
+    assert [change for change in slept.changes if isinstance(change, c.HelpGiven)] == [c.HelpGiven(npc_id=MOTHER, what="bed", day=3)]
+    late = _go_on(fed, slept.changes, to=4 * 1440 + 120)
+    assert rest.rest(_sim(late), "sleep").kind != "room"  # a second bed the same night
+    assert acts.act(_sim(late), SISTER, "bed").refused
+    assert rest.rest(_sim(_go_on(late, [], to=4 * 1440 + NIGHT)), "sleep").kind == "room"
+
+
+def test_a_bed_at_two_in_the_morning_is_the_day_befores() -> None:
+    doc = _family(120, day=4)
+    slept = rest.rest(_sim(doc), "sleep")  # both asleep by then: the bed is given all the same
+    assert slept.kind == "room"
+    evening = _go_on(doc, slept.changes, to=4 * 1440 + NIGHT)
+    assert rest.rest(_sim(evening), "sleep").kind == "room"
+
+
+def test_no_bed_by_day_or_where_nobody_close_sleeps() -> None:
+    assert H.bed_here(_sim(_family(NOON))) == ({}, None)
+    doc = _family(NIGHT)
+    _sim(doc)["family"] = {}
+    assert H.bed_here(_sim(doc)) == ({}, None)
+    apart = _family(NIGHT)
+    assert acts.act(_sim(apart), SISTER, "bed").lines == ["Elara has no bed to give you."]
+    assert not acts.act(_sim(apart), SISTER, "meal").refused
+
+
+@pytest.mark.parametrize("short", ["money", "food"])
+def test_an_empty_account_or_market_gives_nothing_and_makes_nothing(short: str) -> None:
+    doc = _family()
+    economy = market_trade.book_of(_sim(doc))
+    if short == "money":
+        economy["households"][B.households_of(TOWN)]["cash"] = 0
+    else:
+        for holder in economy["holders"].values():
+            holder["counts"] = {}
+    refused = acts.act(_sim(doc), MOTHER, "meal")
+    assert refused.refused and not refused.changes and "would feed you, but" in refused.lines[0]
+    assert not offered.meal_now(_sim(doc), MOTHER)
+
+
+def test_who_gives_nothing() -> None:
+    doc = _family()
+    _sim(doc)["relationship_state"] = {MOTHER: {"trust": -5}, "npc:mira": {"trust": 75}}
+    assert acts.act(_sim(doc), MOTHER, "meal").refused
+    assert acts.act(_sim(_family(120)), BROTHER, "meal").lines == ["Tomas is asleep."]
+    assert H.close_to(_sim(doc), "npc:mira") and not H.close_to(_sim(doc), "npc:kael")
+    assert not offered.meal_now(_sim(_family(coin=500)), MOTHER)  # who can pay is offered nothing
+    assert not acts.act(_sim(_family(coin=500)), MOTHER, "meal").refused  # and may still ask
+
+
+def test_a_stranger_and_the_stall_point_to_the_coarse_ration() -> None:
+    doc = _family(coin=1)
+    [row] = offered.told(_sim(doc), "npc:mira", "I'm hungry and have no money.")
+    assert "coarse ration" in row["the_cheapest_food_here"]
+    assert offered.told(_sim(doc), "npc:mira", "Nice weather.") == ()
+    assert offered.told(_sim(_family(hunger=10)), "npc:mira", "I'm hungry.") == ()
+    sold = trade.buy(_sim(doc), f"stall:{TOWN}:ration", f"stall:{TOWN}")
+    assert sold is not None and sold.refused and "a coarse ration" in sold.lines[1]
+    coarse = trade.buy(_sim(_family(coin=0)), f"stall:{TOWN}:coarse_ration", f"stall:{TOWN}")
+    assert coarse is not None and coarse.refused and len(coarse.lines) == 1
+    assert thrift.short_of_food(_sim(doc)) and thrift.short_of_bed(_sim(doc))
+
+
+SCENE = SceneView(entities=(
+    SceneEntity(entity_id=MOTHER, kind="person", names=("Captain Bryn", "Bryn"), here=True),
+    SceneEntity(entity_id="npc:marta", kind="person", names=("Marta",), here=True)), focus_id=MOTHER)
+
+
+@pytest.mark.parametrize("line,kin", [
+    ("Could I have something to eat?", "meal"), ("I ask Bryn for some food.", "meal"), ("Can you spare a meal?", "meal"),
+    ("Do you have anything to eat?", "meal"), ("Please feed me, mother.", "meal"), ("I accept her food.", "meal"),
+    ("I eat with her.", "meal"), ("Can I sleep here tonight?", "bed"), ("I ask Bryn for a bed for the night.", "bed"),
+    ("May I stay the night at your place?", "bed"), ("Do you have a spare bed?", "bed"),
+    ("I'm hungry.", ""), ("How much is a meal?", ""), ("Where can I get something to eat?", ""),
+    ("I buy a meal.", ""), ("I ask Marta for some food.", ""), ("Can I sleep with you?", ""),
+    ("What did you eat today?", ""), ("I sleep until morning.", ""), ("I take the food from the stall and run.", "")])
+def test_what_a_line_asks_of_family(line: str, kin: str) -> None:
+    reading = help_asked(_sim(_family()), SCENE, line, sure=0.9)
+    assert (reading.slots.kin if reading else "") == kin
+    assert reading is None or reading.target_id == MOTHER
+
+
+def test_the_cards_of_a_hero_in_need() -> None:
+    def cards(doc: dict) -> list[str]:
+        return [row.label for row in suggestions(doc)]
+
+    assert "Eat with Captain Bryn" in cards(_family())
+    assert not any(label.startswith(("Eat with", "Sleep in", "Ask Captain Bryn")) for label in cards(_family(coin=500, hunger=10)))
+    assert any(label.startswith("Sleep in the bed Captain Bryn") for label in cards(_family(NIGHT)))

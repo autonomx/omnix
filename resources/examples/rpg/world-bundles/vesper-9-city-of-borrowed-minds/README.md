@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `571facc595aa4719732b4f75c9415322d73f6226dedbf3f05bd9a600c356d7ae`
+Bundle SHA-256: `055d307b185fdbbb98ea2ed015baf8934ca54ff87fdcc01250d577a21b628492`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -35,7 +35,7 @@ Three files beside the catalogue are applied when the bundle is built (`material
   Stack 77. Halden Ferris, hearing officer of the Continuity Window at Black Rain Station, judges the cases of its watch.
 - `map-atlas.json`: what each place is on the map (a town, a building in it, a site, a venue) and how its regions lie. The five settlements of the economy exist because this file says so.
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
-  Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the
+  Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs, the shared bunks at the station, the docks and the Undertone, and Tamsin Rho's news) and the
   steps of every quest: A Clean Signal, and the six contracts (Contract Zero, Borrowed Face, The Last Honest Backup,
   Strikebreaker Protocol, The City Beneath the Tide, Choir in the Static), each its lore's objectives as steps (reach
   a place, talk to someone, pass a check) with its choice as branches that leave a world fact. Without steps a

@@ -38,6 +38,7 @@ from app.apps.rpg.session.turn.intent_asked import (
     asked_of_no_one, care_asked, companion_health, fee_asked, named_care, no_such_place, on_the_way, own_care,
     remedy_held, slept_rough, standing)
 from app.apps.rpg.session.turn.intent_deals import as_named, of_seller, swap, wanted_unsold
+from app.apps.rpg.session.turn.intent_help import help_asked
 from app.apps.rpg.session.turn.intent_lists import all_at_once, by_price, weapon_first
 from app.apps.rpg.session.turn.intent_prompt import (
     CHECK_KINDS, FAMILIES, TRUSTED, _CHECK_SAID, _ORDERS_MEAN, _PLANS_PROMPT, _PROMPT, _SAID_TO,
@@ -795,6 +796,8 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
         # "What goods here could I sell for a profit in another district?" too: what any trader here could say is told.
         return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
                                                     slots=ReadingSlots(status=("caravans" if asked_of_caravans(text) else "trade",))))
+    if not foes and (told := help_asked(simulation, scene, text, sure=TRUSTED)):
+        return ModelReading(reading=told)
     if told := fee_asked(simulation, scene, readings, text, sure=TRUSTED):
         return ModelReading(reading=told)
     if not foes and (told := companion_health(simulation, scene, readings, text, sure=TRUSTED)):
