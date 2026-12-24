@@ -33,6 +33,7 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingSettled,
     WindowOpened,
 )
+from app.apps.rpg.rules.life_stories import causes
 from app.apps.rpg.rules.undertakings import figures as F
 
 DAY = 1440
@@ -127,7 +128,8 @@ def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, s
     if away:
         return [*doubts, *_missed(row, minute, away)]
     seen_by = "watching" if hero and here else ""  # doing nothing, the hero sees it done without them
-    return [*doubts, *module.at_window(simulation, row, minute, since, hero=seen_by)]
+    made = module.at_window(simulation, row, minute, since, hero=seen_by)
+    return [*doubts, *causes.stamped(made, causes.PLAN, undertaking_id)]
 
 
 __all__ = ["due", "settle"]

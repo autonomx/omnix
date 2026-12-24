@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.contracts import CHECK_KINDS as _CHECK_KINDS
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, IntentCandidate, ReadingSlots, SceneView
+from app.apps.rpg.rules.undertakings.moves import is_asking
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -63,7 +64,7 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
              "install or remove an augment, to retrain the hero (respec) or to teach them a power (learn)", frozenset({""})),
     "explore": ("search the area around for what is hidden, explore the land, go deeper in; or hunt for a creature "
                 "to fight (hunt), aimed at it when the line names one; or read the sky for what the weather will do "
-                "(forecast)", frozenset({"", "creature"})),
+                "(forecast; glancing up with no thought of the weather is look)", frozenset({"", "creature"})),
     "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), fill a waterskin, boil "
                   "water clean, or gather materials at a mine or in a forest (dig ore, cut wood) to sell or craft with",
                   frozenset({""})),
@@ -75,8 +76,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "craft": ("make an item from the trade goods the hero carries, at a forge, workbench or table here: aimed at the "
               "thing to make (an offer here like it, or a thing carried)", frozenset({"item", "offer"})),
     "lend": ("borrow money from a lender here (aimed at them), pay a debt back, or lend money to someone here (aimed "
-             "at them); finance says which, money the amount the line names, quantity the days of a loan the hero "
-             "makes", frozenset({"", "person"})),
+             "at them; when SCENE lists lending toward a trouble of theirs, it is undertaking); finance says which, "
+             "money the amount the line names, quantity the days of a loan the hero makes", frozenset({"", "person"})),
     "own": ("property and business: rent a room by the week or a house by the month (a night's bed is bought from the "
             "innkeeper: buy), buy a house, stall or workshop, stock the hero's stall with "
             "goods carried (aimed at them), set its margin (quantity: the percent), draw its takings, sell a holding or "
@@ -119,11 +120,16 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
              "in the money slot), attend a service, be initiated into a faith, renounce one's faith, confess, accept "
              "the penance asked, set out on a pilgrimage, take sanctuary, or attend a funeral held here",
              frozenset({"rite"})),
-    "undertaking": ("a hand in what someone here is up to, aimed at one of its choices listed in SCENE: ask to be let "
+    "undertaking": ("a hand in what someone here is up to, aimed at one of its choices listed in SCENE (by the choice's "
+                    "own id, never the person's): ask to be let "
                     "in on it, lend a hand with a part of it or do that part so it fails, advise doing it a night "
                     "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
-                    "what one of them holds against you, or leave it", frozenset({"undertaking"})),
+                    "what one of them holds against you, or leave it; or give or lend someone here coin toward a "
+                    "trouble of theirs, when SCENE lists that very choice (the sum in the money slot; giving is never "
+                    "a loan to be paid back). What HERO's plans hold is what those choices speak of: a line about the "
+                    "plan or the job that fits a choice is that choice, before talk, party, explore or act",
+                    frozenset({"undertaking"})),
     "stealth": ("cover who the hero is or show their own face again, aimed at one of its choices listed in SCENE: "
                 "pull up a hood, dress as somebody, make up one's face, take the guise off, hide here, or come out of "
                 "hiding; or follow someone unseen to wherever they go next, aimed at that person; or get out somebody who is "
@@ -142,7 +148,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "42",
+    "rpg.turn_intent.readings", "48",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -155,7 +161,8 @@ _PROMPT = prompt_template(
     "with a working in SCENE is hours of work: seek is for the person or thing the line would have found, here or "
     "not; open, for the ward; mend, for the companion or the hero's broken ride; ward guards the camp, for nothing. "
     "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
-    "slots hold only what the line says: quantity (a number), bundles (true when that number counts bundles, boxes or "
+    "slots hold only what the line says: quantity (a number; of a loan the hero makes, for lend or undertaking, the days "
+    "until it is paid back), bundles (true when that number counts bundles, boxes or "
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
     "until_hour (0-23) with tomorrow, rest (while, sleep or camp), status (of STATUS_TOPICS), order (of ORDERS, or the "
     "order HERO lists for a companion's power the line asks them to use: \"Ines, put them out\"), "
@@ -195,7 +202,7 @@ _PROMPT = prompt_template(
     "(borrow, repay or lend, for lend), holding (rent_room, rent_house, buy_house, buy_stall, buy_workshop, stock, "
     "margin, draw, sell_room, sell_house, sell_stall or sell_workshop (the holding it names; sell when it names none), "
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
-    "and coin; also an offering's, for rite), and manner "
+    "and coin; also an offering's, for rite, and a gift's or a loan's toward a trouble, for undertaking), and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out), and given_name (for talk or a claim: the name the hero gives as their own in "
     "this line, word for word, whether or not it is true: \"Call me Tam\" gives Tam; never a name asked after or "
@@ -213,7 +220,9 @@ _PROMPT = prompt_template(
     "though SCENE may not list it, never supposed: the passage they hold on a line (going on with it, rejoining it or "
     "giving it up is move with trip, aimed at nothing, even with the coach or ship out of sight; stopped is true "
     "when it waits to be rejoined), their rides and where each stands (parking one, taking it back, having it mended "
-    "is ride with ride_act), and their close kin by id and tie (a spouse or partner a kin line is asked of). A "
+    "is ride with ride_act), their close kin by id and tie (a spouse or partner a kin line is asked of), and plans: "
+    "what the hero knows people here have in hand, and whether the hero is in it (\"it\", \"this\", \"the job\", \"us\", "
+    "being in or out, said of a plan, is said of these). A "
     "proposal of marriage (\"will you marry me?\") is never talk: it is party aimed at them, with romance ask, or "
     "kin wed when HERO names them the hero's partner. Idioms and figures of speech mean what they mean "
     "(\"give it a rest\" is no rest; \"break a leg\" is no attack). Give no reading for what none of FAMILIES does (a "
@@ -234,6 +243,19 @@ _PROMPT = prompt_template(
     "read from the quoted words. "
     + WORLD_DATA_RULE + "\nPLAYER: {v0}\nCONTEXT: ",
 )
+# The same prompt where someone here has a plan the hero may have a hand in, with whether a line only wonders about that.
+# Said in every scene, it turned questions about other things ("would some rope be worth it?") away from the person they
+# were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
+_SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
+_PLANS_PROMPT = prompt_template(
+    "rpg.turn_intent.readings_with_plans", "2",
+    _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
+        _SLOTS_RULE,
+        "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "
+        "nobody, the hero only weighing or supposing it, or how someone would take it, speaking of the people in it and to "
+        "none of them (\"should I offer them a hand?\", \"would she stop if I talked to her?\"); never for what is put to "
+        "someone here, however it is worded (\"mind if I lend a hand?\", \"Dace, what if I warned them for you?\"). "
+        + _SLOTS_RULE))
 
 
 @dataclass(frozen=True)
@@ -454,9 +476,10 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
             family, reason = "check", "check:deceive"  # a claim is tested (stealth-and-intrigue.md, 6)
         elif slots.claim and reason != "check:deceive":
             slots = slots.model_copy(update={"claim": "", "claim_name": ""})
+        wonders = family == "undertaking" and row.get("wonders") is True
         kept.append(IntentCandidate(family=family, target_id=target or None, target_kind=kind or None,  # type: ignore[arg-type]
                                     confidence=confidence, reason=reason, second_target_id=second or None,
-                                    slots=slots, asks=row.get("asks") is True))
+                                    slots=slots, asks=row.get("asks") is True or wonders, wonders=wonders))
     return sorted(kept, key=lambda reading: -reading.confidence)
 
 
@@ -508,12 +531,18 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     simulation = _d(_sections.simulation_state_of(document))
     choices = _level_choices(simulation, document)
     held = _hero_rows(simulation)
+    template = _PROMPT
+    if any(entity.kind == "undertaking" for entity in scene.entities):  # what its choices speak of (undertakings.md, 9)
+        from app.apps.rpg.rules.undertakings.card import in_hand
+
+        template = _PLANS_PROMPT
+        held.update({"plans": plans} if (plans := in_hand(simulation)) else {})
     context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()}, "SCENE": _scene_rows(scene),
                "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": dict(ORDERS),
                **({"LEVEL_CHOICES": choices} if choices else {}), **({"HERO": held} if held else {}),
                **({"talking_with": scene.focus_id} if scene.focus_id else {}),
                "location": _s(_d(_sections.player_state_of(simulation)).get("location_id"))}
-    prompt = world_prompt(_PROMPT, context, names={"v0": "player_input"}, v0=text[:500])
+    prompt = world_prompt(template, context, names={"v0": "player_input"}, v0=text[:500])
     try:
         raw = gateway.generate(prompt, timeout_s=INTENT_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.0, "max_tokens": 400,
@@ -534,8 +563,17 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     # The line asks when its best reading does: a lower one that would do the deed is not done either.
     line_asks = bool(readings) and readings[0].asks
     asked = [reading for reading in readings if reading.asks or line_asks]
-    readings = [reading for reading in readings if not (reading.asks or line_asks) or (
-        reading.family in _ASKING and (reading.family == "status" or not reading.target_id or reading.target_id in here))]
+    # Asking somebody to be let in on what they are up to, or about it, is done by asking (and is no talk besides),
+    # not by wondering about it.
+    asking = bool(readings) and not readings[0].wonders and is_asking(readings[0].target_id or "")
+
+    def stands(reading: IntentCandidate) -> bool:
+        if asking and (reading.family == "talk" or is_asking(reading.target_id or "")):
+            return reading.family != "talk" and not reading.wonders
+        return not (reading.asks or line_asks) or reading.family in _ASKING and (
+            reading.family == "status" or not reading.target_id or reading.target_id in here)
+
+    readings = [reading for reading in readings if stands(reading)]
     decided = decide(readings)
     if decided.reading is None and decided.between is None:
         answer = answered(asked, scene, choices=choices) if asked else None

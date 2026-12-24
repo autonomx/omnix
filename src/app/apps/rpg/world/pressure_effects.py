@@ -17,6 +17,10 @@ _PRESSURE_STATUSES = frozenset({"active", "escalated", "contained", "resolved"})
 # hero's levers push it as before.
 _RISING = frozenset({"escalating", "volatile"})
 WORLD_ANSWER_SPAN = 10.0
+# What comes back once nothing presses on it any more, and how far (life-stories.md, Q-1008): trade finds its way again
+# to where a region's trade starts when nothing says otherwise. Stability is politics' to draw (Q-344), and what people
+# or stores a pressure cost a region doesn't return by itself.
+COMES_BACK = {"trade_access": 50.0}
 
 
 class PressureEffectRecord(BaseModel):
@@ -102,6 +106,27 @@ def _answered_status(projected: float, *, escalation_threshold: float, resolutio
     return "contained"
 
 
+def _aim(pressure: Mapping[str, Any]) -> tuple[str, str]:
+    """The region and the dimension a pressure bears on."""
+    planned = pressure.get("next_tick_delta")
+    row = planned if isinstance(planned, Mapping) else {}
+    return str(row.get("target_id") or ""), str(row.get("dimension") or "")
+
+
+def _recovery(pressure: Mapping[str, Any], cells: Mapping[str, Any], still_pressed: set[tuple[str, str]]) -> float:
+    """How much of what a resolved pressure took comes back this hour: as much as it took in one, never past where the
+    dimension comes back to, and nothing while another pressure bears on the same."""
+    region, dimension = _aim(pressure)
+    planned = dict(pressure.get("next_tick_delta") or {})
+    if (dimension not in COMES_BACK or (region, dimension) in still_pressed
+            or str(planned.get("operation") or "decrease") != "decrease"):
+        return 0.0
+    values = dict(dict(cells.get(region) or {}).get("values") or {})
+    if dimension not in values:
+        return 0.0
+    return max(0.0, min(max(1.0, float(planned.get("value") or 0)), COMES_BACK[dimension] - float(values[dimension])))
+
+
 def pressure_deltas_for_tick(
     pressure_plan: Mapping[str, Any],
     state: Mapping[str, Any],
@@ -120,6 +145,8 @@ def pressure_deltas_for_tick(
         ),
         key=lambda row: str(row["pressure_id"]),
     )
+    still_pressed = {_aim(row) for row in pressures
+                     if _status_before(str(row["pressure_id"]), pressure_statuses) != "resolved"}
     for pressure_index, pressure in enumerate(pressures):
         pressure_id = str(pressure["pressure_id"])
         pressure_cell = dict(cells.get(pressure_id) or {})
@@ -130,6 +157,23 @@ def pressure_deltas_for_tick(
         trend = str(pressure.get("trend") or "contained")
         status_before = _status_before(pressure_id, pressure_statuses)
         if status_before == "resolved":
+            returned: tuple[str, ...] = ()
+            if back := _recovery(pressure, cells, still_pressed):
+                still_pressed.add(_aim(pressure))  # once an hour, however many pressures bore on it
+                returned = (f"delta:pressure:{tick}:{pressure_id}:recovered",)
+                deltas.append(
+                    WorldStateDelta(
+                        delta_id=returned[0],
+                        tick=tick,
+                        sequence=pressure_index * 10 + 1,
+                        target_id=_aim(pressure)[0],
+                        dimension_id=_aim(pressure)[1],
+                        operation="increase",
+                        value=back,
+                        source_event_id=f"event:pressure:{tick}:{pressure_id}",
+                        source_kind="pressure_tick",
+                    )
+                )
             effects.append(
                 PressureEffectRecord(
                     pressure_id=pressure_id,
@@ -137,7 +181,7 @@ def pressure_deltas_for_tick(
                     trend=trend,
                     severity_before=severity_before,
                     severity_delta=0.0,
-                    affected_delta_ids=(),
+                    affected_delta_ids=returned,
                     status_before="resolved",
                     status_after="resolved",
                     transitioned=False,

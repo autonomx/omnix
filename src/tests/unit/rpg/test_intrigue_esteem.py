@@ -27,7 +27,8 @@ THE_HERO_S_OWN = {
     "rules/family/outcomes.py", "rules/intrigue/captives_day.py", "rules/intrigue/esteem.py", "rules/intrigue/looks.py", "rules/party/callings.py",
     "rules/party/deeds.py", "rules/party/join.py", "rules/party/members.py", "rules/party/pairs.py",
     "rules/party/romance.py", "rules/party/stories.py", "rules/politics/acts.py", "rules/politics/government.py",
-    "rules/powers/bond.py", "rules/quest/layers.py", "rules/quest/progress.py", "rules/quest/settling.py", "rules/undertakings/moves.py"}
+    "rules/powers/bond.py", "rules/quest/layers.py", "rules/quest/progress.py", "rules/quest/settling.py", "rules/undertakings/confiding.py",
+    "rules/undertakings/moves.py"}
 
 
 def _trusting(doc: dict, npc: str, trust: int) -> dict:

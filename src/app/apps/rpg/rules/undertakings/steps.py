@@ -223,13 +223,16 @@ def plan_meeting(simulation: Mapping[str, Any], npc_id: str, other: str, places:
             if hour not in two.hours or hour in busy_one | busy_two:
                 continue
             start = day * MINUTES_PER_DAY + hour * 60
-            counts = _awake_at(simulation, places, start + 30)
-            for place in sorted(places, key=lambda place: (counts[place], place)):
+            reached = {}
+            for place in places:
                 way = _ways(simulation, npc_id, place, hour, settlement, busy_one, one.unfree)
-                theirs = _ways(simulation, other, place, hour, settlement, busy_two, two.unfree)
+                theirs = _ways(simulation, other, place, hour, settlement, busy_two, two.unfree) if way else None
                 if way is not None and theirs is not None:
-                    return {"at": place, "from": start, "to": start + F.STEP_MINUTES,
-                            "way": {key: max(way[key], theirs[key]) for key in way}}
+                    reached[place] = {key: max(way[key], theirs[key]) for key in way}
+            if reached:
+                counts = _awake_at(simulation, list(reached), start + 30)
+                place = min(reached, key=lambda place: (counts[place], place))
+                return {"at": place, "from": start, "to": start + F.STEP_MINUTES, "way": reached[place]}
     return None
 
 
@@ -294,9 +297,12 @@ def take(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str, 
     """What became of a step at its last minute: done where they were there for it, else missed and planned once more,
     and failed on the second miss."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.undertakings.settled_life import settled_lives
 
     undertaking = live(simulation).get(undertaking_id) or {}
     minute = int(step.get("to") or 0) - 1
+    if _s(step.get("does")) == "recruit" and _s(step.get("with")) in settled_lives(simulation):
+        return [StepTaken(undertaking_id=undertaking_id, step_id=_s(step.get("step")), state="failed", minute=minute)]
     where = routines.whereabouts(simulation, minute, since=min(since, minute))
     doers = [npc for npc in (_s(step.get("who")), _s(step.get("with"))) if npc]
     there = all(getattr(where.get(npc), "location_id", None) == _s(step.get("at")) for npc in doers)

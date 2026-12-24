@@ -16,7 +16,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import SettlementWoke, StateChange
+from app.apps.rpg.rules.life_stories import causes
 from app.apps.rpg.rules.undertakings import choose as C
+from app.apps.rpg.rules.undertakings import ending
 from app.apps.rpg.rules.undertakings import steps as S
 from app.apps.rpg.rules.undertakings import troubles as T
 
@@ -30,21 +32,37 @@ def wake(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 
 def troubles_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
-    """The troubles time settles today, then ordinary life's, a settlement at a time."""
+    """The troubles time settles today, what the road ends or brings (``life_stories/road.py``), then ordinary life's,
+    a settlement at a time."""
+    from app.apps.rpg.foundation.state.changes import TroubleBegan, TroubleSettled
+    from app.apps.rpg.rules.life_stories import road
     from app.apps.rpg.rules.settings import undertakings as setting
     from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.settled_life import may_live
 
     out = T.lapses(simulation, day)
     if setting(simulation) == "off":
         return out
     people = residents(simulation)
     fit = set().union(*people.values()) - never_picked(simulation, lawless=False) if people else set()
+    settled = may_live(simulation)
+    lapsed = {_s(change.trouble_id) for change in out if isinstance(change, TroubleSettled)}
+    roads = road.day_of(simulation, day, may=fit | settled, over=lapsed)
+    out += roads
+    taken = {_s(change.trouble.get("who")) for change in roads if isinstance(change, TroubleBegan)}
+    fit, settled = fit - taken, settled - taken  # one new trouble a person a day
     for settlement in C.active(simulation):
-        out += T.ordinary(simulation, day, settlement, list(people.get(settlement) or ()), fit=fit)
-    from app.apps.rpg.foundation.state.changes import TroubleBegan
+        out += T.ordinary(simulation, day, settlement, list(people.get(settlement) or ()), fit=fit, settled=settled)
     from app.apps.rpg.rules.undertakings.kinds.search import lost
 
     return [*out, *lost(simulation, day, pending=sum(isinstance(change, TroubleBegan) for change in out))]
+
+
+def begun_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """What those who have come to lead a settled life were in the middle of (``settled_life.begun_day``)."""
+    from app.apps.rpg.rules.undertakings.settled_life import begun_day as begun
+
+    return begun(simulation, day)
 
 
 def raise_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -57,7 +75,8 @@ def raise_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 
 def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
-    """What has everything opens, what failed ends; and what follows one already done runs its days (a haul kept).
+    """What has everything opens, what failed ends; what follows one already done runs its days (a haul kept), and any
+    other settled one ends (``ending.over``), so nobody is kept busy by a plan that is over.
     Each is read on the world as the ones before it left it (a trial fold): two settles never both take a teacher's
     last place or settle one trouble."""
     from app.apps.rpg.foundation.state.trial import Trial
@@ -77,11 +96,29 @@ def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
                 from app.apps.rpg.rules.aspirations.day import after_undertaking
 
                 made = [*made, *after_undertaking(now, row, made, day)]
-        elif hasattr(module, "follows"):
-            made = module.follows(now, row, day)
+        else:
+            made = ending.over(now, row, day)
+            if not made and hasattr(module, "follows"):
+                made = module.follows(now, row, day)
+        made = causes.stamped(made, causes.PLAN, undertaking_id)
         trial.fold(made)
         out += made
     return out
+
+
+def left_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """What the troubles that have just ended leave behind them (``leaves.left_day``), for those an ordinary trouble may
+    fall to."""
+    from app.apps.rpg.rules.settings import undertakings as setting
+    from app.apps.rpg.rules.undertakings import leaves
+    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.settled_life import may_live
+
+    if setting(simulation) == "off" or not leaves.ended_lately(simulation, day):
+        return []
+    people = residents(simulation)
+    fit = {npc for those in people.values() for npc in those} - never_picked(simulation, lawless=False)
+    return leaves.left_day(simulation, day, people=people, may=fit | may_live(simulation))
 
 
 def law_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -134,5 +171,5 @@ def doubts_acted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return acted_day(simulation, day)
 
 
-__all__ = ["choose_day", "doubts_acted", "doubts_told", "law_day", "others_due", "raise_day", "settle_day", "steps_due", "troubles_day", "wake",
+__all__ = ["begun_day", "choose_day", "doubts_acted", "doubts_told", "law_day", "others_due", "raise_day", "settle_day", "steps_due", "troubles_day", "wake",
            "window_due"]

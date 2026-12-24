@@ -41,7 +41,7 @@ Its magic (powers.md; `powers` and `harm_kinds` in `progression-tree.json`): Arc
   behaviour and loot;
 - 15 quests and the story seeds that lead to them, the town's naming the opening hook a new game can choose;
 - *The Missing Guards*, a quest that is a question with another under it (`docs/rpg/design/deep-quests.md`): what
-  happened to the two guards, and then why they wouldn't come back to town. Its two layers, the three spots that can
+  happened to the two guards, and then why they wouldn't trust the town. Its two layers, the three spots that can
   be searched for it (the tack rail, the culvert, the burnt wagon) and Wenna are Claude's, and wait for the owner's
   review. It is `open`: a campaign that lets the storyteller write layers may grow another under it, and that one may
   use what Bran keeps to himself (`may_use`);

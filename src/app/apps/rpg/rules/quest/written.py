@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import FactEffectsAdded, InventionAdded, LayerAdded, SpotAdded, StateChange
 from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS
 
+from app.apps.rpg.rules.life_stories import moves
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest import record as _record
 from app.apps.rpg.rules.quest import spots as _spots
@@ -604,6 +605,10 @@ def check(document: Mapping[str, Any], quest: Mapping[str, Any], draft: Mapping[
     rests_on = _rests_on(work, draft.get("rests_on"), again=draft.get("offered") is not None)
     clues = _read_clues(work, draft.get("clues"))
     endings, follows = _endings(work, draft.get("endings"))
+    from app.apps.rpg.rules.direction import needed_by
+
+    if why := moves.of_package(work.simulation, "written", moves.moved_by(effects=follows), needed=needed_by(work.quest)):
+        raise _Refused(why)
     minds, loose = _minds(work, draft.get("minds")), _loose_end(work, draft.get("loose_end"))
     brought = _within_the_quest(work, made)
     layer = {"id": work.layer_id, "question": _text(draft.get("question"), 200), "about": _text(draft.get("about"), 300),

@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.state.changes import (
     FactEffectsAdded, GoalAdded, InventionAdded, KnowledgeAdded, LeadUsed, QuestAdded, SecretAdded, StateChange,
 )
 from app.apps.rpg.rules import later
+from app.apps.rpg.rules.life_stories import moves
 
 MINUTES_PER_DAY = 24 * 60
 MAX_PEOPLE, MAX_PLACES, MAX_ITEMS, MAX_CREATURES = 3, 2, 2, 1  # a package's new entries (Q-13: stored in parts)
@@ -780,7 +781,7 @@ def _lead_quest_id(document: Mapping[str, Any], lead_id: str) -> str:
 
 def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any],
                    raw: Mapping[str, Any]) -> list[StateChange]:
-    from app.apps.rpg.rules.direction import allows, counted
+    from app.apps.rpg.rules.direction import allows, counted, needed_by
     from app.apps.rpg.rules.routines import clock
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -842,6 +843,8 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
            # By id: what is shown of them is the places of the stages the hero has come to (public_row).
            "place_names": {entry_id: name for entry_id, name in names.items() if name},
            "reward": reward}
+    if why := moves.of_package(simulation, "written", moves.moved_by(opposition, effects), needed=needed_by(row)):
+        raise _Refused(why)
     changes: list[StateChange] = []
     for change in entries:
         if change.family == "person" and change.entry_id == keeper:  # a new keeper's row carries the secret

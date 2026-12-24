@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 72
+CURRENT_SCHEMA_VERSION = 73
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -825,9 +825,8 @@ def _to_v70_health(document: dict[str, Any]) -> dict[str, Any]:
 
 
 def _to_v71_deep_quests(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 71 (docs/rpg/design/deep-quests.md, section 8): a quest's row may carry layers, a place spots, and a thing
-    the key of what is in it. A campaign keeps the quests it has (Q-829): the version alone keeps an older Omnix from
-    playing a quest it would finish by a visit."""
+    """Version 71 (docs/rpg/design/deep-quests.md, section 8): layers, spots and keys may be there. A campaign keeps its
+    quests (Q-829): the version alone keeps an older Omnix from playing one it would finish by a visit."""
     return document
 
 
@@ -837,6 +836,11 @@ def _to_v72_intrigue(document: dict[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.session.upgrades.intrigue import upgrade_intrigue
 
     return upgrade_intrigue(document)
+
+
+def _to_v73_life_stories(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 73 (docs/rpg/design/life-stories.md, section 10): the version alone keeps an older Omnix from dropping them."""
+    return document
 
 
 # (target version, upcaster), in order. Version 5 marks the interaction
@@ -910,6 +914,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (70, _to_v70_health),
     (71, _to_v71_deep_quests),
     (72, _to_v72_intrigue),
+    (73, _to_v73_life_stories),
 )
 
 
