@@ -11,40 +11,64 @@
       "castable": true,
       "description": "an adult man, calm, measured and warm"
     },
-    "Brother-Static-Vesper-9-City-of-Borrow-3c8d8c": {
+    "Brother-Static-Vesper-9-City-of-Borrow-cd695e": {
       "castable": true,
       "name": "Brother Static (Vesper-9: City of Borrowed Minds)",
-      "description": "a middle-aged man, warm, rhythmic and sing-song",
+      "description": "a middle-aged man, warm, husky and singsong",
       "source": "designed"
     },
-    "The-narrator-Vesper-9-City-of-Borrow-a150f2": {
+    "The-narrator-Vesper-9-City-of-Borrow-ac5f9d": {
       "castable": true,
       "name": "The narrator (Vesper-9: City of Borrowed Minds)",
-      "description": "a woman narrator, low, smoky and tense",
+      "description": "a mature woman, smoky, intimate and tense",
       "source": "designed"
     },
-    "Hollis-Nakagawa-Vesper-9-City-of-Borrow-54a8bd": {
+    "Cato-Mbeki-Vesper-9-City-of-Borrow-486d42": {
+      "castable": true,
+      "name": "Cato Mbeki (Vesper-9: City of Borrowed Minds)",
+      "description": "a big man, deep, soft and formally polite",
+      "source": "designed"
+    },
+    "Hollis-Nakagawa-Vesper-9-City-of-Borrow-237e57": {
       "castable": true,
       "name": "Hollis Nakagawa (Vesper-9: City of Borrowed Minds)",
-      "description": "an older man, soft, breathy and discreet",
+      "description": "an older man, papery, hushed and careful",
       "source": "designed"
     },
-    "Lucho-Ferreira-Vesper-9-City-of-Borrow-ba60ca": {
+    "Lucho-Ferreira-Vesper-9-City-of-Borrow-82bcf0": {
       "castable": true,
       "name": "Lucho Ferreira (Vesper-9: City of Borrowed Minds)",
-      "description": "a cheerful man, warm, quick, breathless baritone",
+      "description": "a middle-aged man, bright, quick and jolly",
       "source": "designed"
     },
-    "Sabeth-Quill-Vesper-9-City-of-Borrow-88b25d": {
+    "Sabeth-Quill-Vesper-9-City-of-Borrow-3782c8": {
       "castable": true,
       "name": "Sabeth Quill (Vesper-9: City of Borrowed Minds)",
-      "description": "a tall woman, husky, dry, crisp and calm",
+      "description": "a woman in her thirties, dry, clipped and wary",
       "source": "designed"
     },
-    "Teodor-Blaine-Vesper-9-City-of-Borrow-87c757": {
+    "Inspector-Nadi-Vale-Vesper-9-City-of-Borrow-b07d5e": {
+      "castable": true,
+      "name": "Inspector Nadi Vale (Vesper-9: City of Borrowed Minds)",
+      "description": "a woman inspector, measured, quietly direct, warm",
+      "source": "designed"
+    },
+    "Oren-Pike-Vesper-9-City-of-Borrow-dcfdcd": {
+      "castable": true,
+      "name": "Oren Pike (Vesper-9: City of Borrowed Minds)",
+      "description": "an older man, wry, quick patter, sly",
+      "source": "designed"
+    },
+    "Priya-Raman-Vesper-9-City-of-Borrow-8a0178": {
+      "castable": true,
+      "name": "Priya Raman (Vesper-9: City of Borrowed Minds)",
+      "description": "a middle-aged woman, clear, measured and patient",
+      "source": "designed"
+    },
+    "Teodor-Blaine-Vesper-9-City-of-Borrow-8a9912": {
       "castable": true,
       "name": "Teodor Blaine (Vesper-9: City of Borrowed Minds)",
-      "description": "a quiet man, soft, hushed, slow and careful",
+      "description": "a quiet man, thin, dry and precise",
       "source": "designed"
     }
   }
