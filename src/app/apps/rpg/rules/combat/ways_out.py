@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
 from app.apps.rpg.rules.combat import distance, hero_turn, summoning
+from app.apps.rpg.rules.combat.exchange_lines import fighter_name
 from app.apps.rpg.rules.combat.hero_acts import PINNED, WHOLE_TURN, Scene, held_fast
 from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.blows import strike
@@ -66,9 +67,10 @@ def how_it_stands(simulation: Mapping[str, Any], *, ours: bool = True) -> str:
     resisted), and the turn's points."""
     combat = _d(_sections.combat_state_of(simulation))
     notes = _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
-    lines = [f"{'You have' if one == 'player' else _s(row.get('name')) + ' has'} {int(row.get('hp') or 0)} of "
+    beasts = [one for one in distance.for_the_hero(combat) if participant(combat, one).get("animal")]
+    lines = [f"{'You have' if one == 'player' else fighter_name(combat, one, subject=True) + ' has'} {int(row.get('hp') or 0)} of "
              f"{int(row.get('max_hp') or 0)} health."
-             for one in (living_party_ids(combat) if ours else []) for row in [participant(combat, one)]]
+             for one in ([*living_party_ids(combat), *beasts] if ours else []) for row in [participant(combat, one)]]
     for foe_id in living_enemy_ids(combat):
         foe = participant(combat, foe_id)
         note = _d(notes.get(_s(foe.get("definition_id"))))

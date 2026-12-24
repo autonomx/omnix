@@ -66,6 +66,15 @@ describe('the fight on the play screen', () => {
     expect(liora.figure).toBeUndefined(); // a person's slot given no person's look draws nothing
   });
 
+  it("draws the hero's animal and a creature called to their side as the creatures they are", () => {
+    const beast = { ...FIGHT.participants['enemy:creature-echo-wolf:1'], side: 'ally', definition_id: 'creature:echo-wolf', look: { plan: 'quadruped' } };
+    const read = (row: object) => buildRpgFight(session({ ...FIGHT, participants: { ...FIGHT.participants, 'animal:1': { ...beast, ...row } } }), 'Wren')
+      ?.fighters.find((fighter) => fighter.id === 'animal:1')?.figure;
+    expect(read({ animal: true })).toMatchObject({ kind: 'creature', seed: 'creature:echo-wolf' });
+    expect(read({ summoned_by: 'player' })).toMatchObject({ kind: 'creature' });
+    expect(read({})).toBeUndefined();
+  });
+
   it('shows one who surrendered, or a member who left the party mid-fight, as out of it', () => {
     const participants = {
       ...FIGHT.participants,

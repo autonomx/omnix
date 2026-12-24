@@ -591,8 +591,23 @@ stays needs four things more, and is built last for that reason:
   If it is on `main` first, step 8 uses its rules: `habits.fitted` gives the animal's size, reach and pace from its
   definition, and the rule about whom a foe turns on becomes a reason in `foe_target`, not a second choice beside it.
 
-It gives no experience and takes none, and brings nothing in a fight the hero ran from: it runs too. The balance run
-decides its numbers before the step is done.
+It gives no experience and takes none, and brings nothing in a fight the hero ran from: it runs too.
+
+**Measured 2026-12-24** (`scripts/rpg_animal_balance.py`, 40 fights at each of levels 4 to 6 against Aurelia's
+creatures): its kind's numbers stand as they are, for a beast of the foe's level is worth no more than a grown companion.
+
+| Beside the hero | Fights won | Health lost | Blows aimed at it | Brought down |
+|---|---|---|---|---|
+| nobody | 0.81 | 0.51 | | |
+| one grown companion | 0.94 | 0.25 | 0.30 | 0.00 |
+| a sky manta, level 4 | 0.93 | 0.29 | 0.23 | 0.02 |
+| the same, guarding | 0.93 | 0.24 | 0.46 | 0.23 |
+| an echo wolf, level 1 | 0.84 | 0.41 | 0.11 | 0.18 |
+| the same, guarding | 0.85 | 0.37 | 0.27 | 0.82 |
+
+A weak one told to guard against foes of four levels more is brought down in most fights; that is the hero's choice, and
+it costs three days and ten trust. In a fight told without a map a lone foe that it struck turns on it in every third
+round, in every second when it guards.
 
 ## 6. State it changes
 
@@ -765,6 +780,10 @@ the narration, intent and latency gates for steps 3 and 7. Two times are measure
 - A look **back** over 10 days (snow before a thaw) can't use a region's stored checkpoint, which stands at the last commit: it walks from
   the campaign's start. The walk is remembered while the process runs, so the first turn after a restart in a long
   campaign is the one to measure. If it shows, the nature step keeps a point of its own 15 days back.
+
+Measured 2026-12-24 on the three shipped worlds' launches: one `lives_at` takes 23 to 31 microseconds, so a table of
+every creature at every place takes 1 to 4 milliseconds. The first look back over 10 days in a campaign of 1,500 days
+takes about 50 milliseconds, once after a restart, and 0.3 after that. No point of its own is kept.
 
 ## 12. Questions for the owner
 

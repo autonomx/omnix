@@ -368,6 +368,17 @@ The playthrough suite has no expected failures left.
 
 ## Open engineering work
 
+- **Living nature** (`design/living-nature.md`; every recommendation taken, owner 2026-12-24; all eight steps built on branch
+  `rpg-living-nature`, not merged; document version 78 there, over fight tactics' 77; `main` has given 78 and 79 since, so the
+  merge renumbers it). Creatures live elsewhere for a season and are met on their way; floods and wildfires come with a sign, a
+  height and an after, close roads for everyone who goes, cost those who stay, drive creatures out and damage a settlement's
+  buildings; the hero knows of one only what they saw or heard. One beast can be won with food or bought, keeps watch, helps a
+  hunt and, once it trusts enough, fights beside its hero. Measured: 3.7 to 5.1 events a year in the shipped worlds; an animal
+  of the foe's level is worth no more than a grown companion (`scripts/rpg_animal_balance.py`). Run: the focused unit tests of
+  each step and its neighbours, the nature playthrough file, the published-world golden, the feature's web tests and types, the
+  maps, the line audit and the architecture lint. Owed: the full unit and playthrough suites (the owner's), the intent,
+  narration and latency gates, since the intent prompt and the narrator's facts changed, whether a reader of the sign alone
+  says what is coming (section 13), and a look at the play screen in a browser.
 - **Professions** (`design/professions.md`; every recommendation taken, owner 2026-12-22; all ten steps built 2026-12-23 on
   branch `rpg-professions`; on `main` since 2026-12-23, merged after building and changing places; document version 75, 73 on its
   branch). What the merge settled is at the end of `design/professions-reviews.md`; no agent has reviewed it. The hero's trades (three at most: learning, able, master), lessons

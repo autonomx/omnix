@@ -58,7 +58,7 @@ def called(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     return f"the {name.casefold()}" if name.casefold() == kind.casefold() else name
 
 
-def _sentence(simulation: Mapping[str, Any], row: Mapping[str, Any], rest: str) -> str:
+def sentence(simulation: Mapping[str, Any], row: Mapping[str, Any], rest: str) -> str:
     said = called(simulation, row)
     return f"{said[:1].upper()}{said[1:]} {rest}"
 
@@ -179,10 +179,10 @@ def comes_along(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[
         waits = _outside(simulation, here, place)
         where = "at the edge of town" if land.settlement(simulation, here) else "outside"
         return ([AnimalChanged(animal_id=row["id"], place=WAITING, place_id=waits, apart=0)],
-                [_sentence(simulation, row, f"waits for you {where}.")])
+                [sentence(simulation, row, f"waits for you {where}.")])
     if how == WAITING and comes and (not apart or here == place):
         return ([AnimalChanged(animal_id=row["id"], place=WITH, place_id=here, apart=0)],
-                [_sentence(simulation, row, "joins you again.")])
+                [sentence(simulation, row, "joins you again.")])
     changes: list[StateChange] = []
     minute = _minute(simulation)
     taken = {_s(gone.get("place_id")) for event in events_of(simulation) for gone in taken_at(event, minute)}
@@ -195,7 +195,7 @@ def comes_along(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[
             changes.append(AnimalChanged(animal_id=row["id"], place_id=min(near, key=lambda one: (near[one], one))))
     elif apart and how == WAITING and _near(simulation, row):
         return ([AnimalChanged(animal_id=row["id"], apart=0)],
-                [_sentence(simulation, row, "is where you left it, waiting for you.")])
+                [sentence(simulation, row, "is where you left it, waiting for you.")])
     return changes, []
 
 
@@ -207,7 +207,7 @@ def left_at_stop(simulation: Mapping[str, Any], stop: str) -> tuple[list[StateCh
         return [], []
     where = stop if row.get("place") == WITH else _s(row.get("place_id")) or stop
     return ([AnimalChanged(animal_id=row["id"], place=WAITING, place_id=where, apart=1)],
-            [_sentence(simulation, row, f"can't come aboard, and waits at {place_name(simulation, where)}.")])
+            [sentence(simulation, row, f"can't come aboard, and waits at {place_name(simulation, where)}.")])
 
 
 def _minute(simulation: Mapping[str, Any]) -> int:
@@ -233,7 +233,7 @@ def day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = None
         return _trusting(simulation, row, max(0, int(row.get("trust") or 0) - BACK_HURT), {
             "state": "well", "place": WITH, "place_id": _here(simulation) or row.get("place_id"), "apart": 0,
             "fed_day": day - 1, "hp": max(1, int(row.get("max_hp") or 1) // 2)}, changes,
-            [*lines, _sentence(simulation, row, "comes back to you, hurt.")])
+            [*lines, sentence(simulation, row, "comes back to you, hurt.")])
     ended, trust, near = day - 1, int(row.get("trust") or 0), _near(simulation, row)
     now: dict[str, Any] = {}
     if int(row.get("fed_day") or 0) < ended:
@@ -244,7 +244,7 @@ def day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = None
         if fed:
             now["fed_day"] = ended
         if near:
-            lines += [_sentence(simulation, row, f"eats {food.named(eaten)}." if eaten else "goes hungry.")
+            lines += [sentence(simulation, row, f"eats {food.named(eaten)}." if eaten else "goes hungry.")
                       ] if eaten or not fed else []
     if int(row.get("hp") or 0) < int(row.get("max_hp") or 0):
         now["hp"] = min(int(row["max_hp"]), int(row.get("hp") or 0) + _tenth(row))
@@ -281,7 +281,7 @@ def _trusting(simulation: Mapping[str, Any], row: Mapping[str, Any], trust: int,
     """What became of it as one change; with no trust left it goes, and may be met again in its grounds."""
     if trust <= 0:
         return ([*changes, AnimalLeft(animal_id=row["id"], reason="trust")],
-                [*lines, _sentence(simulation, row, "has no trust left in you. It is gone, back to its own country.")])
+                [*lines, sentence(simulation, row, "has no trust left in you. It is gone, back to its own country.")])
     if trust != int(row.get("trust") or 0):
         now = {**now, "trust": trust}
     return ([*changes, AnimalChanged(animal_id=row["id"], **now)] if now else changes), lines
@@ -302,24 +302,24 @@ def act(simulation: Mapping[str, Any], verb: str, *, name: str = "", minute: int
     if verb == "name":
         return _name(simulation, row, name)
     if row.get("state") == AWAY:
-        return _no(_sentence(simulation, row, "was hurt and has gone off to lick its wounds. It will be back."))
+        return _no(sentence(simulation, row, "was hurt and has gone off to lick its wounds. It will be back."))
     if not _near(simulation, row):
-        return _no(_sentence(simulation, row, f"isn't here: you left it at {place_name(simulation, _s(row.get('place_id')))}."))
+        return _no(sentence(simulation, row, f"isn't here: you left it at {place_name(simulation, _s(row.get('place_id')))}."))
     if verb == "care":
         return _care(simulation, row, minute // DAY)
     if verb in ("guard", "let_be"):
         return Done([AnimalChanged(animal_id=row["id"], guards=verb == "guard")],
-                    [_sentence(simulation, row, "stands guard before you now." if verb == "guard" else "is at ease.")],
+                    [sentence(simulation, row, "stands guard before you now." if verb == "guard" else "is at ease.")],
                     minutes=ORDER_MINUTES)
     if verb == "stay":
         return _stay(simulation, row)
     if verb == "come":
         comes = admits(simulation, _here(simulation), definition(simulation, row))
         if row.get("place") == WITH:
-            return _no(_sentence(simulation, row, "is at your side already."))
+            return _no(sentence(simulation, row, "is at your side already."))
         return Done([AnimalChanged(animal_id=row["id"], place=WITH if comes else WAITING, apart=0,
                                    place_id=_here(simulation) if comes else None)],
-                    [_sentence(simulation, row, "comes to your side." if comes else
+                    [sentence(simulation, row, "comes to your side." if comes else
                                "can't come in here, and will join you when you are out.")], minutes=ORDER_MINUTES)
     return _no("Do you tell it to stay, to come or to guard, see to it, name it, or let it go?")
 
@@ -327,12 +327,12 @@ def act(simulation: Mapping[str, Any], verb: str, *, name: str = "", minute: int
 def _stay(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> Done:
     here = _here(simulation) if row.get("place") == WITH else _s(row.get("place_id"))
     if row.get("place") == STAYING:
-        return _no(_sentence(simulation, row, "is staying here already."))
+        return _no(sentence(simulation, row, "is staying here already."))
     if is_wayside(here):
         return _no(f"You can't leave {called(simulation, row)} on the open road: tell it to stay at a place you can find "
                    "again.")
     return Done([AnimalChanged(animal_id=row["id"], place=STAYING, place_id=here, apart=0)],
-                [_sentence(simulation, row, f"stays at {place_name(simulation, here)}, living on what it finds, until you "
+                [sentence(simulation, row, f"stays at {place_name(simulation, here)}, living on what it finds, until you "
                                             "call it.")], minutes=ORDER_MINUTES)
 
 
@@ -364,4 +364,4 @@ def _care(simulation: Mapping[str, Any], row: Mapping[str, Any], today: int) -> 
 
 __all__ = ["AWAY", "AWAY_DAYS", "CARE_MINUTES", "Done", "FIGHTS", "KEEPS_WATCH", "TRACKS", "VERBS", "act", "admits", "animal",
            "at_hand", "at_side", "called", "comes_along", "day", "definition", "fights", "first_row", "hungry", "hurt",
-           "keeps_watch", "left_at_stop", "manner", "place_name", "tracks"]
+           "keeps_watch", "left_at_stop", "manner", "place_name", "sentence", "tracks"]

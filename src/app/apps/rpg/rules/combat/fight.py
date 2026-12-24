@@ -86,6 +86,7 @@ from app.apps.rpg.rules.combat.meetings import encounter_foe, named_encounter, n
 from app.apps.rpg.rules.combat.others import advance, member_role_of, until_hero
 from app.apps.rpg.rules.crime.notice import present
 from app.apps.rpg.rules.nature import winning
+from app.apps.rpg.rules.nature.in_fight import animal_in_fight, as_it_stands, came_of_it
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
 HUNTING_ODDS = 3  # a hunting creature acts first in the first round on a seeded 1 in 3
@@ -155,7 +156,8 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
         if participants[npc_id]["hp"] <= 0:
             participants[npc_id]["status"] = "defeated"  # a companion still down from before sits this one out
     foes = [foe_powers.joined(simulation, row) for row in (enemy, *others)]
-    for row in (*foes, *allies):
+    beast = animal_in_fight(simulation)  # the hero's own, after any people beside them (living-nature.md, 5.5)
+    for row in (*foes, *allies, *([beast] if beast else [])):
         settled = habits.fitted(row, alone=len(foes) == 1 and row is foes[0], comes_for=comes_for)
         participants[_s(row["actor_id"])] = {**habits.recalled(simulation, settled), "status_effects": []}
     stances(simulation, participants)
@@ -167,8 +169,9 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
         f"{encounter_id}|hunting", 1, HUNTING_ODDS) == 1
     swift = "swift" in _l(enemy.get("affixes")) and _s(enemy.get("context")) != "passing"
     if unready:  # struck from hiding (stealth-and-intrigue.md, 10): the hero, those beside them, then any foe
-        order.sort(key=lambda row: 0 if _s(_d(row).get("actor_id")) == "player" else 1 if _s(participants.get(
-            _s(_d(row).get("actor_id")), {}).get("side")) == "party" else 2)
+        beside = {actor for actor, row in participants.items() if row["side"] == "party" or row.get("animal")}
+        order.sort(key=lambda row: 0 if _s(_d(row).get("actor_id")) == "player" else (
+            1 if _s(_d(row).get("actor_id")) in beside else 2))
     elif surprised:
         order.sort(key=lambda row: _s(participants.get(_s(_d(row).get("actor_id")), {}).get("side")) != "enemy")
     elif (_s(enemy.get("behaviour")) == "ambushes" or swift or hunting) and not expected:  # a power read it (powers.md, 6)
@@ -207,6 +210,7 @@ def _party_as_it_stands(simulation: Mapping[str, Any], combat: dict[str, Any]) -
         row = participant(combat, _s(companion.get("npc_id")))
         if row and companion.get("hp") is not None:
             row["hp"] = min(int(row.get("max_hp") or companion["hp"]), int(companion["hp"]))
+    as_it_stands(simulation, _d(combat.get("participants")))
     return combat
 
 
@@ -634,7 +638,9 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         minutes = winning.MINUTES
     unfriended, no_more = _was_being_won(simulation, combat, log_start)
     recorded.extend(unfriended)
-    won: list[str] = list(no_more)
+    beasts, of_beast = came_of_it(simulation, combat, log_start)
+    recorded.extend(beasts)
+    won: list[str] = [*no_more, *of_beast]
     after: list[StateChange] = []
     taken_lines: list[str] = []
     down = downed(combat) if ended else set()

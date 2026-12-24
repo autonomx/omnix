@@ -426,7 +426,8 @@ def _with_fighter_looks(shown: Mapping[str, Any], hero: Mapping[str, Any], simul
     people = _people(simulation)
 
     def look(actor_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
-        if row.get("side") == "enemy" or row.get("summoned_by"):  # a creature called to the hero's side is one still
+        # a creature called to the hero's side is one still, and so is their animal
+        if row.get("side") == "enemy" or row.get("summoned_by") or row.get("animal"):
             definition_id = str(row.get("definition_id") or actor_id)
             definition = _d(creatures.get(definition_id)) or row
             return creature_look(definition, key=definition_id, style=style, kind=kind_of(definition))

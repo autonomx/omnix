@@ -235,3 +235,35 @@ def test_a_dog_is_bought_from_a_seller_of_animals_and_one_is_all_a_hero_keeps(la
     assert offer["price"] != {"gold": 0, "silver": 0, "copper": 0}
     again = play.turn("buy the drover's dog")
     assert again["outcome"]["presentation"]["refused"], again["outcome"]
+
+
+def test_an_animal_that_trusts_its_hero_fights_at_their_side_and_keeps_what_the_fight_took(launch) -> None:
+    from app.apps.rpg.rules.nature import animals, winning
+
+    play = launch("starter")
+    _met(play, "hunting")
+
+    def beside(session: dict[str, Any]) -> dict[str, Any]:
+        from app.apps.rpg.foundation.state.changes import AnimalJoined
+        from app.apps.rpg.foundation.state.reducer import reduce
+
+        simulation = session["simulation_state"]
+        simulation["combat_state"] = {}  # the wolf met is left; the next one meets the animal too
+        row = animals.first_row(simulation, winning.definition_of(simulation, WOLF), trust="won", day=_clock(play) // DAY).animal
+        return reduce(session, [AnimalJoined(animal={**row, "trust": 80, "name": "Ash", "guards": True})])[0]
+
+    _edit(play, beside)
+    _met(play, "hunting")
+    ash = play.player_state()["animal"]
+    seen, struck = False, False
+    for _ in range(12):
+        answer = play.whole_turn("attack the wolf")
+        kept, row = play.player_state()["animal"], play.combat().get("participants", {}).get(ash["id"])
+        seen = seen or (row is not None and row["name"] == "Ash" and row["side"] == "ally")
+        if row is not None and row["status"] != "left":
+            assert kept["hp"] == max(0, row["hp"])
+        struck = struck or "Ash" in str(answer["outcome"])
+        if not play.combat().get("active"):
+            break
+    assert seen and struck and not play.combat().get("active")
+    assert (kept["level"], kept["trust"]) == (ash["level"], 80)  # it learns nothing by it, and nobody counted it a member

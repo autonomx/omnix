@@ -53,7 +53,8 @@ RULE_NODES = [
          "the weather would let one begin (proposed.py). What it does to a settlement's buildings is the places' "
          "(rules/places/causes.py). A beast met peacefully can be won with a day's food for its kind on three days "
          "(winning.py, what it eats in animal_food.py) or bought from a seller of animals (sold.py), and the one the hero has "
-         "lives by its trust (animals.py); session/turn/animals.py is the turn spent on either and the cards that offer "
+         "lives by its trust (animals.py) and fights beside them once it trusts enough (in_fight.py; whom a foe turns on is "
+         "combat/tactics.py's); session/turn/animals.py is the turn spent on either and the cards that offer "
          "it. animal_told.py is what the narrator and the play screen are told of it, and its claims checked.",
          [A + "rules/nature/", A + "foundation/state/nature_book.py", A + "session/upgrades/nature.py",
           A + "foundation/state/animal_book.py", A + "foundation/state/changes_animals.py",
@@ -62,7 +63,7 @@ RULE_NODES = [
                     A + "rules/nature/day.py", A + "rules/nature/known.py", A + "rules/nature/roads.py",
                     A + "rules/nature/staying.py", A + "rules/nature/driven.py", A + "rules/nature/burnt.py",
                     A + "rules/nature/news.py", A + "rules/nature/situations.py", A + "rules/nature/proposed.py",
-                    A + "rules/nature/winning.py", A + "rules/nature/animals.py", A + "rules/nature/sold.py",
+                    A + "rules/nature/winning.py", A + "rules/nature/animals.py", A + "rules/nature/in_fight.py", A + "rules/nature/sold.py",
                     A + "rules/nature/animal_told.py", A + "session/turn/animals.py",
                    A + "world/nature_map.py", A + "foundation/state/nature_book.py"],
          invariants=["Where a creature lives is asked of ecology.lives_at alone.",
@@ -78,6 +79,7 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_nature_situations.py", "src/tests/unit/rpg/test_nature_settlements.py",
                 "src/tests/unit/rpg/test_nature_animals.py", "src/tests/unit/rpg/test_nature_animal_turns.py",
                 "src/tests/unit/rpg/test_nature_sold.py", "src/tests/unit/rpg/test_nature_animal_told.py",
+                "src/tests/unit/rpg/test_nature_animal_fight.py", "src/tests/unit/rpg/test_nature_animal_balance.py",
                 "src/tests/rpg/playthrough/test_living_nature.py"], docs=["docs/rpg/design/living-nature.md"]),
     node("powers", "Powers", "rules",
          "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is "

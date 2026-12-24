@@ -8,6 +8,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.rules.combat.tactics import prey
 from app.apps.rpg.rules.powers.contract import Power
 
 
@@ -20,8 +21,8 @@ def sees(combat: Mapping[str, Any], ground: Any, actor_id: str, other: str) -> b
 
 
 def seen(combat: Mapping[str, Any], ground: Any, actor_id: str, those: Iterable[str] | None = None) -> list[str]:
-    """Of ``those``, or of everyone of the other side still in the fight, whom somebody sees from where they stand."""
-    others = distance.against(combat, actor_id) if those is None else those
+    """Of ``those``, or of everyone of the other side they would go for, whom somebody sees from where they stand."""
+    others = prey(combat, actor_id) if those is None else those
     return [other for other in others if sees(combat, ground, actor_id, other)]
 
 
