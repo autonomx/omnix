@@ -59,6 +59,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.story_arc` | A stalled story is tried again or let go | enforced | `rules/arc/choices.py` | `unit/rpg/test_story_arc.py::test_a_stalled_thread_retries_each_day_and_after_three_failed_days_offers_retry_and_let_go` |  |
 | `mechanic.work` | Work for an employer here pays the market's wage | enforced | `rules/economy/livelihood.py` | `unit/rpg/test_world_economy_livelihood.py::test_the_hero_works_for_an_employer_here_at_the_markets_wage` |  |
 | `mechanic.craft` | An act of a trade: making a thing, taking one apart, studying, a lesson, a pattern, giving a trade up | enforced | `rules/economy/crafting.py` | `unit/rpg/test_world_economy_livelihood.py::test_a_strong_craft_makes_the_piece_finer_and_a_unique_is_never_made` |  |
+| `mechanic.game` | A game with somebody, a stake given back, and a festival's contest entered, taken part in or watched | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_a_sitting_for_coin_moves_the_same_sum_both_ways` |  |
 | `mechanic.lend` | A loan bears interest each week | enforced | `rules/economy/credit.py` | `unit/rpg/test_world_economy_property.py::test_a_moneylender_lends_at_their_rate_and_interest_is_added_each_week_exactly` |  |
 | `mechanic.own` | Property, business and stakes | enforced | `rules/economy/property.py` | none yet |  |
 | `mechanic.steal` | A pocket picked unseen gives coin, and once a day | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_a_pocket_unseen_gives_coin_and_a_second_try_that_day_is_refused` |  |
@@ -976,6 +977,34 @@ The reasons are in [professions.md](design/professions.md).
 | `craft.masters_word` | A master's piece made before others is a deed that the word carries, and it can bring an order | enforced | `rules/word/deeds.py` | `unit/rpg/test_crafts_orders.py::test_the_word_of_a_masters_piece_reaches_a_shop_that_never_saw_one` |  |
 | `craft.told` | The turn's card says a pattern learned, a level reached and a trade given up | enforced | `narration/presentation/outcome_facts.py` | `unit/rpg/test_crafts_orders.py::test_the_outcome_card_states_a_pattern_a_level_and_a_trade_given_up` |  |
 | `trade.before` | A running campaign keeps what it could make; a new one starts with no trade | enforced | `session/upgrades/trades.py` | `unit/rpg/test_crafts_turn.py::test_a_new_game_starts_with_no_trade_and_is_told_nothing` |  |
+
+## Games and contests
+
+The reasons are in [leisure.md](design/leisure.md).
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `game.sitting` | A sitting is an hour with somebody here, awake and free, three a day with each | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_who_does_not_sit_down_and_why` |  |
+| `game.lead` | Both sides' differences are one number on the hero's die, three at most either way | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_the_lead_is_never_more_than_three_and_says_why` |  |
+| `game.tie` | A tie moves no coin, and counts as a sitting | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_a_tie_moves_no_coin_and_counts` |  |
+| `game.stake` | The most to stake is the least of two hours' pay, the hero's purse, what the other brought and has, and what is left of the day's limit | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_a_stake_too_high_is_refused_with_the_most` |  |
+| `game.limit` | Four hours' pay ahead in a market, and there is no more coin there that day | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_ahead_by_the_limit_there_is_no_more_coin_here_today` |  |
+| `game.free` | A child, one without an account and one who has lost what they brought play for nothing alone | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_who_plays_for_nothing_alone` |  |
+| `game.given_back` | A stake won can be given back while no time has passed, once | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_a_stake_given_back_at_once_and_only_once` |  |
+| `game.regard` | An evening brings a little regard, two points at most in seven days | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_a_second_stake_given_back_that_week_gives_no_more_regard` |  |
+| `game.wagers` | Without Coin wagers no coin is staked, and nobody cheats | enforced | `rules/leisure.py` | `unit/rpg/test_leisure_games.py::test_coin_wagers_off_leaves_the_games` |  |
+| `game.cheat` | A cheat that comes off wins the sitting, one that fails ends it; it is tried once a day with each | enforced | `rules/crime/cheat.py` | `unit/rpg/test_leisure_cheating.py::test_what_happened_decides_the_act` |  |
+| `game.cheat_barred` | Who noticed plays no more with the hero for thirty days | enforced | `rules/crime/cheat.py` | `unit/rpg/test_leisure_cheating.py::test_who_noticed_plays_no_more_for_a_month` |  |
+| `game.cheat_fine` | Cheating is reported and fined by the law's own rules, more lightly than a picked pocket | enforced | `rules/crime/cheat.py` | `unit/rpg/test_leisure_cheating.py::test_the_fine_is_two_meals_and_twice_the_coin` |  |
+| `contest.draw` | Eight or four take part, drawn the same however often it is asked; too few call it off and the fee goes back | enforced | `rules/contests.py` | `unit/rpg/test_leisure_contests.py::test_a_contest_is_of_eight_or_four_with_every_bout_once_and_one_winner` |  |
+| `contest.shut` | A fair's place that can't be used calls the contest off: no time stops for it, and the fee is given back | enforced | `rules/contests.py` | `unit/rpg/test_leisure_contests.py::test_a_place_that_shuts_calls_it_off_and_the_fee_goes_back` |  |
+| `contest.prizes` | The fees make the prizes, the winner's more than the second's, and an author's prize is given once | enforced | `rules/contests.py` | `unit/rpg/test_leisure_contests.py::test_the_winner_gets_more_than_the_second_and_neither_more_than_there_is` |  |
+| `contest.noon` | A wait, sleep and time away stop for a contest the hero has entered; who comes too late has lost the place | enforced | `rules/contests.py` | `unit/rpg/test_leisure_contests.py::test_a_wait_stops_for_a_contest_entered` |  |
+| `contest.word` | Word of a contest won stays in the settlement | enforced | `rules/contests.py` | `unit/rpg/test_leisure_contests.py::test_word_of_a_contest_won_stays_in_the_settlement` |  |
+| `game.authored` | A world's own games are what its people play; dice where it lists none | enforced | `genesis/worlds/play_sections_leisure.py` | `unit/rpg/test_leisure_forge.py::test_a_world_says_what_its_people_play_and_what_its_fair_is_held_for` |  |
+| `contest.released` | A contest is of one of the world's own games that isn't chance, and its prize a thing of the world | enforced | `genesis/worlds/leisure_checks.py` | `unit/rpg/test_leisure_forge.py::test_a_contest_is_one_of_the_worlds_own_games_and_its_prize_a_thing` |  |
+| `game.forged` | A forged world has five games at most, and a contest for every festival | enforced | `genesis/forge/world_forge_leisure.py` | `unit/rpg/test_leisure_forge.py::test_publication_keeps_five_games_and_gives_every_festival_a_contest` |  |
+| `game.worlds` | Each shipped world has a game of each kind, and a contest for each festival | enforced | `genesis/worlds/play_sections_leisure.py` | `unit/rpg/test_leisure_worlds.py::test_each_festival_has_a_contest_in_a_town` |  |
 
 ## Not our rules
 

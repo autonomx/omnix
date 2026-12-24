@@ -32,6 +32,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('a throw against somebody else (leisure.md)', () => {
+  const GAME: RpgDiceRollPreview = { label: 'Hazard · Hollis', low: 2, high: 12, natural: 9, bonus: 2, total: 11, against: 8,
+    against_label: 'Hollis', result: 'success', chosen: true, contested: true };
+
+  it('is two six-sided dice, and is won or lost', () => {
+    expect(diceLine(GAME)).toContain(', won');
+    expect(diceLine({ ...GAME, result: 'failure' })).toContain(', lost');
+    expect(diceLine(SNEAK)).toContain(', failure');
+  });
+
+  it('is offered without what is thrown against it', () => {
+    renderWithProviders(<RpgRollOfferCard offer={{ ...OFFER, command: 'I play dice.', label: 'Hazard', low: 2, high: 12, against: null, against_label: '', contested: true }} onRoll={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Roll 2d6' })).toBeInTheDocument();
+    expect(screen.queryByText('Difficulty')).toBeNull();
+  });
+});
+
 describe('the dice settings (Q-127)', () => {
   it('are on until turned off, and kept on the device', () => {
     expect(rpgClickToRoll()).toBe(true);

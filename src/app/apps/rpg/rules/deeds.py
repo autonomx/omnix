@@ -59,7 +59,8 @@ from app.apps.rpg.foundation.state.changes import (
 
 _WON = frozenset({"strong", "success"})
 CRIMES = {"theft": "theft", "pickpocket": "theft", "trespass": "trespass", "break_in": "trespass",
-          "burn": "arson", "bribery": "bribe_refused", "escape": "escape", "jailbreak": "jailbreak"}
+          "burn": "arson", "bribery": "bribe_refused", "escape": "escape", "jailbreak": "jailbreak",
+          "cheat": "deceive"}  # at a game: a lie to whoever sits across the table, not a theft (leisure.md, 2.5)
 # What only conduct counts, by the hero's move in someone's undertaking.
 PART_DEEDS = {"threaten": "threatened_plan", "inform": "informed", "answer_need": "need_answered",
               "take_share": "shared_theft", "take_bag": "shared_theft"}

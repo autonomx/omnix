@@ -51,6 +51,16 @@ describe('RpgAroundYou', () => {
     expect(join).toHaveBeenLastCalledWith(THREAD, 'npc:orik');
   });
 
+  it('shows the fair\'s contest even with both talk settings off', async () => {
+    aroundYou.mockResolvedValue({ shown: false, threads: [], contest: { id: 'f:1', name: 'The archery', festival: 'Harvest fair',
+      place: 'The Grove', stage: 'open', said: 'It begins at 14:00.', fee: '', first_prize: '', second_prize: '', rounds: [],
+      actions: [{ label: 'Enter', command: 'I enter the archery.', card: { family: 'contest', act: 'enter' } }] } });
+    const play = vi.fn();
+    renderWithProviders(<RpgAroundYou onCardAction={play} sessionId="c1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Enter' }));
+    expect(play).toHaveBeenCalledWith('I enter the archery.', { family: 'contest', act: 'enter' });
+  });
+
   it('shows the gist while the lines are written, and nothing while both talk settings are off', async () => {
     aroundYou.mockResolvedValue({ shown: true, threads: [{ ...THREAD, state: 'pending', lines: [] }] });
     const { unmount } = renderWithProviders(<RpgAroundYou onPlay={vi.fn()} sessionId="c1" />);

@@ -21,7 +21,7 @@ from . import state as S
 from . import world as W
 
 KILL, VIOLENCE, THEFT = W.SACRED_PLACE_TABOOS
-SACRED_KINDS = {"theft": THEFT, "pickpocket": THEFT, "assault": VIOLENCE, "killing": KILL}
+SACRED_KINDS = {"theft": THEFT, "pickpocket": THEFT, "cheat": THEFT, "assault": VIOLENCE, "killing": KILL}
 SACRED_KITS = ("theocratic", "sect")
 SANCTUARY_DAYS = 7
 COOLDOWN_DAYS = 30

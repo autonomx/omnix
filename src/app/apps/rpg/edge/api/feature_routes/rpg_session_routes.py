@@ -562,6 +562,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         from app.apps.rpg.session.turn.narration_timing import with_narrations
 
         session = dict(with_narrations(session))  # turns narrated after their commit read theirs from the table
+        from app.apps.rpg.edge.api.payloads.contest_view import with_contest
         from app.apps.rpg.edge.api.payloads.table_look import table_look
         from app.apps.rpg.session.around_you import around_you
         from app.apps.rpg.session.turn.suggestions import offered_now
@@ -572,7 +573,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                 "session_id": session_id,
                 "session": session,
                 "game": session.get("state", {}),
-                "around_you": around_you(session_id, session),  # the strip's threads (ambient-talk.md, 5)
+                "around_you": with_contest(around_you(session_id, session), session),  # ambient-talk.md, 5
                 "suggestions": offered_now(session),  # until a turn's own come: they live only in the open page
                 "table": table_look(session),  # what the play screen dresses itself by (play-screen-look.md, 6.4)
             }
@@ -805,11 +806,12 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         """Overheard conversations' lines by id (comma-separated), each with its state; only those the campaign's
         document lists (ambient-talk.md, 5). With no ids, the "Around you" strip itself, which the rail re-reads
         after each turn and while a thread is pending."""
+        from app.apps.rpg.edge.api.payloads.contest_view import with_contest
         from app.apps.rpg.session.around_you import around_you, lines_by_ids
 
         session = _session_or_404(session_id)
         if not ids.strip():
-            return {"ok": True, "lines": {}, "around_you": around_you(session_id, session)}
+            return {"ok": True, "lines": {}, "around_you": with_contest(around_you(session_id, session), session)}
         return {"ok": True, "lines": lines_by_ids(session_id, session, ids.split(","))}
 
     @router.get(

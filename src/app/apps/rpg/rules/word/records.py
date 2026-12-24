@@ -37,12 +37,13 @@ BASE_WEIGHT = {"killed": 3, "finished": 3, "spared": 2, "attacked": 1, "defeated
                "gave": 1, "helped": 2, "kept_word": 1, "broke_word": 2, "lied": 2, "died": 1, "took_office": 3,
                "lost_office": 3, "battle": 3, "siege": 3, "liberated": 3, "occupied": 4, "fought": 3, "told": 1,
                "profaned": 2, "renounced": 1, "healed": 2, "outbreak": 3, "brought_sickness": 2, "rescued": 2,
-               "repaired": 1, "built": 1, "gave_to_town": 2, "burned": 3, "mastered": 3}
+               "repaired": 1, "built": 1, "gave_to_town": 2, "burned": 3, "mastered": 3,
+               "won_contest": 1, "cheated": 1}
 TRAITS = {"killed": ("deadly",), "finished": ("deadly", "cruel"), "spared": ("merciful",), "rescued": ("brave",), "attacked": ("cruel",),
           "defeated": ("brave",), "robbed": ("outlaw",), "offence": ("outlaw",), "gave": ("generous",),
           "helped": ("helpful",), "kept_word": ("trustworthy",), "broke_word": ("oathbreaker",), "lied": ("liar",),
           "fought": ("brave",), "profaned": ("profane",), "healed": ("merciful",), "repaired": ("helpful",),
-          "built": (), "gave_to_town": ("generous",), "burned": ("outlaw", "cruel")}
+          "built": (), "gave_to_town": ("generous",), "burned": ("outlaw", "cruel"), "won_contest": (), "cheated": ("liar",)}
 HERO_ACTS = frozenset(TRAITS)  # the hero's kind of deeds: a claim or a tale names one of these
 LETHAL = frozenset({"killed", "finished"})
 CROWD = 5  # onlookers for the crowd's +1 (section 4)

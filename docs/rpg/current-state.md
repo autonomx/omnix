@@ -65,6 +65,10 @@ The playthrough suite has no expected failures left.
   Claude wrote for Aurelia, Vesper-9 and Market Road: the perks and the two styles of six skills, in each world's
   `progression-tree.json`. The full suites and the intent, narration and latency gates are owed. Masteries stay at
   level 9 (decided 2026-12-24), though no simulated hero reached it in 1,500 turns.
+- Leisure ([leisure.md](design/leisure.md)): play an evening and a contest, and read the three games and the
+  contests Claude wrote for each of Aurelia, Vesper-9 and Market Road. One finding: a cheat pays more an hour than Q-1076
+  was told, 0.8 to 1.6 of an hour's work before any fine (0.95 to 1.2 in the question). The day's limit still holds it to
+  half a day's work.
 - Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
   house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
 - Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
@@ -385,6 +389,17 @@ The playthrough suite has no expected failures left.
   satisfied in the second round (`design/professions-reviews.md`); the minor points of that round are mended and tested, and
   have had no reading of their own. Owed: the full unit and playthrough suites (the owner's), and the intent (with `scripts/rpg_owed_intent_gates.py --set craft`), narration, latency and World Forge model gates: the intent
   prompt is version 59 (5 with people's plans), measured last at 53, and the forge asks five more fields of a thing.
+- **Leisure** (`design/leisure.md`; Q-1042 to Q-1046, Q-1065 to Q-1068, Q-1075 and Q-1076 decided as recommended, owner
+  2026-12-24; all four steps built, on `main` since 2026-12-24; agent review of the build satisfied in round 2; document version 79). An hour's game with
+  somebody present, for nothing or for their own coin (`rules/leisure.py`): the stake is at most two hours' pay, and four
+  hours' pay ahead closes a market's tables for the day; a stake won can be given back. A festival's contest at noon, for
+  eight or four, with a fee, prizes and word of the winner (`rules/contests.py`). Cheating by crime's own rules, more
+  lightly than a pocket (`rules/crime/cheat.py`). A world's games and contests in its bundle (version 6), the world editor
+  and World Forge; three games for each shipped world and a contest for each of its festivals. Setting: **Coin wagers**.
+  Measured: honest play pays less than work in every market (the note's section 12). Run: the focused unit tests of each
+  step and their neighbours, the published-world golden, the feature's web tests, types and lint, the architecture lint
+  and the line audit. Owed: the full unit and playthrough suites (the owner's), and the narration, latency and World Forge
+  gates; the intent prompt is version 65
 - **Perks and styles** (`design/perks-and-styles.md`; Q-1047 to Q-1058 decided as recommended, owner 2026-12-24; all seven
   steps built, on `main` since 2026-12-24 with fight tactics; document versions 76 and 77). Practice
   past a full bar is kept, up to two ranks beyond the one bought; a failure at something hard teaches half; the same try

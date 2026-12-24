@@ -29,6 +29,8 @@ Its magic (powers.md; `powers` and `harm_kinds` in `progression-tree.json`): Arc
 
 What its people make (professions.md; `professions` in `world.source.json`): smithing, carpentry and healing can each be followed from a first lesson to a master's piece. Elara (the smith), Tomas (a carpenter before he carried loads) and Marta (the healer) teach what they know; the makings of the finer things are in the Watch Armourer's Notes (sold at Elara's stall) and the Bowyer's Pattern Book (Bran's), and Marta teaches her winterheart tincture. Nobody here is a master of a trade, so the last of each is learned alone. Eight things were added for it: a hedging axe, two swords, a longbow, a cordial, the tincture and the two writings. The recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
 
+What its people play (leisure.md, section 6; `games` in `world.source.json`, each festival's `contest` in its `belief`): dice, which are chance; archery, a skill of the eye with a bow; and back-hold wrestling, which is strength. The road towns shoot for the Founding Day prize and the northfolk wrestle at First Thaw, where the winner is also given a pass-walker's cordial. The games and contests are Claude's, and wait for the owner's review.
+
 ## Included content
 
 - 11 places in 5 regions, joined by 11 roads with travel times, from the Rusty Flagon up the trade road to

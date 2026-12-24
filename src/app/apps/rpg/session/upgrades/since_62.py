@@ -138,6 +138,17 @@ def _to_v78_a_storys_concern(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_life_stories(document)
 
 
+def _to_v79_leisure(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 79 (docs/rpg/design/leisure.md, section 6): games, wagers and contests. An old campaign has played none:
+    it gets the empty section, and has dice by default."""
+    from app.apps.rpg.foundation.state import access
+
+    simulation = access.simulation_state_of(document)
+    if isinstance(simulation, dict) and access.leisure_of(simulation) is None:
+        simulation["leisure"] = {}
+    return document
+
+
 SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (62, _to_v62_undertakings),
     (63, _to_v63_others),
@@ -156,6 +167,7 @@ SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (76, _to_v76_perks),
     (77, _to_v77_fight_squares),
     (78, _to_v78_a_storys_concern),
+    (79, _to_v79_leisure),
 )
 
 __all__ = ["SINCE_62"]

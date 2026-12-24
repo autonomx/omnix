@@ -30,12 +30,15 @@ own intent call on RPG's route (``--model``, ``--effort``) and played through ``
 - ``craft`` (professions.md, sections 10 and 12; the ``craft`` family): the starter town's market, where a smith and a
   carpenter stand, the hero learning smithing with goods and made things in the pack. Every act of a trade, and talk that is none.
   Then a lesson that reaches no new level and a piece taken apart in vain, with the model writing the answer.
+- ``game`` (leisure.md, section 8; the ``game`` family with its ``play`` and ``cheat``): the starter town's tavern with
+  coin to stake, the same just after a stake won from Mira, and the fair of the town's archery, in the morning and at
+  noon with the hero entered. Games, contests and cheating, and the lines about cheating that are none.
 
 Item text may hold ``{greedy}``, ``{trusted}``, ``{candidate}`` and ``{office}``: the names the politics scene was
 given, filled in at run time (the set doesn't know which holder is greedy until the world is launched). An item is
 scored on its family (the eval's ``same_family``), on its target (``target`` a fragment of the reading's target id,
 "" for none expected, "*" for any), and on its slots (``slots``: each named slot must hold one of the values given;
-``by`` is matched as a word in the slot's text). ``--probe`` prepares the scenes with the scripted model and prints
+``by``, ``game`` and ``money`` are matched as a word in the slot's text). ``--probe`` prepares the scenes with the scripted model and prints
 what each offers, with no model call.
 
     OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \\
@@ -64,9 +67,10 @@ SETS = ROOT / "resources" / "benchmarks" / "rpg"
 FILES = {"politics": SETS / "politics_set" / "politics.jsonl", "kin": SETS / "kin_set" / "kin.jsonl",
          "travel": SETS / "travel_set" / "travel.jsonl", "combat": SETS / "combat_set" / "combat.jsonl",
          "undertaking": SETS / "undertaking_set" / "undertaking.jsonl",
-         "aspiration": SETS / "aspiration_set" / "aspiration.jsonl", "craft": SETS / "craft_set" / "craft.jsonl"}
+         "aspiration": SETS / "aspiration_set" / "aspiration.jsonl", "craft": SETS / "craft_set" / "craft.jsonl",
+         "game": SETS / "game_set" / "game.jsonl"}
 WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter", "combat": "aurelia", "undertaking": "aurelia",
-            "aspiration": "starter", "craft": "starter"}
+            "aspiration": "starter", "craft": "starter", "game": "starter"}
 VILLAGE_POLITY = "faction:free-marches"
 WEALTH = {"gold": 40, "silver": 0, "copper": 0}
 # The coach to its far end from either end: the morning coach out may arrive the same day, the afternoon one back
@@ -366,6 +370,39 @@ def _craft_told(runner: Any, items: list[dict[str, Any]]) -> list[dict[str, Any]
     return told
 
 
+# --- game -----------------------------------------------------------------------------------------------------------
+
+
+def _game_scenes(tavern: dict[str, Any], market: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The tavern with coin to stake, the same with a stake just won from Mira, and the fair on the day of the town's
+    archery: at ten, and at noon with the hero entered."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules import contests, leisure
+
+    table = _wealthy(tavern)
+    after: dict[str, Any] = {}
+    for _day in range(40):  # a day's throws are the day's own: the first day the hero wins
+        after = copy.deepcopy(after or table)
+        after["simulation_state"]["environment"]["absolute_minutes"] += contests.DAY
+        done = leisure.play(after["simulation_state"], "npc:mira", game_words="dice", money="two coppers")
+        if any(getattr(change, "result", "") == "won" for change in done.changes):
+            after, _ = reduce(after, done.changes)
+            break
+    last = after["simulation_state"]["leisure"]["last_win"]
+    after["simulation_state"]["environment"]["absolute_minutes"] = last["minute"]
+    fair = _wealthy(market)
+    sim = fair["simulation_state"]
+    today = leisure.today(sim)
+    contest = next(one for day in range(today, today + 366) if (one := contests.here(sim, day)))
+    sim["environment"]["absolute_minutes"] = contest.day * contests.DAY + 10 * 60
+    assert contests.announced(sim), "too few people here for the contest"
+    entered = contests.enter(sim)
+    assert not entered.refused, entered.lines
+    noon, _ = reduce(fair, entered.changes)
+    noon["simulation_state"]["environment"]["absolute_minutes"] = contest.day * contests.DAY + contests.NOON
+    return {"tavern_table": table, "tavern_won": after, "fair_morning": fair, "fair_noon": noon}
+
+
 # --- kin ------------------------------------------------------------------------------------------------------------
 
 
@@ -593,7 +630,7 @@ def _score(item: dict[str, Any], ran: dict[str, Any], slots: dict[str, Any]) -> 
     want, got = item.get("target", ""), str(ran.get("target_ref") or "")
     target = True if want == "*" else (got == "" if want == "" else want in got)
     def matched(wanted: dict[str, Any]) -> dict[str, bool]:
-        return {name: any(value in str(slots.get(name) or "").casefold() for value in values) if name == "by"
+        return {name: any(value in str(slots.get(name) or "").casefold() for value in values) if name in {"by", "game", "money"}
                 else slots.get(name) in values for name, values in wanted.items()}
 
     topics = {str(topic) for topic in slots.get("topics") or ()}
@@ -680,6 +717,11 @@ def main(argv: list[str] | None = None) -> int:
         aimed = {item["target"] for item in _items("craft") if item.get("target") not in (None, "", "*")}
         prepared["craft"] = {"trades": [entity.names[0] for entity in there if entity.trade], "not_there": sorted(
             target for target in aimed if not any(target in entity.entity_id for entity in there))}
+    if "game" in chosen:
+        for scene, there in _game_scenes(runner.snapshots[("starter", "tavern")],
+                                         runner.snapshots[("starter", "market")]).items():
+            runner.snapshots[("starter", scene)] = there
+            prepared[scene] = {"leisure": there["simulation_state"].get("leisure")}
     if "kin" in chosen:
         snapshot, read = _kin_scene(runner.snapshots[("starter", "tavern")])
         runner.snapshots[("starter", "tavern_wed")] = snapshot
@@ -732,7 +774,7 @@ def main(argv: list[str] | None = None) -> int:
                                                        if raw["id"] in READ_ALOUD], seen)
     if "craft" in chosen:
         results["craft"]["said"] = _craft_told(runner, [raw for raw in _items("craft") if raw["id"] in TOLD_OF])
-    report = {"measurement": "the intent gates of politics, family, travel modes, combat, undertakings, aspirations and trades",
+    report = {"measurement": "the intent gates of politics, family, travel modes, combat, undertakings, aspirations, trades and games",
               "measured_on": time.strftime("%Y-%m-%d"), "database": database,
               "model": {"provider": "route", "model": args.model, "effort": args.effort},
               "prepared": prepared, "results": results, "elapsed_s": round(time.perf_counter() - started, 1)}

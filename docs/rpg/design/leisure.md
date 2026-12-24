@@ -1,9 +1,11 @@
 # Leisure: a game of dice, a wager, and the archery at the fair
 
-**Status:** plan, fifth draft, 2026-12-24. An outside review and three rounds by a Claude reviewer, who was satisfied
+**Status:** built, all four steps, and on `main` (2026-12-24, document version 79; 78 on its branch). A Claude agent reviewed the build and was satisfied in round 2. Section 12 has what was measured and what is owed.
+
+The plan is its fifth draft, 2026-12-24. An outside review and three rounds by a Claude reviewer, who was satisfied
 with the fourth draft; the fifth takes its last six minor points ([leisure-reviews.md](leisure-reviews.md)). Checked
 against `main` at document version 75 by reading the code; what an hour's work pays was measured in four worlds (section
-2.3), nothing else was run, and nothing is built. Questions Q-1042 to Q-1046, Q-1065 to Q-1068, Q-1075 and Q-1076
+2.3), and nothing else was run. Questions Q-1042 to Q-1046, Q-1065 to Q-1068, Q-1075 and Q-1076
 (section 9) were decided by the owner on 2026-12-24, all as recommended.
 
 The owner asked for it on 2026-12-23: "Leisure (small): I found no gambling, games or contests." It is meant to stay
@@ -221,6 +223,9 @@ A festival may name one `contest` from the world's games (Q-1045). It must be a 
 - **Eight take part, or four**, the hero always among them: eight if seven others can be found, else four. With fewer
   than three others there is no contest: it isn't announced, and if it comes to that after the hero entered, the fee is
   returned when they turn up. A hero who only watches sees eight or four of the others.
+- **A fair's place that can't be used holds no contest.** It isn't announced. If the place shuts after the hero entered,
+  the contest is called off: nothing stops for it and nobody is held there, and the fee is given back for the asking
+  that day, anywhere in the settlement.
 - **One bout a round**, d20 against d20 with the lead of section 2.2, thrown again on a tie. All bouts follow one
   bracket seeded by the contest's id. In a bout between two others each rolls with their own side of the table.
 - **A wait, a night's sleep and time away stop for it.** `_expected_within` takes the least of an undertaking's hour and
@@ -353,7 +358,7 @@ listed and not `chance`, a prize that exists and is no trade good. World Forge n
 own words and one contest for each festival. Bundles carry both. The shipped worlds get three games each, and a contest
 for each of their festivals.
 
-Old campaigns: a new document version (the next free one is 76) adds the empty section. They have dice, by the default,
+Old campaigns: a new document version (79) adds the empty section. They have dice, by the default,
 and no contests.
 
 ## 7. Build steps
@@ -365,7 +370,8 @@ and no contests.
 | 3 | Cheating: the check, who notices, what they do, the month without games |
 | 4 | World Forge, the editor and the shipped worlds' own games and contests |
 
-Until step 4 one festival of the starter world has a contest, written by hand, for the tests of step 2.
+Steps 2 and 3 were tested in a world made for the tests (`src/tests/unit/rpg/leisure_world.py`), before step 4 gave the
+shipped worlds theirs.
 
 ## 8. Scenarios
 
@@ -451,3 +457,30 @@ The owner decided all of them on 2026-12-24, as recommended.
 | [crime-and-law.md](crime-and-law.md) | Who notices a cheat and what they do is its rule; `cheat` is a new kind in its tables |
 | [news-and-reputation.md](news-and-reputation.md) | Carries the word of a contest won |
 | [social-life.md](social-life.md), [real-people.md](real-people.md), [memory.md](memory.md) | Time together, remembered |
+
+## 12. What was measured
+
+The balance run (scenario 17, `scripts/rpg_leisure_sim.py`, reported by `scripts/rpg_economy_sim.py`) plays 60 days in
+every market with the best lead there can be. The figures are thousandths of a copper an hour.
+
+| World | Honest play, by market | An hour's work there |
+|---|---|---|
+| Market Road | 763, 835, 716 | 1190, 1110, 1190 |
+| Aurelia | 761, 397, 760 | 1190, 970, 1190 |
+| Vesper-9 | 769, 1525, 754, 1497, 408 | 1190, 2387, 1190, 2387, 901 |
+
+- **Honest play pays less than work in every market**, by a third to three fifths. Going from market to market pays 215 to
+  354, since the road takes the hours. A contest's mean gain is 0.05 to 1.1 copper.
+- **A cheat pays more an hour than Q-1076 was told.** The question said about 0.95 of an hour's pay with +3 on the check
+  and 1.2 with +6. Measured before any fine it is 0.9 to 1.5 of it with +3 and 0.8 to 1.6 with +6. The day's limit still
+  holds it to half a day's work, and each opponent is good for one try a day. If every report were made and every fine
+  paid, a cheat ends with nothing at the best and with a heavy loss as a rule. For every 100 tries, 25 to 293 people have
+  seen one and play no more for a month.
+
+**The intent gate** on the `game` set (24 lines, Haiku low, `docs/measurements/rpg-game-intent-haiku-low-2026-12-24*.json`):
+20 of 24 wholly right on the first run. "Keep your stake" was read as lending, so the prompt now says that it is a stake
+given back, and that a named opponent is the target. Three runs after that: 21, 22 and 22. What is left differs from run
+to run, and mostly asks the player again. No line that isn't cheating was read as cheating in any run.
+
+**Owed:** the full unit and playthrough suites (the owner's); the intent corpus, narration, latency and World Forge gates,
+since those prompts have changed; and the owner's reading of the games and contests written for the three worlds.

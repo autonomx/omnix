@@ -554,6 +554,25 @@
       }
     ]
   },
+  "games": [
+    {
+      "id": "static",
+      "name": "static",
+      "kind": "chance"
+    },
+    {
+      "id": "quorum",
+      "name": "quorum",
+      "kind": "skill",
+      "attribute": "intelligence"
+    },
+    {
+      "id": "deck-running",
+      "name": "deck running",
+      "kind": "body",
+      "attribute": "dexterity"
+    }
+  ],
   "belief": {
     "creeds": [
       {
@@ -650,7 +669,10 @@
         "festivals": [
           {
             "name": "Lantern Drift",
-            "day_of_year": 180
+            "day_of_year": 180,
+            "contest": {
+              "game": "deck-running"
+            }
           }
         ]
       },
@@ -668,7 +690,10 @@
         "festivals": [
           {
             "name": "the Founders' Gala",
-            "day_of_year": 90
+            "day_of_year": 90,
+            "contest": {
+              "game": "quorum"
+            }
           }
         ]
       }

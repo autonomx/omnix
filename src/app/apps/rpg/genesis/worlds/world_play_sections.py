@@ -52,6 +52,7 @@ from .lore_sections import lore_location_rows, lore_rows
 from .play_sections_groups import (
     _word_dump, Broker, ConductLabel, ECONOMY_GROUPS, EconomyFair, EconomySettlement, GroupMembers, Watch, WordWords,
 )
+from .play_sections_leisure import WorldGame
 from .play_sections_people import (
     _CONDITION_KINDS as _CONDITION_KINDS, _FACT_ID, _Section, DeedFacts, EconomyLaw, FactWrite as FactWrite,
     GoalBeat as GoalBeat, KnowledgeFact, NAMES_PRICES, NpcGoal, NpcKnowledge, NpcRoutine,
@@ -87,6 +88,7 @@ class WorldPlaySections(_Section):
     budgets: tuple[LevelBudget, ...] = ()
     watch: tuple[Watch, ...] = ()
     brokers: tuple[Broker, ...] = ()  # brokers of paid work (guilds-and-fixers.md, 4)
+    games: tuple[WorldGame, ...] = ()  # what its people play (leisure.md, 2.1); none: dice
     travel: dict[str, Any] | None = None  # its era, rides and lines (travel-modes.md, 3), checked by rules/lines.py
     word: WordWords | None = None  # its words for word (news-and-reputation.md, 12)
     conduct: ConductLabel | None = None  # its own scale for the hero's conduct (conduct-and-character.md, 5)
@@ -201,7 +203,7 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
         authored.append("quests")
     for section, section_model in (("fact_effects", FactEffect), ("deed_facts", DeedFacts),
                                    ("group_members", GroupMembers), ("budgets", LevelBudget),
-                                   ("watch", Watch), ("brokers", Broker)):
+                                   ("watch", Watch), ("brokers", Broker), ("games", WorldGame)):
         rows = _rows(canon.get(section))
         if rows:
             parsed[section] = parse(section, section_model, rows)
@@ -284,6 +286,7 @@ def play_section_findings(
     """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
     from .play_section_later import later_findings
+    from .leisure_checks import leisure_findings
     from .profession_checks import profession_findings
 
     sections, findings = parse_play_sections(canon)
@@ -380,6 +383,7 @@ def play_section_findings(
     unknown += people_findings(canon, sections, npc_ids=npc_ids, item_ids=item_ids, group_ids=group_ids,
                                 location_ids=location_ids)
     unknown += profession_findings(canon, sections, location_ids=location_ids)
+    unknown += leisure_findings(canon, sections, location_ids=location_ids)
     unknown += broker_findings(sections, known=known, npc_ids=npc_ids, group_ids=group_ids, place=place)
     for quest in sections.quests:
         if quest.id not in quest_ids:
@@ -497,6 +501,8 @@ class PlaySectionsDraft(_Section):
     deed_facts: tuple[DeedFacts, ...] | None = None
     # None: a draft saved before brokers were a section, which leaves the canon's brokers as they are.
     brokers: tuple[Broker, ...] | None = None
+    # None: a draft saved before games were a section, which leaves the canon's as they are (leisure.md, 6).
+    games: tuple[WorldGame, ...] | None = None
     # Its era, rides and lines (travel-modes.md, sections 3 and 4); None leaves the canon's as they are.
     travel: dict[str, Any] | None = None
     # Its words for word (news-and-reputation.md, 12); None leaves the canon's as they are, empty removes them.
@@ -556,6 +562,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "budgets": [_dump(row) for row in sections.budgets],
         "watch": [_dump(row) for row in sections.watch],
         "brokers": [_dump(row) for row in sections.brokers],
+        "games": [row.kept() for row in sections.games],
         **({"travel": dict(sections.travel)} if sections.travel else {}),
         **({"word": _word_dump(sections.word)} if sections.word else {}),
         **({"conduct": _dump(sections.conduct)} if sections.conduct else {}),
@@ -606,6 +613,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon.pop("brokers", None)
     elif kept_members:  # ... and the memberships its brokers' people hold there
         canon["group_members"] = [*_rows(canon.get("group_members")), *kept_members]
+    if draft.games is not None:  # the games its people play (leisure.md, section 6)
+        if draft.games:
+            canon["games"] = [row.kept() for row in draft.games]
+        else:
+            canon.pop("games", None)
     if draft.travel is not None:  # the world's rides and lines (travel-modes.md, section 3)
         if draft.travel:
             canon["travel"] = dict(draft.travel)

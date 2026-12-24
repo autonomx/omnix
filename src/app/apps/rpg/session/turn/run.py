@@ -348,9 +348,14 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         rolled = next_roll_at(_d(_sections.simulation_state_of(session)), now)
         if rolled is not None:
             ticks = min(ticks, max(0, (rolled - now - 1) // MINUTES_PER_TICK))
-        expected = expected_at(_d(_sections.simulation_state_of(session)), now)
-        if expected is not None:
-            ticks = min(ticks, max(0, (expected - now) // MINUTES_PER_TICK - 1))
+        from app.apps.rpg.rules import contests
+
+        state = _d(_sections.simulation_state_of(session))
+        for expected in (expected_at(state, now), contests.expected_at(state, now)):
+            if expected is not None:
+                ticks = min(ticks, max(0, (expected - now) // MINUTES_PER_TICK - 1))
+        if contests.window_open(state, now):  # a contest they are entered for doesn't pass them by (leisure.md, 2.6)
+            ticks = 0
     changes: list[StateChange] = [TimeAdvanced(ticks=ticks, minutes=ticks * MINUTES_PER_TICK)] if ticks else []
     document, _ = reduce(session, changes)
     changes = [*folded.changes, *changes]

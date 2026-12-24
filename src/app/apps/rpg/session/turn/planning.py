@@ -20,13 +20,13 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn"]
+                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn", "game"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
-                             "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth", "burn"})
+                             "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth", "burn", "game"})
 
 
 class PlannedAction(BaseModel):
@@ -388,6 +388,9 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         from app.apps.rpg.session.turn import crafts
 
         return crafts.planned(reading)
+    if reading.family == "game":  # a game with somebody, or a festival's contest (leisure.md)
+        return PlannedAction(mechanic="game", target_id=reading.target_id or "", ticks=0,
+                             reason=reading.slots.play or "play")
     if reading.family == "lend":  # borrowing, repaying, lending (world-economy.md, 18)
         if not reading.slots.finance:
             return PlannedAction(mechanic="clarify", ticks=0, reason="lend_without_kind",

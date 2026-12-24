@@ -63,6 +63,7 @@ from .changes_crafts import (
     HandsUsed, OrderMarked, PatternLearned, PieceMade, PieceTakenApart, StandWorked, TradeChanged, TradeLeft,
     TradesTold,
 )
+from .changes_leisure import ContestBout as ContestBout, ContestEntered, ContestResolved, GamePlayed, StakeReturned
 from .changes_lives import (
     AspirationLearned, AspirationMoved, ChangesSeen, CharacterChanged, CharacterKept, CharacterNoted,
     CharacterTheft as CharacterTheft, CompanionSaw, CompanionTally as CompanionTally, ConductDeed as ConductDeed,
@@ -210,7 +211,8 @@ StateChange = Annotated[
     | (BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed)
     # the hero's trades, grouped (professions.md, section 10)
     | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
-       | TradesTold),
+       | TradesTold)
+    | (GamePlayed | StakeReturned | ContestEntered | ContestResolved),  # leisure (leisure.md, section 3)
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

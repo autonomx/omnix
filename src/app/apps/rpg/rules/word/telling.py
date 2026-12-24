@@ -122,13 +122,14 @@ _VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "r
           "lost_office": "lost office in", "profaned": "broke what is held sacred",
           "renounced": "renounced their faith", "healed": "healed", "brought_sickness": "brought the sickness to",
           "repaired": "helped to rebuild", "built": "built", "gave_to_town": "gave a great deal to",
-          "burned": "set fire to", "mastered": "made a master's piece"}
+          "burned": "set fire to", "mastered": "made a master's piece",
+          "won_contest": "won the contest at the fair against", "cheated": "cheated"}
 # a verb's words where no one is named as its object; any other takes "someone"
-_ALONE = {"defeated": "won a fight", "offence": "broke the law", "lied": "was caught in a lie",
+_ALONE = {"defeated": "won a fight", "cheated": "cheated at a game", "offence": "broke the law", "lied": "was caught in a lie",
           "fought": "fought in a battle", "took_office": "took office", "lost_office": "lost office",
           "brought_sickness": "brought a sickness",
           "profaned": _VERBS["profaned"], "renounced": _VERBS["renounced"],
-          "mastered": _VERBS["mastered"]}
+          "mastered": _VERBS["mastered"], "won_contest": "won the contest at the fair"}
 _NAMED_MOST = 3  # the names a plain line gives before it counts the rest
 
 
@@ -177,7 +178,7 @@ def ago(days: int) -> str:
             else "a week or so ago" if days < 14 else "weeks ago")
 
 
-def plain(simulation: Mapping[str, Any], *, act: str, actor: str, subjects: Sequence[str] = ()) -> str:
+def plain(simulation: Mapping[str, Any], *, act: str, actor: str, subjects: Sequence[str] = (), contest: str = "") -> str:
     """What happened, in one line of the world's record (the chronicle's): no band, no age, nothing grown; the hero
     is "the hero", and an ``actor`` of "", or one gone from the world whose id says nothing (a wayside stranger's), is
     "someone"."""
@@ -188,7 +189,9 @@ def plain(simulation: Mapping[str, Any], *, act: str, actor: str, subjects: Sequ
     names = list(dict.fromkeys(called(who) for who in subjects if who))
     if act == "died":
         return f"{names[0][:1].upper()}{names[0][1:]} died." if names else "Someone died."
-    if not names or act in ("profaned", "renounced"):
+    if contest and act == "won_contest":
+        said = f"won {contest}"
+    elif not names or act in ("profaned", "renounced"):
         said = _ALONE.get(act) or f"{_VERBS.get(act, act.replace('_', ' '))} someone"
     else:
         rest = len(names) - _NAMED_MOST
@@ -247,6 +250,8 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[st
                     step = min(len(NUMBERS) - 1, step + (1 if roll.randrange(3) < 2 else 0))
                 whom = first if step == 0 else f"{first} and {NUMBERS[step]} others"
     verb = _VERBS.get(act, act.replace("_", " "))
+    if act == "won_contest" and not whom:
+        verb = f"won {_s(row.get('contest'))}" if _s(row.get("contest")) else _ALONE[act]
     return f"{who[:1].upper()}{who[1:]} {verb} {in_sentence(whom)}".rstrip() + f" ({when})"
 
 

@@ -233,6 +233,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                        if value or key not in _SAID_ONLY} for row in sections.watch]} if sections.watch else {}),
         # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.
         **({"brokers": [row.model_dump(mode="json") for row in sections.brokers]} if sections.brokers else {}),
+        # The games its people play (leisure.md, 2.1); a world that lists none has dice.
+        **({"games": [row.kept() for row in sections.games]} if sections.games else {}),
         # Its recipes, special materials, what its places give and its words for trades (professions.md, 11).
         **({"professions": sections.professions.kept()} if sections.professions.written() else {}),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.

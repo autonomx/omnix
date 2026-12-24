@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `6a010cf28198359a600934feeb9843cff26023319bcacb80a63ed25448698af1`
+Bundle SHA-256: `3e7be6675b780a35392bc9211d37f67750d0330ffb29b2db95b81237bc337658`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -40,6 +40,8 @@ OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \
 ```
 
 What its people make (professions.md; `professions` in `play-sections.json`, the things and trades in `lore-additions.json`): smithing and carpentry can each be followed to a master's piece. Hollis Brask is a master smith and Elyra Moonroot an able carpenter; the makings of the skybridge crossbow and the Cloudspine longbow are in the Bridge-bowyer's Roll, sold at the Wayfarers' Guild. Skybridge Pass and Starfall Grove bear metal, which no market in Aurelia deals in. Three things were added for it: the Foundry Row Sword, the Cloudspine Longbow and the roll. The recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
+
+What its people play (leisure.md, section 6; `games` in `play-sections.json`, each festival's `contest` in its `belief`): falling shards, which are chance; star-shooting, with a bow; and stone-lifting, which is strength. The Free Marches shoot at the stars on Starfall Night, and the Crown's lands lift the stones on Crown Day. The games and contests are Claude's, and wait for the owner's review.
 
 ## Production artwork
 

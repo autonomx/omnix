@@ -325,6 +325,7 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
     # the world's brokers of paid work as written; none written, World Forge drafts its genre's (Q-310)
     brokers, members = (written["brokers"], []) if written["brokers"] else _brokers(canon, model, genre)
     draft["brokers"] = brokers
+    draft["games"] = written["games"]  # as written, or as World Forge named them; none: dice (leisure.md, 2.1)
     draft["watch"] = written["watch"] if "watch" in authored else _watch(canon, model, revision, world or {"genre": genre})
     # who answers for which group as written (a broker's people among them), and the drafted broker's keeper
     draft["group_members"] = [*written["group_members"], *members]

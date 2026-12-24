@@ -435,6 +435,18 @@ class NarrativeValidator:
                         "unsupported_place_claim", "The prose says of a place what nothing in this turn or in what the "
                         f"player knows bears out: {', '.join(wrong)}.", block.block_id))
 
+        games = request.metadata.get("game_facts")
+        if isinstance(games, Mapping) and games:  # who won a game or a contest (leisure.md, 4)
+            from app.apps.rpg.rules.leisure_claims import claimed as claimed_games
+
+            told = [record.content for record in evidence]
+            for block in blocks:
+                wrong = [] if block.kind is BeatKind.DIALOGUE else claimed_games(block.text, games, told)
+                if wrong:
+                    issues.append(ValidationIssue(
+                        "unsupported_game_claim", f"The prose says of a game what didn't happen: {', '.join(wrong)}.",
+                        block.block_id))
+
         claim_issues, claim_metadata = validate_claims(
             request,
             plan,

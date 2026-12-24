@@ -23,7 +23,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.upgrades.inventories import merge_inventories
 from app.apps.rpg.session.upgrades.since_62 import SINCE_62
 
-CURRENT_SCHEMA_VERSION = 78
+CURRENT_SCHEMA_VERSION = 79
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
