@@ -11,12 +11,14 @@ from typing import Any, Iterable, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.places_book import RUINED
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.intrigue import guise as G
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.claims import takes_it_so, vouched
 from app.apps.rpg.rules.intrigue.looks import written
+from app.apps.rpg.rules.places.condition import condition_of
 
 AT_HOME = (8, 18)  # when a trade calls at a home, which keeps no hours
 SAID = ("open", "sneak")  # the player's own way in: nobody is asked to be fooled
@@ -55,7 +57,7 @@ def counts(simulation: Mapping[str, Any], place_id: str, *, minute: int | None =
     A claim to belong there that one of its keepers believed passes too, in any dress or none (section 6)."""
     at = L.now(simulation) if minute is None else minute
     world = L.world_of(simulation)
-    if P.let_in(simulation, place_id):
+    if P.let_in(simulation, place_id) or condition_of(simulation, place_id) == RUINED:  # a ruin has no door
         return False
     if vouched(simulation, place_id, minute=at):
         return True

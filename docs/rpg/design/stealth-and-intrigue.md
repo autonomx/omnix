@@ -329,6 +329,8 @@ this table says:
 | `word` | The place, by talk or by its crier | Carrying word, a tale, a denial and a boast of what the guise did, all under the guise's name. Claiming a deed of the hero's is allowed, and ties the two (section 9) |
 | `wayside`, `ride` | Who is met on the road; who lets or minds the ride | Yes, for coin |
 | `party`, `romance`, `kin`, `lend`, `own`, `politics`, `rite`, `growth_service`, `learn_power` | The person asked, the lender, the owner who sells or lets, the office's holder, the priest, the teacher | No |
+| `burn` | Whose building it is | Yes: it is done to a building, and the act carries the look (section 8) |
+| `build` | Whoever answers for the settlement's plots, where it is a person | No plot, no order and no gift of a public work. A council house sells in the hero's own name, and work and coin given to a building deal with nobody |
 | `treat` | The healer who is asked | Yes, for coin. During an outbreak at a stranger's price, whatever the hero's creed or friends |
 | `settle` | Whoever a deep quest's ending is told to, or offers coin to leave a question alone | No. Letting a question lie, and looking into one, deals with nobody and isn't asked |
 | `order` | A companion | Not asked: whoever travels with the hero always sees the hero (section 3) |
@@ -362,6 +364,8 @@ them today, and the gate is asked as soon as they are found, before anything is 
 | `learn_power` | `powers/learning.teacher_here` |
 | `rite` | `belief/acts.officiant_here`. A prayer or an offering at a shrine finds nobody and isn't asked |
 | `politics` | `politics/acts.holders_here`: the holder of the office |
+| `burn` | `crime/arson.burn`: the building's owner or keeper |
+| `build` | `places/plots.asked_of`: an office's holder, else anybody of the settlement. At a council house nobody |
 | `treat` | `health/treat.may_ask` |
 | `settle` | `quest/settling.settle`: those the ending needs here, or whose regard it needs. `quest/minding.offers`: whoever offers |
 | `kin` | The person that `family/acts.act` is given. A funeral has a rule of its own (below) |
@@ -403,7 +407,7 @@ one of three answers, so a new step has to choose:
 - *asks whom they take the hero for*: the steps in the table;
 - *moves something with people who see the hero, and leaves it to `as_seen`* (below): `settle_wayside` (strangers helped), `let_go`, `belief_judging`,
   `taboos_broken`, and `ask_consequences` for every ask but one to join;
-- *has nobody to ask*: interest and notices, rent, facts, arcs, conduct, and what concerns only the hero's own companions.
+- *has nobody to ask*: interest and notices, rent, facts, arcs, conduct, who gets out of a fallen building, and what concerns only the hero's own companions.
 
 A way of a quest that rests on the hero being *sent* by somebody doesn't hold for Tam either: whoever was announced was the hero
 (section 18).

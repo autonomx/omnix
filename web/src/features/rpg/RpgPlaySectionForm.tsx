@@ -13,6 +13,7 @@ interface FormContext {
 
 const REF_LABELS: Record<RefKind, string> = {
   people: 'People', places: 'Places', items: 'Items', creatures: 'Creatures', regions: 'Regions', quests: 'Quests', shots: 'Ammunition',
+  settlements: 'Settlements',
   groups: 'Groups', trades: 'Trades', offices: 'Offices',
 };
 

@@ -48,6 +48,7 @@ from app.apps.rpg.rules.economy.dealings import dealings_with
 from app.apps.rpg.rules.economy.trade import asked_for, buys_line, offers_of, sellers_here, stock_left
 from app.apps.rpg.rules.party.members import travelling
 from app.apps.rpg.rules.people_memory import recall, subjects as memory_subjects
+from app.apps.rpg.rules.places.telling import known_to as _place_as_told
 from app.apps.rpg.rules.quest import asking as _asking
 from app.apps.rpg.rules.rest import bed_held_told
 from app.apps.rpg.rules.rumours import NEWS, news_here, tell
@@ -328,7 +329,10 @@ def common_knowledge(world: Mapping[str, Any], topics: tuple[str, ...], speaker_
             place = _d(places[topic])
             living = [f"{_s(_d(person).get('name'))}, {work(str(npc))}".strip(", ")
                       for npc, person in people.items() if _s(_d(person).get("location_id")) == topic]
-            known.append({"place": _s(place.get("name")), "is": _s(place.get("description")),
+            is_now = _s(place.get("description"))
+            if simulation is not None:  # with how it stands, as this person knows it (building-and-places.md, 3.1)
+                is_now = _place_as_told(simulation, speaker_id, topic, is_now)
+            known.append({"place": _s(place.get("name")), "is": is_now,
                           **({"who_is_there": living[:4]} if living else {})})
         elif topic in groups and _s(_d(groups[topic]).get("summary")):  # a faction, a union, a network
             known.append({"group": _s(_d(groups[topic]).get("name")), "is": _s(_d(groups[topic]).get("summary"))})

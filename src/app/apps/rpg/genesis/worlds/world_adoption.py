@@ -235,6 +235,7 @@ def adopt_shared_world(
                 playtest_report=source_release.playtest_report,
             ),
             definitions,
+            world,
         )
         stored_release = work.world_scenarios.publish_world_release(
             context,

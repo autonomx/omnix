@@ -22,6 +22,8 @@ from app.apps.rpg.world.map_contracts import (
     MapRouteGeometry,
     MapSprite,
 )
+from app.apps.rpg.rules.places.known import known_unseen
+from app.apps.rpg.world.map_raised import base_graph, raised_anchors, raised_at, source_row
 from app.apps.rpg.world.map_repository import MapDefinitionRepository, default_map_repository
 from app.apps.rpg.world.map_serialization import with_definition_revision
 from app.apps.rpg.world.map_settlement_assembler import assemble_settlement_map
@@ -75,14 +77,17 @@ def world_graph_source(session: Mapping[str, Any]) -> dict[str, Any]:
         "schema_version": WORLD_GRAPH_SCHEMA_VERSION,
         "seed": _int(simulation.get("seed"), fallback=0),
         "locations": {key: {"name": _mapping(row).get("name"), "region_id": _mapping(row).get("region_id"),
-                            "services": list(_string_sequence(_mapping(row).get("services")))}
+                            "services": list(_string_sequence(_mapping(row).get("services"))),
+                            **source_row(_mapping(row))}
                       for key, row in places.items()},
         "routes": routes,
         # a stop partway along a road (map_wayside) is the hero's place too: the map model checks its road
         "current_location_id": here if here in places or on_a_road else "",
-        # Where the hero has been, and where the roads from here lead (known, as the place's exits are in play).
+        # Where the hero has been, and where the roads from here lead (known, as the place's exits are in play), and
+        # the hero's own buildings and those they paid for, seen or not (building-and-places.md, section 8.4).
         "discovered_location_ids": [place for place in (*_string_sequence(simulation.get("visited_locations")),
-                                                        *_mapping(_mapping(places.get(here)).get("exits")).values())
+                                                        *_mapping(_mapping(places.get(here)).get("exits")).values(),
+                                                        *known_unseen(simulation))
                                     if place in places],
         "source": "world_model",
     }
@@ -199,6 +204,7 @@ def _build_repository(model: CanonicalWorldMapModel) -> MapDefinitionRepository:
 
 def settlement_definition(model: CanonicalWorldMapModel, node: RpgLocationNode) -> MapDefinition:
     """A settlement's generated map: the assembler's streets and buildings, its centre, routes by the graph's ids."""
+    model = replace(model, graph=base_graph(model.graph))  # its lots and gates are the same whatever was raised
     assembly = assemble_settlement_map(model.seed, model.graph, node.id, map_id=_settlement_map_id(node.id))
     return _canonical_settlement_definition(model, node, assembly.definition)
 
@@ -344,11 +350,12 @@ def _region_definition(model: CanonicalWorldMapModel, region_id: str) -> MapDefi
         )
     )
     bounds = MapBounds(width=_REGION_WIDTH, height=_REGION_HEIGHT)
-    anchors = _region_anchors(nodes)
+    anchors = _region_anchors([node for node in nodes if node.built is None])
+    anchors |= raised_anchors(model.graph, region_id, anchors, _REGION_WIDTH, _REGION_HEIGHT)
     objects = tuple(_region_object(node, anchors[node.id]) for node in nodes)
     routes = []
     for route in sorted(model.graph.routes, key=lambda item: item.id):
-        if route.from_id not in anchors or route.to_id not in anchors:
+        if route.from_id not in anchors or route.to_id not in anchors or anchors[route.from_id] == anchors[route.to_id]:
             continue
         routes.append(
             MapRouteGeometry(
@@ -439,6 +446,7 @@ def _locations(value: object) -> tuple[RpgLocationNode, ...]:
                 tags=_string_sequence(raw.get("tags")),
                 services=_string_sequence(raw.get("services")),
                 danger=max(0, _int(raw.get("danger"), fallback=0)),
+                built=raised_at(location_id, raw.get("built")),
             )
         )
     if len({item.id for item in rows}) != len(rows):

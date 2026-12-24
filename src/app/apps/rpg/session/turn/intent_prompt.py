@@ -113,6 +113,16 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "a loan to be paid back). What HERO's plans hold is what those choices speak of: a line about the "
                     "plan or the job that fits a choice is that choice, before talk, party, explore or act",
                     frozenset({"undertaking"})),
+    "build": ("a building being mended, rebuilt or put up, aimed at one of its choices listed in SCENE: work on it for "
+              "some hours, give coin (in the money slot) or goods to it, pay for a hurt building to be repaired (the "
+              "money slot when a sum is named), give up one the hero pays for, ask about plots to build on, or have a "
+              "house, workshop or stall built, a room added to a building of the hero's or the building taken down, "
+              "found on the map or left alone (the plot or building it names; the "
+              "first of its kind when it names none), or give the settlement a granary, wall, watch house, market hall, "
+              "bridge, school or infirmary of its own; other work for wages is work",
+              frozenset({"build"})),
+    "burn": ("set fire to the building the hero is in (aimed at it, or at nothing), to burn it or burn it down; lighting "
+             "a lamp or a campfire, or burning a thing or a person, is something else", frozenset({"", "place"})),
     "stealth": ("cover who the hero is or show their own face again, aimed at one of its choices listed in SCENE: "
                 "pull up a hood, dress as somebody, make up one's face, take the guise off, hide here, or come out of "
                 "hiding; or follow someone unseen to wherever they go next, aimed at that person; or get out somebody who is "
@@ -136,7 +146,7 @@ _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes els
                         "fight: 'if we fight, hang back and stay safe' is guard)",
                 "guard": "stand guard over the hero or one of the party; in a fight, keep close, or hang back out of it"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "57",
+    "rpg.turn_intent.readings", "58",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -149,7 +159,7 @@ _PROMPT = prompt_template(
     "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
     "archer\"), or whom or what a power of theirs is for; for something thrown, the foe it is thrown at; for "
     "treat, the healer here who is asked to do it (never the one treated: that is target_id, left out when it is the "
-    "hero); for an ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
+    "hero); for build, the thing of the hero's given to the work; for an ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
     "with a working in SCENE is hours of work: seek is for the person or thing the line would have found, here or "
     "not; open, for the ward; mend, for the companion or the hero's broken ride; ward guards the camp, for nothing. "
     "fighting holds the foes still standing in the fight: when there is one, \"it\", \"him\", \"her\" or \"them\" is "
@@ -164,7 +174,8 @@ _PROMPT = prompt_template(
     "reason, appeals to them) without paying is check persuade aimed at them, not party. "
     "slots hold only what the line says: quantity (a number; of a loan the hero makes, for lend or undertaking, the days "
     "until it is paid back), bundles (true when that number counts bundles, boxes or "
-    "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
+    "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them; for "
+    "own, only when the line says a building is bought or sold as it stands, damage and all), wait_minutes, or "
     "until_hour (0-23) with tomorrow, rest (while, sleep, or camp: sleeping rough or in the open), status (of STATUS_TOPICS), order (of ORDERS, or the "
     "order HERO lists for a companion's power the line asks them to use: \"Ines, put them out\"), "
     "parting (true: leaving the party), choice (of LEVEL_CHOICES; CHOICE_NAMES says what some are called), topics (the ids of what a line asks the person "
@@ -206,7 +217,12 @@ _PROMPT = prompt_template(
     "(borrow, repay, lend or give, for lend), holding (rent_room, rent_house, buy_house, buy_stall, buy_workshop, stock, "
     "margin, draw, sell_room, sell_house, sell_stall or sell_workshop (the holding it names; sell when it names none), "
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
-    "and coin; also an offering's, for rite, and a gift's or a loan's toward a trouble, for undertaking), and manner "
+    "and coin; also an offering's, for rite, a gift's or a loan's toward a trouble, for undertaking, and what is put "
+    "into a building, for build), unpaid (true: the hero says "
+    "they work or give goods for nothing, for build; quantity there is the hours worked or the number given), "
+    "place_name and place_words (what the line calls a building it has built, and how it describes it, in the line's "
+    "own words, for build), build_rooms (the rooms the line wants in a building it orders, of stable, guest room, "
+    "forge, workbench and work table, for build), and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out), and given_name (for talk or a claim: the name the hero gives as their own in "
     "this line, word for word, whether or not it is true: \"Call me Tam\" gives Tam; never a name asked after or "
@@ -273,7 +289,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "3",
+    "rpg.turn_intent.readings_with_plans", "4",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "

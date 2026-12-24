@@ -237,6 +237,7 @@ def publish_certified_world_generation(
             authored_play_sections(world),
             approved_inventions(world),
             priced=names_prices(world),
+            world=world,
         )
         assembled_certification = {
             **dict(artifact.certification),

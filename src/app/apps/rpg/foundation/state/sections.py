@@ -534,6 +534,19 @@ class LaterFactsSection(Section):
         return cls(later_facts=_mapping(read_path(document, ("simulation_state", "later_facts"))))
 
 
+class PlaceWorksSection(Section):
+    """The world's buildings since the campaign began (docs/rpg/design/building-and-places.md, section 14); written by
+    its changes alone (``foundation/state/places_book.py``)."""
+
+    PATHS = (("simulation_state", "place_works"),)
+
+    place_works: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> PlaceWorksSection:
+        return cls(place_works=_mapping(read_path(document, ("simulation_state", "place_works"))))
+
+
 class DirectionSection(Section):
     """The game master's bookkeeping (EV-0): the last meaningful event's turn, its events by day, the scenes that had
     a complication, the player's wishes for the story, and the directions they gave it (game-master-directions.md:
@@ -921,6 +934,7 @@ SECTIONS: dict[str, type[Section]] = {
     "intrigue": IntrigueSection,
     "characters": CharactersSection,
     "later_facts": LaterFactsSection,
+    "place_works": PlaceWorksSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

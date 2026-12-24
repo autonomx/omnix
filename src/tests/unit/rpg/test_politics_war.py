@@ -111,7 +111,7 @@ def test_a_siege_closes_the_routes_and_a_shortage_surrenders_the_place() -> None
     starving["simulation_state"]["world_economy"].setdefault("counters", {}).setdefault(town, {})["shortage"] = {
         "food": W.SURRENDER_DAYS}
     document, events = _war_day(starving, day + 1)
-    assert events == [{"kind": "occupied", "place": town, "by": HAVEN}]
+    assert events == [{"kind": "occupied", "place": town, "by": HAVEN, "how": "starved"}]
     assert (A.occupier_of(_sim(document), town), A.law_authority_of(_sim(document), town),
             A.sovereign_of(_sim(document), town)) == (HAVEN, HAVEN, COUNCIL)
     assert W.blockaded(_sim(document)) == set()
@@ -316,7 +316,7 @@ def test_a_won_town_liberated_has_its_sovereigns_law_back() -> None:
     assert A.law_authority_of(_sim(document), town) == HAVEN
     run = W._Day(_sim(document), day)
     run.wars["war:x"] = {"a": COUNCIL, "b": HAVEN, "state": "on"}
-    W._occupy(run, town, COUNCIL, "")
+    W._occupy(run, town, COUNCIL, "", "gate")
     document = reduce(document, [c.WarMoved(polity_id=COUNCIL, day=day, **{p: dict(r) for p, r in run.patch.items() if r}),
                                  *run.authority])[0]
     assert A.law_authority_of(_sim(document), town) == COUNCIL

@@ -66,6 +66,8 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
             row["document"]["canon"]["gm_guide"] = additions["gm_guide"]
     if additions.get("names_prices"):  # its things say what they cost in points (action-points.md, 3)
         payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "names_prices": True}
+    if additions.get("map_atlas"):  # what its places are: the guild is a hall of the village (building-and-places.md, 12)
+        payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "map_atlas": additions["map_atlas"]}
     topics = {str(topic.get("topic_id")): topic for topic in payload.get("topics") or ()}
     for topic_id, lists in (additions.get("topics") or {}).items():
         content = topics[topic_id]["content"]

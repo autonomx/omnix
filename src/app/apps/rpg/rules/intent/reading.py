@@ -20,11 +20,11 @@ Family = Literal[
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
     "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "word",
-    "rite", "undertaking", "stealth", "treat", "settle",
+    "rite", "undertaking", "stealth", "treat", "settle", "build", "burn",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
                      "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking", "stealth", "spot",
-                     "matter"]
+                     "matter", "build"]
 
 # Families that change the campaign's state when carried out.
 STATEFUL_FAMILIES = frozenset(
@@ -78,7 +78,7 @@ class ReadingSlots(BaseModel):
 
     quantity: int | None = Field(default=None, ge=1, le=99)
     bundles: bool = False  # the quantity counts bundles of shots, not shots ("two bundles of arrows"; ammunition.md, 5)
-    everything: bool = False  # all of them ("drop all my bread")
+    everything: bool = False  # all of them ("drop all my bread"); for own, bought or sold as it stands, all the same
     # The other things one line takes up or puts down ("I take the page and the receipt"), each with how many (0 where
     # the line did not say): code's own, never the model's.
     also: tuple[tuple[str, int], ...] = ()
@@ -153,6 +153,13 @@ class ReadingSlots(BaseModel):
                      "sell", "sell_room", "sell_house", "sell_stall", "sell_workshop", "store", "fetch", "stake",
                      "cash_stake"] = ""
     money: str = Field(default="", max_length=60)
+    # Work on a building, or goods brought to one, for nothing (building-and-places.md, 6.6).
+    unpaid: bool = False
+    # What the player calls a building they have built, and says of it (section 8.3): shown and drawn from, never obeyed.
+    place_name: str = Field(default="", max_length=60)
+    place_words: str = Field(default="", max_length=200)
+    # The rooms it is to have besides its first (section 9.1), as the line names them; ``rooms.fitting`` reads them.
+    build_rooms: str = Field(default="", max_length=120)
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",

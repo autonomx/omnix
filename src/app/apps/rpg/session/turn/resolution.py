@@ -748,6 +748,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                           paced=True, rolls=tried.rolls)
     if mechanic in {"talk", "give"} and (kept := visiting.refused(simulation, planned, slots)):
         return Resolution([next_turn(session)], [kept], refused=True, told=False)
+    if mechanic == "burn":  # a building set on fire (building-and-places.md, 4.2)
+        from app.apps.rpg.session.turn.building import burning
+
+        return burning(session, planned)
     if mechanic == "give":
         given = give_item(simulation, planned.target_id, planned.second_target_id, quantity=slots.quantity,
                           everything=slots.everything)
@@ -913,6 +917,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, searched.changes, searched.minutes), searched.lines,
                           minutes=searched.minutes, needs="standard_turn", told=bool(searched.changes), paced=True,
                           rolls=searched.rolls)
+    if mechanic == "build" or mechanic == "work" and planned.target_id:  # a building (building-and-places.md, 6.6)
+        from app.apps.rpg.session.turn.building import building
+
+        return building(session, planned)
     if mechanic in {"work", "craft"}:  # a livelihood (rules/economy/livelihood.py, crafting.py; world-economy.md)
         from app.apps.rpg.rules.economy import crafting, livelihood
 
@@ -926,15 +934,17 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             return Resolution([next_turn(session)], done.lines, refused=True, told=False)
         return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
                           needs="standard_turn", rolls=done.rolls)
-    if mechanic in {"lend", "own"}:  # credit, property and business (rules/economy/credit.py, property.py)
-        from app.apps.rpg.rules.economy import credit, property as holdings
+    if mechanic == "own":  # property and business (rules/economy/property.py)
+        from app.apps.rpg.session.turn.building import owning
 
-        if mechanic == "lend" and planned.target_id and (away := _not_here(session, simulation, planned.target_id)):
+        return owning(session, planned)
+    if mechanic == "lend":  # credit (rules/economy/credit.py)
+        from app.apps.rpg.rules.economy import credit
+
+        if planned.target_id and (away := _not_here(session, simulation, planned.target_id)):
             return away  # lending to someone elsewhere: where they are, not "Lend to whom?"
-        done = (credit.act(simulation, slots.finance, target_id=planned.target_id or "", money=slots.money,
-                           days=slots.quantity) if mechanic == "lend"
-                else holdings.act(simulation, slots.holding, target_id=planned.target_id or "", money=slots.money,
-                                  quantity=slots.quantity, everything=slots.everything))
+        done = credit.act(simulation, slots.finance, target_id=planned.target_id or "", money=slots.money,
+                          days=slots.quantity)
         if done.refused:
             return Resolution([next_turn(session)], done.lines, refused=True, told=False)
         minutes = max(done.minutes, DEALING_MINUTES)

@@ -146,7 +146,12 @@ def _lasting_waiver(simulation: Mapping[str, Any], provider_id: str, offer_key: 
 
 
 def closed_providers(simulation: Mapping[str, Any]) -> set[str]:
-    return {_s(effect.get("provider")) for effect in holding(simulation, "closes") if _s(effect.get("provider"))}
+    """Who sells and serves nothing now: closed by a fact, or at a place that can't be used
+    (building-and-places.md, 3.1)."""
+    from app.apps.rpg.rules.places import condition
+
+    return ({_s(effect.get("provider")) for effect in holding(simulation, "closes") if _s(effect.get("provider"))}
+            | condition.closed_providers(simulation))
 
 
 def moved_people(simulation: Mapping[str, Any], minute: int | None = None) -> dict[str, tuple[str, str]]:
@@ -166,9 +171,13 @@ def _within(effect: Mapping[str, Any], minute: int) -> bool:
 
 
 def place_lines(simulation: Mapping[str, Any], location_id: str) -> list[str]:
-    """What the world's facts add to a place's description."""
-    return [_s(effect.get("line")) for effect in holding(simulation, "place")
-            if _s(effect.get("location")) == location_id and _s(effect.get("line"))]
+    """What the world's facts, and the place's condition, add to its description."""
+    from app.apps.rpg.rules.places import condition
+
+    hurt = condition.line_of(simulation, location_id) if condition.any_hurt(simulation) else ""
+    return [*([hurt] if hurt else []),
+            *(_s(effect.get("line")) for effect in holding(simulation, "place")
+              if _s(effect.get("location")) == location_id and _s(effect.get("line")))]
 
 
 def quest_open(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
@@ -383,7 +392,9 @@ def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str
             changes += taken
         if known and _s(row.get("told")):
             lines.append(_s(row.get("told")))
-    return changes, lines
+    from app.apps.rpg.rules.places.outcomes import places_come
+
+    return [*changes, *places_come(simulation, before, after)], lines
 
 
 def _fact_keys(value: Any) -> Iterable[str]:
@@ -413,7 +424,8 @@ def authored_outcome(simulation: Mapping[str, Any], fact_id: str) -> bool:
     if any(fact_id.startswith(f"quest:{quest_id}:") for quest_id in stories):
         return True
     goals = [_d(routine).get("goals") for routine in _l(world.get("routines"))]
-    return fact_id in set(_fact_keys([_d(world.get("quests")), goals, _l(world.get("fact_effects")), _l(world.get("deed_facts"))]))
+    return fact_id in set(_fact_keys([_d(world.get("quests")), goals, _l(world.get("fact_effects")), _l(world.get("deed_facts")),
+                                      _l(_d(world.get("place_works")).get("place_outcomes"))]))
 
 
 def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folded":

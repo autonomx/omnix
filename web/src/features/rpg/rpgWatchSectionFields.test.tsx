@@ -9,7 +9,7 @@ import { PLAY_SECTIONS, describeFinding, effectRow, storedEffect, type PlayRow }
 const refs: RpgPlaySectionsReferences = {
   people: [{ id: 'npc:bram', name: 'Bram' }, { id: 'npc:orik', name: 'Orik' }],
   places: [{ id: 'loc:square', name: 'The Square' }, { id: 'loc:cells', name: 'The Cells' }],
-  items: [], creatures: [], regions: [], quests: [], shots: [],
+  items: [], creatures: [], regions: [], quests: [], shots: [], settlements: [],
   groups: [{ id: 'faction:crown', name: 'The Crown' }], trades: [{ id: 'courier', name: 'courier' }], offices: [{ id: 'magistrate', name: 'Magistrate' }],
 };
 const names = new Map(Object.values(refs).flat().map((row) => [row.id, row.name]));

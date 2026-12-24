@@ -101,8 +101,10 @@ def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_i
                 + (f": {about}." if about else ".") + _ailing(simulation, target_id, _s(person.get("name")) or "They"))
     place = _d(_d(world.get("locations")).get(target_id))
     if place:
+        from app.apps.rpg.rules.places.known import described
+
         here = _s(_d(_sections.player_state_of(simulation)).get("location_id") or simulation.get("location_id"))
-        named, about = _s(place.get("name")) or target_id, _s(place.get("description"))
+        named, about = _s(place.get("name")) or target_id, described(simulation, target_id, _s(place.get("description")))
         if target_id == here:
             return ""  # the place they stand in: looked around, with who is there and the ways on
         at = _s(_d(_d(world.get("locations")).get(here)).get("name")) or "where you stand"

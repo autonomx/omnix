@@ -429,7 +429,8 @@ def _redesign(session: dict[str, Any], maps: Any, location_id: str, instructions
             scope=f"campaign:{MetaSection.from_document(session).campaign_id}", location_id=location_id,
             name=maps.place_name(location_id), description=maps.description(location_id),
             art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library,
-            current=designs.designs.get(location_id), change=instructions, site=maps.site_kind(location_id))
+            current=designs.designs.get(location_id), change=instructions, site=maps.site_kind(location_id),
+            rooms=_added_rooms(session, location_id))
     except RedesignRefused as exc:
         status = 503 if str(exc) == "no_design_model" else 409
         raise HTTPException(status_code=status, detail={"ok": False, "error": str(exc)}) from exc
@@ -708,6 +709,7 @@ def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) ->
     (Q-16); the role's plan stands in until it is ready."""
     location_id = maps.designable(map_id)
     if not location_id:
+        _design_added_rooms(session, maps, map_id)
         return
     from app.apps.rpg.foundation.state.sections import MetaSection, WorldSection
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
@@ -725,9 +727,35 @@ def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) ->
             world_id=WorldSection.from_document(session).world_id, scope=scope, location_id=location_id,
             name=maps.place_name(location_id), description=maps.description(location_id),
             art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library,
-            site=maps.site_kind(location_id))
+            site=maps.site_kind(location_id), rooms=_added_rooms(session, location_id))
     except Exception:  # noqa: BLE001 - asking for a design never fails the map it was asked from
         _LOGGER.warning("rpg_interior_design_not_requested map=%s", map_id, exc_info=True)
+
+
+def _added_rooms(session: dict[str, Any], location_id: str) -> list[str]:
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.places import rooms
+
+    return rooms.by_place(sections.simulation_state_of(session)).get(location_id, [])
+
+
+def _design_added_rooms(session: dict[str, Any], maps: Any, map_id: str) -> None:
+    """A building of the hero's that had a room added since its inside was designed is designed once more, with it
+    (building-and-places.md, 9.1). Until that is ready, or where nothing can be asked, the design it has stands."""
+    from app.apps.rpg.rules.places.rooms import called
+
+    location_id = maps.redesignable(map_id)
+    added = _added_rooms(session, location_id) if location_id else []
+    if not added:
+        return
+    try:
+        designs = _interior_designs(session)
+        if designs is None or location_id not in designs.designs or set(added) <= designs.rooms.get(location_id, frozenset()):
+            return
+        new = [room for room in added if room not in designs.rooms.get(location_id, frozenset())]
+        _redesign(session, maps, location_id, f"Built onto it since: {called(new)}. Keep the rest as it is.")
+    except Exception:  # noqa: BLE001 - as above: also HTTPException, for no model or a design on its way
+        _LOGGER.info("rpg_added_rooms_not_designed map=%s", map_id)
 
 
 def _drawn_overlay(session: dict[str, Any], map_id: str) -> tuple[Any, Any] | None:

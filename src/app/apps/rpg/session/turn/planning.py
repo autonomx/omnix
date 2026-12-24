@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, ReadingSlots
 
@@ -20,13 +20,13 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare", "stealth", "treat", "settle", "life_story"]
+                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
-                             "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth"})
+                             "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth", "burn"})
 
 
 class PlannedAction(BaseModel):
@@ -63,6 +63,12 @@ class PlannedAction(BaseModel):
     # The minute a wait or a journey stops at, because a grave illness begins there (disease-and-medicine.md, section
     # 3): set only by the turn, which plays the act again up to it; never stored with the plan.
     stop_at: int | None = Field(default=None, exclude=True)
+
+    @field_validator("target_id", mode="before")
+    @classmethod
+    def _aimed_at_nothing(cls, value: Any) -> Any:
+        """A reading with no target ("I buy a house") plans an act aimed at nothing."""
+        return "" if value is None else value
 
 
 _MEANS = frozenset({"walk", "own", "line"})
@@ -182,6 +188,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="politics", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.removeprefix("politics:").partition(":")[0])
+    if reading.family == "build" and reading.target_id.startswith("build:"):
+        # A building being mended or put up (building-and-places.md, 6.6): hours on it are ``work`` like any other.
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        verb = reading.target_id.removeprefix("build:").partition(":")[0]
+        return PlannedAction(mechanic="work" if verb == "work" else "build", target_id=reading.target_id, ticks=0,
+                             second_target_id=reading.second_target_id or "", reason=verb)
     if reading.family == "word" and reading.target_id.startswith("word:"):
         # The hero's hand in word (news-and-reputation.md, 9): claim, boast, deny, a tale, carrying word, a crier.
         if fighting:
@@ -236,6 +249,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="clarify", ticks=0, reason="steal_without_target",
                                  question="What do you want to take, or from whom?")
         return PlannedAction(mechanic="steal", target_id=reading.target_id, ticks=0, reason="steal")
+    if not fighting and reading.family == "burn":  # a building set on fire (building-and-places.md, 4.2)
+        return PlannedAction(mechanic="burn", target_id=reading.target_id or "", ticks=0, reason="burn")
     if not fighting and reading.family == "check" and reading.reason == "check:medicine" and not reading.slots.step:
         return PlannedAction(mechanic="treat", target_id=reading.target_id or "", ticks=0, reason="examine")
     if not fighting and reading.family == "check" and reading.reason.startswith("check:"):

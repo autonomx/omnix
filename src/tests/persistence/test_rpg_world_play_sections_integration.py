@@ -72,7 +72,7 @@ def test_an_author_writes_how_the_world_plays_and_the_next_campaign_plays_it(tmp
     assert not first["saved"] and first["published_revision"] is not None
     lore = {"economy": "authored", "routines": "authored", "knowledge": "authored", "pressures": "authored",
             "bestiary": "authored", "quests": "authored", "fact_effects": "authored", "group_members": "authored",
-            "budgets": "derived", "deed_facts": "derived"}
+            "budgets": "derived", "deed_facts": "derived", "place_works": "derived"}
     # Aurelia's author wrote every section: its shops, its people's days and what they know, its pressures, its
     # creatures' numbers and its quests' steps.
     assert first["readiness"]["published"] == lore

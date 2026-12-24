@@ -33,7 +33,8 @@ MARKED = {"settle_wayside", "captives_turn", "let_go", "arc_turn", "crime_conseq
 READS_ITSELF = {"law_turn", "guise_tied", "broker_outcomes", "word_deeds", "asked_to_uncover", "guise_ends", "hiding_ends",
                 "conversations", "broker_visits", "pressure_offers", "haul_offers", "shortage_offers"}
 NOBODY = {"moved_on", "turn_facts", "facts_lead_on", "epilogue", "credit_turn", "property_turn", "belief_course",
-          "party_deeds", "company", "conduct_moved", "causes_learned", "layer_turn", "opening", "judged", "asking", "bottoms"}  # the hero's own, or those who know them
+          "party_deeds", "company", "conduct_moved", "causes_learned", "layer_turn", "opening", "judged", "asking", "bottoms",
+          "aftermath"}  # the hero's own, or those who know them
 
 
 def _masked(seen: str = B.FOOLED, told: bool = False) -> dict:

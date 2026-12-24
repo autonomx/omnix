@@ -246,9 +246,10 @@ def _lent() -> frozenset[str]:
     from app.apps.rpg.rules.crime.others import HELD, HIDING
     from app.apps.rpg.rules.aspirations.lessons import LEARNING, TEACHING
     from app.apps.rpg.rules.health.sick import ILL_IN_BED
+    from app.apps.rpg.rules.places.condition import DISPLACED
     from app.apps.rpg.rules.undertakings.steps import INNOCENT, ON_THE_ROAD
 
-    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, ILL_IN_BED, *INNOCENT})
+    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, ILL_IN_BED, DISPLACED, *INNOCENT})
 
 
 def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None = None,
@@ -320,6 +321,12 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     from app.apps.rpg.rules.politics.effective import quarantined
 
     shut = quarantined(simulation, minute // MINUTES_PER_DAY)  # no one's day takes them through its gates
+    from app.apps.rpg.rules.places import condition as _places
+
+    # Places that can't be used (building-and-places.md, 3.2): whoever's day, service, lesson or meeting is there, or
+    # who was last put there, is at a stand-in; who is in such a scene leaves it.
+    hurt = _places.any_hurt(simulation)
+    leave = hurt and _places.out_of_use(simulation, here)
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -354,7 +361,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             found[npc_id] = Whereabouts(*moved[npc_id], lent=True)
             continue
         if npc_id in abed:  # where they sleep, which may be no place of the world's (a made person's home)
-            found[npc_id] = Whereabouts(_sick.bed_of(simulation, npc_id, schedules.get(npc_id) or []),
+            bed = _sick.bed_of(simulation, npc_id, schedules.get(npc_id) or [])
+            found[npc_id] = Whereabouts(_places.stand_in(simulation, bed, asleep=True) if hurt else bed,
                                         _sick.ILL_IN_BED)
             continue
         schedule = schedules.get(npc_id) or []
@@ -375,6 +383,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         if lesson != taught_since.get(npc_id):  # and a lesson's
             turned = True
         if npc_id in abed_since or npc_id in over:  # up again, or let go: their day has them back
+            turned = True
+        if leave:  # the scene's own place was shut or ruined
             turned = True
         if npc_id in in_scene and not turned:
             # In the scene with the hero: they stay, doing what their day says if this is where it has them.
@@ -399,6 +409,10 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             kept = {} if _was_lent(simulation, npc_id, kept, minute) or _s(kept.get("activity")) in _lent() else kept
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
+        if hurt and hold is None and _places.out_of_use(simulation, found[npc_id].location_id):
+            asleep = _s(step.get("state")) == "asleep" and not (service or lesson or meeting)
+            found[npc_id] = Whereabouts(_places.stand_in(simulation, found[npc_id].location_id, asleep=asleep),
+                                        _places.DISPLACED)
         if shut and (turned or npc_id not in in_scene):
             found[npc_id] = _within_gates(simulation, shut, npc_id, schedule, found[npc_id], minute)
     return found

@@ -1,6 +1,7 @@
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
 import type { PersonLook } from './figures/PersonFigure';
 import type { ItemLook } from './figures/ItemIcon';
+import type { RpgOwnedPreview, RpgPlotsPreview, RpgWorkHerePreview } from './rpgPlaces';
 import type { RpgIntriguePreview } from './rpgIntrigue';
 
 export interface RpgHeroSummaryPreview {
@@ -26,6 +27,8 @@ export interface RpgHeroSummaryPreview {
   conditions?: RpgConditionPreview[];
   /** What the hero's own deeds say of them (conduct-and-character.md, 4); absent where the setting is Off. */
   yourCharacter?: RpgYourCharacterPreview;
+  /** What the hero holds and the works they pay for (building-and-places.md, 14); absent when neither. */
+  owned?: RpgOwnedPreview;
   /** A guise worn, hiding, a hearing, those held and help in the cells (stealth-and-intrigue.md, 18). */
   intrigue?: RpgIntriguePreview;
 }
@@ -214,6 +217,10 @@ export interface RpgHerePreview {
   talkingWith?: string;
   /** What people say of the hero, place by place (docs/rpg/design/news-and-reputation.md, 7): hearsay, never numbers. */
   saidOfYou?: RpgSaidOfYouPreview[];
+  /** The building work at hand (docs/rpg/design/building-and-places.md, 14). */
+  works?: RpgWorkHerePreview[];
+  /** The plots to be had here (8). */
+  plots?: RpgPlotsPreview;
 }
 
 export interface RpgSaidOfYouPreview {

@@ -120,10 +120,13 @@ def does_repairs(simulation: Mapping[str, Any], provider_id: str) -> bool:
 
 def repairer_in(simulation: Mapping[str, Any], settlement: str) -> str:
     """A provider in ``settlement`` who does repairs (its service kinds or offers), by id; "" for none."""
+    from app.apps.rpg.rules.places.condition import closed_providers
+
     world = _d(_sections.world_model_of(simulation))
+    closed = closed_providers(simulation)  # nobody mends anything at a place that can't be used
     for provider_id, provider in sorted(_d(world.get("providers")).items()):
         row = _d(provider)
-        if not does_repairs(simulation, str(provider_id)):
+        if provider_id in closed or not does_repairs(simulation, str(provider_id)):
             continue
         if settlement and settlement in (_s(row.get("settlement")),
                                          settlement_of(simulation, _s(row.get("location_id")))):

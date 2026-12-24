@@ -96,16 +96,19 @@ def edge_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], destin
     """An edge's minutes by the one formula, and the weather's road effect that counted (for the narrator's line):
     ``route`` set out on toward ``destination`` at ``minute``, by ``way`` (the route's walking way when "").
     ``protects`` is the party's footing (section 5); ``own`` False for a line (the time pace not applied)."""
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
     from app.apps.rpg.rules import weather
+    from app.apps.rpg.rules.places.standing import eased, eased_roads
     from app.apps.rpg.rules.settings import amount
 
     way = way or walking_way(route) or ways_of(route)[0]
-    base = minutes_of(route)
+    mended = way in WALKABLE and route_id_of(route) in eased_roads(simulation, minute // (24 * 60))
+    base = eased(minutes_of(route)) if mended and minutes_of(route) > 0 else minutes_of(route)
     pace = amount(simulation, "time_pace") if own else 100
     reading = weather.at(simulation, weather.Under(place=destination,
                                                    region=weather.road_region(simulation, route, destination)), minute)
     effect = weather.road(simulation, reading, protects, ground_counts=way in _GROUND_WAYS,
-                          going_counts=way in _GOING_WAYS)
+                          going_counts=way in _GOING_WAYS, eased=mended)
     if base <= 0:
         return 0, effect
     return max(1, half_up(base * pace * effect.amount * int(means_k), 100 * 100 * K)), effect

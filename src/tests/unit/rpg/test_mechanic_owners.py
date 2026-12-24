@@ -43,6 +43,8 @@ MECHANIC_OWNERS = {
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
     "let_go": "app.apps.rpg.rules.held_abilities",
     "check": "app.apps.rpg.rules.checks",
+    "burn": "app.apps.rpg.rules.crime.arson",
+    "build": "app.apps.rpg.rules.places.dealings",  # a hand in a building's repair (building-and-places.md, 6.6)
     "settle": "app.apps.rpg.rules.quest.matters",  # a deep quest's ending, let lie, looked into (deep-quests.md)
     "grow": "app.apps.rpg.rules.player.progression", "rewind": "app.apps.rpg.session.turn.rewind",
     "growth_service": "app.apps.rpg.rules.player.services",  # an augment or a respec (ability-trees.md)
@@ -87,6 +89,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.word.day",  # held word, releases due, lies exposed (news-and-reputation.md, 13)
                "app.apps.rpg.rules.belief.day",  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
                "app.apps.rpg.rules.health.day",  # illness, injuries and outbreaks (disease-and-medicine.md, 3 and 7)
+               "app.apps.rpg.rules.places.works",  # fires, storms and the work on buildings (building-and-places.md, 6)
+               "app.apps.rpg.rules.places.known",  # what the hero learned of the buildings (building-and-places.md, 3.5)
                "app.apps.rpg.rules.later",  # facts whose day has come (delayed-consequences.md, 3)
                "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 
@@ -123,6 +127,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes",
                       "app.apps.rpg.rules.later",  # what a deed leaves, now or on a later day (delayed-consequences.md)
                       "app.apps.rpg.rules.word.deeds",  # the hero's deeds as word (news-and-reputation.md, 3)
+                      "app.apps.rpg.rules.places.known",  # the buildings the hero saw or heard of (building-and-places.md)
                       # the talk within the hero's earshot, last of all (ambient-talk.md, 8)
                       "app.apps.rpg.rules.ambient_talk")
 
@@ -190,6 +195,9 @@ CHANGE_WRITES = {
     # the quest it was a clue of, and a thing looked at closely is marked where it is (deep-quests.md, section 8)
     "clue_found": {"quests", "world", "inventory"}, "item_removed": {"inventory", "quests"},
     "sight_seen": {"inventory", "world"},
+    # a building put up or taken down is a place of the world, and a holding on one says whose it is (section 8.3)
+    "place_raised": {"place_works", "world"}, "place_cleared": {"place_works", "world"},
+    "holding_changed": {"economy", "world"},
     # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
     "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
     # what the hero lent comes back to the pack; a companion's illness and hurts go with them and come back

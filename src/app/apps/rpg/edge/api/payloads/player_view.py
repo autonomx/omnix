@@ -136,12 +136,13 @@ def player_session_view(session: Any) -> Any:
     known = cards(simulation)  # what the world's people are up to, as far as the hero knows (undertakings.md, 12)
     if known:
         view["undertakings"] = known
+    from app.apps.rpg.edge.api.payloads.places_view import with_places
     from app.apps.rpg.rules.life_stories.card import cards as life_stories
 
     lives = life_stories(simulation)  # whose story the hero follows, and whose they could (life-stories.md, 2)
     if lives:
         view["life_stories"] = lives
-    return _without_marks(view, simulation)
+    return _without_marks(with_places(session, simulation, view), simulation)
 
 
 def _without_marks(view: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:

@@ -228,7 +228,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     bestiary,
     inventoryItems,
     hotbarAbilities,
-    worldStateRows, politics, family,
+    worldStateRows, politics, family, placeState, settlementWorks,
     npcRelationships,
     sessionSummaries,
     selectedSessionSummary,
@@ -547,6 +547,8 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             developerTools={developerTools}
             heroSummary={heroSummary}
             onRoll={rollWith(createJobMutation, selectedLiveSessionId, isReconcilingTimedOutTurn)}
+            placeState={placeState}
+            settlementWorks={settlementWorks}
             recentEvents={recentEvents}
             selectedSessionSummary={selectedSessionSummary}
             stage={fight ? (
@@ -656,6 +658,9 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           journalTab={journalTab}
           loadout={loadoutProps}
           loadoutFeedback={{ error: loadoutActionMutation.error, isError: loadoutActionMutation.isError, isPending: loadoutActionMutation.isPending }}
+          onCardAction={selectedLiveSessionId && !createJobMutation.isPending
+            ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
+            : undefined}
           onSelectCommand={selectCommand}
           onTurnApplied={refreshAfterTurn}
           panel={openPanel} tableThemeFollows={tableTheme.worldTheme}

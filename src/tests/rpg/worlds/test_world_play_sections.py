@@ -90,7 +90,7 @@ def test_a_world_without_play_sections_is_played_from_its_lore() -> None:
     assert findings == ()
     assert authorship(sections) == {section: "derived" for section in
                                     ("economy", "routines", "knowledge", "pressures", "bestiary", "quests",
-                                     "fact_effects", "deed_facts", "budgets", "group_members")}
+                                     "fact_effects", "deed_facts", "budgets", "group_members", "place_works")}
     model = session_world_model(_revision(_canon()), SimpleNamespace(starting_location_id="loc:hearth"))
     assert model["authorship"]["economy"] == "derived"
     assert model["routines"] == [] and model["pressures"] == []
@@ -104,7 +104,7 @@ def test_a_world_that_writes_its_economy_is_played_as_written() -> None:
     assert model["authorship"] == {"economy": "authored", "routines": "authored", "knowledge": "authored",
                                    "pressures": "authored", "bestiary": "derived", "quests": "derived",
                                    "fact_effects": "derived", "deed_facts": "derived", "budgets": "derived",
-                                   "group_members": "derived"}
+                                   "group_members": "derived", "place_works": "derived"}
     provider = model["providers"]["npc:brindle"]
     assert provider["location_id"] == "loc:market"  # where the world puts her, not where her role guesses
     assert provider["buys"] == {"item_types": ["material"], "price_fraction": 0.4}

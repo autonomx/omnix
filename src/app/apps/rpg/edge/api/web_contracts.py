@@ -460,6 +460,7 @@ class RpgPlaySectionsReadiness(TypedDict):
     deed_facts: RpgPlaySectionSource
     group_members: RpgPlaySectionSource
     budgets: RpgPlaySectionSource
+    place_works: RpgPlaySectionSource
 
 
 class RpgStartingItemChoice(TypedDict):
@@ -511,9 +512,28 @@ class RpgPlaySectionsReference(TypedDict):
     name: str
 
 
+class RpgPlaySectionsRoad(TypedDict):
+    id: str
+    name: str
+
+
+class RpgPlaySectionsSettlement(TypedDict):
+    """A town or a district as the world's map has it: its size, how many plots its size gives a hero to build on, its
+    buildings and its places, by id, and the roads that leave it (building-and-places.md, 12)."""
+
+    id: str
+    name: str
+    size: str
+    plots: int
+    buildings: list[str]
+    places: list[str]
+    works: list[str]
+    roads: list[RpgPlaySectionsRoad]
+
+
 class RpgPlaySectionsReferences(TypedDict):
-    """What a section may name: the world's people, places, items, creatures, regions, quests and groups, the types of
-    shots a seller may sell, the trades there are, and its governments' offices."""
+    """What a section may name: the world's people, places, items, creatures, regions, quests, groups and
+    settlements, the types of shots a seller may sell, the trades there are, and its governments' offices."""
 
     people: list[RpgPlaySectionsReference]
     places: list[RpgPlaySectionsReference]
@@ -522,6 +542,7 @@ class RpgPlaySectionsReferences(TypedDict):
     regions: list[RpgPlaySectionsReference]
     quests: list[RpgPlaySectionsReference]
     shots: list[RpgPlaySectionsReference]
+    settlements: list[RpgPlaySectionsSettlement]
     groups: list[RpgPlaySectionsReference]
     trades: list[RpgPlaySectionsReference]
     offices: list[RpgPlaySectionsReference]

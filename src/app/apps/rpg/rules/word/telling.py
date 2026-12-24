@@ -120,7 +120,9 @@ _VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "r
           "helped": "did a service for", "kept_word": "kept their word to", "broke_word": "broke their word to",
           "lied": "lied about", "fought": "fought in the battle at", "took_office": "took office in",
           "lost_office": "lost office in", "profaned": "broke what is held sacred",
-          "renounced": "renounced their faith", "healed": "healed", "brought_sickness": "brought the sickness to"}
+          "renounced": "renounced their faith", "healed": "healed", "brought_sickness": "brought the sickness to",
+          "repaired": "helped to rebuild", "built": "built", "gave_to_town": "gave a great deal to",
+          "burned": "set fire to"}
 # a verb's words where no one is named as its object; any other takes "someone"
 _ALONE = {"defeated": "won a fight", "offence": "broke the law", "lied": "was caught in a lie",
           "fought": "fought in a battle", "took_office": "took office", "lost_office": "lost office",

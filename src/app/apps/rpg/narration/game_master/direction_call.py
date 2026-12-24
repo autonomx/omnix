@@ -35,7 +35,7 @@ REASONS = ("stall", "scene_ended", "returned", DIRECTED)
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent", "gm_economic_event")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "12",
+    "rpg.game_master.direction", "13",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
@@ -58,7 +58,7 @@ _PROMPT = prompt_template(
     "\"seller_id\" and \"price_copper\", \"points\"}} (" + POINTS_RULE + "), a creature (a kind that lives where the hero is) {{\"kind\", "
     "\"archetype\", \"group\", \"traits\", \"weakness\", \"terrains\"}} with no number (code makes them), a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. Propose nothing when nothing "
     "should happen. gm_economic_event, only when CONTEXT has ECONOMY, starts one of its event_kinds at one of its places or regions "
-    "(an id): {{\"kind\", \"place\", \"told\"}}; code sets how long it runs and what it does. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
+    "(an id): {{\"kind\", \"place\", \"told\"}}; code sets how long it runs and what it does; a fire may name \"building_id\", a place id of that town where it starts. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
     "rule. Answer one when the world allows, only through KINDS and only with what the hero knows, and mark each "
     "proposal that answers one with \"answers\": its id and \"fulfils\": true when that proposal completes it. For a "
     "direction you cannot answer now, add {{\"direction\": its id, \"could_not\": why, in a short plain sentence "
@@ -105,6 +105,7 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.aspirations.view import text_goals
     from app.apps.rpg.rules.economy import currency
     from app.apps.rpg.rules.party.stories import reserved
+    from app.apps.rpg.rules.places.telling import place_read
     from app.apps.rpg.rules.routines import goals, next_beat
 
     own = reserved(simulation)  # someone's own story: theirs to ask, at friend (party.md, 7)
@@ -117,7 +118,7 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
                    "next": _s(next_beat(simulation, npc_id, goal).get("id"))}
                   for npc_id, goal in goals(simulation)
                   if goal.get("hidden") is not True and next_beat(simulation, npc_id, goal)],  # a story's opposition is its own
-        "places": {place_id: {key: _d(row).get(key) for key in ("name", "description", "region_name")}
+        "places": {place_id: place_read(simulation, place_id, row, ("name", "description", "region_name"))
                    for place_id, row in _d(world.get("locations")).items()},
         "quests": {quest_id: {key: _d(row).get(key) for key in ("title", "objective", "giver_id")}
                    for quest_id, row in _d(world.get("quests")).items() if quest_id not in own},

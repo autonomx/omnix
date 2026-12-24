@@ -69,12 +69,14 @@ def _coins(total: int) -> dict[str, int]:
 def settlements(world_model: Mapping[str, Any]) -> dict[str, str]:
     """Each settlement of the world model and the place its stall stands at: the town itself, else where the stall
     already stands, else the district's place with the most sellers, then the most people (its market or its docks, not
-    the ruin whose name comes first)."""
+    the ruin whose name comes first); never one built since (building-and-places.md, 3.4)."""
     locations, providers = _d(world_model.get("locations")), _d(world_model.get("providers"))
     sellers = Counter(_s(_d(row).get("location_id")) for key, row in providers.items() if not is_stall(str(key)))
     people = Counter(_s(_d(row).get("location_id")) for row in _d(world_model.get("npcs")).values())
     places: dict[str, list[str]] = {}
     for location_id in sorted(locations):
+        if _d(locations.get(location_id)).get("built"):
+            continue
         settlement = _s(_d(_d(locations.get(location_id)).get(LAND)).get("settlement"))
         if settlement:
             places.setdefault(settlement, []).append(location_id)

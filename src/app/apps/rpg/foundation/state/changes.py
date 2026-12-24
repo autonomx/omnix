@@ -75,6 +75,10 @@ from .changes_party import (
     PartyReacted, PersonFinished, RegardChanged, RomanceEnded, RomanceScene, RomanceStageChanged, UltimatumAnswered,
     UltimatumOpened, YieldedSettled,
 )
+from .changes_places import (
+    BuildingClosed, BuildingGiven, BuildingOpened, BuildingRevised, PlaceCleared, PlaceConditionChanged,
+    PlaceConditionKnown, PlaceRaised,
+)
 from .changes_play import (
     AreaDetailed, BeatAdvanced, BoastTried, ChallengerMet, CombatAdvanced, CombatantHpChanged, CombatEnded,
     CombatStarted, DayBegan, DeedCounted, DialogueExchanged, DirectionAnswered, DirectionGiven, DirectionTracked,
@@ -195,7 +199,10 @@ StateChange = Annotated[
     # stealth and intrigue's, grouped (stealth-and-intrigue.md, section 16)
     | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard
        | HearingSet | HearingMoved | HearingClosed | LieFound | CaptiveTaken | CaptiveTold | CaptiveFreed | CaptiveLed
-       | CaptorsGone | HelpAsked | HelpBrought | HelpSpent),
+       | CaptorsGone | HelpAsked | HelpBrought | HelpSpent)
+    # the world's buildings (building-and-places.md, section 14)
+    | (PlaceConditionChanged | PlaceConditionKnown | PlaceRaised | PlaceCleared)
+    | (BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

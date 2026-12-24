@@ -92,6 +92,8 @@ PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
     Proposal("pardon", A.SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
     # a settlement's gates shut while its outbreak lasts (disease-and-medicine.md, 7; ``effective.quarantine_at``)
     Proposal("quarantine", A.LAW, {"sickness": 3}, {"quarantine": True}),
+    # a public work, a matter of its own once a season (building-and-places.md, 10.2; ``works_matter``)
+    Proposal("works", A.MARKET, {}, {}),
 )}
 ORDER = tuple(PROPOSALS)
 # The kit's preference, −1 to +1 (engine data): a corporation prefers cutting tax to feeding households.
@@ -170,6 +172,23 @@ def signals(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
     found = {"scarcity": scarcity, "crime": crime, "beasts": beasts, "treasury": treasury, "trade": trade,
              "order": order, "faith": faith_signal(simulation, polity_id, day)[0],
              "sickness": sickness(simulation, polity_id, day), **R.signals(simulation, polity_id)[0]}
+    return {issue: max(0, min(100, int(value))) for issue, value in found.items()}
+
+
+def settlement_signals(simulation: Mapping[str, Any], settlement: str, day: int) -> dict[str, int]:
+    """Scarcity, crime, beasts and order for one settlement, 0 to 100, by ``signals``' formulas: what its council
+    raises a public work about (building-and-places.md, 10.2)."""
+    from app.apps.rpg.rules.economy.events import pressures_of
+    from app.apps.rpg.rules.economy.routes import _creature_pressures
+
+    regions = _regions(simulation, [settlement])
+    found = {"scarcity": 10 * max(G.short_staples(simulation, settlement).values(), default=0),
+             "crime": min(60, 20 * sum(1 for row in pressures_of(simulation)
+                                       if row["region"] in regions and row["kind"] == "unrest")),
+             "beasts": max((severity for region, severity in _creature_pressures(simulation, _world(simulation)).items()
+                            if region in regions), default=0),
+             "order": 50 * sum(1 for row in G.unrest_at(simulation, day).values()
+                               if _s(row.get("place")) in {settlement} | regions)}
     return {issue: max(0, min(100, int(value))) for issue, value in found.items()}
 
 
@@ -307,6 +326,10 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str,
     best = max((issue for issue in ISSUES if issue in pressing and pressing[issue] >= MATTER_AT
                 and eligible(simulation, polity_id, issue, targets.get(issue, ""))),
                key=lambda issue: (pressing[issue], -ISSUES.index(issue)), default="")
+    from app.apps.rpg.rules.politics import works_matter
+
+    if works := works_matter.matter(simulation, polity_id, day, best):
+        return works
     if not best:
         return {}
     names = ranked(simulation, polity_id, best, targets.get(best, ""))
@@ -322,5 +345,6 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str,
 
 
 __all__ = ["ANNOUNCE_DAYS", "ISSUES", "MATTER_AT", "ORDER", "PETITION_PRESSURE", "PREFERENCE", "PROPOSALS", "Proposal", "RELIEF_DAYS",
-           "affordable", "available", "distrusted", "eligible", "law_places", "matter", "may_bring", "power_places", "ranked", "relief_daily", "signals",
+           "affordable", "available", "distrusted", "eligible", "law_places", "matter", "may_bring", "power_places", "ranked", "relief_daily",
+           "settlement_signals", "signals",
            "weekly_obligations"]

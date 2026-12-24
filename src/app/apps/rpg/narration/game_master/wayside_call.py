@@ -124,7 +124,9 @@ def cast(session_id: str, document: Mapping[str, Any], region_id: str, *, revisi
         return {"proposed": 0, "dropped": [], "reason": "the region's deck holds what it wants"}
     world = _d(_sections.world_model_of(simulation))
     secrets = list(secrets_held(world.get("npcs")))
-    places = {place_id: {key: _d(row).get(key) for key in ("name", "description")}
+    from app.apps.rpg.rules.places.telling import place_read
+
+    places = {place_id: place_read(simulation, place_id, row)
               for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == region_id}
     from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
     from app.apps.rpg.rules.ecology import lives_in_region

@@ -29,6 +29,7 @@ from app.apps.rpg.rules.powers.things import DAY
 TO_FIND = "to_find"  # in the world model's ``powers``: a row for each power that has to be found
 FIRST_TIER = 2  # tier 1 needs no finding
 MEALS_A_TIER = 5
+LESSON_K = 800  # of a lesson's price, where a school stands
 MINUTES_A_TIER = 60
 READ_MINUTES = 60
 MEAL_K = 1000  # an author's price is in meals x1000, as a permit's
@@ -99,6 +100,16 @@ def price(world_model: Mapping[str, Any], tier: int, terms: Mapping[str, Any] | 
     return max(1, half_up((meals if meals and meals > 0 else MEALS_A_TIER * MEAL_K * max(1, tier)) * max(1, median_meal(world_model)), MEAL_K))
 
 
+def lesson_price(simulation: Mapping[str, Any], tier: int, terms: Mapping[str, Any] | None = None) -> int:
+    """What a teacher asks the hero who is with them: ``price``, four fifths of it where a school stands
+    (building-and-places.md, 10.1). A writing costs the same everywhere."""
+    from app.apps.rpg.rules.places import standing
+
+    asked = price(_world(simulation), tier, terms)
+    schooled = standing.stands_at(simulation, routines.hero_location(simulation), standing.SCHOOL)
+    return max(1, -(-asked * LESSON_K // 1000)) if schooled else asked
+
+
 def minutes(tier: int, terms: Mapping[str, Any] | None = None) -> int:
     hours = contract.number(_d(terms).get("hours"))
     return hours * 60 if hours and hours > 0 else MINUTES_A_TIER * max(1, tier)
@@ -140,7 +151,8 @@ def lessons_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         row = to_find(world)[choice.removeprefix("learn:")]
         who, terms = teacher_here(simulation, row["ability_id"])
         out.append({"ability_id": row["ability_id"], "name": row["name"], "teacher": _name(simulation, who), "choice": choice,
-                    "price": coins(price(world, row["tier"], terms), simulation), "hours": minutes(row["tier"], terms) // 60})
+                    "price": coins(lesson_price(simulation, row["tier"], terms), simulation),
+                    "hours": minutes(row["tier"], terms) // 60})
     return out
 
 
@@ -170,7 +182,7 @@ def learn(document: Mapping[str, Any], choice: str) -> ServiceOutcome:
         return _refused(f"Nobody here teaches {row['name']}.", ability_id=ability_id)
     if stranger := only_knows(simulation, who):
         return _refused(stranger, ability_id=ability_id)
-    asked = price(world, row["tier"], terms)
+    asked = lesson_price(simulation, row["tier"], terms)
     purse = purse_of(_d(_sections.player_state_of(simulation)))
     name = _name(simulation, who)
     if purse < asked:
@@ -481,7 +493,7 @@ def told_by(simulation: Mapping[str, Any], speaker_id: str, asked: Iterable[str]
         ways = ways_to(simulation, ability_id)
         own = taught(_d(_people(world).get(speaker_id))).get(ability_id)
         if own is not None:
-            said.append({"power": row["name"], "you_teach_it_for": coins(price(world, row["tier"], own), simulation),
+            said.append({"power": row["name"], "you_teach_it_for": coins(lesson_price(simulation, row["tier"], own), simulation),
                          "hours": minutes(row["tier"], own) // 60})
             continue
         met = next((way for way in ways if way.who == speaker_id or way.who.startswith("stall:")

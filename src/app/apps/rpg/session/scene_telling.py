@@ -124,11 +124,13 @@ def moment(simulation: Mapping[str, Any], setup: Mapping[str, Any] | None = None
     know."""
     from app.apps.rpg.rules import routines, weather
     from app.apps.rpg.rules.dialogue.scene import part_of_day
+    from app.apps.rpg.rules.places.condition import described
 
     here = routines.hero_location(simulation)
     row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(here))
     first = _s(row.get("description")).strip().split("\n\n", 1)[0]
     looks = first if len(first) <= PLACE_CHARS else first[:PLACE_CHARS].rsplit(" ", 1)[0]
+    looks = described(simulation, here, looks)  # and how it is now (building-and-places.md, 3.1)
     place = {key: value for key, value in (("name", _s(row.get("name"))), ("what_it_is", looks)) if value}
     world = ", ".join(text for key in ("genre", "tone") if (text := _s(_d(setup).get(key)).strip()))[:PLACE_CHARS]
     return {"part_of_day": part_of_day(routines.clock(simulation)), "indoors": weather.sheltered(simulation, here),

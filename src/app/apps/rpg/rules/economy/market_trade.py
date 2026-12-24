@@ -42,12 +42,14 @@ def week(simulation: Mapping[str, Any]) -> int:
     return F.week(economy_of(_d(_sections.world_model_of(simulation))))
 
 
-def model_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
+def model_of(simulation: Mapping[str, Any], day: int | None = None) -> dict[str, Any]:
     """The economy's model as it holds today: the profile, the Trade margins setting, and today's laws over it
-    (politics.md, section 8: ``effective_model``; the profile itself where no politics overlays it)."""
+    (politics.md, section 8: ``effective_model``; the profile itself where no politics overlays it). ``day``: the day
+    whose public works count, the clock's by default."""
     from app.apps.rpg.rules.politics.effective import effective_model
 
-    return effective_model(simulation, with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation)))))
+    model = with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation))))
+    return effective_model(simulation, model, day)
 
 
 def market_name(simulation: Mapping[str, Any], market: str) -> str:

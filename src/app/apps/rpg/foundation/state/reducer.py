@@ -28,6 +28,7 @@ from .changes import (
 from .reduce_economy import apply_economy
 from .reduce_encounters import apply_encounters
 from .reduce_health import apply_health
+from .reduce_places import apply_places
 from .reduce_hero import apply_hero, apply_pack, apply_powers
 from .reduce_law import _BROKER_CHANGES, _brokers, _group_member, _law, _LAW_CHANGES
 from .reduce_party import apply_bonds, apply_companions
@@ -130,6 +131,7 @@ def apply_sections(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 
 _FAMILIES = (
     apply_pack, apply_hero, apply_powers, apply_companions, apply_bonds, apply_world, apply_records,
     apply_economy, apply_politics, apply_quests, apply_told, apply_encounters, apply_sections, apply_people, apply_health,
+    apply_places,
 )
 
 

@@ -284,7 +284,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         elif family == "move" and _s(row.get("check")) == "sneak":  # going in unseen (crime-and-law.md, 6)
             reason = "check:sneak"
         second = _s(row.get("second_target_id"))
-        allowed = {"person", "creature"} if family in {"ability", "order", "use_item"} else {"person"}
+        allowed = ({"person", "creature"} if family in {"ability", "order", "use_item"} else
+                   {"item"} if family == "build" else {"person"})  # what is given to a building work is a thing
         # What an ability opens (powers.md, 6), the hero's or a companion's, is a door a road away, or a strongbox: the
         # rule says whether it is in reach.
         opened = (family in {"ability", "order"}) and kinds.get(second) in {"place", "strongbox", "ward"}

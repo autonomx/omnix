@@ -279,6 +279,8 @@ def _worry_pointer(simulation: Mapping[str, Any], npc_id: str, goal_id: str) -> 
 def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     from app.apps.rpg.rules.health.talk import shows
     from app.apps.rpg.rules.party.members import member
+    from app.apps.rpg.rules.places.condition import condition_of
+    from app.apps.rpg.rules.places.talk import on_mind
     from app.apps.rpg.rules.survival import NEED_CRITICAL_AT, NEEDS
 
     world = _d(_sections.world_model_of(simulation))
@@ -302,6 +304,10 @@ def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
         if ill := shows(simulation, npc_id):
             found.append(_Topic(kind="worry", key=f"ill:{npc_id}:{ill}", about=f"ill:{npc_id}", holder=npc_id,
                                 must_say=f"they are {ill}"))
+        hurt, said = on_mind(simulation, npc_id)
+        if hurt:  # the building they live, work or worship in isn't whole (building-and-places.md, 13)
+            found.append(_Topic(kind="worry", key=f"place:{hurt}:{condition_of(simulation, hurt)}",
+                                about=f"place:{hurt}", holder=npc_id, must_say=said))
     return found
 
 

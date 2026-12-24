@@ -11,6 +11,8 @@ reads only committed changes. The record, the fine and standing are ``record.ide
 - **Places** (section 6): a trespass or a break-in, -5 for each who noticed (on entering, or coming on the hero later:
   ``ActNoticed``), with ``trespassed`` or ``broke_in`` (``tried_to_break_in`` for a lock that held); leaving after
   being asked to, -5 more and ``warned_off`` for whoever asked.
+- **A building set on fire** (building-and-places.md, 4.2): -30 for its owner and -15 for others who noticed, with
+  ``set_fire`` (5 / 4) or ``tried_to_set_fire`` (4 / 3).
 """
 from __future__ import annotations
 
@@ -38,17 +40,26 @@ RETURNED = "returned"
 TRESPASSED = "trespassed"
 BROKE_IN = "broke_in"
 TRIED_TO_BREAK_IN = "tried_to_break_in"
+SET_FIRE = "set_fire"
+TRIED_TO_SET_FIRE = "tried_to_set_fire"
 WARNED_OFF = "warned_off"
 ARRESTED = "arrested"
 JAILED = "jailed"
 BRIBED = "bribed"
 # (the victim's, anyone else's) importance (section 7)
 IMPORTANCE = {STOLE: (4, 3), TRIED_TO_STEAL: (3, 2), RETURNED: (3, 3), TRESPASSED: (2, 2), BROKE_IN: (3, 3),
-              TRIED_TO_BREAK_IN: (2, 2), WARNED_OFF: (2, 2), ARRESTED: (3, 3), JAILED: (2, 2), BRIBED: (3, 3)}
-REGARD = {"theft": (-15, -5), "pickpocket": (-15, -5), "trespass": (-5, -5), "break_in": (-5, -5)}
+              TRIED_TO_BREAK_IN: (2, 2), WARNED_OFF: (2, 2), ARRESTED: (3, 3), JAILED: (2, 2), BRIBED: (3, 3),
+              SET_FIRE: (5, 4), TRIED_TO_SET_FIRE: (4, 3)}
+REGARD = {"theft": (-15, -5), "pickpocket": (-15, -5), "trespass": (-5, -5), "break_in": (-5, -5),
+          "burn": (-30, -15)}
 RETURN_REGARD = -5
 STEALING = frozenset({"theft", "pickpocket"})
 ENTERING = frozenset({"trespass", "break_in"})
+AT_A_PLACE = ENTERING | {"burn"}  # done to a place, not a person
+_EVENTS = {"trespass": (TRESPASSED, TRESPASSED), "break_in": (BROKE_IN, TRIED_TO_BREAK_IN),
+           "burn": (SET_FIRE, TRIED_TO_SET_FIRE)}  # each one's deed and its try
+_VERBS = {TRESPASSED: "came into", BROKE_IN: "forced the lock of", TRIED_TO_BREAK_IN: "tried the lock of",
+          SET_FIRE: "set fire to", TRIED_TO_SET_FIRE: "tried to set fire to"}
 WARNED_REGARD = -5
 
 
@@ -89,17 +100,16 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
         """Who did it, as whoever saw it says: the hero, or the companion whose power it was (powers.md, 8)."""
         return f"{name_of(_s(act.get('doer')))}, who travels with the hero," if _s(act.get("doer")) else "the hero"
 
-    def entering(npc: str, act: Mapping[str, Any]) -> None:
-        """One who noticed the hero where they may not be, or at a lock."""
+    def at_a_place(npc: str, act: Mapping[str, Any]) -> None:
+        """One who noticed the hero where they may not be, at a lock, or setting a fire."""
         if npc not in people:
             return
         kind = _s(act.get("kind"))
-        event = (TRESPASSED if kind == "trespass" else BROKE_IN if act.get("outcome") == "done" else TRIED_TO_BREAK_IN)
+        event = _EVENTS[kind][0 if act.get("outcome") == "done" else 1]
         place = _s(_d(_d(L.world_of(simulation).get("locations")).get(_s(act.get("place_id")))).get("name"))
         is_victim = npc == _s(act.get("victim_id"))
-        verb = {TRESPASSED: "came into", BROKE_IN: "forced the lock of", TRIED_TO_BREAK_IN: "tried the lock of"}[event]
         where = "my place" if is_victim else place or "a place"
-        note(npc, event, f"I saw {doer_of(act)} {verb} {where}" + (" uninvited." if event == TRESPASSED else "."),
+        note(npc, event, f"I saw {doer_of(act)} {_VERBS[event]} {where}" + (" uninvited." if event == TRESPASSED else "."),
              victim=is_victim)
         victim_delta, other_delta = REGARD[kind]
         out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=victim_delta if is_victim else other_delta,
@@ -123,13 +133,13 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
                 note(npc, event, text, victim=is_victim)
                 out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=victim_delta if is_victim else other_delta,
                                          reason=f"crime:{change.kind}"))
-        elif isinstance(change, ActCommitted) and change.kind in ENTERING:
+        elif isinstance(change, ActCommitted) and change.kind in AT_A_PLACE:
             for row in change.decisions:
-                entering(_s(_d(row).get("npc_id")), change.model_dump())
+                at_a_place(_s(_d(row).get("npc_id")), change.model_dump())
         elif isinstance(change, ActNoticed):
             act = LB.act(L.state(simulation), change.act_id)
-            if _s(act.get("kind")) in ENTERING:
-                entering(change.npc_id, act)
+            if _s(act.get("kind")) in AT_A_PLACE:
+                at_a_place(change.npc_id, act)
         elif isinstance(change, VisitChanged) and change.visit is None and change.ended.get("warned"):
             act = LB.act(L.state(simulation), _s(change.ended.get("act_id")))
             asked = next((_s(_d(row).get("npc_id")) for row in act.get("decisions") or ()

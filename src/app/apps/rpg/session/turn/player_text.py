@@ -28,7 +28,7 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
     from dataclasses import replace
 
     from app.apps.rpg.session.turn.intent import choice_names, read_with_model
-    from app.apps.rpg.session.turn.scene import hero_abilities, scene_view
+    from app.apps.rpg.session.turn.scene import hero_abilities, scene_of
 
     simulation = _d(_sections.simulation_state_of(session))
     holding = held_abilities.sustained(simulation)
@@ -41,9 +41,8 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
     if spared is not None:
         return (PlannedAction(mechanic="spare", target_id=spared, ticks=1, reason="words"),
                 IntentCandidate(family="status", confidence=1.0, reason="spare"))
-    runtime = _d(_sections.runtime_state_of(session))
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
-    scene = scene_view(simulation, runtime, hero_abilities(session))
+    scene = scene_of(session)
     if addressee and scene.entity(addressee) is not None:
         scene = replace(scene, focus_id=addressee)
     model = read_with_model(session, scene, text)
@@ -131,7 +130,7 @@ def command_for(reading: IntentCandidate, scene: SceneView, called: Mapping[str,
 
         aimed = names.get(reading.second_target_id or "", "")
         return f"{name}, {ORDERS.get(reading.slots.order, 'follow')}" + (f" {aimed}" if aimed else "")
-    if reading.family in {"pay", "law", "broker", "politics", "word", "rite", "undertaking", "settle"} and name:
+    if reading.family in {"pay", "law", "broker", "politics", "word", "rite", "undertaking", "settle", "build"} and name:
         return name[:1].lower() + name[1:]  # what the scene lists for these is the act itself, in words
     if reading.family == "stealth":  # the same, but for a person: that is following them
         whom = scene.entity(reading.target_id or "")
@@ -149,5 +148,6 @@ def command_for(reading: IntentCandidate, scene: SceneView, called: Mapping[str,
             "explore": "I hunt" if reading.slots.hunt else "I search the area", "status": "how do I stand?",
             "provision": "I look for food or water", "work": "I work for pay", "steal": f"I steal {name}",
             "craft": f"I make {name}", "ride": f"see to {name or 'my ride'}", "wayside": "deal with what is on the road",
-            "treat": f"I tend {name or 'my hurts'}", "lend": "deal in a loan", "own": "deal with a holding", "grow": "spend a point"}
+            "treat": f"I tend {name or 'my hurts'}", "lend": "deal in a loan", "own": "deal with a holding", "grow": "spend a point",
+            "build": "see to a building", "burn": f"set fire to {name or 'this building'}"}
     return said.get(reading.family, reading.family.replace("_", " "))

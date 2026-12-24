@@ -10008,6 +10008,186 @@
         "title": "BrokerWorkspaceAuthorizationRequest",
         "type": "object"
       },
+      "BuildingClosed": {
+        "additionalProperties": false,
+        "description": "A work given up outside the economy's day (section 6.3): ``sold`` what was over, ``{good, holder, units,\ncoin}``; ``back`` what its payer has again, the hero by a ``PurseChanged`` after it; the rest is the households'.\n``row`` is what stays of it.",
+        "properties": {
+          "back": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Back",
+            "type": "integer"
+          },
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "sold": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sold",
+            "type": "array"
+          },
+          "type": {
+            "const": "building_closed",
+            "default": "building_closed",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "minLength": 1,
+            "title": "Work Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "work_id",
+          "row",
+          "type",
+          "sold",
+          "back"
+        ],
+        "title": "BuildingClosed",
+        "type": "object"
+      },
+      "BuildingGiven": {
+        "additionalProperties": false,
+        "description": "Somebody puts coin, goods or hours into a work. ``coin`` leaves the account of ``by``; the hero's leaves the\npurse by a ``PurseChanged`` of its own. ``goods`` their worth by group, ``stock`` the units; ``worth`` what the\ngoods and the unpaid hours are remembered as; ``rest`` the part of a copper the work owes for paid hours.",
+        "properties": {
+          "by": {
+            "minLength": 1,
+            "title": "By",
+            "type": "string"
+          },
+          "coin": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Coin",
+            "type": "integer"
+          },
+          "goods": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Goods",
+            "type": "object"
+          },
+          "hours": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "rest": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest"
+          },
+          "stock": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Stock",
+            "type": "object"
+          },
+          "type": {
+            "const": "building_given",
+            "default": "building_given",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "minLength": 1,
+            "title": "Work Id",
+            "type": "string"
+          },
+          "worth": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "work_id",
+          "by",
+          "type",
+          "coin",
+          "hours",
+          "worth"
+        ],
+        "title": "BuildingGiven",
+        "type": "object"
+      },
+      "BuildingOpened": {
+        "additionalProperties": false,
+        "description": "A building work begins, with nothing in its account yet (section 6.3): ``row`` as ``economy/works.new_row``\nmakes it, ``work_id`` the next number of its settlement.",
+        "properties": {
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "type": {
+            "const": "building_opened",
+            "default": "building_opened",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "minLength": 1,
+            "title": "Work Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "work_id",
+          "row",
+          "type"
+        ],
+        "title": "BuildingOpened",
+        "type": "object"
+      },
+      "BuildingRevised": {
+        "additionalProperties": false,
+        "description": "A work's row as it stands from now on, its account as it was: its place got worse, or somebody else has it.",
+        "properties": {
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "type": {
+            "const": "building_revised",
+            "default": "building_revised",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "minLength": 1,
+            "title": "Work Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "work_id",
+          "row",
+          "type"
+        ],
+        "title": "BuildingRevised",
+        "type": "object"
+      },
       "BuyBack": {
         "additionalProperties": false,
         "properties": {
@@ -24246,6 +24426,16 @@
             "title": "From Day",
             "type": "integer"
           },
+          "growth": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Growth",
+            "type": "object"
+          },
           "holders": {
             "additionalProperties": {
               "additionalProperties": true,
@@ -24275,6 +24465,13 @@
             "title": "Notable",
             "type": "array"
           },
+          "surplus": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Surplus",
+            "type": "object"
+          },
           "to_day": {
             "minimum": 0,
             "title": "To Day",
@@ -24293,6 +24490,21 @@
             "default": "economy_advanced",
             "title": "Type",
             "type": "string"
+          },
+          "works": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Works",
+            "type": "object"
+          },
+          "works_dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Works Dropped",
+            "type": "array"
           }
         },
         "required": [
@@ -56336,6 +56548,157 @@
         "title": "PilgrimageEnded",
         "type": "object"
       },
+      "PlaceCleared": {
+        "additionalProperties": false,
+        "description": "A raised building was taken down, and its lot is free again (section 6.1).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "place_cleared",
+            "default": "place_cleared",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "day",
+          "type"
+        ],
+        "title": "PlaceCleared",
+        "type": "object"
+      },
+      "PlaceConditionChanged": {
+        "additionalProperties": false,
+        "description": "A building was damaged, shut, ruined or made whole (building-and-places.md, 3). ``by`` who did it, when somebody\ndid; ``line`` an author's own sentence; ``outcome`` which of the author's outcomes it was (``authored.outcome_key``).",
+        "properties": {
+          "by": {
+            "default": "",
+            "title": "By",
+            "type": "string"
+          },
+          "cause": {
+            "enum": [
+              "fire",
+              "war",
+              "arson",
+              "author",
+              "pulled_down",
+              "repair"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "condition": {
+            "enum": [
+              "sound",
+              "damaged",
+              "shut",
+              "ruined"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "line": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Line",
+            "type": "string"
+          },
+          "outcome": {
+            "default": "",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "place_condition_changed",
+            "default": "place_condition_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "condition",
+          "cause",
+          "day",
+          "type",
+          "by",
+          "line",
+          "outcome"
+        ],
+        "title": "PlaceConditionChanged",
+        "type": "object"
+      },
+      "PlaceConditionKnown": {
+        "additionalProperties": false,
+        "description": "What the hero now knows of these buildings and since which minute it is true, the rows that go because they saw\nthe place whole, and the minute they last left a settlement or a lone building (section 3.5).",
+        "properties": {
+          "left": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Left",
+            "type": "object"
+          },
+          "places": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Places",
+            "type": "object"
+          },
+          "seen_sound": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Seen Sound",
+            "type": "array"
+          },
+          "type": {
+            "const": "place_condition_known",
+            "default": "place_condition_known",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "seen_sound"
+        ],
+        "title": "PlaceConditionKnown",
+        "type": "object"
+      },
       "PlaceEffect": {
         "additionalProperties": false,
         "properties": {
@@ -56356,6 +56719,59 @@
           "line"
         ],
         "title": "PlaceEffect",
+        "type": "object"
+      },
+      "PlaceRaised": {
+        "additionalProperties": false,
+        "description": "A building put up in play stands (section 8.3): ``row`` as ``places/raising.row_of`` makes it, with its ground, its\nowner and ``built``; ``beside`` the place its road leads to; ``lot`` its number on the town's map, if it has one.",
+        "properties": {
+          "beside": {
+            "minLength": 1,
+            "title": "Beside",
+            "type": "string"
+          },
+          "lot": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "type": {
+            "const": "place_raised",
+            "default": "place_raised",
+            "title": "Type",
+            "type": "string"
+          },
+          "work_id": {
+            "default": "",
+            "title": "Work Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "row",
+          "beside",
+          "type",
+          "work_id"
+        ],
+        "title": "PlaceRaised",
         "type": "object"
       },
       "PlaceRead": {
@@ -56817,6 +57233,18 @@
             },
             "title": "Knowledge",
             "type": "array"
+          },
+          "place_works": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Works"
           },
           "pressures": {
             "default": [],
@@ -73910,6 +74338,14 @@
             "title": "Knowledge",
             "type": "string"
           },
+          "place_works": {
+            "enum": [
+              "authored",
+              "derived"
+            ],
+            "title": "Place Works",
+            "type": "string"
+          },
           "pressures": {
             "enum": [
               "authored",
@@ -73945,7 +74381,8 @@
           "fact_effects",
           "deed_facts",
           "group_members",
-          "budgets"
+          "budgets",
+          "place_works"
         ],
         "title": "RpgPlaySectionsReadiness",
         "type": "object"
@@ -74000,7 +74437,7 @@
         "type": "object"
       },
       "RpgPlaySectionsReferences": {
-        "description": "What a section may name: the world's people, places, items, creatures, regions, quests and groups, the types of\nshots a seller may sell, the trades there are, and its governments' offices.",
+        "description": "What a section may name: the world's people, places, items, creatures, regions, quests, groups and\nsettlements, the types of shots a seller may sell, the trades there are, and its governments' offices.",
         "properties": {
           "creatures": {
             "items": {
@@ -74058,6 +74495,13 @@
             "title": "Regions",
             "type": "array"
           },
+          "settlements": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsSettlement"
+            },
+            "title": "Settlements",
+            "type": "array"
+          },
           "shots": {
             "items": {
               "$ref": "#/components/schemas/RpgPlaySectionsReference"
@@ -74081,6 +74525,7 @@
           "regions",
           "quests",
           "shots",
+          "settlements",
           "groups",
           "trades",
           "offices"
@@ -74160,6 +74605,85 @@
           "references"
         ],
         "title": "RpgPlaySectionsResponse",
+        "type": "object"
+      },
+      "RpgPlaySectionsRoad": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "RpgPlaySectionsRoad",
+        "type": "object"
+      },
+      "RpgPlaySectionsSettlement": {
+        "description": "A town or a district as the world's map has it: its size, how many plots its size gives a hero to build on, its\nbuildings and its places, by id, and the roads that leave it (building-and-places.md, 12).",
+        "properties": {
+          "buildings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Buildings",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "plots": {
+            "title": "Plots",
+            "type": "integer"
+          },
+          "roads": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsRoad"
+            },
+            "title": "Roads",
+            "type": "array"
+          },
+          "size": {
+            "title": "Size",
+            "type": "string"
+          },
+          "works": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Works",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "plots",
+          "buildings",
+          "places",
+          "works",
+          "roads"
+        ],
+        "title": "RpgPlaySectionsSettlement",
         "type": "object"
       },
       "RpgPlayerOptions": {
@@ -97963,6 +98487,10 @@
                   "broker_membership_changed": "#/components/schemas/BrokerMembershipChanged",
                   "broker_report_requested": "#/components/schemas/BrokerReportRequested",
                   "broker_test_recorded": "#/components/schemas/BrokerTestRecorded",
+                  "building_closed": "#/components/schemas/BuildingClosed",
+                  "building_given": "#/components/schemas/BuildingGiven",
+                  "building_opened": "#/components/schemas/BuildingOpened",
+                  "building_revised": "#/components/schemas/BuildingRevised",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
                   "captive_freed": "#/components/schemas/CaptiveFreed",
                   "captive_led": "#/components/schemas/CaptiveLed",
@@ -98218,6 +98746,10 @@
                   "phase_entered": "#/components/schemas/PhaseEntered",
                   "pilgrimage_begun": "#/components/schemas/PilgrimageBegun",
                   "pilgrimage_ended": "#/components/schemas/PilgrimageEnded",
+                  "place_cleared": "#/components/schemas/PlaceCleared",
+                  "place_condition_changed": "#/components/schemas/PlaceConditionChanged",
+                  "place_condition_known": "#/components/schemas/PlaceConditionKnown",
+                  "place_raised": "#/components/schemas/PlaceRaised",
                   "place_read": "#/components/schemas/PlaceRead",
                   "plan_changed": "#/components/schemas/PlanChanged",
                   "pocket_tried": "#/components/schemas/PocketTried",
@@ -99754,6 +100286,30 @@
                 },
                 {
                   "$ref": "#/components/schemas/HelpSpent"
+                },
+                {
+                  "$ref": "#/components/schemas/PlaceConditionChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/PlaceConditionKnown"
+                },
+                {
+                  "$ref": "#/components/schemas/PlaceRaised"
+                },
+                {
+                  "$ref": "#/components/schemas/PlaceCleared"
+                },
+                {
+                  "$ref": "#/components/schemas/BuildingOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/BuildingGiven"
+                },
+                {
+                  "$ref": "#/components/schemas/BuildingRevised"
+                },
+                {
+                  "$ref": "#/components/schemas/BuildingClosed"
                 }
               ]
             },

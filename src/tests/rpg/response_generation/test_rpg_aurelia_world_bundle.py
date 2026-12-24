@@ -92,12 +92,13 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     # adopted, with the prices), and three from the re-export that gave it a bow, a crossbow and their ammunition
     # (ammunition.md, 5: as adopted, with the things, with their sale), and three from the re-export that gave its powers
     # their ways, teachers and writings (powers.md, 9: as adopted, with the things, with their sale), and two from each
-    # of the re-exports that gave it its illnesses (disease-and-medicine.md, 13) and Starfall its bench
-    # (stealth-and-intrigue.md, 13): as adopted, with the sections; a map definition and a scenario
+    # of the re-exports that gave it its illnesses (disease-and-medicine.md, 13), Starfall its bench
+    # (stealth-and-intrigue.md, 13) and Starfall its building (building-and-places.md, 12): as adopted, with the
+    # sections; a map definition and a scenario
     # revision belong to one world revision.
-    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 38))
-    assert len(payload.map_definitions) == 259
-    assert len(payload.scenario_revisions) == 111
+    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 40))
+    assert len(payload.map_definitions) == 273
+    assert len(payload.scenario_revisions) == 117
     assert len(manifest["characters"]) == 12  # with Valecourt's foundry master and engine warden
     assert len(manifest["factions"]) == 6
     assert len(revision["adventure_seeds"]) == 5
@@ -123,7 +124,7 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     for row in payload.scenario_revisions:
         newest[row["document"]["scenario_id"]] = max(newest.get(row["document"]["scenario_id"], 0), row["revision"])
     assert {row["document"]["world_revision"] for row in payload.scenario_revisions
-            if row["revision"] == newest[row["document"]["scenario_id"]]} == {37}  # every opening plays the latest
+            if row["revision"] == newest[row["document"]["scenario_id"]]} == {39}  # every opening plays the latest
     assert payload.world_releases[0]["document"]["certification"]["launch_ready"] is True
     assert all(
         row["document"]["compatible_release"] == 1

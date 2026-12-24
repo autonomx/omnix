@@ -176,8 +176,8 @@ def test_a_commanded_host_flanks_only_after_scouting_and_a_charge_costs_double()
     document = reduce(document, acted.changes)[0]
     assert W.tactic_of(_sim(document)["politics"]["forces"][fid], day) == "flank"
     force = _sim(document)["politics"]["forces"][fid]
-    plain = W._power(_sim(document), {**force, "tactic": ""}, town, walled_bonus=False, day=day)
-    assert W._power(_sim(document), force, town, walled_bonus=False, day=day) == plain * 1250 // 1000
+    plain = W._power(_sim(document), {**force, "tactic": ""}, town, day=day)
+    assert W._power(_sim(document), force, town, day=day) == plain * 1250 // 1000
     assert W.tactic_of(force, day + 2) == ""  # an order counts for that night's close only
 
 
@@ -253,7 +253,7 @@ def test_an_opened_gate_gives_the_place_that_night_and_is_sabotage() -> None:
         or not A.law_authority_of(_sim(document), town)
     document = reduce(document, acted.changes)[0]
     _, events = W.day(_sim(document), day=day + 1, week=WEEK, week_end=False)
-    assert {"kind": "occupied", "place": town, "by": HAVEN} in events
+    assert {"kind": "occupied", "place": town, "by": HAVEN, "how": "gate"} in events
 
 
 def test_founding_needs_the_hold_the_sworn_the_support_and_the_capital() -> None:
