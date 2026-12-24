@@ -589,8 +589,9 @@ decides its numbers before the step is done.
 
 ## 6. State it changes
 
-A new section `nature`: `events` by id, `burnt` by place, `rolled_day`. A region's quiet time is read from the ended
-records, and refuges are in the event's own. A quest gets `held_minutes` and `chapter_held_minutes` (section 4.4). The
+A new section `nature`: `events` by id, `burnt` by place, and `told`, the day a region's sign of creatures on the move
+was last shown (section 3.6). A region's quiet time is read from the ended records, and refuges are in the event's own.
+Days are rolled after the last one the world's tick turned (`day_turned`), so nothing keeps the day of the last roll. A quest gets `held_minutes` and `chapter_held_minutes` (section 4.4). The
 animal is `player_state.animal`, and a beast being won is `player_state.handling`: `{creature, level, rank, affixes,
 place_id, first_day, last_day, days}`, where `days` are those with a success.
 
@@ -599,8 +600,9 @@ place_id, first_day, last_day, days}`, where `days` are those with a success.
 | `NatureEventBegan` (the whole record), `NatureEventChanged` (its later times and places, after a situation), `NatureEventKnown` (`known`), `NatureEventForgotten` (45 days on), `GroundBurnt` | `nature`, a step of the world tick. `NatureEventKnown` also from a word, and from what a journey passed |
 | `BeastHandled` (the try, its day, the place, how it went), `AnimalJoined`, `AnimalChanged` (trust, food, health, place, state), `AnimalLeft` | The new mechanic `animal`; `rules/nature/animals.py` makes them all. A first try comes through `fight`, and a day's food through the world tick |
 | `QuestTimeHeld` | `quest` |
+| `NatureSignTold` (the region and the day) | `rules/nature/signs.py`, at the turn's end |
 
-Part A stores nothing. The world tick's new step runs after the weather and before the economy, so that an event's
+Of part A only that last one is stored. The world tick's new step runs after the weather and before the economy, so that an event's
 goods count the same day.
 
 **What has to be registered**, and is checked by a test unless it says otherwise:

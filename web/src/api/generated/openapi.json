@@ -47953,6 +47953,35 @@
         "title": "NarrativeDeliveryCancelRequest",
         "type": "object"
       },
+      "NatureSignTold": {
+        "additionalProperties": false,
+        "description": "A region's sign of creatures on the move was shown to the hero on a day: one a day for each region (3.6).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "region_id": {
+            "minLength": 1,
+            "title": "Region Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "nature_sign_told",
+            "default": "nature_sign_told",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region_id",
+          "day",
+          "type"
+        ],
+        "title": "NatureSignTold",
+        "type": "object"
+      },
       "NeedsChanged": {
         "additionalProperties": false,
         "description": "Hunger, thirst and fatigue, each kept at zero or above.",
@@ -101248,6 +101277,7 @@
                   "member_power_used": "#/components/schemas/MemberPowerUsed",
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "milestone_reached": "#/components/schemas/MilestoneReached",
+                  "nature_sign_told": "#/components/schemas/NatureSignTold",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "needs_set": "#/components/schemas/NeedsSet",
                   "news_heard": "#/components/schemas/NewsHeard",
@@ -102891,6 +102921,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/TradesTold"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureSignTold"
                 }
               ]
             },

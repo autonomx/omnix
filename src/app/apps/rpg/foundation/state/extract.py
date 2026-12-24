@@ -257,6 +257,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     **{kind: "health" for kind in ("person_fell_sick", "person_course_changed", "person_recovered", "health_noted",
                                    "treatment_given", "outbreak_began", "outbreak_spread", "outbreak_exposed",
                                    "outbreak_peopled", "outbreak_ended", "health_day_kept")},
+    "nature_sign_told": "nature",  # the land (living-nature.md, section 6)
     "home_moved": "homes", "goods_held": "homes",
     "conduct_moved": "conduct",
     **{kind: "crafts" for kind in ("trade_changed", "hands_used", "trade_left", "pattern_learned", "piece_made",

@@ -40,11 +40,13 @@ RULE_NODES = [
     node("nature", "Living nature", "rules",
          "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on "
          "its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for "
-         "every meeting, hunt and road.",
-         [A + "rules/nature/"], key_files=[A + "rules/nature/ranges.py"],
+         "every meeting, hunt and road. Coming into a region shows one line of a creature on the move there (signs.py, read "
+         "at the turn's end by session/turn/seen.py), and people talk of it.",
+         [A + "rules/nature/", A + "foundation/state/nature_book.py", A + "session/upgrades/nature.py"],
+         key_files=[A + "rules/nature/ranges.py", A + "rules/nature/signs.py", A + "foundation/state/nature_book.py"],
          invariants=["Where a creature lives is asked of ecology.lives_at alone.",
                      "No season makes a taken quest's creature impossible to find."],
-         tests=["src/tests/unit/rpg/test_nature_ranges.py"], docs=["docs/rpg/design/living-nature.md"]),
+         tests=["src/tests/unit/rpg/test_nature_ranges.py", "src/tests/unit/rpg/test_nature_signs.py"], docs=["docs/rpg/design/living-nature.md"]),
     node("powers", "Powers", "rules",
          "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is "
          "accepted (contract.py), what one leaves on the ground of a fight (leavings.py), the kinds of harm and how each kind of creature stands to them (harm.py), and a power's own "

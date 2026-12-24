@@ -22,8 +22,9 @@ from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.upgrades.fight_squares import upgrade_fight_squares
 from app.apps.rpg.session.upgrades.inventories import merge_inventories
+from app.apps.rpg.session.upgrades.nature import upgrade_nature
 
-CURRENT_SCHEMA_VERSION = 77
+CURRENT_SCHEMA_VERSION = 78
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -869,6 +870,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (75, _to_v75_trades),
     (76, _to_v76_perks),
     (77, upgrade_fight_squares),
+    (78, upgrade_nature),
 )
 
 

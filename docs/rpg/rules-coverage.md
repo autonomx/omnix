@@ -920,6 +920,9 @@ The reasons are in [professions.md](design/professions.md).
 | `nature.passage_road` | On its way between two regions it is met twice as often by the road between them | enforced | `rules/nature/ranges.py` | `unit/rpg/test_nature_ranges.py::test_a_creature_on_its_way_weighs_twice_on_the_road_between_its_regions` |  |
 | `nature.follows` | A hunter goes where its prey goes, one step only | enforced | `rules/nature/ranges.py` | `unit/rpg/test_nature_ranges.py::test_one_that_follows_takes_the_others_entries_with_its_own_ground_for_the_rest` |  |
 | `nature.quest_keeps` | One a taken quest still asks for is met at its ordinary grounds too, whatever the season | enforced | `rules/nature/ranges.py` | `unit/rpg/test_nature_ranges.py::test_a_taken_quest_still_finds_it_at_its_ordinary_grounds` |  |
+| `nature.sign` | Coming into a region shows a creature on the move there, or gone within ten days, once a day; only one the hero has met or heard of is named | enforced | `rules/nature/signs.py` | `unit/rpg/test_nature_signs.py::test_coming_into_a_region_shows_one_on_the_move_by_name_only_where_it_is_known` |  |
+| `nature.year_told` | Of a creature the hero has met, its whereabouts and its bestiary entry say where the other seasons have it | enforced | `rules/ecology.py` | `unit/rpg/test_nature_signs.py::test_whereabouts_tells_a_met_creatures_year` |  |
+| `nature.talk` | People's small talk is of a creature on the move there | enforced | `rules/ambient_talk_topics.py` | `unit/rpg/test_nature_signs.py::test_people_talk_of_it_while_it_goes` |  |
 | `nature.lives_somewhere` | No world is released with a creature that a season leaves nowhere to live | enforced | `genesis/worlds/nature_checks.py` | `unit/rpg/test_nature_ranges.py::test_an_author_is_told_of_a_season_that_leaves_a_creature_nowhere` |  |
 
 ## Not our rules

@@ -39,6 +39,7 @@ from .sections import (
     LawSection,
     LocationSection,
     MetaSection,
+    NatureSection,
     NarrativeSection,
     NpcsSection,
     PartySection,
@@ -219,6 +220,10 @@ class CampaignStateView:
     @cached_property
     def health(self) -> HealthSection:
         return HealthSection.from_document(self.document)
+
+    @cached_property
+    def nature(self) -> NatureSection:
+        return NatureSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

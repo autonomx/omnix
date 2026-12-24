@@ -370,7 +370,7 @@ def _old_news(simulation: Mapping[str, Any], pair: tuple[str, str], clean: Any) 
 
 def _of_the_day(simulation: Mapping[str, Any], place: str, minute: int) -> list[tuple[str, str]]:
     found = []
-    for subject in ("weather", "season", "day"):
+    for subject in ("weather", "season", "day", "creatures"):
         try:
             said = talk.small_statement(simulation, subject, place, minute)
         except Exception:  # noqa: BLE001 - a world without a calendar or a sky has nothing to say of it

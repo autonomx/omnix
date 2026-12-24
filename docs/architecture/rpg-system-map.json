@@ -1249,19 +1249,24 @@
       "id": "nature",
       "label": "Living nature",
       "layer": "rules",
-      "summary": "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for every meeting, hunt and road.",
+      "summary": "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for every meeting, hunt and road. Coming into a region shows one line of a creature on the move there (signs.py, read at the turn's end by session/turn/seen.py), and people talk of it.",
       "paths": [
-        "src/app/apps/rpg/rules/nature/"
+        "src/app/apps/rpg/rules/nature/",
+        "src/app/apps/rpg/foundation/state/nature_book.py",
+        "src/app/apps/rpg/session/upgrades/nature.py"
       ],
       "key_files": [
-        "src/app/apps/rpg/rules/nature/ranges.py"
+        "src/app/apps/rpg/rules/nature/ranges.py",
+        "src/app/apps/rpg/rules/nature/signs.py",
+        "src/app/apps/rpg/foundation/state/nature_book.py"
       ],
       "invariants": [
         "Where a creature lives is asked of ecology.lives_at alone.",
         "No season makes a taken quest's creature impossible to find."
       ],
       "tests": [
-        "src/tests/unit/rpg/test_nature_ranges.py"
+        "src/tests/unit/rpg/test_nature_ranges.py",
+        "src/tests/unit/rpg/test_nature_signs.py"
       ],
       "docs": [
         "docs/rpg/design/living-nature.md"
@@ -5155,6 +5160,7 @@
     "src/app/apps/rpg/foundation/state/intrigue_book.py": "intrigue",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/state/life_stories_book.py": "life_stories",
+    "src/app/apps/rpg/foundation/state/nature_book.py": "nature",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
     "src/app/apps/rpg/foundation/state/places_book.py": "places",
     "src/app/apps/rpg/foundation/state/reduce_crafts.py": "crafts",
@@ -5348,6 +5354,7 @@
     "src/app/apps/rpg/session/upgrades/conduct.py": "conduct",
     "src/app/apps/rpg/session/upgrades/health.py": "health",
     "src/app/apps/rpg/session/upgrades/intrigue.py": "intrigue",
+    "src/app/apps/rpg/session/upgrades/nature.py": "nature",
     "src/app/apps/rpg/session/upgrades/place_works.py": "places",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/trades.py": "crafts",

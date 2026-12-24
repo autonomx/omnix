@@ -162,6 +162,12 @@ function BestiaryPanel({ entries, sessionId }: { entries: RpgBestiaryEntry[]; se
                   <dd>{[...entry.regions, ...entry.terrains].join(', ')}</dd>
                 </>
               ) : null}
+              {entry.grounds ? (
+                <>
+                  <dt>Through the year</dt>
+                  <dd>{entry.grounds}</dd>
+                </>
+              ) : null}
               {entry.ranks.length ? (
                 <>
                   <dt>Seen</dt>

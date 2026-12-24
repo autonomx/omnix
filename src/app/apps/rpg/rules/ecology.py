@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from typing import Any, Literal, get_args
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -271,12 +272,62 @@ def _grounds_said(simulation: Mapping[str, Any], grounds: Iterable[Any]) -> str:
     return _said(names) if names else ""
 
 
+def _regions_said(simulation: Mapping[str, Any], regions: Iterable[str]) -> str:
+    """The names of the regions among these where the hero knows a place."""
+    from app.apps.rpg.rules.hero_knowledge import known_entries
+    from app.apps.rpg.rules.routines import visited
+
+    known, among = {*visited(simulation), *known_entries(simulation)}, set(regions)
+    names = sorted({_s(_d(row).get("region_name")) for place, row in _locations(simulation).items()
+                    if place in known and _s(_d(row).get("region_id")) in among and _s(_d(row).get("region_name"))})
+    return _said(names) if names else ""
+
+
+def toward(simulation: Mapping[str, Any], old: Any, new: Any) -> str:
+    """Where a creature goes when it leaves its ``old`` grounds for its ``new``, as the hero could say it: the land,
+    where that changes, else the regions they know a place of; "" when they couldn't."""
+    if (old.terrains, old.kinds) != (new.terrains, new.kinds):
+        said = _grounds_said(simulation, [replace(new, regions=frozenset())])
+        if said:
+            return said
+    return _regions_said(simulation, new.regions - old.regions)
+
+
+def other_seasons(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """Where a creature goes in the seasons it isn't in its grounds of today: ("in winter", "the fields") for each of
+    its other grounds that can be said, in the year's order; no more than one of them names over three seasons."""
+    from app.apps.rpg.rules.environment.calendar import season_label
+    from app.apps.rpg.rules.nature import ranges
+    from app.apps.rpg.rules.weather import environment
+
+    now, calendar = ranges.today(simulation, definition), dict(_d(environment(simulation).get("calendar")))
+    seasons: dict[Any, list[str]] = {}
+    for season, grounds in ranges.of_the_year(simulation, definition).items():
+        if grounds not in now:
+            seasons.setdefault(grounds, []).append(season_label(season, calendar).lower())
+    said = [("the rest of the year" if len(names) > 3 else f"in {_said(names)}", toward(simulation, now[-1], grounds))
+            for grounds, names in seasons.items()]
+    return [(when, where) for when, where in said if where]
+
+
+def year_said(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> str:
+    """A creature's grounds through the year ("The forest now; in winter, the fields"); "" for one that stays where it
+    is, or whose moves can't be said."""
+    from app.apps.rpg.rules.nature.ranges import moves
+
+    now, later = keeps_to(simulation, definition), []
+    if now and moves(simulation, definition):
+        later = [f"{when}, {where}" for when, where in other_seasons(simulation, definition)]
+    return "; ".join([f"{now[0].upper()}{now[1:]} now", *later]) if later else ""
+
+
 MAX_KNOWN_GROUNDS = 2
 
 
 def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> str:
     """Where to look for a creature that is not here, as one sentence: what it keeps to, and up to
-    ``MAX_KNOWN_GROUNDS`` places the hero knows, where no one lives and it does; "" when it lives anywhere."""
+    ``MAX_KNOWN_GROUNDS`` places the hero knows, where no one lives and it does; "" when it lives anywhere. Of a
+    creature they have met, where it goes in the other seasons too (living-nature.md, 3.5)."""
     from app.apps.rpg.rules.hero_knowledge import known_entries
     from app.apps.rpg.rules.nature.ranges import lives_today
     from app.apps.rpg.rules.routines import hero_location, is_wild, visited
@@ -288,7 +339,9 @@ def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) ->
     grounds = [_s(_d(row).get("name")) for place, row in sorted(_locations(simulation).items())
                if place in known and place != here and _s(_d(row).get("name")) and is_wild(simulation, place)
                and lives_today(simulation, definition, place)]
-    return f"It keeps to {where}" + (f"; you know of {_said(grounds[:MAX_KNOWN_GROUNDS])}." if grounds else ".")
+    met = _s(definition.get("definition_id")) in _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
+    year = "".join(f"; {when}, to {there}" for when, there in other_seasons(simulation, definition)) if met else ""
+    return f"It keeps to {where}{year}" + (f"; you know of {_said(grounds[:MAX_KNOWN_GROUNDS])}." if grounds else ".")
 
 
 def invented_land(simulation: Mapping[str, Any], region_id: str, from_place: str, site_kind: str = "") -> dict[str, str]:
