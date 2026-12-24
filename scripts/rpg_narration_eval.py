@@ -56,6 +56,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import rpg_intent_eval as intent  # noqa: E402
 from tests.rehearsal.rpg.stats import proportion  # noqa: E402
+from tests.rehearsal.rpg.telling import wrong_pronouns  # noqa: E402
 
 CALIBRATION = ROOT / "resources/benchmarks/rpg/narration_calibration"
 WORLDS = ("aurelia", "vesper-9", "starter")
@@ -165,6 +166,14 @@ def invented_names(text: str, known: set[str] | None) -> list[str]:
             continue
         found.append(match.group(0))
     return sorted(set(found))
+
+
+def everybody(session: dict[str, Any]) -> list[dict[str, Any]]:
+    """Everybody the campaign knows, with the pronouns stated of them."""
+    from app.apps.rpg.foundation.state import access, pronouns
+
+    simulation = session.get("simulation_state") or {}
+    return pronouns.told(simulation, (access.world_model_of(simulation) or {}).get("npcs") or ())
 
 
 def leaked(text: str, private: list[set[tuple[str, ...]]]) -> bool:
@@ -411,6 +420,7 @@ class Runner:
                 "private_leak": leaked(visible, private),
                 "near_duplicate": near_duplicate(visible, previous),
                 "invented_names": invented_names(visible, known_names),
+                "wrong_pronouns": wrong_pronouns(visible, everybody(session)),
                 "empty": not visible.strip(),
                 # A person answered as addressed: the Story menu should offer replies to them (Q-130).
                 "replies_offered": bool(replies) if expected and expected in speakers else None,
@@ -477,6 +487,9 @@ def report_metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
         "near_duplicate": proportion(sum(r["checks"]["near_duplicate"] for r in narrated), len(narrated)),
         # Measured, never gating (scene-prose.md, 1): turns naming a capitalised word the world's text never holds.
         "invented_names": proportion(sum(bool(r["checks"].get("invented_names")) for r in narrated), len(narrated)),
+        # Measured, never gating (improvements-after-vesper-9.md, 5): turns with a sentence that names one person and
+        # calls them by pronouns that aren't theirs. The sentences are in the records, to be read.
+        "wrong_pronouns": proportion(sum(bool(r["checks"].get("wrong_pronouns")) for r in narrated), len(narrated)),
         "empty_narration": proportion(sum(r["checks"]["empty"] for r in narrated), len(narrated)),
         "turn_failures": proportion(len(records) - len(narrated), len(records)),
     }

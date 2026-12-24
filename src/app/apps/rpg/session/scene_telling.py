@@ -11,9 +11,11 @@ import logging
 from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, pronouns
 from app.apps.rpg.foundation.state.left_behind import turns_told
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
+from app.apps.rpg.rules.combat.alike import told_apart, which_one
+from app.apps.rpg.rules.dialogue.reach import here_told
 from app.apps.rpg.rules.dialogue.scene import SMALL_TALK
 from app.apps.rpg.rules.noticing import may_have
 from app.apps.rpg.rules.wording import health_words
@@ -21,6 +23,7 @@ from app.apps.rpg.rules.wording import health_words
 logger = logging.getLogger(__name__)
 
 CREATURES_TOLD = 4  # the kinds of creature one turn's telling is described at most
+PEOPLE_TOLD = 12  # the people one turn's telling is told the pronouns of, at most
 
 
 def _plain(text: str) -> str:
@@ -181,27 +184,48 @@ def creatures_told(simulation: Mapping[str, Any], outcome: str) -> list[dict[str
 
 def people_fought(simulation: Mapping[str, Any], outcome: str) -> list[dict[str, Any]]:
     """The foes of the fight the outcome names who are people, with how hurt each stands: the outcome gives only names,
-    and a person of a hired crew was told as a machine."""
-    hurt = _hurt(simulation)
+    and a person of a hired crew was told as a machine. Two of one name are two rows, as the outcome names them ("the
+    second Collector")."""
     said = f" {_plain(outcome)} "
-    told: dict[str, dict[str, Any]] = {}
-    for row in map(_d, _d(_d(_sections.combat_state_of(simulation)).get("participants")).values()):
+    combat = _d(_sections.combat_state_of(simulation))
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    told: list[dict[str, Any]] = []
+    for actor_id, row in _d(combat.get("participants")).items():
+        row = _d(row)
         name = _plain(_s(row.get("name")))
-        if (_s(row.get("side")) == "enemy" and _s(row.get("kind")) == "person" and name and name not in told
-                and f" {name} " in said):
-            told[name] = {"name": _s(row.get("name")),
-                          **({"how_they_stand": ", ".join(hurt[name])} if name in hurt else {})}
-    return list(told.values())[:CREATURES_TOLD]
+        if _s(row.get("side")) != "enemy" or _s(row.get("kind")) != "person" or not name or f" {name} " not in said:
+            continue
+        full, up = int(row.get("max_hp") or 0), _s(row.get("status")) == "active"
+        calls = pronouns.of(_d(people.get(actor_id))) or pronouns.of(row)
+        told.append({"name": told_apart(combat, actor_id), **({"pronouns": calls} if calls else {}),
+                     **({"how_they_stand": health_words(int(row.get("hp") or 0), full)} if up and full > 0 else {})})
+    return told[:PEOPLE_TOLD]
+
+
+def people_told(simulation: Mapping[str, Any], outcome: str, here: Iterable[str]) -> list[dict[str, str]]:
+    """What each person of this telling is called, he, she or they, as their maker stated it, or that nothing says
+    (never read out of a name), with whether they are awake and when their service can be had (``reach.told``): those
+    the outcome names, then the others ``here``."""
+    said = f" {_plain(outcome)} "
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    named = [npc_id for npc_id, row in sorted(people.items())
+             if (name := _plain(_s(_d(row).get("name")))) and f" {name} " in said]
+    return here_told(simulation, list(dict.fromkeys([*named, *here]))[:PEOPLE_TOLD])
 
 
 def _hurt(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
-    """How hurt each foe still up in the fight looks, by its name as ``_plain`` gives it."""
+    """How hurt each foe still up in the fight looks, by its name as ``_plain`` gives it; of two of one name, which
+    one is which."""
     hurt: dict[str, list[str]] = {}
-    for row in map(_d, _d(_d(_sections.combat_state_of(simulation)).get("participants")).values()):
+    combat = _d(_sections.combat_state_of(simulation))
+    for actor_id, row in _d(combat.get("participants")).items():
+        row = _d(row)
         full = int(row.get("max_hp") or 0)
         if _s(row.get("side")) != "enemy" or _s(row.get("status")) != "active" or full <= 0:
             continue
         words = health_words(int(row.get("hp") or 0), full)
+        if which := which_one(combat, actor_id):
+            words = f"the {which}: {words}"
         hurt.setdefault(_plain(_s(row.get("name"))), []).append(words)
     return hurt
 
@@ -220,4 +244,4 @@ def fighting_with(session: Mapping[str, Any], outcome: str) -> dict[str, Any]:
     return {"hero_fights_with": {key: value for key, value in (("in_hand", held), ("abilities", used)) if value}}
 
 
-__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "scene_so_far", "told_before", "told_why", "witnesses_of"]
+__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "people_told", "scene_so_far", "told_before", "told_why", "witnesses_of"]

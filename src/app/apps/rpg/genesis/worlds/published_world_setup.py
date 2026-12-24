@@ -20,6 +20,7 @@ from typing import Any, Iterable, Mapping
 from .lore_sections import lore_rows
 from .world_play_sections import authorship, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 from app.apps.rpg.rules.powers.contract import SOURCES
@@ -62,6 +63,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             # themselves, which stays on the server (edge/api/payloads/player_view.py).
             **{key: value for key, value in {
                 "species": clean_text(character.get("species")),
+                "pronouns": pronouns.of(character),  # as the author states them; none, and none is guessed
                 "personality": [clean_text(trait) for trait in _rows_or_texts(character.get("personality"))],
                 "speech_style": clean_text(character.get("speech_style")),
                 "goals": [clean_text(goal) for goal in _rows_or_texts(character.get("goals"))],

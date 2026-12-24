@@ -35,7 +35,7 @@ WORN = {"look": LOOK, "name": ""}
 
 # Every field of a plan's context: whether it says anything of the hero that a look changes (section 18's table).
 ABOUT_THE_HERO = {
-    "hero", "stance", "remembers_of_hero", "memory_subjects", "right_now", "asked_what_they_want_from_life",
+    "hero", "stance", "not_settled", "remembers_of_hero", "memory_subjects", "right_now", "asked_what_they_want_from_life",
     "hero_speaks_of_what_they_never_told",
     "past_trades_with_hero", "heros_quests", "gives_for_what_was_met", "has_heard_of_the_hero",
     "between_them_and_the_hero", "knows_of_the_heros_powers", "expects_the_hero_sent_by",
@@ -49,7 +49,7 @@ NOT_BY_THE_LOOK = {
     "records_asked_about", "may_reveal", "weather_ahead", "keeps_back_until_trusted", "offers_quest",
     "what_these_words_do", "wares", "on_what_the_hero_asks", "asked_about_work_on_the_hero", "asked_what_they_would_pay",
     "buys_from_the_hero", "day_labour_here_today", "sold_here_by_others", "their_board"} - ABOUT_THE_HERO
-SCENE = {"mood", "this_scene", "earlier_with_them", "just_happened"}
+SCENE = {"mood", "where_they_talk", "people_here", "this_scene", "earlier_with_them", "just_happened"}
 
 
 def _doc(seen: str = B.FOOLED, who: tuple[str, ...] = (TOMAS,)) -> dict:

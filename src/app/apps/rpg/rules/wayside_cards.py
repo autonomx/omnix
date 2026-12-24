@@ -7,6 +7,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import WaysideCardAdded
 from app.apps.rpg.rules.wording import first_sentences
 
@@ -115,7 +116,7 @@ def _stranger(row: Any) -> dict[str, Any]:
             sells.append({"name": _text(sale, "name"), "kind": _s(sale.get("kind")),
                           "value": _s(sale.get("value")) if _s(sale.get("value")) in VALUES else "ordinary",
                           "description": _text(sale, "description")})
-    return {**made, **({"sells": sells} if sells else {})}
+    return {**made, **pronouns.for_made(row, made["line"], made["calling"]), **({"sells": sells} if sells else {})}
 
 
 def checked_card(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> tuple[dict[str, Any], str]:

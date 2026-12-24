@@ -22,7 +22,7 @@ from typing import Any
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state import kinship as K, pronouns
 from app.apps.rpg.rules import ambient_talk as talk
 from app.apps.rpg.rules.places.condition import described
 from app.apps.rpg.rules.wording import first_sentences
@@ -251,7 +251,8 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
     traits = [_s(trait) for trait in _l(person.get("personality")) if _s(trait)]
     family = [f"{names[kin]} ({word})" for kin, word in _kin(simulation, npc_id).items() if kin != other and names.get(kin)]
     found: dict[str, Any] = {
-        "name": names.get(npc_id, npc_id), "role": clean(_role_of(simulation, npc_id)), "age": _age(simulation, npc_id),
+        "name": names.get(npc_id, npc_id), "pronouns": pronouns.of(person),
+        "role": clean(_role_of(simulation, npc_id)), "age": _age(simulation, npc_id),
         "manner": clean(_s(profile.get("manner")) or _s(person.get("speech_style")))
         or ("" if traits and not profile else f"{habit(simulation, npc_id)}" if not profile.get("manner") else ""),
         "temperament": _s(profile.get("temperament")) or ", ".join(clean(trait) for trait in traits[:4]),

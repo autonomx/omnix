@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.state.pronouns import CHOICES as PRONOUNS
 from app.apps.rpg.rules.quest.marks import way_marks
 
 from .lore_sections import lore_rows
@@ -363,6 +364,9 @@ def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list
         band = character.get("age_band")
         if band is not None and band not in K.BANDS:
             found.append(f"play_section_bad_age_band:characters:{person}")
+        called = character.get("pronouns")
+        if called not in (None, "") and called not in PRONOUNS:
+            found.append(f"play_section_bad_pronouns:characters:{person}")
         for row in _rows(character.get("kin")):
             row = _mapping(row)
             tie = K.tie_from_view(person, row, source="authored")

@@ -28,6 +28,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import (
     ChallengerMet, EncounterAdvanced, EncounterEnded, EncounterOpened, HpChanged, PresenceChanged, QuestOffered,
     RegardChanged, StateChange, TradeRemembered, TripEventResolved,
@@ -198,7 +199,8 @@ def band_size(level: int) -> int:
 
 def _row(encounter_id: str, npc_id: str, person: Mapping[str, Any], here: str) -> dict[str, Any]:
     return {"id": npc_id, "name": _s(person.get("name")), "role": _s(person.get("calling")),
-            "description": _s(person.get("line")), "location_id": here, "stranger": encounter_id}
+            "description": _s(person.get("line")), "location_id": here, "stranger": encounter_id,
+            **pronouns.for_made(person)}
 
 
 def _seller(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str, Any], here: str) -> dict[str, Any]:

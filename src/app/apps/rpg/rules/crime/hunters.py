@@ -21,6 +21,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import (
     EncounterOpened, HuntersBribed, PresenceChanged, PurseChanged, StateChange,
@@ -151,7 +152,8 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
     ids = [f"hunters:{turn_key}:{index + 1}" for index in range(wayside.band_size(level))]
     greed = {npc_id: deterministic_roll(f"law:hunters:greed|{npc_id}", 1, 5) for npc_id in ids}
     people = [{"npc": {"id": npc_id, "name": NAMES[index % len(NAMES)], "role": "bounty hunter",
-                       "description": "Paid to bring you in.", "location_id": here, "stranger": encounter_id}}
+                       "description": "Paid to bring you in.", "location_id": here, "stranger": encounter_id,
+                       "pronouns": pronouns.seeded(npc_id)}}
               for index, npc_id in enumerate(ids)]
     told = "Riders close in on you: bounty hunters, come to bring you in."
     if private:

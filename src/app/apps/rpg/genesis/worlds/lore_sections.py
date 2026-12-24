@@ -124,7 +124,7 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         # Their kin, birth and age (family.md, 14), as the editor writes them: checked at publication.
         **({"kin": [dict(row) for row in entity["kin"] if isinstance(row, Mapping)]}
            if isinstance(entity.get("kin"), list) else {}),
-        **{key: entity[key] for key in ("age_band", "stage") if clean_text(entity.get(key))},
+        **{key: entity[key] for key in ("age_band", "stage", "pronouns") if clean_text(entity.get(key))},
         # Whom they know and how they feel about them (social-life.md, 3), and what they can do (npc-lives.md, 5), as
         # the editor writes them: checked the same.
         # And the debts between them (life-stories.md, 5).

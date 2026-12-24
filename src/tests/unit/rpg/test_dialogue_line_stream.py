@@ -230,7 +230,8 @@ def test_a_place_or_person_asked_of_is_told_as_anyone_here_knows_them() -> None:
     assert told["common_knowledge"] == [{"place": "Moonroot Ruins", "is": "Forests over memory vaults.",
                                          "who_is_there": ["Elyra Moonroot, dryad archivist"]}]
     told = planned(simulation, "npc:liora", "Who is Elyra?").context()
-    assert told["common_knowledge"] == [{"person": "Elyra Moonroot", "is": "dryad archivist", "found_at": "Moonroot Ruins"}]
+    assert told["common_knowledge"] == [{"person": "Elyra Moonroot", "is": "dryad archivist", "found_at": "Moonroot Ruins",
+                                         "pronouns": "not stated"}]
     simulation["world_model"]["routines"] = [{"npc_id": "npc:elyra", "schedule": [
         {"kind": "work", "from_hour": 0, "to_hour": 24, "location_id": "location:mill", "activity": "at the mill"}]}]
     simulation["world_model"]["locations"]["location:mill"] = {"name": "The Mill"}

@@ -35,7 +35,7 @@ const PLACE_KINDS = new Set(['location', 'place', 'settlement', 'site']);
 // test holds to this list).
 export const PLAY_FIELDS = [
   'equipment', 'points', 'covers', 'passes_for', 'disguise_kit', 'callers', 'wards', 'location_id', 'aliases', 'group_id',
-  'recruitable', 'personal_story', 'age_band', 'kin', 'profile', 'captive', 'wanted_by', 'power_user', 'harm', 'teaches_powers',
+  'recruitable', 'personal_story', 'pronouns', 'age_band', 'kin', 'profile', 'captive', 'wanted_by', 'power_user', 'harm', 'teaches_powers',
   'teaches_patterns', 'moves',
 ];
 
@@ -277,6 +277,8 @@ const KIN_TIES: Array<[string, string]> = [
   ['guardian', 'their guardian'], ['ward', 'their ward'],
 ];
 const KIN_STATES: Array<[string, string]> = [['couple', 'together'], ['wed', 'married'], ['separated', 'separated']];
+/** The server's choices (`foundation/state/pronouns.py`). */
+const PRONOUNS = ['she/her', 'he/him', 'they/them'];
 const AGE_BANDS: Array<[string, string]> = [['', 'an adult (default)'], ['child', 'a child'], ['youth', 'a youth'], ['elder', 'an elder']];
 
 /** A person's kin and age band (family.md, section 14): each tie names what another person of the world is to them,
@@ -299,6 +301,13 @@ function Kin({ entity, onChange }: { entity: Entity; onChange: (next: Entity) =>
   const used = rows.map((row) => Number(String(row.id ?? '').split(':').pop())).filter(Number.isFinite);
   return (
     <div className="rpg-entity-kin">
+      <label>
+        <span>Pronouns</span>
+        <select value={String(entity.pronouns ?? '')} onChange={(event) => onChange(without(entity, 'pronouns', event.currentTarget.value))}>
+          <option value="">Not said: called by name</option>
+          {PRONOUNS.map((value) => <option key={value} value={value}>{value}</option>)}
+        </select>
+      </label>
       <label>
         <span>Age</span>
         <select value={String(entity.age_band ?? '')} onChange={(event) => onChange(without(entity, 'age_band', event.currentTarget.value))}>

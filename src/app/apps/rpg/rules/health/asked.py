@@ -158,6 +158,17 @@ def healers_told(simulation: Mapping[str, Any]) -> list[str]:
     return ["No healer is here, and you know of none yet; ask someone who lives here."]
 
 
+def _when(simulation: Mapping[str, Any], npc: str) -> str:
+    """When a healer can be had, where it is known: a hero sent to a healer who sleeps was told of an open door."""
+    from app.apps.rpg.rules.dialogue.reach import NOT_KNOWN, told
+
+    row = told(simulation, npc)
+    said = ["asleep now"] if row.get("now") == "asleep" else []
+    if (hours := row.get("service_hours", NOT_KNOWN)) != NOT_KNOWN:
+        said.append(f"at work {hours}")
+    return f" ({', '.join(said)})" if said else ""
+
+
 def _healers_of(simulation: Mapping[str, Any], settlement: str, but: str = "") -> list[str]:
     """The healers of a settlement and where each is now ("Brother Static, at The Undertone")."""
     from app.apps.rpg.rules import routines
@@ -167,6 +178,7 @@ def _healers_of(simulation: Mapping[str, Any], settlement: str, but: str = "") -
     people, places = _d(world.get("npcs")), _d(world.get("locations"))
     at = routines.whereabouts(simulation, routines.clock(simulation))
     return [f"{_s(_d(people.get(npc)).get('name')) or 'someone'}, at {_s(_d(places.get(place)).get('name'))}"
+            f"{_when(simulation, npc)}"
             for npc in (healers.healers_in(simulation, settlement) if settlement else []) if npc != but
             if (place := getattr(at.get(npc), "location_id", "") or _s(_d(people.get(npc)).get("location_id"))) in places]
 

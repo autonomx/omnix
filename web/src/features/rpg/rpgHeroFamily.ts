@@ -23,9 +23,14 @@ export const PARENTS_STATES: Array<{ value: PartnerState; label: string }> = [
   { value: 'ended', label: 'parted' },
 ];
 
+export type KinPronouns = 'she/her' | 'he/him' | 'they/them';
+export const KIN_PRONOUNS: KinPronouns[] = ['she/her', 'he/him', 'they/them'];
+
 export interface HeroKinChoice {
   who: HeroKinWho;
   name: string;
+  /** What the storyteller calls them; not stated: by name only. */
+  pronouns?: KinPronouns;
   /** One line about them, data to the narrator. */
   line?: string;
   /** A step-parent raised the hero (a parent by raising). */
@@ -79,6 +84,7 @@ export function heroFamilyRequest(family: HeroFamily | undefined): { hero_family
   const keeper = rows.findIndex((row) => row.who === 'spouse') + 1 || rows.findIndex((row) => row.who !== 'child') + 1;
   const sent = rows.map((row) => {
     const out: Record<string, unknown> = { who: row.who, name: row.name };
+    if (row.pronouns) out.pronouns = row.pronouns;
     if (row.line?.trim()) out.line = row.line.trim().slice(0, 200);
     if (row.who === 'parent' && family.parents) out.parents = family.parents;
     if (row.who === 'step_parent') {
@@ -112,6 +118,7 @@ export function heroFamilyFromProposal(raw: unknown): HeroFamily | null {
     .map((row) => ({
       who: row.who as HeroKinWho,
       name: String(row.name).slice(0, HERO_KIN_NAME_MAX_CHARS),
+      ...(KIN_PRONOUNS.includes(row.pronouns as KinPronouns) ? { pronouns: row.pronouns as KinPronouns } : {}),
       ...(typeof row.line === 'string' && row.line ? { line: row.line.slice(0, 200) } : {}),
       ...(row.who === 'step_parent' ? { state: 'wed' as const, raised: row.raised !== false } : {}),
       ...(row.who === 'child' && row.grown === true ? { grown: true } : {}),

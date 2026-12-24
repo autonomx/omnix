@@ -918,6 +918,12 @@ The reasons are in [professions.md](design/professions.md).
 | `ease.hang_back` | One told to hang back keeps away and strikes only a foe who struck them last and stands in reach | enforced | `rules/combat/tactics.py` | `unit/rpg/test_orders_say.py::test_struck_by_a_foe_in_reach_she_strikes_that_one_only_and_does_not_follow_it` |  |
 | `ease.ally_level` | An ally a creature calls in a fight comes at its caller's level | enforced | `rules/combat/campaign_mechanics.py` | `unit/rpg/test_encounters.py::test_the_ally_a_creature_calls_comes_at_its_callers_level_and_not_at_the_one_it_is_written_at` | A summoned creature and a wayside side keep their own levels |
 | `ease.post_said` | A post says its duties, what it lets its holder do, and that it pays no wage | enforced | `rules/politics/posts.py` | `unit/rpg/test_politics_government.py::test_every_post_says_its_duties_what_it_allows_and_its_pay_apart` |  |
+| `ease.pronouns_stated` | Everybody has the pronouns that were stated of them and no others; one with none stated is called by name | enforced | `foundation/state/pronouns.py` | `unit/rpg/test_pronouns.py::test_an_author_s_people_have_what_was_stated_and_no_others` | Whether the writer keeps to them is the model's, and is counted by `scripts/rpg_narration_eval.py` |
+| `ease.foes_told_apart` | Two foes of one name are numbered, and each keeps its number for the whole fight | enforced | `rules/combat/alike.py` | `unit/rpg/test_pronouns.py::test_two_foes_of_one_name_are_told_apart_and_keep_their_number` |  |
+| `ease.reached_when` | A speaker is told when a service can be had and whether its keeper is awake, or that they don't know | enforced | `rules/dialogue/reach.py` | `unit/rpg/test_dialogue_reach.py::test_one_who_cannot_know_the_hours_is_told_that_they_do_not` |  |
+| `ease.woken_shows` | A keeper who sleeps is told of as asleep, and answers as one woken | enforced | `rules/dialogue/reach.py` | `unit/rpg/test_dialogue_reach.py::test_a_healer_asleep_is_told_as_asleep_and_answers_as_one_woken` |  |
+| `ease.talk_place` | A talk stands where it is held: the speaker is told the place and who is in it | enforced | `rules/dialogue/reach.py` | `unit/rpg/test_dialogue_reach.py::test_a_talk_stands_where_it_is_held` |  |
+| `ease.not_settled` | A quest's ending that still needs something of the speaker is said to them to be open | enforced | `rules/dialogue/reach.py` | `unit/rpg/test_dialogue_reach.py::test_an_ending_that_needs_more_of_them_is_said_to_be_open` |  |
 
 ## Not our rules
 

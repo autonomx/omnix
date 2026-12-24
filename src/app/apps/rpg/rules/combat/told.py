@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
+from app.apps.rpg.rules.combat.alike import which_one
 from app.apps.rpg.rules.combat.distance import SQUARE_KEYS
 from app.apps.rpg.rules.combat.habits import known
 from app.apps.rpg.rules.combat.summoning import OVER
@@ -30,11 +31,17 @@ def _row(row: Mapping[str, Any]) -> dict[str, Any]:
     return told
 
 
+def _which(combat: Mapping[str, Any], actor: str) -> dict[str, str]:
+    """``which``, of two foes of one name: "first" or "second", as the fight's lines call it."""
+    which = which_one(combat, actor)
+    return {"which": which} if which else {}
+
+
 def fight_told(combat: Mapping[str, Any]) -> dict[str, Any]:
     """The fight with no square in it: not of its fighters, its ground, or the ways its record tells of."""
     told = {key: value for key, value in combat.items() if key not in FIGHT_SQUARES}
     if isinstance(told.get("participants"), Mapping):
-        told["participants"] = {actor: _row(row) if isinstance(row, Mapping) else row
+        told["participants"] = {actor: _row(row) | _which(combat, actor) if isinstance(row, Mapping) else row
                                 for actor, row in told["participants"].items()}
     if told.get("combat_log"):
         told["combat_log"] = [{key: value for key, value in entry.items() if key != "path"}

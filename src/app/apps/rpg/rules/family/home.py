@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import (
     CareChanged, CarerPaid, CarerRemoved, ChildBorn, ClosenessChanged, HomeLost, HouseholdOwed, MarriageAsked,
     MarriageEnded, MilestoneReached, PersonProfiled, PurseChanged, RegardChanged, StateChange, StrainCounted,
@@ -153,7 +154,8 @@ def births(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], 
         other = next((parent for parent in parents if parent != K.HERO), "")
         where, with_whom_lives = _born_home(simulation, row, other, place)
         person = {"id": child, "name": CHILD_NAME, "unnamed": True, "role": "", "description": "",
-                  "location_id": where, "born": {"day": day, "exact": True}, "age_band": "child", "stage": "infant"}
+                  "location_id": where, "born": {"day": day, "exact": True}, "age_band": "child", "stage": "infant",
+                  "pronouns": pronouns.seeded(child)}
         ties = [{"id": f"kin:born:{child}:{parent}", "kind": "parent", "a": parent, "b": child, "by": "birth",
                  "since": day} for parent in parents]
         care_row = {"state": "cared", "since": day, "home": where, **({"with": with_whom_lives}

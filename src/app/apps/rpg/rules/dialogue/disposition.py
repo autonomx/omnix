@@ -223,6 +223,8 @@ def state_of_mind(simulation: Mapping[str, Any], npc_id: str) -> str:
         return held
     said = ill if not ill or ill.startswith(("ill ", "gravely ill", "recovering")) else f"ill: {ill}"
     said = "; ".join(part for part in (said, hurt and f"hurt: {hurt}") if part)
+    if held.startswith(WOKEN):  # hurt or not, the hero's words woke them, and that shows first
+        return f"{WOKEN}; {said}" + (f"; {held.removeprefix(WOKEN).strip(', ')}" if "grieving" in held else "")
     return said + (f"; {held}" if held.startswith("grieving") else "")
 
 

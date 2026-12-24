@@ -37,7 +37,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.consequences import standing_band
 from app.apps.rpg.rules.occupation import role_of
-from app.apps.rpg.rules.dialogue import asks as _asks, disposition as _disposition, profiles as _profiles
+from app.apps.rpg.rules.dialogue import asks as _asks, disposition as _disposition, profiles as _profiles, reach
 from app.apps.rpg.rules.dialogue.line_checks import (
     _stem, line_keeps_the_plan, line_names_a_wrong_price, line_names_the_quest, line_names_the_wares, names_an_amount, untold,
     without_untold,
@@ -93,6 +93,7 @@ class DialoguePlan:
     offered_rows: dict[str, dict[str, Any]] = field(default_factory=dict)  # an offer's row, when the log has none
     common_knowledge: tuple[dict[str, Any], ...] = ()  # what anyone here may know of the places and people asked of
     settled_now: tuple[dict[str, Any], ...] = ()  # the quest steps the hero's words to them do, as they are said
+    not_settled: tuple[dict[str, str], ...] = ()  # what is still open between them (``reach.not_settled``)
     hero: dict[str, str] = field(default_factory=dict)  # the hero's name, pronouns (the playtest: "lass"), backstory
     wares: tuple[str, ...] = ()  # "Healing Potion for 3 silver"
     buys: str = ""  # what they buy of the hero, and where, when asked (``BUYS``)
@@ -187,6 +188,7 @@ class DialoguePlan:
             "keeps_back_until_trusted": self.held_back, "offers_quest": self.quest_offer,
             "heros_quests": [dict(quest) for quest in self.hero_quests],
             "what_these_words_do": [dict(step) for step in self.settled_now],
+            "not_settled": [dict(row) for row in self.not_settled],
             "common_knowledge": [dict(known) for known in self.common_knowledge],
             **({"their_board": list(self.board)} if self.board else {}),
             **({"day_labour_here_today": list(self.hands_wanted)} if self.hands_wanted else {}),
@@ -333,7 +335,9 @@ def common_knowledge(world: Mapping[str, Any], topics: tuple[str, ...], speaker_
             if simulation is not None:  # with how it stands, as this person knows it (building-and-places.md, 3.1)
                 is_now = _place_as_told(simulation, speaker_id, topic, is_now)
             known.append({"place": _s(place.get("name")), "is": is_now,
-                          **({"who_is_there": living[:4]} if living else {})})
+                          **({"who_is_there": living[:4]} if living else {}),
+                          **({"services": kept} if simulation is not None and (
+                              kept := reach.services_at(simulation, topic, knower=speaker_id)) else {})})
         elif topic in groups and _s(_d(groups[topic]).get("summary")):  # a faction, a union, a network
             known.append({"group": _s(_d(groups[topic]).get("name")), "is": _s(_d(groups[topic]).get("summary"))})
         elif topic in people and topic != speaker_id:
@@ -342,7 +346,8 @@ def common_knowledge(world: Mapping[str, Any], topics: tuple[str, ...], speaker_
             at = _s(_d(places.get(getattr(now.get(topic), "location_id", ""))).get("name"))
             known.append({"person": _s(person.get("name")), "is": work(topic),
                           **({"found_at": found} if found else {}),
-                          **({"now_gone_to": at} if at and at != found else {})})  # an errand of theirs today
+                          **({"now_gone_to": at} if at and at != found else {}),  # an errand of theirs today
+                          **(reach.person_told(simulation, topic, speaker_id) if simulation is not None else {})})
         elif topic in things:  # "could I sell my bread somewhere?", "what is the oathblade?" (M2, 2026-10-31)
             thing = things[topic]
             known.append({"thing": _s(thing.get("name")), "is": _s(thing.get("type")),
@@ -650,7 +655,9 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         reveals=tuple(reveals), revealed_ids=tuple(revealed_ids),
         revealed_texts=tuple(new_texts), for_a_price=tuple(priced), held_back=held,
         secrets=secrets, quest_offer=quest_offer, offered_rows=new_quests, hero_quests=hero_quests,
-        common_knowledge=by_another(simulation, speaker_id, common), settled_now=settled, hero=hero_as_known(simulation, speaker_id, hero or {}, text),
+        common_knowledge=by_another(simulation, speaker_id, common), settled_now=settled,
+        not_settled=reach.not_settled(simulation, speaker_id, [_s(row.get("quest")) for row in settled]),
+        hero=hero_as_known(simulation, speaker_id, hero or {}, text),
         unsaid_name=_unsaid_name(simulation, speaker_id, _s(_d(hero).get("name")), text),
         wares=tuple(f"{in_sentence(_s(offer.get('label')))} for {_charged(simulation, world, speaker_id, here, offer)}"
                     + (f" (it teaches {teaches})" if (teaches := offered_writing(simulation, offer)) else "")

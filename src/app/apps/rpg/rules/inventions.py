@@ -27,6 +27,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import InventionAdded, StateChange
 from app.apps.rpg.rules import later
@@ -87,7 +88,8 @@ def _person(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[s
     knowledge = [{"fact_id": f"knowledge:{index}", "text": _s(fact.get("text"))[:MAX_TEXT], "shares": "freely",
                   "topics": [_s(topic) for topic in _l(fact.get("topics"))[:6]]}
                  for index, fact in enumerate(map(_d, _l(play.get("knowledge"))[:4])) if _s(fact.get("text"))]
-    row = {"name": name, "role": _s(play.get("role"))[:120], "description": text, "location_id": home}
+    row = {"name": name, "role": _s(play.get("role"))[:120], "description": text, "location_id": home,
+           **pronouns.for_made(play, text)}
     return row, {"schedule": schedule, "knowledge": knowledge}, ""
 
 

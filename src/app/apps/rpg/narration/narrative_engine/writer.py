@@ -294,8 +294,19 @@ def writer_payload(
         if people:
             payload["people_fought"] = people
             payload["forbidden_rules"].append(
-                "people_fought are human beings the hero is fighting: call each by name or \"they\", never \"it\", \"the "
-                "thing\" or a machine or creature. how_they_stand is how hurt they look now, never a claim.")
+                "people_fought are human beings the hero is fighting: call each by name, or as pronouns says, else "
+                "\"they\", never \"it\", \"the thing\" or a machine or creature. Two of one name are told apart (\"the "
+                "first\", \"the second\"): keep to which one the evidence means. how_they_stand is how hurt they look "
+                "now, never a claim.")
+        called = [dict(row) for row in request.metadata.get("people_here") or () if isinstance(row, Mapping)]
+        if called:
+            payload["people_here"] = called
+            payload["forbidden_rules"].append(
+                "people_here says what each person is called: she/her, he/him or they/them, and never otherwise. Someone "
+                "whose pronouns are not stated is called by name, or by what they are (\"the smith\"), never \"he\" or "
+                "\"she\": their name tells nothing of it. A person listed is not for that a part of what happens. now says "
+                "whether they are awake, and service_now and service_hours when their work can be had: an hour that is "
+                "\"not known\" or not given is never told.")
         fights_with = request.metadata.get("hero_fights_with")
         if isinstance(fights_with, Mapping) and fights_with:
             payload["hero_fights_with"] = dict(fights_with)

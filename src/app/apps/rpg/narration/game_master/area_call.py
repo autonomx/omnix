@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 AREA_TIMEOUT_SECONDS = 90.0
 MAX_ENTRIES = 24
 _PROMPT = prompt_template(
-    "rpg.game_master.area", "5",
+    "rpg.game_master.area", "6",
     "You are the game master of a role-playing campaign, filling in an area of its world before the hero reaches it. "
     "From the AREA's lore and the world's PALETTE, write what the area holds, at most WANTED of each kind: places "
     "(a building, a district, a landmark), sites (a cave, a ruin, a dungeon, usually hidden, with rooms named and "
@@ -39,7 +39,7 @@ _PROMPT = prompt_template(
     "|\"quest\"|\"rumour\"|\"lore\"|\"master\", \"name\", \"description\", \"play\": {{}}, \"told\", \"hidden\", "
     "\"difficulty\", \"site\": {{\"theme\", \"rooms\": [{{\"name\", \"description\"}}], \"boss_id\"}}}}]}}. play is as "
     "an invention's: a place or site {{\"roads\": [{{\"to\", \"travel_time\"}}]}}; a person {{\"location_id\", "
-    "\"role\", \"schedule\", \"knowledge\"}}; an item {{\"type\", \"equipment\", \"location_id\" or \"seller_id\" "
+    "\"role\", \"schedule\", \"knowledge\", \"pronouns\" (she/her, he/him or they/them)}}; an item {{\"type\", \"equipment\", \"location_id\" or \"seller_id\" "
     "and \"price_copper\", \"points\"}}, " + POINTS_RULE + "; a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. " + TYPE_RULE + " When "
     "MASTER is true, add one master: the area's most dangerous creature, one of a kind, in its own hidden lair: "
     "{{\"kind\": \"master\", \"name\", \"description\", \"play\": a creature's play with \"entrance\" (the line told "

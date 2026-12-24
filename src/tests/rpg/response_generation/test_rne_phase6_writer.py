@@ -150,7 +150,7 @@ def test_the_narrator_prompt_carries_the_craft_and_keeps_its_bounds() -> None:
     from app.apps.rpg.narration.narrative_provider import _PROMPT_1
 
     text = _PROMPT_1.text
-    assert _PROMPT_1.version == "12"
+    assert _PROMPT_1.version == "14"
     for phrase in ("scene_so_far", "never by naming it", "only when the evidence holds it",
                    "never softened into another", "already in the scene", "never on a sound, creature or stranger",
                    "neither is ever a claim", "ordinary set dressing", "never handed to the hero",

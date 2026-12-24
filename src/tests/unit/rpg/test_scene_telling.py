@@ -92,6 +92,10 @@ def test_a_foe_in_the_fight_is_told_by_how_hurt_it_stands() -> None:
                   "combat_state": {"participants": {
                       "a": {"name": "Lockdown Warden", "side": "enemy", "status": "active", "hp": 26, "max_hp": 46},
                       "b": {"name": "Lockdown Warden", "side": "enemy", "status": "defeated", "hp": 0, "max_hp": 46}}}}
+    # Which of the two it is, though the other is down: every line of the fight calls it the first.
+    assert creatures_told(simulation, "The first Lockdown Warden misses you.") == [
+        {"name": "Lockdown Warden", "how_it_stands": "the first: plainly hurt"}]
+    del simulation["combat_state"]["participants"]["b"]
     assert creatures_told(simulation, "The Lockdown Warden misses you.") == [
         {"name": "Lockdown Warden", "how_it_stands": "plainly hurt"}]
 
