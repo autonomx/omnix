@@ -417,7 +417,8 @@ def test_vesper_9s_people_know_each_other_and_want_things_the_world_allows() -> 
             for row in aspiration_findings(sections, routine.npc_id, goal, ids)] == []
     assert {routine.npc_id: goal.aspires for routine in sections.routines for goal in routine.goals if goal.aspires} == {
         "ent:actors:brother-static": "pass_it_on", "ent:actors:ines-okoro": "learn_trade",
-        "ent:actors:pell-sato": "pass_it_on"}
+        "ent:actors:pell-sato": "pass_it_on", "ent:actors:sefa-hask": "learn_trade",
+        "ent:actors:wil-tarrow": "learn_trade"}
     written = {(row["id"], tie["with"]): tie for row in people for tie in row.get("ties", ())}
     assert len(written) == 26 and all(written[two, one]["how"] == written[one, two]["how"] for one, two in written)
     assert ("ent:actors:selene-kade", "ent:actors:mara-vey") not in written

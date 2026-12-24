@@ -10,8 +10,7 @@ in the three shipped worlds as they stand at launch. Some faults of today's game
 end*); nothing was played. Functions are named rather than lines. It was written on the branch `rpg-deep-quests`, which
 is older than `main`, so the links to [conduct-and-character.md](conduct-and-character.md) and
 [delayed-consequences.md](delayed-consequences.md) work only once the two are merged. What comes after step 5 is
-planned in [life-stories-next.md](life-stories-next.md), a first draft, which holds Q-1012 to Q-1019. The next free
-question number is Q-1020.
+planned in [life-stories-next.md](life-stories-next.md), Q-1012 to Q-1023, being built on `rpg-life-stories`.
 
 The owner asked on 2026-12-21 for quests "to be like stories, with depth and scope that can grow as we dig deeper, and
 not do x and talk to y or retrieve z". [Deep quests](deep-quests.md) answered the digging: a question with another truth
@@ -364,7 +363,7 @@ may not, so neither the sentence nor the brief says so until they have learned i
 |---|---|---|
 | **Who** | The person | Bran |
 | **Opened by** | The trouble or wish it began with, as a copy: the game keeps only the last ten settled troubles | His being short of coin, with the road as its cause |
-| **People** | Whoever else it is about, chosen by code from that trouble and the debts and quarrels around it | Tomas, who owes him |
+| **Concern** | The trouble, wish or debt it is about now, by its id, and what it has been about before (since version 78, in place of a list of people) | His being short of coin; once the hero lends to him, that loan |
 | **Goal** | One of the person's goals in the world's own text. Where there are several, the model picks from the list and code checks that it is on it | "Keep the tavern calm, paid, and orderly" |
 | **Events** | The turning points, by id | His plan, the loan, the quarrel |
 | **Wording** | The sentence now, the ones before it, and the event that changed each | |
@@ -398,12 +397,14 @@ The next chapter may then be shorter about them, but "with your help" and "becau
 same tables as for any other event. **What a story can end by is never folded:** the latest the hero knows of where the
 person lives, of whether they are held, and that they are dead.
 
-**Something belongs in a chapter only if these ids tie it to the concern:** its recorded cause leads back to something
-already in the story, or it is about the same trouble, wish or debt, or it is between the person and one of its people.
-The model can't supply the tie. Anything else that happens to them is left out, or waits for a story of its own.
+**Something belongs in a chapter only if it means something for the concern** (since document version 78;
+[the next step](life-stories-next.md), section 2): it brings it nearer, sets it back, holds it up, changes who it depends
+on, or ends it. Code reads that from the change and its ids (`rules/life_stories/bearing.py`), and the model can't supply
+it. Until then it was enough that ids tied it to one of the story's people, and more than half of the chapters told of
+somebody else's trouble. Anything else that happens to the person is left out, or waits for a story of its own.
 
-The concern can change, but only through an event tied to it. Code adds the new trouble or person, the model rewords the
-sentence, and the chapter says what changed it.
+The concern is one trouble, wish or debt at a time. It passes on in one case only: when its end left the same person
+with another. The chapter says so, and the model rewords the sentence.
 
 ### Turning points
 
@@ -636,10 +637,9 @@ way to be learned.
 **This is asked only once there is news.** Then code lists what is open for them now and tied to the concern, in this
 order:
 
-1. **What the last turn caused:** a wrong, a debt, a grudge, a cell.
-2. **The same trouble, not answered yet,** with the ways already tried crossed off.
-3. **What they want next,** if the trouble is behind them.
-4. **Nothing.** Then the story is over.
+1. **The concern,** if the hero knows of it and it isn't over, with the ways already tried crossed off.
+2. **A cell,** if the person is held.
+3. **Nothing.** Then the story is over.
 
 Up to three things may be found true and open. **Here the model chooses** which of them the chapter turns on. That gives
 the story some shape without letting it invent an event. If its choice isn't one of them, code takes the first.
@@ -675,9 +675,8 @@ asked for again with the reason. Plain lines made by code are used only when no 
 - **Wishes keep their own pace** (Q-997). One turns at most every 120 days, a town of sixty adults or more at most
   every five, and what happens to somebody turns them only one time in three. Nothing here changes that, so a story
   about an ambition moves mostly by the plans made for it, and seldom by the wish itself.
-- **When a story about a wish has stood still for 30 days,** the latest trouble of theirs that the hero knows of becomes
-  part of it (Q-1010). The runs showed that such a story waits for months while the rest of a life goes untold. One
-  the hero does something about joins at once: what they did for this person is never left out of their story.
+- **A story about a wish is about the wish** (Q-1012, in place of Q-1010). Until version 78 a trouble of theirs joined it
+  after 30 quiet days. What the hero does about another trouble of theirs makes no chapter now, and the last one tells it.
 - **They aren't taken away by chance.** The World lives setting, which marries people off and lets them die of age,
   leaves them alone until the story is over. What comes of a plan, theirs or the hero's, isn't chance in this sense.
 - **If a quest comes to need them** while the story is open, the story waits. The card says that nothing has changed.
@@ -685,7 +684,9 @@ asked for again with the reason. Plain lines made by code are used only when no 
 ### The end
 
 It ends when the concern is settled or nothing tied to it is open, when they move away, die or are locked up for longer
-than 30 days, or at the fifth chapter. The last chapter looks back at what the hero did. **Nothing is handed out for the
+than 30 days, or at the fifth chapter, which comes 30 quiet days after the fourth and 90 at most. The last chapter says
+where they ended up, what has changed, what is still open and what the hero had to do with it
+(`rules/life_stories/closing.py`; [the next step](life-stories-next.md), section 5). **Nothing is handed out for the
 story's sake:** what changed has already changed. The hero gets a little experience, the same for every ending (Q-982).
 
 **A story that reaches the fifth chapter with its concern still open** says where it stands and stops (Q-990). The same
@@ -1115,7 +1116,8 @@ the difference.
    So the test of section 8 holds for the first kind, half for the third and hardly for the second. Three reasons:
 
    - **The hero has nothing to do about a quarrel.** They can step into a plan to make peace once they know of it, and
-     such a plan may be over in days. Coin doesn't mend a quarrel, and nothing else is on offer (Q-1011).
+     such a plan may be over in days. Coin doesn't mend a quarrel, and nothing else was on offer when this was played
+     (Q-1011; since then [there is](life-stories-next.md)).
    - **A quarrel is rarely what a story opens on.** In 30 runs of 60 days none did, so both pairs were set at odds
      before the first day. That is the script's doing, not the game's.
    - **One listening friend ends one side's quarrel.** So [social life](social-life.md) has it (section 5, `helped`).
@@ -1137,8 +1139,8 @@ Found while building, and decided by what the code or the runs showed:
 - **The record is the real code,** not a trial version of it: the runs measured what the game now does.
 - **A story with nothing open closes after 30 quiet days,** when the hero never heard how it came out.
   Days it lay aside don't count.
-- **A story put aside to make room** is kept among those that are over, marked `closed`, and *Follow* takes it up. Its
-  closing chapter is written and shown with them, and *Follow* is on the person's own card.
+- **A story put aside to make room** is kept among those that are over, marked `closed`, and *Follow* takes it up. It
+  gets no last chapter (since version 78), and *Follow* is on the person's own card.
 - **A story opened anew before the chapters of the one it goes on from were written** tells their news itself, the older
   folded, so nothing is lost. For that a chapter keeps its events as they were until its words are there.
 - **A story may come to its end while it is put aside.** *Follow* then gives its last chapter and what an ending pays,
@@ -1189,12 +1191,12 @@ Found while building, and decided by what the code or the runs showed:
 ## 11. What the owner decided
 
 The first thirty-four on 2026-12-23, each as recommended. Two have come up since, and the owner asked for the
-recommended answer to every question. So Q-1010 is built, and Q-1011 waits for a later step.
+recommended answer to every question. So Q-1010 is built, and Q-1011 came with [the next step](life-stories-next.md).
 
 | Id | Open to the owner's change | As recommended |
 |---|---|---|
-| Q-1010 | **What should a story about a wish do when the wish stands still?** In the 250-day run it had one or two chapters, while its person had troubles of their own that it never told | **Let the next trouble of theirs that the hero learns of become part of it,** once 30 days have passed without a chapter. The other way, turning wishes faster, changes the lives of everybody (Q-997) |
-| Q-1011 | **Should the hero be able to do something about a quarrel?** Today they can only help or hinder somebody else's plan to make peace, if they hear of it in time. So a story about a quarrel hardly turns on what they did | **Yes, but in a later step.** Two moves would do: speak for one to the other, or bring the two together, at the odds a go-between has. [Social life](social-life.md) names both (section 8) and leaves them to `make_peace`, so they belong to every campaign and not to life stories alone |
+| Q-1010 | *Replaced by Q-1012.* **What should a story about a wish do when the wish stands still?** In the 250-day run it had one or two chapters, while its person had troubles of their own that it never told | **Let the next trouble of theirs that the hero learns of become part of it,** once 30 days have passed without a chapter. The other way, turning wishes faster, changes the lives of everybody (Q-997) |
+| Q-1011 | *Built with [the next step](life-stories-next.md), section 4, with two moves more (Q-1016).* **Should the hero be able to do something about a quarrel?** Today they can only help or hinder somebody else's plan to make peace, if they hear of it in time. So a story about a quarrel hardly turns on what they did | **Yes, but in a later step.** Two moves would do: speak for one to the other, or bring the two together, at the odds a go-between has. [Social life](social-life.md) names both (section 8) and leaves them to `make_peace`, so they belong to every campaign and not to life stories alone |
 
 Decided:
 

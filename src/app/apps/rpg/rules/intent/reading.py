@@ -20,7 +20,7 @@ Family = Literal[
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
     "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "word",
-    "rite", "undertaking", "stealth", "treat", "settle", "build", "burn", "animal",
+    "rite", "undertaking", "stealth", "treat", "settle", "build", "burn", "game", "animal",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
                      "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking", "stealth", "spot",
@@ -188,6 +188,12 @@ class ReadingSlots(BaseModel):
     trade: Literal["", "smithing", "carpentry", "weaving", "fine_work", "healing", "cooking", "masonry"] = ""
     # The carried material a line puts into the piece by name (5.3): "a cloak with the wyrm's scale".
     with_thing: str = Field(default="", alias="with", max_length=160)
+    # A game with somebody, or a festival's contest (leisure.md, 2): what is done, the game in the line's own words
+    # (``rules/leisure.game_named`` matches it to the world's), and whether the hero plainly says they cheat. The stake
+    # is ``money``.
+    play: Literal["", "play", "give_back", "enter", "take_part", "watch"] = ""
+    game: str = Field(default="", max_length=80)
+    cheat: bool = False
 
 
 NO_SLOTS = ReadingSlots()

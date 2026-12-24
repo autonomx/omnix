@@ -61,6 +61,7 @@ MECHANIC_OWNERS = {
     "undertaking": "app.apps.rpg.rules.undertakings.finding",  # listening closer to a plan (undertakings.md, 8)
     "work": "app.apps.rpg.rules.economy.livelihood",  # paid work for an employer here (world-economy.md, 13)
     "craft": "app.apps.rpg.rules.economy.crafting",  # an item made from trade goods (world-economy.md, 14)
+    "game": "app.apps.rpg.rules.leisure",  # a game, a stake given back, a festival's contest (leisure.md, 3)
     "lend": "app.apps.rpg.rules.economy.credit",  # borrowing, repaying, lending (world-economy.md, 18)
     "own": "app.apps.rpg.rules.economy.property",  # property, business and stakes (world-economy.md, 19)
     "steal": "app.apps.rpg.rules.crime.steal",  # a pocket or a stall (crime-and-law.md, 6 and 7)
@@ -366,6 +367,7 @@ HARMLESS = frozenset({
     # what became of people (conduct-and-character.md, sections 6 and 7): no child changes, and noting harms no one
     "character_changed", "character_noted", "companion_saw",
     "tie_moved",  # how two people feel toward each other moves; it harms no one (social-life.md, section 5)
+    "peace_moved",  # the hero between two people at odds, no child ever one of them (life-stories-next.md, section 4)
     "meetings_planned",  # no child is chosen for a meeting (social-life.md, section 4)
     "private_heard",  # nothing about a child is told, and no child tells (social-life.md, section 6)
     # what people want from life (npc-lives.md): never a minor's, and no child is taught or told of
@@ -377,6 +379,8 @@ HARMLESS = frozenset({
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",
+    # a game, a stake back, a contest: those drawn are grown, and a child plays for nothing alone (leisure.md, 2)
+    "game_played", "stake_returned", "contest_entered", "contest_resolved",
     "pattern_learned",  # who taught the hero how a thing is made (professions.md, 4)
     "guise_looked", "taken_for", "hearing_set", "hearing_moved", "captive_told", "captive_freed", "captive_led", "captors_gone", "help_asked", "help_brought",  # what somebody makes of a look (stealth-and-intrigue.md): it is about the hero
 })

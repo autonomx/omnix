@@ -28,11 +28,12 @@ def check_label(kind: str, target_name: str = "") -> str:
 def die(label: str, natural: int, *, bonus: int = 0, against: int | None = None, against_label: str = "Difficulty",
         result: str = "", low: int = 1, high: int = 20, chosen: bool = False,
         terms: Iterable[Mapping[str, Any]] = (), rolled: Any = None, causes: Iterable[str] = (),
-        notes: Iterable[str] = ()) -> dict[str, Any]:
+        notes: Iterable[str] = (), contested: bool = False) -> dict[str, Any]:
     """One roll of the hero's: ``natural`` on a die from ``low`` to ``high``, plus ``bonus``, against ``against``.
     ``terms`` name what makes up the bonus (``rules/rolls.py``), those that add something, in order. ``rolled`` and its ``causes`` say
     which edge the roll had and why, and the die not kept (edge-reactions-and-sustain.md, 2.3).
-    ``notes``: what the hero's perks did to it, a line each; left out when none acted (perks-and-styles.md, 8)."""
+    ``notes``: what the hero's perks did to it, a line each; left out when none acted (perks-and-styles.md, 8).
+    ``contested``: ``against`` is somebody else's throw (leisure.md, 2.1), so the offer doesn't say it."""
     from app.apps.rpg.rules.rolls import EDGES, shown
 
     return {"label": label, "low": int(low), "high": int(high), "natural": int(natural), "bonus": int(bonus),
@@ -40,16 +41,18 @@ def die(label: str, natural: int, *, bonus: int = 0, against: int | None = None,
             "against_label": against_label if against is not None else "", "result": result if result in RESULTS else "",
             "chosen": chosen, "terms": shown(terms), "edge": rolled.edge if rolled is not None else "",
             "other": rolled.other if rolled is not None else None, "edges": [EDGES[cause][0] for cause in causes],
-            **({"notes": told} if (told := [note for note in notes if note]) else {})}
+            **({"notes": told} if (told := [note for note in notes if note]) else {}),
+            **({"contested": True} if contested else {})}
 
 
 def offered(rolls: Any) -> dict[str, Any] | None:
     """What the game shows of the chosen roll before it is made: its name, die, bonus, edge and what it is against,
-    never either roll."""
+    never either roll, nor what somebody else throws against it."""
     for row in rolls or ():
         if isinstance(row, dict) and row.get("chosen") is True:
-            return {key: row[key] for key in ("label", "low", "high", "bonus", "against", "against_label", "terms",
-                                              "edge", "edges")}
+            shown = {key: row[key] for key in ("label", "low", "high", "bonus", "against", "against_label", "terms",
+                                               "edge", "edges")}
+            return {**shown, "against": None, "against_label": "", "contested": True} if row.get("contested") else shown
     return None
 
 

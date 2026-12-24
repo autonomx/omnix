@@ -1,6 +1,6 @@
 # Living nature: herds that move, floods and wildfires, and a beast that walks beside you
 
-**Status:** built 2026-12-24, all eight steps, on branch `rpg-living-nature` (document version 78 there), not merged.
+**Status:** built 2026-12-24, all eight steps, and on `main` since the same day (document version 80; 78 on its branch).
 A Claude agent reviewed the build and was satisfied in the second round; the plan before it had an outside review and
 four rounds by a Claude reviewer ([living-nature-reviews.md](living-nature-reviews.md)). What is still to be run is in
 [current-state.md](../current-state.md). Questions Q-1024 to Q-1034, Q-1059 to Q-1064, Q-1073 and Q-1074
@@ -711,7 +711,7 @@ Generated API contracts, component tests and CSS go with each.
 
 ## 10. Old campaigns
 
-A new document version (78) adds the empty section. Floods and
+A new document version (80) adds the empty section. Floods and
 wildfires read **Off** in a campaign from before, as sickness did, and can be turned on. Creatures move only once the
 world's definitions have `grounds`; a running campaign has its own copy of those, so its creatures stay as they were.
 Taming works at once.

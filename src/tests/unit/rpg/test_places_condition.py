@@ -85,7 +85,7 @@ def test_who_may_be_in_a_place_that_is_shut_or_ruined() -> None:
 def test_a_room_in_a_broken_inn_rests_one_band_less_and_a_shut_one_rents_none() -> None:
     doc = _at(document(), INN)
     assert rest._rooms_for_rent(sim(doc), INN)[1]
-    assert rest._rooms_for_rent(sim(hurt(doc, INN, "shut")), INN) == ([], False)
+    assert rest._rooms_for_rent(sim(hurt(doc, INN, "shut")), INN) == ([], "")
     assert rest._rooms_for_rent(sim(hurt(doc, INN, "damaged")), INN)[1]
 
 

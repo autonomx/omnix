@@ -21,7 +21,7 @@ from app.apps.rpg.rules.health.effects import abed
 from app.apps.rpg.session.turn.planning import PlannedAction
 
 ABED = "You are gravely ill. You can rest, eat and drink, talk and be cared for, and no more."
-_EXERTS = frozenset({"work", "craft", "steal", "burn"})
+_EXERTS = frozenset({"work", "craft", "steal", "burn", "game"})
 _CHECKS = frozenset({"climb", "search"})
 _WAYSIDE = frozenset({"help", "strike", "try"})
 _WATER = frozenset({"fill", "boil", "forage_water"})
@@ -352,7 +352,7 @@ def still_open(document: Mapping[str, Any], action: Mapping[str, Any]) -> bool:
     if family == "move":
         return _s(action.get("trip_act")) in _UNDER_WAY or may_go(
             document, _s(action.get("stop_id")) or _s(action.get("target_id")))
-    return not (family in {"attack", "work", "craft", "steal", "explore", "burn"}
+    return not (family in {"attack", "work", "craft", "steal", "explore", "burn", "game"}
                 or (family == "check" and _s(action.get("check")) in _CHECKS)
                 or (family == "wayside" and (_s(slots.get("wayside")) or "help") in _WAYSIDE)
                 or (family == "provision" and _s(slots.get("provision")) not in _WATER)

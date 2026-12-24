@@ -250,6 +250,12 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(undertakings.settle_day(work.simulation, day))
     work.fold(look(work.simulation, day))
     work.fold(undertakings.left_day(work.simulation, day))  # after what ended today, before anybody chooses
+    from app.apps.rpg.rules.aspirations.further import steps_day
+
+    work.fold(steps_day(work.simulation, day))  # wishes nobody at home answers (life-stories-next.md, section 3)
+    from app.apps.rpg.rules.undertakings import peace
+
+    work.fold(*peace.day_of(work.simulation, day))  # the hero between two people at odds (the same, section 4)
     work.fold(undertakings.choose_day(work.simulation, day))
     work.fold(undertakings.doubts_told(work.simulation, day))
     work.fold(undertakings.doubts_acted(work.simulation, day))
@@ -258,6 +264,16 @@ def _undertakings_day(work: _Working, day: int) -> None:
 
     # last, who has become a little other than they were (conduct-and-character.md, 6)
     work.fold(character_day(work.simulation, day))
+
+
+def _peace_hours(work: _Working, start: int, end: int, road_until: int = 0) -> None:
+    """The hours the hero named for two people at odds that end in ``(start, end]``, each rolled at its end; before
+    ``road_until`` the hero is on the road, so not there."""
+    from app.apps.rpg.rules.undertakings import peace
+
+    for name in peace.due(work.simulation, start, end):
+        minute = int(peace.rows(work.simulation)[name]["try"]["meeting"]["to"])
+        work.fold(*peace.settle(work.simulation, name, since=start, on_road=minute <= road_until))
 
 
 def _windows(work: _Working, start: int, end: int, road_until: int = 0) -> None:
@@ -376,6 +392,7 @@ def world_tick(
         taken = undertakings.steps_due(work.simulation, before=segment_start, after=segment_end)  # (section 11)
         work.fold(taken, noticed(work.simulation, taken))  # what the hero saw of it is told (section 8)
         _windows(work, segment_start, segment_end, road_until=before + max(0, on_road))
+        _peace_hours(work, segment_start, segment_end, road_until=before + max(0, on_road))
         work.fold(undertakings.others_due(work.simulation, before=segment_start, after=segment_end))  # others' law
         from app.apps.rpg.rules.belief.day import segment as belief_segment
 

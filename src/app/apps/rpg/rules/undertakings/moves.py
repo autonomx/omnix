@@ -759,7 +759,7 @@ def offers(simulation: Mapping[str, Any], undertaking_id: str) -> list[dict[str,
 # -- typed words: the same moves, as choices of the scene -------------------------------------------------------------
 
 PREFIX = "um|"  # a move's scene id: "um|<move>|<undertaking id>|<target, step or choice>"
-ASKING = frozenset({"ask_in", "ask_about"})  # the moves that are themselves a question put to somebody
+ASKING = frozenset({"ask_in", "ask_about", "carry"})  # the moves that are themselves a question put to somebody
 
 
 def is_asking(choice: str) -> bool:
@@ -785,7 +785,7 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The moves the card offers, as (scene id, name): typed words are read into them only where the hero knows of
     something under way (section 9), so they are in no other turn's scene. Each says which it is of: two stalls and a
     break-in all offer "leave it"."""
-    from app.apps.rpg.rules.undertakings import giving
+    from app.apps.rpg.rules.undertakings import beside
     from app.apps.rpg.rules.undertakings.card import title_of
     from app.apps.rpg.rules.undertakings.finding import known
     from app.apps.rpg.rules.undertakings.steps import live
@@ -798,14 +798,14 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
             out.append((choice_id(_s(offer.get("move")), undertaking_id, offer),
                         f"{_s(offer.get('label')).lower()} ({title})"))
     out += [(choice_id(_s(offer["move"]), _s(offer["trouble"]), offer), _s(offer["label"]).lower())
-            for offer in giving.offers(simulation)]  # coin for a trouble, with or without a plan
+            for offer in beside.offers(simulation)]  # coin for a trouble, a teacher named: with or without a plan
     return out
 
 
 def chosen(simulation: Mapping[str, Any], choice: str, *, turn_key: str = "", price: bool = False,
            money: str | None = None, days: int | None = None) -> Moved:
     """A scene choice made: its move, through ``move`` as a button's is, with the sum the line names."""
-    from app.apps.rpg.rules.undertakings import giving
+    from app.apps.rpg.rules.undertakings import beside
 
     parts = choice.removeprefix(PREFIX).split("|")
     if not choice.startswith(PREFIX) or len(parts) != 3:
@@ -816,8 +816,8 @@ def chosen(simulation: Mapping[str, Any], choice: str, *, turn_key: str = "", pr
 
         heard = listen(simulation, speakers=arg.split(","), turn_key=turn_key)
         return Moved(heard.changes, heard.lines, refused=heard.refused, rolls=heard.rolls)
-    if name in giving.MOVES:
-        return giving.move(simulation, name, trouble_id=undertaking_id, target=arg, money=money or "", days=days,
+    if name in beside.MOVES:
+        return beside.move(simulation, name, trouble_id=undertaking_id, target=arg, money=money or "", days=days,
                            turn_key=turn_key)
     field_name = {"help": "step", "spoil": "step", "advise": "choice"}.get(name, "target")
     return move(simulation, name, undertaking_id=undertaking_id, turn_key=turn_key, price=price, money=money,

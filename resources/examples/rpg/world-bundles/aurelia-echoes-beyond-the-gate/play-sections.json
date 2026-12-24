@@ -3018,6 +3018,26 @@
     },
     "crier": "the herald"
   },
+  "games": [
+    {
+      "id": "shards",
+      "name": "falling shards",
+      "kind": "chance"
+    },
+    {
+      "id": "star-shooting",
+      "name": "star-shooting",
+      "kind": "skill",
+      "attribute": "dexterity",
+      "weapon": "bow"
+    },
+    {
+      "id": "stone-lifting",
+      "name": "stone-lifting",
+      "kind": "body",
+      "attribute": "strength"
+    }
+  ],
   "belief": {
     "creeds": [
       {
@@ -3170,7 +3190,10 @@
         "festivals": [
           {
             "name": "Starfall Night",
-            "day_of_year": 150
+            "day_of_year": 150,
+            "contest": {
+              "game": "star-shooting"
+            }
           }
         ]
       },
@@ -3188,7 +3211,10 @@
         "festivals": [
           {
             "name": "Crown Day",
-            "day_of_year": 210
+            "day_of_year": 210,
+            "contest": {
+              "game": "stone-lifting"
+            }
           }
         ]
       }

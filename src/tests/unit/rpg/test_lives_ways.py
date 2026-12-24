@@ -113,6 +113,8 @@ MOVES = {
     "rules/quest/director:_checked": ("FactEffectsAdded", "of_package", "a story the game master wrote"),
     "rules/quest/story_package:_check_package": ("FactEffectsAdded", "of_package", "a side quest or a deeper layer"),
     "rules/quest/story_package:_opposition": ("GoalAdded", "of_package", "its whole package is asked about"),
+    "rules/places/condition:turned_out": ("WhereaboutsChanged", "",
+                                          "a fire puts everybody out: where routines.whereabouts found them"),
     "rules/quest/written:check": ("FactEffectsAdded", "of_package", "a layer written during play"),
     "rules/routines:advance": ("BeatAdvanced", "", "an author's own step for them still moves them (Q-992)"),
     "rules/routines:fold_move": ("BeatAdvanced WhereaboutsChanged", "refused", "the game master"),

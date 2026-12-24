@@ -351,9 +351,14 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         rolled = next_roll_at(_d(_sections.simulation_state_of(session)), now)
         if rolled is not None:
             ticks = min(ticks, max(0, (rolled - now - 1) // MINUTES_PER_TICK))
-        expected = expected_at(_d(_sections.simulation_state_of(session)), now)
-        if expected is not None:
-            ticks = min(ticks, max(0, (expected - now) // MINUTES_PER_TICK - 1))
+        from app.apps.rpg.rules import contests
+
+        state = _d(_sections.simulation_state_of(session))
+        for expected in (expected_at(state, now), contests.expected_at(state, now)):
+            if expected is not None:
+                ticks = min(ticks, max(0, (expected - now) // MINUTES_PER_TICK - 1))
+        if contests.window_open(state, now):  # a contest they are entered for doesn't pass them by (leisure.md, 2.6)
+            ticks = 0
     changes: list[StateChange] = [TimeAdvanced(ticks=ticks, minutes=ticks * MINUTES_PER_TICK)] if ticks else []
     document, _ = reduce(session, changes)
     changes = [*folded.changes, *changes]
@@ -926,7 +931,7 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
     talk, or one of the moves of section 9 on an undertaking the hero knows of. A move it can't take refuses the
     request with its reason, with no turn taken."""
     from app.apps.rpg.rules.undertakings import figures as F
-    from app.apps.rpg.rules.undertakings import giving
+    from app.apps.rpg.rules.undertakings import beside
     from app.apps.rpg.rules.undertakings.finding import listen  # the mechanic's owning rule
     from app.apps.rpg.rules.undertakings.moves import MOVES, move
     from app.apps.rpg.rules.undertakings.played import MOVES as DAY_MOVES
@@ -949,8 +954,8 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
         done = move(simulation, name, undertaking_id=_s(action.get("undertaking_id")), target=_s(action.get("target")),
                     step=_s(action.get("step")), choice=_s(action.get("choice")), price=action.get("price") is True,
                     turn_key=f"turn:{count}", money=_s(action.get("money")))
-    elif name in giving.MOVES:  # coin for a trouble, by its id
-        done = giving.move(simulation, name, trouble_id=_s(action.get("trouble_id")), target=_s(action.get("target")),
+    elif name in beside.MOVES:  # coin for a trouble, or a teacher named for a wish, by its id
+        done = beside.move(simulation, name, trouble_id=_s(action.get("trouble_id")), target=_s(action.get("target")),
                            money=_s(action.get("money")), turn_key=f"turn:{count}")
     else:
         return {"ok": False, "error": "undertaking_refused", "status_code": 409, "detail": "That cannot be done now."}

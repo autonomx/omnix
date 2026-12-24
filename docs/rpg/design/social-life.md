@@ -97,7 +97,7 @@ become a friend and then a rival without changing kind.
   (undertakings.md, section 4). It is always the bent, never the written profile, so nobody's feelings change because a
   profile was written later.
 - **It moves** at most one step a week for each side, and only for a reason (section 5). One exception: a `make_peace`
-  that ends mended brings each side that was below 0 up to 0.
+  that ends mended, or peace the hero makes, brings each side that was below 0 up to 0.
 - **It fades:** not renewed for 60 days, one step back towards where it started, for each side by itself. An author's
   fades to what the author wrote.
 
@@ -299,8 +299,9 @@ strength stay with the economy and politics. Nothing here moves them a second wa
   of the two (`relationships`) goes as it does today, with everything withheld taken out. A private thing meant to be
   heard is picked by code and learned as any overheard fact is, in ambient talk alone: chatter still teaches nothing.
 - **The person's card:** *Who they know*, with only what the hero has seen or been told, and from whom.
-- **What the hero does about it:** tell one what the other said, bring two together, or calm a quarrel. These come with
-  undertakings' `make_peace` and need no new moves here.
+- **What the hero does about it:** speak for one to the other, bring the two together, take a side, or pass on what one
+  said of the other: four moves of the person's card, for a quarrel or a wish for peace the hero knows of
+  ([life-stories-next.md](life-stories-next.md), section 4).
 
 ## 9. Hero and gossip
 

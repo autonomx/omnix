@@ -117,6 +117,8 @@ def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id:
     when neither applies (the sale goes on as an honest one). A fence who keeps a counter buys honest goods over it
     (Vesper-9's fixer, whose shop deals in weapons, wanted only stolen ones)."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.economy import early
     from app.apps.rpg.rules.economy.trade import TradeOutcome, coins
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
@@ -125,7 +127,7 @@ def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id:
     name = _s(item.get("name")) or definition
     outlawed = is_contraband(simulation, market, definition)
     known = theft_known(simulation, item, market)
-    fences = fences_here(simulation)
+    fences = [npc for npc in fences_here(simulation) if not early.told(simulation, npc, routines.hero_location(simulation))]
     fence = buyer_id if buyer_id in fences else (fences[0] if fences and not buyer_id and (outlawed or known) else "")
     if not fence:
         if known and not _s(item.get("act_id")):  # a thing the hero stole: the seller reports it (trade.sell)

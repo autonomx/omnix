@@ -75,7 +75,7 @@ _FREE_WATER = re.compile(r"\bdrink\b.*\b(?:taps?|fountains?|wells?|streams?|spri
 _PAYS_THEM = re.compile(r"^\W*(?:(?:fine|ok(?:ay)?|all right|alright|very well|here)\W+)?(?:i|we)(?:['\u2019]ll| will)?\s+(?:pay|hand over|hand them|give them)\b[^?]*$", re.I)
 _OWED = re.compile(r"\b(?:ow(?:e|ed|ing)|debts?|loans?|borrowed|pay back|wages?)\b", re.I)
 _RAISES = re.compile(r"(?:i(?:'d like to| want to|'ll| will)?\s+)?(?:raise|increase|improve|boost|put|spend|learn)\b", re.IGNORECASE)
-_DEALS = frozenset({"buy", "sell", "broker"})  # what costs or commits: asked about when the reading is unsure
+_DEALS = frozenset({"buy", "sell", "broker", "game"})  # what costs or commits: asked about when the reading is unsure
 
 
 @dataclass(frozen=True)
@@ -209,7 +209,7 @@ def _with_ids(row: dict[str, Any], scene: SceneView, text: str) -> dict[str, Any
 
 
 # A reading named by the slot that says what it is ("family": "kin"), and the family that slot belongs to.
-_FAMILY_OF_SLOT = {"kin": "party", "romance": "party", "ultimatum": "party", "finance": "lend", "holding": "own"}
+_FAMILY_OF_SLOT = {"kin": "party", "romance": "party", "ultimatum": "party", "finance": "lend", "holding": "own", "play": "game"}
 
 
 def _whole(row: dict[str, Any]) -> dict[str, Any]:
@@ -276,6 +276,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: lis
             family, row = "talk", {**row, "slots": {}}
         if family == "craft" and (not target or target in kinds):  # each act has targets of its own; without one, it asks
             target, kind = craft_aimed(_d(row.get("slots")).get("craft"), target, kind)
+        if family == "game" and kind != "person":  # "I play dice", aimed at the dice on sale: with whoever is talked with
+            target, kind = "", ""
         own_home = family == "party" and not target and _s(_d(row.get("slots")).get("kin")) == "home"
         # The passage the hero holds is gone on with, rejoined or given up aimed at nothing (travel-modes.md, 10; the
         # planner carries it): until the owed intent gate of 2026-12-17 every such typed line was dropped here.

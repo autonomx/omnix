@@ -10,35 +10,42 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.foundation.state.aspirations_book import ENDED as WISH_OVER, WORDS
 from app.apps.rpg.foundation.state.changes import (
-    AspirationLearned, HeroPartChanged, LoanChanged, StateChange, TroubleEased,
+    AspirationLearned, AspirationMoved, HeroPartChanged, LoanChanged, PeaceMoved, StateChange, TroubleEased,
 )
+from app.apps.rpg.rules.aspirations.further import CARRIED
+from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import causes, part, who
 from app.apps.rpg.rules.life_stories import events as E
 
-TROUBLE, WISH, DEBT = "trouble", "wish", "debt"
+TROUBLE, WISH, DEBT = M.TROUBLE, M.WISH, M.DEBT
 AGAIN_DAYS = 60  # before somebody whose story is over may have one about something else
+SIDING = ("take_side", "took_against")  # a side taken between two: neither for what a story is about nor against it
+# What came of the hero's moves between two people, as what they did for each: (for the first, for the other).
+_BETWEEN = {"ready": ("speak_for", ""), "refused": ("speak_for", ""), "mended": ("bring_together", "bring_together"),
+            "worse": ("bring_together", "bring_together"), "passed": ("pass_on", "passed_to"), "sided": SIDING}
 _URGED = dict(zip(WORDS, (part.FOR, part.AGAINST)))
 
 
 def deeds(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange], day: int
           ) -> list[tuple[str, dict[str, Any]]]:
     """What the hero did, in the turn's order: whose trouble or wish it was about, and ``{"id", "day", "move", "side",
-    "coins", "ids"}``."""
+    "coins", "ids"}``, and ``with`` whom for what they did between two."""
     from app.apps.rpg.rules.economy.credit import loans
+    from app.apps.rpg.rules.undertakings.peace import pair_id
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
     known = {**troubles(before), **troubles(after)}
     eased = {one.trouble_id for one in changes if isinstance(one, TroubleEased) and one.by == E.HERO}
     out: list[tuple[str, dict[str, Any]]] = []
 
-    def did(npc_id: str, of: str, move: str, side: str, ids: Sequence[str], coins: int = 0) -> None:
-        if npc_id and npc_id != E.HERO and side:
+    def did(npc_id: str, of: str, move: str, side: str, ids: Sequence[str], coins: int = 0, other: str = "") -> None:
+        if npc_id and npc_id != E.HERO and (side or move in SIDING):
             out.append((npc_id, {"id": f"{move}:{of}:{day}", "day": day, "move": move, "side": side,
-                                 "ids": [one for one in ids if one], **({"coins": coins} if coins else {})}))
+                                 "ids": [one for one in ids if one], **({"coins": coins} if coins else {}),
+                                 **({"with": other} if other else {})}))
 
     for change in changes:
         if isinstance(change, HeroPartChanged) and change.did:
@@ -59,6 +66,15 @@ def deeds(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence
                     [change.loan_id, _s(row.get("trouble"))], int(row.get("principal") or 0))
         elif isinstance(change, AspirationLearned) and change.how in WORDS:
             did(change.npc_id, change.aspiration_id, change.how, _URGED[change.how], [change.aspiration_id])
+        elif isinstance(change, AspirationMoved) and change.turn == "named":  # a teacher or a pupil found for them
+            did(change.npc_id, change.id, "carry" if change.step.get("hero") == CARRIED else "name_one", part.FOR,
+                [change.id])
+        elif isinstance(change, PeaceMoved) and change.turn in _BETWEEN:
+            pair = pair_id(change.npc_id, change.other_id)
+            moves = zip((change.npc_id, change.other_id), _BETWEEN[change.turn], (change.other_id, change.npc_id))
+            for npc_id, move, other in reversed(list(moves)):  # the one it was done for comes last
+                if move:
+                    did(npc_id, pair, move, part.SIDES.get(move, ""), change.over, other=other)
     return out
 
 
@@ -115,38 +131,18 @@ def may(simulation: Mapping[str, Any]) -> set[str]:
     return {npc_id for npc_id in who.reached(simulation) if met(simulation, npc_id)}
 
 
-def around(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
-    """The troubles between them and somebody else, by id, with whether the hero knows of each."""
-    from app.apps.rpg.rules.undertakings.need import known
-    from app.apps.rpg.rules.undertakings.troubles import open_of
-
-    heard = known(simulation)
-    out = []
-    for row in open_of(simulation):
-        pair = (_s(row.get("who")), _s(row.get("about")))
-        if npc_id in pair and all(K.is_person(simulation, one) for one in pair):
-            out.append({"id": _s(row.get("id")), "what": _s(row.get("kind")), "who": pair[0], "about": pair[1],
-                        "sum": int(row.get("sum") or 0), "known": _s(row.get("id")) in heard})
-    return out
-
-
 def opened(simulation: Mapping[str, Any], npc_id: str, about: Mapping[str, Any], day: int, *, by: str,
            done: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
-    """The story as it opens, from one picture of how things stand (``opened``): the concern as a copy, the troubles
-    around it, and what the hero has done with them."""
-    near = around(simulation, npc_id)
-    row = _d(about.get("row"))
-    others = [_s(row.get("about")), *(_s(_d(row.get("of")).get(key)) for key in ("with", "from")),
-              *(one for each in near for one in (each["who"], each["about"]))]
-    people = [one for one in dict.fromkeys(others) if K.is_person(simulation, one) and one != npc_id][:B.PEOPLE_MOST]
-    base = {"ids": [one for one in dict.fromkeys((_s(about.get("id")), _s(row.get("trouble")))) if one],
-            "people": people, "troubles": [[_s(row.get("kind")), _s(row.get("about"))]]
-            if about.get("kind") == TROUBLE else []}
+    """The story as it opens, from one picture of how things stand (``opened``): the concern as a copy, what the hero
+    knew of the person (``picture``), and what the hero has done with them."""
+    from app.apps.rpg.rules.life_stories import picture
+
+    about = {key: about[key] for key in ("kind", "id", "row")}
+    concerned = M.concern_of(about["kind"], about["id"], about["row"])
     return {"id": f"life:{npc_id}:{day}", "npc_id": npc_id, "since": day,
-            "opened": {**{key: about[key] for key in ("kind", "id", "row")}, "day": day, "by": by, "around": near,
+            "opened": {**about, "day": day, "by": by, "picture": picture.taken(simulation, npc_id, day),
                        "deeds": [dict(one) for one in done]},
-            "base": base, **{key: list(value) for key, value in base.items()}, "goal": "", "wording": [], "events": [],
-            "chapters": []}
+            "concern": concerned, "ids": M.begun_with(concerned), "goal": "", "wording": [], "events": [], "chapters": []}
 
 
-__all__ = ["AGAIN_DAYS", "DEBT", "TROUBLE", "WISH", "WISH_OVER", "allowed", "around", "concern", "debts", "deeds", "may", "noted", "opened"]
+__all__ = ["AGAIN_DAYS", "DEBT", "SIDING", "TROUBLE", "WISH", "WISH_OVER", "allowed", "concern", "debts", "deeds", "may", "noted", "opened"]

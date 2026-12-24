@@ -22,12 +22,13 @@ from app.apps.rpg.foundation.state.changes import LifeStoryTold
 from app.apps.rpg.foundation.state.proposals import Folded, refused
 from app.apps.rpg.rules.life_stories import part, plain
 from app.apps.rpg.rules.life_stories.brief import Brief, brief_of, digest
+from app.apps.rpg.rules.life_stories.closing import QUESTIONS
 
 KIND = "gm_life_chapter"
 TRIES = 3  # refused as often as this, it is asked for once a day
 UNREACHED = 3  # no model answered as often as this in a row: it is told in code's words
-TITLE_WORDS, TEXT_MOST, CONCERN_MOST = 8, 700, 140
-SENTENCES = (2, 6)
+TITLE_WORDS, CONCERN_MOST = 8, 140
+ROOM = {False: (2, 6, 700), True: (4, 9, 1000)}  # sentences from and to, and characters: the last chapter has more
 
 _WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?")
 _BREAK = re.compile(r"(?<=[.!?])[\"'”’)]*\s+")
@@ -172,15 +173,20 @@ def _when(brief: Brief, text: str) -> list[str]:
     return [f"nothing it was given to tell was {day} days ago" for day in wrong]
 
 
+def _sentences(text: str) -> list[str]:
+    return [one for one in _BREAK.split(text) if one.strip()]
+
+
 def problems(simulation: Mapping[str, Any], brief: Brief, made: Mapping[str, Any]) -> str:
     """Why a chapter can't be told as it is written, in a line; "" when these rules find nothing."""
     title, text, concern = _s(made.get("title")), _s(made.get("text")), _s(made.get("wording"))
     known, out = {word for line in brief.lines() for word in _tokens(line)}, []
-    sentences = [one for one in _BREAK.split(text) if one.strip()]
+    sentences = _sentences(text)
     if not title or len(title.split()) > TITLE_WORDS or title.casefold() in {one.casefold() for one in brief.titles}:
         out.append(f"it needs a title of its own, of at most {TITLE_WORDS} words")
-    if not SENTENCES[0] <= len(sentences) <= SENTENCES[1] or len(text) > TEXT_MOST:
-        out.append(f"it needs 2 to 5 sentences, and at most {TEXT_MOST} characters")
+    least, most, letters = ROOM[brief.last]
+    if not least <= len(sentences) <= most or len(text) > letters:
+        out.append(f"it needs {least} to {most - 1} sentences, and at most {letters} characters")
     if not (set(_tokens(brief.name)) - _COMMON or set(_tokens(brief.name))) & set(_tokens(text)):
         out.append(f"it never names {brief.name}: say how it stands with them")
     if brief.first and not concern and not brief.data.get("CONCERN"):
@@ -202,6 +208,16 @@ def problems(simulation: Mapping[str, Any], brief: Brief, made: Mapping[str, Any
     if _secret(brief, [title, concern, *sentences]):
         out.append("it tells something the hero doesn't know")
     return "; ".join(out)
+
+
+def unanswered(brief: Brief, draft: Mapping[str, Any]) -> list[str]:
+    """The questions a last chapter names no sentence of its own for, by key. Whether one truly answers, only a reader
+    can say."""
+    if not brief.last:
+        return []
+    count, said = len(_sentences(" ".join(_s(draft.get("text")).split()))), _d(draft.get("answers"))
+    return [key for key in QUESTIONS if not any(
+        isinstance(one, int) and not isinstance(one, bool) and 1 <= one <= count for one in _l(said.get(key)))]
 
 
 def read(simulation: Mapping[str, Any], brief: Brief, draft: Mapping[str, Any]) -> tuple[dict[str, str], str]:
@@ -251,11 +267,12 @@ def fold_chapter(document: Mapping[str, Any], payload: Mapping[str, Any]) -> Fol
     return Folded(changes=[LifeStoryTold(
         story_id=_s(story.get("id")), n=int(row.get("n") or 1), title=made["title"], text=made["text"],
         wording=made["wording"], goal=made["goal"] if made["goal"] in brief.goal_ids.values() else "",
-        lead=made["lead"] if made["lead"] in brief.open_ids.values() else "", day=K.today(simulation))])
+        lead=made["lead"] if made["lead"] in brief.open_ids.values() else "", day=K.today(simulation),
+        missing=[key for key in QUESTIONS if key in _l(_d(payload.get("chapter")).get("missing"))])])
 
 
 def _strings(value: Any) -> Sequence[str]:
     return [_s(row) for row in _l(value) if _s(row)]
 
 
-__all__ = ["KIND", "TRIES", "UNREACHED", "chapters_wanted", "fold_chapter", "plainly", "problems", "read", "waiting"]
+__all__ = ["KIND", "TRIES", "UNREACHED", "chapters_wanted", "fold_chapter", "plainly", "problems", "read", "unanswered", "waiting"]

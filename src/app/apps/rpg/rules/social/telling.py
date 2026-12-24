@@ -14,7 +14,8 @@ somebody told them. Kept in ``social.heard`` as rows ``{"id", "about", "what", "
 - **It weakens on the way:** what one saw, the next was told, and from the third on "they say"; each time after the
   first a detail may drop out of ``knows`` (the hour, then the place, then the name). It never turns untrue by itself.
 - **It ends** (``forgotten``): after ``KEPT_DAYS``, or once the matter is settled or no longer on record. The hero keeps
-  a trouble that has settled for as many days, since whose it was may yet say it is over (``undertakings/confiding``). With no room,
+  a trouble that has settled for as many days, since whose it was may yet say it is over (``undertakings/confiding``):
+  that two have fallen out as well, by their quarrel and not by how warm they are to each other. With no room,
   what goes first is a settled matter, then the oldest ``they_say``, the oldest ``told``, then ``saw``; never one about
   a plan under way, an unsolved crime or an open trouble while anything else can go, and if all are such the new one
   isn't taken in.
@@ -291,11 +292,28 @@ def statement(item: Mapping[str, Any], names: Mapping[str, str], by: str = "",
     return f"{text.format(subject=subject)}{why}" if text and subject else ""
 
 
-def _lately_over(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> bool:
-    """Of a trouble settled these last ``KEPT_DAYS``, while it is on record."""
-    from app.apps.rpg.rules.undertakings.troubles import troubles
+def quarrel_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """The two a row heard says have fallen out, by one name; '' for a row about anything else."""
+    from app.apps.rpg.rules.undertakings import troubles as T
 
-    trouble = _d(troubles(simulation).get(_s(row.get("about"))))
+    about, what = _s(row.get("about")), _s(row.get("what"))
+    if what == "fallen_out" and "|" in about:
+        return B.key(*about.split("|", 1))
+    return T.pair_of(_d(T.troubles(simulation).get(about))) if what == "quarrel" else ""
+
+
+def _lately_over(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> bool:
+    """Of a trouble settled these last ``KEPT_DAYS``, while it is on record; of two who fell out, while a quarrel of
+    theirs is open, or the last of them ended in that time."""
+    from app.apps.rpg.rules.undertakings import troubles as T
+
+    trouble = _d(T.troubles(simulation).get(_s(row.get("about"))))
+    pair = quarrel_of(simulation, row)
+    if pair:
+        rows = T.between(simulation, pair)
+        ended = _d(T.made_up(simulation, pair).get("settled"))
+        return any(_s(one.get("state")) == "open" for one in rows) or \
+            bool(ended) and day - int(ended.get("day") or 0) < KEPT_DAYS
     ended = _d(trouble.get("settled"))
     return bool(ended) and _s(row.get("what")) == _s(trouble.get("kind")) and day - int(ended.get("day") or 0) < KEPT_DAYS
 
@@ -339,5 +357,5 @@ def leads(simulation: Mapping[str, Any], about_prefix: str, asked: Sequence[str]
     return [{"kind": "hearsay", "source": npc, "points": {}, "next": _s(row.get("from"))} for npc, row in rows]
 
 
-__all__ = ["OVER", "OWN_STATEMENTS", "ROAD_BEHIND", "STATEMENTS", "heard", "roads", "shares", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "involved", "leads", "room_for_hero", "settled", "tells_to", "told",
+__all__ = ["OVER", "OWN_STATEMENTS", "ROAD_BEHIND", "STATEMENTS", "heard", "roads", "shares", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "involved", "leads", "quarrel_of", "room_for_hero", "settled", "tells_to", "told",
            "worth"]

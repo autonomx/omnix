@@ -58,6 +58,22 @@ export type RpgUndertakingMoveRequest = components['schemas']['RpgUndertakingMov
 /** Following someone's story, or leaving it where it stands. */
 export type RpgLifeStoryMoveRequest = components['schemas']['RpgLifeStoryMove'];
 
+/** The festival's contest where the hero is (leisure.md, 5), as it stands for them now. */
+export interface RpgContestState {
+  id: string;
+  name: string;
+  festival: string;
+  place: string;
+  stage: string;
+  said: string;
+  /** In words; empty where nothing is paid. */
+  fee: string;
+  first_prize: string;
+  second_prize: string;
+  actions: { label: string; command: string; card: Record<string, unknown> }[];
+  rounds: { name: string; bouts: { winner: string; loser: string; score: string }[] }[];
+}
+
 export interface RpgAroundYouState {
   shown?: boolean;
   threads?: RpgTalkThread[];
@@ -65,6 +81,8 @@ export interface RpgAroundYouState {
   signs?: string[];
   /** The beast being won with food near here (living-nature.md, 5.2), as ``handlingOf`` reads it. */
   handling?: unknown;
+  /** Only on a day with one; shown whether the conversations are or not. */
+  contest?: RpgContestState;
   /** A shortened turn reply left the lines out: read them by id. */
   lines_dropped?: boolean;
   /** A shortened turn reply left the strip out: read it again. */

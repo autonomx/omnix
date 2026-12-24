@@ -145,6 +145,16 @@ def player_session_view(session: Any) -> Any:
     known = cards(simulation)  # what the world's people are up to, as far as the hero knows (undertakings.md, 12)
     if known:
         view["undertakings"] = known
+    from app.apps.rpg.rules.undertakings.beside import by_person
+
+    beside = by_person(simulation)  # what the hero could do for what somebody here wants (life-stories-next.md, 3)
+    if beside:
+        view["person_moves"] = beside
+    from app.apps.rpg.rules.undertakings.peacing import notes
+
+    between = notes(simulation)  # how what the hero does between two people at odds stands (the same, 4)
+    if between:
+        view["person_notes"] = between
     from app.apps.rpg.edge.api.payloads.places_view import with_places
     from app.apps.rpg.rules.life_stories.card import cards as life_stories
 

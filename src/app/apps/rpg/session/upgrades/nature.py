@@ -1,4 +1,4 @@
-"""Version 78 (docs/rpg/design/living-nature.md, sections 6 and 10): the ``nature`` part, empty, and the new check
+"""Version 80 (docs/rpg/design/living-nature.md, sections 6 and 10): the ``nature`` part, empty, and the new check
 ``handle`` in what an ability held or readied helps, where it helps every other check. A running campaign keeps its own
 copy of the world's creatures, so none of them starts to move by it.
 

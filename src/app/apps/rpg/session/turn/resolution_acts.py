@@ -321,16 +321,18 @@ def _minor_refusal(planned: PlannedAction, session: Mapping[str, Any]) -> Resolu
 
 
 def _expected_within(session: Mapping[str, Any], minutes: int) -> int:
-    """The minutes until what the hero believes is on, that they are in or mean to be at, or their own hearing, when
-    it comes inside ``minutes`` from now, in whole ticks (at least one); else 0 (undertakings.md, 11: it ends a wait)."""
+    """The minutes until what the hero believes is on, that they are in or mean to be at, their own hearing, or a
+    contest they are entered for, when it comes inside ``minutes`` from now, in whole ticks (at least one); else 0
+    (undertakings.md, 11: it ends a wait)."""
+    from app.apps.rpg.rules import contests
     from app.apps.rpg.rules.crime import court
     from app.apps.rpg.rules.undertakings.played import expected_at
     from app.apps.rpg.session.turn.world_tick import clock_minute
 
     now = clock_minute(session)
     simulation = _d(_sections.simulation_state_of(session))
-    expected = min((at for at in (expected_at(simulation, now), court.expected_at(simulation, now)) if at is not None),
-                   default=now + minutes)
+    expected = min((at for at in (expected_at(simulation, now), court.expected_at(simulation, now),
+                                  contests.expected_at(simulation, now)) if at is not None), default=now + minutes)
     if expected >= now + minutes:
         return 0
     return max(MINUTES_PER_TICK, (expected - now) // MINUTES_PER_TICK * MINUTES_PER_TICK)

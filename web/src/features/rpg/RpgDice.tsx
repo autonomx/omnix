@@ -23,8 +23,9 @@ export function resetRpgDiceForTests(): void {
   landed.clear();
 }
 
-/** The die's name: d20, or its range for a damage die (2–7). */
-export function dieName(low: number, high: number): string {
+/** The die's name: d20, 2d6 for a game's two dice, or its range for a damage die (2–7). */
+export function dieName(low: number, high: number, contested = false): string {
+  if (contested && low === 2 && high === 12) return '2d6';
   return low === 1 ? `d${high}` : `${low}–${high}`;
 }
 
@@ -36,6 +37,9 @@ const RESULT_WORDS: Record<string, string> = {
   strong: 'Strong success', success: 'Success', cost: 'Success at a cost', failure: 'Failure', hit: 'Hit',
   miss: 'Miss', critical: 'Critical hit',
 };
+
+/** Of a throw against somebody else's: a round won or lost. */
+const CONTESTED_WORDS: Record<string, string> = { success: 'Won', failure: 'Lost' };
 
 const GOOD = new Set(['strong', 'success', 'hit', 'critical']);
 
@@ -121,7 +125,7 @@ function RpgDie({ roll, settled, face, otherFace }: { roll: RpgDiceRollPreview; 
           </div>
         ) : null}
       </div>
-      <span className="rpg-die-kind">{dieName(roll.low, roll.high)}</span>
+      <span className="rpg-die-kind">{dieName(roll.low, roll.high, roll.contested)}</span>
       <div className="rpg-die-sum" hidden={!settled}>
         {roll.bonus ? <span>{roll.natural} {roll.bonus > 0 ? '+' : '−'} {Math.abs(roll.bonus)} = <strong>{roll.total}</strong></span>
           : <strong>{roll.total}</strong>}
@@ -130,7 +134,7 @@ function RpgDie({ roll, settled, face, otherFace }: { roll: RpgDiceRollPreview; 
         {edge ? <span className="rpg-die-edge">{edge}</span> : null}
         {(roll.notes ?? []).map((note) => <span className="rpg-die-note" key={note}>{note}</span>)}
       </div>
-      {result ? <span className="rpg-die-result" hidden={!settled}>{RESULT_WORDS[result] ?? result}</span> : null}
+      {result ? <span className="rpg-die-result" hidden={!settled}>{(roll.contested ? CONTESTED_WORDS : RESULT_WORDS)[result] ?? result}</span> : null}
     </figure>
   );
 }
@@ -169,7 +173,8 @@ interface RpgRollOfferCardProps {
 /** The roll the game shows first (Q-124, Q-126): what is rolled, the bonus and what it must beat, and Roll. */
 export function RpgRollOfferCard({ offer, disabled = false, onRoll }: RpgRollOfferCardProps) {
   const against = offer.against !== null && offer.against !== undefined;
-  const name = offer.edge ? `2${dieName(offer.low, offer.high)}` : dieName(offer.low, offer.high);
+  const die = dieName(offer.low, offer.high, offer.contested);
+  const name = offer.edge ? `2${die}` : die;
   const why = (offer.edges ?? []).join(', ');
   return (
     <div className="rpg-roll-offer" role="group" aria-label={`${offer.label}: roll ${name}`}>

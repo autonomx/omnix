@@ -39,7 +39,9 @@ def segment(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[
 
         kept = day_named(simulation, hero_location(simulation), after // MINUTES_PER_DAY)
         if kept:
-            lines.append(f"Today is {' and '.join(kept)} here.")
+            from app.apps.rpg.rules.contests import morning
+
+            lines.append(f"Today is {' and '.join(kept)} here.{morning(simulation, after // MINUTES_PER_DAY)}")
     held = S.sanctuary(simulation)
     until = _int(held.get("until"))
     if held and until is not None and until <= after:

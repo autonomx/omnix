@@ -23,6 +23,7 @@ ROLES = ("front", "ranged", "support", "protector", "keeps_back")
 _PROTECTOR_WORDS = frozenset({"guard", "bodyguard", "knight", "warden", "sentry", "watchman", "sentinel", "paladin"})
 ALONE_WITHIN = 2  # how near one of their own side leaves nobody alone (fight-tactics.md, 6)
 HURT_SHARE = 0.5  # below half health a member is the one a protector guards (combat.md, part 1)
+GUARD_DEFENCE = 4  # a companion who steps in for another on the map is ready for that blow (fight-tactics.md, 7)
 _BLOWS = frozenset({"attack", "power", "parting_blow", "early_blow"})  # not a reaction: no one chose whom it strikes
 
 
@@ -201,7 +202,8 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, 
 def guard_of(combat: Mapping[str, Any], target_id: str) -> str:
     """The one guard rule (combat.md, part 1): someone on the target's own side who guards it takes the blow, the
     first in initiative order; a companion by their ``guards``, a foe whose tactics are ``protect`` for its leader.
-    No one down, fled or yielded guards; the caller redirects at most once."""
+    No one down, fled or yielded guards; the caller redirects at most once. On the map a companion does it once a round
+    (fight-tactics.md, 7)."""
     from app.apps.rpg.rules.combat.distance import beside_own, on_the_grid
 
     rows, grid = _rows(combat), on_the_grid(combat)
@@ -214,10 +216,28 @@ def guard_of(combat: Mapping[str, Any], target_id: str) -> str:
         if grid and target_id not in beside_own(combat, actor):  # only one who stands beside them (fight-tactics.md, 7)
             continue
         if side == "party" and _s(row.get("guards")) == target_id:
+            if grid and row.get("stood_in") == _round(combat):
+                continue
             return actor
         if side == "enemy" and target_id == ward_of_foes and tactics_of(row) == "protect":
             return actor
     return ""
+
+
+def _round(combat: Mapping[str, Any]) -> int:
+    return int(combat.get("round") or 1)
+
+
+def steps_in(combat: Mapping[str, Any], guard_id: str) -> int:
+    """A guard steps in for the one they guard. For a companion on the map that is their one time this round, and they
+    are ready for the blow: what that adds to their defence against it."""
+    from app.apps.rpg.rules.combat.distance import on_the_grid
+
+    row = _rows(combat).get(guard_id)
+    if row is None or guard_id == "player" or _s(row.get("side")) != "party" or not on_the_grid(combat):
+        return 0
+    row["stood_in"] = _round(combat)
+    return GUARD_DEFENCE
 
 
 def guards_by_calling(person: Mapping[str, Any]) -> bool:
@@ -297,5 +317,6 @@ def front_targets(combat: dict[str, Any]) -> list[str]:
     return [foe for foe in dict.fromkeys(named) if foe in foes]
 
 
-__all__ = ["HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "guards_by_calling", "heros_target",
-           "last_striker", "leader", "member_role", "member_target", "most_hurt", "prey", "tactics_of"]
+__all__ = ["GUARD_DEFENCE", "HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "guards_by_calling",
+           "heros_target", "last_striker", "leader", "member_role", "member_target", "most_hurt", "prey", "steps_in",
+           "tactics_of"]

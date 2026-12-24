@@ -75,7 +75,7 @@ ACTIVITY: dict[str, Activity] = {
     **dict.fromkeys(("travel", "trade", "use_item", "give", "take", "rest", "quest", "practice", "party", "order",
                      "talk", "fight", "ability", "check", "growth_service", "learn_power", "act", "explore", "provision", "wayside",
                      "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "kin",
-                     "word", "rite", "undertaking", "spare", "stealth", "treat", "settle", "build", "burn",
+                     "word", "rite", "undertaking", "spare", "stealth", "treat", "settle", "build", "burn", "game",
                      "animal"), "busy"),
 }
 MINUTES_PER_DAY = 24 * 60

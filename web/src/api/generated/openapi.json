@@ -4117,7 +4117,7 @@
       },
       "AspirationLearned": {
         "additionalProperties": false,
-        "description": "The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from\n``source``). The only one of the aspirations' changes a turn's report carries.",
+        "description": "The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from\n``source``); or, ``step``, how it goes on, up to that step of it (life-stories-next.md, section 3). The only one of the aspirations' changes a turn's report carries.",
         "properties": {
           "aspiration_id": {
             "minLength": 1,
@@ -4144,6 +4144,12 @@
             "title": "Source",
             "type": "string"
           },
+          "step": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Step",
+            "type": "integer"
+          },
           "type": {
             "const": "aspiration_learned",
             "default": "aspiration_learned",
@@ -4157,14 +4163,15 @@
           "day",
           "type",
           "how",
-          "source"
+          "source",
+          "step"
         ],
         "title": "AspirationLearned",
         "type": "object"
       },
       "AspirationMoved": {
         "additionalProperties": false,
-        "description": "Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left\nunfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2\nand 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a\nturn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled\nlife and move them on by the days between (life-stories.md, Q-996, Q-1002); ``replaces`` names a dead person's row dropped for room; ``keep_past``\nis 6 for someone the hero has met, else 1. Never sent.",
+        "description": "Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left\nunfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2\nand 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a\nturn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled\nlife and move them on by the days between (life-stories.md, Q-996, Q-1002). ``step`` is what a step of it was about\n(life-stories-next.md, section 3): ``with`` whom, the ``need``, the ``trouble`` that came first, the ``undertaking``\nor ``lesson`` it came of, ``due``, the day of an answer, and ``hero`` when it was their doing; ``since``, the day it\nbegan, for a step that is the first thing written of a wish they began the campaign with. ``replaces`` names a dead person's row dropped for room; ``keep_past``\nis 6 for someone the hero has met, else 1. Never sent.",
         "properties": {
           "because": {
             "additionalProperties": true,
@@ -4213,10 +4220,27 @@
             "title": "Settlement",
             "type": "string"
           },
+          "since": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
           "state": {
             "default": "pursued",
             "title": "State",
             "type": "string"
+          },
+          "step": {
+            "additionalProperties": true,
+            "title": "Step",
+            "type": "object"
           },
           "tried": {
             "anyOf": [
@@ -17737,6 +17761,289 @@
         "title": "ConflictTold",
         "type": "object"
       },
+      "ContestBout": {
+        "additionalProperties": false,
+        "description": "One bout of a contest: who met in which round, each throw (thrown again on a tie), and who went on.",
+        "properties": {
+          "first": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "First",
+            "type": "string"
+          },
+          "lead": {
+            "default": 0,
+            "maximum": 3,
+            "minimum": -3,
+            "title": "Lead",
+            "type": "integer"
+          },
+          "rolls": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Rolls",
+            "type": "array"
+          },
+          "round": {
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Round",
+            "type": "integer"
+          },
+          "second": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Second",
+            "type": "string"
+          },
+          "winner": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Winner",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round",
+          "first",
+          "second",
+          "rolls",
+          "winner",
+          "lead"
+        ],
+        "title": "ContestBout",
+        "type": "object"
+      },
+      "ContestEntered": {
+        "additionalProperties": false,
+        "description": "The hero entered a festival's contest and paid its fee (section 2.6).",
+        "properties": {
+          "contest_id": {
+            "maxLength": 260,
+            "minLength": 1,
+            "title": "Contest Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "fee": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Fee",
+            "type": "integer"
+          },
+          "festival": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Festival",
+            "type": "string"
+          },
+          "game": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Game",
+            "type": "string"
+          },
+          "market": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Market",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "settlement": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "contest_entered",
+            "default": "contest_entered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contest_id",
+          "settlement",
+          "day",
+          "game",
+          "name",
+          "type",
+          "market",
+          "festival",
+          "fee"
+        ],
+        "title": "ContestEntered",
+        "type": "object"
+      },
+      "ContestResolved": {
+        "additionalProperties": false,
+        "description": "A contest was decided, or called off for want of people (section 2.6). ``paid`` is the coin the hero had of it:\na prize, or the fee back. ``short`` when the settlement's households no longer had the whole of the prize.",
+        "properties": {
+          "bouts": {
+            "items": {
+              "$ref": "#/components/schemas/ContestBout"
+            },
+            "maxItems": 7,
+            "title": "Bouts",
+            "type": "array"
+          },
+          "cancelled": {
+            "default": false,
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "contest_id": {
+            "maxLength": 260,
+            "minLength": 1,
+            "title": "Contest Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "entrants": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Entrants",
+            "type": "array"
+          },
+          "festival": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Festival",
+            "type": "string"
+          },
+          "first_prize": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "First Prize",
+            "type": "integer"
+          },
+          "game": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Game",
+            "type": "string"
+          },
+          "market": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Market",
+            "type": "string"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "paid": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Paid",
+            "type": "integer"
+          },
+          "second": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Second",
+            "type": "string"
+          },
+          "second_prize": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Second Prize",
+            "type": "integer"
+          },
+          "settlement": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "short": {
+            "default": false,
+            "title": "Short",
+            "type": "boolean"
+          },
+          "thing": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Thing",
+            "type": "string"
+          },
+          "type": {
+            "const": "contest_resolved",
+            "default": "contest_resolved",
+            "title": "Type",
+            "type": "string"
+          },
+          "winner": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Winner",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contest_id",
+          "settlement",
+          "day",
+          "game",
+          "name",
+          "minute",
+          "type",
+          "market",
+          "festival",
+          "winner",
+          "second",
+          "first_prize",
+          "second_prize",
+          "paid",
+          "short",
+          "thing",
+          "cancelled"
+        ],
+        "title": "ContestResolved",
+        "type": "object"
+      },
       "ContractSettled": {
         "additionalProperties": false,
         "description": "A hauling contract ended: ``delivered`` (its deposit back to the hero, the ``PurseChanged`` beside it) or\n``forfeit`` (its deposit to the goods' owner). Refused for one already ended.",
@@ -29916,6 +30223,156 @@
         "title": "FuneralRemembered",
         "type": "object"
       },
+      "GamePlayed": {
+        "additionalProperties": false,
+        "description": "A sitting with somebody ended (section 2). ``day`` is the day it began, ``minute`` when it ended; ``market`` is\n\"\" where there is none, and ``stake`` 0 for a game for nothing. ``rolls`` are the rounds, the hero's throw first;\n``void`` is a sitting broken off because the opponent caught the hero cheating. ``brought`` is what the opponent\ncame with to lose that day, settled by the day's first sitting, ``None`` for one who doesn't play for coin;\n``goodwill`` the regard they gave for the evening.\n``barred`` are those who noticed a cheat, who play no more before ``barred_until``.",
+        "properties": {
+          "barred": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Barred",
+            "type": "array"
+          },
+          "barred_until": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Barred Until",
+            "type": "integer"
+          },
+          "brought": {
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brought"
+          },
+          "cheat": {
+            "default": "",
+            "enum": [
+              "",
+              "strong",
+              "success",
+              "cost",
+              "failure"
+            ],
+            "title": "Cheat",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "game": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Game",
+            "type": "string"
+          },
+          "goodwill": {
+            "default": 0,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Goodwill",
+            "type": "integer"
+          },
+          "lead": {
+            "default": 0,
+            "maximum": 3,
+            "minimum": -3,
+            "title": "Lead",
+            "type": "integer"
+          },
+          "market": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Market",
+            "type": "string"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "won",
+              "lost",
+              "tie",
+              "void"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "rolls": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 3,
+            "title": "Rolls",
+            "type": "array"
+          },
+          "stake": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Stake",
+            "type": "integer"
+          },
+          "type": {
+            "const": "game_played",
+            "default": "game_played",
+            "title": "Type",
+            "type": "string"
+          },
+          "who": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game",
+          "name",
+          "who",
+          "day",
+          "minute",
+          "result",
+          "type",
+          "market",
+          "stake",
+          "lead",
+          "cheat",
+          "goodwill",
+          "barred_until"
+        ],
+        "title": "GamePlayed",
+        "type": "object"
+      },
       "GapPullbackBacktestCandidateDecision": {
         "additionalProperties": false,
         "properties": {
@@ -41676,7 +42133,7 @@
       },
       "LessonsAgreed": {
         "additionalProperties": false,
-        "description": "A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{\"id\", \"teacher\", \"pupil\", \"trade\",\n\"at\", \"hour\", \"weekdays\", \"since\", \"undertaking\"}``. Never sent.",
+        "description": "A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{\"id\", \"teacher\", \"pupil\", \"trade\",\n\"at\", \"hour\", \"weekdays\", \"since\", \"undertaking\"}``, with ``way`` when the pupil travels to it. Never sent.",
         "properties": {
           "lesson": {
             "additionalProperties": true,
@@ -42111,7 +42568,7 @@
       },
       "LifeStoryTold": {
         "additionalProperties": false,
-        "description": "A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one\nsentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and\nwhich of the open things it turns on. ``failed`` for a try that came to nothing: what was written was refused, or no\nmodel answered. Never sent: the card shows it.",
+        "description": "A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one\nsentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and\nwhich of the open things it turns on. ``missing`` are the questions a last chapter leaves without an answer, taken so\nafter enough tries. ``failed`` for a try that came to nothing: what was written was refused, or no model answered.\nNever sent: the card shows it.",
         "properties": {
           "day": {
             "minimum": 0,
@@ -42137,6 +42594,13 @@
             "default": "",
             "title": "Lead",
             "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
           },
           "n": {
             "minimum": 1,
@@ -50679,7 +51143,8 @@
               "check",
               "regard",
               "fight",
-              "craft"
+              "craft",
+              "game"
             ],
             "title": "Kind",
             "type": "string"
@@ -57143,6 +57608,77 @@
         "title": "PatternLearned",
         "type": "object"
       },
+      "PeaceMoved": {
+        "additionalProperties": false,
+        "description": "What the hero did, or what became of it, between two people at odds (life-stories-next.md, section 4). ``row`` is\nall that is kept of the two from here on (``social_book``), nothing when nothing is. ``over`` names what stands\nbetween them: open quarrels, and wishes for peace or to be forgiven. ``turn``: ``ready`` or ``refused``, whoever\nwas spoken to (``other_id``) for ``npc_id``; ``named``, an hour for the two; ``goes_on``, one of them couldn't come;\n``missed``, the hero didn't; ``mended`` or ``worse``, how it went; ``lapsed``, no hour was named; ``broken`` by the\nhero's own doing since; ``over``, nothing of it stands any more, and ``soured``, another go-between made it worse;\n``held`` and ``runs``, the days that wait for that go-between; ``sided`` with ``npc_id``; ``passed`` on to\n``other_id`` what ``npc_id`` said, and ``came_out``, that they know; ``forgotten``, what counts no longer. Never\nsent: the turn's lines tell the hero what they see of it.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "other_id": {
+            "minLength": 1,
+            "title": "Other Id",
+            "type": "string"
+          },
+          "over": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Over",
+            "type": "array"
+          },
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "turn": {
+            "enum": [
+              "ready",
+              "refused",
+              "named",
+              "goes_on",
+              "missed",
+              "mended",
+              "worse",
+              "lapsed",
+              "broken",
+              "over",
+              "soured",
+              "held",
+              "runs",
+              "sided",
+              "passed",
+              "came_out",
+              "forgotten"
+            ],
+            "title": "Turn",
+            "type": "string"
+          },
+          "type": {
+            "const": "peace_moved",
+            "default": "peace_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "other_id",
+          "turn",
+          "day",
+          "type"
+        ],
+        "title": "PeaceMoved",
+        "type": "object"
+      },
       "PenanceDone": {
         "additionalProperties": false,
         "properties": {
@@ -58604,6 +59140,20 @@
             },
             "title": "Fact Effects",
             "type": "array"
+          },
+          "games": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WorldGame"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Games"
           },
           "group_members": {
             "default": [],
@@ -71904,6 +72454,56 @@
         "title": "RpgFeatureOptions",
         "type": "object"
       },
+      "RpgGameHere": {
+        "additionalProperties": false,
+        "properties": {
+          "cheats": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGameStake"
+            },
+            "title": "Cheats",
+            "type": "array"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "lead": {
+            "title": "Lead",
+            "type": "integer"
+          },
+          "lead_why": {
+            "title": "Lead Why",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stakes": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGameStake"
+            },
+            "title": "Stakes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "game_id",
+          "name",
+          "kind",
+          "lead",
+          "lead_why",
+          "stakes",
+          "cheats"
+        ],
+        "title": "RpgGameHere",
+        "type": "object"
+      },
       "RpgGameMasterDirection": {
         "description": "A direction the player gave the game master, and where it stands (game-master-directions.md): ``waiting``,\n``taken_up`` (still standing), ``done``, ``could_not`` (with the reason; still standing) or ``withdrawn``.",
         "properties": {
@@ -72058,6 +72658,97 @@
           "value"
         ],
         "title": "RpgGameMasterWish",
+        "type": "object"
+      },
+      "RpgGamePerson": {
+        "additionalProperties": false,
+        "description": "Somebody here: ``why_not`` they don't sit down now, or \"\"; the most they can be played for, \"\" for no coin.",
+        "properties": {
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGameHere"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "most": {
+            "title": "Most",
+            "type": "string"
+          },
+          "most_why": {
+            "title": "Most Why",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "why_not": {
+            "title": "Why Not",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "name",
+          "why_not",
+          "most",
+          "most_why",
+          "games"
+        ],
+        "title": "RpgGamePerson",
+        "type": "object"
+      },
+      "RpgGameStake": {
+        "additionalProperties": false,
+        "description": "One stake a game can be played for: the command its log keeps and the card.",
+        "properties": {
+          "card": {
+            "additionalProperties": true,
+            "title": "Card",
+            "type": "object"
+          },
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "command",
+          "card"
+        ],
+        "title": "RpgGameStake",
+        "type": "object"
+      },
+      "RpgGamesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGamePerson"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "people"
+        ],
+        "title": "RpgGamesResponse",
         "type": "object"
       },
       "RpgGeometryPatchResponse": {
@@ -89157,6 +89848,45 @@
         "title": "SpotSearched",
         "type": "object"
       },
+      "StakeReturned": {
+        "additionalProperties": false,
+        "description": "The hero gave back the stake they had just won (section 2.7).",
+        "properties": {
+          "amount": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "goodwill": {
+            "default": 0,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Goodwill",
+            "type": "integer"
+          },
+          "type": {
+            "const": "stake_returned",
+            "default": "stake_returned",
+            "title": "Type",
+            "type": "string"
+          },
+          "who": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "who",
+          "amount",
+          "type",
+          "goodwill"
+        ],
+        "title": "StakeReturned",
+        "type": "object"
+      },
       "StallKept": {
         "additionalProperties": false,
         "description": "A dead seller's stall kept for their child heir (family.md, section 5): run by ``runner``, the child's guardian\nor the grown close kin they live with, as its seller, its takings the child's; ``runner`` \"\" closes it, its goods\nkept in the child's name.",
@@ -101657,6 +102387,8 @@
                   "conduct_moved": "#/components/schemas/ConductMoved",
                   "conflict_resolved": "#/components/schemas/ConflictResolved",
                   "conflict_told": "#/components/schemas/ConflictTold",
+                  "contest_entered": "#/components/schemas/ContestEntered",
+                  "contest_resolved": "#/components/schemas/ContestResolved",
                   "contract_settled": "#/components/schemas/ContractSettled",
                   "contract_taken": "#/components/schemas/ContractTaken",
                   "conversation_closed": "#/components/schemas/ConversationClosed",
@@ -101713,6 +102445,7 @@
                   "forgiven": "#/components/schemas/Forgiven",
                   "funeral_attended": "#/components/schemas/FuneralAttended",
                   "funeral_remembered": "#/components/schemas/FuneralRemembered",
+                  "game_played": "#/components/schemas/GamePlayed",
                   "goal_added": "#/components/schemas/GoalAdded",
                   "goods_held": "#/components/schemas/GoodsHeld",
                   "grade_changed": "#/components/schemas/GradeChanged",
@@ -101856,6 +102589,7 @@
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
                   "pattern_learned": "#/components/schemas/PatternLearned",
+                  "peace_moved": "#/components/schemas/PeaceMoved",
                   "penance_done": "#/components/schemas/PenanceDone",
                   "penance_lapsed": "#/components/schemas/PenanceLapsed",
                   "penance_set": "#/components/schemas/PenanceSet",
@@ -101958,6 +102692,7 @@
                   "skill_progressed": "#/components/schemas/SkillProgressed",
                   "spot_added": "#/components/schemas/SpotAdded",
                   "spot_searched": "#/components/schemas/SpotSearched",
+                  "stake_returned": "#/components/schemas/StakeReturned",
                   "stall_kept": "#/components/schemas/StallKept",
                   "stand_worked": "#/components/schemas/StandWorked",
                   "standing_changed": "#/components/schemas/StandingChanged",
@@ -103158,6 +103893,9 @@
                   "$ref": "#/components/schemas/MeetingsPlanned"
                 },
                 {
+                  "$ref": "#/components/schemas/PeaceMoved"
+                },
+                {
                   "$ref": "#/components/schemas/PrivateHeard"
                 },
                 {
@@ -103507,6 +104245,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/AnimalLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/GamePlayed"
+                },
+                {
+                  "$ref": "#/components/schemas/StakeReturned"
+                },
+                {
+                  "$ref": "#/components/schemas/ContestEntered"
+                },
+                {
+                  "$ref": "#/components/schemas/ContestResolved"
                 }
               ]
             },
@@ -109710,6 +110460,77 @@
           "units"
         ],
         "title": "WorldCurrency",
+        "type": "object"
+      },
+      "WorldGame": {
+        "additionalProperties": false,
+        "description": "One game: how it is decided, what the hero brings to it, and where it is played if not everywhere.",
+        "properties": {
+          "attribute": {
+            "anyOf": [
+              {
+                "enum": [
+                  "strength",
+                  "dexterity",
+                  "constitution",
+                  "intelligence",
+                  "wisdom",
+                  "charisma"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribute"
+          },
+          "id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9:_-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "chance",
+              "skill",
+              "body"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "places": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Places",
+            "type": "array"
+          },
+          "weapon": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Weapon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "weapon",
+          "places"
+        ],
+        "title": "WorldGame",
         "type": "object"
       },
       "WorldPressure": {
@@ -130183,6 +131004,48 @@
           }
         },
         "summary": "Rpg Ask Game Master",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/games": {
+      "get": {
+        "operationId": "rpg_games_api_rpg_sessions__session_id__games_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgGamesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Games",
         "tags": [
           "rpg-session"
         ]

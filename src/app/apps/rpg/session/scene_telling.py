@@ -133,8 +133,12 @@ def moment(simulation: Mapping[str, Any], setup: Mapping[str, Any] | None = None
     looks = described(simulation, here, looks)  # and how it is now (building-and-places.md, 3.1)
     place = {key: value for key, value in (("name", _s(row.get("name"))), ("what_it_is", looks)) if value}
     world = ", ".join(text for key in ("genre", "tone") if (text := _s(_d(setup).get(key)).strip()))[:PLACE_CHARS]
+    from app.apps.rpg.rules.contests import told
+
+    today = " ".join(told(simulation))  # a contest at the fair, and who won it only if the hero saw it (leisure.md, 4)
     return {"part_of_day": part_of_day(routines.clock(simulation)), "indoors": weather.sheltered(simulation, here),
-            **({"place": place} if place else {}), **({"kind_of_world": world} if world else {})}
+            **({"place": place} if place else {}), **({"kind_of_world": world} if world else {}),
+            **({"today": today} if today else {})}
 
 
 def creatures_told(simulation: Mapping[str, Any], outcome: str) -> list[dict[str, Any]]:

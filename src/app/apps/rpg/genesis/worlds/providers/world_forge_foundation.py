@@ -12,6 +12,7 @@ from app.apps.rpg.genesis.forge.world_forge_dossiers import dossier_prompt_contr
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
 from app.apps.rpg.genesis.forge.world_forge_belief import creed_contract, culture_contract
 from app.apps.rpg.genesis.forge.world_forge_illnesses import illness_contract
+from app.apps.rpg.genesis.forge.world_forge_leisure import games_contract
 from app.apps.rpg.genesis.forge.world_forge_polities import polity_contract
 from app.prompts import prompt_template
 from collections.abc import Sequence
@@ -459,6 +460,8 @@ def _payload(
             **({"entity_culture": culture_contract()} if node.topic_id == "cultures" else {}),
             # and what its people call their illnesses (disease-and-medicine.md, section 13)
             **({"entity_illnesses": illness_contract()} if node.topic_id == "cultures" else {}),
+            # and the games they play, one of them at each festival's fair (leisure.md, section 6)
+            **({"entity_games": games_contract()} if node.topic_id == "cultures" else {}),
             **({"entity_creed": creed_contract()} if node.topic_id == "pantheon" else {}),
         },
     }
