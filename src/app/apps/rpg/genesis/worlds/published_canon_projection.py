@@ -29,7 +29,7 @@ _OF_TRADES = frozenset({"teaches_patterns"})
 _LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "teaches_patterns", "wards", "captive",
                                # what can be read and what happened long ago: rules/finds.py alone says any of it
                                # (finds-and-old-stories.md, 8)
-                               "reads", "inscriptions", "left_by", "old_stories"})
+                               "reads", "inscriptions", "left_by", "old_stories", "place_finds"})
 _LEARNED_BY_ASKING = frozenset({"guise", "freed"})  # a quest's conditions (stealth-and-intrigue.md, 7 and 15)
 _NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "captive", "owes",
                               "roams"}) | _OF_POWERS | _OF_TRADES

@@ -1,10 +1,10 @@
-import type { RpgPlaySectionsDraft } from './api/rpgWorldPlaySectionsClient';
+import type { RpgForgedOldStory, RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import type { NameOf, PlayField, PlayRow, PlayRows, PlaySection, RefKind } from './rpgPlaySectionFields';
 import { nextId, text } from './rpgPlaySectionBasics';
 
 /**
  * What a world writes to be read and what happened in it long ago (finds-and-old-stories.md, section 10): the play
- * sections ``texts``, stored by id, and ``old_stories``. A field that doesn't apply to a row's kind is left out when it
+ * sections ``texts``, stored by id, ``old_stories``, and ``place_finds``, what can be searched and read in a place. A field that doesn't apply to a row's kind is left out when it
  * is saved, as the server refuses it there (``play_sections_finds.py``).
  */
 const FORMS: Array<[string, string]> = [
@@ -162,6 +162,83 @@ function writeTexts(draft: RpgPlaySectionsDraft, rows: PlayRow[]): RpgPlaySectio
   return { ...draft, texts: texts as never };
 }
 
+const FOUND_THINGS: PlayRows = {
+  fields: [
+    { key: 'name', label: 'What the hero sees', kind: 'text' },
+    { key: 'description', label: 'How it looks (never its words)', kind: 'textarea' },
+    { key: 'reads', label: 'What it reads (a text’s id; blank: nothing)', kind: 'text' },
+    { key: 'id', label: 'Thing id: one of the world’s items, or one of its own', kind: 'text' },
+  ],
+  blank: (siblings) => ({ id: nextId('item:found', siblings, 'id'), name: '', description: '', reads: '' }),
+  title: (row) => text(row.name, 'New thing'),
+  add: 'Add a thing that lies there',
+  max: 3,
+};
+
+const PLACE_FINDS: PlayRows = {
+  fields: [
+    { key: 'id', label: 'Place', kind: 'ref', refs: ['places'] },
+    { key: 'spots', label: 'What can be searched there', kind: 'list', rows: {
+      fields: [
+        { key: 'name', label: 'What it is called, as anybody there sees it', kind: 'text' },
+        { key: 'check_difficulty', label: 'How hard it is to search (1 to 30)', kind: 'number', min: 1, max: 30 },
+        { key: 'things', label: 'What lies in it', kind: 'list', rows: FOUND_THINGS },
+        { key: 'id', label: 'Spot id', kind: 'text' },
+      ],
+      blank: (siblings) => ({ id: nextId('spot:found', siblings, 'id'), name: '', check_difficulty: 10, things: [] }),
+      title: (row) => text(row.name, 'New spot'),
+      add: 'Add a spot',
+      max: 6,
+    } },
+    { key: 'inscriptions', label: 'What is written on it, for anybody to read', kind: 'list', rows: {
+      fields: [
+        { key: 'name', label: 'What the player sees (“a small stone by the wall”)', kind: 'text' },
+        { key: 'reads', label: 'What it reads (a text’s id)', kind: 'text' },
+        { key: 'id', label: 'Inscription id', kind: 'text' },
+      ],
+      blank: (siblings) => ({ id: nextId('inscription:found', siblings, 'id'), name: '', reads: '' }),
+      title: (row) => text(row.name, 'New inscription'),
+      add: 'Add an inscription',
+      max: 6,
+    } },
+  ],
+  blank: () => ({ id: '', spots: [], inscriptions: [] }),
+  title: (row, name) => name(row.id),
+  add: 'Add a place',
+};
+
+const drafted = (draft: RpgPlaySectionsDraft, key: string): PlayRow[] => rowsOf((draft as Record<string, unknown>)[key]);
+
+/** The draft with a story World Forge wrote in it, for the author to change and save: the story, its texts, and what
+ * lies in the places for it beside what the draft has there already. */
+export function withOldStory(draft: RpgPlaySectionsDraft, forged: RpgForgedOldStory): RpgPlaySectionsDraft {
+  const finds = drafted(draft, 'place_finds').map((row) => ({ ...row }));
+  for (const more of forged.place_finds as unknown as PlayRow[]) {
+    const held = finds.find((row) => row.id === more.id);
+    if (!held) finds.push(more);
+    else for (const key of ['spots', 'inscriptions']) held[key] = [...rowsOf(held[key]), ...rowsOf(more[key])];
+  }
+  return { ...draft, old_stories: [...drafted(draft, 'old_stories'), forged.story] as never,
+    texts: { ...record((draft as Record<string, unknown>).texts), ...forged.texts } as never, place_finds: finds as never };
+}
+
+/** What a draft may name, with the spots, inscriptions and things its own ``place_finds`` add before it is saved. */
+export function withDraftedFinds(refs: RpgPlaySectionsReferences, draft: RpgPlaySectionsDraft): RpgPlaySectionsReferences {
+  const added: Record<'spots' | 'inscriptions' | 'things', PlayRow[]> = { spots: [], inscriptions: [], things: [] };
+  for (const place of drafted(draft, 'place_finds')) {
+    added.spots.push(...rowsOf(place.spots));
+    added.inscriptions.push(...rowsOf(place.inscriptions));
+    added.things.push(...rowsOf(place.spots).flatMap((spot) => rowsOf(spot.things)).filter((thing) => thing.reads)
+      .map((thing) => ({ ...thing, id: String(thing.id ?? '').replace(/^item:/, 'thing:') })));
+  }
+  const merged = (key: keyof typeof added) => {
+    const held = refs[key] ?? [];
+    return [...held, ...added[key].filter((row) => row.id && !held.some((one) => one.id === row.id))
+      .map((row) => ({ id: String(row.id), name: text(row.name, String(row.id)) }))];
+  };
+  return { ...refs, spots: merged('spots'), inscriptions: merged('inscriptions'), things: merged('things') };
+}
+
 export const STORY_SECTIONS: PlaySection[] = [
   {
     id: 'old_stories', label: 'Old stories', summary: 'What happened here long ago, in the pieces it is found by. Nothing tells the player there is one to find.',
@@ -171,11 +248,15 @@ export const STORY_SECTIONS: PlaySection[] = [
     id: 'texts', label: 'Texts', summary: 'The words of letters, diaries, notices and inscriptions. A player sees them only once they have read the thing or the place that carries them.',
     rows: TEXTS, read: readTexts, write: writeTexts,
   },
+  {
+    id: 'place_finds', label: 'Places to search', summary: 'What can be searched and read in a place, beside what the place’s own page says.',
+    rows: PLACE_FINDS, read: (draft) => drafted(draft, 'place_finds'), write: (draft, rows) => ({ ...draft, place_finds: rows as never }),
+  },
 ];
 
 const ABOUT_FINDS: Record<string, string> = {
   play_section_bad_text: 'A text', play_section_bad_story: 'The old story', play_section_bad_hidden_place: 'The hidden place',
-  play_section_bad_owner: 'The place',
+  play_section_bad_owner: 'The place', play_section_bad_finds: 'What can be found there:',
 };
 
 /** What the checks found of the stories, the texts and the hidden places, in the checks' own words; "" for another's.

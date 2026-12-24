@@ -157,14 +157,14 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
         location_ids={str(row["id"]) for row in locations},
         region_ids=regions,
         locations=locations,
-        barred=_barred(world_revision, world) if canon.get("old_stories") else None,
+        barred=barred_places(world_revision, world) if canon.get("old_stories") else None,
     ) + tuple(hidden_findings(canon, dict(world_revision.topology or {}), locations,
                                     blueprints=world_revision.blueprint_requirements)) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
                                 regions) + _kin_findings(canon) + ward_findings(canon, locations) + intrigue_findings(
                                     canon, parse_play_sections(canon)[0], locations, routes) + _place_works_findings(world_revision, world)
 
 
-def _barred(world_revision: WorldRevisionDocument, world: Mapping[str, Any] | None) -> frozenset[str]:
+def barred_places(world_revision: WorldRevisionDocument, world: Mapping[str, Any] | None) -> frozenset[str]:
     """The places nobody may enter uninvited (finds-and-old-stories.md, 4.1), on the ground a launch gives them: what
     of an old story lies there is found only by breaking the law."""
     from app.apps.rpg.rules.crime.places import access

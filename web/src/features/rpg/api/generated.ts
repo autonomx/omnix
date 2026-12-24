@@ -3494,6 +3494,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/old-stories/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Propose World Old Story
+         * @description An old story for the author to read, change and save with the page (finds-and-old-stories.md, section 10).
+         */
+        post: operations["rpg_propose_world_old_story_api_rpg_worlds__world_id__old_stories_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/pictures": {
         parameters: {
             query?: never;
@@ -9486,7 +9506,7 @@ export interface components {
              */
             place: string;
             /** Things */
-            things: components["schemas"]["FoundThing"][];
+            things: components["schemas"]["app__apps__rpg__genesis__worlds__play_sections_professions__FoundThing"][];
         };
         /**
          * FinePaid
@@ -9584,20 +9604,31 @@ export interface components {
              */
             type: "forgiven";
         };
-        /** FoundThing */
-        FoundThing: {
-            /** Item Id */
-            item_id: string;
+        /** FoundSpot */
+        FoundSpot: {
             /**
-             * Once
-             * @default false
+             * Check Difficulty
+             * @default 10
              */
-            once: boolean;
+            check_difficulty: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
             /**
-             * Weight
-             * @default 1
+             * Things
+             * @default []
              */
-            weight: number;
+            things: components["schemas"]["app__apps__rpg__genesis__worlds__play_sections_finds__FoundThing"][];
+        };
+        /** FoundWriting */
+        FoundWriting: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Reads */
+            reads: string;
         };
         /**
          * FuneralAttended
@@ -15072,6 +15103,25 @@ export interface components {
             /** Location */
             location: string;
         };
+        /**
+         * PlaceFinds
+         * @description What can be searched and read in a place beside what the place's own entry says (section 10): what an old story
+         *     that was written after the lore puts there.
+         */
+        PlaceFinds: {
+            /** Id */
+            id: string;
+            /**
+             * Inscriptions
+             * @default []
+             */
+            inscriptions: components["schemas"]["FoundWriting"][];
+            /**
+             * Spots
+             * @default []
+             */
+            spots: components["schemas"]["FoundSpot"][];
+        };
         /** PlaceGood */
         PlaceGood: {
             /**
@@ -15243,6 +15293,8 @@ export interface components {
             knowledge: components["schemas"]["NpcKnowledge"][];
             /** Old Stories */
             old_stories?: components["schemas"]["OldStory"][] | null;
+            /** Place Finds */
+            place_finds?: components["schemas"]["PlaceFinds"][] | null;
             /** Place Works */
             place_works?: {
                 [key: string]: unknown;
@@ -18493,6 +18545,19 @@ export interface components {
             validator?: boolean;
         };
         /**
+         * RpgForgedOldStory
+         * @description An old story as the page takes it in: the story, its texts, and what lies in the places for it.
+         */
+        RpgForgedOldStory: {
+            /** Place Finds */
+            place_finds: components["schemas"]["PlaceFinds"][];
+            story: components["schemas"]["OldStory"];
+            /** Texts */
+            texts: {
+                [key: string]: components["schemas"]["WrittenText"];
+            };
+        };
+        /**
          * RpgGameMasterDirection
          * @description A direction the player gave the game master, and where it stands (game-master-directions.md): ``waiting``,
          *     ``taken_up`` (still standing), ``done``, ``could_not`` (with the reason; still standing) or ``withdrawn``.
@@ -20041,6 +20106,19 @@ export interface components {
             tactical: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * RpgOldStoryProposalResponse
+         * @description World Forge's old story for the author to read, change and save; not kept until they do.
+         */
+        RpgOldStoryProposalResponse: {
+            /** Ok */
+            ok: boolean;
+            proposal: components["schemas"]["RpgForgedOldStory"] | null;
+            /** Refused */
+            refused: string;
+            /** World Id */
+            world_id: string;
         };
         /**
          * RpgOperationsDay
@@ -26363,6 +26441,41 @@ export interface components {
              * @enum {string}
              */
             type: "yielded_settled";
+        };
+        /**
+         * FoundThing
+         * @description A thing that lies in a spot: one of the world's items by its id, or a thing of its own.
+         */
+        app__apps__rpg__genesis__worlds__play_sections_finds__FoundThing: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Reads
+             * @default
+             */
+            reads: string;
+        };
+        /** FoundThing */
+        app__apps__rpg__genesis__worlds__play_sections_professions__FoundThing: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Once
+             * @default false
+             */
+            once: boolean;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
         };
     };
     responses: never;
@@ -33133,6 +33246,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgMaterializationScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_propose_world_old_story_api_rpg_worlds__world_id__old_stories_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgOldStoryProposalResponse"];
                 };
             };
             /** @description Validation Error */

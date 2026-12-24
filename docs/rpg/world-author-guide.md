@@ -212,7 +212,13 @@ something a person tells may also make it known. `left_by` names whose room it w
 not a theft, unless somebody still owns the place (`owner_id`).
 
 *The Market Road* has three old stories to copy from. The editor has a page for **Old stories** and one for **Texts**,
-and a place's and a thing's own page has the rest; a place's spots are written in its JSON.
+and a place's and a thing's own page has the rest; a place's spots are written in its JSON. **Places to search**
+(`place_finds`) adds spots, things in them and inscriptions to a place without touching its own page: a row per place.
+
+**Draft an old story**, on the same page, has World Forge write one from your people and places: the story, its texts and
+the places to search it is found in. It has been read once by a reader who wasn't told the truth and could work it out.
+Nothing is kept until you save, so change what you like. A world made with World Forge starts with up to two. They are
+yours from the first time you save the page: what you take out stays out.
 
 Every place should be reachable by your roads, a hidden one aside; a place none reaches is joined to them at launch, from its region's
 capital, by a road of three hours.

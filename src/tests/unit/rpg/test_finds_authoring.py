@@ -14,7 +14,7 @@ from app.apps.rpg.genesis.worlds.play_section_authoring import _tree, _view
 from app.apps.rpg.genesis.worlds.play_section_publication import (
     PLAY_SECTIONS_KEY, authored_play_sections, merge_authored_play_sections)
 from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon
-from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
+from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model, spot_things
 from app.apps.rpg.genesis.worlds.semantic_validation import play_section_release_findings
 from app.apps.rpg.genesis.worlds.service import compile_world_release, compile_world_revision
 from app.apps.rpg.genesis.worlds.world_bundle import SUPPORTED_WORLD_BUNDLE_VERSIONS, WORLD_BUNDLE_VERSION, bundle_version
@@ -63,6 +63,14 @@ def _revision(**entities: Any) -> Any:
 def _merged(stories: list[dict[str, Any]], texts: Any = TEXTS, **entities: Any) -> Any:
     revision = _revision(**entities)
     draft = {**play_sections_document(revision.canon), "texts": texts, "old_stories": stories}
+    saved = authored_play_sections({"metadata": {PLAY_SECTIONS_KEY: {"document": draft}}})
+    return merge_authored_play_sections(revision, compile_world_release(revision, release=1), saved)[0]
+
+
+def _found_there(finds: list[dict[str, Any]], stories: Any = (), texts: Any = TEXTS, **entities: Any) -> Any:
+    """The world with what else can be searched and read in its places."""
+    revision = _revision(**entities)
+    draft = {**play_sections_document(revision.canon), "texts": texts, "old_stories": list(stories), "place_finds": finds}
     saved = authored_play_sections({"metadata": {PLAY_SECTIONS_KEY: {"document": draft}}})
     return merge_authored_play_sections(revision, compile_world_release(revision, release=1), saved)[0]
 
@@ -136,6 +144,42 @@ def test_the_editor_reads_and_keeps_both_sections() -> None:
     assert _tree({}) is not None
 
 
+LEDGER = {"id": "item:forge-ledger", "name": "a swollen ledger", "reads": "text:ledger"}
+ATTIC = {"id": MILL, "spots": [{"id": "spot:attic", "name": "the attic boards", "check_difficulty": 12, "things": [LEDGER]}],
+         "inscriptions": [{"id": "inscription:lintel", "name": "the lintel", "reads": "text:stone"}]}
+MORE_TEXTS = {**TEXTS, "text:ledger": {"form": "ledger", "text": "Tar, two barrels. New ribs, paid."}}
+
+
+def test_a_place_has_what_its_entry_says_and_what_the_finds_put_there() -> None:
+    pieces = [{"id": "ledger", "log": "Somebody paid for new ribs.", "sources": [{"kind": "thing", "id": "thing:forge-ledger"}]},
+              *story()["pieces"][1:]]
+    merged = _found_there([ATTIC], [story(pieces=pieces, enough=[["stone", "hearth"], ["ledger", "stone"]])], MORE_TEXTS)
+    world = session_world_model(merged, SimpleNamespace(starting_location_id=YARD))
+    mill = world["locations"][MILL]
+    assert [spot["id"] for spot in mill["spots"]] == ["spot:hearth", "spot:attic"]
+    assert mill["inscriptions"] == ATTIC["inscriptions"]
+    (lying,) = spot_things(merged)[MILL]
+    assert {key: lying[key] for key in ("item_id", "name", "reads", "clue", "spot", "qty")} == {
+        "item_id": LEDGER["id"], "name": LEDGER["name"], "reads": "text:ledger", "clue": "thing:forge-ledger",
+        "spot": "spot:attic", "qty": 1}
+    assert play_sections_document(merged.canon)["place_finds"][0]["id"] == MILL
+    shown = json.dumps(project_published_canon(merged.canon, campaign_id="c", canon_revision=1, topology=merged.topology))
+    assert "place_finds" not in shown and "swollen ledger" not in shown and "attic" not in shown
+
+
+@pytest.mark.parametrize(("finds", "problem"), [
+    ({**ATTIC, "id": "place:nowhere"}, "place:nowhere: there is no such place"),
+    ({"id": MILL, "spots": [{"id": "spot:well", "name": "a second well"}]}, "spot:well: something else has that id"),
+    ({"id": MILL, "inscriptions": [{"id": "spot:hearth", "name": "a scratch", "reads": "text:stone"}]}, "spot:hearth: something else"),
+    ({"id": MILL, "spots": [{"id": "Spot!", "name": "a place"}]}, "'Spot!' is no id"),
+    ({"id": MILL, "inscriptions": [{"id": "inscription:x", "name": "a scratch", "reads": "text:none"}]}, "it reads text:none"),
+])
+def test_finds_that_no_place_can_have_are_refused(finds: dict[str, Any], problem: str) -> None:
+    with pytest.raises(ValueError, match="world_play_sections_invalid:") as refused:
+        _found_there([finds], texts=MORE_TEXTS)
+    assert problem in str(refused.value)
+
+
 def test_the_editor_chooses_the_ways_to_find_a_piece_from_the_world() -> None:
     refs = _view({"id": "world:x", "metadata": {}}, _merged([story()]))["references"]
     assert refs["spots"] == [{"id": "spot:hearth", "name": "the cold hearth (The Mill)"},
@@ -157,7 +201,7 @@ def test_a_fact_a_quest_requires_opens_that_quest() -> None:
 
 def test_a_bundle_with_any_of_it_is_version_6() -> None:
     assert WORLD_BUNDLE_VERSION == 6 and set(range(1, 7)) <= SUPPORTED_WORLD_BUNDLE_VERSIONS
-    for data in ({"texts": TEXTS}, {"old_stories": [story()]}, {"items": [{"id": LETTER, "reads": "text:letter"}]},
+    for data in ({"texts": TEXTS}, {"old_stories": [story()]}, {"place_finds": [ATTIC]}, {"items": [{"id": LETTER, "reads": "text:letter"}]},
                  {"locations": [{"id": YARD, "inscriptions": ENTITIES[YARD]["inscriptions"]}]},
                  {"locations": [{"id": YARD, "left_by": SEXTON}]}, {"locations": [{"id": YARD, "hidden": True}]}):
         assert bundle_version(data) == 6, data

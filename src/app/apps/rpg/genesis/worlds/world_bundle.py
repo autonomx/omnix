@@ -54,7 +54,8 @@ MAX_WORLD_BUNDLE_ASSETS = 1_000
 RESERVED_WORLD_METADATA_KEYS = frozenset({"world_bundle_import", "world_adoption", "play_sections",
                                           "lore_review_approved", "map_atlas", "map_atlas_proposal",
                                           "director_stories", "main_story", "progression_tree",
-                                          "progression_tree_proposal", "names_prices"})
+                                          "progression_tree_proposal", "names_prices",
+                                          "forged_old_stories"})
 
 _IMAGE_MIME_EXTENSIONS = {
     "image/gif": ".gif",

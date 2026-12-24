@@ -113,8 +113,7 @@ def old_story_problems(story: Mapping[str, Any], world: World) -> list[str]:
     pieces = [_d(row) for row in _l(story.get("pieces"))]
     found = [] if _ID.match(_s(story.get("id"))) else [f"{_s(story.get('id'))!r} is no id for a story"]
     found += [f"it needs its {what}" for what in ("name", "truth", "told") if not _s(story.get(what))]
-    found += [f"it is about {who}, which is nothing there is" for who in map(_s, _l(story.get("about")))
-              if who not in world.entries]
+    found += _about_problems(story, world)
     if not FEWEST_PIECES <= len(pieces) <= MOST_PIECES:
         found.append(f"a story has {FEWEST_PIECES} to {MOST_PIECES} pieces")
     ids = [_s(piece.get("id")) for piece in pieces]
@@ -128,6 +127,24 @@ def old_story_problems(story: Mapping[str, Any], world: World) -> list[str]:
     found += _history_problems(story, pieces, world)
     found += _comes_problems(story, world)
     return list(dict.fromkeys(found))
+
+
+def _about_problems(story: Mapping[str, Any], world: World) -> list[str]:
+    return [f"it is about {who}, which is nothing there is" for who in map(_s, _l(story.get("about")))
+            if who not in world.entries]
+
+
+def truth_problems(story: Mapping[str, Any], places: Collection[str], world: World, open_to_all: Collection[str]) -> list[str]:
+    """What is wrong with what happened before any piece of it is written (World Forge's first call, section 10).
+    ``places``: where its pieces are to lie, each of ``open_to_all``."""
+    found = [f"it needs its {what}" for what in ("name", "truth", "told") if not _s(story.get(what))]
+    found += _about_problems(story, world)
+    found += [f"{place} is no place of the list" for place in places if place not in open_to_all]
+    if not 1 <= len(places) <= MOST_PLACES:
+        found.append(f"its pieces lie in one to {MOST_PLACES} places")
+    if len({_region(place, world) for place in places}) > 1:
+        found.append("its places lie in more than one region")
+    return found + _answer_problems(story, [], world) + _history_problems(story, [], world)
 
 
 def _text_of(source: Mapping[str, Any], world: World) -> str:
@@ -285,4 +302,5 @@ def _come_problems(row: Mapping[str, Any], world: World) -> list[str]:
     return found
 
 
-__all__ = ["World", "inscriptions", "old_story_problems", "place_of", "spots", "stands", "text_problems", "things"]
+__all__ = ["World", "inscriptions", "old_story_problems", "place_of", "spots", "stands", "text_problems", "things",
+           "truth_problems"]

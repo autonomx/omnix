@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import { PlaySectionRows } from './RpgPlaySectionForm';
 import { PLAY_SECTIONS, describeFinding } from './rpgPlaySectionFields';
+import { withDraftedFinds, withOldStory } from './rpgStorySectionFields';
 
 const refs: RpgPlaySectionsReferences = {
   people: [{ id: 'npc:pavel', name: 'Pavel' }], places: [{ id: 'place:mill', name: 'The Mill' }], items: [], creatures: [], regions: [],
@@ -76,10 +77,39 @@ describe('the old stories section', () => {
   });
 });
 
+const FINDS = { id: 'place:mill', spots: [{ id: 'spot:beam', name: 'the beam', check_difficulty: 10, things: [] }], inscriptions: [] };
+
+describe('what can be searched in a place', () => {
+  it('adds a spot with a thing in it, and keeps the rest as it was', () => {
+    const kept = edit('place_finds', { place_finds: [FINDS] });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a thing that lies there' }));
+    fireEvent.change(screen.getByLabelText('What the hero sees'), { target: { value: 'a swollen ledger' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add an inscription' }));
+    expect(kept()).toEqual([{ ...FINDS, spots: [{ ...FINDS.spots[0], things: [{ id: 'item:found-1', name: 'a swollen ledger', description: '', reads: '' }] }],
+      inscriptions: [{ id: 'inscription:found-1', name: '', reads: '' }] }]);
+  });
+
+  it('takes in a story World Forge wrote, beside what the draft has', () => {
+    const things = [{ id: 'item:x:1', name: 'a ledger', description: '', reads: 'text:x:1' }];
+    const forged = { story: { ...STORY, id: 'story:x' }, texts: { 'text:x:1': { form: 'ledger', text: 'Four.' } },
+      place_finds: [{ id: 'place:mill', spots: [{ id: 'spot:x:1', name: 'a loose board', check_difficulty: 13, things }], inscriptions: [] }] };
+    const start = { old_stories: [STORY], texts: TEXTS, place_finds: [FINDS] } as unknown as RpgPlaySectionsDraft;
+    const next = withOldStory(start, forged as never) as unknown as Record<string, unknown>;
+    expect(next.old_stories).toEqual([STORY, forged.story]);
+    expect(next.texts).toEqual({ ...TEXTS, ...forged.texts });
+    expect(next.place_finds).toEqual([{ ...FINDS, spots: [...FINDS.spots, ...forged.place_finds[0].spots] }]);
+    expect(start.place_finds).toEqual([FINDS]);
+    const named = withDraftedFinds(refs, next as unknown as RpgPlaySectionsDraft);
+    expect(named.spots.map((row) => row.id)).toEqual(['spot:hearth', 'spot:beam', 'spot:x:1']);
+    expect(named.things.at(-1)).toEqual({ id: 'thing:x:1', name: 'a ledger' });
+  });
+});
+
 it('says what the checks found, by name and in their own words', () => {
   expect(describeFinding('play_section_bad_text:texts:text:x is read by nothing', name)).toBe('A text: text:x is read by nothing');
   expect(describeFinding('play_section_bad_hidden_place:locations:place:mill: it has no roads: nobody could find it', name))
     .toBe('The hidden place The Mill: it has no roads: nobody could find it');
   expect(describeFinding('play_section_bad_story:old_stories:story:boat: it could be lost for good', name)).toBe('The old story story:boat: it could be lost for good');
+  expect(describeFinding('play_section_bad_finds:place_finds:place:mill: it is written twice', name)).toBe('What can be found there: The Mill: it is written twice');
   expect(describeFinding('play_section_left_to_nobody:locations:place:mill', name)).toMatch(/^Somebody left The Mill, .*a note/);
 });

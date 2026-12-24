@@ -51,7 +51,7 @@ from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
 from .lore_sections import lore_location_rows, lore_rows
-from .play_sections_finds import OldStory, WrittenText
+from .play_sections_finds import OldStory, PlaceFinds, WrittenText
 from .play_sections_groups import (
     _word_dump, Broker, ConductLabel, ECONOMY_GROUPS, EconomyFair, EconomySettlement, GroupMembers, Watch, WordWords,
 )
@@ -98,6 +98,7 @@ class WorldPlaySections(_Section):
     professions: Professions = Field(default_factory=Professions)  # its recipes, what its ground gives, its words for trades (professions.md, 11)
     texts: dict[str, WrittenText] = Field(default_factory=dict)  # its written words (finds-and-old-stories.md, 3.1)
     old_stories: tuple[OldStory, ...] = ()  # what happened long ago in its places (4.1)
+    place_finds: tuple[PlaceFinds, ...] = ()  # what else can be searched and read in them (10)
     authored: tuple[str, ...] = ()
 
 
@@ -204,7 +205,8 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
         authored.append("quests")
     for section, section_model in (("fact_effects", FactEffect), ("deed_facts", DeedFacts),
                                    ("group_members", GroupMembers), ("budgets", LevelBudget),
-                                   ("watch", Watch), ("brokers", Broker), ("old_stories", OldStory)):
+                                   ("watch", Watch), ("brokers", Broker), ("old_stories", OldStory),
+                                   ("place_finds", PlaceFinds)):
         rows = _rows(canon.get(section))
         if rows:
             parsed[section] = parse(section, section_model, rows)
@@ -526,6 +528,7 @@ class PlaySectionsDraft(_Section):
     # Its written words and old stories (finds-and-old-stories.md, 10); None leaves the canon's, empty removes them.
     texts: dict[str, WrittenText] | None = None
     old_stories: tuple[OldStory, ...] | None = None
+    place_finds: tuple[PlaceFinds, ...] | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -580,6 +583,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         **({"professions": sections.professions.kept()} if sections.professions.written() else {}),
         **({"texts": {text_id: _dump(text) for text_id, text in sections.texts.items()}} if sections.texts else {}),
         **({"old_stories": [_dump(row) for row in sections.old_stories]} if sections.old_stories else {}),
+        **({"place_finds": [_dump(row) for row in sections.place_finds]} if sections.place_finds else {}),
     }
 
 
@@ -659,6 +663,10 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
         canon.pop("old_stories", None)
         if draft.old_stories:
             canon["old_stories"] = [_dump(row) for row in draft.old_stories]
+    if draft.place_finds is not None:
+        canon.pop("place_finds", None)
+        if draft.place_finds:
+            canon["place_finds"] = [_dump(row) for row in draft.place_finds]
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

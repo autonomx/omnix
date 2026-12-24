@@ -12,6 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.family import claims
+from app.apps.rpg.rules.quest.layer_checks import _ID
 
 from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_entities, lore_rows
 from .story_checks import World, old_story_problems, text_problems
@@ -104,11 +105,36 @@ def find_findings(canon: Mapping[str, Any], sections: WorldPlaySections, places:
     found = [f"play_section_bad_text:texts:{problem}" for problem in text_problems(world)]
     found += [f"play_section_bad_owner:locations:{place_id}: it is said to belong to {owner}, who is nobody"
               for place_id, place in world.places.items() if (owner := _s(place.get("owner_id"))) and owner not in world.people]
+    found += [f"play_section_bad_finds:place_finds:{problem}" for problem in _finds_problems(sections, world)]
     ids = [story.id for story in sections.old_stories]
     found += [f"play_section_bad_story:old_stories:{story_id}: another story has that id"
               for story_id in dict.fromkeys(ids) if ids.count(story_id) > 1]
     return found + [f"play_section_bad_story:old_stories:{story.id}: {problem}" for story in sections.old_stories
                     for problem in old_story_problems(story.model_dump(mode="json"), world)]
+
+
+def _finds_problems(sections: WorldPlaySections, world: World) -> Iterable[str]:
+    """What ``place_finds`` says of a place there isn't, and an id of its that something else has."""
+    held = [_s(_d(row).get("id")) for place in world.places.values() for key in ("spots", "inscriptions")
+            for row in _l(place.get(key))]
+    lying = [_s(_d(thing).get("id") or _d(thing).get("item_id")) for place in world.places.values()
+             for spot in _l(place.get("spots")) for thing in _l(_d(spot).get("things"))]
+    rows = [row.id for row in sections.place_finds]
+    for finds in sections.place_finds:
+        if finds.id not in world.places:
+            yield f"{finds.id}: there is no such place"
+        elif rows.count(finds.id) > 1:
+            yield f"{finds.id}: it is written twice"
+        for row in (*finds.spots, *finds.inscriptions):
+            if not _ID.match(row.id):
+                yield f"{row.id!r} is no id for a spot or an inscription"
+            elif held.count(row.id) > 1:
+                yield f"{row.id}: something else has that id"
+        for thing in (thing for spot in finds.spots for thing in spot.things):
+            if not _ID.match(thing.id):
+                yield f"{thing.id!r} is no id for a thing"
+            elif lying.count(thing.id) > 1:
+                yield f"{thing.id}: it lies somewhere else already"
 
 
 def find_notes(world: Mapping[str, Any]) -> list[str]:
@@ -134,7 +160,7 @@ def uses_finds(data: Any) -> bool:
         kind = _s(row.get("kind"))
         if any(isinstance(text, Mapping) and _s(text.get("text")) for text in _d(row.get("texts")).values()):
             return True
-        if any(_l(_d(story).get("pieces")) for story in _l(row.get("old_stories"))):
+        if any(_l(_d(story).get("pieces")) for story in _l(row.get("old_stories"))) or _l(row.get("place_finds")):
             return True
         if _s(row.get("reads")) and (section in ("items", "things", "inscriptions") or _of_kind(kind, _KINDS["items"])):
             return True

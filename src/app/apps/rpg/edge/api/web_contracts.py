@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from typing_extensions import NotRequired, Required, TypedDict
 
+from app.apps.rpg.genesis.worlds.play_sections_finds import OldStory, PlaceFinds, WrittenText
 from app.apps.rpg.genesis.worlds.world_play_sections import PlaySectionsDraft
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from .web_contracts_generation import (
@@ -585,6 +586,23 @@ class RpgPlaySectionsDraftResponse(TypedDict):
     ok: bool
     world_id: str
     document: PlaySectionsDraft
+
+
+class RpgForgedOldStory(TypedDict):
+    """An old story as the page takes it in: the story, its texts, and what lies in the places for it."""
+
+    story: OldStory
+    texts: dict[str, WrittenText]
+    place_finds: list[PlaceFinds]
+
+
+class RpgOldStoryProposalResponse(TypedDict):
+    """World Forge's old story for the author to read, change and save; not kept until they do."""
+
+    ok: bool
+    world_id: str
+    proposal: RpgForgedOldStory | None
+    refused: str
 
 
 class RpgWorldRelease(TypedDict, total=False):

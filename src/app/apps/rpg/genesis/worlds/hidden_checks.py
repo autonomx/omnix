@@ -23,7 +23,7 @@ INSIDE = ":interior"
 # A town by its author's own words (world/map_atlas.py reads them so): never a room somebody finds.
 TOWN = frozenset({"settlement", "town", "village", "city", "hamlet", "outpost"})
 # What may name a hidden place: found by the player, or told by a person who knows of it.
-_MAY_NAME = frozenset({"old_stories", "texts", "knowledge"})
+_MAY_NAME = frozenset({"old_stories", "place_finds", "texts", "knowledge"})
 _MAY_HOLD_ITS_ID = _MAY_NAME | frozenset(_ABOUT) | {"indexes", "manifest", "discovery_state", "opens", "left_by", "atlas"}
 _NO_WORDS = SECRET_FIELDS | _MAY_NAME | {"gm_guide", "indexes", "manifest", "visibility"}
 _KEPT_FROM_PLAYERS = frozenset({"hidden_from_player", "gm_only"})

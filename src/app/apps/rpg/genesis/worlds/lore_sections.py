@@ -313,6 +313,7 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
     places = {clean_text(entity.get("id")): entity for entity in lore_entities(canon)
               if _of_kind(clean_text(entity.get("kind")), _PLACE_KINDS)}
     listed = list(_mapping(topology).get("locations") or ()) or list(places)
+    finds = _place_finds(canon)
     rows: list[dict[str, Any]] = []
     for row in listed:
         row = dict(row) if isinstance(row, Mapping) else {"id": clean_text(row)}
@@ -334,8 +335,24 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
         # What the place's author chose for it (enemies.md, 1 and 4; undertakings.md, 6): the launch checks each.
         chosen = {key: entity[key] for key in _PLACE_CHOICES if entity.get(key) and not row.get(key)}
         if clean_text(row.get("id")):
-            rows.append({**row, **filled, **chosen})
+            rows.append(_with_finds({**row, **filled, **chosen}, finds.get(clean_text(row["id"]), ())))
     return rows
+
+
+def _place_finds(canon: Mapping[str, Any]) -> dict[str, list[Mapping[str, Any]]]:
+    """The section ``place_finds`` by the place: what a story written after the lore put there (section 10)."""
+    found: dict[str, list[Mapping[str, Any]]] = {}
+    for row in canon.get("place_finds") or ():
+        if isinstance(row, Mapping):
+            found.setdefault(clean_text(row.get("id")), []).append(row)
+    return found
+
+
+def _with_finds(row: dict[str, Any], finds: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """A place with what else can be searched and read in it, after what its own entry says."""
+    for more in finds:
+        row |= {key: [*(row.get(key) or ()), *more[key]] for key in ("spots", "inscriptions") if more.get(key)}
+    return row
 
 
 def _parent_of_room(place: str, places: Iterable[str]) -> str:

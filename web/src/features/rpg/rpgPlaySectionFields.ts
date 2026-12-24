@@ -20,7 +20,7 @@ export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
 export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
   | 'fact_effects' | 'deed_facts' | 'brokers' | 'word' | 'watch' | 'illnesses' | 'recipes' | 'materials' | 'yields' | 'finds' | 'trade_words'
-  | 'old_stories' | 'texts';
+  | 'old_stories' | 'texts' | 'place_finds';
 export type NameOf = (id: unknown) => string;
 
 /**

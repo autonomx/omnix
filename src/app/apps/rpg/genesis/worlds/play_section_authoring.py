@@ -189,7 +189,8 @@ def _current(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -
     stored, published = _stored(world), _published(revision)
     if stored is None:
         return published
-    return {**stored, **{section: published[section] for section in ("quests", "professions", "texts", "old_stories")
+    return {**stored, **{section: published[section] for section in ("quests", "professions", "texts", "old_stories",
+                                                                          "place_finds")
                          if section not in stored and published.get(section)}}
 
 

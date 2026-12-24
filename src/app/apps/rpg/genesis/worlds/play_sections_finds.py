@@ -1,4 +1,4 @@
-"""The play sections ``texts`` and ``old_stories`` (docs/rpg/design/finds-and-old-stories.md, sections 3.1, 4.1 and 6):
+"""The play sections ``texts``, ``old_stories`` and ``place_finds`` (docs/rpg/design/finds-and-old-stories.md, sections 3.1, 4.1 and 6):
 a world's written words, kept apart from everything that carries them, and what happened long ago in its places, in the
 pieces it is found by. What they say of the world's people, places and things is ``find_checks``'s to judge."""
 from __future__ import annotations
@@ -90,4 +90,36 @@ class OldStory(_Section):
     comes_of_it: tuple[ComesOf, ...] = Field(default=(), max_length=3)
 
 
-__all__ = ["ComesOf", "MOST_WORDS", "OldStory", "PieceSource", "StoryPiece", "WrittenText"]
+class FoundThing(_Section):
+    """A thing that lies in a spot: one of the world's items by its id, or a thing of its own."""
+
+    id: Id
+    name: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=400)
+    reads: str = Field(default="", max_length=200)
+
+
+class FoundSpot(_Section):
+    id: Id
+    name: str = Field(min_length=1, max_length=120)
+    check_difficulty: int = Field(default=10, ge=1, le=30)
+    things: tuple[FoundThing, ...] = Field(default=(), max_length=3)
+
+
+class FoundWriting(_Section):
+    id: Id
+    name: str = Field(min_length=1, max_length=120)
+    reads: Id
+
+
+class PlaceFinds(_Section):
+    """What can be searched and read in a place beside what the place's own entry says (section 10): what an old story
+    that was written after the lore puts there."""
+
+    id: Id
+    spots: tuple[FoundSpot, ...] = Field(default=(), max_length=6)
+    inscriptions: tuple[FoundWriting, ...] = Field(default=(), max_length=6)
+
+
+__all__ = ["ComesOf", "FoundSpot", "FoundThing", "FoundWriting", "MOST_WORDS", "OldStory", "PieceSource", "PlaceFinds",
+           "StoryPiece", "WrittenText"]

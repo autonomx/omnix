@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from .contracts import WorldReleaseDocument, WorldRevisionDocument
+from .forged_old_stories import forged_stories, with_forged_stories
 from .generation_jobs import canonical_hash
 from .semantic_validation import play_section_release_findings
 from .service import compile_world_release, compile_world_revision
@@ -34,9 +35,26 @@ def play_sections_hash(draft: PlaySectionsDraft | None) -> str:
     return canonical_hash(draft.model_dump(mode="json", exclude_none=True)) if draft is not None else ""
 
 
+def _forged(draft: PlaySectionsDraft | None, world: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """World Forge's old stories, while the author has none of their own on the page."""
+    return forged_stories(world) if draft is None or draft.old_stories is None else []
+
+
+def publication_hash(draft: PlaySectionsDraft | None, world: Mapping[str, Any] | None) -> str:
+    """What a publication records of all that was written into it: the draft, and the old stories forged for the world."""
+    forged = _forged(draft, world)
+    return canonical_hash({"draft": play_sections_hash(draft), "forged": forged}) if forged else play_sections_hash(draft)
+
+
 def names_prices(world: Mapping[str, Any]) -> bool:
     """Whether the world was begun or forged with the mark that its things name their prices in points."""
     return dict(world.get("metadata") or {}).get(NAMES_PRICES) is True
+
+
+def _compiled_from(revision: WorldRevisionDocument) -> dict[str, Any]:
+    """What a revision was compiled from, to compile it again with something changed."""
+    return {key: getattr(revision, key) for key in ("world_id", "revision", "title", "canon", "entity_manifest", "topology",
+                                                    "adventure_seeds", "blueprint_requirements", "provenance")}
 
 
 def merge_authored_play_sections(
@@ -51,8 +69,10 @@ def merge_authored_play_sections(
     """The revision and release with the author's play sections written in, and the inventions they approved from
     their campaigns' review (EV-0, part 2: each a lore entity with its play data, ``session/lore_review.py``).
     ``priced`` (``names_prices``) writes the mark in, and what it asks for is checked here with the rest. ``world``:
-    the world, whose atlas its places' ground is read from."""
-    if draft is None and not approved and not priced:
+    the world, whose atlas its places' ground is read from, and whose forged old stories come last, each that fits
+    (``forged_old_stories``)."""
+    forged = _forged(draft, world)
+    if draft is None and not approved and not priced and not forged:
         return world_revision, world_release
     canon = with_play_sections(world_revision.canon, draft) if draft is not None else dict(world_revision.canon)
     if priced:
@@ -74,12 +94,16 @@ def merge_authored_play_sections(
         topology=topology,
         adventure_seeds=world_revision.adventure_seeds,
         blueprint_requirements=world_revision.blueprint_requirements,
-        provenance={**dict(world_revision.provenance), "authored_play_sections": play_sections_hash(draft)},
+        provenance={**dict(world_revision.provenance), "authored_play_sections": publication_hash(draft, world)},
     )
     findings = ((*unknown_creatures(world_revision.canon, draft),) if draft is not None else ()) \
         + tuple(play_section_release_findings(revision, world))
-    if findings:
+    if findings and (draft is not None or approved or priced):  # forged stories alone never stop a publication
         raise ValueError("world_play_sections_invalid:" + ",".join(findings[:5]))
+    if forged:
+        told = with_forged_stories(revision.canon, forged, lambda canon: set(play_section_release_findings(
+            revision.model_copy(update={"canon": canon}), world)) - set(findings))
+        revision = compile_world_revision(**{**_compiled_from(revision), "canon": told})
     release = compile_world_release(
         revision,
         release=world_release.release,
@@ -97,4 +121,4 @@ def merge_authored_play_sections(
 
 
 __all__ = ["PLAY_SECTIONS_KEY", "authored_play_sections", "merge_authored_play_sections", "names_prices",
-           "play_sections_hash"]
+           "play_sections_hash", "publication_hash"]
