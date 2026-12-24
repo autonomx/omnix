@@ -171,6 +171,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             # The land and site its author says it is, where the atlas reads it wrong (enemies.md, 1 and 4).
             **{key: clean_text(row.get(key)) for key, allowed in (("habitat_terrain", TERRAINS), ("site_kind", SITE_KINDS))
                if clean_text(row.get(key)) in allowed},
+            # Whether its water comes up over it, and where that water runs next (living-nature.md, 4.1 and 4.2).
+            **({"floods": row["floods"]} if isinstance(row.get("floods"), bool) else {}),
+            **({"downstream": next_down} if (next_down := clean_text(row.get("downstream"))) in by_id else {}),
             # Who looks after a market chest here, when the world names one of its people (undertakings.md, 6).
             **({"strongbox": {"keeper": keeper}} if (keeper := clean_text(_mapping(row.get("strongbox")).get("keeper")))
                in npcs else {}),

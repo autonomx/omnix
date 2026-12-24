@@ -12,6 +12,8 @@ export interface RpgBestiaryEntry {
   kind: string;
   regions: string[];
   terrains: string[];
+  /** Where it goes as the year turns (living-nature.md, 3.5); absent for one that stays where it is. */
+  grounds?: string;
   ranks: string[];
   met: number;
   beaten: number;
@@ -47,6 +49,7 @@ export function buildBestiary(session: RpgSession | undefined): RpgBestiaryEntry
       kind: typeof row.kind === 'string' ? row.kind : '',
       regions: words(row.regions),
       terrains: words(row.terrains),
+      grounds: typeof row.grounds === 'string' ? row.grounds : '',
       ranks: words(row.ranks),
       met: count(row.met),
       beaten: count(row.beaten),

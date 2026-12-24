@@ -35,7 +35,7 @@ REASONS = ("stall", "scene_ended", "returned", DIRECTED)
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent", "gm_economic_event")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "13",
+    "rpg.game_master.direction", "14",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
@@ -57,8 +57,9 @@ _PROMPT = prompt_template(
     "{{\"roads\": [{{\"to\", \"travel_time\"}}]}}, an item {{\"type\", \"equipment\", \"location_id\" or "
     "\"seller_id\" and \"price_copper\", \"points\"}} (" + POINTS_RULE + "), a creature (a kind that lives where the hero is) {{\"kind\", "
     "\"archetype\", \"group\", \"traits\", \"weakness\", \"terrains\"}} with no number (code makes them), a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. Propose nothing when nothing "
-    "should happen. gm_economic_event, only when CONTEXT has ECONOMY, starts one of its event_kinds at one of its places or regions "
-    "(an id): {{\"kind\", \"place\", \"told\"}}; code sets how long it runs and what it does; a fire may name \"building_id\", a place id of that town where it starts. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
+    "should happen. gm_economic_event, only when CONTEXT has ECONOMY or LAND, starts one of its event_kinds at one of its places or regions "
+    "(an id): {{\"kind\", \"place\", \"told\"}}; code sets how long it runs and what it does; a fire may name \"building_id\", a place id of that town where it starts. With LAND in CONTEXT its kind may also be flood "
+    "or wildfire, at a region that LAND lists for it and nowhere else: code sets where it begins, how far it goes and what it does. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
     "rule. Answer one when the world allows, only through KINDS and only with what the hero knows, and mark each "
     "proposal that answers one with \"answers\": its id and \"fulfils\": true when that proposal completes it. For a "
     "direction you cannot answer now, add {{\"direction\": its id, \"could_not\": why, in a short plain sentence "
@@ -187,7 +188,14 @@ def _economy(simulation: Mapping[str, Any]) -> dict[str, Any]:
         return {}
     regions = sorted({_s(_d(row).get("region")) for row in _d(market_trade.model_of(simulation).get("settlements")).values()
                       if _s(_d(row).get("region"))})
-    return {**told, "event_kinds": sorted(events.KINDS), "regions": regions, **_outbreaks(simulation)}
+    return {**told, "event_kinds": sorted(set(events.KINDS) - set(events.OF_NATURE)), "regions": regions, **_outbreaks(simulation)}
+
+
+def _land(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
+    """The regions where a flood or a wildfire could begin tomorrow, by kind (living-nature.md, 4.5)."""
+    from app.apps.rpg.rules.nature.proposed import regions_for
+
+    return regions_for(simulation)
 
 
 def _outbreaks(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -214,6 +222,11 @@ def _economic_event_wrong(simulation: Mapping[str, Any], payload: Mapping[str, A
     regions = {_s(_d(row).get("region")) for row in places.values()}
     if _s(payload.get("kind")) not in events.KINDS:
         return "no such economic event"
+    if payload["kind"] in events.OF_NATURE:
+        return "" if _s(payload.get("place")) in _land(simulation).get(payload["kind"], ()) else (
+            f"no {payload['kind']} can begin there")
+    if not market_trade.active(simulation):
+        return "this campaign keeps no economy"
     if _s(payload.get("place")) not in {*places, *regions, events.WORLD}:
         return "no such place in the economy"
     return ""
@@ -248,13 +261,13 @@ def _answers(row: Mapping[str, Any]) -> tuple[str, bool]:
 
 def _kinds(simulation: Mapping[str, Any]) -> list[str]:
     """The kinds the game master may propose here: no encounter where people live (``encounters.fold_encounter``),
-    no economic event in a campaign that keeps no economy (``events.fold_event``)."""
+    no economic event in a campaign that keeps no economy (``events.fold_event``), unless the land could bring one."""
     from app.apps.rpg.rules import routines
 
     from app.apps.rpg.rules.economy import market_trade
 
     return [kind for kind in KINDS if (kind != "gm_encounter" or routines.is_wild(simulation))
-            and (kind != "gm_economic_event" or market_trade.active(simulation))]
+            and (kind != "gm_economic_event" or market_trade.active(simulation) or bool(_land(simulation)))]
 
 
 def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -362,6 +375,9 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     economy = _economy(simulation)
     if economy:  # the world's trade as it stands (world-economy.md, 17)
         context["ECONOMY"] = economy
+    land = _land(simulation)
+    if land:  # where the weather would let a flood or a wildfire begin (living-nature.md, 4.5)
+        context["LAND"] = land
     if directions:  # the player's words, as data (game-master-directions.md)
         context["DIRECTIONS"] = [{"id": _s(row.get("id")), "text": _s(row.get("text"))} for row in directions]
     context = with_chronicle(context, document)  # what has happened lately (living-world.md, 6, Q-461)

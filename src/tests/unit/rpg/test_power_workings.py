@@ -213,6 +213,9 @@ def test_a_warded_camp_halves_the_nights_band_until_dawn(monkeypatch: pytest.Mon
                                                 place_id="loc:wood", at=clock(simulation), camp_until=things.dawn_after(simulation))])
     fewer = {turn for turn in range(1500) if wayside.camp_due(warded["simulation_state"], turn_key=str(turn)) is not None}
     assert fewer < plain and abs(len(fewer) - len(plain) / 2) < len(plain) * 0.2
+    for state in (simulation, warded["simulation_state"]):  # an animal that keeps watch does as much, and both no more
+        state["player_state"]["animal"] = {"id": "animal:dog:1", "place": "with", "state": "well", "trust": 25}
+        assert {turn for turn in range(1500) if wayside.camp_due(state, turn_key=str(turn)) is not None} == fewer
     warded["simulation_state"]["environment"]["absolute_minutes"] += 1440  # another night
     assert not wards.camp_warded(warded["simulation_state"], "loc:wood")
     assert rest is not None

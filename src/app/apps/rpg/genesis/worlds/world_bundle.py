@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .fight_checks import uses_fight_tactics
 from .intrigue_checks import uses_intrigue
 from .leisure_checks import uses_leisure
+from .nature_checks import uses_nature
 from .profession_checks import uses_professions
 
 WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
@@ -37,8 +38,10 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # older install would drop the first two without a word, and refuse a longer path without saying why. And
 # (leisure.md, 6) games of its own, and contests at its festivals, which an older install would drop. Both came in
 # before any release read version 6.
-WORLD_BUNDLE_VERSION = 6
-SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6})
+# Version 7 (living-nature.md, 9): its creatures may have grounds for a season, or follow another's. An older install
+# would drop them without a word.
+WORLD_BUNDLE_VERSION = 7
+SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6, 7})
 _OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses", "wards"})
 _OLD_PATH_ABILITIES = 8  # the most a path could have before version 6
 _WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "conduct"})
@@ -248,7 +251,8 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 
 def bundle_version(data: Any) -> int:
-    """The oldest bundle version that holds the world (its exported data, as JSON): 6 when its growth tree has perks,
+    """The oldest bundle version that holds the world (its exported data, as JSON): 7 when it says anything of its living
+    nature (living-nature.md, 9); 6 when its growth tree has perks,
     styles or a path of more than eight abilities (perks-and-styles.md, 7), or it has games of its own or a festival's
     contest (leisure.md, 6); 5 when a quest's way or the world
     itself has a conduct, or a fact changes who someone is (conduct-and-character.md), or it uses powers anywhere
@@ -261,6 +265,8 @@ def bundle_version(data: Any) -> int:
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
+    if uses_nature(data):
+        return 7
     if _uses_perks(data) or uses_leisure(data):
         return 6
     if (_has_conduct(data) or _uses_powers(data) or uses_intrigue(data) or _has_place_works(data)

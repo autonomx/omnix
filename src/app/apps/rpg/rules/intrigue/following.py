@@ -66,11 +66,10 @@ def sets_out(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] | No
 def difficulty(simulation: Mapping[str, Any], npc_id: str) -> int:
     """How hard they are to follow. The night is the check's own term (``rolls.cover_terms``)."""
     from app.apps.rpg.rules.crime.steal import crowd
-    from app.apps.rpg.rules.routines import with_hero
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     careful = character_of(simulation, npc_id).trait("caution") >= 4
-    return (DIFFICULTY + (CROWDED if crowd(simulation) else 0) + min(hiding.PARTY_MOST, len(with_hero(simulation)))
+    return (DIFFICULTY + (CROWDED if crowd(simulation) else 0) + min(hiding.PARTY_MOST, hiding.beside(simulation))
             + (CAREFUL if careful else 0))
 
 

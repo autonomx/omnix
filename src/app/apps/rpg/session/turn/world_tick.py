@@ -28,6 +28,8 @@ from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.economy import carrying
 from app.apps.rpg.rules.economy.world import economy_day
 from app.apps.rpg.rules.later import FactPass, landings
+from app.apps.rpg.rules.nature import animals, day as nature
+from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.rules.places.aftermath import aftermath
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
@@ -179,14 +181,15 @@ def _public_lots(work: _Working, made: list[StateChange]) -> None:
     work.fold(public_lots(work.document, made))
 
 
-def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
-    """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: the facts left for this
-    day, what they lead to, then people's goals a beat at a time, each with what it led to (delayed-consequences.md, 3;
+def _turn_over(work: _Working, day: int, *, ahead: Ahead, hero_at: str | None = None) -> None:
+    """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: the floods and wildfires
+    that begin (living-nature.md, 4.2); the facts left for this day, what they lead to, then people's goals a beat at a time, each with what it led to (delayed-consequences.md, 3;
     ``hero_at``: ``""`` while the hero is on the road, at no place); the story
     threads' clocks, the party's wages, every market's day with its inputs as they stand today, what became of the
     world's buildings (building-and-places.md, 6.5), the brokers' boards
     (guilds-and-fixers.md, 7), then the animals; last, the day's word (news-and-reputation.md, section 13)."""
     before, after = (day - 1) * routines.MINUTES_PER_DAY, day * routines.MINUTES_PER_DAY
+    work.fold(*nature.daily(work.simulation, day=day, ahead=ahead))
     for made, said in landings(lambda: work.simulation, day, hero_at=hero_at):
         work.fold(made, said)
     work.lead_on(hero_at)
@@ -216,8 +219,10 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     work.fold(*family_day(work.simulation, before=before, after=after))  # kin's news on its day (family.md, 5)
     if market_days:
         work.fold(*carrying.daily(work.simulation, from_day=int(getattr(market_days[0], "from_day", day)), to_day=day))
+    from app.apps.rpg.rules.nature.news import daily as nature_news
     from app.apps.rpg.rules.word.day import daily as word_daily
 
+    work.fold(*nature_news(work.simulation, day=day))  # word of a flood or a fire at its height, or past it (4.3)
     work.fold(*word_daily(work.simulation, day=day))  # releases due, lies exposed, old word dropped (news, 13)
     from app.apps.rpg.rules.health.outbreaks import daily as health_daily
 
@@ -321,6 +326,7 @@ def world_tick(
     on_road: int = 0,
     away: bool = False,
     facts: FactPass | None = None,
+    ahead: Ahead | None = None,
 ) -> tuple[list[StateChange], dict[str, Any], list[str]]:
     """The world's changes for this turn, the causal runtime's receipt ({} for a world without one), and what the
     hero sees of it (people coming and going, and word of the world's pressures turning).
@@ -334,11 +340,13 @@ def world_tick(
     So a long turn gives the world that the same days lived one at a time would. ``on_road``: how many of the turn's
     first minutes were a journey's, when the hero is on the road and not yet where the turn has them arrive (read by
     other people's windows, undertakings.md, section 11). ``facts``: the turn's pass over its facts, holding them as the
-    turn found them and its changes so far; each day's passes are run on it, and the turn's last one after.
+    turn found them and its changes so far; each day's passes are run on it, and the turn's last one after. ``ahead``: the turn's
+    look at the floods and wildfires to come (living-nature.md, 4.2), made from the campaign as the turn found it.
     """
     if minutes <= 0:
         return [], {}, []
     work = _Working(document, facts)
+    ahead = ahead or Ahead(document)
     start = work.simulation
     before = clock_minute(document)
     after = before + minutes
@@ -403,6 +411,10 @@ def world_tick(
         work.fold(ill.changes, ill.lines)
         notices += ill.notices
         grave_from = ill.grave_from if grave_from is None else grave_from
+        from app.apps.rpg.rules.nature.staying import segment as staying_segment
+
+        work.fold(*staying_segment(work.simulation, before=segment_start, after=segment_end,  # (living-nature.md, 4.4)
+                                   road_until=before + max(0, on_road), away=away))
         ticked, raised = _causal(work, segment_start, segment_end)
         receipt = ticked or receipt  # the turn's last tick's receipt
         events += raised
@@ -419,10 +431,13 @@ def world_tick(
 
             work.fold(belief_prune(work.simulation, day=turned))  # the belief section's bounds (belief, 15)
             work.fold([DayBegan(day=turned)])
-            _turn_over(work, turned, hero_at=hero_at)
+            _turn_over(work, turned, hero_at=hero_at, ahead=ahead)
+            if not away:  # the hero's animal eats, mends and trusts; what they were winning moves on (living-nature.md, 5)
+                work.fold(*animals.day(work.simulation, turned, hero_at=hero_at))
             from app.apps.rpg.rules.places.known import learned
 
             work.fold(learned(start, work.simulation, work.changes, hero_at))  # (building-and-places.md, 3.5)
+    work.fold(*animals.comes_along(work.simulation))  # where the hero's animal is, now the turn's moves are made (5.3)
     seen: list[str] = []
     final = work.simulation
     at, present = routines.present_now(final)

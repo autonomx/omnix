@@ -4,6 +4,7 @@ break it off, and then nothing is paid but the hours so far."""
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
@@ -15,6 +16,7 @@ from app.apps.rpg.rules.crime import notice
 from app.apps.rpg.rules.powers import wards, workings
 from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.session.turn import resolution as R
+from app.apps.rpg.session.turn.nature_stop import cut_to
 from app.apps.rpg.world.environment_time import advance_environment_time
 
 
@@ -47,12 +49,13 @@ def worked(session: Mapping[str, Any], ability: Mapping[str, Any], target: str, 
     again = checks.retried(simulation, checks.WORKING, work.target, hero_location(simulation), work.power.ability_id)
     # The one roll for a band, met half way through: hunger or a death that stops the hours before it leaves no roll.
     half = work.minutes // 2 // R.MINUTES_PER_TICK * R.MINUTES_PER_TICK
-    if wayside.in_the_wild(simulation):
+    flooded = cut_to(session, work.minutes)  # a flood or a fire comes here first (living-nature.md, 4.4)
+    if wayside.in_the_wild(simulation) and (flooded is None or half < flooded.minutes):
         lived = R._lived(session, half, "awake", stop_at="stage", segment="working")
         card = None if lived.stopped or lived.died else wayside.band_within(simulation, work.minutes // 60, turn_key=turn_key)
         if card is not None:
             return _come_upon(session, name, half, lived, card, turn_key)
-    lived = R._lived(session, work.minutes, "awake", stop_at="stage", segment="working")
+    lived = R._lived(session, flooded.minutes if flooded else work.minutes, "awake", stop_at="stage", segment="working")
     if lived.died:
         return R._fell(session, [R.next_turn(session), *lived.changes], [f"{name} is broken off."], lived.died, lived.minutes, told=True)
     if lived.stopped:
@@ -60,6 +63,10 @@ def worked(session: Mapping[str, Any], ability: Mapping[str, Any], target: str, 
         after = survival.stages(_d(_sections.simulation_state_of(reduce(dict(session), lived.changes)[0])))
         return _broken_off(session, lived, f"You break {name} off after {_hours(lived.minutes)}: you are "
                                            f"{R._stage_said(before, after) or 'weaker'}. Nothing it takes is used up.")
+    if flooded:
+        lived = replace(lived, minutes=lived.minutes or flooded.minutes)  # nothing is stepped in a world without needs
+        return _broken_off(session, lived, f"You break {name} off after {_hours(lived.minutes)}: {flooded.why}. "
+                                           "Nothing it takes is used up.")
     ended = _at_its_end(session, work.minutes, lived.changes)
     done = workings.finish(ended, ability, work, turn_key=turn_key, who=who, again=again)
     if done.lacking:

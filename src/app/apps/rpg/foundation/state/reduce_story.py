@@ -9,7 +9,8 @@ from .changes import (
     ArcDormant, ArcEnded, ArcFaded, ArcFormed, ArcGroundChanged, ArcJobWanted, ArcMerged, ArcProgressed, ArcRecorded,
     ArcResumed, ArcRetitled, ArcRevealed, ArcSequelAnswered, ArcSequelOffered, ArcStalled, ArcStarted, ArcWoke,
     ArcWoven, ARC_SCOPES, ARC_SIDE_THREADS, ARC_UNRESOLVED, GoalAdded, KnowledgeAdded, LeadNoted, LeadUsed, QuestAdded,
-    QuestArchived, QuestChapterAdded, SecretAdded, SecretRevealed, QuestStatusChanged, QuestStepCompleted, StateChange,
+    QuestArchived, QuestChapterAdded, SecretAdded, SecretRevealed, QuestStatusChanged, QuestStepCompleted, QuestTimeHeld,
+    StateChange,
     BeatAdvanced, DirectionTracked, EntryMet, RumourHeard, RumourSpread, WordMade, WordTransmitted, WordHushed,
     WordHeard, LieExposed, BoastTried, WordDropped, WordCaravansRead, ChallengerMet, PreferenceNoted, DirectionAnswered,
     DirectionGiven, DirectionWithdrawn, SettingsChanged, KNOWING_RANK, FactClaimed, FactLearned, FactSet,
@@ -23,6 +24,7 @@ from .reduce_writer import _DIRECTION, _FACTS, _WORD, _WORLD, _Writer, ChangeRej
 
 _KNOWN = ("simulation_state", "hero_knowledge", "entries")
 _SETTINGS = ("simulation_state", "campaign_rules", "settings")
+_OF_A_CHAPTER = frozenset({"awaiting_since_minute", "resumes_as", "chapter_held_minutes"})  # gone with the next one
 DAYS_KEPT, SCENES_KEPT, WISHES_KEPT = 7, 20, 8  # the game master's counts kept (EV-0)
 # The player's directions kept, the standing ones always, then the latest closed (game-master-directions.md).
 DIRECTIONS_KEPT = 12
@@ -94,7 +96,7 @@ def apply_quests(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
         resumes = "inactive" if row.get("resumes_as") == "inactive" else "active"
         if row.get("stored_chapters"):  # a director's quest: the chapter folded leaves those still to come
             row = {**row, "stored_chapters": list(row["stored_chapters"])[1:]}
-        rows[index] = {**{key: value for key, value in row.items() if key not in {"awaiting_since_minute", "resumes_as"}},
+        rows[index] = {**{key: value for key, value in row.items() if key not in _OF_A_CHAPTER},
                        "steps": steps, "chapter": change.chapter, "chapter_started_at_minute": minutes,
                        "status": resumes if row.get("status") == "awaiting_chapter" else row.get("status"),
                        **({"objective": str(change.steps[0].get("summary") or "")} if change.steps else {})}
@@ -168,6 +170,11 @@ def apply_quests(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
         rows, index = _quest_rows(writer, change.quest_id)
         rows[index] = {**rows[index], "progress": {**dict(rows[index].get("progress") or {}),
                                                    "counts": dict(change.counts)}}
+        _write_quests(writer, rows)
+    elif isinstance(change, QuestTimeHeld):
+        rows, index = _quest_rows(writer, change.quest_id)
+        rows[index] = {**rows[index], "held_minutes": int(rows[index].get("held_minutes") or 0) + change.minutes,
+                       "chapter_held_minutes": int(rows[index].get("chapter_held_minutes") or 0) + change.chapter_minutes}
         _write_quests(writer, rows)
     elif isinstance(change, QuestPlaceReached):
         rows, index = _quest_rows(writer, change.quest_id)

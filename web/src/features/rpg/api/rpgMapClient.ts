@@ -195,6 +195,13 @@ export interface RpgMapPolitics {
   embargoes?: string[];
 }
 
+/** The floods, wildfires, closed roads and burnt ground the hero knows of (living-nature.md, section 8). */
+export interface RpgMapNature {
+  places?: Record<string, { kind: string; stage: string; text: string }>;
+  roads?: Array<{ id: string; from: string; to: string; kind: string; stage: string; text: string }>;
+  burnt?: Record<string, string>;
+}
+
 export interface RpgMapOverlay {
   availability: RpgMapAvailability;
   capabilities: RpgMapActionCapability[];
@@ -205,6 +212,7 @@ export interface RpgMapOverlay {
   fog_polygons?: RpgMapFogPolygon[];
   lines?: RpgMapLine[];
   map_id: string;
+  nature?: RpgMapNature;
   politics?: RpgMapPolitics;
   markers: RpgMapMarker[];
   object_states?: RpgMapObjectDynamicState[];

@@ -69,6 +69,14 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
     if additions.get("map_atlas"):  # what its places are: the guild is a hall of the village (building-and-places.md, 12)
         payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "map_atlas": additions["map_atlas"]}
     topics = {str(topic.get("topic_id")): topic for topic in payload.get("topics") or ()}
+    if additions.get("topology"):  # places and roads it adds, and what it says of those the world has (living-nature.md, 9)
+        regions = topics["regions"]["content"]
+        for held in (regions["topology"], *(row["document"]["topology"] for row in payload["world_revisions"])):
+            with_topology(held, additions["topology"])
+        topics["regions"]["content_hash"] = canonical_hash(regions)
+        for row in payload["world_revisions"]:
+            listed = row["document"]["entity_manifest"]["locations"]
+            listed += [place["id"] for place in row["document"]["topology"]["locations"] if place["id"] not in listed]
     for topic_id, lists in (additions.get("topics") or {}).items():
         content = topics[topic_id]["content"]
         for key, rows in lists.items():
@@ -83,6 +91,17 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
             content[key] = [{**row, **fields.get(str(row.get("id")), {})} for row in content.get(key) or ()]
         topics[topic_id]["content_hash"] = canonical_hash(content)
     return payload
+
+
+def with_topology(topology: dict, added: dict) -> None:
+    """A topology with an author's places and roads: a new one appended, the fields of one it holds set, by id."""
+    for key in ("locations", "routes"):
+        rows = {str(row.get("id")): row for row in topology[key]}
+        for row in added.get(key) or ():
+            if row["id"] in rows:
+                rows[row["id"]].update(row)
+            else:
+                topology[key].append(dict(row))
 
 
 def source_world_json() -> dict:

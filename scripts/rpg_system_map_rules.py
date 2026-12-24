@@ -37,6 +37,50 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_companions_on_the_grid.py", "src/tests/unit/rpg/test_ground_of_a_fight.py", "src/tests/unit/rpg/test_encounters.py"],
          docs=["docs/rpg/design/combat.md", "docs/rpg/design/fight-tactics.md", "docs/rpg/design/action-points.md", "docs/rpg/design/ammunition.md", "docs/rpg/design/edge-reactions-and-sustain.md",
                "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md"]),
+    node("nature", "Living nature", "rules",
+         "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on "
+         "its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for "
+         "every meeting, hunt and road. Coming into a region shows one line of a creature on the move there (signs.py, read "
+         "at the turn's end by session/turn/seen.py), and people talk of it. Floods and wildfires: where one can begin "
+         "(land.py), when, and its whole course worked out as it begins (course.py). One look ahead (course.Ahead), made from "
+         "the campaign as the turn found it, serves the whole turn, and the day's turn-over writes the rows whose day has "
+         "come (day.py). What the hero saw or heard of one is kept beside its course (known.py), and the map, the planner "
+         "and the narrator (claims.py) read that alone. An event closes the country's roads (roads.py, asked by "
+         "ways.road_open for whoever goes), costs those who stay (staying.py) and stops a wait or a night where it comes "
+         "(session/turn/nature_stop.py), drives creatures to other ground (driven.py), leaves burnt ground poorer and then "
+         "richer (burnt.py) and is told on from where it is (news.py). "
+         "It brings situations the hero can win something by (situations.py), and the game master may propose one where "
+         "the weather would let one begin (proposed.py). What it does to a settlement's buildings is the places' "
+         "(rules/places/causes.py). A beast met peacefully can be won with a day's food for its kind on three days "
+         "(winning.py, what it eats in animal_food.py) or bought from a seller of animals (sold.py), and the one the hero has "
+         "lives by its trust (animals.py) and fights beside them once it trusts enough (in_fight.py; whom a foe turns on is "
+         "combat/tactics.py's); session/turn/animals.py is the turn spent on either and the cards that offer "
+         "it. animal_told.py is what the narrator and the play screen are told of it, and its claims checked.",
+         [A + "rules/nature/", A + "foundation/state/nature_book.py", A + "session/upgrades/nature.py",
+          A + "foundation/state/animal_book.py", A + "foundation/state/changes_animals.py",
+          A + "foundation/state/reduce_animals.py", A + "session/turn/animals.py"],
+         key_files=[A + "rules/nature/ranges.py", A + "rules/nature/signs.py", A + "rules/nature/land.py", A + "rules/nature/course.py",
+                    A + "rules/nature/day.py", A + "rules/nature/known.py", A + "rules/nature/roads.py",
+                    A + "rules/nature/staying.py", A + "rules/nature/driven.py", A + "rules/nature/burnt.py",
+                    A + "rules/nature/news.py", A + "rules/nature/situations.py", A + "rules/nature/proposed.py",
+                    A + "rules/nature/winning.py", A + "rules/nature/animals.py", A + "rules/nature/in_fight.py", A + "rules/nature/sold.py",
+                    A + "rules/nature/animal_told.py", A + "session/turn/animals.py",
+                   A + "world/nature_map.py", A + "foundation/state/nature_book.py"],
+         invariants=["Where a creature lives is asked of ecology.lives_at alone.",
+                     "No season makes a taken quest's creature impossible to find.",
+                     "Nothing begins but through the turn's one course.Ahead; the world's tick rolls nothing.",
+                     "What the hero is told or shown of an event is what known.py keeps, never the course beside it.",
+                     "The hero has one animal at most; it is no member of the party, no ride and no person, and is never "
+                     "killed."],
+         tests=["src/tests/unit/rpg/test_nature_ranges.py", "src/tests/unit/rpg/test_nature_signs.py",
+                "src/tests/unit/rpg/test_nature_events.py", "src/tests/unit/rpg/test_nature_roads.py",
+                "src/tests/unit/rpg/test_nature_staying.py", "src/tests/unit/rpg/test_nature_trade.py",
+                "src/tests/unit/rpg/test_nature_driven.py", "src/tests/unit/rpg/test_nature_after.py",
+                "src/tests/unit/rpg/test_nature_situations.py", "src/tests/unit/rpg/test_nature_settlements.py",
+                "src/tests/unit/rpg/test_nature_animals.py", "src/tests/unit/rpg/test_nature_animal_turns.py",
+                "src/tests/unit/rpg/test_nature_sold.py", "src/tests/unit/rpg/test_nature_animal_told.py",
+                "src/tests/unit/rpg/test_nature_animal_fight.py", "src/tests/unit/rpg/test_nature_animal_balance.py",
+                "src/tests/rpg/playthrough/test_living_nature.py"], docs=["docs/rpg/design/living-nature.md"]),
     node("powers", "Powers", "rules",
          "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is "
          "accepted (contract.py), what one leaves on the ground of a fight (leavings.py), the kinds of harm and how each kind of creature stands to them (harm.py), and a power's own "

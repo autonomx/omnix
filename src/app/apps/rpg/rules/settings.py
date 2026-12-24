@@ -185,6 +185,12 @@ SETTINGS: tuple[Setting, ...] = (
             "take weeks to mend. Off: only the short upset of bad food or water.",
             (Option("off", "Off", 0), Option("mild", "Mild", 50), Option("normal", "Normal", 100),
              Option("harsh", "Harsh", 150)), default="off"),
+    # Living-nature.md, section 4 (Q-1026): a campaign made before it reads Off; a new game takes it from its difficulty.
+    Setting("floods_and_wildfires", "world", "Floods and wildfires",
+            "How often rivers rise and dry country burns near you. Each gives a day's warning, closes roads while it "
+            "lasts and drives creatures out of their grounds.",
+            (Option("off", "Off", 0), Option("rare", "Rare", 50), Option("normal", "Normal", 100),
+             Option("often", "Often", 200)), default="off"),
     Setting("traveller_encounters", "road", "Travellers",
             "How often you meet travellers in the wild: a pedlar with wares, pilgrims, a courier.", _FREQUENCY,
             harder=0),
@@ -389,6 +395,7 @@ _ACTIVITY = {"quiet": {"world_activity": "quiet"}, "living_world": {"world_activ
 
 # A new game's weather and sickness by its difficulty (weather-and-seasons.md, 2.6); a campaign made before it reads Off.
 _WEATHER = {"story": "mild", "normal": "normal", "harsh": "harsh"}
+_DISASTERS = {"story": "rare", "normal": "normal", "harsh": "often"}
 
 
 def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: str = "normal",
@@ -398,7 +405,8 @@ def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: st
     campaign given its settings by an upgrade keeps them Off)."""
     weather = ({"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal", "world_lives": "on",
                 "customs_faith": "usual", "ambitions": "on", "people_change": "usual",
-                "sickness": _WEATHER.get(difficulty, "normal")}
+                "sickness": _WEATHER.get(difficulty, "normal"),
+                "floods_and_wildfires": _DISASTERS.get(difficulty, "normal")}
                if new_game else {})
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
             **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}

@@ -72,10 +72,12 @@ class _Day(Obligations, Works, Growth):
                  conditions: Mapping[str, Any] | None = None, *, pressures: list[dict[str, Any]] | None = None,
                  activity_k: int = 100, obligations: Mapping[str, Any] | None = None,
                  festivals: Mapping[int, Any] | None = None, outbreaks: list[dict[str, Any]] | None = None,
+                 disasters: list[dict[str, Any]] | None = None,
                  grounds: Grounds | None = None) -> None:
         self.model = model
         self.grounds = grounds or Grounds()  # what the day reads of places (building-and-places.md, 4.2 and 6.4)
         self.outbreaks = list(outbreaks or ())  # the settlements' illnesses (disease-and-medicine.md, section 7)
+        self.disasters = list(disasters or ())  # the land's floods and wildfires (living-nature.md, 4.3)
         # The markets keeping a festival, by day (belief-and-culture.md, 8): a fair's demand term, once a market.
         self.festivals = {int(day): set(markets) for day, markets in _d(festivals).items()}
         self.obligations = _d(obligations)  # what politics asked of the economy (politics.md, section 13)
@@ -631,6 +633,7 @@ class _Day(Obligations, Works, Growth):
         begun = _events.scheduled(self.model, kept, day, pressures=self.pressures, activity_k=self.activity_k,
                                   shortages=shortages, fires=(self.grounds.seed, self.grounds.develop_k))
         events = _events.outbreak_events(self.model, {**kept, **begun}, self.outbreaks, day)
+        events = _events.disaster_events(events, self.disasters, day)
         for key, row in sorted(events.items()):
             if _int(row.get("start")) == day:
                 notable.append({"day": day, "kind": "event_started", "event": key, "what": _s(row.get("kind")),
@@ -802,12 +805,13 @@ def advance(model: Mapping[str, Any], book: Mapping[str, Any], from_day: int, to
             conditions: Mapping[str, Any] | None = None, *, pressures: list[dict[str, Any]] | None = None,
             activity_k: int = 100, obligations: Mapping[str, Any] | None = None,
             festivals: Mapping[int, Any] | None = None, outbreaks: list[dict[str, Any]] | None = None,
+            disasters: list[dict[str, Any]] | None = None,
             grounds: Grounds | None = None) -> dict[str, Any]:
     """The book after the days ``from_day`` to ``to_day``, one at a time, the routes standing as ``conditions`` say
     and the pressures as ``pressures`` (section 11) throughout, the Economy activity at ``activity_k`` hundredths,
     the markets in ``festivals`` (by day) holding a fair, places as ``grounds`` says (pure: ``book`` is not changed)."""
     run = _Day(model, book, conditions, pressures=pressures, activity_k=activity_k, obligations=obligations,
-               festivals=festivals, outbreaks=outbreaks, grounds=grounds)
+               festivals=festivals, outbreaks=outbreaks, disasters=disasters, grounds=grounds)
     for day in range(from_day, to_day + 1):
         run.day(day)
     return run.book
@@ -856,8 +860,10 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     from app.apps.rpg.rules.health.outbreaks import open_ones
     from app.apps.rpg.rules.settings import amount
 
+    from app.apps.rpg.rules.nature.course import events_of
     from app.apps.rpg.rules.places.grounds import grounds
 
+    disasters = events_of(simulation)
     pressures = [row for row in _events.pressures_of(simulation)
                  if row["kind"] != "plague" or amount(simulation, "sickness") <= 0]  # health raises it
     outbreaks = [{**row, "market": row.get("settlement")} for row in open_ones(simulation).values()]
@@ -865,8 +871,8 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     def days(at: Mapping[str, Any], held: Mapping[str, Any], from_book: Mapping[str, Any], first: int, to: int
              ) -> dict[str, Any]:
         festivals = _festivals(at, held, first, to)
-        return advance(held, from_book, first, to, _routes.conditions(at, world_model, held), pressures=pressures,
-                       outbreaks=outbreaks, activity_k=amount(simulation, "economy_activity"),
+        return advance(held, from_book, first, to, _routes.conditions(at, world_model, held, day=to),
+                       pressures=pressures, outbreaks=outbreaks, disasters=disasters, activity_k=amount(simulation, "economy_activity"),
                        obligations=_politics.part(simulation, _politics.OBLIGATIONS), festivals=festivals,
                        grounds=grounds(at, held, from_book, first, to, festivals))
 

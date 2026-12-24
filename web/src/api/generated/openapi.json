@@ -2653,6 +2653,236 @@
         "title": "AnathemaLifted",
         "type": "object"
       },
+      "AnimalChanged": {
+        "additionalProperties": false,
+        "description": "What is given of the hero's animal is so from now on (5.3); what isn't given stays.",
+        "properties": {
+          "animal_id": {
+            "minLength": 1,
+            "title": "Animal Id",
+            "type": "string"
+          },
+          "apart": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apart"
+          },
+          "away_until": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away Until"
+          },
+          "cared_day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cared Day"
+          },
+          "fed_day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fed Day"
+          },
+          "fed_over": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fed Over"
+          },
+          "guards": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guards"
+          },
+          "hp": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hp"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "enum": [
+                  "with",
+                  "waiting",
+                  "staying"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "place_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Id"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "well",
+                  "away"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "trust": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust"
+          },
+          "type": {
+            "const": "animal_changed",
+            "default": "animal_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "animal_id",
+          "type"
+        ],
+        "title": "AnimalChanged",
+        "type": "object"
+      },
+      "AnimalJoined": {
+        "additionalProperties": false,
+        "description": "An animal is the hero's from now on, won or bought: its row, whole (5.3). One at a time.",
+        "properties": {
+          "animal": {
+            "additionalProperties": true,
+            "title": "Animal",
+            "type": "object"
+          },
+          "type": {
+            "const": "animal_joined",
+            "default": "animal_joined",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "animal",
+          "type"
+        ],
+        "title": "AnimalJoined",
+        "type": "object"
+      },
+      "AnimalLeft": {
+        "additionalProperties": false,
+        "description": "The hero's animal is gone: it had no trust left in them, or they let it go (5.3).",
+        "properties": {
+          "animal_id": {
+            "minLength": 1,
+            "title": "Animal Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "trust",
+              "let_go"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "animal_left",
+            "default": "animal_left",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "animal_id",
+          "reason",
+          "type"
+        ],
+        "title": "AnimalLeft",
+        "type": "object"
+      },
       "ApplyGeometryPatchCommand": {
         "additionalProperties": false,
         "properties": {
@@ -7238,6 +7468,82 @@
           "asset_ids"
         ],
         "title": "BatchStart",
+        "type": "object"
+      },
+      "BeastHandled": {
+        "additionalProperties": false,
+        "description": "A try at winning a beast with food, its day and how it went; or the end of the attempt (5.2).",
+        "properties": {
+          "affixes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Affixes",
+            "type": "array"
+          },
+          "creature": {
+            "minLength": 1,
+            "title": "Creature",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "level": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "rank": {
+            "default": "",
+            "title": "Rank",
+            "type": "string"
+          },
+          "type": {
+            "const": "beast_handled",
+            "default": "beast_handled",
+            "title": "Type",
+            "type": "string"
+          },
+          "went": {
+            "enum": [
+              "success",
+              "cost",
+              "failure",
+              "turned",
+              "struck",
+              "gone"
+            ],
+            "title": "Went",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creature",
+          "name",
+          "place_id",
+          "day",
+          "went",
+          "type",
+          "level",
+          "rank",
+          "affixes"
+        ],
+        "title": "BeastHandled",
         "type": "object"
       },
       "BeatAdvanced": {
@@ -19846,6 +20152,11 @@
             ],
             "title": "Behaviour"
           },
+          "bred": {
+            "default": false,
+            "title": "Bred",
+            "type": "boolean"
+          },
           "carries": {
             "anyOf": [
               {
@@ -19878,6 +20189,22 @@
             "title": "Companions",
             "type": "array"
           },
+          "diet": {
+            "anyOf": [
+              {
+                "enum": [
+                  "meat",
+                  "plants",
+                  "both"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diet"
+          },
           "encounter_weight": {
             "anyOf": [
               {
@@ -19906,6 +20233,21 @@
             "maxLength": 80,
             "title": "Family",
             "type": "string"
+          },
+          "follows": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Follows",
+            "type": "string"
+          },
+          "grounds": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SeasonalGrounds"
+            },
+            "maxItems": 6,
+            "title": "Grounds",
+            "type": "array"
           },
           "group": {
             "anyOf": [
@@ -19962,6 +20304,11 @@
               }
             ],
             "title": "Kind"
+          },
+          "large": {
+            "default": false,
+            "title": "Large",
+            "type": "boolean"
           },
           "levels": {
             "anyOf": [
@@ -20074,6 +20421,19 @@
             "maxItems": 4,
             "title": "Powers",
             "type": "array"
+          },
+          "price_meals": {
+            "anyOf": [
+              {
+                "maximum": 500,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Meals"
           },
           "rank": {
             "anyOf": [
@@ -20207,6 +20567,17 @@
             ],
             "title": "Tactics"
           },
+          "tame": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tame"
+          },
           "terrains": {
             "default": [],
             "items": {
@@ -20270,7 +20641,11 @@
           "entrance",
           "attacks",
           "powers",
-          "ammunition"
+          "ammunition",
+          "grounds",
+          "follows",
+          "large",
+          "bred"
         ],
         "title": "CreaturePlay",
         "type": "object"
@@ -33427,6 +33802,50 @@
           "q90"
         ],
         "title": "GrossReturnDistribution",
+        "type": "object"
+      },
+      "GroundBurnt": {
+        "additionalProperties": false,
+        "description": "A wildfire's places are burnt ground from the day it ended; marks from before ``forget_before`` go (4.3).\n``known``: the hero has seen or heard that they are.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "forget_before": {
+            "default": 0,
+            "title": "Forget Before",
+            "type": "integer"
+          },
+          "known": {
+            "default": false,
+            "title": "Known",
+            "type": "boolean"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Places",
+            "type": "array"
+          },
+          "type": {
+            "const": "ground_burnt",
+            "default": "ground_burnt",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "places",
+          "type",
+          "forget_before",
+          "known"
+        ],
+        "title": "GroundBurnt",
         "type": "object"
       },
       "GroupMemberAdded": {
@@ -48400,6 +48819,139 @@
         "title": "NarrativeDeliveryCancelRequest",
         "type": "object"
       },
+      "NatureEventBegan": {
+        "additionalProperties": false,
+        "description": "A flood or a wildfire begins in a region: its record whole, its course worked out (4.2).",
+        "properties": {
+          "event": {
+            "additionalProperties": true,
+            "title": "Event",
+            "type": "object"
+          },
+          "type": {
+            "const": "nature_event_began",
+            "default": "nature_event_began",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "type"
+        ],
+        "title": "NatureEventBegan",
+        "type": "object"
+      },
+      "NatureEventChanged": {
+        "additionalProperties": false,
+        "description": "An event's record changed by what the hero met or did about it, whole; what they know of it stays as it is (4.5).",
+        "properties": {
+          "event": {
+            "additionalProperties": true,
+            "title": "Event",
+            "type": "object"
+          },
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "nature_event_changed",
+            "default": "nature_event_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event",
+          "type"
+        ],
+        "title": "NatureEventChanged",
+        "type": "object"
+      },
+      "NatureEventForgotten": {
+        "additionalProperties": false,
+        "description": "An event long over is dropped, and with it its region's quiet time (4.2).",
+        "properties": {
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "nature_event_forgotten",
+            "default": "nature_event_forgotten",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "type"
+        ],
+        "title": "NatureEventForgotten",
+        "type": "object"
+      },
+      "NatureEventKnown": {
+        "additionalProperties": false,
+        "description": "What the hero knows of an event now: ``{stage, minute, how, places, roads}``, whole (4.4).",
+        "properties": {
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "known": {
+            "additionalProperties": true,
+            "title": "Known",
+            "type": "object"
+          },
+          "type": {
+            "const": "nature_event_known",
+            "default": "nature_event_known",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "known",
+          "type"
+        ],
+        "title": "NatureEventKnown",
+        "type": "object"
+      },
+      "NatureSignTold": {
+        "additionalProperties": false,
+        "description": "A region's sign of creatures on the move was shown to the hero on a day: one a day for each region (3.6).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "region_id": {
+            "minLength": 1,
+            "title": "Region Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "nature_sign_told",
+            "default": "nature_sign_told",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region_id",
+          "day",
+          "type"
+        ],
+        "title": "NatureSignTold",
+        "type": "object"
+      },
       "NeedsChanged": {
         "additionalProperties": false,
         "description": "Hunger, thirst and fatigue, each kept at zero or above.",
@@ -57910,6 +58462,7 @@
           "cause": {
             "enum": [
               "fire",
+              "flood",
               "war",
               "arson",
               "author",
@@ -64497,6 +65050,42 @@
           "next_objective"
         ],
         "title": "QuestStepCompleted",
+        "type": "object"
+      },
+      "QuestTimeHeld": {
+        "additionalProperties": false,
+        "description": "Minutes in which a flood or a wildfire alone kept the hero from a quest's step, off its deadline and off its\nchapter's (living-nature.md, 4.4).",
+        "properties": {
+          "chapter_minutes": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Chapter Minutes",
+            "type": "integer"
+          },
+          "minutes": {
+            "minimum": 0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "quest_time_held",
+            "default": "quest_time_held",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "minutes",
+          "type",
+          "chapter_minutes"
+        ],
+        "title": "QuestTimeHeld",
         "type": "object"
       },
       "QuestWay": {
@@ -86588,6 +87177,89 @@
         "title": "ScriptVersionSummary",
         "type": "object"
       },
+      "SeasonalGrounds": {
+        "additionalProperties": false,
+        "description": "Where a creature goes in some seasons (living-nature.md, 3.1): what it names stands in place of the creature's\nown, what it leaves out stays.",
+        "properties": {
+          "regions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "seasons": {
+            "items": {
+              "enum": [
+                "early_spring",
+                "spring",
+                "summer",
+                "early_autumn",
+                "late_autumn",
+                "winter"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Seasons",
+            "type": "array"
+          },
+          "site_kinds": {
+            "default": [],
+            "items": {
+              "enum": [
+                "cave",
+                "mine",
+                "crypt",
+                "ruin",
+                "camp",
+                "lair",
+                "tower",
+                "cellar",
+                "sewer",
+                "grove"
+              ],
+              "type": "string"
+            },
+            "title": "Site Kinds",
+            "type": "array"
+          },
+          "terrains": {
+            "default": [],
+            "items": {
+              "enum": [
+                "road",
+                "fields",
+                "forest",
+                "jungle",
+                "hills",
+                "mountain",
+                "snow",
+                "volcanic",
+                "swamp",
+                "desert",
+                "coast",
+                "water",
+                "underground",
+                "ruin"
+              ],
+              "type": "string"
+            },
+            "title": "Terrains",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seasons",
+          "terrains",
+          "site_kinds",
+          "regions"
+        ],
+        "title": "SeasonalGrounds",
+        "type": "object"
+      },
       "SecretAdded": {
         "additionalProperties": false,
         "description": "A story's hidden truth, kept by one of the world's people as a secret of theirs (section 3).",
@@ -101604,6 +102276,9 @@
                   "allegiance_moved": "#/components/schemas/AllegianceMoved",
                   "anathema_declared": "#/components/schemas/AnathemaDeclared",
                   "anathema_lifted": "#/components/schemas/AnathemaLifted",
+                  "animal_changed": "#/components/schemas/AnimalChanged",
+                  "animal_joined": "#/components/schemas/AnimalJoined",
+                  "animal_left": "#/components/schemas/AnimalLeft",
                   "apprenticed": "#/components/schemas/Apprenticed",
                   "arc_act_linked": "#/components/schemas/ArcActLinked",
                   "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
@@ -101639,6 +102314,7 @@
                   "augment_installed": "#/components/schemas/AugmentInstalled",
                   "augment_removed": "#/components/schemas/AugmentRemoved",
                   "authority_changed": "#/components/schemas/AuthorityChanged",
+                  "beast_handled": "#/components/schemas/BeastHandled",
                   "beat_advanced": "#/components/schemas/BeatAdvanced",
                   "belief_pruned": "#/components/schemas/BeliefPruned",
                   "board_lapsed": "#/components/schemas/BoardLapsed",
@@ -101773,6 +102449,7 @@
                   "goal_added": "#/components/schemas/GoalAdded",
                   "goods_held": "#/components/schemas/GoodsHeld",
                   "grade_changed": "#/components/schemas/GradeChanged",
+                  "ground_burnt": "#/components/schemas/GroundBurnt",
                   "group_member_added": "#/components/schemas/GroupMemberAdded",
                   "guard_set": "#/components/schemas/GuardSet",
                   "guise_dropped": "#/components/schemas/GuiseDropped",
@@ -101881,6 +102558,11 @@
                   "member_power_used": "#/components/schemas/MemberPowerUsed",
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "milestone_reached": "#/components/schemas/MilestoneReached",
+                  "nature_event_began": "#/components/schemas/NatureEventBegan",
+                  "nature_event_changed": "#/components/schemas/NatureEventChanged",
+                  "nature_event_forgotten": "#/components/schemas/NatureEventForgotten",
+                  "nature_event_known": "#/components/schemas/NatureEventKnown",
+                  "nature_sign_told": "#/components/schemas/NatureSignTold",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "needs_set": "#/components/schemas/NeedsSet",
                   "news_heard": "#/components/schemas/NewsHeard",
@@ -101964,6 +102646,7 @@
                   "quest_progressed": "#/components/schemas/QuestProgressed",
                   "quest_status_changed": "#/components/schemas/QuestStatusChanged",
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
+                  "quest_time_held": "#/components/schemas/QuestTimeHeld",
                   "question_answered": "#/components/schemas/QuestionAnswered",
                   "question_heard": "#/components/schemas/QuestionHeard",
                   "question_let_lie": "#/components/schemas/QuestionLetLie",
@@ -102374,6 +103057,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/QuestProgressed"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestTimeHeld"
                 },
                 {
                   "$ref": "#/components/schemas/PressuresMoved"
@@ -103529,6 +104215,36 @@
                 },
                 {
                   "$ref": "#/components/schemas/TradesTold"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureSignTold"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventBegan"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventKnown"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventForgotten"
+                },
+                {
+                  "$ref": "#/components/schemas/GroundBurnt"
+                },
+                {
+                  "$ref": "#/components/schemas/BeastHandled"
+                },
+                {
+                  "$ref": "#/components/schemas/AnimalJoined"
+                },
+                {
+                  "$ref": "#/components/schemas/AnimalChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/AnimalLeft"
                 },
                 {
                   "$ref": "#/components/schemas/GamePlayed"

@@ -176,6 +176,7 @@ function QuestCard({ actions, asking, onAct, onKeep, quest, questions, story }: 
         </p>
       ) : null)}
       <QuestProgress quest={quest} />
+      {quest.heldBy ? <p className="rpg-quest-held">{quest.heldBy}</p> : null}
       {quest.rewards?.length ? (
         <p className="rpg-quest-rewards"><span className="rpg-quest-next-label">Reward</span>{quest.rewards.join(', ')}</p>
       ) : null}

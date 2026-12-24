@@ -51,13 +51,19 @@ def _joined(session_id: str, views: list[dict[str, Any]]) -> list[dict[str, Any]
 
 
 def around_you(session_id: str, document: Mapping[str, Any]) -> dict[str, Any]:
-    """The strip: shown while either talk setting is on; the open threads at the hero's place, with their lines."""
+    """The strip: shown while either talk setting is on; the open threads at the hero's place, with their lines. And
+    what the land shows of a flood or a wildfire, as the hero knows it, and the beast being won with food here, whatever
+    those settings say (living-nature.md, 8)."""
     from app.apps.rpg.rules.ambient_talk import shown, threads_here
+    from app.apps.rpg.rules.nature.known import about
+    from app.apps.rpg.session.turn.animals import handling_here
 
     simulation = _simulation(document)
     if not simulation:
         return {"shown": False, "threads": []}
-    return {"shown": shown(simulation), "threads": _joined(session_id, threads_here(simulation))}
+    signs, handling = about(simulation), handling_here(document)
+    return {"shown": shown(simulation), "threads": _joined(session_id, threads_here(simulation)),
+            **({"signs": signs} if signs else {}), **({"handling": handling} if handling else {})}
 
 
 def overheard(session_id: str, document: Mapping[str, Any]) -> list[dict[str, Any]]:

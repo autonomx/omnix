@@ -193,6 +193,10 @@ def _before_blows(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes
         offered.insert(0, card(f"Pay the fine ({coins(toll, simulation)}){NAMED if arrest and _s(combat.get('guise')) else ''}", "I pay the fine.", "wayside", wayside="pay"))
     elif toll:  # a band's toll, paid to pass (Q-90)
         offered.insert(0, card(f"Pay the toll ({coins(toll, simulation)})", "I pay the toll.", "wayside", wayside="pay"))
+    from app.apps.rpg.session.turn.animals import fight_card
+
+    if (handled := fight_card(simulation, combat)) is not None:  # a beast that means no harm (living-nature.md, 5.2)
+        offered.insert(0, handled)
     if not arrest:  # the watch: no slipping past
         offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
     if (foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes)

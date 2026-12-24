@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 82,
-      "edges": 194,
+      "nodes": 83,
+      "edges": 195,
       "flows": 10
     }
   },
@@ -1243,6 +1243,73 @@
         "docs/rpg/design/edge-reactions-and-sustain.md",
         "docs/rpg/design/enemies.md",
         "docs/rpg/design/encounters.md"
+      ]
+    },
+    {
+      "id": "nature",
+      "label": "Living nature",
+      "layer": "rules",
+      "summary": "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for every meeting, hunt and road. Coming into a region shows one line of a creature on the move there (signs.py, read at the turn's end by session/turn/seen.py), and people talk of it. Floods and wildfires: where one can begin (land.py), when, and its whole course worked out as it begins (course.py). One look ahead (course.Ahead), made from the campaign as the turn found it, serves the whole turn, and the day's turn-over writes the rows whose day has come (day.py). What the hero saw or heard of one is kept beside its course (known.py), and the map, the planner and the narrator (claims.py) read that alone. An event closes the country's roads (roads.py, asked by ways.road_open for whoever goes), costs those who stay (staying.py) and stops a wait or a night where it comes (session/turn/nature_stop.py), drives creatures to other ground (driven.py), leaves burnt ground poorer and then richer (burnt.py) and is told on from where it is (news.py). It brings situations the hero can win something by (situations.py), and the game master may propose one where the weather would let one begin (proposed.py). What it does to a settlement's buildings is the places' (rules/places/causes.py). A beast met peacefully can be won with a day's food for its kind on three days (winning.py, what it eats in animal_food.py) or bought from a seller of animals (sold.py), and the one the hero has lives by its trust (animals.py) and fights beside them once it trusts enough (in_fight.py; whom a foe turns on is combat/tactics.py's); session/turn/animals.py is the turn spent on either and the cards that offer it. animal_told.py is what the narrator and the play screen are told of it, and its claims checked.",
+      "paths": [
+        "src/app/apps/rpg/rules/nature/",
+        "src/app/apps/rpg/foundation/state/nature_book.py",
+        "src/app/apps/rpg/session/upgrades/nature.py",
+        "src/app/apps/rpg/foundation/state/animal_book.py",
+        "src/app/apps/rpg/foundation/state/changes_animals.py",
+        "src/app/apps/rpg/foundation/state/reduce_animals.py",
+        "src/app/apps/rpg/session/turn/animals.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/nature/ranges.py",
+        "src/app/apps/rpg/rules/nature/signs.py",
+        "src/app/apps/rpg/rules/nature/land.py",
+        "src/app/apps/rpg/rules/nature/course.py",
+        "src/app/apps/rpg/rules/nature/day.py",
+        "src/app/apps/rpg/rules/nature/known.py",
+        "src/app/apps/rpg/rules/nature/roads.py",
+        "src/app/apps/rpg/rules/nature/staying.py",
+        "src/app/apps/rpg/rules/nature/driven.py",
+        "src/app/apps/rpg/rules/nature/burnt.py",
+        "src/app/apps/rpg/rules/nature/news.py",
+        "src/app/apps/rpg/rules/nature/situations.py",
+        "src/app/apps/rpg/rules/nature/proposed.py",
+        "src/app/apps/rpg/rules/nature/winning.py",
+        "src/app/apps/rpg/rules/nature/animals.py",
+        "src/app/apps/rpg/rules/nature/in_fight.py",
+        "src/app/apps/rpg/rules/nature/sold.py",
+        "src/app/apps/rpg/rules/nature/animal_told.py",
+        "src/app/apps/rpg/session/turn/animals.py",
+        "src/app/apps/rpg/world/nature_map.py",
+        "src/app/apps/rpg/foundation/state/nature_book.py"
+      ],
+      "invariants": [
+        "Where a creature lives is asked of ecology.lives_at alone.",
+        "No season makes a taken quest's creature impossible to find.",
+        "Nothing begins but through the turn's one course.Ahead; the world's tick rolls nothing.",
+        "What the hero is told or shown of an event is what known.py keeps, never the course beside it.",
+        "The hero has one animal at most; it is no member of the party, no ride and no person, and is never killed."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_nature_ranges.py",
+        "src/tests/unit/rpg/test_nature_signs.py",
+        "src/tests/unit/rpg/test_nature_events.py",
+        "src/tests/unit/rpg/test_nature_roads.py",
+        "src/tests/unit/rpg/test_nature_staying.py",
+        "src/tests/unit/rpg/test_nature_trade.py",
+        "src/tests/unit/rpg/test_nature_driven.py",
+        "src/tests/unit/rpg/test_nature_after.py",
+        "src/tests/unit/rpg/test_nature_situations.py",
+        "src/tests/unit/rpg/test_nature_settlements.py",
+        "src/tests/unit/rpg/test_nature_animals.py",
+        "src/tests/unit/rpg/test_nature_animal_turns.py",
+        "src/tests/unit/rpg/test_nature_sold.py",
+        "src/tests/unit/rpg/test_nature_animal_told.py",
+        "src/tests/unit/rpg/test_nature_animal_fight.py",
+        "src/tests/unit/rpg/test_nature_animal_balance.py",
+        "src/tests/rpg/playthrough/test_living_nature.py"
+      ],
+      "docs": [
+        "docs/rpg/design/living-nature.md"
       ]
     },
     {
@@ -3305,6 +3372,13 @@
       "label": "StateChange values"
     },
     {
+      "id": "combat->nature:calls",
+      "from": "combat",
+      "to": "nature",
+      "kind": "calls",
+      "label": "where a creature lives today, and in any season; the hero's animal in a fight"
+    },
+    {
       "id": "economy->state:uses",
       "from": "economy",
       "to": "state",
@@ -5202,8 +5276,10 @@
     "src/app/apps/rpg/foundation/response_trace_headers.py": "tracing",
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
+    "src/app/apps/rpg/foundation/state/animal_book.py": "nature",
     "src/app/apps/rpg/foundation/state/aspirations_book.py": "aspirations",
     "src/app/apps/rpg/foundation/state/captives_book.py": "intrigue",
+    "src/app/apps/rpg/foundation/state/changes_animals.py": "nature",
     "src/app/apps/rpg/foundation/state/changes_crafts.py": "crafts",
     "src/app/apps/rpg/foundation/state/changes_leisure.py": "leisure",
     "src/app/apps/rpg/foundation/state/character_book.py": "character",
@@ -5214,8 +5290,10 @@
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/state/leisure_book.py": "leisure",
     "src/app/apps/rpg/foundation/state/life_stories_book.py": "life_stories",
+    "src/app/apps/rpg/foundation/state/nature_book.py": "nature",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
     "src/app/apps/rpg/foundation/state/places_book.py": "places",
+    "src/app/apps/rpg/foundation/state/reduce_animals.py": "nature",
     "src/app/apps/rpg/foundation/state/reduce_crafts.py": "crafts",
     "src/app/apps/rpg/foundation/state/reduce_leisure.py": "leisure",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
@@ -5320,6 +5398,7 @@
     "src/app/apps/rpg/rules/life_stories/": "life_stories",
     "src/app/apps/rpg/rules/loot.py": "combat",
     "src/app/apps/rpg/rules/meeting_places.py": "undertakings",
+    "src/app/apps/rpg/rules/nature/": "nature",
     "src/app/apps/rpg/rules/noticing.py": "conduct",
     "src/app/apps/rpg/rules/occupation.py": "occupation",
     "src/app/apps/rpg/rules/party/": "party",
@@ -5393,6 +5472,7 @@
     "src/app/apps/rpg/session/state_normalization.py": "campaign_store",
     "src/app/apps/rpg/session/survival_persistence.py": "campaign_store",
     "src/app/apps/rpg/session/turn/": "turn_pipeline",
+    "src/app/apps/rpg/session/turn/animals.py": "nature",
     "src/app/apps/rpg/session/turn/bed.py": "health",
     "src/app/apps/rpg/session/turn/building.py": "places",
     "src/app/apps/rpg/session/turn/crafts.py": "crafts",
@@ -5414,6 +5494,7 @@
     "src/app/apps/rpg/session/upgrades/conduct.py": "conduct",
     "src/app/apps/rpg/session/upgrades/health.py": "health",
     "src/app/apps/rpg/session/upgrades/intrigue.py": "intrigue",
+    "src/app/apps/rpg/session/upgrades/nature.py": "nature",
     "src/app/apps/rpg/session/upgrades/place_works.py": "places",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/trades.py": "crafts",

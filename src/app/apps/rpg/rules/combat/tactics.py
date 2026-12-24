@@ -132,6 +132,28 @@ def _nearest(combat: Mapping[str, Any], ground: Any, actor_id: str, party: Seque
     return ground.nearest(combat, actor_id, party)
 
 
+def _provoked(combat: Mapping[str, Any], foe_id: str, animal: str) -> bool:
+    """What turns a foe on the hero's animal (living-nature.md, 5.5): it was told to guard, or it struck this foe since
+    the foe's last turn. What the foe has done on a turn under way isn't its last one."""
+    if participant(dict(combat), animal).get("guards_hero"):
+        return True
+    log, now = [_d(entry) for entry in _l(combat.get("combat_log"))], int(combat.get("round") or 1)
+    since = max((index for index, entry in enumerate(log) if _s(entry.get("actor_id")) == foe_id
+                 and int(entry.get("round") or 1) < now), default=-1)
+    return any(_s(entry.get("actor_id")) == animal and _s(entry.get("target_id")) == foe_id and entry.get("hit")
+               for entry in log[since + 1:])
+
+
+def prey(combat: Mapping[str, Any], actor_id: str) -> list[str]:
+    """Everyone of the other side whom somebody may choose to strike: whoever stands in the field, the hero's animal
+    for a foe only with a reason."""
+    from app.apps.rpg.rules.combat import distance
+
+    rows, foe = _rows(combat), distance.is_foe(combat, actor_id)
+    return [one for one in distance.against(combat, actor_id) if not distance.waiting(combat, one)
+            and not (foe and rows[one].get("animal") and not _provoked(combat, actor_id, one))]
+
+
 def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, among: Sequence[str] | None = None,
                _seen: frozenset[str] = frozenset()) -> str:
     """Whom a foe strikes this turn, by its tactics (combat.md, part 1). On the hero's map (``ground``) it chooses among
@@ -142,8 +164,7 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, 
     grid = distance.on_the_grid(combat)
     rows, actor = _rows(combat), participant(dict(combat), actor_id)
     foe = _s(actor.get("side")) == "enemy"
-    party = [other for other in distance.against(combat, actor_id) if not distance.waiting(combat, other)] if (
-        grid or not foe) else living_party_ids(dict(combat))
+    party = prey(combat, actor_id) if grid or not foe else living_party_ids(dict(combat))
     party = [other for other in party if among is None or other in among]
     if not party:
         return ""
@@ -162,7 +183,7 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, 
         chosen = last_striker(combat, at={one for one, row in rows.items() if _s(row.get("side")) in ours}, side=theirs)
     elif tactics == "pack" and grid and ground is not None:
         # The most alone of them all: one that can't get at that one takes the nearest, and not the next most alone.
-        chosen = _most_alone(combat, ground, [one for one in distance.against(combat, actor_id) if not distance.waiting(combat, one)])
+        chosen = _most_alone(combat, ground, prey(combat, actor_id))
     elif tactics == "pack":
         kind = _s(actor.get("definition_id"))
         side = living_enemy_ids(dict(combat)) if foe else distance.for_the_hero(combat)
@@ -296,5 +317,6 @@ def front_targets(combat: dict[str, Any]) -> list[str]:
     return [foe for foe in dict.fromkeys(named) if foe in foes]
 
 
-__all__ = ["GUARD_DEFENCE", "HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "guards_by_calling", "heros_target",
-           "last_striker", "leader", "member_role", "member_target", "most_hurt", "steps_in", "tactics_of"]
+__all__ = ["GUARD_DEFENCE", "HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "guards_by_calling",
+           "heros_target", "last_striker", "leader", "member_role", "member_target", "most_hurt", "prey", "steps_in",
+           "tactics_of"]

@@ -73,6 +73,15 @@ from .changes_lives import (
     TroubleBegan, TroubleEased, TroubleSettled, UndertakingBegan, UndertakingEnded, UndertakingLearned,
     UndertakingSettled, VentureClosed, VentureOpened, WindowOpened, WorkChanged,
 )
+from .changes_animals import AnimalChanged, AnimalJoined, AnimalLeft, BeastHandled
+from .changes_nature import (
+    GroundBurnt,
+    NatureEventBegan,
+    NatureEventChanged,
+    NatureEventForgotten,
+    NatureEventKnown,
+    NatureSignTold,
+)
 from .changes_party import (
     AffectionChanged, CompanionDied, CompanionEquipped, CompanionFlagged, CompanionGearReturned, CompanionHpChanged,
     CompanionJoined, CompanionKindChanged, CompanionLeft, CompanionLevelled, CompanionOrdered, CompanionPaid,
@@ -93,7 +102,7 @@ from .changes_play import (
     LocalMapEntered, LocationChanged, MapStateProjected, MemoryNoted, PersonRead,
     PersonWhereabouts as PersonWhereabouts, PhaseEntered, PlaceRead, PreferenceNoted, PresenceChanged,
     QUEST_ENDED as QUEST_ENDED, QUEST_STATUSES as QUEST_STATUSES, QUEST_TAKEN as QUEST_TAKEN, QuestArchived,
-    QuestOffered, QuestPlaceReached, QuestProgressed, QuestStatusChanged, QuestStepCompleted, RevisionRestored,
+    QuestOffered, QuestPlaceReached, QuestProgressed, QuestStatusChanged, QuestStepCompleted, QuestTimeHeld, RevisionRestored,
     RoomCleared, RumourHeard, RumourSpread, SettingsChanged, SiteFound, SmallTalkMark as SmallTalkMark,
     standing_band as standing_band, STANDING_BANDS as STANDING_BANDS, StandingChanged, TimeAdvanced, TurnCounted,
     TurnPlayed, WhereaboutsChanged, WordCaravansRead, WordDropped, WordHeard, WordHushed, WordMade, WordTransmitted,
@@ -140,7 +149,7 @@ StateChange = Annotated[
     | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | PerkUsed
-    | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
+    | RevisionRestored | QuestStepCompleted | QuestProgressed | QuestTimeHeld | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | DeedCounted | FactLearned
     | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
@@ -212,6 +221,10 @@ StateChange = Annotated[
     # the hero's trades, grouped (professions.md, section 10)
     | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
        | TradesTold)
+    # the land: creatures on the move, floods and wildfires (living-nature.md, section 6)
+    | NatureSignTold | NatureEventBegan | NatureEventKnown | NatureEventChanged | NatureEventForgotten | GroundBurnt
+    # the hero's animal (living-nature.md, 5)
+    | (BeastHandled | AnimalJoined | AnimalChanged | AnimalLeft)
     | (GamePlayed | StakeReturned | ContestEntered | ContestResolved),  # leisure (leisure.md, section 3)
     Field(discriminator="type"),
 ]

@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from .craft_examples import craft_examples
 from .leisure_examples import leisure_examples
 from .intrigue_examples import intrigue_examples
+from .nature_examples import nature_examples
 
 A_POWER = {"ability_id": "a:sting", "name": "Sting", "power": "spark", "told": {"harm": "sparks"}}
 
@@ -272,6 +273,7 @@ def _examples(doc: dict) -> list:
         (c.RevisionRestored(source_revision=0, document=json.loads(json.dumps(doc))), joined),
         (c.QuestStepCompleted(quest_id="quest:voices-in-the-phone", stage=1, next_objective="Go on"), doc),
         (c.QuestProgressed(quest_id="quest:voices-in-the-phone", counts={"creature:echo-wolf": 1}), doc),
+        (c.QuestTimeHeld(quest_id="quest:voices-in-the-phone", minutes=90, chapter_minutes=60), doc),
         (c.QuestOffered(quest_id="quest:pressure:roads:1", npc_id=npc, quest={"title": "Roads", "status": "available"}),
          doc),
         (c.PressuresMoved(moves=[], runtime={"pressure_plan": {}}), doc),
@@ -366,6 +368,7 @@ def _examples(doc: dict) -> list:
         *craft_examples(doc, here, npc),
         *leisure_examples(doc, here, npc),
         *intrigue_examples(doc, npc),
+        *nature_examples(doc),
         *_deep_quest_examples(),
     ]
 

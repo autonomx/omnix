@@ -149,6 +149,14 @@ def _to_v79_leisure(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v80_nature(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 80 (docs/rpg/design/living-nature.md, sections 6 and 10): creatures on the move, floods and wildfires, and
+    the hero's animal (``session/upgrades/nature.py``)."""
+    from app.apps.rpg.session.upgrades.nature import upgrade_nature
+
+    return upgrade_nature(document)
+
+
 SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (62, _to_v62_undertakings),
     (63, _to_v63_others),
@@ -168,6 +176,7 @@ SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (77, _to_v77_fight_squares),
     (78, _to_v78_a_storys_concern),
     (79, _to_v79_leisure),
+    (80, _to_v80_nature),
 )
 
 __all__ = ["SINCE_62"]

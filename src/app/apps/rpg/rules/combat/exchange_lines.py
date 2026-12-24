@@ -14,7 +14,8 @@ def fighter_name(combat_state: dict[str, Any], actor_id: str, *, subject: bool) 
     row = participant(combat_state, actor_id)
     name = safe_str(row.get("name")) or "your foe"
     # A creature is one of its kind ("the Echo Wolf"); a companion, a person or a champion goes by its own name.
-    if ((safe_str(row.get("side")) == "enemy" or row.get("summoned_by")) and safe_str(row.get("kind")) != "person"
+    beast = row.get("summoned_by") or row.get("animal") and not row.get("own_name")
+    if ((safe_str(row.get("side")) == "enemy" or beast) and safe_str(row.get("kind")) != "person"
             and safe_str(row.get("rank")) != "champion" and not name.casefold().startswith(("the ", "your "))):
         name = f"the {name}"
     return name[:1].upper() + name[1:] if subject else name
@@ -497,6 +498,8 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
         lines.append("The fight is over; it yields you nothing.")
     elif combat_state.get("active") is not True and ended in {"evaded", "talked_down"}:
         lines.append("You go on your way; no blow was struck.")
+    elif combat_state.get("active") is not True and ended == "handled":
+        lines.append("No blow was struck.")
     elif combat_state.get("active") is not True and ended == "let_pass":
         lines.append(f"You let {foe_names or 'it'} pass and go on your way; no blow was struck.")
     elif combat_state.get("active") is not True and ended == "party_side_defeated":

@@ -79,12 +79,12 @@ def _meet_spotted(session: Mapping[str, Any], said: str) -> Resolution:
 CAMP_NIGHT_SHARE = 50  # percent of the night slept before a camp is come upon (Q-184)
 
 
-def _camp_attacked(session: Mapping[str, Any], rested: Any) -> Resolution | None:
+def _camp_attacked(session: Mapping[str, Any], rested: Any, flooded: Any = None) -> Resolution | None:
     """A camp in the wild come upon in the night (Q-184, party.md, 3): after half the night, a hostile band of the
     region (``wayside.camp_due``) comes at it. A member keeping watch may see it coming (``callings.watch_notices``):
     then the party is up and ready, the hero choosing first; else it falls on them asleep and strikes first. The
     half night gives its share of the rest, without a full rest's effects. ``None`` when nothing comes, or the body
-    would wake the hero first (the night's own cut)."""
+    or a flood (``flooded``) would wake the hero first (the night's own cut)."""
     from app.apps.rpg.rules import wayside
     from app.apps.rpg.rules.party.callings import watch_notices
     from app.apps.rpg.rules.rest import night
@@ -95,6 +95,8 @@ def _camp_attacked(session: Mapping[str, Any], rested: Any) -> Resolution | None
     if card is None:
         return None
     half = max(MINUTES_PER_TICK, rested.minutes * CAMP_NIGHT_SHARE // 100)
+    if flooded is not None and flooded.minutes <= half:
+        return None
     lived = _lived(session, half, "asleep", stop_at="drain", segment="camp")
     if lived.stopped or lived.died:
         return None
@@ -111,7 +113,7 @@ def _camp_attacked(session: Mapping[str, Any], rested: Any) -> Resolution | None
                       stepped=half + fought)
 
 
-def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any) -> Resolution:
+def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any, flooded: Any = None) -> Resolution:
     """A night's sleep stops when health would start to drain from going without, or at death (needs.md): the hours
     slept give their share of the night's rest, without a full rest's effects. Slept through, the night's body
     changes are the ones this check worked out (the rest only reads the survival record), so no second step runs."""
@@ -120,9 +122,13 @@ def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any)
     from app.apps.rpg.rules.rest import night
 
     woken = _expected_within(session, rested.minutes)  # up in time for what they mean to be at (undertakings, 11)
+    if flooded is not None and (not woken or flooded.minutes <= woken):  # or a flood or a fire (living-nature.md, 4.4)
+        woken = flooded.minutes
+    else:
+        flooded = None
     lived = _lived(session, woken or rested.minutes, "asleep", stop_at="drain", segment="sleep")
     if woken and not lived.stopped and not lived.died:
-        return _woken(session, slept, rested, lived)
+        return _woken(session, slept, rested, lived, woken, flooded)
     if not lived.stopped and not lived.died:
         return replace(slept, changes=[*slept.changes, *lived.changes], lines=[*slept.lines, *lived.said],
                        stepped=rested.minutes)
@@ -144,20 +150,23 @@ def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any)
                    lines=[line, *lived.said], minutes=lived.minutes, stepped=lived.minutes)
 
 
-def _woken(session: Mapping[str, Any], slept: Resolution, rested: Any, lived: Any) -> Resolution:
-    """A sleep cut short to be up in time for what the hero means to be at: the hours slept give their share of the
-    night's rest, as a sleep cut short by need does."""
+def _woken(session: Mapping[str, Any], slept: Resolution, rested: Any, lived: Any, minutes: int,
+           flooded: Any = None) -> Resolution:
+    """A sleep cut short to be up in time for what the hero means to be at, or by a flood or a fire (``flooded``): the
+    hours slept give their share of the night's rest, as a sleep cut short by need does."""
     from app.apps.rpg.foundation.state.changes import RestTaken, ServiceUsed
     from app.apps.rpg.rules.rest import night
 
-    share = max(1, lived.minutes * 100 // max(1, rested.minutes))
+    minutes = lived.minutes or minutes  # nothing is stepped in a world without needs
+    share = max(1, minutes * 100 // max(1, rested.minutes))
     kept = [change for change in rested.changes if isinstance(change, (ServiceUsed, RestTaken))]
     cut = night(_d(_sections.simulation_state_of(session)), kind=rested.kind, share_of_night=share)
-    hours = round(lived.minutes / 60)
+    hours = round(minutes / 60)
     slept_for = f"{hours} hour{'s' if hours != 1 else ''}" if hours else "a short sleep"
-    line = f"You wake after {slept_for}, in time for what you mean to be at."
-    return replace(slept, changes=timed_changes(session, [*kept, *cut.changes, *lived.changes], lived.minutes),
-                   lines=[line, *lived.said], minutes=lived.minutes, stepped=lived.minutes)
+    line = f"You wake after {slept_for}" + (f": {flooded.why}." if flooded is not None else
+                                             ", in time for what you mean to be at.")
+    return replace(slept, changes=timed_changes(session, [*kept, *cut.changes, *lived.changes], minutes),
+                   lines=[line, *lived.said], minutes=minutes, stepped=minutes)
 
 
 def _fell(session: Mapping[str, Any], changes: list[StateChange], lines: list[str], died: str, minutes: int, *,

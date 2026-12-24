@@ -358,7 +358,7 @@ def _seen(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> tuple[str,
     from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
 
     items = [_d(item) for item in _l(_d(offer.get("effects")).get("items_added"))]
-    if len(items) != 1 or not _s(items[0].get("item_id")):
+    if len(items) != 1 or not _s(items[0].get("item_id")) or items[0].get("type") == "animal":
         return ()
     item = items[0]
     kind = ammunition.types_of(simulation).get(ammunition.offered_type(simulation, item))

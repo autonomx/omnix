@@ -22,7 +22,7 @@ SAID_DAYS = 7  # a topic spoken of at a place within this many days comes after 
 OPEN_MINUTES = 3 * 60  # a thread lapses this long after it began
 _SITE_ROOMS = frozenset({"camp"})  # a site whose kind is one earshot
 _BUILDINGS = frozenset({"building", "interior", "venue", "room"})  # read as buildings, as ``survival`` reads them
-_SMALL_SUBJECTS = ("weather", "season", "trade", "day")
+_SMALL_SUBJECTS = ("weather", "season", "trade", "day", "creatures")
 
 
 # -- reading the campaign ------------------------------------------------------------------------------------------
@@ -476,6 +476,10 @@ def small_statement(simulation: Mapping[str, Any], subject: str, place: str, min
         row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place))
         role = _s(row.get("role")) or _s(row.get("type"))
         return f"the {role.replace('_', ' ')} is doing its trade" if role else ""
+    if subject == "creatures":  # on the move with the season (living-nature.md, 3.6)
+        from app.apps.rpg.rules.nature.signs import talked_of
+
+        return talked_of(simulation, place)
     from app.apps.rpg.rules.belief.days import day_named
 
     kept = day_named(simulation, place, minute // 1440)  # a creed's day or a festival (belief-and-culture.md, 8)
@@ -486,7 +490,8 @@ def small_statement(simulation: Mapping[str, Any], subject: str, place: str, min
 
 
 def _small_talk(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
-    names = {"weather": "the weather", "season": "the season", "trade": "the place's trade", "day": "the day"}
+    names = {"weather": "the weather", "season": "the season", "trade": "the place's trade", "day": "the day",
+             "creatures": "the creatures on the move"}
     found = []
     for subject in _SMALL_SUBJECTS:
         try:

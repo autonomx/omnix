@@ -2,6 +2,7 @@ import type { AssetListResponse, JobListResponse, ReportListResponse } from '../
 import type { PersonLook } from './figures/PersonFigure';
 import type { ItemLook } from './figures/ItemIcon';
 import type { RpgOwnedPreview, RpgPlotsPreview, RpgWorkHerePreview } from './rpgPlaces';
+import type { RpgAnimalPreview } from './rpgAnimal';
 import type { RpgIntriguePreview } from './rpgIntrigue';
 
 export interface RpgHeroSummaryPreview {
@@ -31,6 +32,8 @@ export interface RpgHeroSummaryPreview {
   owned?: RpgOwnedPreview;
   /** A guise worn, hiding, a hearing, those held and help in the cells (stealth-and-intrigue.md, 18). */
   intrigue?: RpgIntriguePreview;
+  /** The animal that follows them (living-nature.md, 8). */
+  animal?: RpgAnimalPreview;
 }
 
 /** A word that holds of the hero, and the deeds that did most for it: what was done, and where and when. */
@@ -175,6 +178,8 @@ export interface RpgQuestPreview {
   done?: string[];
   /** What it promises, as the world words it. */
   rewards?: string[];
+  /** Why its time doesn't run: a flood or a fire the hero knows of is in the way. */
+  heldBy?: string;
   /** A quest that is a question: each one asked so far, the first first (docs/rpg/design/deep-quests.md, 4). */
   questions?: RpgQuestQuestion[];
   /** Who or what might know more, when the hero has got nowhere for a while. */

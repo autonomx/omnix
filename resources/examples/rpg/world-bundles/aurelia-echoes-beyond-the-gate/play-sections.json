@@ -1508,6 +1508,19 @@
   "bestiary": [
     {
       "id": "creature:sky-manta",
+      "large": true,
+      "grounds": [
+        {
+          "seasons": [
+            "early_autumn",
+            "late_autumn"
+          ],
+          "terrains": [
+            "fields",
+            "forest"
+          ]
+        }
+      ],
       "stats": {
         "level": 4,
         "hp": 26,
@@ -1648,6 +1661,20 @@
     },
     {
       "id": "creature:echo-wolf",
+      "diet": "meat",
+      "grounds": [
+        {
+          "seasons": [
+            "summer"
+          ],
+          "terrains": [
+            "coast",
+            "hills",
+            "mountain",
+            "snow"
+          ]
+        }
+      ],
       "carries": "bite",
       "loot": [
         {

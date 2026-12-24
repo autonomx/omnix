@@ -75,6 +75,7 @@ MECHANIC_OWNERS = {
     "stealth": "app.apps.rpg.rules.intrigue.moves",  # guises, hiding, following, freeing (stealth-and-intrigue.md, 16)
     "treat": "app.apps.rpg.rules.health.treat",  # care by the hero's hands or a healer's (disease-and-medicine.md, 5)
     "spare": "app.apps.rpg.rules.combat.yielded",  # one who yielded, let go by choice (conduct-and-character.md, 3)
+    "animal": "app.apps.rpg.rules.nature.animals",  # a beast won with food, and the hero's own (living-nature.md, 5)
 }
 
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
@@ -92,6 +93,9 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.health.day",  # illness, injuries and outbreaks (disease-and-medicine.md, 3 and 7)
                "app.apps.rpg.rules.places.works",  # fires, storms and the work on buildings (building-and-places.md, 6)
                "app.apps.rpg.rules.places.known",  # what the hero learned of the buildings (building-and-places.md, 3.5)
+               "app.apps.rpg.rules.nature.day",  # floods and wildfires, first in the day (living-nature.md, 4.2)
+               "app.apps.rpg.rules.nature.staying", "app.apps.rpg.rules.nature.news",  # what staying costs, and word of them (4.4)
+               "app.apps.rpg.rules.nature.animals",  # the hero's animal: its day, and where it is at the end (5.3)
                "app.apps.rpg.rules.later",  # facts whose day has come (delayed-consequences.md, 3)
                "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 
@@ -102,6 +106,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       # a look put to the hero by a law, and what that is to those who took them for it (the same, 7, 8)
                       "app.apps.rpg.rules.intrigue.tie", "app.apps.rpg.rules.intrigue.as_seen",
                       "app.apps.rpg.rules.exploration",
+                      "app.apps.rpg.rules.quest.held",  # a quest's time while a flood keeps the hero from it (living-nature.md, 4.4)
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)

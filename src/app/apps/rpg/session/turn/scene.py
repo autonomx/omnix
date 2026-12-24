@@ -272,6 +272,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in order_choices(state, lots):  # what can be built for them, and where (section 8)
         add(act_id, "build", (name,), True)
+    from app.apps.rpg.session.turn.animals import choices as animal_choices
+
+    for act_id, name in animal_choices(state):  # a beast to win, or the hero's own animal (living-nature.md, 5)
+        add(act_id, "animal", (name,), True)
     from app.apps.rpg.rules.word.tales import choices as word_choices, tale_choices
 
     for act_id, name in [*word_choices(state), *tale_choices(state)]:  # the hero's hand in word (news, 9)

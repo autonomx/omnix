@@ -202,7 +202,7 @@ def shoots_now(combat: Mapping[str, Any], actor_id: str) -> bool:
     blows, if they have any, and otherwise their shots (fight-tactics.md, 10). A creature that fights for the hero in a
     text fight stands beside every foe (12)."""
     row = participant(dict(combat), actor_id)
-    beside = row.get("summoned_by") and not on_the_grid(combat) and not is_foe(combat, actor_id)
+    beside = (row.get("summoned_by") or row.get("animal")) and not on_the_grid(combat) and not is_foe(combat, actor_id)
     return ranged_foe(row) and not (strikes_too(row) and (beside or in_hand(combat, actor_id)))
 
 

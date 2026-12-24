@@ -32,6 +32,8 @@ _NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_sto
 # World Forge gave it that say the same.
 _OF_FIGHTS = frozenset({"moves", "tactics", "size", "reach", "pace", "fights_by", "fights_from", "build", "pace_word",
                         "creature_archetype", "creature_behaviour", "creature_kind", "creature_company"})
+# Where a creature goes with the year is learned by meeting it (living-nature.md, 3.5).
+_OF_NATURE = frozenset({"grounds", "follows", "away_season", "away_terrain", "tame", "diet", "large", "price_meals", "bred"})
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -208,7 +210,7 @@ def project_published_canon(
         for index, row in enumerate(_rows(bible.get(key)), start=1):
             entry_id = clean_text(row.get("id")) or f"{kind}:{index}"
             title = clean_text(row.get(title_field)) or _label(entry_id.split(":")[-1])
-            hidden = {"secrets", *_OF_POWERS, *((*_OF_FIGHTS, *BESTIARY_PLAY) if kind == "monster" else ())}
+            hidden = {"secrets", *_OF_POWERS, *((*_OF_FIGHTS, *_OF_NATURE, *BESTIARY_PLAY) if kind == "monster" else ())}
             safe_row = {field: value for field, value in row.items() if field not in hidden}
             add(
                 _page(
