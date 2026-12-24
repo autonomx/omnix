@@ -363,7 +363,7 @@ may not, so neither the sentence nor the brief says so until they have learned i
 |---|---|---|
 | **Who** | The person | Bran |
 | **Opened by** | The trouble or wish it began with, as a copy: the game keeps only the last ten settled troubles | His being short of coin, with the road as its cause |
-| **Concern** | The trouble, wish or debt it is about now, by its id, and what it has been about before (since version 74, in place of a list of people) | His being short of coin; once the hero lends to him, that loan |
+| **Concern** | The trouble, wish or debt it is about now, by its id, and what it has been about before (since version 78, in place of a list of people) | His being short of coin; once the hero lends to him, that loan |
 | **Goal** | One of the person's goals in the world's own text. Where there are several, the model picks from the list and code checks that it is on it | "Keep the tavern calm, paid, and orderly" |
 | **Events** | The turning points, by id | His plan, the loan, the quarrel |
 | **Wording** | The sentence now, the ones before it, and the event that changed each | |
@@ -397,7 +397,7 @@ The next chapter may then be shorter about them, but "with your help" and "becau
 same tables as for any other event. **What a story can end by is never folded:** the latest the hero knows of where the
 person lives, of whether they are held, and that they are dead.
 
-**Something belongs in a chapter only if it means something for the concern** (since document version 74;
+**Something belongs in a chapter only if it means something for the concern** (since document version 78;
 [the next step](life-stories-next.md), section 2): it brings it nearer, sets it back, holds it up, changes who it depends
 on, or ends it. Code reads that from the change and its ids (`rules/life_stories/bearing.py`), and the model can't supply
 it. Until then it was enough that ids tied it to one of the story's people, and more than half of the chapters told of
@@ -675,7 +675,7 @@ asked for again with the reason. Plain lines made by code are used only when no 
 - **Wishes keep their own pace** (Q-997). One turns at most every 120 days, a town of sixty adults or more at most
   every five, and what happens to somebody turns them only one time in three. Nothing here changes that, so a story
   about an ambition moves mostly by the plans made for it, and seldom by the wish itself.
-- **A story about a wish is about the wish** (Q-1012, in place of Q-1010). Until version 74 a trouble of theirs joined it
+- **A story about a wish is about the wish** (Q-1012, in place of Q-1010). Until version 78 a trouble of theirs joined it
   after 30 quiet days. What the hero does about another trouble of theirs makes no chapter now, and the last one tells it.
 - **They aren't taken away by chance.** The World lives setting, which marries people off and lets them die of age,
   leaves them alone until the story is over. What comes of a plan, theirs or the hero's, isn't chance in this sense.
@@ -1140,7 +1140,7 @@ Found while building, and decided by what the code or the runs showed:
 - **A story with nothing open closes after 30 quiet days,** when the hero never heard how it came out.
   Days it lay aside don't count.
 - **A story put aside to make room** is kept among those that are over, marked `closed`, and *Follow* takes it up. It
-  gets no last chapter (since version 74), and *Follow* is on the person's own card.
+  gets no last chapter (since version 78), and *Follow* is on the person's own card.
 - **A story opened anew before the chapters of the one it goes on from were written** tells their news itself, the older
   folded, so nothing is lost. For that a chapter keeps its events as they were until its words are there.
 - **A story may come to its end while it is put aside.** *Follow* then gives its last chapter and what an ending pays,

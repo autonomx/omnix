@@ -14643,6 +14643,11 @@
         "additionalProperties": false,
         "description": "A check outside a fight (checks.md): the roll against the difficulty, and its band.",
         "properties": {
+          "about": {
+            "default": "",
+            "title": "About",
+            "type": "string"
+          },
           "ask_id": {
             "default": "",
             "title": "Ask Id",
@@ -14676,6 +14681,18 @@
               "disadvantage"
             ],
             "title": "Edge",
+            "type": "string"
+          },
+          "first_band": {
+            "default": "",
+            "enum": [
+              "",
+              "strong",
+              "success",
+              "cost",
+              "failure"
+            ],
+            "title": "First Band",
             "type": "string"
           },
           "kind": {
@@ -14714,6 +14731,17 @@
               }
             ],
             "title": "Other"
+          },
+          "perks": {
+            "default": [],
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Perks",
+            "type": "array"
           },
           "skill": {
             "default": "",
@@ -14762,8 +14790,11 @@
           "minute",
           "ask_id",
           "subject",
+          "about",
           "treatment",
-          "edge"
+          "edge",
+          "first_band",
+          "perks"
         ],
         "title": "CheckResolved",
         "type": "object"
@@ -16586,8 +16617,34 @@
       },
       "CompanionOrdered": {
         "additionalProperties": false,
-        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the\nsame with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no\npower clears it).",
+        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the\nsame with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no\npower clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used\n(fight-tactics.md, 8). ``flank`` with a ``target`` goes round that foe of the fight ``encounter``. ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their\nstanding order too (no ``cell`` lets go of it); any other standing order takes the square away.",
         "properties": {
+          "cell": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell"
+          },
+          "encounter": {
+            "default": "",
+            "title": "Encounter",
+            "type": "string"
+          },
           "npc_id": {
             "minLength": 1,
             "title": "Npc Id",
@@ -16602,6 +16659,12 @@
             "default": "",
             "title": "Power",
             "type": "string"
+          },
+          "round": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Round",
+            "type": "integer"
           },
           "since": {
             "default": 0,
@@ -16639,7 +16702,9 @@
           "waiting_at",
           "since",
           "target",
-          "power"
+          "power",
+          "encounter",
+          "round"
         ],
         "title": "CompanionOrdered",
         "type": "object"
@@ -19023,6 +19088,19 @@
             "minimum": 2,
             "title": "Points",
             "type": "integer"
+          },
+          "pushes": {
+            "anyOf": [
+              {
+                "maximum": 3,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushes"
           }
         },
         "required": [
@@ -19195,9 +19273,139 @@
         "title": "CreatureHarm",
         "type": "object"
       },
+      "CreatureLeaves": {
+        "additionalProperties": false,
+        "description": "What a creature's power leaves on the ground of a fight, or the creature it calls to fight beside it\n(fight-tactics.md, 12). A barrier is an author's slip, told by its own code (``creature_findings``).",
+        "properties": {
+          "creature": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Creature",
+            "type": "string"
+          },
+          "damage_max": {
+            "anyOf": [
+              {
+                "maximum": 8,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Damage Max"
+          },
+          "damage_min": {
+            "anyOf": [
+              {
+                "maximum": 8,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Damage Min"
+          },
+          "harm": {
+            "anyOf": [
+              {
+                "enum": [
+                  "heat",
+                  "cold",
+                  "shock",
+                  "blast",
+                  "corrosion",
+                  "toxin",
+                  "mind",
+                  "signal",
+                  "spirit"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Harm"
+          },
+          "health": {
+            "anyOf": [
+              {
+                "maximum": 40,
+                "minimum": 5,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Health"
+          },
+          "kind": {
+            "enum": [
+              "barrier",
+              "hazard",
+              "summon"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sight": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sight"
+          },
+          "squares": {
+            "anyOf": [
+              {
+                "enum": [
+                  "one",
+                  "burst"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Squares"
+          },
+          "turns": {
+            "anyOf": [
+              {
+                "maximum": 5,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turns"
+          }
+        },
+        "required": [
+          "kind",
+          "creature"
+        ],
+        "title": "CreatureLeaves",
+        "type": "object"
+      },
       "CreaturePhase": {
         "additionalProperties": false,
-        "description": "A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its\nweakness bare; ``told`` is said when it begins.",
+        "description": "A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its\nweakness bare; ``told`` is said when it begins. It may fight another way from then on (fight-tactics.md, 6); what it\ndoesn't name stays.",
         "properties": {
           "at": {
             "exclusiveMaximum": 1,
@@ -19228,6 +19436,58 @@
             "default": false,
             "title": "Exposes Weakness",
             "type": "boolean"
+          },
+          "moves": {
+            "anyOf": [
+              {
+                "enum": [
+                  "press",
+                  "surround",
+                  "hold",
+                  "keep_away"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moves"
+          },
+          "pace": {
+            "anyOf": [
+              {
+                "enum": [
+                  "slow",
+                  "ordinary",
+                  "quick"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace"
+          },
+          "tactics": {
+            "anyOf": [
+              {
+                "enum": [
+                  "nearest",
+                  "weakest",
+                  "caster",
+                  "protect",
+                  "pack",
+                  "avenge"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tactics"
           },
           "told": {
             "default": "",
@@ -19438,10 +19698,43 @@
             "title": "Loot",
             "type": "array"
           },
+          "moves": {
+            "anyOf": [
+              {
+                "enum": [
+                  "press",
+                  "surround",
+                  "hold",
+                  "keep_away"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moves"
+          },
           "no_escape": {
             "default": false,
             "title": "No Escape",
             "type": "boolean"
+          },
+          "pace": {
+            "anyOf": [
+              {
+                "enum": [
+                  "slow",
+                  "ordinary",
+                  "quick"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace"
           },
           "phases": {
             "default": [],
@@ -19516,6 +19809,21 @@
             ],
             "title": "Rank"
           },
+          "reach": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reach"
+          },
           "recovers": {
             "anyOf": [
               {
@@ -19571,6 +19879,22 @@
             "title": "Site Kinds",
             "type": "array"
           },
+          "size": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
           "stats": {
             "anyOf": [
               {
@@ -19580,6 +19904,25 @@
                 "type": "null"
               }
             ]
+          },
+          "tactics": {
+            "anyOf": [
+              {
+                "enum": [
+                  "nearest",
+                  "weakest",
+                  "caster",
+                  "protect",
+                  "pack",
+                  "avenge"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tactics"
           },
           "terrains": {
             "default": [],
@@ -19651,7 +19994,7 @@
       },
       "CreaturePower": {
         "additionalProperties": false,
-        "description": "One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it\ndoes (harm of a kind, a condition, or both; its damage as written is all of it) and the turns it rests after.",
+        "description": "One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it\ndoes (harm of a kind, a condition, or both; its damage as written is all of it; a push, or what it leaves on the\nground: fight-tactics.md, 12) and the turns it rests after.",
         "properties": {
           "condition": {
             "anyOf": [
@@ -19723,6 +20066,16 @@
             ],
             "title": "Harm"
           },
+          "leaves": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreatureLeaves"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "maxLength": 80,
             "minLength": 1,
@@ -19753,6 +20106,19 @@
             ],
             "title": "Power",
             "type": "string"
+          },
+          "pushes": {
+            "anyOf": [
+              {
+                "maximum": 3,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushes"
           },
           "range": {
             "anyOf": [
@@ -24285,7 +24651,7 @@
       },
       "EcologyAdvanced": {
         "additionalProperties": false,
-        "description": "The record of the world's creatures (enemies.md, 8, 10 and 13b): the last champion met (``last_champion``: its\ndefinition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made\ncalm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind\n(``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a\ncount), ``drops`` (names), ``learned`` (its weakness) and ``resisted`` (materials), each added to what is kept).",
+        "description": "The record of the world's creatures (enemies.md, 8, 10 and 13b): the last champion met (``last_champion``: its\ndefinition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made\ncalm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind\n(``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a\ncount), ``drops`` (names), ``learned`` (its weakness), ``habit`` (how it fights) and ``resisted`` (materials), each\nadded to what is kept).",
         "properties": {
           "bestiary": {
             "additionalProperties": {
@@ -56421,6 +56787,28 @@
         "title": "PenanceSet",
         "type": "object"
       },
+      "PerkUsed": {
+        "additionalProperties": false,
+        "description": "A second chance taken (perks-and-styles.md, 4.2): one more on ``day``, counted from the campaign's start.",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "perk_used",
+            "default": "perk_used",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "type"
+        ],
+        "title": "PerkUsed",
+        "type": "object"
+      },
       "PersistenceInventory": {
         "properties": {
           "diagnostics": {
@@ -58126,6 +58514,18 @@
             "minimum": 0,
             "title": "Max Stamina Gain",
             "type": "integer"
+          },
+          "perk": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perk"
           },
           "points": {
             "minimum": 1,
@@ -71247,6 +71647,271 @@
         "title": "RpgGitHubTokenRequestBody",
         "type": "object"
       },
+      "RpgGridAim": {
+        "description": "Where the power being aimed may go: whom it reaches, or the squares it may be put on. An area aimed at a foe has\nboth: the squares are the foe's own.",
+        "properties": {
+          "power": {
+            "title": "Power",
+            "type": "string"
+          },
+          "reaches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reaches",
+            "type": "array"
+          },
+          "squares": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridAimSquare"
+            },
+            "title": "Squares",
+            "type": "array"
+          }
+        },
+        "required": [
+          "power",
+          "reaches",
+          "squares"
+        ],
+        "title": "RpgGridAim",
+        "type": "object"
+      },
+      "RpgGridAimSquare": {
+        "description": "A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would\ncatch in words, and who of the hero's own side is among them. A barrier has each twice: ``turned`` says which way it\nruns, and is empty for anything else.",
+        "properties": {
+          "catches": {
+            "title": "Catches",
+            "type": "string"
+          },
+          "cell": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Cell",
+            "type": "array"
+          },
+          "covers": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Covers",
+            "type": "array"
+          },
+          "party": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Party",
+            "type": "array"
+          },
+          "turned": {
+            "enum": [
+              "",
+              "across",
+              "down"
+            ],
+            "title": "Turned",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cell",
+          "turned",
+          "covers",
+          "catches",
+          "party"
+        ],
+        "title": "RpgGridAimSquare",
+        "type": "object"
+      },
+      "RpgGridAmmunition": {
+        "description": "What the weapon in hand has left to shoot (ammunition.md, 9); empty for one that uses nothing up.",
+        "properties": {
+          "can_reload": {
+            "title": "Can Reload",
+            "type": "boolean"
+          },
+          "low": {
+            "title": "Low",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "integer"
+          },
+          "reload": {
+            "title": "Reload",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "uses": {
+            "title": "Uses",
+            "type": "string"
+          }
+        },
+        "title": "RpgGridAmmunition",
+        "type": "object"
+      },
+      "RpgGridGround": {
+        "description": "What a power left lying there, of the squares the hero sees: a barrier's health as a word (\"\" for a hazard), and\nthe rounds it has left.",
+        "properties": {
+          "cells": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "health": {
+            "title": "Health",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "barrier",
+              "hazard"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "cells",
+          "health",
+          "rounds"
+        ],
+        "title": "RpgGridGround",
+        "type": "object"
+      },
+      "RpgGridLocked": {
+        "description": "What somebody gathers, and the squares of it that the hero sees: whoever stands in them when it comes is struck.",
+        "properties": {
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "cells": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor_id",
+          "name",
+          "cells"
+        ],
+        "title": "RpgGridLocked",
+        "type": "object"
+      },
+      "RpgGridPartyMember": {
+        "description": "A companion to be ordered about: where they stand, while the hero sees them, and the squares they may be told to\nhold.",
+        "properties": {
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "cell": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Cell",
+            "type": "array"
+          },
+          "may_hold": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "May Hold",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actor_id",
+          "may_hold"
+        ],
+        "title": "RpgGridPartyMember",
+        "type": "object"
+      },
       "RpgGridPerformanceProfileRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -71288,6 +71953,284 @@
           "profile"
         ],
         "title": "RpgGridPerformanceProfileResponse",
+        "type": "object"
+      },
+      "RpgGridPower": {
+        "description": "One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, a\n``square``, or a square and a ``way`` to run.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "wants": {
+            "enum": [
+              "somebody",
+              "square",
+              "way"
+            ],
+            "title": "Wants",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price",
+          "wants"
+        ],
+        "title": "RpgGridPower",
+        "type": "object"
+      },
+      "RpgGridPrices": {
+        "properties": {
+          "blow": {
+            "title": "Blow",
+            "type": "integer"
+          },
+          "close_in": {
+            "title": "Close In",
+            "type": "integer"
+          },
+          "hard_square": {
+            "title": "Hard Square",
+            "type": "integer"
+          },
+          "open_ground": {
+            "title": "Open Ground",
+            "type": "integer"
+          },
+          "square": {
+            "title": "Square",
+            "type": "integer"
+          },
+          "step_clear": {
+            "title": "Step Clear",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "blow",
+          "square",
+          "hard_square",
+          "open_ground",
+          "step_clear",
+          "close_in"
+        ],
+        "title": "RpgGridPrices",
+        "type": "object"
+      },
+      "RpgGridSquareBody": {
+        "description": "A square the hero's points walk to: its price, whether they could still strike from it, how many foes would\nstrike them as they go, what cover it gives from the foes that shoot (the worst of them), who of their own side\nthey would no longer have beside them, and the most ``harm`` that what lies on the way would do them.",
+        "properties": {
+          "blows": {
+            "title": "Blows",
+            "type": "integer"
+          },
+          "cell": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Cell",
+            "type": "array"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "cover": {
+            "enum": [
+              "none",
+              "half",
+              "full"
+            ],
+            "title": "Cover",
+            "type": "string"
+          },
+          "harm": {
+            "title": "Harm",
+            "type": "integer"
+          },
+          "leaves_guard": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Leaves Guard",
+            "type": "array"
+          },
+          "strikes": {
+            "title": "Strikes",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cell",
+          "cost",
+          "strikes",
+          "blows",
+          "cover",
+          "leaves_guard",
+          "harm"
+        ],
+        "title": "RpgGridSquareBody",
+        "type": "object"
+      },
+      "RpgGridTacticalBody": {
+        "description": "The hero's turn in the fight on this map; with no fight on, ``combat_active`` and the names of whoever is about.",
+        "properties": {
+          "actor_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Actor Names",
+            "type": "object"
+          },
+          "aim": {
+            "$ref": "#/components/schemas/RpgGridAim"
+          },
+          "ally_actor_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ally Actor Ids",
+            "type": "array"
+          },
+          "ammunition": {
+            "$ref": "#/components/schemas/RpgGridAmmunition"
+          },
+          "beside": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Beside",
+            "type": "array"
+          },
+          "called": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Called",
+            "type": "object"
+          },
+          "combat_active": {
+            "title": "Combat Active",
+            "type": "boolean"
+          },
+          "current_actor_id": {
+            "title": "Current Actor Id",
+            "type": "string"
+          },
+          "end_defence": {
+            "title": "End Defence",
+            "type": "integer"
+          },
+          "first": {
+            "title": "First",
+            "type": "boolean"
+          },
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "ground": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridGround"
+            },
+            "title": "Ground",
+            "type": "array"
+          },
+          "hostile_actor_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hostile Actor Ids",
+            "type": "array"
+          },
+          "locked": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridLocked"
+            },
+            "title": "Locked",
+            "type": "array"
+          },
+          "max_points": {
+            "title": "Max Points",
+            "type": "integer"
+          },
+          "off_grid": {
+            "title": "Off Grid",
+            "type": "boolean"
+          },
+          "party": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridPartyMember"
+            },
+            "title": "Party",
+            "type": "array"
+          },
+          "points_left": {
+            "title": "Points Left",
+            "type": "integer"
+          },
+          "powers": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridPower"
+            },
+            "title": "Powers",
+            "type": "array"
+          },
+          "prices": {
+            "$ref": "#/components/schemas/RpgGridPrices"
+          },
+          "reach": {
+            "title": "Reach",
+            "type": "integer"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "shoots": {
+            "title": "Shoots",
+            "type": "boolean"
+          },
+          "squares": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridSquareBody"
+            },
+            "title": "Squares",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "your_turn": {
+            "title": "Your Turn",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "combat_active"
+        ],
+        "title": "RpgGridTacticalBody",
         "type": "object"
       },
       "RpgHeroFamilyProposalRequest": {
@@ -74548,6 +75491,18 @@
       "RpgObserveMapRequestBody": {
         "additionalProperties": true,
         "properties": {
+          "aiming": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aiming"
+          },
           "detection_radius": {
             "anyOf": [
               {
@@ -74654,9 +75609,7 @@
             "type": "string"
           },
           "tactical": {
-            "additionalProperties": true,
-            "title": "Tactical",
-            "type": "object"
+            "$ref": "#/components/schemas/RpgGridTacticalBody"
           }
         },
         "required": [
@@ -74713,9 +75666,7 @@
             "type": "boolean"
           },
           "tactical": {
-            "additionalProperties": true,
-            "title": "Tactical",
-            "type": "object"
+            "$ref": "#/components/schemas/RpgGridTacticalBody"
           }
         },
         "required": [
@@ -82559,7 +83510,7 @@
       },
       "RpgWorldProgressionTreeResponse": {
         "additionalProperties": true,
-        "description": "The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the\ngeneric tree a world without its own plays.",
+        "description": "The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the\ngeneric tree a world without its own plays, with what each kind of perk does (its plain form and its stronger one).",
         "properties": {
           "adopted": {
             "anyOf": [
@@ -82581,6 +83532,16 @@
           "ok": {
             "title": "Ok",
             "type": "boolean"
+          },
+          "perks": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Perks",
+            "type": "object"
           },
           "proposal": {
             "anyOf": [
@@ -82604,7 +83565,8 @@
           "world_id",
           "adopted",
           "proposal",
-          "generic"
+          "generic",
+          "perks"
         ],
         "title": "RpgWorldProgressionTreeResponse",
         "type": "object"
@@ -86520,7 +87482,7 @@
       },
       "SkillProgressed": {
         "additionalProperties": false,
-        "description": "A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and\na full bar marks that rank practised (``practiced``); only points buy a rank (``PointsSpent``).",
+        "description": "A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and\na full bar marks that rank practised (``practiced``) and starts the next, up to two beyond the rank bought\n(perks-and-styles.md, 3.2); only points buy a rank (``PointsSpent``).",
         "properties": {
           "level": {
             "minimum": 0,
@@ -100318,6 +101280,7 @@
                   "penance_done": "#/components/schemas/PenanceDone",
                   "penance_lapsed": "#/components/schemas/PenanceLapsed",
                   "penance_set": "#/components/schemas/PenanceSet",
+                  "perk_used": "#/components/schemas/PerkUsed",
                   "person_born": "#/components/schemas/PersonBorn",
                   "person_course_changed": "#/components/schemas/PersonCourseChanged",
                   "person_deepened": "#/components/schemas/PersonDeepened",
@@ -100767,6 +101730,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/PointsSpent"
+                },
+                {
+                  "$ref": "#/components/schemas/PerkUsed"
                 },
                 {
                   "$ref": "#/components/schemas/RevisionRestored"

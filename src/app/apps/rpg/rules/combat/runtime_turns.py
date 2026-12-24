@@ -3,18 +3,19 @@ loses the turn, unless it lost its last one: ``lost_turns``). Pure: the combat s
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any, Callable, Dict, Mapping
+from typing import Any, Callable, Mapping
 
 from app.apps.rpg.rules.combat.conditions import (
     actor_has_condition,
     remove_status_effects_from_participant,
     tick_start_of_turn_status_effects,
 )
-from app.apps.rpg.rules.combat.runtime_core import current_actor_id, safe_dict, safe_int, safe_list, safe_str
+from app.apps.rpg.rules.combat import leftovers
+from app.apps.rpg.rules.combat.runtime_core import current_actor_id, hurt, safe_dict, safe_int, safe_list, safe_str
 
 
 def next_turn(combat: Mapping[str, Any], *, tick: int = 0,
-              loss: Callable[[Mapping[str, Any], int], int] | None = None) -> Dict[str, Any]:
+              loss: Callable[[Mapping[str, Any], int], int] | None = None) -> dict[str, Any]:
     """The combat section with the turn passed to the next in the initiative order (a new round after the last), the
     start of that actor's turn applied, and the passing logged; unchanged (a copy) when no fight or order is on.
     ``loss``: what a loss of so much health to conditions comes to for this fighter (the campaign's settings)."""
@@ -31,6 +32,8 @@ def next_turn(combat: Mapping[str, Any], *, tick: int = 0,
     advanced["turn_index"] = next_index
     advanced["round"] = round_num
     advanced["current_actor_id"] = current_actor_id(advanced)
+    if next_index == 0 and advanced.get("ground"):  # what has lain its rounds goes as the round begins
+        leftovers.gone(advanced, [])
     _start_turn(advanced, loss)
     advanced.setdefault("combat_log", []).append({
         "kind": "turn_advanced",
@@ -43,7 +46,7 @@ def next_turn(combat: Mapping[str, Any], *, tick: int = 0,
     return advanced
 
 
-def _start_turn(advanced: Dict[str, Any], loss: Callable[[Mapping[str, Any], int], int] | None) -> None:
+def _start_turn(advanced: dict[str, Any], loss: Callable[[Mapping[str, Any], int], int] | None) -> None:
     """The start of the current actor's turn, on the copy ``next_turn`` advances: conditions tick, and a stunned actor
     is freed of it and loses the turn (``loses_turn``, theirs alone)."""
     participants = safe_dict(advanced.get("participants"))
@@ -60,6 +63,7 @@ def _start_turn(advanced: Dict[str, Any], loss: Callable[[Mapping[str, Any], int
     if lost and loss is not None:
         tick_result["hp_after"] = max(0, tick_result["hp_before"] - loss(before, lost))
         current_participant["hp"] = tick_result["hp_after"]
+    hurt(advanced, current_participant, tick_result["hp_before"] - tick_result["hp_after"])
     participants[current_actor] = current_participant
     advanced["participants"] = participants
     if tick_result.get("ticked"):

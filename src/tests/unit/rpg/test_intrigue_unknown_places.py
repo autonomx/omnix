@@ -40,6 +40,7 @@ OWN = {  # the world's own days: who meets, learns, works and tells whom, nothin
     "rules/aspirations/day.py", "rules/aspirations/lessons.py", "rules/social/together.py",
     "rules/undertakings/doubts.py", "rules/undertakings/moves.py", "rules/undertakings/played.py",
     "rules/undertakings/steps.py", "rules/word/day.py",
+    "rules/undertakings/peace.py",  # who came to talk it over, at an hour the hero named: nothing of where the other is
     "rules/places/condition.py"}  # and who gets out of a building that has just fallen
 CREATURES = {"rules/ecology.py", "rules/exploration.py", "rules/combat/meetings.py"}  # the ecology's own, of beasts
 

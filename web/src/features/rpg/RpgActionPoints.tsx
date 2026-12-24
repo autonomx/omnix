@@ -35,8 +35,9 @@ export function usePointedPrice(): number {
   }, () => pointed);
 }
 
+/** A price in words; a hero with the perk for it walks the first steps of a turn for nothing. */
 export function pointsWords(points: number): string {
-  return `${points} point${points === 1 ? '' : 's'}`;
+  return points === 0 ? 'free' : `${points} point${points === 1 ? '' : 's'}`;
 }
 
 /** What ending the turn is called, with what it gives: before anything is done, the whole turn is held back. */

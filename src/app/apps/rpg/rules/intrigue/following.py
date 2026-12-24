@@ -100,7 +100,7 @@ def follow(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> Leg:
     if going is None:
         return Leg(lines=[f"{name} is going nowhere for the next hours."], refused=True)
     rolled = check(simulation, "sneak", npc_id, turn_key=turn_key, difficulty=difficulty(simulation, npc_id),
-                   subject="follow")
+                   subject="follow", second_chance=True)
     changes = [change for change in rolled.changes if not isinstance(change, RegardChanged)]
     lines, rolls = [*rolled.lines[:1], *rolled.lines[2:]], tuple(rolled.rolls)
     if rolled.band not in N.DONE_BANDS and rolled.band != "cost":

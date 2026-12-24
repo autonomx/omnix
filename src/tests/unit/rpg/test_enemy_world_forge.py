@@ -50,7 +50,8 @@ def test_the_threats_topic_asks_for_twelve_to_twenty_with_closed_list_choices() 
 
 def test_a_threat_s_choices_play_only_when_they_are_on_their_lists() -> None:
     lurker, wasps = lore_rows(CANON, "bestiary")
-    assert (lurker["kind"], lurker["group"], lurker["region_ids"], lurker["lair"]) == (
+    # The lore row keeps them under names of their own: publishing play takes every play field off it.
+    assert (lurker["creature_kind"], lurker["creature_company"], lurker["region_ids"], lurker["lair"]) == (
         "beast", "solitary", ["reg:marsh"], "place:den")
     played = {row.id: row for row in _bestiary(CANON)}
     bog = played["thr:lurker"]

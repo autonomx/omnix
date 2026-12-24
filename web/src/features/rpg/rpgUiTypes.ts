@@ -516,6 +516,8 @@ export interface RpgDiceRollPreview {
   edge?: string;
   other?: number | null;
   edges?: string[];
+  /** What the hero's perks did to it, a line each: "Read the Room: turned a failure into a success at a cost". */
+  notes?: string[];
 }
 
 /** One named part of a roll's bonus (the shared rules core, ``rules/rolls.py``). */

@@ -138,6 +138,8 @@ def _choice(value: Any, allowed: tuple[str, ...] | set[str], what: str) -> tuple
 def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, name: str, text: str,
                   play: Mapping[str, Any], *, master: bool = False) -> tuple[dict[str, Any], str]:
     """A designed creature type as a stored definition, or why it is refused (section 13's checks)."""
+    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS, ranged_foe
+    from app.apps.rpg.rules.combat.habits import HABITS
     from app.apps.rpg.rules.creature_kinds import (ARCHETYPES, KINDS, derived_archetype, derived_kind,
                                                    numbers_at, usual_habitats)
     from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS, derived_group, derived_habitats, hero_level
@@ -154,7 +156,8 @@ def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, 
                                             *drop_names.values())):
         return {}, "its words name a number: code makes every number"
     chosen: dict[str, str] = {}
-    for field, allowed in (("kind", KINDS), ("archetype", ARCHETYPES), ("group", GROUPS), ("behaviour", BEHAVIOURS)):
+    for field, allowed in (("kind", KINDS), ("archetype", ARCHETYPES), ("group", GROUPS), ("behaviour", BEHAVIOURS),
+                           ("moves", HABITS), ("size", tuple(SIZE_WORDS)), ("pace", PACES)):
         chosen[field], why = _choice(play.get(field), allowed, field)
         if why:
             return {}, why
@@ -207,6 +210,13 @@ def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, 
     definition["group"] = "solitary" if master else group or derived_group(definition)
     if weight_word and not master:
         definition["encounter_weight"] = WEIGHT_WORDS[weight_word]
+    # How it fights on the map (fight-tactics.md, 13); nobody keeps away without a shot, and it fights by its archetype.
+    if chosen["moves"] and (chosen["moves"] != "keep_away" or ranged_foe(definition)):
+        definition["moves"] = chosen["moves"]
+    if chosen["size"]:
+        definition["size"] = SIZE_WORDS[chosen["size"]]
+    if chosen["pace"]:
+        definition["pace"] = chosen["pace"]
     if weakness:
         definition["weakness"] = weakness
         definition["vulnerabilities"] = [{"trigger_tag": weakness, "aliases": [], "condition": "stunned",

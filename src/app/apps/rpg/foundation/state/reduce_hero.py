@@ -4,14 +4,14 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state, safe_str as _s
-from . import coin_book as _book
+from . import coin_book as _book, tries_book
 from .changes import (
     ExperienceGained, HpChanged, ItemAdded, ItemDropped, ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped,
     AttributesWorn, BodyClocked, EffectEnded, EffectGained, Foraged, MaximumsChanged, DeviceUsed, PowerFound,
     PowerLawTold, WardOpened, WorkingDone, TrailChanged, NeedsChanged, NeedsSet, WaterskinChanged, PurseChanged,
     SkillProgressed, StateChange, ConditionsChanged, ItemImproved, HeroNameHeard, LevelReached, DefeatRecorded,
     CampaignEnded, RestTaken, ServiceUsed, AbilityEnded, AbilityHeld, AbilityUsed, CheckResolved, HotbarChanged,
-    AugmentInstalled, AugmentRemoved, PointsRefunded, PointsSpent, RevisionRestored, ResourcesChanged,
+    AugmentInstalled, AugmentRemoved, PerkUsed, PointsRefunded, PointsSpent, RevisionRestored, ResourcesChanged,
 )
 
 from .reduce_layers import _clue_thing_gone
@@ -20,8 +20,6 @@ from .reduce_writer import (
     _book_moved, _copper, _d_inventory, _ground, _items, _key, _member_gear, _member_row, _PLAYER, _purse, _put,
     _quantity, _register_unique, _STORE, _take, _write_items, _Writer, ChangeRejected, WATERSKIN_HOLDS, WATERSKIN_ITEM,
 )
-
-CHECKS_KEPT = 20  # the recent checks a retry is judged against (checks.md)
 
 
 def apply_pack(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
@@ -167,11 +165,16 @@ def apply_hero(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - on
         checks = writer.get(("simulation_state", "checks"))
         checks = dict(checks) if isinstance(checks, dict) else {}
         # An aimed check's ask and subject are kept only when set (real-people.md, 2): a plain check's record is as it was.
-        record = {**change.model_dump(mode="json", exclude={"type", *(key for key in ("ask_id", "subject", "treatment", "edge", "other")
-                                                                      if not getattr(change, key))}),
+        record = {**change.model_dump(mode="json", exclude={"type", *(
+            key for key in ("about", "ask_id", "subject", "treatment", "edge", "other", "first_band", "perks")
+            if not getattr(change, key))}),
                   "tick": int(writer.get(("simulation_state", "tick")) or 0)}
-        history = [row for row in checks.get("history") or () if isinstance(row, dict)]
-        writer.set(("simulation_state", "checks"), {"last": record, "history": [*history, record][-CHECKS_KEPT:]})
+        writer.set(("simulation_state", "checks"),
+                   {"last": record, "history": tries_book.kept(checks.get("history") or (), record)})
+    elif isinstance(change, PerkUsed):  # one count a day for the hero, whatever the skill; a respec leaves it alone
+        book = dict(writer.get(_PLAYER + ("perk_day",)) or {})
+        used = int(book.get("used") or 0) if book and int(book.get("day") or 0) == change.day else 0
+        writer.set(_PLAYER + ("perk_day",), {"day": change.day, "used": used + 1})
     elif isinstance(change, ConditionsChanged):
         conditions = [dict(condition) for condition in change.conditions]
         if change.actor_id == "player":
@@ -365,9 +368,9 @@ def _spend_points(writer: _Writer, change: PointsSpent) -> None:
     growth = _growth(writer)
     bought = growth["bought"]
     if change.kind == "skill":
+        # Only the rank bought changes: practice toward the ranks after it is kept (perks-and-styles.md, 3.2).
         practiced = int(dict(writer.get(_PLAYER + ("skills", change.skill_id)) or {}).get("practiced") or 0)
-        _set_skill(writer, change.skill_id, level=change.rank, practiced=max(practiced, change.rank),
-                   **({"xp": 0, "xp_to_next": 50 * (change.rank + 1)} if practiced <= change.rank else {}))
+        _set_skill(writer, change.skill_id, level=change.rank, practiced=max(practiced, change.rank))
         bought["skills"][change.skill_id] = int(bought["skills"].get(change.skill_id) or 0) + 1
     elif change.kind == "ability":
         unlocked = [str(item) for item in writer.get(("state", "ability_state", "unlocked")) or ()]
@@ -375,6 +378,8 @@ def _spend_points(writer: _Writer, change: PointsSpent) -> None:
         ranks = dict(writer.get(("state", "ability_state", "ranks")) or {})
         writer.set(("state", "ability_state", "ranks"), {**ranks, change.ability_id: 1})
         bought["abilities"] = [*bought["abilities"], change.ability_id]
+        if change.perk:  # what the rules read of a perk, kept beside the growth it came from (rules/perks.py)
+            growth["perks"] = [*(dict(row) for row in growth.get("perks") or ()), dict(change.perk)]
     else:
         writer.set(_PLAYER + ("stats", change.attribute), change.value)
         if isinstance(writer.get(("state", "player")), dict):
@@ -404,6 +409,7 @@ def _refund_points(writer: _Writer, change: PointsRefunded) -> None:
             writer.set(("state", "player", "stats", attribute), value)
     growth = _growth(writer)
     growth["bought"] = {"skills": {}, "abilities": [], "attributes": {}}
+    growth.pop("perks", None)  # every perk was bought, so every one is forgotten
     _set_player(writer, "growth", growth)
     _shrink_pools(writer, change.max_hp_loss, change.max_stamina_loss, change.max_mana_loss)
 

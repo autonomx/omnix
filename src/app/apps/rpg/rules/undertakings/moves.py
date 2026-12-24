@@ -169,7 +169,8 @@ def _trust(at: _At, npc: str) -> int:
 def _check(at: _At, kind: str, target: str, difficulty: int) -> Any:
     from app.apps.rpg.rules.checks import check
 
-    return check(at.simulation, kind, target, turn_key=at.turn_key or at.event(kind), difficulty=difficulty)
+    return check(at.simulation, kind, target, turn_key=at.turn_key or at.event(kind), difficulty=difficulty,
+                 second_chance=True)
 
 
 def _passed(tried: Any) -> bool:

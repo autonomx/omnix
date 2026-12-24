@@ -44,8 +44,8 @@ from .changes_hero import (
     CampaignEnded, CheckResolved, ConditionsChanged, DefeatRecorded, DeviceUsed, EffectEnded, EffectGained,
     EndedBy as EndedBy, ExperienceGained, Foraged, HeroNameHeard, HotbarChanged, HpChanged, ItemAdded, ItemDropped,
     ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped, LevelReached, MaximumsChanged, NeedsChanged, NeedsSet,
-    PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken, ServiceUsed,
-    SkillProgressed, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
+    PerkUsed, PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken,
+    ServiceUsed, SkillProgressed, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
 )
 from .changes_intrigue import (
     CaptiveFreed, CaptiveLed, CaptiveTaken, CaptiveTold, CaptorsGone, GuiseDropped, GuiseLooked, GuiseMade, GuiseTied,
@@ -138,6 +138,7 @@ StateChange = Annotated[
     | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | AffectionChanged | RomanceStageChanged
     | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
+    | PerkUsed
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | DeedCounted | FactLearned
     | StandingChanged | PhaseEntered | GuardSet | DirectionTracked

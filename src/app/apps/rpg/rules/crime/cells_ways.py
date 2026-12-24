@@ -105,7 +105,8 @@ def _talked(simulation: Mapping[str, Any], choice: str, *, turn_key: str) -> cel
 
     npc_id = turnkey(simulation)
     tried = check(simulation, CHECKS[choice], npc_id, turn_key=turn_key,
-                  difficulty=EASIER if trust_met(simulation, npc_id) >= TRUSTED else cells.ESCAPE_DIFFICULTY)
+                  difficulty=EASIER if trust_met(simulation, npc_id) >= TRUSTED else cells.ESCAPE_DIFFICULTY,
+                  second_chance=True)
     if tried.band == "failure":
         return cells.caught(simulation, changes=tried.changes, lines=tried.lines, rolls=tried.rolls)
     return cells.away(simulation, turn_key=turn_key, changes=tried.changes,
@@ -240,7 +241,8 @@ def break_in(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> Tr
     dressed = _in_their_dress(simulation, law_id, here, turn_key=turn_key)
     if dressed is not None:
         return dressed
-    rolled = check(simulation, "pick_lock", f"{EVIDENCE}:{law_id}", turn_key=turn_key, difficulty=CHEST)
+    rolled = check(simulation, "pick_lock", f"{EVIDENCE}:{law_id}", turn_key=turn_key, difficulty=CHEST,
+                   second_chance=True, quick_work=True)
     changes: list[StateChange] = [change for change in rolled.changes if not isinstance(change, RegardChanged)]
     lines = [*rolled.lines[:1], *rolled.lines[2:]]
     if rolled.band in N.DONE_BANDS:
@@ -251,7 +253,7 @@ def break_in(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> Tr
     done = S._committed(simulation, N.present(simulation, ""), kind="break_in", act_id=S.act_id_for(turn_key, 0),
                         law_id=law_id, place_id=here, victim_id="", taken=[], value=0, band=rolled.band,
                         turn_key=turn_key, changes=changes, lines=lines, rolls=tuple(rolled.rolls))
-    return Tried(done.changes, done.lines, rolled.minutes or MINUTES, rolls=tuple(rolled.rolls), arrest=done.arrest,
+    return Tried(done.changes, done.lines, rolled.minutes, rolls=tuple(rolled.rolls), arrest=done.arrest,
                  attacker=done.attacker)
 
 

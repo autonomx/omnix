@@ -61,7 +61,8 @@ from .play_sections_people import (
 from .play_sections_professions import Professions
 from .play_sections_quests import (
     _attacks_hold, BestiaryPlay, CharacterEffect as CharacterEffect, CreatureAttack, CreatureHarm, CreaturePhase,
-    CreaturePower, CreatureStats, FactEffect, LevelRange, LootDrop, PowerSource, QuestPlay, QuestStep, QuestWay,
+    CreaturePower, CreatureStats, FactEffect, LevelRange, LootDrop, Moves, Pace, PowerSource, QuestPlay, QuestStep,
+    QuestWay, Reach, Size, Tactics,
 )
 
 SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "deed_facts",
@@ -112,10 +113,11 @@ def _error_code(error: ValidationError) -> str:
     return f"{location}:{message}" if location else message
 
 
-_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_escape", "recovers", "weakness_effect",
-                  "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
-                  "archetype", "levels", "family", "rank", "champion_names",
-                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries")
+BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_escape", "recovers", "weakness_effect",
+                 "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
+                 "archetype", "levels", "family", "rank", "champion_names",
+                 "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries",
+                 "moves", "tactics", "size", "reach", "pace")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -135,9 +137,9 @@ def _edits_as_a_section(row: Mapping[str, Any]) -> bool:
     return True
 
 
-def _plays(row: Mapping[str, Any]) -> bool:
-    """A bestiary row that says how its creature fights (numbers, behaviour or loot), beside its lore."""
-    return any(row.get(key) for key in _BESTIARY_PLAY)
+def plays(row: Any) -> bool:
+    """A bestiary row that says anything of how its creature plays, beside its lore."""
+    return isinstance(row, Mapping) and any(row.get(key) for key in BESTIARY_PLAY)
 
 
 def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tuple[str, ...]]:
@@ -191,7 +193,7 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
             authored.append(section)
     bestiary = [row for row in _rows(canon.get("bestiary")) if isinstance(row, Mapping)]
     parsed["bestiary"] = parse("bestiary", BestiaryPlay, bestiary)
-    if any(_plays(row) for row in bestiary):
+    if any(plays(row) for row in bestiary):
         authored.append("bestiary")
     quests = [quest_play_of(row) for row in _rows(canon.get("quests")) if isinstance(row, Mapping) and _quest_plays(row)]
     if quests:
@@ -464,6 +466,11 @@ class CreaturePlay(_Section):
     power_user: PowerSource | None = None
     ammunition: str = Field(default="", max_length=80)  # the shots it may leave (ammunition.md, 6)
     carries: Literal["bite", "none"] | None = None  # what its bite may give (disease-and-medicine.md, 13)
+    moves: Moves | None = None  # how it fights on the map (fight-tactics.md, 6 and 9)
+    tactics: Tactics | None = None
+    size: Size | None = None
+    reach: Reach | None = None
+    pace: Pace | None = None
 
     @model_validator(mode="after")
     def _attacks(self) -> "CreaturePlay":
@@ -526,12 +533,12 @@ def _dump(model: BaseModel) -> dict[str, Any]:
 def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
     """The sections a revision's canon carries, as the editor's draft (the rows that are valid)."""
     sections, _findings = parse_play_sections(canon)
-    plays = []
+    creatures = []
     for row in _rows(_mapping(canon).get("bestiary")):
-        if isinstance(row, Mapping) and _plays(row):
-            candidate = {key: row[key] for key in ("id", *_BESTIARY_PLAY) if row.get(key)}
+        if plays(row):
+            candidate = {key: row[key] for key in ("id", *BESTIARY_PLAY) if row.get(key)}
             try:
-                plays.append(_dump(CreaturePlay.model_validate(candidate)))
+                creatures.append(_dump(CreaturePlay.model_validate(candidate)))
             except ValidationError:
                 continue
     return {
@@ -541,7 +548,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "routines": [_dump(row) for row in sections.routines],
         "knowledge": [_dump(row) for row in sections.knowledge],
         "pressures": [_dump(row) for row in sections.pressures],
-        "bestiary": plays,
+        "bestiary": creatures,
         "quests": [_dump(row) for row in sections.quests],
         "fact_effects": [_dump(row) for row in sections.fact_effects],
         **({"deed_facts": [_dump(row) for row in sections.deed_facts]} if sections.deed_facts else {}),
@@ -627,12 +634,12 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["professions"] = draft.professions.kept()
         else:
             canon.pop("professions", None)
-    plays = {row.id: row for row in draft.bestiary}
-    if plays or "bestiary" in canon:
+    played = {row.id: row for row in draft.bestiary}
+    if played or "bestiary" in canon:
         creatures = []
         for row in lore_rows(canon, "bestiary"):
-            lore = {key: value for key, value in row.items() if key not in _BESTIARY_PLAY}
-            play = plays.pop(str(row.get("id") or ""), None)
+            lore = {key: value for key, value in row.items() if key not in BESTIARY_PLAY}
+            play = played.pop(str(row.get("id") or ""), None)
             creatures.append({**lore, **({key: value for key, value in _dump(play).items() if key != "id"}
                                          if play is not None else {})})
         canon["bestiary"] = creatures  # a creature the world lacks is left out (unknown_creatures names it)
@@ -661,6 +668,7 @@ def unknown_creatures(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> tup
 
 
 __all__ = [
+    "BESTIARY_PLAY",
     "NAMES_PRICES",
     "SECTIONS",
     "group_ids_of",
@@ -683,6 +691,7 @@ __all__ = [
     "RoutineStep",
     "ShopOffer",
     "WorldPlaySections",
+    "plays",
     "WorldPressure",
     "authorship",
     "draft_findings",

@@ -51,9 +51,12 @@ def attribute_term(simulation: Mapping[str, Any], *attributes: str) -> dict[str,
 EDGES: dict[str, tuple[str, str]] = {
     "parting_blow": ("A parting blow", DISADVANTAGE),
     "saw_first": ("You saw them first", ADVANTAGE),  # the party's first blow of the fight, hit or miss
-    "flanking": ("Flanking", ADVANTAGE),  # a companion ordered to flank
+    "flanking": ("Flanking", ADVANTAGE),  # a companion ordered to flank; on the map, two on opposite sides
+    "knows_the_way": ("Trying again", ADVANTAGE),  # a perk's (perks-and-styles.md, 4.2)
     "tried_again": ("Tried again", DISADVANTAGE),  # the same check, here, within two hours
     "reeling": ("It is reeling", ADVANTAGE),  # its weakness was struck, until the hero's next turn is over
+    "fresh_foe": ("Nobody has hurt it", ADVANTAGE),  # a perk's: the hero's first blow at a foe still unhurt
+    "stooping": ("It stoops", ADVANTAGE),  # one too big for where it stands (fight-tactics.md, 9)
 }
 
 

@@ -34,6 +34,10 @@ STEP_CLEAR = 4  # of a whole turn's points, what leaving unstruck takes; the res
 PLAIN_FOE_BLOW = 5  # a creature that names no attacks strikes once, needs this, and uses up all it has left
 CHARGE_SQUARES = 6
 
+# -- what perks change (perks-and-styles.md, 4.2) ------------------------------------------------------------------------
+FREE_STEPS = 2  # of a turn's ordinary movement, with ``first_steps``
+PRESS_ON = {False: 2, True: 3}  # what a felled foe gives back, by whether the perk is the stronger form
+
 # -- foes (sections 3 and 6) ---------------------------------------------------------------------------------------------
 FOE_HEALTH = 2  # what stands against the party has this many times its health, and what comes once a turn is as large
 RUN = 16  # squares, or two for each point if that is more; half as far over difficult ground
@@ -168,11 +172,17 @@ def attack_price(attack: Mapping[str, Any]) -> int:
     return price(attack.get("points"), FULL)
 
 
-def attacks_used(row: Mapping[str, Any], points: int) -> list[dict[str, Any]]:
-    """The attacks a creature makes with ``points`` left: each in its order as often as its limit and the points
-    allow, one it can't pay for passed over. One that names none strikes once, when it can pay for that."""
-    named = attacks_of(row)
-    if not named:
+def attacks_fit(row: Mapping[str, Any], *, shoots: bool) -> list[dict[str, Any]]:
+    """A creature's shots, or its blows by hand (fight-tactics.md, 10); one that doesn't say which it is is either."""
+    return [attack for attack in attacks_of(row) if attack.get("mode") in {None, "", "shot" if shoots else "blow"}]
+
+
+def attacks_used(row: Mapping[str, Any], points: int, *, shoots: bool) -> list[dict[str, Any]]:
+    """The attacks a creature makes with ``points`` left, its shots or its blows: each in its order as often as its
+    limit and the points allow, one it can't pay for passed over. One that names none strikes once, when it can pay
+    for that."""
+    named = attacks_fit(row, shoots=shoots)
+    if not attacks_of(row):
         return [{}] if points >= PLAIN_FOE_BLOW else []
     used: list[dict[str, Any]] = []
     for attack in named:
@@ -184,15 +194,17 @@ def attacks_used(row: Mapping[str, Any], points: int) -> list[dict[str, Any]]:
     return used
 
 
-def least_blow(row: Mapping[str, Any]) -> int:
-    """The fewest points with which a creature strikes at all."""
-    return min((attack_price(attack) for attack in attacks_of(row)), default=PLAIN_FOE_BLOW)
+def least_blow(row: Mapping[str, Any], *, shoots: bool | None = None) -> int:
+    """The fewest points with which a creature strikes at all: with a shot or by hand (``shoots``), or either."""
+    named = attacks_of(row) if shoots is None else attacks_fit(row, shoots=shoots)
+    return min((attack_price(attack) for attack in named), default=PLAIN_FOE_BLOW)
 
 
 def worst_turn(row: Mapping[str, Any], *, most: int | None = None) -> int:
     """The most damage a creature's whole turn can do, with any number of points it could have left (up to ``most``)."""
     return max((sum(_whole(attack.get("damage_max"), _whole(row.get("damage_max"), 0))
-                    for attack in attacks_used(row, left)) for left in range((foes(row) if most is None else most) + 1)), default=0)
+                    for attack in attacks_used(row, left, shoots=shoots))
+                for left in range((foes(row) if most is None else most) + 1) for shoots in (False, True)), default=0)
 
 
 def run(points: int) -> int:
@@ -241,7 +253,8 @@ def told(parts: Sequence[tuple[str, int]]) -> str:
 
 
 __all__ = ["ABILITY_LEAST", "BARE_HANDS", "CHARGE_SQUARES", "CLOSE_IN", "FOE_HEALTH", "FOE_LEAST",
-           "FOE_MOST", "FULL", "HARD_SQUARE", "KIND_PRICES", "MOST", "OPEN_DOOR", "OPEN_GROUND", "PLAIN_FOE_BLOW", "PRICE_LEAST", "PRICE_MOST",
+           "FOE_MOST", "FREE_STEPS", "FULL", "HARD_SQUARE", "KIND_PRICES", "MOST", "OPEN_DOOR", "OPEN_GROUND", "PLAIN_FOE_BLOW", "PRESS_ON",
+           "PRICE_LEAST", "PRICE_MOST",
            "QUICKENED_MOST", "QUICKENED_TURNS", "RELOAD", "RELOAD_OF", "SLOWED", "SOURCE_WORDS", "SQUARE", "STEP_CLEAR", "TAKE_IN_HAND", "USE_ITEM", "ability_price", "affordable",
            "attack_price", "attacks_of", "attacks_used", "carried_damage", "comes_after", "counted", "damage", "drained", "foes", "for_a_foe",
            "from_dexterity", "heros", "item_share", "least_blow", "next_from_dexterity", "power_damage", "price", "run", "share", "slowed", "square", "told", "unspent",

@@ -8,6 +8,8 @@ from typing import Any, Mapping
 from app.apps.rpg.rules.contracts import public_canon
 from app.apps.rpg.foundation.safe_values import clean_text
 
+from .world_play_sections import BESTIARY_PLAY
+
 
 # Entities the world's author wrote: runtime lore never generates over them.
 AUTHORED_CANON = "published_world"
@@ -25,7 +27,11 @@ _OF_TRADES = frozenset({"teaches_patterns"})
 _LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "teaches_patterns", "wards", "captive"})
 _LEARNED_BY_ASKING = frozenset({"guise", "freed"})  # a quest's conditions (stealth-and-intrigue.md, 7 and 15)
 _NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "captive", "owes",
-                              "roams"}) | _OF_POWERS | _OF_TRADES
+                              "roams", "moves"}) | _OF_POWERS | _OF_TRADES
+# How a creature fights is learned by fighting it (fight-tactics.md, 15): what its author gives it for play, and the words
+# World Forge gave it that say the same.
+_OF_FIGHTS = frozenset({"moves", "tactics", "size", "reach", "pace", "fights_by", "fights_from", "build", "pace_word",
+                        "creature_archetype", "creature_behaviour", "creature_kind", "creature_company"})
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -202,7 +208,8 @@ def project_published_canon(
         for index, row in enumerate(_rows(bible.get(key)), start=1):
             entry_id = clean_text(row.get("id")) or f"{kind}:{index}"
             title = clean_text(row.get(title_field)) or _label(entry_id.split(":")[-1])
-            safe_row = {field: value for field, value in row.items() if field not in {"secrets", *_OF_POWERS}}
+            hidden = {"secrets", *_OF_POWERS, *((*_OF_FIGHTS, *BESTIARY_PLAY) if kind == "monster" else ())}
+            safe_row = {field: value for field, value in row.items() if field not in hidden}
             add(
                 _page(
                     document_id=f"lore:published:{_slug(entry_id)}",

@@ -31,10 +31,10 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import held_abilities
-from app.apps.rpg.rules.combat import points, quickened
+from app.apps.rpg.rules.combat import distance, points, quickened
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
-from app.apps.rpg.rules.powers import contract, finding, opening, paying, things
+from app.apps.rpg.rules.powers import contract, finding, leavings, opening, paying, things
 from app.apps.rpg.rules.powers.trail import Use
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost_gained
@@ -60,6 +60,15 @@ class FightEffect:
     power: contract.Power | None = None  # the power it is, with its own sums, kind of harm and shape (powers.md)
     clears: tuple[str, ...] = ()  # the conditions it ends on whoever it mends (powers.md, 6)
     aimed: bool = False  # a power for someone unwilling: once a turn, and rolled to hit
+    mends_to: int = 0  # how many squares off, on the map, it mends one of the party (``mends_as_far_as``)
+    leaves: leavings.Leaves | None = None  # what it puts on the ground (fight-tactics.md, 12)
+    pushes: int = 0  # the squares it sends back whoever it hits
+
+    @property
+    def only_leaves(self) -> bool:
+        """Whether it asks for a square and for nobody: what it leaves is all it does."""
+        return self.leaves is not None and not (self.strikes or self.aimed or self.heal or self.hinder or self.quickens
+                                                or self.restores or self.clears)
 
 
 def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -68,6 +77,32 @@ def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
     unlocked = {_s(ability_id) for ability_id in _l(_d(state.get("ability_state")).get("unlocked"))}
     return [_d(row) for row in _l(_d(state.get("ability_tree")).get("abilities"))
             if _s(_d(row).get("ability_id")) in unlocked and _s(_d(row).get("name"))]
+
+
+NAMED_WORDS = r"[^\W_]+"
+
+
+def by_itself(ability: Mapping[str, Any]) -> bool:
+    """Whether the ability is never used: a perk, any other passive one, or a trait. One with no kind is active."""
+    return (_s(ability.get("kind")) or "active") != "active"
+
+
+def named_by_itself(document: Mapping[str, Any], line: str) -> str:
+    """The id of the hero's own ability that works by itself and stands by name in ``line``, the longest name first;
+    "" for none, or where the line names one they can use. Asked only of a line read as using an ability: the reader
+    isn't shown these (perks-and-styles.md, 8)."""
+    def spaced(text: str) -> str:
+        return f" {' '.join(re.findall(NAMED_WORDS, text.casefold()))} "
+
+    said = spaced(line)
+
+    def stands(row: Mapping[str, Any]) -> bool:
+        return spaced(_s(row.get("name"))) in said
+
+    named = [row for row in known(document) if stands(row)]
+    if any(not by_itself(row) for row in named):
+        return ""
+    return _s(max(named, key=lambda row: len(_s(row.get("name"))), default={}).get("ability_id"))
 
 
 def find(document: Mapping[str, Any], ref: str) -> dict[str, Any] | None:
@@ -134,8 +169,12 @@ def pools(document: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
-    """Why the ability cannot be used now, in the game's words, or "" when it can."""
+    """Why the ability cannot be used now, in the game's words, or "" when it can. One that isn't active is never
+    used: it works by itself, and using it would be practice for nothing (perks-and-styles.md, 4.3)."""
     name = _s(ability.get("name"))
+    if by_itself(ability):
+        return (f"{name} is part of who you are: there is nothing to use." if ability.get("kind") == "narrative_trait"
+                else f"{name} works by itself when its moment comes.")
     if _s(held_abilities.sustained(_d(_sections.simulation_state_of(document))).get("ability_id")) == _s(ability.get("ability_id")):
         return f"You are holding {name} already."
     ready_at = int(_d(_d(_d(document.get("state")).get("ability_state")).get("ready_at")).get(_s(ability.get("ability_id"))) or 0)
@@ -194,10 +233,12 @@ def health_owed(document: Mapping[str, Any], ability: Mapping[str, Any]) -> int:
 
 
 def spend(document: Mapping[str, Any], ability: Mapping[str, Any], *, turn_key: str = "",
-          supplies: int | None = None) -> list[StateChange]:
+          supplies: int | None = None, teaches: bool = True) -> list[StateChange]:
     """Using it: its cost paid, with the things it takes and one of its uses (powers.md, 3), its cooldown begun (a
-    sustained one's only as it ends), what it readies or holds begun, and practice in the skill it hangs off (ability-trees.md), none for one that costs nothing: the story's alone.
-    ``supplies``: how many of the thing it takes, where a failed working keeps some (powers.md, 10)."""
+    sustained one's only as it ends), what it readies or holds begun, and practice in the skill it hangs off
+    (ability-trees.md), none for one that costs nothing: the story's alone. ``supplies``: how many of the thing it
+    takes, where a failed working keeps some (powers.md, 10). ``teaches``: a working repeated doesn't
+    (perks-and-styles.md, 3.3)."""
     paid, health = costs(ability, document), health_owed(document, ability)
     simulation = _d(_sections.simulation_state_of(document))
     changes: list[StateChange] = [*(paying.paid_in_health(document, health) if health else ()), *things.payment(simulation, ability, supplies=supplies)]
@@ -215,7 +256,7 @@ def spend(document: Mapping[str, Any], ability: Mapping[str, Any], *, turn_key: 
                                       cooldown=cooldown(ability, document))
     changes += _quickened(document, in_fight(ability).quickens)
     skill_id = _skill_of(document, ability)[0]
-    if skill_id and not plain and not held_abilities.story_only(ability):
+    if teaches and skill_id and not plain and not held_abilities.story_only(ability):
         changes += progression.practice(simulation, skill_id, PRACTICE_PER_USE)[0]
     return changes
 
@@ -250,7 +291,9 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
         elif amount < 0 and growth_tree.FOE_BLOW in counts_on:
             hinder, turns = hinder - amount, max(turns, int(op.get("duration_turns") or 1))
     squares = authored if isinstance(authored, int) and not isinstance(authored, bool) and authored > 2 else 0
-    power = contract.power_of(ability)
+    power, pushes = contract.power_of(ability), leavings.pushes_of(ability)
+    if power is None and pushes:  # a whole blow with what is in hand, by hand if its row says nothing (fight-tactics.md, 13)
+        strikes, reach = contract.strikes(ability), reach or "melee"
     if power is not None:  # what carries it says whether it strikes, and its own range how far it goes (powers.md, 4)
         strikes, damage = power.strikes, power.bonus
         if power.own:
@@ -262,7 +305,19 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
                        squares=squares, power=power, aimed=contract.aimed_at_a_foe(ability),
                        a_turn=AS_POINTS_ALLOW if power and power.plain else max(1, int(ability.get("a_turn") or 1)),
                        quickens=quickens, clears=contract.clears(ability),
-                       restores=restores, powered=powered(ability))
+                       restores=restores, powered=powered(ability), mends_to=mends_as_far_as(ability),
+                       leaves=power.leaves if power else None, pushes=pushes)
+
+
+def mends_as_far_as(ability: Mapping[str, Any]) -> int:
+    """How many squares an ability that mends goes on the map (fight-tactics.md, 8): the range it names; for a power
+    that names none a power's own, and for anything else as far as a hand."""
+    named, power = ability.get("range"), contract.power_of(ability)
+    if isinstance(named, int) and not isinstance(named, bool) and named > 0:
+        return named
+    if power is not None:
+        return power.squares or contract.REACH
+    return contract.REACH if _s(named) == "ranged" else contract.BY_HAND
 
 
 def powered(ability: Mapping[str, Any]) -> bool:
@@ -314,10 +369,21 @@ def restored_words(change: ResourcesChanged, tree: Mapping[str, Any]) -> str:
 
 def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     """Why using it would do nothing at all, in a fight or out of one: it only gives back stamina or power, and the hero
-    lacks none; it only finds or opens, and a fight is on; it only ends what a fight lays on someone, and none is. ""
+    lacks none; it only finds or opens, and a fight is on; it only ends what a fight lays on someone, and none is; it
+    only leaves something on a fight's ground, and there is no fight or none with squares (fight-tactics.md, 12). ""
     when it does something."""
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
-    fighting = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(document)))).get("active") is True
+    combat = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(document))))
+    fighting = combat.get("active") is True
+    leaves = leavings.leaves_of(ability) if contract.only_leaves(ability) else None
+    if leaves is not None and leaves.summons:  # it needs a fight, and no squares; whether there is room is the turn's to ask
+        from app.apps.rpg.rules.combat import summoning
+
+        return (summoning.why_not(_d(_sections.simulation_state_of(document)), combat, "player", leaves, _s(ability.get("name")))
+                if fighting else f"There is no fight to use {_s(ability.get('name'))} in.")
+    if leaves is not None and not (fighting and distance.on_the_grid(combat)):
+        name = _s(ability.get("name"))
+        return f"There is no ground marked out in this fight for {name} to lie on." if fighting else f"There is no fight to use {name} in."
     if fighting and (waits := waits_for_peace(ability)):
         return waits
     if fighting and (contract.only_finds_or_opens(ability) or contract.working_of(ability)[0]):
@@ -478,10 +544,11 @@ def set_hotbar(document: Mapping[str, Any], slot: str, ability_ref: str = "") ->
 
 def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
     effect = in_fight(ability)
-    return effect.strikes or effect.aimed or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores or bool(effect.clears)
+    return (effect.strikes or effect.aimed or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores
+            or bool(effect.clears) or effect.leaves is not None)
 
 
 __all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "health_owed", "in_fight", "known",
-           "needs_a_shooter", "not_ready",
+           "mends_as_far_as", "needs_a_shooter", "not_ready",
            "out_of_fight", "pools", "powered", "price", "restored", "restored_words",
            "set_hotbar", "spend"]

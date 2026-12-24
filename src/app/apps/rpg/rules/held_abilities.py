@@ -94,7 +94,7 @@ def uses(ability: Mapping[str, Any]) -> Uses:
 
 def story_only(ability: Mapping[str, Any]) -> bool:
     """Whether no effect of it counts at play: it costs nothing and has no cooldown (Q-631)."""
-    return bool(_l(ability.get("effect_ops"))) and not uses(ability).counts
+    return bool(_l(ability.get("effect_ops"))) and not uses(ability).counts and not (ability.get("leaves") or ability.get("pushes"))
 
 
 def _held(simulation: Mapping[str, Any]) -> dict[str, Any]:

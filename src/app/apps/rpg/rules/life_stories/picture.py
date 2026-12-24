@@ -26,12 +26,13 @@ def whom(kind: Any, about: Any) -> str:
 
 def _with_hero(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How they stand toward the hero, "" where the two have hardly met."""
-    from app.apps.rpg.rules.dialogue.disposition import relation_known, trust_met
+    from app.apps.rpg.rules.dialogue.disposition import relation_known
     from app.apps.rpg.rules.dialogue.plan import FRIENDLY_TRUST
+    from app.apps.rpg.rules.intrigue.esteem import shown_trust
 
     if not relation_known(simulation, npc_id):
         return ""
-    trust = trust_met(simulation, npc_id)
+    trust = shown_trust(simulation, npc_id)
     return FRIENDLY if trust >= FRIENDLY_TRUST else WARY if trust < 0 else NEUTRAL
 
 

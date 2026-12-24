@@ -52,7 +52,6 @@ STOOD_ASIDE_REGARD = -10  # the side that lost a fight the hero watched (Q-88: r
 TALKED_DOWN_REGARD = 5  # those the hero talked out of a fight with each other
 HELP_XP = 20  # a fight joined and won against people, who yield and pay no experience of their own
 STAND_ASIDE_MINUTES = 10
-TRY_MINUTES = 10
 
 
 @dataclass
@@ -531,7 +530,7 @@ def _try(simulation: Mapping[str, Any], encounter: dict[str, Any], *, turn_key: 
     situation = _d(encounter.get("situation"))
     person = next(iter(_l(encounter.get("strangers"))), "")
     tried = check(simulation, _s(situation.get("check")), person, turn_key=turn_key,
-                  difficulty=DIFFICULTIES[SITUATION_DIFFICULTY])
+                  difficulty=DIFFICULTIES[SITUATION_DIFFICULTY], second_chance=True, quick_work=True)
     changes, lines = list(tried.changes), list(tried.lines)
     done = tried.band != "failure"
     if done:
@@ -551,7 +550,7 @@ def _try(simulation: Mapping[str, Any], encounter: dict[str, Any], *, turn_key: 
                 changes.append(HpChanged(delta=-damage))
                 lines.append(f"It costs you {damage} health.")
     ended, said = end(simulation, encounter, "tried" if done else "failed")
-    return Acted([*changes, *ended], [*lines, *said], minutes=tried.minutes or TRY_MINUTES,
+    return Acted([*changes, *ended], [*lines, *said], minutes=tried.minutes,
                  record={"kind": "check", **tried.record}, rolls=tried.rolls)
 
 

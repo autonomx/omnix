@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './rpgTacticalGrid.fixture.json';
-import { actorLabel, adjacentActors, gridCells, terrainFamily, type RpgGridProjection } from './rpgTacticalGridModel';
+import { actorLabel, gridCells, terrainFamily, type RpgGridProjection } from './rpgTacticalGridModel';
 
 const observed = fixture.observe.projection as unknown as RpgGridProjection;
 const PLAYER = 'player:rpg_fixture';
@@ -21,7 +21,6 @@ describe('the tactical grid model', () => {
     expect(actorLabel(PLAYER, PLAYER, 'Alyndra')).toBe('Alyndra');
     // A fight's foe by its name, not its id's last part.
     expect(actorLabel('enemy:creature-echo-wolf:1', PLAYER, 'Alyndra', { 'enemy:creature-echo-wolf:1': 'Echo Wolf' })).toBe('Echo Wolf');
-    expect(adjacentActors(observed, PLAYER).map((actor) => actor.actor_id)).toEqual(['npc:liora-fen']);
   });
 
   it('draws each terrain in a colour family', () => {

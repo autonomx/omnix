@@ -97,9 +97,9 @@ def test_one_who_keeps_back_goes_for_the_foe_they_are_told_to_strike() -> None:
 
     combat = _combat(**{"enemy:a": {}, "enemy:b": {}})
     _blow(combat, "enemy:a", "npc:dace")
-    assert _aimed(combat, "npc:dace", "keeps_back", quiet=True, blows=[]) == ""  # not beside them: they stay where they are
+    assert _aimed(combat, "npc:dace", "keeps_back", None, quiet=True, blows=[]) == ""  # not beside them: they stay where they are
     combat["participants"]["npc:dace"]["strike_at"] = "enemy:b"
-    assert _aimed(combat, "npc:dace", "keeps_back", quiet=True, blows=[]) == "enemy:b"
+    assert _aimed(combat, "npc:dace", "keeps_back", None, quiet=True, blows=[]) == "enemy:b"
 
 
 def test_a_protector_guards_the_most_hurt_below_half_else_the_hero_and_a_front_member_goes_for_their_attacker() -> None:

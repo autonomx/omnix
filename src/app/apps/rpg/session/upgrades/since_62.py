@@ -116,8 +116,22 @@ def _to_v75_trades(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_trades(document)
 
 
-def _to_v76_a_storys_concern(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 76 (docs/rpg/design/life-stories-next.md, section 7): what each life story is about now, and what the
+def _to_v76_perks(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 76 (docs/rpg/design/perks-and-styles.md, section 7): a check's or a fight's row without the new fields
+    reads as it did, so nothing is written into old ones; the version alone keeps an older Omnix from dropping them."""
+    return document
+
+
+def _to_v77_fight_squares(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 77 (docs/rpg/design/fight-tactics.md): where a fight's people stand
+    (``session/upgrades/fight_squares.py``)."""
+    from app.apps.rpg.session.upgrades.fight_squares import upgrade_fight_squares
+
+    return upgrade_fight_squares(document)
+
+
+def _to_v78_a_storys_concern(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 78 (docs/rpg/design/life-stories-next.md, section 7): what each life story is about now, and what the
     turning points no chapter has told mean for it (``session/upgrades/life_stories.py``)."""
     from app.apps.rpg.session.upgrades.life_stories import upgrade_life_stories
 
@@ -139,7 +153,9 @@ SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (73, _to_v73_life_stories),
     (74, _to_v74_place_works),
     (75, _to_v75_trades),
-    (76, _to_v76_a_storys_concern),
+    (76, _to_v76_perks),
+    (77, _to_v77_fight_squares),
+    (78, _to_v78_a_storys_concern),
 )
 
 __all__ = ["SINCE_62"]

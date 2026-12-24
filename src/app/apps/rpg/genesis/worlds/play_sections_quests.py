@@ -6,9 +6,13 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.apps.rpg.rules.combat.afflictions import KINDS as CONDITIONS, STRENGTH_MOST
+from app.apps.rpg.rules.combat.distance import PACES, REACHES, SIZES
+from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.combat.points import BASE, FOE_LEAST, FOE_MOST, PRICE_LEAST, PRICE_MOST
+from app.apps.rpg.rules.combat.tactics import TACTICS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
+from app.apps.rpg.rules.powers import leavings
 from app.apps.rpg.rules.powers.contract import AREA_REACH, OWN_PRICE, REACH_MOST, SOURCES
 from app.apps.rpg.rules.powers.harm import HarmKind
 
@@ -30,6 +34,13 @@ class LevelRange(_Section):
 
 PowerSource = Literal[SOURCES]
 PowerCondition = Literal[CONDITIONS]
+# How a creature fights on the map (fight-tactics.md, 6 and 9): how it likes to stand and move, whom it goes for, how many
+# squares a side its body has, how far it strikes by hand, and how fast it walks.
+Moves = Literal[HABITS]
+Tactics = Literal[TACTICS]
+Size = Literal[SIZES]
+Reach = Literal[REACHES]
+Pace = Literal[PACES]
 
 
 class CreatureStats(_Section):
@@ -58,6 +69,7 @@ class CreatureAttack(_Section):
     damage_max: int = Field(ge=1, le=200)
     a_turn: int | None = Field(default=None, ge=1, le=7)
     mode: Literal["blow", "shot"] = "blow"
+    pushes: int | None = Field(default=None, ge=1, le=leavings.PUSH_MOST)  # the squares it sends back whoever it hits
 
     @model_validator(mode="after")
     def _range(self) -> "CreatureAttack":
@@ -66,9 +78,38 @@ class CreatureAttack(_Section):
         return self
 
 
+class CreatureLeaves(_Section):
+    """What a creature's power leaves on the ground of a fight, or the creature it calls to fight beside it
+    (fight-tactics.md, 12). A barrier is an author's slip, told by its own code (``creature_findings``)."""
+
+    kind: Literal[leavings.KINDS]
+    turns: int | None = Field(default=None, ge=1, le=leavings.TURNS_MOST)
+    squares: Literal["one", "burst"] | int | None = None
+    health: int | None = Field(default=None, ge=leavings.HEALTH_LEAST, le=leavings.HEALTH_MOST)
+    sight: bool | None = None
+    harm: HarmKind | None = None
+    damage_min: int | None = Field(default=None, ge=1, le=leavings.HARM_LIMIT)
+    damage_max: int | None = Field(default=None, ge=1, le=leavings.HARM_LIMIT)
+    creature: str = Field(default="", max_length=160)  # the one that is called, by its id
+
+    @model_validator(mode="after")
+    def _by_its_kind(self) -> "CreatureLeaves":
+        if (self.kind == leavings.SUMMON) != bool(self.creature):
+            raise ValueError("creature_summoning_and_whom_it_calls_go_together")
+        if self.kind == leavings.HAZARD:
+            if self.harm is None:
+                raise ValueError("creature_hazard_names_no_harm")
+            if isinstance(self.squares, int):
+                raise ValueError("creature_hazard_is_one_square_or_a_burst")
+            if (self.damage_min or leavings.HARM_LEAST) > (self.damage_max or leavings.HARM_MOST):
+                raise ValueError("creature_hazard_damage_max_below_min")
+        return self
+
+
 class CreaturePower(_Section):
     """One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it
-    does (harm of a kind, a condition, or both; its damage as written is all of it) and the turns it rests after."""
+    does (harm of a kind, a condition, or both; its damage as written is all of it; a push, or what it leaves on the
+    ground: fight-tactics.md, 12) and the turns it rests after."""
 
     name: str = Field(min_length=1, max_length=80)
     power: PowerSource
@@ -81,10 +122,12 @@ class CreaturePower(_Section):
     condition: PowerCondition | None = None
     strength: int | None = Field(default=None, ge=1, le=STRENGTH_MOST)  # of its condition; by its level when left out
     rest: int = Field(default=0, ge=0, le=6)
+    pushes: int | None = Field(default=None, ge=1, le=leavings.PUSH_MOST)
+    leaves: CreatureLeaves | None = None
 
     @model_validator(mode="after")
     def _whole(self) -> "CreaturePower":
-        if self.damage_max is None and self.condition is None:
+        if self.damage_max is None and self.condition is None and self.pushes is None and self.leaves is None:
             raise ValueError("creature_power_does_nothing")
         if (self.damage_max is None) != (self.harm is None):
             raise ValueError("creature_power_damage_and_its_kind_go_together")
@@ -96,10 +139,7 @@ class CreaturePower(_Section):
 
 
 def _attacks_hold(points: int | None, attacks: tuple[CreatureAttack, ...], powers: tuple[CreaturePower, ...] = ()) -> None:
-    """A creature's attacks are all blows or all shots, for now, and each can be paid for (action-points.md, 6), as
-    each of its powers can."""
-    if len({attack.mode for attack in attacks}) > 1:
-        raise ValueError("creature_attacks_mix_blows_and_shots")
+    """Each of a creature's attacks can be paid for (action-points.md, 6), as each of its powers can."""
     if any(attack.points > (points or BASE) for attack in attacks):
         raise ValueError("creature_attack_dearer_than_its_points")
     if any(power.points > (points or BASE) for power in powers):
@@ -129,7 +169,8 @@ class CreatureHarm(_Section):
 
 class CreaturePhase(_Section):
     """A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its
-    weakness bare; ``told`` is said when it begins."""
+    weakness bare; ``told`` is said when it begins. It may fight another way from then on (fight-tactics.md, 6); what it
+    doesn't name stays."""
 
     at: float = Field(gt=0, lt=1)
     defense_bonus: int = Field(default=0, ge=-10, le=10)
@@ -137,6 +178,9 @@ class CreaturePhase(_Section):
     calls_ally: bool = False
     exposes_weakness: bool = False
     told: str = Field(default="", max_length=300)
+    moves: Moves | None = None
+    tactics: Tactics | None = None
+    pace: Pace | None = None
 
 
 class LootDrop(_Section):
@@ -192,6 +236,12 @@ class BestiaryPlay(BaseModel):
     ammunition: str = Field(default="", max_length=80)
     # The kind of illness its bite may give (disease-and-medicine.md, 13); "none" where its lore says one and it has none.
     carries: Literal["bite", "none"] | None = None
+    # How it fights on the map (fight-tactics.md, 6 and 9): by its archetype and its size when left out.
+    moves: Moves | None = None
+    tactics: Tactics | None = None
+    size: Size | None = None
+    reach: Reach | None = None
+    pace: Pace | None = None
 
     @model_validator(mode="after")
     def _attacks(self) -> "BestiaryPlay":

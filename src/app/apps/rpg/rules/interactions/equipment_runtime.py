@@ -7,7 +7,7 @@ before definitions, which the upgrade gives every row) is read as its definition
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -78,23 +78,28 @@ def worn_pieces(simulation: Mapping[str, Any], actor_id: str = "player", *,
                 worn: Mapping[str, str] | None = None) -> list[dict[str, Any]]:
     """Each worn piece: its slot, id, definition, name, kind, handling and the numbers it gives the wearer now;
     ``worn``, the slots as a change would leave them, in place of what is worn."""
-    items, equipment, level = _store(simulation, actor_id)
+    level = _store(simulation, actor_id)[2]
+    return [{"slot": slot, "item_id": _key(item), "definition_id": _s(snap.get("definition_id")),
+             "name": _s(item.get("name")), "kind": _s(snap.get("kind")),
+             "handling": [_s(word) for word in _l(snap.get("handling"))],
+             "stats": gear.row_for(snap, level), "bonuses": gear.bonuses_for(snap, level),
+             "material": _s(snap.get("material")),
+             **({"points": snap["points"]} if snap.get("points") else {})}
+            for slot, item, snap in worn_snapshots(simulation, actor_id, worn=worn)]
+
+
+def worn_snapshots(simulation: Mapping[str, Any], actor_id: str = "player", *,
+                   worn: Mapping[str, str] | None = None) -> Iterator[tuple[str, dict[str, Any], dict[str, Any]]]:
+    """Each worn slot, the thing in it and its snapshot, with nothing worked out: for a rule that asks only what is
+    worn."""
+    items, equipment, _ = _store(simulation, actor_id)
     if worn is not None:
         equipment = {_s(slot): _s(item) for slot, item in worn.items() if _s(item)}
     by_id = {_key(item): item for item in items}
-    pieces = []
     for slot, item_id in equipment.items():
         item = by_id.get(item_id)
-        if item is None:
-            continue
-        snap = gear_of(simulation, item)
-        pieces.append({"slot": slot, "item_id": item_id, "definition_id": _s(snap.get("definition_id")),
-                       "name": _s(item.get("name")), "kind": _s(snap.get("kind")),
-                       "handling": [_s(word) for word in _l(snap.get("handling"))],
-                       "stats": gear.row_for(snap, level), "bonuses": gear.bonuses_for(snap, level),
-                       "material": _s(snap.get("material")),
-                       **({"points": snap["points"]} if snap.get("points") else {})})
-    return pieces
+        if item is not None:
+            yield slot, item, gear_of(simulation, item)
 
 
 def project_equipment_stats(simulation: Mapping[str, Any], *, actor_id: str = "player",

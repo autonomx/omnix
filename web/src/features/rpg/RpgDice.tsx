@@ -128,6 +128,7 @@ function RpgDie({ roll, settled, face, otherFace }: { roll: RpgDiceRollPreview; 
         {against ? <span className="rpg-die-against">vs {roll.against_label || 'Difficulty'} {roll.against}</span> : null}
         <RpgDiceTerms terms={roll.terms} />
         {edge ? <span className="rpg-die-edge">{edge}</span> : null}
+        {(roll.notes ?? []).map((note) => <span className="rpg-die-note" key={note}>{note}</span>)}
       </div>
       {result ? <span className="rpg-die-result" hidden={!settled}>{RESULT_WORDS[result] ?? result}</span> : null}
     </figure>

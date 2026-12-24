@@ -334,6 +334,7 @@ def _examples(doc: dict) -> list:
         (c.FactEffectsAdded(quest_id="gm:c:story", effects=[{"when": {"quest:gm:c:story:ending": "e1"}}]), doc),
         (_peopled(here), doc),
         (c.PersonDeepened(npc_id="pop:00000000:wren"), reduce(doc, [_peopled(here)])[0]),
+        (c.PerkUsed(day=3), doc),
         (c.PointsSpent(kind="attribute", points=1, attribute="strength", value=12),
          reduce(doc, [c.LevelReached(level=2, xp=0, xp_to_next=200, unspent_points=2, points_gained=2)])[0]),
         (c.PointsRefunded(points=1, attributes={"strength": 11}), doc),

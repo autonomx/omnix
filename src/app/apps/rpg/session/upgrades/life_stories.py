@@ -1,4 +1,4 @@
-"""Version 76 (docs/rpg/design/life-stories-next.md, section 7): a life story is about one thing, its concern.
+"""Version 78 (docs/rpg/design/life-stories-next.md, section 7): a life story is about one thing, its concern.
 
 Each story gets the one it opened on, followed to what that has left behind since: else it would end on the first day
 after the upgrade. Its turning points get what they mean for the concern. Those with no meaning leave the ones no

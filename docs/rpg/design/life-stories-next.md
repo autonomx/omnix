@@ -1,6 +1,6 @@
 # Life stories, the next step: chapters that carry the story
 
-**Status:** fifth draft, 2026-12-23. Being built on branch `rpg-life-stories` (document version 74): steps 1 to 3 of
+**Status:** fifth draft, 2026-12-23. Being built on branch `rpg-life-stories` (document version 78): steps 1 to 3 of
 section 7 are done, and section 10 says what they measured. A Claude agent reviewed it in four rounds and is
 satisfied; Codex had no usage left and read none of it ([what the reviews found](life-stories-next-reviews.md)). The
 fifth draft only takes the last round's three minor points. It builds on [life-stories.md](life-stories.md), whose steps 1

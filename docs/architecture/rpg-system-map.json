@@ -441,6 +441,7 @@
       "paths": [
         "src/app/apps/rpg/edge/api/web_contracts*",
         "src/app/apps/rpg/edge/api/route_contracts.py",
+        "src/app/apps/rpg/edge/api/grid_contracts.py",
         "src/app/apps/rpg/edge/api/hermes_web_contracts.py"
       ],
       "key_files": [
@@ -1063,11 +1064,10 @@
       "id": "maps",
       "label": "Maps & grids",
       "layer": "world",
-      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: ways and their price, reach, cover and foes' walks (tactical_field.py).",
+      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: who has which square and who comes on (tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), what powers left lying there (tactical_leavings.py), everyone else's walks (tactical_walks.py), where a companion may be sent and what they walk for (tactical_members.py), and the hero's own (tactical_field.py).",
       "paths": [
         "src/app/apps/rpg/world/map_*",
-        "src/app/apps/rpg/world/tactical_spatial.py",
-        "src/app/apps/rpg/world/tactical_field.py",
+        "src/app/apps/rpg/world/tactical_*",
         "src/app/apps/rpg/world/grid_runtime_performance*",
         "src/app/apps/rpg/world/persistence/"
       ],
@@ -1081,10 +1081,14 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_drawn_maps.py",
-        "src/tests/unit/rpg/test_interior_grid.py"
+        "src/tests/unit/rpg/test_interior_grid.py",
+        "src/tests/unit/rpg/test_fight_on_the_grid.py",
+        "src/tests/unit/rpg/test_fight_squares.py",
+        "src/tests/unit/rpg/test_grid_orders.py"
       ],
       "docs": [
-        "docs/rpg/design/maps.md"
+        "docs/rpg/design/maps.md",
+        "docs/rpg/design/fight-tactics.md"
       ]
     },
     {
@@ -1206,7 +1210,7 @@
       "id": "combat",
       "label": "Combat & creatures",
       "layer": "rules",
-      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
+      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; what a companion does about their own square on a map (members.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); what the hero's perks do in a fight (fight_perks.py); abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
       "paths": [
         "src/app/apps/rpg/rules/combat/",
         "src/app/apps/rpg/rules/ability_use.py",
@@ -1227,10 +1231,13 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_fight.py",
+        "src/tests/unit/rpg/test_companions_on_the_grid.py",
+        "src/tests/unit/rpg/test_ground_of_a_fight.py",
         "src/tests/unit/rpg/test_encounters.py"
       ],
       "docs": [
         "docs/rpg/design/combat.md",
+        "docs/rpg/design/fight-tactics.md",
         "docs/rpg/design/action-points.md",
         "docs/rpg/design/ammunition.md",
         "docs/rpg/design/edge-reactions-and-sustain.md",
@@ -1242,7 +1249,7 @@
       "id": "powers",
       "label": "Powers",
       "layer": "rules",
-      "summary": "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is accepted (contract.py), the kinds of harm and how each kind of creature stands to them (harm.py), and a power's own sums to hit and to harm (blow.py). A fight plays them: who an area takes (combat/areas.py) and what an aimed one may reach (combat/aims.py), and the condition one leaves, with its roll and its end (combat/afflictions.py). Outside a fight a power finds, opens a lock and mends (finding.py). Foes have them too (combat/foe_powers.py, foe_casting.py, foe_warnings.py): a strong one is gathered a turn ahead and told, and can be scattered or stepped out of. Companions pick them on their path (party/member_powers.py) and use them by themselves or as told (combat/companion_powers.py, party/powers.py). A world's sources and kinds are kept beside its creatures (world.py). How a world has its powers: what one needs, takes and counts (things.py, paying.py), what it risks (risk.py, trail.py), who notices (noticed.py) and where it is forbidden (crime/forbidden.py, crime/licences.py), how it is found or taught (learning.py) and the bond that lends it (bond.py). Powers worked over hours (workings.py) and a place's own wards, which bar, see or hold until one gives way (wards.py, opening.py).",
+      "summary": "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is accepted (contract.py), what one leaves on the ground of a fight (leavings.py), the kinds of harm and how each kind of creature stands to them (harm.py), and a power's own sums to hit and to harm (blow.py). A fight plays them: who an area takes (combat/areas.py) and what an aimed one may reach (combat/aims.py), and the condition one leaves, with its roll and its end (combat/afflictions.py). Outside a fight a power finds, opens a lock and mends (finding.py). Foes have them too (combat/foe_powers.py, foe_casting.py, foe_warnings.py): a strong one is gathered a turn ahead and told, and can be scattered or stepped out of. Companions pick them on their path (party/member_powers.py) and use them by themselves or as told (combat/companion_powers.py, party/powers.py). A world's sources and kinds are kept beside its creatures (world.py). How a world has its powers: what one needs, takes and counts (things.py, paying.py), what it risks (risk.py, trail.py), who notices (noticed.py) and where it is forbidden (crime/forbidden.py, crime/licences.py), how it is found or taught (learning.py) and the bond that lends it (bond.py). Powers worked over hours (workings.py) and a place's own wards, which bar, see or hold until one gives way (wards.py, opening.py).",
       "paths": [
         "src/app/apps/rpg/rules/powers/"
       ],
@@ -5091,6 +5098,7 @@
     "src/app/apps/rpg/edge/api/feature_routes/rpg_tactical_spatial_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_trades_routes.py": "crafts",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_world_*": "world_routes",
+    "src/app/apps/rpg/edge/api/grid_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/hermes_web_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/payloads/": "play_routes",
     "src/app/apps/rpg/edge/api/payloads/health_view.py": "health",
@@ -5347,8 +5355,7 @@
     "src/app/apps/rpg/world/persistence/": "maps",
     "src/app/apps/rpg/world/population_unit.py": "social",
     "src/app/apps/rpg/world/social/": "social",
-    "src/app/apps/rpg/world/tactical_field.py": "maps",
-    "src/app/apps/rpg/world/tactical_spatial.py": "maps",
+    "src/app/apps/rpg/world/tactical_*": "maps",
     "src/app/composition/gateway/": "gateway",
     "src/app/composition/worker/": "job_worker",
     "src/app/jobs/": "job_worker",
