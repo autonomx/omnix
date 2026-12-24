@@ -352,3 +352,14 @@ Of `2729c280f9`. The fixes of round 1 hold, in the words of all three.
 | C7, major. With "Click to roll" on, "Use it anyway" asked the same again after each click: the offered roll forgot what the player had confirmed. "Go anyway" and a few older questions had the same fault before this plan | What the chosen card confirmed goes on to the roll that is offered |
 | C8, minor. The same standstill as A3 | See A3 |
 | C9, minor. A power aimed next showed the words of the square pointed at for the one before | Each aim starts with no square |
+
+### Round 3
+
+Of `52f1049bfe`, by the two who weren't satisfied. Both found the same new fault, made by the fix of A3; what else round 2 asked for holds. Verdicts: not satisfied, for that one major point.
+
+| Review point | What was done |
+|---|---|
+| A5 and R3-1, major. With another foe beside her, a companion sent round a named foe stayed and fought the one beside her, on open floor too: "no way" was asked only of ways that cost no blow | Asked of every way there is (`cut_off`). She takes the blow and goes, as section 21 says |
+| R3-2, older than this plan. An offered check lost what it was about, so a claim was rolled as a plain lie, against another number | The offered check keeps it |
+| R3-3, older than this plan. A typed "sneak into" was asked about again after the roll | The offered card keeps the way in |
+| Older than this plan. A card made by hand with a list where a word belongs raises an error, and isn't refused | Left: no client of ours sends one |

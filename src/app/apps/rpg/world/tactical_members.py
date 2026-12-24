@@ -135,6 +135,15 @@ class TacticalMembers(TacticalEntry):
         """Whether one can be got to from another over the ground, whoever stands on it."""
         return self._joined(self.body(combat, actor), self.body(combat, other))
 
+    def cut_off(self, combat: Mapping[str, Any], actor: str, target: str) -> bool:
+        """Whether no way at all leads one to where their hand gets to a foe, not even past those who would strike them
+        for it: a wall is between, or whoever stands in the only way."""
+        at, body = self._at(combat, actor), self.body(combat, target)
+        if at is None or not body:
+            return True
+        gets = self.within_hand(combat, actor, body)
+        return not (gets(at) or any(gets(cell) for cell in self.ways_of(combat, actor)))
+
     # -- squares something breaks over soon (section 11) -----------------------------------------------------------------
     def out_of_locked(self, combat: Mapping[str, Any], actor: str, most: int) -> Way | None:
         """Somebody's cheapest way, for ``most`` points, out of squares that something breaks over soon; one that leaves

@@ -448,10 +448,10 @@ def _goes_round(play: _Turn) -> None:
         _then(play, foe)
         return
     others = [one for one in named if one != foe]
-    cut_off = bool(told) and foe not in play.reached and play.ground.to_strike(play.combat, play.actor_id, foe) is None
+    cut_off = bool(told) and foe not in play.reached and play.ground.cut_off(play.combat, play.actor_id, foe)
     before = play.left
     _goes_for(play, [*others, foe] if cut_off else [foe] if told else [foe, *others], leaving=bool(told) and not cut_off)
-    if cut_off and play.left == before:  # one who keeps back too: they were sent to fight
+    if told and play.left == before:  # got nowhere; one who keeps back strikes too, for they were sent to fight
         play.hits(next(iter(play.reached), ""))
     if not play.over and (cut_off or foe in play.reached) and _s(play.row.get("no_way_round")) != foe:
         play.row["no_way_round"] = foe  # said once of each

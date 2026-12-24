@@ -8,10 +8,10 @@ from typing import Any
 import pytest
 
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.intent.reading import IntentCandidate
+from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
 from app.apps.rpg.rules.party.members import member
 from app.apps.rpg.session.turn import run
-from app.apps.rpg.session.turn.planning import PlannedAction
+from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 from app.apps.rpg.session.turn.roll_offer import offer_card, roll_first_scope
 from tests.support.rpg_grid import GridFight
 from tests.unit.rpg.test_companions_on_the_grid import BACK, FRONT, ROOM, SHARP, T1, TOUGH, _by, _fight, _flanked, _turn
@@ -132,3 +132,22 @@ def test_on_the_way_round_the_one_named_she_keeps_clear_of_the_others_where_she_
     _told(play, monkeypatch, "flank", T2)
     assert not [row for row in _by(_turn(play), T1) if row.get("target_id") == MIRA]
     assert play.who(MIRA)["cell"] == [10, 3]
+
+
+@pytest.mark.parametrize(("hero", "she", "beside", "named"), [((17, 4), (4, 4), (5, 4), (18, 4)), ((5, 4), (5, 6), (6, 6), (10, 5))])
+def test_on_open_floor_she_leaves_the_foe_beside_her_for_the_one_named(
+        monkeypatch: pytest.MonkeyPatch, hero: Any, she: Any, beside: Any, named: Any) -> None:
+    """Every way there costs her a blow, and there is a way: she isn't cut off."""
+    play = _fight(["." * 24 for _ in range(9)], hero, {MIRA: {"cell": she, "role": FRONT}}, beside, named, foe={**TOUGH, "moves": "hold"})
+    _told(play, monkeypatch, "flank", T2)
+    did = [row for _ in range(3) for row in _by(_turn(play), MIRA)]
+    assert {row["target_id"] for row in did if "hit" in row} == {T2} and T2 in play.who(MIRA)["reaches"]
+
+
+def test_an_offered_check_keeps_what_it_is_about_and_an_offered_way_in_stays_as_said() -> None:
+    claim = IntentCandidate(family="check", target_id="npc:orik", confidence=1.0, reason="check:deceive", slots=ReadingSlots(claim="belong"))
+    planned = plan_action(claim)
+    card = offer_card(planned, claim)
+    assert card == {"family": "check", "check": "deceive", "target_id": "npc:orik", "slots": {"claim": "belong"}}
+    sneaking = IntentCandidate(family="move", target_id="loc:house", target_kind="place", confidence=1.0, reason="check:sneak")
+    assert offer_card(plan_action(sneaking), sneaking)["enter"] == "sneak"
