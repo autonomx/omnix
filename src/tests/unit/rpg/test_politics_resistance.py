@@ -190,6 +190,18 @@ def test_a_job_ends_with_the_occupation() -> None:
     assert _jobs(document)[0]["status"] == "expired" and any("occupied no longer" in line for line in lines)
 
 
+@pytest.mark.parametrize("captive", [BRYN, MARTA])
+def test_a_job_ends_when_somebody_it_needs_is_taken_captive(captive: str) -> None:
+    """It would stay open without an end, and no other job is offered beside it."""
+    document = _taken(_turn(_held())[0])
+    [quest] = _jobs(document)
+    assert quest["resistance"]["job"] == X.WORD and quest["giver_id"] == BRYN
+    _sim(document)["politics"][X.S.CAPTIVES] = {captive: {"by": HAVEN}}
+    document, lines = _turn(document, present=())
+    assert [quest["status"] for quest in _jobs(document)] == ["expired"]
+    assert any(f"{_name(document, captive)} has been taken captive" in line for line in lines)
+
+
 # -- the ambush ---------------------------------------------------------------------------------------------------
 
 
@@ -283,6 +295,34 @@ def test_the_heros_word_counts_for_nothing_when_they_have_left(away: str) -> Non
 def test_calm_rolls_no_rising_without_the_hero() -> None:
     document, events = _rises(_held(influence=40, setting=0), 0)
     assert events == [] and _row(document)["resistance"] == 40
+
+
+def test_a_word_given_for_one_town_is_not_asked_for_in_another() -> None:
+    """The build's review: the second town's question took the place of the first promise, and the first rising was
+    then missed by nobody and said by nobody."""
+    document = _held(influence=40)
+    town, other = _town(document), "location:market-road:old-mill"
+    [war_id] = _sim(document)["politics"]["wars"]
+    held = _sim(document)["politics"]["wars"][war_id]["occupied"]
+    held[other] = dict(held[town])
+    given = {"place": other, "week": law.today(_sim(document)) // WEEK, "day": 0, "to": MARTA, "promised": True}
+    _sim(document)["politics"].setdefault("hero", {})["rising"] = dict(given)
+    assert X.acts(_sim(document), [BRYN]) == []
+    document, lines = _turn(document)
+    assert lines == [] and _sim(document)["politics"]["hero"]["rising"] == given
+    del _sim(document)["politics"]["wars"][war_id]["occupied"][other]  # freed since: the word binds nobody
+    assert X.acts(_sim(document), [BRYN])
+    document, lines = _turn(document)
+    assert "asks if you would fight in it" in lines[0] and _sim(document)["politics"]["hero"]["rising"]["place"] == town
+
+
+def test_a_promise_for_a_town_freed_since_says_nothing_of_a_rising() -> None:
+    document = _promised()
+    [war_id] = _sim(document)["politics"]["wars"]
+    del _sim(document)["politics"]["wars"][war_id]["occupied"][_town(document)]
+    after, events = _rises(document, 200)
+    assert not [event for event in events if event["kind"].startswith("rising")]
+    assert "rising" not in _sim(after)["politics"]["hero"]
 
 
 def test_a_promised_rising_that_is_no_longer_possible_is_off() -> None:

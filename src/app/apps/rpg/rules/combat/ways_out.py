@@ -228,7 +228,8 @@ def go_quietly(scene: Scene, *, asked: bool = False) -> str:
         return "There are no cells to take you to. Pay, talk, break away, or fight."
     scene.changes.extend(went)
     scene.said.extend(said)
-    _ends(scene, "combat_went_quietly", "went_quietly")
+    heard = asked and any(getattr(change, "awaiting", False) for change in went)
+    _ends(scene, "combat_went_quietly", "went_quietly", why="asked_hearing" if heard else "")
     return ""
 
 

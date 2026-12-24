@@ -75,12 +75,39 @@ def of_seller(simulation: dict[str, Any], scene: SceneView, reading: IntentCandi
                    confidence=max(TRUSTED, reading.confidence))
 
 
-def swap(readings: list[IntentCandidate], text: str) -> IntentCandidate | None:
+_DEALS = re.compile(r"\b(?:trade|swap|exchange|barter|take|give|offer)\b", re.I)
+_FOR = re.compile(r"\bfor\b", re.I)
+_NEXT_ACT = re.compile(  # between the deal's verb and "for" another thing begins: the "for" is that one's
+    r"(?:\band\b|\bthen\b|[,;.!?])\s*(?:then\s+|i(?:'ll| will)?\s+)*(?:buy|purchase|take|get|grab|order|pay|ask|look|search|wait|go|"
+    r"head|leave|eat|drink|rent|hire|pick|sleep|rest|walk|use|sell|talk|speak|call|reach|hunt|settle|spend|stay)\b", re.I)
+_NOT_A_THING = re.compile(r"\b(?:road|journey|trip|way|walk|ride|trouble|help|now|later|free|nothing|good|luck|safekeeping|tonight|"
+                          r"today|tomorrow|evening|morning|supper|dinner|lunch|breakfast|me|us|myself|him|her|them)\b", re.I)
+
+
+def _one_deal(scene: SceneView, given: str, got: str, text: str) -> bool:
+    """Whether "for" joins the two things: what comes straight after it is the thing got, or the thing given stands
+    before it and no word of a use or a time after. "I sell my knife to Pell and take a room for the night" is two acts."""
+    what_is_given, what_is_got = scene.entity(given), scene.entity(got)
+    for deal in _DEALS.finditer(text):
+        for joint in _FOR.finditer(text, deal.end()):
+            before = text[deal.end():joint.start()]
+            after = " ".join(_words(_NEXT_ACT.split(text[joint.end():], maxsplit=1)[0]).split()[:7])
+            if _NEXT_ACT.search(before):
+                break
+            if what_is_got is not None and _named_in(what_is_got, f" {after} "):
+                return True
+            if what_is_given is not None and _named_in(what_is_given, f" {_words(before)} ") and not (
+                    _NO_THING.search(after) or _NOT_A_THING.search(after)):
+                return True
+    return False
+
+
+def swap(readings: list[IntentCandidate], text: str, scene: SceneView) -> IntentCandidate | None:
     """"I trade my rain cloak to Pell for a stim patch" is one deal, read as a sale and a purchase and asked back
     which: the purchase, with what is given for it (``rules/economy/trade.swap``). None when the line is no swap."""
     given = next((row for row in readings if row.family == "sell" and row.target_id and not row.asks), None)
     got = next((row for row in readings if row.family == "buy" and row.target_id and not row.asks), None)
-    if given is None or got is None or not _SWAPS.search(text):
+    if given is None or got is None or not _one_deal(scene, given.target_id or "", got.target_id or "", text):
         return None
     return replace(got, second_target_id=got.second_target_id or given.second_target_id,
                    confidence=max(TRUSTED, given.confidence, got.confidence),

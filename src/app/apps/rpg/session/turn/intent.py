@@ -868,7 +868,7 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
     if offered := wanted_unsold(simulation, readings, text, here):
         return ModelReading(reading=offered)
     readings = standing(readings, here, line_asks=line_asks)
-    decided = ModelReading(reading=exchange) if (exchange := swap(readings, text)) else decide(
+    decided = ModelReading(reading=exchange) if (exchange := swap(readings, text, scene)) else decide(
         all_at_once(fed_first(by_price(weapon_first(on_the_way(
             slept_rough(readings, text), text, sure=TRUSTED), text, simulation), text, simulation),
                               text), text, sure=TRUSTED))

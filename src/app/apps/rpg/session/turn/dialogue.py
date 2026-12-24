@@ -600,7 +600,7 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
     told = scene_so_far(session, "", [plan.speaker_id, also_id], to_a_person=True)
     if told:
         scene = {**scene, "scene_so_far": told}
-    if before := told_before(session, "", [plan.speaker_id, also_id], to_a_person=True):
+    if before := told_before(session, "", [plan.speaker_id, also_id]):
         scene = {**scene, "told_before": before}
     if worn := worn_details(session, "", [plan.speaker_id, also_id], to_a_person=True):
         scene = {**scene, "worn_out": worn}

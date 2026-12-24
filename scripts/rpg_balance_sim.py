@@ -530,6 +530,10 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
             goals.add(at)
         elif condition.get("reach"):
             goals.add(_s(condition["reach"]))
+        elif condition.get("check"):  # tried where the stage before it led
+            line = f"I try to {_s(condition['check']).replace('_', ' ')} here."
+            READ_AS[line] = {"family": "check", "check": _s(condition["check"])}
+            return line
         elif condition.get("report"):  # back to the broker to report (guilds-and-fixers.md, 8)
             goals.update(_broker_posts(simulation, _s(condition["report"])))
         elif condition.get("companion"):  # someone met along the way, asked to come

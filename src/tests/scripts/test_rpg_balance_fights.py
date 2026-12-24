@@ -53,8 +53,9 @@ def test_the_ways_a_fight_ends() -> None:
         return _told(_document("e1", active=False, ended_reason=reason, **over))[0]["ending"]
 
     assert [ended("enemy_fled"), ended("party_fled"), ended("party_fled", hero=0), ended("party_side_defeated"),
-            ended("went_quietly"), ended("bribed")] == [
-        "foes_fled", "hero_got_away", "hero_lost", "hero_lost", "went_quietly", "bribed"]
+            ended("went_quietly"), ended("asked_hearing"), ended("bribed")] == [
+        "foes_fled", "hero_got_away", "hero_lost", "hero_lost", "went_quietly", "asked_hearing",
+        "bribed"]
 
 
 def test_long_fights_show_in_the_joined_list_though_the_median_hides_them() -> None:

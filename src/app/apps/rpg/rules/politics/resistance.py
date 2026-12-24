@@ -173,6 +173,14 @@ def _asked(record: Mapping[str, Any], place: str, week: int) -> dict[str, Any]:
     return rising if _s(rising.get("place")) == place and rising.get("week") == week else {}
 
 
+def _promised_elsewhere(simulation: Mapping[str, Any], record: Mapping[str, Any], place: str, week: int) -> bool:
+    """Whether the hero gave their word for this week's rising in another place that is still occupied: they can be in
+    one only, so nobody here asks for it too."""
+    rising = _d(record.get("rising"))
+    other = _s(rising.get("place"))
+    return bool(rising.get("promised")) and other != place and rising.get("week") == week and other in occupations(simulation)
+
+
 # -- the acts -----------------------------------------------------------------------------------------------------
 
 
@@ -189,7 +197,8 @@ def acts(simulation: Mapping[str, Any], present: Sequence[str]) -> list[tuple[st
     whose = _polity_name(simulation, _s(row.get("by")))
     if possible(row, bands):
         who = contact(simulation, here, present)
-        if not who or _asked(record, here, day // _week(simulation)).get("promised"):
+        week = day // _week(simulation)
+        if not who or _asked(record, here, week).get("promised") or _promised_elsewhere(simulation, record, here, week):
             return []
         return [(f"politics:promise:{here}", f"Promise {_person_name(simulation, who)} to fight in the rising against "
                                              f"{whose}", {"kind": "promise", "place": here, "ruler": who})]
@@ -318,6 +327,18 @@ def _done(simulation: Mapping[str, Any], applied: Sequence[StateChange], jobs: S
     return changes, lines
 
 
+def _taken_away(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
+    """Who a job still open needs and can't have, because a war took them captive ("" when nobody): it would stay open
+    without an end, and no other job is offered beside it. Somebody's death ends a quest by itself (Q-838)."""
+    from app.apps.rpg.rules.quest.progress import step_ways
+
+    stage = _int(_d(quest.get("progress")).get("stage"))
+    needed = [_s(_d(condition).get("talk") or _d(condition).get("target")) for step in _l(quest.get("steps"))[stage:]
+              for way, _ in step_ways(step) for condition in way]
+    captives = S.part(simulation, S.CAPTIVES)
+    return next((npc for npc in needed if npc and npc in captives), "")
+
+
 def _ended(simulation: Mapping[str, Any], jobs: Sequence[Mapping[str, Any]],
            held: Mapping[str, tuple[str, dict[str, Any]]], day: int) -> tuple[list[StateChange], list[str]]:
     from app.apps.rpg.rules.quest.progress import giver_failed
@@ -342,6 +363,10 @@ def _ended(simulation: Mapping[str, Any], jobs: Sequence[Mapping[str, Any]],
                 why = (f"{_place_name(simulation, place)} is occupied no longer" if not row else
                        "there is no more to be won by it")
                 lines.append(f"{title} is over: {why}.")
+        elif gone := _taken_away(simulation, quest):
+            changes.append(QuestStatusChanged(quest_id=quest_id, status="expired"))
+            if status != "available":
+                lines.append(f"{title} is over: {_person_name(simulation, gone)} has been taken captive.")
         elif status == "available" and day > _int(job.get("day")):
             changes.append(QuestStatusChanged(quest_id=quest_id, status="expired"))
     return changes, lines
@@ -359,7 +384,7 @@ def _offered(simulation: Mapping[str, Any], place: str, row: Mapping[str, Any], 
     name, bands = _person_name(simulation, who), _int(garrison(simulation, row)[1].get("strength"))
     if possible(row, bands):
         week, record = day // _week(simulation), _record(simulation)
-        if _asked(record, place, week):
+        if _asked(record, place, week) or _promised_elsewhere(simulation, record, place, week):
             return [], []
         record["rising"] = {"place": place, "week": week, "day": day, "to": who, "promised": False}
         return [HeroPoliticsMoved(hero=record)], [

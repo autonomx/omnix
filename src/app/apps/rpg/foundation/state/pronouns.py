@@ -24,9 +24,9 @@ FEMININE = frozenset({"she", "her", "hers", "herself", "woman", "mother", "grand
 MASCULINE = frozenset({"he", "him", "his", "himself", "man", "father", "grandfather", "husband", "widower", "brother",
                        "son", "uncle"})
 _WORDS = re.compile(r"[a-z]+")
-# Where a person's own line says who they are: a sentence that opens with "She" or "He", or a line that opens with what
-# they are ("A tall woman", "Your mother"). "Lost her son at sea" or "his mother's shop" says nothing of them.
-_OPENS = re.compile(r"(?:^|[.!?;:]\s+)(she|he)\b", re.IGNORECASE)
+# Where a person's own line says who they are: one that opens with "She" or "He", or with what they are ("A tall woman",
+# "Your mother"). "Lost her son at sea" says nothing of them, and a later sentence's "He" may be the son.
+_OPENS = re.compile(r"^(she|he)\b", re.IGNORECASE)
 _IS = re.compile(r"^(?:an?|the|my|your)\s+(?:[\w-]+\s+){0,2}?(" + "|".join(sorted(
     (FEMININE | MASCULINE) - {"she", "her", "hers", "herself", "he", "him", "his", "himself"})) + r")\b(?!['\u2019])",
     re.IGNORECASE)

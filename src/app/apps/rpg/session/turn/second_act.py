@@ -78,7 +78,7 @@ def with_second(decided: ModelReading, raw: str, scene: SceneView, text: str,
         rest = [one for one in decided.between if not _same(one, second)]  # the two acts, and no doubt between them
         decided = replace(decided, between=tuple(rest) if len(rest) > 1 else None, reading=rest[0] if len(rest) == 1 else None)
     both = [replace(one, confidence=1.0) for one in (first, second) if one is not None]
-    if (traded := swap(both, text)) is not None:
+    if (traded := swap(both, text, scene)) is not None:
         return replace(decided, reading=traded, between=None)  # a thing for a thing is one deal
     if len(both) == 2 and len(walked := on_the_way(both, text, sure=SURE)) == 1 and decided.reading is not None:
         return replace(decided, reading=walked[0])  # the pack is eaten and drunk from on the walk

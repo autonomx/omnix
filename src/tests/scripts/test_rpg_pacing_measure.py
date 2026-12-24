@@ -31,6 +31,13 @@ def test_rank_four_is_judged_only_where_its_weapon_was_used() -> None:
     assert (found["reached_level_9"], found["last_open"], found["last_paid"]) == (11, 11, 0)
 
 
+def test_a_campaign_that_never_came_to_the_level_is_not_measured() -> None:
+    """The build's review: one that bought the rank at level 5 and stopped there counted as having met the target."""
+    found = pacing.judged([*(_campaign() for _ in range(10)), _campaign(level=5, levels={5: 100}, fourth_level=5)])
+    assert (found["measured"], found["met"]) == (10, 1.0)
+    assert pacing.judged([_campaign(level=5, levels={5: 100}, fourth_level=5) for _ in range(10)])["met"] is None
+
+
 def test_too_few_campaigns_judge_nothing() -> None:
     found = pacing.judged([_campaign() for _ in range(9)])
     assert found["met"] is None and found["meets_target"] is None

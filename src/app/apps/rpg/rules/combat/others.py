@@ -250,6 +250,14 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
             return blows, ended
 
 
+def _kept_from_ward(combat: Mapping[str, Any], actor: Mapping[str, Any], actor_id: str, ground: Any) -> bool:
+    """Whether they were told to guard somebody they don't stand beside, and it wasn't said yet that they can't."""
+    ward = _s(actor.get("guards"))
+    return bool(actor.get("ordered_guard") and ward and ground is not None and _s(actor.get("no_guard")) != ward
+                and distance.in_the_fight(participant(dict(combat), ward))
+                and not ground.beside(ground.body(combat, actor_id), ground.body(combat, ward)))
+
+
 def _nothing_to_do(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str, ground: Any = None) -> bool:
     """Whether conditions leave one whose turn comes up nothing they could do with it: ``pinned``, with nobody in reach
     to strike, nothing that shoots, and no power that is coming or could be used from there. One whose nerve broke has
@@ -261,6 +269,8 @@ def _nothing_to_do(simulation: Mapping[str, Any], combat: dict[str, Any], actor_
     if actor.get("breaking"):
         return True
     foe, party = _by_its_row(actor), _s(actor.get("side")) == "party"
+    if party and _kept_from_ward(combat, actor, actor_id, ground):
+        return False  # a guard held away from the one they guard says so, once
     role = role_now(simulation, combat, actor_id) if party else ""
     if role == "keeps_back" and not actor.get("strike_at") or (
             _shoots(combat, actor_id, role) and shooting.seen(combat, ground, actor_id)):
@@ -633,8 +643,12 @@ def member_role_of(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def role_now(simulation: Mapping[str, Any], combat: Mapping[str, Any], npc_id: str) -> str:
-    """How a member fights this turn: one the hero told to hang back keeps back, whatever their own role."""
-    return "keeps_back" if ordered_back(combat, npc_id) else member_role_of(simulation, npc_id)
+    """How a member fights this turn: one the hero told to hang back keeps back, whatever their own role, and one whose
+    calling is no fighter's strikes like any other while they are told to guard or to hold a place."""
+    if ordered_back(combat, npc_id):
+        return "keeps_back"
+    role, row = member_role_of(simulation, npc_id), participant(dict(combat), npc_id)
+    return "front" if role == "keeps_back" and (row.get("ordered_guard") or row.get("post")) else role
 
 
 def placed_as(simulation: Mapping[str, Any], npc_id: str) -> str:

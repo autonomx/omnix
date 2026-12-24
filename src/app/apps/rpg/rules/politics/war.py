@@ -666,6 +666,8 @@ def _risings(run: _Day, week: int, hero_at: str | None = None) -> list[StateChan
 
     now, setting = run.day // max(1, week), amount(run.simulation, "politics")
     over, promised = resistance.promise_over(run.simulation, now)
+    if promised not in _held(run):
+        promised = ""  # freed since by other means: there is nothing left to rise against
     came = bool(promised) and resistance.hero_counts(run.simulation, promised, now, hero_at)
     if promised and not came:
         run.events.append({"kind": "rising_missed", "place": promised})

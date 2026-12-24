@@ -304,7 +304,8 @@ def judged(rows: list[dict[str, Any]]) -> dict[str, Any]:
         return sim._median([row[key] for row in rows if row.get(key) is not None])
 
     struck = [row for row in rows if row["landed"] >= LANDED]
-    reached = [row for row in struck if WANTED_LEVEL in row["levels"] or row["fourth_level"]]
+    # One that stopped short of the level is not measured either way, or only those that had the rank would be counted.
+    reached = [row for row in struck if any(level >= WANTED_LEVEL for level in row["levels"])]
     meets = [row for row in reached if row["fourth_level"] and row["fourth_level"] <= WANTED_LEVEL]
     ended = [row for row in rows if row["last_open"] is not None]
     offered = sum(sum(row["offered"].values()) for row in rows)

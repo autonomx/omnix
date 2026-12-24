@@ -1,7 +1,9 @@
 """What the narrative writer is told of the scene so far and of the moment (docs/rpg/design/scene-prose.md, 1)."""
 from __future__ import annotations
 
-from app.apps.rpg.session.scene_telling import creatures_told, fighting_with, moment, people_fought, scene_so_far, told_why
+from app.apps.rpg.session.scene_telling import (
+    creatures_told, fighting_with, moment, people_fought, scene_so_far, told_before, told_why,
+)
 
 
 def _row(interaction_id: str, narration: str = "", messages: tuple[dict[str, str], ...] = ()) -> dict:
@@ -46,6 +48,17 @@ def test_a_person_is_not_told_the_turn_that_told_the_hero_why() -> None:
     assert scene_so_far(session, "", to_a_person=True) == ["You sit down."]
     assert told_why(session) and not told_why(session, "i1")  # the narrator is warned while it reads that turn
     assert not told_why(_session(told, _row("i2", "You sit down."), _row("i3", "You rise.")))
+
+
+def test_an_older_turn_that_told_the_hero_why_is_given_to_nobody_not_even_the_narrator() -> None:
+    """The build's review: the narrator is warned of such a turn only while it is among the last two."""
+    from app.apps.rpg.session.scene_telling import TOLD_GUISE
+
+    why = {**_row("i1", "Bread is dear: you let the barge go."), "told_cause": True}
+    guise = {**_row("i2", "She takes you for Tom."), TOLD_GUISE: True}
+    rows = [why, guise, _row("i3", "The stove ticks."), _row("i4", "You sit."), _row("i5", "You rise.")]
+    session = _session(*({**row, "narrative_response_id": f"told:{at}"} for at, row in enumerate(rows)))
+    assert told_before(session) == ["The stove ticks."] and not told_why(session)
 
 
 def test_an_answer_told_in_the_scene_is_not_repeated_and_a_speaker_id_reads_as_a_name() -> None:

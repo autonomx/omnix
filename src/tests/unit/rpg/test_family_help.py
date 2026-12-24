@@ -195,7 +195,22 @@ SCENE = SceneView(entities=(
     ("May I stay the night at your place?", "bed"), ("Do you have a spare bed?", "bed"),
     ("I'm hungry.", ""), ("How much is a meal?", ""), ("Where can I get something to eat?", ""),
     ("I buy a meal.", ""), ("I ask Marta for some food.", ""), ("Can I sleep with you?", ""),
-    ("What did you eat today?", ""), ("I sleep until morning.", ""), ("I take the food from the stall and run.", "")])
+    ("What did you eat today?", ""), ("I sleep until morning.", ""), ("I take the food from the stall and run.", ""),
+    ("Bryn, could you spare some bread for me?", "meal"), ("Mother, may I eat with you?", "meal"), ("Give me something to eat, please.", "meal"),
+    ("I ask Captain Bryn if I can have some food", "meal"), ("Would you share your supper with us?", "meal"), ("I need some food.", "meal"),
+    ("I haven't eaten in two days. Do you have any food?", "meal"), ("Is there anything to eat here?", "meal"),
+    ("May I have a bed for the night?", "bed"), ("Can you put me up for the night?", "bed"), ("I need somewhere to sleep", "bed"),
+    ("Could you let me sleep on your floor tonight?", "bed"), ("I ask Bryn if I can stay the night", "bed"), ("I beg Bryn for a place to sleep.", "bed"),
+    # food and beds given, carried, talked of or threatened for are the model's to read
+    ("Bryn, do you know who poisoned the food?", ""), ("Do you have news about the food shipment?", ""), ("I give some bread to Bryn", ""),
+    ("I share some food with Bryn", ""), ("Can I bring you some food, mother?", ""), ("Can you carry the food?", ""),
+    ("Have you eaten breakfast?", ""), ("Bryn, can you help me find food for the village?", ""), ("Can we talk over dinner?", ""),
+    ("I give some food to the beggar", ""), ("Do you like my bread?", ""), ("Give me your bread or I'll cut you", ""),
+    ("Give me some bread or I'll cut you", ""), ("Is there trouble with the bread supply?", ""), ("Could you spare some food for the beggar?", ""),
+    ("I ask Bryn for news of the food.", ""), ("I ask Bryn who took the bread.", ""), ("I eat with my knife.", ""), ("When I eat with you, I feel safe.", ""),
+    ("Do you have some bread to deliver?", ""), ("Please don't give me any food.", ""), ("I take the food to the beggar.", ""),
+    ("Can we stay here and watch the gate tonight?", ""), ("Do you have a bed bug problem?", ""), ("Can I stay here?", ""),
+    ("Can you make the bed?", ""), ("Is there a bed of roses in the garden?", ""), ("Did you sleep here last night?", "")])
 def test_what_a_line_asks_of_family(line: str, kin: str) -> None:
     reading = help_asked(_sim(_family()), SCENE, line, sure=0.9)
     assert (reading.slots.kin if reading else "") == kin

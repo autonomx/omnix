@@ -61,15 +61,16 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
     return told
 
 
-def told_before(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
-                to_a_person: bool = False) -> list[str]:
+def told_before(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = ()) -> list[str]:
     """The start of up to ``BEFORE_THAT`` tellings from before ``scene_so_far``'s, oldest first, so their details are not
     chosen again: those told where the hero stands now go first, then the newest. By the same rule as ``scene_so_far``
-    of who may have them, and of told turns alone: the game's own plain lines hold no details."""
+    of who may have them, and of told turns alone: the game's own plain lines hold no details. One that told the hero why
+    something came about, or of a hero taken for another, is left out for the narrator too: they are warned of such a
+    telling only while it is among the last ``SO_FAR`` (``told_why``)."""
     from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(_d(_sections.simulation_state_of(session)))
-    rows = _heard(_before(session, interaction_id)[:-SO_FAR], people, to_a_person)
+    rows = _heard(_before(session, interaction_id)[:-SO_FAR], people, True)
     nearest = sorted(reversed(rows), key=lambda row: not here or row.get("place_id") != here)[:BEFORE_THAT_READ]
     tellings = _tellings(session, nearest)
     shown = [(row, _shown(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))) for row in nearest

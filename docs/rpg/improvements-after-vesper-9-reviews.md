@@ -299,3 +299,32 @@ are closed. It read the code and ran nothing. Codex wasn't asked, so the agent's
 
 It didn't check whether each world's weapon picks have weapon numbers once in play, or how long the 80 simulated
 campaigns take.
+
+## The build, 2026-12-24
+
+The build on `rpg-after-vesper` was read by two agents against the plan's "Done when": one took sections 1, 2 and 5 (B1),
+the other 3, 4, 6 and 7 (B2). They read code and tests and ran small probes. Codex wasn't asked.
+
+**Round 1, at `2520993f48`.** Verdict: neither satisfied, for three major points. Every point was checked in the code
+first, and all held.
+
+| Review point | What was done |
+|---|---|
+| B1-1, major. "I sell my knife to Pell and take a room for the night" gave the knife for the room: any "for" in the line made a sale and a purchase one trade | "For" has to join the two things. What follows it is the thing got, or the thing given stands before it and no time or use follows (`_one_deal`) |
+| B2-1, major. Family and friends took a hungry hero's words for a request too readily: a meal was given, and counted as the day's, to one who only spoke of food | A request for a meal or a bed is now one of a listed set of sayings, checked to the end of the sentence. About 40 lines are in the test |
+| B2-2, major. A companion who is no fighter, told to guard, was said to strike and never did | Told to guard or hold a square, they strike like anyone else |
+| B1-2, minor. "She sings. He listens." opened a sentence with a pronoun and was read as nobody's | The first word counts |
+| B1-3, minor. A telling of a hidden cause could reach the narrator among the older ones, with no warning beside it | Older tellings of that kind are given to nobody |
+| B1-4, minor. An arrest that ends with a hearing asked for was counted as "went quietly" | Counted by itself |
+| B1-5, minor. A table row of the plan was broken in two | Joined |
+| B2-3, minor. A guard held fast with nobody in reach had their turn passed over, and nothing was said | It is said once |
+| B2-4, minor. A promise to fight in one town's rising was lost when a second town asked | The second town doesn't ask while the first's week runs |
+| B2-5, minor. A town freed before the promised night still gave a line about its rising | It gives none |
+| B2-6, minor. The measure of rank 4 counted campaigns that stopped short of level 8 | Those aren't measured |
+
+They didn't look at the playthrough suite, the gates run on a model, the politics cards on the page or the texts of the
+world bundles.
+
+Found while checking, beyond the review: a job of the resistance whose giver or recipient a war takes captive
+could never be done, and it kept any other from being offered. It ends now,
+and says why (`_taken_away` in `rules/politics/resistance.py`).

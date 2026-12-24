@@ -19,8 +19,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 
 # A fight's ending by the word the fight itself ends with.
 _ENDED = {"enemy_side_defeated": "foes_beaten", "enemy_fled": "foes_fled", "party_fled": "hero_got_away",
-          "party_side_defeated": "hero_lost", "went_quietly": "went_quietly", "bribed": "bribed"}
-ENDINGS = ("foes_beaten", "foes_fled", "hero_got_away", "hero_lost", "went_quietly", "bribed", "other", "going_on")
+          "party_side_defeated": "hero_lost", "went_quietly": "went_quietly",
+          "asked_hearing": "asked_hearing", "bribed": "bribed"}
+ENDINGS = ("foes_beaten", "foes_fled", "hero_got_away", "hero_lost", "went_quietly", "asked_hearing", "bribed", "other",
+           "going_on")
 _FAVOURABLE = frozenset({"enemy_side_defeated", "enemy_fled", "talked_down", "paid_toll", "evaded"})
 TO_THE_END = frozenset({"foes_beaten", "hero_lost"})  # one side was defeated
 

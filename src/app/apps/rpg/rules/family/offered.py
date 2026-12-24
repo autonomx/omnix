@@ -12,30 +12,74 @@ from app.apps.rpg.rules.economy import thrift
 from app.apps.rpg.rules.family import help as H
 from app.apps.rpg.rules.routines import clock
 
-_FOOD = r"(?:food|meals?|(?:something|anything) to eat|bites?|supper|dinner|breakfast|lunch|bread|scraps?)"
-_MEAL = re.compile(
-    rf"\bfeed me\b|\b(?:spare|share|give) (?:me |us )?(?:some |a |any |a bit of |your )*{_FOOD}\b|"
-    rf"\b(?:ask|beg)\b[^.?!]*\bfor (?:some |a |any |a bit of )*{_FOOD}\b|"
-    rf"\b(?:can|could|may|might) (?:i|we|you)\b[^.?!]*\b{_FOOD}\b|"
-    rf"\b(?:do|have|has|is) (?:you|there)\b[^.?!]*\b{_FOOD}\b|"
-    r"\b(?:i|we)(?: will|'ll)? (?:eat|have (?:supper|dinner|breakfast|lunch)) with (?:you|her|him|them|my|[A-Z])|"
-    r"\b(?:accept|take|eat) (?:the|her|his|their|your) (?:offer of )?(?:food|meal|supper|dinner|breakfast|lunch)\b(?! (?:from|off)\b)",
-    re.IGNORECASE)
-_NIGHT = r"(?:here|tonight|the night|for the night|at your (?:place|home|house)|at yours|under your roof|with you tonight)"
-_BED = re.compile(
-    rf"\b(?:can|could|may|might) (?:i|we) (?:sleep|stay|spend|bed down|lie down|crash)\b[^.?!]*\b{_NIGHT}\b|"
-    r"\b(?:ask|beg)\b[^.?!]*\b(?:for (?:a|the) (?:spare )?bed|to (?:sleep|stay)[^.?!]*\bnight|for a place to sleep)\b|"
-    r"\b(?:do you have|have you|is there|can you give me|could you give me|can you spare|could you spare)\b[^.?!]*\b(?:bed|place to sleep)\b",
-    re.IGNORECASE)
+# The line is taken from the model only where it says plainly that the hero asks food or a bed for themself of whoever
+# hears it. Food given, carried, talked of or threatened for, and food for somebody else, stay the model's to read.
+_FOOD = (r"(?:food|(?:hot |square |decent )?meal|(?:something|anything) (?:hot |warm |small )?to eat|bite(?: to eat)?|supper|dinner|"
+         r"breakfast|lunch|bread|scraps?)")
+_SOME = r"(?:(?:some|a|any|a little|a bit of|a bite of|a piece of|a crust of|a bowl of|a share of|more|of)\s+)*"
+_ME = r"(?:me|us)"
+_YOU = r"(?:you|her|him|them)"
+_DONE = (  # nothing follows but who, when and please: "the food shipment" and "food for the beggar" are other lines
+    rf"(?=\s*(?:$|[.,!?;:\u2014-]|(?:please|now|today|tonight|here|first|for (?:{_ME}|myself|ourselves|tonight|today|now|the night)|"
+    rf"with {_YOU}|from {_YOU}|if you)\b))")
+_MAY = r"(?:can|could|may|might) (?:i|we) (?:please |possibly |maybe )?"
+_WOULD = r"(?:can|could|would|will) you (?:please |possibly |maybe )?"
+_START = r"(?:^|[,;:\u2014-]\s*|\bplease,? |\band |\bthen )"
+_ASK = r"\b(?:ask|beg)(?: (?!for\b|if\b|to\b)[\w'\u2019-]+){0,3} "
+_HAVE = r"\b(?:do you have|have you(?: got)?|is there) "
+_MEAL = re.compile("|".join((
+    rf"{_START}(?:{_WOULD})?feed {_ME}{_DONE}",
+    rf"(?:{_START}|{_WOULD})(?:spare|share|give|offer|make|fix|get) {_ME} {_SOME}{_FOOD}{_DONE}",
+    rf"(?:{_START}|{_WOULD})share (?:your |{_SOME}){_FOOD} with {_ME}{_DONE}",
+    rf"{_WOULD}(?:spare|share) {_SOME}{_FOOD}{_DONE}",
+    rf"{_MAY}(?:have|get|eat|share|beg|trouble you for) (?:your |{_SOME}){_FOOD}{_DONE}",
+    rf"{_MAY}eat (?:here|with {_YOU}){_DONE}",
+    rf"{_HAVE}(?:(?:some|any|a little|a bit of|a bite of) )*(?:food|a meal|(?:something|anything) (?:hot |warm )?to eat|a bite(?: to eat)?|"
+    rf"bread|scraps){_DONE}",
+    rf"{_START}(?:i|we)(?: really| do)? need {_SOME}(?:food|meal|(?:something|anything) to eat){_DONE}",
+    rf"{_ASK}for {_SOME}{_FOOD}{_DONE}",
+    rf"{_ASK}(?:to|if (?:she|he|they)(?: can| could| will| would)?) (?:feed {_ME}|(?:spare|share|give) (?:{_ME} )?{_SOME}{_FOOD}){_DONE}",
+    rf"{_ASK}if (?:i|we) (?:can|could|may|might) (?:have|get|eat|share) {_SOME}{_FOOD}{_DONE}",
+    rf"{_START}(?:i|we)(?: will|'ll|\u2019ll| sit down and| gladly)? (?:eat|have (?:supper|dinner|breakfast|lunch|a meal)) with "
+    rf"(?:{_YOU}\b|my (?:mother|father|parents?|family|sister|brother|wife|husband|aunt|uncle|friend)\b|(?-i:[A-Z]))",
+    rf"{_START}(?:i|we)(?: gladly| gratefully)? (?:accept|take) (?:the|her|his|their|your) (?:offer of )?(?:food|meal|supper|dinner|"
+    rf"breakfast|lunch){_DONE}",
+    rf"{_START}(?:i|we)(?: gladly| gratefully)? eat (?:(?:her|his|their|your) (?:food|meal)|(?:the|her|his|their|your) (?:meal|supper|"
+    rf"dinner|breakfast|lunch)){_DONE}",
+)), re.IGNORECASE)
+_NIGHT = r"(?:(?:for )?(?:the|a|one) night|(?:for )?tonight|overnight|till morning|until morning)"
+_HERE = (r"(?:here|with you(?= tonight| for the night| here)|at your (?:place|home|house)|at yours|under your roof|on your floor|"
+         r"by your (?:fire|hearth))")
+_A_BED = r"(?:(?:a|an|the|any|some|your|another) )?(?:spare |extra |free |empty )*(?:bed|cot|(?:place|somewhere|room) to sleep)"
+_SLEEP = r"(?:sleep|bed down|lie down|crash)"
+_STAY = r"(?:stay|spend)"
+_LODGED = rf"(?:{_SLEEP}(?: {_HERE}| {_NIGHT})+|{_STAY}(?: {_HERE})*(?: {_NIGHT})(?: {_HERE})*)"
+_BED = re.compile("|".join((
+    rf"{_MAY}{_LODGED}{_DONE}",
+    rf"{_MAY}(?:have|get|take|use|borrow|trouble you for) {_A_BED}(?: {_HERE}| {_NIGHT})*{_DONE}",
+    rf"{_WOULD}(?:put {_ME} up|let {_ME} {_LODGED}|take {_ME} in {_NIGHT}|(?:give|spare|lend|offer|find) (?:{_ME} )?{_A_BED})"
+    rf"(?: {_HERE}| {_NIGHT})*{_DONE}",
+    rf"{_HAVE}{_A_BED}(?: {_HERE}| {_NIGHT})*(?: for {_ME})?{_DONE}",
+    rf"{_START}(?:i|we)(?: really| do)? need (?:{_A_BED}|somewhere to (?:stay|spend) {_NIGHT})(?: {_HERE}| {_NIGHT})*{_DONE}",
+    rf"{_ASK}for {_A_BED}(?: {_HERE}| {_NIGHT})*{_DONE}",
+    rf"{_ASK}(?:to|if (?:i|we) (?:can|could|may|might)) {_LODGED}{_DONE}",
+    rf"{_ASK}(?:to|if (?:she|he|they)(?: can| could| will| would)?) (?:put {_ME} up|let {_ME} {_LODGED})(?: {_HERE}| {_NIGHT})*{_DONE}",
+)), re.IGNORECASE)
 _NOT_THIS = re.compile(r"\b(?:buy|pay|price|cost|sell|charge|how much|order|menu|where|hire|rent|sleep with you(?! tonight| here)|"
-                       r"(?:your|her|his|their) bed)\b", re.IGNORECASE)
+                       r"(?:her|his|their) bed|or (?:i|we|else|you)(?:'ll|\u2019ll)?)\b", re.IGNORECASE)
+_NOT = re.compile(r"\b(?:don'?t|don\u2019t|do not|never|not)(?: \w+)? ?$", re.IGNORECASE)
+
+
+def _asks(pattern: re.Pattern[str], text: str) -> bool:
+    return any(not _NOT.search(said[:found.start()]) for said in re.split(r"(?<=[.!?])\s+", text) for found in pattern.finditer(said))
 
 
 def asked_for(text: str) -> str:
     """The help a line asks for ("meal" or "bed"), "" for any other line. A plain word of being hungry is talk."""
-    if _NOT_THIS.search(text):
+    line = " ".join(text.split()).strip("\"\u201c\u201d ")
+    if _NOT_THIS.search(line):
         return ""
-    return H.BED if _BED.search(text) else H.MEAL if _MEAL.search(text) else ""
+    return H.BED if _asks(_BED, line) else H.MEAL if _asks(_MEAL, line) else ""
 
 
 def meal_now(simulation: Mapping[str, Any], npc_id: str) -> bool:

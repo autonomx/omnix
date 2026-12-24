@@ -244,8 +244,7 @@ unclear lines none was. The three wrong answers and the clock are played as whol
      | `win_rate`, as today, and the share resolved favourably | Every encounter that opened |
      | The share of each ending | Fights that ended |
      | The median of rounds | Fights fought to the end |
-     | The share past 10 rounds, the number past 20, the length 95 in 100 stay under | Every ordinary fight, however it
-     ended, and those still going |
+     | The share past 10 rounds, the number past 20, the length 95 in 100 stay under | Every ordinary fight, however it ended, and those still going |
 
    - The last row needs all the campaigns together, since one has only 6 to 9 fights. So each campaign hands over its
      list of fights, with rounds and ending, and shares are worked out from the joined list, never from medians.

@@ -11,7 +11,7 @@ from app.apps.rpg.rules.party import orders
 from app.apps.rpg.rules.party.members import member
 from tests.support.rpg_grid import GridFight
 from tests.unit.rpg.test_companions_on_the_grid import (
-    BOW, FRONT, KNIGHT, ROOM, SHARP, T1, T2, _by, _fight, _row, _say, _struck, _together, _turn,
+    BACK, BOW, FRONT, KNIGHT, ROOM, SHARP, T1, T2, _by, _fight, _row, _say, _struck, _together, _turn,
 )
 from tests.unit.rpg.test_foe_powers import BRAM, MIRA
 
@@ -90,6 +90,29 @@ def test_a_guard_who_is_held_says_it_too_and_not_that_nobody_guards_when_another
     play.who(T1)["cell"] = [13, 4]  # somebody to strike, or the turn is lost to it
     turn = play.do("end_turn")
     assert [line for line in turn.lines if "can't get to" in line] == ["Mira can't get to you."], turn.lines
+
+
+def test_a_guard_who_is_held_with_nobody_beside_her_says_once_that_nobody_is_guarding() -> None:
+    """The build's review: with nobody in reach to strike her turn was passed over, and the hero was told nothing."""
+    for foe in ((3, 4), (20, 4)):
+        play = _fight(ROOM, (2, 4), {MIRA: {"cell": (12, 4), "role": FRONT}}, foe)
+        _say(play, MIRA, "guard")
+        assert afflictions.land(play.combat, MIRA, "pinned", source_id=T1) == "landed"
+        turn = play.do("end_turn")
+        assert turn.lines.count("Mira can't get to you. Nobody is guarding you.") == 1, turn.lines
+        assert not [line for line in play.do("end_turn").lines if "can't get to" in line]
+
+
+def test_one_who_is_no_fighter_strikes_while_told_to_guard_or_to_hold_a_place() -> None:
+    """The build's review: "will guard you, and strikes whoever attacks you" was said of a baker who never struck."""
+    idle = _fight(ROOM, (4, 4), {MIRA: {"cell": (5, 4), "role": BACK}}, (6, 4))
+    assert not _struck(_turn(idle), MIRA)
+    guard = _fight(ROOM, (4, 4), {MIRA: {"cell": (5, 4), "role": BACK}}, (6, 4))
+    _say(guard, MIRA, "guard")
+    assert set(_struck(_turn(guard), MIRA)) == {T1} and _together(guard, MIRA, "player")
+    hold = _fight(ROOM, (4, 4), {MIRA: {"cell": (5, 4), "role": BACK}}, (6, 4))
+    _say(hold, MIRA, "stay", cell=(5, 4))
+    assert set(_struck(_turn(hold), MIRA)) == {T1} and hold.who(MIRA)["cell"] == [5, 4]
 
 
 # -- hanging back --------------------------------------------------------------------------------------------------------
