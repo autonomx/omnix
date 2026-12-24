@@ -201,8 +201,8 @@ def still_sought(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -
     return bool(creature and entries(simulation, definition)) and still_wanted(simulation, creature)
 
 
-def lives_today(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str) -> bool:
-    """Whether a place is of a creature's grounds today, whatever the hour."""
+def at_home(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str) -> bool:
+    """Whether a place is of a creature's grounds today, whatever the hour and whatever has driven it from them."""
     grounds = today(simulation, definition)
     if any(lives_on(simulation, one, location_id) for one in grounds):
         return True
@@ -211,10 +211,21 @@ def lives_today(simulation: Mapping[str, Any], definition: Mapping[str, Any], lo
             and still_sought(simulation, definition))
 
 
+def lives_today(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str, *,
+                known: bool = False) -> bool:
+    """Whether a creature lives at a place today, whatever the hour: on its grounds, unless a flood or a wildfire keeps
+    it from there, or where one has driven it (3.3). ``known``: of floods and fires, as far as the hero knows."""
+    from app.apps.rpg.rules.nature.driven import driven_by, takes_refuge
+
+    if at_home(simulation, definition, location_id):
+        return driven_by(simulation, definition, location_id, known=known) is None
+    return takes_refuge(simulation, definition, location_id, known=known)
+
+
 def lives_ever(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str) -> bool:
     """Whether a place is of a creature's grounds in some season, or a taken quest still has it at its ordinary ones."""
     return (any(lives_on(simulation, one, location_id) for one in all_year(simulation, definition))
-            or lives_today(simulation, definition, location_id))
+            or at_home(simulation, definition, location_id))
 
 
 def kinds_today(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> frozenset[str]:
@@ -243,6 +254,6 @@ def share(simulation: Mapping[str, Any], definition: Mapping[str, Any], place: s
     return ON_PASSAGE if change and by_its_way(simulation, place, change) else WHOLE
 
 
-__all__ = ["Grounds", "ON_PASSAGE", "PASSAGE_DAYS", "Passage", "SETTING_OUT", "WHOLE", "all_year", "by_its_way", "entries",
-           "in_season", "kinds_today", "lives_ever", "lives_on", "lives_today", "moves", "nowhere", "of_the_year",
+__all__ = ["Grounds", "ON_PASSAGE", "PASSAGE_DAYS", "Passage", "SETTING_OUT", "WHOLE", "all_year", "at_home", "by_its_way",
+           "entries", "in_season", "kinds_today", "lives_ever", "lives_on", "lives_today", "moves", "nowhere", "of_the_year",
            "on_passage", "own", "passage", "seasons_of", "share", "still_sought", "today"]

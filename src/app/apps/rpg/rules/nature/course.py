@@ -240,7 +240,9 @@ def worked_out(simulation: Mapping[str, Any], kind: str, region: str, day: int, 
         if at >= after_from or len(event["taken"]) >= TAKEN_MOST:
             break
         place = _next(simulation, event, at, free, f"{seed}|{at // DAY}")
-    event["reached"] = _reached(simulation, event, seed)
+    from app.apps.rpg.rules.nature.driven import refuges  # it asks for the records kept here
+
+    event["reached"], event["refuges"] = _reached(simulation, event, seed), refuges(simulation, event, seed)
     return event
 
 

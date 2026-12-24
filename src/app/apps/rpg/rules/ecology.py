@@ -338,7 +338,7 @@ def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) ->
     known, here = {*visited(simulation), *known_entries(simulation)}, hero_location(simulation)
     grounds = [_s(_d(row).get("name")) for place, row in sorted(_locations(simulation).items())
                if place in known and place != here and _s(_d(row).get("name")) and is_wild(simulation, place)
-               and lives_today(simulation, definition, place)]
+               and lives_today(simulation, definition, place, known=True)]
     met = _s(definition.get("definition_id")) in _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
     year = "".join(f"; {when}, to {there}" for when, there in other_seasons(simulation, definition)) if met else ""
     return f"It keeps to {where}{year}" + (f"; you know of {_said(grounds[:MAX_KNOWN_GROUNDS])}." if grounds else ".")
@@ -665,10 +665,12 @@ def _living_here(simulation: Mapping[str, Any], location_id: str, among: Iterabl
                     if (allowed is None or key in allowed) and not is_unique(row) and lives_at(simulation, row, location_id))
     kind = site_kind_of(simulation, location_id)
     if kind:
-        from app.apps.rpg.rules.nature.ranges import kinds_today
+        from app.apps.rpg.rules.nature.ranges import at_home, kinds_today
 
-        of_the_site = [key for key in living if kind in kinds_today(simulation, rows[key])]
-        return of_the_site or living
+        of_the_site = {key for key in living if kind in kinds_today(simulation, rows[key])}
+        # and with them those a flood or a fire has driven here (living-nature.md, 3.3)
+        return [key for key in living if key in of_the_site or not at_home(simulation, rows[key], location_id)] \
+            if of_the_site else living
     return living
 
 
@@ -695,10 +697,12 @@ def chosen_here(simulation: Mapping[str, Any], place: str, rng: Any, among: Iter
 def _weighted(simulation: Mapping[str, Any], place: str, rng: Any, candidates: list[str],
               rows: Mapping[str, Mapping[str, Any]]) -> str:
     """One of the candidates, drawn by how common each is, times the share of it the place has now (living-nature.md,
-    3.2). Counted in thousandths only where a share isn't whole, so a place nothing has changed draws as it did."""
+    3.2, 3.3). Counted in thousandths only where a share isn't whole, so a place nothing has changed draws as it did."""
+    from app.apps.rpg.rules.nature.driven import shares
     from app.apps.rpg.rules.nature.ranges import WHOLE, share
 
-    weights = [weight_of(rows[key]) * share(simulation, rows[key], place) for key in candidates]
+    usual = {key: weight_of(rows[key]) * share(simulation, rows[key], place) for key in candidates}
+    weights = list(shares(simulation, rows, usual, place).values())
     if all(weight % WHOLE == 0 for weight in weights):
         weights = [weight // WHOLE for weight in weights]
     pick = rng.randint(1, sum(weights))
