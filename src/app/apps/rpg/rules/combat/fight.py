@@ -33,7 +33,7 @@ from app.apps.rpg.rules import held_abilities, rolls, routines
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
-from app.apps.rpg.rules.combat.exchange_lines import each, exchange, summed
+from app.apps.rpg.rules.combat.exchange_lines import each, exchange, fighter_name, summed
 from app.apps.rpg.rules.combat.spoils import beaten, learned, seen, spoils
 from app.apps.rpg.rules.powers import harm as harms
 from app.apps.rpg.rules.powers.finding import danger_read
@@ -698,9 +698,9 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
     entries += [*exchange(report, _sections.world_model_of(simulation)), *held_abilities.told(let_slip),
                 *([quickened.WEARS_OFF] if worn_off else []), *scene.noted, *came_round, *won,
                 *practice_lines, *taken_lines, *charged]
-    entries += [f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} changes: {_s(_d(row).get('told'))}"
+    entries += [f"{fighter_name(combat, _s(_d(row).get('actor_id')), subject=True)} changes: {_s(_d(row).get('told'))}"
                 if _s(_d(row).get("told")) else
-                f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} fights on, more fiercely."
+                f"{fighter_name(combat, _s(_d(row).get('actor_id')), subject=True)} fights on, more fiercely."
                 for row in _l(combat.get("combat_log"))[log_start:] if _d(row).get("kind") == "phase"]
     if standing or not still_open:
         lines = summed([*kept, *entries])

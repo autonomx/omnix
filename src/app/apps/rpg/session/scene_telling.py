@@ -7,7 +7,9 @@ commit may finish writing after the next turn began, so a re-narration may read 
 """
 from __future__ import annotations
 
+from collections import Counter
 import logging
+import re
 from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -73,6 +75,59 @@ def told_before(session: Mapping[str, Any], interaction_id: str = "", people: It
              if row.get("narrative_response_id") or _s(row.get("interaction_id")) in tellings]
     kept = [(row, text) for row, text in shown if text][:BEFORE_THAT]
     return [text[:BEFORE_THAT_CHARS] for row, text in sorted(kept, key=lambda pair: rows.index(pair[0]))]
+
+
+WORN_READ = 10  # the newest tellings of this place whose small things are counted
+WORN_TOLD = 16  # as many of them the writer is told to leave, at most
+_SAID = re.compile(r"[\"\u201c][^\"\u201d]*[\"\u201d]")
+_BEFORE_A_THING = frozenset("a an the his her their its your this that these those one two no some another".split())
+_NO_DETAIL = frozenset(  # what no telling can do without, and words that stand where a thing's name would
+    "hand eye face back moment time way side thing place word answer question other same last first long small little few "
+    "near far end bit edge man woman people person young old next own minute hour day night morning evening".split())
+
+
+def worn_details(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
+                 to_a_person: bool = False) -> list[str]:
+    """The small things, sounds and gestures told more than once in the last ``WORN_READ`` tellings of where the hero
+    stands, the most told first, for the writer to leave out (improvements-after-vesper-9.md, 5): shown the older
+    tellings alone, it went on choosing the same ones. By the same rule as ``scene_so_far`` of who may have them. A
+    thing is a word right after "the", "his" and the like, outside what is said; a name is none."""
+    from app.apps.rpg.rules.routines import hero_location
+
+    simulation = _d(_sections.simulation_state_of(session))
+    here = hero_location(simulation)
+    rows = [row for row in _heard(_before(session, interaction_id), people, to_a_person)
+            if not here or row.get("place_id") == here][-WORN_READ:]
+    tellings = _tellings(session, rows)
+    world = _d(_sections.world_model_of(simulation))
+    names = {word for row in (_d(_d(world.get("locations")).get(here)), *_d(world.get("npcs")).values())
+             for word in _words(_s(_d(row).get("name")))}
+    told: Counter[str] = Counter()
+    for row in rows:
+        turn_id = _s(row.get("interaction_id"))
+        if row.get("narrative_response_id") or turn_id in tellings:
+            told.update(_small_things(_s(tellings.get(turn_id, _d(row.get("visible_response"))).get("narration"))) - names)
+    return [thing for thing, times in sorted(told.items(), key=lambda pair: (-pair[1], pair[0])) if times > 1][:WORN_TOLD]
+
+
+def _small_things(narration: str) -> set[str]:
+    words = re.findall(r"[a-z]+", _SAID.sub(" ", narration).lower())
+    return {one for before, word in zip(words, words[1:])
+            if before in _BEFORE_A_THING and word not in _BEFORE_A_THING and len(word) > 2
+            and (one := _one_of(word)) not in _NO_DETAIL}
+
+
+def _words(text: str) -> list[str]:
+    return [_one_of(word) for word in re.findall(r"[a-z]+", text.lower())]
+
+
+def _one_of(word: str) -> str:
+    """A thing's name for one of it: "cranes" and "crane" are told as the same."""
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 4 and word.endswith(("ches", "shes", "sses", "xes")):
+        return word[:-2]
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
 
 
 def _heard(rows: list[Mapping[str, Any]], people: Iterable[str], to_a_person: bool) -> list[Mapping[str, Any]]:
@@ -244,4 +299,4 @@ def fighting_with(session: Mapping[str, Any], outcome: str) -> dict[str, Any]:
     return {"hero_fights_with": {key: value for key, value in (("in_hand", held), ("abilities", used)) if value}}
 
 
-__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "people_told", "scene_so_far", "told_before", "told_why", "witnesses_of"]
+__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "people_told", "scene_so_far", "told_before", "told_why", "witnesses_of", "worn_details"]

@@ -368,8 +368,8 @@ take two to three times today's, and those wages are part of the whole economy.
 **Done when**, over ten days and in at least 9 of 10 runs, a simulated hero who starts with nothing and only works stays
 under the hunger warning (60) after the first day's pay, at normal and at high prices, and at normal prices also sleeps
 in a paid bed each night from then on. Quests still pay better than work. Each day's hunger, food eaten and coin are
-recorded, and hunger may not be creeping up: its average over the last three days is at most 5 above that of days two to
-four (a first value). Three days would prove nothing: a hero who eats almost nothing gets through them without starving.
+recorded, and hunger may not be creeping up: its average over the last three days is at most 10 above that of days two to
+four (first written as 5, see "As built"). Three days would prove nothing: a hero who eats almost nothing gets through them without starving.
 
 Family help has a test of its own, since a hero who only works never needs it: a hungry hero without money, beside a
 parent, is offered food at noon and eats; the households' account and the stock fall by what was given. That evening the
@@ -378,6 +378,21 @@ brother under the same roof, and works again the next day; so does a second bed.
 leaves the next evening's free. A sister in a home of her own can still help that day. With the account or the market
 empty, they say so and give no food, and no goods are brought in and no coin is made to cover it. With no place to
 sleep, food is offered and no bed.
+
+**As built (2026-12-24).** All eight openings measured in the three shipped worlds pass at normal and at
+high prices, 10 runs of 10 in all 16 cases ([figures](../measurements/rpg-first-days-2026-12-24.json),
+`scripts/rpg_first_days_sim.py`). A day's work paid 9 to 12 (24 in one opening of Vesper-9), food cost 5 to 8 a day at
+normal prices and 6 to 16 at high ones, and a bed 2 to 6. Where it differs from the proposal:
+- *The bound on creeping hunger is 10.* Four coarse rations last three days, so a hero's hunger depends on which day of
+  the three it is, by more than 5.
+- *Aurelia's shared bed is written as 2, not 3.* A day's work in Starfall Village pays about 9, and at 3 only 8 runs of
+  10 passed.
+- *Cinderhold lets no bed,* so the hero of Aurelia's Moonroot expedition sleeps in Starfall Village.
+- *The coarse ration has a ceiling:* it never costs more than a part of the world's usual meal, or scarcity made it dearer
+  than a day's work (`COARSE_DEAREST_K`). In the starter town it is far cheaper than the travel ration, whose price of 40
+  is the author's.
+- *No buying at one stall to sell dearer at another:* a trader pays at most what the cheapest stall asks. The cheap
+  ration had opened that loop.
 
 **Watch for**
 - Professions came in on 2026-12-23 and add another way to earn. The sums above are for work alone, whose wage they
@@ -430,7 +445,9 @@ sleep, food is offered and no bed.
   practice, or about 90 turns that land a blow with that skill, and three points. The abilities that ask for rank 4
   also ask for level 9 and three points more: six of the 16 a hero has had by then. So: the weapon skill of the hero's
   opening path, when a blow lands with it in at least one turn in five, reaches rank 4 by level 8. At level 9 its last
-  ability then waits only for points: Last One Standing in Vesper-9, Gatebearer in Aurelia. Both are sustained.
+  ability then waits only for points: Last One Standing in Vesper-9 and Deadeye in the starter world. (An earlier draft
+  named Aurelia's Gatebearer. It asks for rank 4 in brandfire, a power, and not in blades, so a weapon skill opens no
+  last ability there.)
   - Only a blow that lands counts, once a turn, because a miss gives no practice. The simulation's own dice decide what
     lands, and the report gives the share of turns that did. A run under one in five is counted apart, as "not
     measured".

@@ -19,6 +19,7 @@ from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.runtime_core import combat_seed, living_enemy_ids, living_party_ids, participant
 from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.wording import the
 
 PARLEY_DIFFICULTY = "hard"  # talking a foe down (persuading or intimidating it) is hard (encounters.md)
 
@@ -330,7 +331,7 @@ def break_away(scene: Scene) -> str:
     combat = scene.combat
     foe_ids = living_enemy_ids(combat)
     if barring := _barring(combat):  # EV-2, a finale: breaking away is refused, and no time passes
-        return (f"There is no breaking away from the {_s(participant(combat, barring[0]).get('name')) or 'foe'}: this fight "
+        return (f"There is no breaking away from {the(_s(participant(combat, barring[0]).get('name')) or 'foe')}: this fight "
                 "ends with one of you. Strike, guard, or use something you carry.")
     scene.report["foe_ids"] = foe_ids
     if passing(combat):  # before any blow the hero goes on, with no roll (enemies.md, 3)

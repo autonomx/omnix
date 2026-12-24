@@ -11,6 +11,7 @@ from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import afflictions, aims, distance, hero_acts, hero_turn, offers, points, shots, ways_out
+from app.apps.rpg.rules.wording import the
 
 MAX_MOVES, MAX_ABILITIES = 10, 3
 
@@ -67,11 +68,11 @@ def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Ma
         if len(part.path) < 2:
             return []
         price, charges = part.cost, charges and way.cost <= points.CHARGE_SQUARES
-    name = _s(foe.get("name"))
-    offered = [_going(price, combat, f"Close in on the {name}", f"I close in on the {name}.", "attack", _ref(foe),
+    name = the(_s(foe.get("name")))
+    offered = [_going(price, combat, f"Close in on {name}", f"I close in on {name}.", "attack", _ref(foe),
                       fight_move="close_in")]
     if charges:
-        offered.append(_going(hero_turn.most(combat), combat, f"Charge the {name}", f"I charge the {name}.", "attack",
+        offered.append(_going(hero_turn.most(combat), combat, f"Charge {name}", f"I charge {name}.", "attack",
                               _ref(foe), fight_move="charge"))
     return offered
 
@@ -87,21 +88,21 @@ def _strikes(document: Mapping[str, Any], simulation: Mapping[str, Any], combat:
         by_hand = held.thrown and distance.in_reach(combat, _s(foe.get("actor_id")))
         return "" if by_hand or held.thrown and not shots.counted(simulation) else shots.uses(held)
 
-    offered = [_at(blow, combat, f"Attack the {_s(foe.get('name'))}", f"I attack the {_s(foe.get('name'))}.", "attack",
+    offered = [_at(blow, combat, f"Attack {the(_s(foe.get('name')))}", f"I attack {the(_s(foe.get('name')))}.", "attack",
                    _ref(foe), uses=uses(foe)) for foe in near[:2]]
     if not shots.can_reload(held) and (held.unloaded or not near):
         offered.append(_at(shots.reload_price(simulation, held), combat, f"Reload your {held.name}",
                            f"I reload my {held.name}.", "attack", fight_move="reload"))
     if near and left >= 2 * blow and not (shoots and held.takes is not None and held.left < 2):
-        offered.append(_at(blow * (left // blow), combat, f"Keep striking the {_s(near[0].get('name'))}",
-                           f"I keep striking the {_s(near[0].get('name'))}.", "attack", _ref(near[0]),
+        offered.append(_at(blow * (left // blow), combat, f"Keep striking {the(_s(near[0].get('name')))}",
+                           f"I keep striking {the(_s(near[0].get('name')))}.", "attack", _ref(near[0]),
                            fight_move="keep_striking"))
     known = _known_entries(simulation)
     for foe in near[:1]:  # its weakness, when the hero has met or heard of its kind; one a turn
         weak = next((_d(row) for row in _l(foe.get("vulnerabilities")) if _s(_d(row).get("trigger_tag"))), None)
         if weak and _s(foe.get("definition_id")) in known and not hero_turn.times(combat, "weakness"):
             name = (_l(weak.get("aliases")) or [weak.get("trigger_tag")])[0]
-            offered.append(_at(blow, combat, f"Use its weakness: {name}", f"I use {name} against the {_s(foe.get('name'))}.",
+            offered.append(_at(blow, combat, f"Use its weakness: {name}", f"I use {name} against {the(_s(foe.get('name')))}.",
                                "attack", _ref(foe), weakness=_s(weak.get("trigger_tag"))))
     return [*offered, *_ways(document, simulation, combat, foes, written, shoots=held.shoots)] if foes and not near else offered
 

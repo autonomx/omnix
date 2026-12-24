@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:dcf01abd91fbc16605570e21b50aa707507906ec24223c16e5e652680337977e",
+    "document_hash": "sha256:5d3e8e802b98581c1820322916e073aec559c9c1f68e62f1ef60c5eadc78af77",
     "facts": {
       "combat": {
         "active": false,
@@ -91,7 +91,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:120306013f22dfb324ac68d54abcdfb56b8e40eab706fe83b9a4fe1490071996",
+      "document_hash": "sha256:8cdadb89b97a8ab7bb565c8cd5b3923aff5cd869d566f8ec41d0e00ef9335168",
       "facts": {
         "combat": {
           "active": false,
@@ -247,7 +247,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:21f3f4f6802c73f342d0dc91d41945d2fdac1c7635f39ff2dae41755efa2ab86",
+      "document_hash": "sha256:56b146ceeea1912de798c81d19b0c7e214596ee3d3fd18e0a630e34fbabe9340",
       "facts": {
         "combat": {
           "active": false,
@@ -416,7 +416,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:cdb71d35add884ff576219112dc622ae99c36ed10887d92b1b237bf0825622db",
+      "document_hash": "sha256:9cad25e7f6c49e8ed02a5f93ea99c37a552a49c2a3d646510765ed3b780713b4",
       "facts": {
         "combat": {
           "active": false,
@@ -571,7 +571,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:b61a1cc6c85df814b9094ecc83245d0a4be890fb711bbcbcbaf1d67ab81669ae",
+      "document_hash": "sha256:393eb05c27189f3f65773244eed28658355839265e1d86ea036b553da1318f83",
       "facts": {
         "combat": {
           "active": false,
@@ -719,7 +719,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:0a30d4e1884d35f3f8c9669f301ec857d2b496e3abd8b002fabd73beab152fb1",
+      "document_hash": "sha256:71c79f49cadb2529743cdca6959904f59dbbafd309e4429a5fa4ce9b4ac60f89",
       "facts": {
         "combat": {
           "active": false,
@@ -904,7 +904,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:a94f32527f6e77547a2bce4fce2ba4a5f813c8fe700175b4d3e3f01f189cc1df",
+      "document_hash": "sha256:80fcc84827331f9653437617b5fadaa091d757854ea780b6c8cf34b095f9f2c8",
       "facts": {
         "combat": {
           "active": false,
@@ -1107,7 +1107,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:fd8927f283d59a2f4d018c893ccf88df4a291854875757ff3649d0c87e5374f1",
+      "document_hash": "sha256:f4cf6652ffb1f09bfa79c52e9676ab442064f07556217fe48483a579ea081ada",
       "facts": {
         "combat": {
           "active": false,
@@ -1278,7 +1278,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:e097a9a2ce23b135496f41562f9999351ce6171b20fd3b65c78a58788a74cf32",
+      "document_hash": "sha256:7bb308abb086910370dc3377be81805dfd7308dd2b2df60deb1935eb3bd91c17",
       "facts": {
         "combat": {
           "active": false,
@@ -1448,7 +1448,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:0355a89a64ddd1473bda88b772527e26d438f2782c842eada3c6f6e801c3b2a3",
+      "document_hash": "sha256:1dcf5621a04b9ce2aaca22f2003347c9043abcec03b065188cfe591c22d67787",
       "facts": {
         "combat": {
           "active": false,
@@ -1612,7 +1612,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:735596735f83c36883dce79d4b213f7888ef3fe8b9a2ea843801a3e373189e5a",
+      "document_hash": "sha256:6243cf74a76515ca5ed02fb4c9808e89cc049364183e287799cd5c0aa39d4279",
       "facts": {
         "combat": {
           "active": false,
@@ -1782,9 +1782,9 @@
         "inventory": {
           "Iron Dagger": -1
         },
-        "purse_copper": 40
+        "purse_copper": 120
       },
-      "document_hash": "sha256:b866486eca2a3df9d6e4c7714b47240220f7a196035f4ae21466c2bb94723aa9",
+      "document_hash": "sha256:5787dc4d7a57b3184a4e2f5ab5adde5e9e2047b8e7a5098972cba27f1e79f3fa",
       "facts": {
         "combat": {
           "active": false,
@@ -1814,7 +1814,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 164,
+        "purse_copper": 244,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -1941,7 +1941,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:aadf74ed616a3daf503a7a2378de56a47e5098f853ce113feb05ce4445c0d779",
+      "document_hash": "sha256:c3998d256bae5ddb536e74c1122b3a0f3f8b375a7532e7a9d5be9dfeac52ea81",
       "facts": {
         "combat": {
           "active": false,
@@ -1971,7 +1971,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 164,
+        "purse_copper": 244,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -2103,7 +2103,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:4317eb22c8315a2494bacabb3ee3916309242898f6356f534f5af48426bf7f2e",
+      "document_hash": "sha256:92f56055a72ceed421d30204e7d4e20e15e3e5bdb88ef555fa8c15596b7b7690",
       "facts": {
         "combat": {
           "active": false,
@@ -2132,7 +2132,7 @@
           "npc:miri-kestrel",
           "npc:seraphine-valecourt"
         ],
-        "purse_copper": 164,
+        "purse_copper": 244,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -2248,8 +2248,8 @@
       "response": {
         "changed_domains": [
           "time",
-          "survival",
           "party",
+          "survival",
           "location",
           "npcs",
           "player",
@@ -2265,8 +2265,8 @@
           "changed": true,
           "changed_domains": [
             "time",
-            "survival",
             "party",
+            "survival",
             "location",
             "npcs",
             "player",
@@ -2297,7 +2297,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:33b63582af2649c0b4236ee06b57a5f0b1141285e9b0195ab73373f2f94379fc",
+      "document_hash": "sha256:d9259a4849673123e7cee1a1f8df580dcb762aa1089b9f2ba8c20ebaabcb4ebe",
       "facts": {
         "combat": {
           "active": false,
@@ -2326,7 +2326,7 @@
           "npc:miri-kestrel",
           "npc:seraphine-valecourt"
         ],
-        "purse_copper": 164,
+        "purse_copper": 244,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -2466,7 +2466,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:44d9ef4cbbe66a19125eba7ca0e93709a86c0f53aba94f5a022e1c0d128a60f1",
+      "document_hash": "sha256:c862a2e5ebb44e39dc7d55148b178652df4cee6367210fe5ecbedade247c6b47",
       "facts": {
         "combat": {
           "active": false,
@@ -2496,7 +2496,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 164,
+        "purse_copper": 244,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -2608,8 +2608,8 @@
       "response": {
         "changed_domains": [
           "time",
-          "survival",
           "party",
+          "survival",
           "location",
           "npcs",
           "world",
@@ -2622,8 +2622,8 @@
           "changed": true,
           "changed_domains": [
             "time",
-            "survival",
             "party",
+            "survival",
             "location",
             "npcs",
             "world",
@@ -2651,7 +2651,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:bf5cf36b7264bd6dff399fd51f5656b614057936efdd1ebb4053a94a7794107d",
+      "document_hash": "sha256:516d50574fd7b7fc78ed6ddccb3cb6853f522cf3809cc97fead8e3dffaf1ed4f",
       "facts": {
         "combat": {
           "active": false,
@@ -2681,7 +2681,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 164,
+        "purse_copper": 244,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -2801,7 +2801,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:4d3eddde64fc3fa1a21ac24558bdd9d80a14d31bd9dc6f042423b88d4bbe1a6a",
+      "document_hash": "sha256:5d09f0d0039efc336024b3671f2393778e9b6334858cf8c73540a73193409e41",
       "facts": {
         "combat": {
           "active": false,
@@ -2831,7 +2831,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -2966,7 +2966,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:444d87a5db589a3a75d693c705c4142c1844dc99c33eca580800411db843e3eb",
+      "document_hash": "sha256:97dc03269e363247ccfad0abaebaa639df6b6143277c910e93f5dcf2b49c5dff",
       "facts": {
         "combat": {
           "active": false,
@@ -2996,7 +2996,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -3138,7 +3138,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:74a199f3a4202832a744e59164dae7f6747059460c6e31ea0b3b21270a357b6c",
+      "document_hash": "sha256:431e69f512d4579bb0144e8b1b204fc0b2ee5a3aef3af6e0397b00e8c1752287",
       "facts": {
         "combat": {
           "active": false,
@@ -3167,7 +3167,7 @@
           "npc:miri-kestrel",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -3314,7 +3314,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:61d76670e544aeaa2b371b60efe761ebeca4e49b6f86c5d302793902344e48eb",
+      "document_hash": "sha256:6bb9eeacdbe546e16da471474c45ebbfc6ae46322d5402ece613c01bc1a7c4ed",
       "facts": {
         "combat": {
           "active": false,
@@ -3343,7 +3343,7 @@
           "npc:miri-kestrel",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -3488,7 +3488,7 @@
           "thirst": 19
         }
       },
-      "document_hash": "sha256:38830e8167f7de8467586de2b986feb5176bdb82310174a4616e4c92aa724253",
+      "document_hash": "sha256:2c5c8270b34d04dca1f5e8699a22dc94abc67d0e6a708ced4f9528b1151bad34",
       "facts": {
         "combat": {
           "active": true,
@@ -3519,7 +3519,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -3655,8 +3655,8 @@
       "response": {
         "changed_domains": [
           "time",
-          "survival",
           "party",
+          "survival",
           "location",
           "npcs",
           "player",
@@ -3678,8 +3678,8 @@
           "changed": true,
           "changed_domains": [
             "time",
-            "survival",
             "party",
+            "survival",
             "location",
             "npcs",
             "player",
@@ -3706,7 +3706,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:8bef231ada19940a6f00e66770d6d0dc6408746c0b5a3dc671a9a53452c5b2fc",
+      "document_hash": "sha256:6343af2ddb45290c1e7b530efbf7ef61df4bb88ae85192712adcc15882ea482d",
       "facts": {
         "combat": {
           "active": true,
@@ -3737,7 +3737,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -3851,7 +3851,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:0ca72cec4824dccdde3b6a3bf94b4394d100a3741cbccc87fac1e310515faaa1",
+      "document_hash": "sha256:a57543a5f38659f470e7b15e626b16fd875487300e021e25a988e692bf9d2294",
       "facts": {
         "combat": {
           "active": true,
@@ -3882,7 +3882,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -3960,7 +3960,7 @@
       ],
       "response": {
         "actor_cell": [
-          9,
+          8,
           5
         ],
         "detail": null,
@@ -3968,12 +3968,12 @@
         "ok": true
       },
       "status": 200,
-      "step": "tactical_move [9, 5]",
+      "step": "tactical_move [8, 5]",
       "turn_rows": 1
     },
     {
       "changes": {},
-      "document_hash": "sha256:e6c780601defe1e867b2fd63a5370d61ed32ba44ff1e2e9b932a5494d7836308",
+      "document_hash": "sha256:027110d27cd50fdb9e571d76b22b090f5611e6131f17e22c3450cbc2a63c17b5",
       "facts": {
         "combat": {
           "active": true,
@@ -4004,7 +4004,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -4107,7 +4107,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:573dacc9089d47dde1a9f25f9f32869e3fc0bbf92572ade838eeacc0e3f6249c",
+      "document_hash": "sha256:fc07ce3af5c98f9333bf6a5b12fd529cb2a8e2ff9e61e313599e13255a349223",
       "facts": {
         "combat": {
           "active": true,
@@ -4138,7 +4138,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -4250,7 +4250,7 @@
         },
         "hp": -2
       },
-      "document_hash": "sha256:391a3eacd05e1c7398cd408b0485297b081fde5f0c8668e31b950234e7f2627f",
+      "document_hash": "sha256:6b5fe3938319aae961540da0b917268b0c2e5fd8a130af3944d05a36f3eb9587",
       "facts": {
         "combat": {
           "active": true,
@@ -4281,7 +4281,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -4413,7 +4413,7 @@
           }
         }
       },
-      "document_hash": "sha256:f2c0d03bf67b280d405afef00d73e599a0eb2a0c134651c4560192c357f4a361",
+      "document_hash": "sha256:2412b0e35d40f6fb28a1fcb373305a959313cce115f88259476612c98598901e",
       "facts": {
         "combat": {
           "active": true,
@@ -4444,7 +4444,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -4550,7 +4550,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:26669ad11851fd0269e5679b92ebde1b648f0b01dd108f3ec82a06883460fe53",
+      "document_hash": "sha256:78f86317b79e2ad25d7fa3648ef950d8d7b79a261cd9d83054bb8cc446ccf095",
       "facts": {
         "combat": {
           "active": true,
@@ -4581,7 +4581,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -4699,7 +4699,7 @@
           }
         }
       },
-      "document_hash": "sha256:81ba93ceda8e29fd3ab28f057a7c2a3365a84436c936057fea065df1b3739d2e",
+      "document_hash": "sha256:215bed5f9c2a4065e1de69cd854185af6ad69cabb258b8dfdb7786962ba7f7b4",
       "facts": {
         "combat": {
           "active": true,
@@ -4730,7 +4730,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -4867,7 +4867,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:f42af8ed489e5fa98a9c497461797a3d85677220f8f826553ae3aa76655df022",
+      "document_hash": "sha256:a868bde8cb153aa44d040ff373e75423d9ffa7dc0a1a35091004a25c577ca6c9",
       "facts": {
         "combat": {
           "active": false,
@@ -4898,7 +4898,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -5025,7 +5025,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:43d11e40f1bbe525fcb8b0333e9355f40b5d183a216af51a78f06e6b944452c1",
+      "document_hash": "sha256:66f5f4fd728432e116aec1bf4e025c23672f55a3bc79f885d6bcce11b1a40528",
       "facts": {
         "combat": {
           "active": false,
@@ -5056,7 +5056,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -5180,7 +5180,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:4768c7cca2b87be411231658467647ab0b6c9c94ea23f28d526a7c9078b04f11",
+      "document_hash": "sha256:bbbd68f411b6d306967c1df672678e8a4cb8fa3e471cd5e07f821a852f159de9",
       "facts": {
         "combat": {
           "active": false,
@@ -5214,7 +5214,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -5383,7 +5383,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:dde8fcbaf84d460a024a77ee17ec3febf4b9eaf813ff49c7769fb3c1f89f490b",
+      "document_hash": "sha256:2d5e2d10ec84d5e122303f284dd861b5348838a02d0554b9f794bde4c2945b15",
       "facts": {
         "combat": {
           "active": false,
@@ -5414,7 +5414,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },
@@ -5576,7 +5576,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:2c99707285840c480c6ae75b412f80cce84b0953be46b5935018e88f7c2a7133",
+      "document_hash": "sha256:b43b3f078ef592b70ea8ff2572e3ade890fdbd3790401f5d6b5dcf1dc1d44a8c",
       "facts": {
         "combat": {
           "active": false,
@@ -5607,7 +5607,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 154,
+        "purse_copper": 234,
         "quests": {
           "First Night in Aurelia": "active"
         },

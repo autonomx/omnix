@@ -274,6 +274,9 @@ def writer_payload(
         before = [str(text) for text in request.metadata.get("told_before") or () if str(text).strip()]
         if before:
             payload["told_before"] = before
+        worn = [str(word) for word in request.metadata.get("worn_out") or () if str(word).strip()]
+        if worn:
+            payload["worn_out"] = worn
         if request.metadata.get("hero_knows_why") is True:  # delayed-consequences.md, 8
             payload["forbidden_rules"].append(
                 "Why something came about, where the outcome or scene_so_far says the hero knows why, is known to the "
@@ -423,8 +426,8 @@ def _mapping(value: Any) -> Mapping[str, Any]:
 
 # Parts of the request that are no evidence: a claim that cites one of them by name cites nothing, and is held to its
 # beat's own evidence, as a claim with no citation is (the 2026-12-22 play: a second writing for each).
-_NO_EVIDENCE = frozenset({"player_input", "scene_so_far", "told_before", "moment", "hero", "known_stories", "hero_reputation_here",
-                          "authoritative_outcome", "must_answer"})
+_NO_EVIDENCE = frozenset({"player_input", "scene_so_far", "told_before", "worn_out", "moment", "hero", "known_stories",
+                          "hero_reputation_here", "authoritative_outcome", "must_answer"})
 
 
 def _claims(

@@ -4,7 +4,7 @@ from __future__ import annotations
 from app.apps.rpg.foundation.state.changes import InteractionRecorded, RevisionRestored
 from app.apps.rpg.foundation.state.left_behind import as_before, turns_told
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.session.scene_telling import scene_so_far, told_before
+from app.apps.rpg.session.scene_telling import scene_so_far, told_before, worn_details
 
 
 def _turn(document: dict, words: str, place: str = "loc:yard") -> dict:
@@ -92,3 +92,34 @@ def test_a_turn_with_only_the_games_plain_line_tells_no_detail() -> None:
     document = reduce(document, [InteractionRecorded(event=event)])[0]
     document = _turn(_turn(document, "A."), "B.")
     assert told_before(document) == ["Yard 0.", "Yard 1.", "Yard 2."]
+
+
+def test_what_was_told_more_than_once_here_is_named_to_be_left_out() -> None:
+    document = _start()
+    document["simulation_state"]["world_model"] = {"locations": {"loc:yard": {"name": "The Old Yard"}},
+                                                   "npcs": {"npc:oren": {"name": "Oren Lamp"}}}
+    document = _turn(document, "A pump creaks on the road.", "loc:road")
+    for words in ("The pump drips. He sets his case down.", 'He shuts the case. "Mind the ladder," he says.',
+                  "The cases stand by the yard's gate.", 'A lamp, a ladder. "The ladder," he says, "the bell."',
+                  "The lamp gutters over the yard.", "His hands rest."):
+        document = _turn(document, words)
+    # "case" three times whatever its number; "pump" once here, "ladder" once outside what is said; the place's and the
+    # people's names are no details.
+    assert worn_details(document) == ["case"]
+    assert worn_details(_start()) == []
+
+
+def test_a_detail_not_told_for_ten_turns_may_come_back() -> None:
+    document = _turn(_turn(_start(), "The crane turns."), "The crane stops.")
+    assert worn_details(document) == ["crane"]
+    for number in range(9):
+        document = _turn(document, f"You wait {number}.")
+    assert worn_details(document) == []
+
+
+def test_a_detail_told_while_somebody_was_away_is_not_named_to_them() -> None:
+    document = _start()
+    for number in range(2):
+        document = _turn(document, "The lantern swings.")
+    assert worn_details(document) == ["lantern"]
+    assert worn_details(document, "", ["npc:late"]) == []

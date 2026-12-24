@@ -88,6 +88,7 @@ class Player:
         self.client = worlds.turn_client()
         self.model = worlds.install_counting_provider(model=model, effort=effort)
         self.older: list[int] = []  # how many older tellings each writer was handed, after the filters
+        self.worn: list[list[str]] = []  # and which details it was told to leave out
         try:
             from app.apps.rpg.session import scene_telling
         except ImportError:
@@ -102,18 +103,29 @@ class Player:
             return found
 
         setattr(scene_telling, "told_before", counted)
+        worn_details = getattr(scene_telling, "worn_details", None)
+        if worn_details is None:
+            return
+
+        def named(session: Any, interaction_id: str = "", people: Any = (), **kwargs: Any) -> list[str]:
+            found = worn_details(session, interaction_id, people, **kwargs)
+            self.worn.append(found)
+            return found
+
+        setattr(scene_telling, "worn_details", named)
 
     def simulation(self, session_id: str) -> dict[str, Any]:
         return self.worlds.load(session_id).get("simulation_state") or {}
 
     def turn(self, session_id: str, line: str) -> dict[str, Any]:
-        older = len(self.older)
+        older, worn = len(self.older), len(self.worn)
         started = time.perf_counter()
         response = self.client.post(f"/api/rpg/sessions/{session_id}/turn", json={"command": line},
                                     headers={"x-omnix-rpg-submission-id": f"submit:scenery:{uuid.uuid4().hex}"})
         body = response.json() if response.headers.get("content-type", "").startswith("application/json") else {}
         return {"input": line, "http": response.status_code, "text": narration_of(body),
                 "older_tellings": self.older[-1] if len(self.older) > older else None,
+                "worn_out": self.worn[-1] if len(self.worn) > worn else None,
                 "ms": round((time.perf_counter() - started) * 1000)}
 
     def out_of_a_fight(self, session_id: str) -> None:

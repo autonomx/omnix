@@ -392,8 +392,8 @@
     "version": "2"
   },
   "rpg.ai_compact_dialogue.plan": {
-    "sha256": "17b3626e2fb9b494c659963946f06e0731255f621664501e42d75ecf3b2b772a",
-    "version": "51"
+    "sha256": "7a4b13a41332b875973c8d54db554c55bbcc16c99283b740fb7698c0f1ef601a",
+    "version": "52"
   },
   "rpg.ai_conversation_prompt_builder.build_npc_conversation_line_prompt": {
     "sha256": "b4d541d7a929afa4e4d44c7207df694029656e8e23001c32d76aa5b0afd74a51",
@@ -572,8 +572,8 @@
     "version": "1"
   },
   "rpg.narrative_provider.system_prompt": {
-    "sha256": "099b60a84e707c69126928ff9609b1adf059836992f65be0cfd9f0da069bba7d",
-    "version": "14"
+    "sha256": "53629eb493a9be96711dbe1144d688c86f4875862b492f3c39e2f24ecd38e5fa",
+    "version": "15"
   },
   "rpg.npc_dialogue_intelligence.system": {
     "sha256": "43159871a9f6453a0ed96f6e94ddf1b6b2f4ac88ddd0d30fc18f5e814c2aea48",

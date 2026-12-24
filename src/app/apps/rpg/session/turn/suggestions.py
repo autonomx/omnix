@@ -16,6 +16,7 @@ from app.apps.rpg.rules.contracts import hero_ways, step_address
 from app.apps.rpg.rules.intrigue.guise import passes_for
 from app.apps.rpg.rules.quest.marks import way_marks
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.wording import the
 
 _LOGGER = logging.getLogger(__name__)
 MAX_SUGGESTIONS = 6
@@ -344,7 +345,7 @@ class _QuestCards:
         if condition.get("defeat"):
             name = _s(_d(self.creatures.get(_s(condition["defeat"]))).get("name"))
             if name and (self.here in quest_places or (not quest_places and routines.is_wild(self.simulation))):
-                self.offered.append(card(f"Fight the {name}", f"I attack the {name}.", "attack", _s(condition["defeat"]),
+                self.offered.append(card(f"Fight {the(name)}", f"I attack {the(name)}.", "attack", _s(condition["defeat"]),
                                          group="story", quest=title, reason=why))
             elif name and quest_places:  # where the quest meets it: the road there
                 self.go(sorted(quest_places)[0], title, quest_places, why)
