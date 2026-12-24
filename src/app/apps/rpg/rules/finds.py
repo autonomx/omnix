@@ -436,10 +436,15 @@ def things_of(stories: Iterable[Any]) -> set[str]:
 
 
 def quests_waiting(simulation: Mapping[str, Any]) -> set[str]:
-    """The world's quests that an old story opens and hasn't yet: no list for a model or a player names one."""
-    world = _world(simulation)
-    return quests_opened(_stories(simulation), _l(world.get("fact_effects")), _d(world.get("quests")).values(),
-                         _d(_sections.world_facts_of(simulation)))
+    """The world's quests that an old story opens and hasn't yet: no list for a model or a player names one, and nobody
+    offers one (``consequences.quest_open``). One the hero was offered some other way waits for nothing any more."""
+    world, stories = _world(simulation), _stories(simulation)
+    if not stories:
+        return set()
+    logged = {_s(_d(row).get("quest_id") or _d(row).get("id")) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
+              if _s(_d(row).get("status")) != "held"}  # made and not offered yet: nobody has named it
+    return quests_opened(stories, _l(world.get("fact_effects")), _d(world.get("quests")).values(),
+                         _d(_sections.world_facts_of(simulation))) - logged
 
 
 def come_across(simulation: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

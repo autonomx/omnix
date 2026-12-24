@@ -765,8 +765,12 @@ Where the code differs from the text above, and why. The text is left as it was 
   master invents stay in `locations` with their mark, and the readers that make lists or prompts leave them out
   (`open_places`). The rooms of an invented site are as hidden as the site.
 - **What only a story leads to is kept back with it.** A quest that opens by a fact an old story sets is named in no
-  lore, no prompt's list of quests and no writer's digest until that fact holds, and a thing with words on it is in the
-  lore from the turn the hero can come upon it (`rules/finds.quests_waiting`, `come_across`).
+  lore, no prompt's list of quests and no writer's digest until that fact holds, and nobody offers it: not its giver,
+  the game master or the main story (`rules/consequences.quest_open`). A thing with words on it is in the lore from the
+  turn the hero can come upon it (`rules/finds.quests_waiting`, `come_across`). Where only one copy of an ordinary
+  item is a piece of a story, the item stays in the lore if another copy lies somewhere, or if the marked one has a name
+  of its own. A release refuses a page
+  of the lore that is about others as well and says what such a quest asks for.
 - **A hidden place's `difficulty` is 1 to 20.** The search is a d20 with the hero's skill, which may be nothing, so
   beyond that a beginner could never find the place.
 - **A hidden place behind a barred one is barred too** (section 4.1): if every way in comes out in somebody's house, a
@@ -793,3 +797,26 @@ Where the code differs from the text above, and why. The text is left as it was 
   player and every prompt of a campaign is searched for the words of a text not read, a piece not found, a story's
   truth, and a place not found (`src/tests/rehearsal/rpg/kept_back.py`, written from section 8's table and not from the
   code it tests).
+
+**What the blind reader measured (2026-12-24, one run each).** A model reads the pieces without the truth, and a second
+call judges whether it worked out what happened. The nine shipped stories have 15 `enough` sets and 27 single pieces.
+Section 13 wants at least 8 of 10 from an `enough` set, and at most 2 of 10 from one piece.
+
+| Reader | From an `enough` set | From one piece |
+|---|---|---|
+| Sonnet | 12 of 15 (80 %) | 6 of 27 (22 %) |
+| Sonnet, before two stories were edited | 13 of 15 | 5 of 27 |
+| Haiku, low effort | 1 of 15 | 1 of 27 |
+
+- **With Sonnet the first target is just met and the second is just missed.** One answer more or less either way is
+  within what two runs differ by, so the edits can't be said to have helped or harmed over all. Of the two stories
+  they were made for, "The fifth name" is now worked out, and "Nine lanterns" still isn't from one of its two sets.
+- **Sonnet still misses three sets:** the stone and the room in "The last miller", the tree and the notices in "Two
+  winters of letters", and the names and the lanterns in "Nine lanterns".
+- **Haiku doesn't work them out at all,** so its low number for one piece says nothing good about the stories.
+- **World Forge drafts seldom hold with Haiku:** 1 of 4 tried was kept, and 2 of 4 in a run with the first wording of
+  the prompts, at 8 to 11 calls and 66 to 82 seconds a story. The rest were refused and said to be. No other model has
+  been tried as the writer.
+
+The reports are in `docs/measurements/` (`rpg-old-stories-sonnet-reader-2026-12-24.md`,
+`rpg-old-stories-haiku-2026-12-24.md`). No person has read the stories blind yet; that and the owner's reading are owed.

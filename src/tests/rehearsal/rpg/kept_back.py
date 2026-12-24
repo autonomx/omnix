@@ -76,7 +76,10 @@ def kept_back(simulation: Mapping[str, Any]) -> Iterator[Kept]:
 
 
 def _unopened(simulation: Mapping[str, Any], world: Mapping[str, Any]) -> Iterator[Mapping[str, Any]]:
-    """The quests that wait for what an old story brings to light: what they ask for would tell it."""
+    """The quests that wait for what an old story brings to light: what they ask for would tell it. Not one the hero
+    has or was offered already."""
+    offered = {_s(_d(row).get("quest_id") or _d(row).get("id")) for row in _l(_d(access.quest_state_of(simulation)).get("quests"))
+               if _d(row).get("status") != "held"}
     rows = world.get("quests")
     facts = _d(access.world_facts_of(simulation))
     waiting = {_s(_d(row).get("fact")) for story in _l(world.get("old_stories")) for row in _l(_d(story).get("comes_of_it"))}
@@ -84,8 +87,9 @@ def _unopened(simulation: Mapping[str, Any], world: Mapping[str, Any]) -> Iterat
     opened = {_s(_d(_d(row).get("quest")).get("opens")) for row in _l(world.get("fact_effects"))
               if any(_d(_d(row).get("when")).get(fact) is True for fact in waiting)}
     for quest in map(_d, rows.values() if isinstance(rows, Mapping) else _l(rows)):
-        if _s(quest.get("quest_id") or quest.get("id")) in opened or any(
-                _d(quest.get("requires")).get(fact) is True for fact in waiting):
+        quest_id = _s(quest.get("quest_id") or quest.get("id"))
+        if quest_id not in offered and (quest_id in opened or any(
+                _d(quest.get("requires")).get(fact) is True for fact in waiting)):
             yield quest
 
 

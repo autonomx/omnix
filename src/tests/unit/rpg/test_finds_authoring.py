@@ -14,6 +14,7 @@ from app.apps.rpg.genesis.worlds.play_section_authoring import _tree, _view
 from app.apps.rpg.genesis.worlds.play_section_publication import (
     PLAY_SECTIONS_KEY, authored_play_sections, merge_authored_play_sections)
 from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_what_was_found
+from app.apps.rpg.genesis.worlds.published_finds import found_in_play
 from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model, spot_things
 from app.apps.rpg.genesis.worlds.semantic_validation import play_section_release_findings
 from app.apps.rpg.genesis.worlds.service import compile_world_release, compile_world_revision
@@ -123,13 +124,45 @@ def test_what_only_a_story_leads_to_is_in_no_lore_before_it() -> None:
         assert YARD in shown["entities"]
     model = session_world_model(merged, SimpleNamespace(starting_location_id=YARD))
 
+    def world_lore(**state: Any) -> dict[str, Any]:
+        return with_what_was_found(shown, {"simulation_state": {"world_model": model, **state}})
+
     def lore(**state: Any) -> dict[str, Any]:
-        return with_what_was_found(shown, {"simulation_state": {"world_model": model, **state}})["entities"]
+        return world_lore(**state)["entities"]
     assert "quest:ladder" not in lore() and LETTER not in lore()
     opened = lore(world_facts={"boat_known": {"value": True}})
     assert (opened["quest:ladder"]["kind"], opened["quest:ladder"]["description"]) == ("quest", LADDER["objective"])
+    after = world_lore(world_facts={"boat_known": {"value": True}})  # with its page, as any other quest has one
+    page = next(row for row in after["documents"] if row.get("entity_refs") == ["quest:ladder"])
+    assert LADDER["objective"] in json.dumps(page) and after["discovery_state"]["pages"][page["document_id"]] == "learned"
+    assert "climbed out" not in json.dumps(world_lore())
     held = lore(player_state={"inventory_state": {"items": [{"item_id": LETTER, "name": "a folded letter", "qty": 1, "reads": "text:letter"}]}})
     assert held[LETTER]["name"] == "a folded letter" and "quest:ladder" not in held
+
+
+def test_the_market_roads_old_sword_is_in_no_lore_before_it_is_found() -> None:
+    """It is hers alone, though the item's name is written as a title and the lying one's isn't."""
+    items = [{"id": "item:sword", "name": "Notched Old Sword"}]
+    lies = {"spots": [{"things": [{"item_id": "item:sword", "name": "a notched old sword", "clue": "thing:sword"}]}]}
+    stories = {"old_stories": [{"comes_of_it": [{"kind": "recognized", "thing": "thing:sword"}]}]}
+    assert found_in_play([], items, [lies], stories) == {"item:sword"}
+
+
+def test_an_ordinary_thing_stays_in_the_lore_though_one_copy_of_it_is_a_piece_of_a_story() -> None:
+    """The second review: one lying copy with a mark took the item, and every other copy of it, out of the lore."""
+    lamp = {"kind": "equipment", "name": "a lantern", "item_type": "misc", "short_summary": "Tin and horn."}
+    marked = {"item_id": "item:lamp", "name": "a lantern", "clue": "thing:lamp-of-hers", "reads": "text:letter"}
+
+    def named(*lying: dict[str, Any], **item: Any) -> bool:
+        merged = _merged([story()], **{"item:lamp": {**lamp, **item}, MILL: {
+            **ENTITIES[MILL], "spots": [{**ENTITIES[MILL]["spots"][0], "things": list(lying)}]}})
+        return "item:lamp" in project_published_canon(merged.canon, campaign_id="c", canon_revision=1,
+                                                      topology=merged.topology)["entities"]
+
+    assert named({"item_id": "item:lamp", "name": "a lantern"}, marked)  # another lies there, and it's any lantern
+    assert named({**marked, "name": "a lantern with a name scratched in it"})  # its own name, which the item's doesn't tell
+    assert not named(marked) and not named(marked, name="Lantern")  # the only one there is, however it is written
+    assert not named({"item_id": "item:lamp", "name": "a lantern"}, reads="text:letter")  # the item itself is read
 
 
 @pytest.mark.parametrize(("more", "problem"), [

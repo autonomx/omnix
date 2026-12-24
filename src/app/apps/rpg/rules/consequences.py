@@ -181,10 +181,13 @@ def place_lines(simulation: Mapping[str, Any], location_id: str) -> list[str]:
 
 
 def quest_open(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
-    """Whether a quest may be offered: its ``requires`` facts hold, its ``forbids`` do not, and no effect closed it."""
+    """Whether a quest may be offered: its ``requires`` facts hold, its ``forbids`` do not, no effect closed it, and it
+    doesn't wait for an old story to open it (finds-and-old-stories.md, 8)."""
+    from app.apps.rpg.rules.finds import quests_waiting
+
     facts = world_facts(simulation)
     quest_id = _s(quest.get("quest_id") or quest.get("id"))
-    if quest_id in {_s(effect.get("closes")) for effect in holding(simulation, "quest")}:
+    if quest_id in {_s(effect.get("closes")) for effect in holding(simulation, "quest")} | quests_waiting(simulation):
         return False
     requires, forbids = _d(quest.get("requires")), _d(quest.get("forbids"))
     return holds(requires, facts) and not (forbids and holds(forbids, facts)) and _askable(simulation, quest)

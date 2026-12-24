@@ -136,7 +136,7 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
     world the revision is of, whose atlas its settlements' grounds are read from."""
     from app.apps.rpg.rules.lines import findings as line_findings
 
-    from .hidden_checks import hidden_findings
+    from .hidden_checks import hidden_findings, told_early_findings
     from .intrigue_checks import intrigue_findings
     from .lore_sections import lore_rows
     from .published_world_setup import published_locations, published_routes
@@ -159,7 +159,8 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
         locations=locations,
         barred=barred_places(world_revision, world) if canon.get("old_stories") else None,
     ) + tuple(hidden_findings(canon, dict(world_revision.topology or {}), locations,
-                                    blueprints=world_revision.blueprint_requirements)) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
+                                    blueprints=world_revision.blueprint_requirements)) + tuple(
+                                        told_early_findings(canon, dict(world_revision.topology or {}))) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
                                 regions) + _kin_findings(canon) + ward_findings(canon, locations) + intrigue_findings(
                                     canon, parse_play_sections(canon)[0], locations, routes) + _place_works_findings(world_revision, world)
 

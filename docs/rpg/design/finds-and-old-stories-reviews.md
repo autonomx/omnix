@@ -321,3 +321,26 @@ findings, five minor.
 
 Both are mended. Two shipped stories were changed as well, because readers given an `enough` set missed them: the hoist
 stone on the Market Road now says what the owners paid for, and the lanterns in Vesper-9 say whose they were.
+
+### Second round, 2026-12-24
+
+**In play. Verdict: not satisfied.** Both findings of the first round are mended. One new major finding, three minor.
+
+**Written worlds. Verdict: satisfied.** All eight findings of the first round are mended. One new minor finding.
+
+| Review point | What was done |
+|---|---|
+| Play 1, major. A quest that a story opens by a fact's effect alone, with no `requires` of its own, is still offered in talk before the story is known | Mended where it is decided whether a quest may be offered (`rules/consequences.quest_open`), which its giver and the game master both ask. The main story's own offers leave it out too |
+| Play 2, minor. A quest the hero already has counts as waiting while its fact isn't true, so it is missing from the lists | Mended: a quest in the log waits for nothing, unless it was only made and never offered. The watch over the suite does the same |
+| Play 3, minor. An opened quest comes back into the lore as an entry, without its page | Mended |
+| Play 4, minor. One lying copy with a story's mark takes an ordinary item, and all its other copies, out of the lore | Mended: the item stays if a copy without the mark lies anywhere, or if the marked copy has a name of its own |
+| Worlds 1, minor. A page of the lore about the waiting quest and somebody else as well is shown, and may say what the quest asks for | Mended: the release refuses such a page (`hidden_checks.told_early_findings`) |
+
+The three shipped worlds keep out of the lore exactly what they did before the fourth change: five entries on the
+Market Road, two in Aurelia and three in Vesper-9.
+
+**Found by the targeted tests in the same round.** Two tables that say how a step or a reason treats a hero in disguise
+had no row for this build: `finds_turn` writes only what the hero knows, and `told_story` moves the regard for whoever
+the person takes the hero for (section 5). Both rows are written; the code did this already. A third table, in
+`test_lives_ways.py`, has no row for `places/condition:turned_out`. That was so before this branch began and is mended
+on main.

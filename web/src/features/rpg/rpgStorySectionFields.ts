@@ -277,7 +277,7 @@ export const STORY_SECTIONS: PlaySection[] = [
 ];
 
 const ABOUT_FINDS: Record<string, string> = {
-  play_section_bad_text: 'A text', play_section_bad_story: 'The old story', play_section_bad_hidden_place: 'The hidden place',
+  play_section_bad_text: 'A text', play_section_bad_story: 'The old story', play_section_told_early: 'The quest', play_section_bad_hidden_place: 'The hidden place',
   play_section_bad_owner: 'The place', play_section_bad_finds: 'What can be found there:',
 };
 

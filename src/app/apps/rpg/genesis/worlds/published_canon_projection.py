@@ -176,6 +176,13 @@ def with_what_was_found(world_canon: Mapping[str, Any], session: Mapping[str, An
         about = clean_text(row.get("objective") or row.get("effect") or row.get("description"))
         entities[entity_id] = {"kind": kind, "name": title, "description": about or title, "visibility": "public",
                                "canon_source": AUTHORED_CANON}
+        if kind == "quest" and (page := _page(  # by what the log says: the campaign's row holds its answers too
+                document_id=f"lore:published:{_slug(entity_id)}", topic_id="quests", title=title,
+                value={key: clean_text(row.get(key)) for key in ("title", "objective", "description")},
+                canon_revision=int(world_canon.get("canon_revision") or 1))):
+            page["entity_refs"] = [entity_id]
+            documents = [*(one for one in documents if one.get("document_id") != page["document_id"]), page]
+            pages[page["document_id"]] = "learned"
         known[entity_id] = "learned"
     return {**world_canon, "documents": documents, "entities": entities,
             "discovery_state": {**discovery, "pages": pages, "entities": known}}

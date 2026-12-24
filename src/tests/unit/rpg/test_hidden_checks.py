@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from app.apps.rpg.genesis.worlds.hidden_checks import hidden_findings, starts_hidden
+from app.apps.rpg.genesis.worlds.hidden_checks import hidden_findings, starts_hidden, told_early_findings
 from app.apps.rpg.genesis.worlds.play_section_authoring import _view
 from app.apps.rpg.genesis.worlds.play_section_publication import PLAY_SECTIONS_KEY
 from app.apps.rpg.genesis.worlds.published_world_setup import published_locations
@@ -95,6 +95,24 @@ def test_its_name_in_words_anybody_reads_is_refused_and_in_the_authors_own_is_no
         assert _found(**{MILL: {**ENTITIES[MILL], **kept}}) == [], kept
     longer = {**ENTITIES[MILL], "description": "The Sorel Crypts Company ground here."}
     assert _found(**{MILL: longer}) == []  # another word
+
+
+def test_a_page_about_others_too_that_tells_a_quest_only_a_story_opens_is_refused() -> None:
+    """The review of the build: the projection drops a page about the quest alone; one about the sexton as well stays."""
+    quest = {"id": "quest:ladder", "title": "Where the Ladder Comes Out", "objective": "Find who climbed out."}
+    canon = {"quests": [quest], "old_stories": [{"id": "story:shaft", "comes_of_it": [{"kind": "fact", "fact": "ladder.known"}]}],
+             "fact_effects": [{"when": {"ladder.known": True}, "quest": {"opens": "quest:ladder"}}]}
+
+    def found(entities: list[str], words: str, **more: Any) -> list[str]:
+        page = {"document_id": "page:quests", "title": "Errands", "body": words, "entities": entities}
+        return told_early_findings({**canon, "documents": [page], **more}, {})
+
+    both = ["quest:ladder", SEXTON]
+    assert found(both, "The sexton pays. Find who climbed out.") == [
+        "play_section_told_early:quests:quest:ladder: documents.body tells it, and only an old story opens it"]
+    assert found(both, "Where the ladder comes out, nobody asks.") and not found(both, "The sexton pays.")
+    assert found(["quest:ladder"], "Find who climbed out.") == []  # it isn't shown at all
+    assert found(both, "Find who climbed out.", fact_effects=[]) == []  # it is open from the first day
 
 
 def test_a_letter_a_person_and_a_key_may_name_it() -> None:

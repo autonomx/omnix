@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 
 from app.apps.rpg.narration.game_master.direction_call import _palette
+from app.apps.rpg.rules.dialogue.quests_told import offerable
 from app.apps.rpg.rules.finds import quests_waiting
+from app.apps.rpg.rules.quest.progress import fold_quest_offer
 from app.apps.rpg.session.turn.scene import scene_view
 from tests.rehearsal.rpg.kept_back import found_in, strings
 from tests.unit.rpg.finds_world import LETTER_TEXT, SEEN, STORY, TOLD, TRUTH, finds_world
@@ -56,7 +58,22 @@ def test_a_quest_an_old_story_opens_waits_for_its_fact_in_every_list() -> None:
     def named() -> set[str]:
         return {row.entity_id for row in scene_view(simulation, {}).entities if row.kind == "quest"} & set(world["quests"])
     assert named() == set(_palette(simulation)["quests"]) == {"quest:rope"}
+
+    def offered() -> set[str]:
+        return {row["id"] for row in offerable(simulation, world, {"location_id": "location:quay"}, "npc:orik")}
+
+    for row in world["quests"].values():
+        row["giver_id"] = "npc:orik"
+    assert offered() == {"quest:rope"}  # the second review: the toll has no ``requires``, and he offered it at once
+    assert fold_quest_offer({"simulation_state": simulation}, {"quest_id": "quest:toll"}).refused == "its facts close it"
+    simulation["quest_state"] = {"quests": [{**world["quests"]["quest:toll"], "quest_id": "quest:toll", "status": "active"}]}
+    assert quests_waiting(simulation) == {"quest:ladder"} and "quest:toll" in _palette(simulation)["quests"]
+    assert found_in(titles, simulation) == ["quest:ladder, which an old story opens"]
+    simulation["quest_state"]["quests"][0]["status"] = "held"  # made, and nobody has offered it
+    assert quests_waiting(simulation) == {"quest:ladder", "quest:toll"}
+    simulation["quest_state"] = {"quests": []}
     simulation["world_facts"] = {"boat_known": {"value": True}}
+    assert offered() == set(world["quests"])
     assert found_in(titles, simulation) == [] and quests_waiting(simulation) == set()
     assert named() == set(_palette(simulation)["quests"]) == set(world["quests"])
 

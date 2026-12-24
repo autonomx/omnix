@@ -91,19 +91,35 @@ def with_marks(definitions: Mapping[str, Mapping[str, Any]], thing: Mapping[str,
     return {**{key: value for key, value in readable(made_from).items() if not clean_text(thing.get(key))}, **thing}
 
 
+def _named(row: Mapping[str, Any]) -> str:
+    """A thing's name to compare: "a notched old sword" lies there, and the item is the "Notched Old Sword"."""
+    first, _, rest = clean_text(row.get("name")).casefold().partition(" ")
+    return rest if rest and first in {"a", "an", "the"} else f"{first} {rest}".strip()
+
+
 def found_in_play(quests: Iterable[Mapping[str, Any]], items: Iterable[Mapping[str, Any]],
                   places: Iterable[Mapping[str, Any]], canon: Mapping[str, Any]) -> set[str]:
     """The world's quests and things that its old stories lead to: no lore names them before a campaign comes to them
-    (section 8). A thing there is something to read in is one of them whether a story has it or not."""
+    (section 8). A thing there is something to read in is one of them whether a story has it or not. Where only a copy
+    that lies somewhere has the mark, the item it is made from is one too, unless the copy has a name of its own or
+    another without the mark lies anywhere: then the item is any lantern, and says nothing of this one."""
     stories = [_d(row) for row in _l(canon.get("old_stories"))]
     keys, items = things_of(stories), list(items)
     definitions = {clean_text(row.get("id")): row for row in items}
     lying = [_d(row) for place in places for spot in _l(place.get("spots")) for row in _l(_d(spot).get("things"))]
     found = quests_opened(stories, _l(canon.get("fact_effects")), quests)
-    for row in (*items, *lying):
+
+    def marked(row: Mapping[str, Any]) -> bool:
         marks = readable(with_marks(definitions, row))
-        if marks.get("reads") or marks.get("clue") in keys:
-            found.add(clean_text(row.get("item_id") or row.get("id")))
+        return bool(marks.get("reads")) or marks.get("clue") in keys
+
+    found |= {clean_text(row.get("id")) for row in items if marked(row)}
+    plain = {clean_text(row.get("item_id")) for row in lying if not marked(row)}
+    for row in filter(marked, lying):
+        item_id = clean_text(row.get("item_id") or row.get("id"))
+        item = _d(definitions.get(item_id))
+        if item_id not in plain and (not item or not _named(row) or _named(row) == _named(item)):
+            found.add(item_id)
     return found - {""}
 
 

@@ -13,10 +13,11 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
+from app.apps.rpg.rules.finds import quests_opened
 from app.apps.rpg.rules.secrets import SECRET_FIELDS, public_canon, secrets_held, without_secrets
 
 from .hidden_lore import _ABOUT, without_places
-from .lore_sections import _PLACE_KINDS, _of_kind, lore_entities, lore_location_rows
+from .lore_sections import _PLACE_KINDS, _of_kind, lore_entities, lore_location_rows, lore_rows
 from .published_finds import is_hidden, own_roads, without_hidden, world_secrets
 
 INSIDE = ":interior"
@@ -144,6 +145,26 @@ def _given_away(hidden: Mapping[str, Mapping[str, Any]], canon: Mapping[str, Any
     return found
 
 
+def told_early_findings(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[str]:
+    """The pages and facts of the lore that say, in its own words, what a quest asks for which only an old story opens
+    (section 8). A row about nothing but that quest isn't shown before it opens; one about others too is, and is refused.
+    A title of one word may be any word, and is not looked for."""
+    if not _l(canon.get("old_stories")):
+        return []
+    quests = {clean_text(row.get("quest_id") or row.get("id")): row for row in lore_rows(canon, "quests")}
+    opened = quests_opened(_l(canon.get("old_stories")), _l(canon.get("fact_effects")), quests.values())
+    shown = without_places(public_canon(canon, secrets_held(topology)), opened)
+    lore = {key: shown.get(key) for key in _ABOUT}
+    found: list[str] = []
+    for quest_id in sorted(opened & set(quests)):
+        words = [text.rstrip(". ") for key in ("title", "objective") if " " in (text := clean_text(quests[quest_id].get(key)))]
+        if words:
+            pattern = re.compile(rf"(?<!\w)(?:{'|'.join(map(re.escape, words))})(?!\w)", re.IGNORECASE)
+            found += [f"play_section_told_early:quests:{quest_id}: {where} tells it, and only an old story opens it"
+                      for where in list(dict.fromkeys(_words(lore, pattern, {}, "")))[:_NAMED_AT_MOST]]
+    return found
+
+
 def _ids_pattern(ids: Iterable[str]) -> re.Pattern[str]:
     any_of = "|".join(re.escape(one) for one in sorted(filter(None, ids), key=len, reverse=True))
     return re.compile(rf"(?:^|(?<=[\s,;(\[=@])|(?<=reach:)|(?<=visited:))({any_of})(?=$|[\s,;)\]=@])")
@@ -193,4 +214,4 @@ def _step(path: str, one: str) -> str:
     return path if not one else f"{path}.{one}" if path else one
 
 
-__all__ = ["hidden_findings", "starts_hidden"]
+__all__ = ["hidden_findings", "starts_hidden", "told_early_findings"]
