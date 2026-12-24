@@ -140,3 +140,12 @@ Two things it noted and didn't hold against the build: somebody who plays no mor
 disguise as well, and a hero in custody or out of town still has time held for a contest they entered. The plan settles
 neither.
 
+**Round 2.** Verdict: satisfied, with no major point. Four minor ones and one of wording; four are fixed and one is left as it is.
+
+| Review point | What was done |
+|---|---|
+| B2-1. "You take the dice" and "you take the bet" were read as a win, so true prose of a lost game was refused | Fixed: only the prize, the pot and the stakes are taken by a winner, and "you nearly win" is no win |
+| B2-2. The narrator was still told that a contest is on after its place had shut | Fixed: it is told as called off |
+| B2-3. Small talk still promised it | Fixed |
+| B2-4. A forfeited fee came back if the place shut later that day | Left. The hour a place shut isn't written down, and the other way a hero who comes back at one would lose the fee for a contest that was never held. It gives back a fee, no more |
+| B2-5. "I enter the a hand of crowns" | Fixed |

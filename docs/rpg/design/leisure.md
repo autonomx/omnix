@@ -1,7 +1,7 @@
 # Leisure: a game of dice, a wager, and the archery at the fair
 
 **Status:** built, all four steps, on branch `rpg-leisure` (2026-12-24, document version 78 there, from `main` at 77).
-Not on `main` yet. Section 12 has what was measured and what is owed.
+Not on `main` yet. A Claude agent reviewed the build and was satisfied in round 2. Section 12 has what was measured and what is owed.
 
 The plan is its fifth draft, 2026-12-24. An outside review and three rounds by a Claude reviewer, who was satisfied
 with the fourth draft; the fifth takes its last six minor points ([leisure-reviews.md](leisure-reviews.md)). Checked

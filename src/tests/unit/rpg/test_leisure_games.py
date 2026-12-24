@@ -364,6 +364,13 @@ def test_the_menu_offers_what_can_be_played_for() -> None:
     ("“You won the game,” Orik lies.", ["Orik wins."], False),
     ("You could have won the game.", ["Orik wins."], False),
     ("The pot is yours.", ["You walk to the well."], True),
+    ("You take the pot.", ["Bones: you 4, Orik 9. Orik wins."], True),
+    ("You quickly won the game.", ["Bones: you 4, Orik 9. Orik wins."], True),
+    ("You take the dice, shake them, and throw.", ["Bones: you 4, Orik 9. Orik wins."], False),
+    ("You take the dice and throw.", ["Bones: Nobody wins, and both stakes go back."], False),
+    ("You take the bet with a nod.", ["Bones: you 4, Orik 9. Orik wins."], False),
+    ("You take the pot of stew from the fire.", ["You walk to the well."], False),
+    ("You nearly win the game.", ["Bones: you 4, Orik 9. Orik wins."], False),
 ])
 def test_a_win_that_did_not_happen_is_refused(text, told, refused) -> None:
     from app.apps.rpg.rules.leisure_claims import claimed, facts

@@ -1,8 +1,9 @@
 """The narrator's claims about who won a game, and who saw the hero cheat (docs/rpg/design/leisure.md, section 4). Pure.
 
 A sum the turn doesn't have is refused by the claim check for coin already. Here it is the game itself: that the hero
-won it, or lost it, or was seen cheating when the turn says that nobody noticed. What the turn tells decides; where it tells of no game, what the campaign holds may bear a win out
-(a stake won, a contest won, a sitting today whose end isn't written down). Rounds and throws are not looked at: a hero
+won it, or lost it, or was seen cheating when the turn says that nobody noticed. What the turn tells decides; where it
+tells of no game, what the campaign holds may bear a win out (a stake won, a contest won, a sitting today whose end isn't
+written down). Rounds and throws are not looked at: a hero
 who lost a game may well have won its first round. As in ``fact_claims``, a doubtful sentence passes, and only the
 narrator's own words are read, never what somebody says.
 """
@@ -31,6 +32,9 @@ _TOLD = {  # how the rules' own lines say it (leisure._told, contests)
     LOST: re.compile(r"\b(?!you\b|nobody\b)[\w'\u2019-]+ wins\b|\byou lose\b|\byou are out\b|\byou lost\b", re.I),
 }
 _PLAIN = r"(?:game|match|contest|tournament|final|sitting|prize|pot|stakes?|wager|bet)"
+# only these are taken by who won: a player takes the dice to throw, takes a bet to accept it, and a pot of stew to eat
+_TAKEN = r"(?:the\s+)(?:\w+\s+)?(?:prize|pot(?!\s+of)|stakes)\b"
+_HOW = r"(?:(?!nearly\b|hardly\b|scarcely\b)\w+ly\s+)?"  # "you nearly win" is no win
 
 
 def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -51,10 +55,10 @@ def _claims(games: Iterable[str]) -> dict[str, re.Pattern[str]]:
                             key=len, reverse=True))
     what = rf"(?:(?:the|this|that|your|a|an|at)\s+){{0,2}}(?:\w+\s+)?(?:{_PLAIN}{'|' + names if names else ''})\b"
     return {
-        WON: re.compile(rf"\byou(?:['\u2019]ve|\s+have)?\s+(?:\w+ly\s+)?(?:win|won|take|took)\s+{what}(?!\s+(?:round|seriously))"
+        WON: re.compile(rf"\byou(?:['\u2019]ve|\s+have)?\s+{_HOW}(?:(?:win|won)\s+{what}(?!\s+round)|(?:take|took)\s+{_TAKEN})"
                         rf"|\b(?:the\s+)?(?:prize|pot|stakes?|game|contest|{names or 'game'})\s+(?:is|are|was|were)\s+yours\b",
                         re.I),
-        LOST: re.compile(rf"\byou(?:['\u2019]ve|\s+have)?\s+(?:\w+ly\s+)?(?:lose|lost)\s+{what}(?!\s+round)", re.I),
+        LOST: re.compile(rf"\byou(?:['\u2019]ve|\s+have)?\s+{_HOW}(?:lose|lost)\s+{what}(?!\s+round)", re.I),
     }
 
 

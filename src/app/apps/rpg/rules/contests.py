@@ -275,7 +275,7 @@ def stage_of(simulation: Mapping[str, Any], contest: Contest) -> str:
     if record.get("result"):
         return _s(record.get("result"))
     if record.get("entered") is True:
-        if contest.shut:
+        if contest.shut:  # at any hour: the hour it shut isn't written down, and nobody forfeits what was never held
             return "shut"
         return "entered" if at < OPENS else "open" if at <= SHUTS else "forfeited"
     return "enter" if at < NOON else "watch" if at <= SHUTS else "past"
@@ -284,8 +284,8 @@ def stage_of(simulation: Mapping[str, Any], contest: Contest) -> str:
 # --- the hero's acts -----------------------------------------------------------------------------------------------
 
 def _ask(act: str, label: str, contest: Contest) -> dict[str, Any]:
-    command = {"enter": f"I enter the {contest.name}.", "take_part": f"I take my place in the {contest.name}.",
-               "watch": f"I watch the {contest.name}."}[act]
+    named = the(contest.name)
+    command = {"enter": f"I enter {named}.", "take_part": f"I take my place in {named}.", "watch": f"I watch {named}."}[act]
     return {"label": label, "command": command, "target": "", "play": act, "game": _s(contest.game.get("id"))}
 
 
@@ -311,7 +311,7 @@ def _found(simulation: Mapping[str, Any], game_words: str) -> Contest | L.Played
 
 
 def _fee_back(contest: Contest) -> dict[str, Any]:
-    return {**_ask("take_part", "Get your fee back", contest), "command": f"I ask for my fee for the {contest.name} back."}
+    return {**_ask("take_part", "Get your fee back", contest), "command": f"I ask for my fee for {the(contest.name)} back."}
 
 
 def _shut(simulation: Mapping[str, Any], contest: Contest) -> L.Played:
@@ -577,7 +577,9 @@ def morning(simulation: Mapping[str, Any], day: int) -> str:
 def to_come(simulation: Mapping[str, Any]) -> str:
     """What small talk of the day adds before noon."""
     contest = announced(simulation) if L.now(simulation) % DAY < NOON else None
-    return f", with {the(contest.name)} at noon" if contest else ""
+    if contest is None or stage_of(simulation, contest) in {"shut", "cancelled"}:
+        return ""
+    return f", with {the(contest.name)} at noon"
 
 
 def told(simulation: Mapping[str, Any]) -> list[str]:
@@ -591,8 +593,8 @@ def told(simulation: Mapping[str, Any]) -> list[str]:
     if stage == "decided":
         return [f"{contest.festival}: {named} at the fair is over; "
                 f"{'the hero' if record.get('winner') == HERO else L.name_of(simulation, _s(record.get('winner')))} won it."]
-    if stage == "cancelled":
-        return [f"{contest.festival}: {named} at the fair was called off for want of people."]
+    if stage in {"shut", "cancelled"}:
+        return [f"{contest.festival}: {named} at the fair is called off."]
     if stage in {"past", "forfeited"}:
         return [f"{contest.festival}: {named} at the fair is over; the hero wasn't there, and who won isn't known here."]
     return [f"{head}, at noon." + (" The hero is entered." if stage in {"entered", "open"} else "")]

@@ -144,6 +144,7 @@ def test_a_place_that_shuts_calls_it_off_and_the_fee_goes_back(minute: int, plac
     assert K.held_at(simulation, leisure.today(simulation) * 1440 + NOON) == {}
     shown = contest_view(doc)
     assert shown["said"].startswith("Called off") and [one["label"] for one in shown["actions"]] == ["Get your fee back"]
+    assert K.told(simulation)[0].endswith("is called off.") and K.to_come(simulation) == ""
     assert K.enter(simulation).refused and K.watch(simulation).refused
     purse, box = leisure.purse_of(simulation), _cash(doc)
     after, played = _done(doc, K.take_part(simulation))
@@ -152,6 +153,7 @@ def test_a_place_that_shuts_calls_it_off_and_the_fee_goes_back(minute: int, plac
     assert leisure.purse_of(_sim(after)) == purse + fee and _cash(after) == box - fee
     balanced(after)
     assert K.cards(_sim(after)) == [] and K.take_part(_sim(after)).refused  # once
+    assert K.told(_sim(after))[0].endswith("is called off.") and K.to_come(_sim(after)) == ""
 
 
 def test_a_place_that_shuts_holds_no_time() -> None:
