@@ -8,6 +8,7 @@ commit may finish writing after the next turn began, so a re-narration may read 
 from __future__ import annotations
 
 from collections import Counter
+from itertools import takewhile
 import logging
 import re
 from typing import Any, Iterable, Mapping
@@ -77,21 +78,29 @@ def told_before(session: Mapping[str, Any], interaction_id: str = "", people: It
     return [text[:BEFORE_THAT_CHARS] for row, text in sorted(kept, key=lambda pair: rows.index(pair[0]))]
 
 
-WORN_READ = 10  # the newest tellings of this place whose small things are counted
-WORN_TOLD = 16  # as many of them the writer is told to leave, at most
+WORN_READ = 30  # the newest tellings of this place whose small things are counted
+WORN_LATELY = 10  # of them, those in which being told twice is enough; over them all it takes ``WORN_TIMES``
+WORN_TIMES = 3
+WORN_TOLD = 24  # as many of them the writer is told to leave, at most
 _SAID = re.compile(r"[\"\u201c][^\"\u201d]*[\"\u201d]")
 _BEFORE_A_THING = frozenset("a an the his her their its your this that these those one two no some another".split())
 _NO_DETAIL = frozenset(  # what no telling can do without, and words that stand where a thing's name would
     "hand eye face back moment time way side thing place word answer question other same last first long small little few "
     "near far end bit edge man woman people person young old next own minute hour day night morning evening".split())
+_NO_THING = frozenset(  # what ends a thing's name: "the crane and", "his back against"
+    "and but nor for from with without into onto over under toward towards down back out off before after through while "
+    "against about across along behind below beneath beside between beyond near past where when who whose which than "
+    "then she they you him them has have had was were are been still only just not all".split())
 
 
 def worn_details(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
                  to_a_person: bool = False) -> list[str]:
-    """The small things, sounds and gestures told more than once in the last ``WORN_READ`` tellings of where the hero
-    stands, the most told first, for the writer to leave out (improvements-after-vesper-9.md, 5): shown the older
-    tellings alone, it went on choosing the same ones. By the same rule as ``scene_so_far`` of who may have them. A
-    thing is a word right after "the", "his" and the like, outside what is said; a name is none."""
+    """The small things, sounds and gestures told more than once in the last ``WORN_LATELY`` tellings of where the hero
+    stands, or ``WORN_TIMES`` in the last ``WORN_READ``, the most told first, for the writer to leave out
+    (improvements-after-vesper-9.md, 5): shown the older tellings alone, it went on choosing the same ones, and with
+    the last ten alone counted, each came back as soon as it was off the list. By the same rule as ``scene_so_far`` of
+    who may have them. A thing is one of the two words after "the", "his" and the like ("a wet cloth"), outside what is
+    said; a name is none."""
     from app.apps.rpg.rules.routines import hero_location
 
     simulation = _d(_sections.simulation_state_of(session))
@@ -103,18 +112,30 @@ def worn_details(session: Mapping[str, Any], interaction_id: str = "", people: I
     names = {word for row in (_d(_d(world.get("locations")).get(here)), *_d(world.get("npcs")).values())
              for word in _words(_s(_d(row).get("name")))}
     told: Counter[str] = Counter()
-    for row in rows:
+    lately: Counter[str] = Counter()
+    for at, row in enumerate(rows):
         turn_id = _s(row.get("interaction_id"))
         if row.get("narrative_response_id") or turn_id in tellings:
-            told.update(_small_things(_s(tellings.get(turn_id, _d(row.get("visible_response"))).get("narration"))) - names)
-    return [thing for thing, times in sorted(told.items(), key=lambda pair: (-pair[1], pair[0])) if times > 1][:WORN_TOLD]
+            things = _small_things(_s(tellings.get(turn_id, _d(row.get("visible_response"))).get("narration"))) - names
+            told.update(things)
+            if at >= len(rows) - WORN_LATELY:
+                lately.update(things)
+    return [thing for thing, times in sorted(told.items(), key=lambda pair: (-pair[1], pair[0]))
+            if times >= WORN_TIMES or lately[thing] > 1][:WORN_TOLD]
 
 
 def _small_things(narration: str) -> set[str]:
-    words = re.findall(r"[a-z]+", _SAID.sub(" ", narration).lower())
-    return {one for before, word in zip(words, words[1:])
-            if before in _BEFORE_A_THING and word not in _BEFORE_A_THING and len(word) > 2
-            and (one := _one_of(word)) not in _NO_DETAIL}
+    found: set[str] = set()
+    for part in re.split(r"[^a-z\s'\u2019-]+", _SAID.sub(". ", narration).lower()):  # no further than the next comma
+        words = re.findall(r"[a-z]+", part)
+        for at, before in enumerate(words):
+            if before in _BEFORE_A_THING:
+                found.update(_one_of(word) for word in takewhile(_may_be_a_thing, words[at + 1:at + 3]))
+    return found - _NO_DETAIL
+
+
+def _may_be_a_thing(word: str) -> bool:
+    return len(word) > 2 and word not in _BEFORE_A_THING and word not in _NO_THING
 
 
 def _words(text: str) -> list[str]:

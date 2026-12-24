@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `055d307b185fdbbb98ea2ed015baf8934ca54ff87fdcc01250d577a21b628492`
+Bundle SHA-256: `db2de137574fb473f5cce51ae37042c6f9bda8fdcc989d4126f13d5e7439afbd`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 

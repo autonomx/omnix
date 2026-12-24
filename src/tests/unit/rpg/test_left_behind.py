@@ -115,11 +115,23 @@ def test_a_detail_not_told_for_ten_turns_may_come_back() -> None:
     for number in range(9):
         document = _turn(document, f"You wait {number}.")
     assert worn_details(document) == []
+    document = _turn(document, "The crane turns.")  # a third time in thirty: it doesn't come back turn about
+    for number in range(18):
+        document = _turn(document, f"You wait {number}.")
+        assert worn_details(document) == ["crane"]
+    assert worn_details(_turn(document, "You wait on.")) == []
+
+
+def test_a_described_thing_is_named_by_both_its_words_and_no_further() -> None:
+    document = _start()
+    for words in ("He wrings the wet cloth and waits.", "She drops a wet cloth, soap still on it."):
+        document = _turn(document, words)
+    assert worn_details(document) == ["cloth", "wet"]
 
 
 def test_a_detail_told_while_somebody_was_away_is_not_named_to_them() -> None:
     document = _start()
     for number in range(2):
-        document = _turn(document, "The lantern swings.")
+        document = _turn(document, "The lantern.")
     assert worn_details(document) == ["lantern"]
     assert worn_details(document, "", ["npc:late"]) == []

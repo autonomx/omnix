@@ -418,9 +418,10 @@ place first, then the newest (`session/scene_telling.py`), so a detail once told
 timeline row keeps the place it was told in. Turns left behind by a rewind are not among them.
 
 That alone didn't stop the repeats: in a 50-turn stay the same things came up as often as before. So code also counts the
-small things of the last ten tellings of the place and names those told more than once, at most 16, as `worn_out`, for the
-writer to leave out. It is a list of words (what stands after "the", "his" and the like outside what is said), without
-the names of the place and of people. `scripts/rpg_scenery_eval.py` measures it.
+small things of the last thirty tellings of the place and names those told three times, or twice in the last ten, at most
+24, as `worn_out`, for the writer to leave out. It is a list of words (the one or two that stand after "the", "his" and the
+like outside what is said), without the names of the place and of people. With only the last ten counted, a thing came
+back as soon as it was off the list. `scripts/rpg_scenery_eval.py` measures it.
 
 ## Out of scope
 

@@ -180,6 +180,18 @@ that half may never have been built. I found no such decision for lines outside 
 - the full intent measurement meets its goals: 80% for kind and target, and at most 1.5% wrong changes. It is run once
   more after section 6 changes the prompt's orders, and must still meet them.
 
+**As built (2026-12-24).** All of it but doing both acts, which waits for its design (Q-1077). On the gate model
+(Haiku, low effort, [figures](../measurements/rpg-second-act-haiku-low-2026-12-24.json),
+`scripts/rpg_second_act_gate.py`) the mark found the second act in 178 of 200 two-act lines (lower bound 83.9%; the
+goal is 80%) and wrongly marked 1 of 200 look-alikes (upper bound 2.8%; at most 5%). The weakest kinds are "strike and
+step back" (17 of 25) and "do this, then go" (16 of 20). Of 40 harmless attempts 37 were read as attempts, and of 40
+unclear lines none was. The three wrong answers and the clock are played as whole turns (`test_typed_lines.py`,
+`test_lines_left_over.py`). Where it is more than the proposal:
+- *The mark lasts through a question.* When the game asks which of two people was meant, or for a roll, the second act
+  is still named after the answer.
+- *A meal bought and eaten is one act,* as the game plays it already, and isn't marked.
+- The full intent measurement: INTENT62
+
 **Watch for:** the 1,200 lines of the full measurement are frozen, so the two new sets are kept and reported apart.
 
 ## 2. Early fights
@@ -658,6 +670,16 @@ And over three days on the road and in town:
 - a party short of food or water gets one warning when it is low and one when it is gone, each naming what is short.
   Otherwise a game that had only stopped mentioning hunger would pass.
 
+**As built (2026-12-24).** Every row of the table is a test (`test_orders_say.py`), and so are the three days on the
+road and in town (`test_party_supplies.py`).
+- *Companions fell behind* for the three causes read in the code, and the rule was rewritten to answer all three: the
+  hero and everybody with them eat and drink from one pack over every stretch of time, each when they need to, and
+  everybody drinks at free water.
+- *A hero alone gets no warning of low supplies.* The needs on their own sheet say it.
+- *The order is called "Hang back"* on its card. One who shoots and was told to hang back doesn't shoot either. Sent at a
+  foe they strike for that turn, and then hang back again.
+- *Whoever hangs back gives no free blow* to a foe that leaves their reach, unless that foe struck them.
+
 ## 7. Dead ends
 
 **An occupied place**
@@ -729,6 +751,19 @@ why.
 In both the dice of the rising are fixed for the test, one that succeeds and one that fails. Fixed dice don't show that
 the chance is right, so it has tests of its own: with and without the hero, with weeks paid for, and on each of the
 three Politics settings. The garrison's losses are tested from 1, 2, 4, 8, 10 and 12 bands.
+
+**As built (2026-12-24).** Both occupations are played (`playthrough/test_resistance.py`), and the rules are in the
+politics design ([section 14](design/politics.md), *As designed for play*). What that design settled:
+- *Two jobs raise the resistance,* carrying word and bringing food, by 10 each. One job is open in a place at a time and
+  one is offered a day. They pay no coin.
+- *An ambush is three checks,* two of them needed, and a fourth for not being seen. There is no fight on the map, and no
+  wound comes of it.
+- *The losing side pays by itself:* a week's upkeep of one band at each week's end, when its treasury holds four such weeks
+  besides. The hero can't make it pay.
+- *The rising has no scene of its own.* The day's close tells how the night went, and that the hero was in it.
+- *A place really occupied in play starts at its sovereign's legitimacy* (60 in Aurelia), above the 30 a rising needs.
+  So there the garrison is usually the only thing in the way, and the first two jobs seldom come up.
+- A post's three sentences come from the polity's own row, on its card and when it is taken, given or won.
 
 ## Order of work
 
