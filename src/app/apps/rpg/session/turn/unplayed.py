@@ -30,6 +30,8 @@ _MISSING = {
     "pay": "No one here is asking you for that.", "steal": "There is no one like that here to steal from.",
     "look": "There is nothing like that here to look at.", "check": "There is nothing like that here to try it on.",
     "treat": "No one like that is here to tend.",
+    "flee": "No one is fighting you now: there is nothing to flee from.",  # read rightly, and no fight is on
+    "defend": "No one is fighting you now: there is nothing to guard against.",
     "wayside": "There is no such matter in your way now.", "burn": "There is no building like that here.",
 }
 _NOTHING_SUCH = "There is nothing like that here to do it with."
@@ -73,13 +75,14 @@ def takes_no_orders(session: Mapping[str, Any], npc_id: str) -> Resolution:
 
 def not_read(line: str, *, broken: bool = False, missing: str = "") -> PlannedAction:
     """A line none of whose readings is sure enough to do: its answer from the model was broken, or named something that
-    isn't here (``missing``: the family of that reading), or there was nothing to go by. Nothing is done and no time
-    passes: having no reading is never proof that the hero tried something harmless."""
+    isn't here (``missing``: the family of that reading; "ask": it asks, and nobody here is the one asked), or there was
+    nothing to go by. Nothing is done and no time passes: having no reading is never proof that the hero tried something
+    harmless."""
     if broken:
         return PlannedAction(mechanic="clarify", ticks=0, reason="not_read", question=NOT_READ)
     if missing in _MISSING:
         return PlannedAction(mechanic="clarify", ticks=0, reason=f"missing:{missing}", question=_MISSING[missing])
-    asks = line.rstrip(" \"'\u201d").endswith("?")
+    asks = missing == "ask" or line.rstrip(" \"'\u201d").endswith("?")
     return PlannedAction(mechanic="clarify", ticks=0, reason="unclear", question=NO_ANSWER if asks else NOT_UNDERSTOOD)
 
 

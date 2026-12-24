@@ -92,7 +92,7 @@ class ModelReading:
     nothing_to_give: bool = False  # a thing given that the hero does not carry ("I share a meal from my pack")
     unavailable: bool = False  # no model, or none in time: only the cards run (RQ-8.8)
     broken: bool = False  # the model answered, and its answer couldn't be read
-    missing: str = ""  # the family of a reading whose target isn't in the scene: what isn't there is named
+    missing: str = ""  # the family of a reading whose target isn't in the scene: what isn't there is named; "ask": a question
     then: IntentCandidate | None = None  # a second act the line has, which this turn doesn't do (second_act.py)
     then_said: str = ""  # and its words
 
@@ -981,6 +981,8 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
         return ModelReading(nothing_to_give=True)  # told as a free action, food no one had was laid out and offered
     if decided.reading is None and decided.between is None:
         missing = _s(rows[0].get("family")) if rows and not readings else ""
+        if asked or rows and rows[0].get("asks") is True:  # "could I sell my dagger somewhere?" was told none is carried
+            return replace(decided, broken=_broken(_s(raw)), missing="ask")
         return replace(decided, broken=_broken(_s(raw)), missing=missing if missing in FAMILIES else "")
     return decided
 

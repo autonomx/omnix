@@ -1,11 +1,11 @@
 # What to improve after the Vesper-9 playtest
 
-Status: twelfth draft, 2026-12-24. The owner decided its eight questions that day, each as recommended (Q-1077 to
-Q-1084, at the end). Four outside reviews came before, and a new agent review of the ninth to eleventh drafts ended
-satisfied in its third round ([what each found](improvements-after-vesper-9-reviews.md)). Codex did not review it. The
-owner asked for all of it to be built, with every open question decided as recommended; the build is on the branch
-`rpg-after-vesper`. The code was read on `main` at `f9c0c9d4a0` (document version 75, intent prompt 59). No new
-measurement was run for this note.
+Status: built, 2026-12-24, on the branch `rpg-after-vesper`; not on `main`. Each section ends with what was built and
+measured. Two agents reviewed the build in five rounds and were both satisfied in the last
+([record](improvements-after-vesper-9-reviews.md)). The owner decided its eight questions that day, each as
+recommended (Q-1077 to Q-1084, at the end), and asked for all of it to be built. The plan itself had four outside
+reviews, and an agent review that ended satisfied in its third round; Codex did not review it. The proposals were
+written from `main` at `f9c0c9d4a0` (document version 75, intent prompt 59), before anything was measured for them.
 
 The game holds together over long campaigns. What it lacks is ease: being understood, early fights that end in good
 time, and a poor hero's first days. This note proposes seven improvements in order.
@@ -190,7 +190,24 @@ unclear lines none was. The three wrong answers and the clock are played as whol
 - *The mark lasts through a question.* When the game asks which of two people was meant, or for a roll, the second act
   is still named after the answer.
 - *A meal bought and eaten is one act,* as the game plays it already, and isn't marked.
-- The full intent measurement: INTENT62
+- *The full intent measurement meets one goal of three.* 1,200 held-out lines, Haiku low, intent prompt 62
+  ([figures](../measurements/rpg-intent-route-haiku-low-2026-12-24-v62.json)), against the run at prompt 53:
+
+  | | Prompt 53 | Prompt 62 | Goal | |
+  |---|---|---|---|---|
+  | Kind of act right (lower bound) | 77.8% (75.4%) | 78.8% (76.4%) | lower ≥ 80% | short |
+  | Person or thing right (lower bound) | 85.2% (82.8%) | 85.0% (82.5%) | lower ≥ 80% | met |
+  | Wrong changes, of 891 (upper bound) | 9 (1.9%) | 8 (1.8%) | upper ≤ 1.5% | short |
+  | Changes missed, of 309 | 93 | 83 | none set | |
+
+  Read one by one, five of the eight wrong changes did what the line says (three sales, a dagger put away twice), two
+  took a question for study ("who is Oren Pike?"), and one was plainly wrong: "I ready my ration" ate it. Sixteen of the
+  missed changes are a rest by a hero who isn't tired, which is read rightly and changes nothing.
+- *Two answers the measurement showed were wrong are put right since,* after the last review, so no reviewer has read
+  them. "I flee" with no fight on said the line wasn't understood; it now says that no one is fighting the hero. A
+  question with nobody to ask was answered as an act that failed: "could I sell my dagger somewhere?" got "You carry
+  nothing like that to sell". It now asks whom the hero means to ask. The figures above are from before this, and it
+  doesn't change them: both are still counted as lines asked back.
 
 **Watch for:** the 1,200 lines of the full measurement are frozen, so the two new sets are kept and reported apart.
 

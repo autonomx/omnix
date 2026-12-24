@@ -378,4 +378,9 @@ fixes.
 | B2-19, minor. A meal asked for at a stall, with no ware named, went to a companion away from home: a stall is no person, so it wasn't counted as a seller | It is counted |
 | B1-16 and B2-18, minor. `current-state.md` left the Vesper-9 hero's level out of what is outside its band, and the note gave only half the reason why Aurelia's last ability stays shut | Both say it in full |
 
+**After the rounds.** The intent measurement showed two wrong answers that the build had brought in and no round had
+found: "I flee" with no fight on was told as not understood, and a question with nobody to ask was told as an act that
+failed ("could I sell my dagger somewhere?": "You carry nothing like that to sell"). Both are put right and tested in
+`test_lines_left_over.py`. No reviewer has read this fix.
+
 What no reviewer checked: how the real model reads these lines, the narration and latency gates, and the full suites.

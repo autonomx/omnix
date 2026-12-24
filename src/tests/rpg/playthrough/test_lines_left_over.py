@@ -42,6 +42,12 @@ def _bought(play, line: str = "I buy a meal from Bran.") -> dict[str, Any]:
     ("Blue seven, over and under.", {"readings": []}, "I couldn't tell what you mean to do"),
     ("I walk over to the bar.", '{"readings": [{"family": "mo', "couldn't be read just now, and nothing was done"),
     ("I speak to Aldous Finch.", {"readings": [_reading("talk", "npc:aldous-finch")]}, "no one here by that name"),
+    # Measured at intent prompt 62: a question is no act at something that isn't here, and "flee" was read rightly.
+    ("Could I sell my dagger somewhere?", {"readings": [_reading("sell", "item:none", asks=True)]}, "I couldn't tell whom you are asking"),
+    ("What do people say of the archivist?", {"readings": [_reading("look", "npc:archivist", asks=True)]}, "I couldn't tell whom"),
+    ("I sell my crown.", {"readings": [_reading("sell", "item:crown")]}, "You carry nothing like that to sell."),
+    ("I run away.", {"readings": [_reading("flee")]}, "there is nothing to flee from"),
+    ("I raise my guard.", {"readings": [_reading("defend")]}, "there is nothing to guard against"),
 ])
 def test_a_line_that_is_not_understood_takes_no_time(launch, line: str, answer: Any, says: str) -> None:
     play = launch("starter")
