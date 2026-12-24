@@ -202,7 +202,7 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str,
             wanted = N.aspiration_of(simulation, pupil)
             if (pupil == npc_id or ("pupil", pupil) in tried or T.able(simulation, pupil, about)
                     or L.has_teacher(simulation, pupil) or _s(wanted.get("wants")) != "learn_trade"
-                    or _s(_d(wanted.get("of")).get("trade")) not in ("", about)):
+                    or _s(_d(wanted.get("of")).get("trade")) not in ("", about) or N.paused(simulation, pupil)):
                 continue
             found.append((about, [pupil]))
         return found
@@ -232,7 +232,7 @@ def candidates(simulation: Mapping[str, Any], npc_id: str, settlement: str, day:
     """What someone may begin today for their aspiration: (the need as a trouble-like row, the kind, its ways)."""
     from app.apps.rpg.rules.settings import ambitions
 
-    if not ambitions(simulation):
+    if not ambitions(simulation) or N.paused(simulation, npc_id):
         return []
     wish = N.aspiration_of(simulation, npc_id)
     if not wish or _s(wish.get("state")) != "pursued" or room(simulation, npc_id) is None:

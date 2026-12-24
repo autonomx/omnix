@@ -59,7 +59,7 @@ def _people(document: Mapping[str, Any], environment: Mapping[str, Any]
     changes: list[StateChange] = []
     if moved:
         changes.append(WhereaboutsChanged(people=tuple(
-            PersonWhereabouts(npc_id=npc_id, location_id=where.location_id, activity=where.activity)
+            PersonWhereabouts(npc_id=npc_id, location_id=where.location_id, activity=where.activity, lent=where.lent)
             for npc_id, where in moved.items())))
     here = routines.hero_location(simulation)
     last_at, before = routines.present_now(simulation)
@@ -210,6 +210,7 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(social.ended(work.simulation, day))  # what came of the day that ends (social-life.md, section 11)
     from app.apps.rpg.rules.aspirations import day as aspirations
 
+    work.fold(undertakings.begun_day(work.simulation, day))  # first, plans a settled life leaves no place for
     work.fold(aspirations.lessons_day(work.simulation, day))  # then lessons and levels (npc-lives.md, section 10)
     work.fold(aspirations.lives_day(work.simulation, day))  # what is reached, ended or settled by time
     work.fold(undertakings.law_day(work.simulation, day))
@@ -217,6 +218,7 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(undertakings.raise_day(work.simulation, day))
     work.fold(undertakings.settle_day(work.simulation, day))
     work.fold(look(work.simulation, day))
+    work.fold(undertakings.left_day(work.simulation, day))  # after what ended today, before anybody chooses
     work.fold(undertakings.choose_day(work.simulation, day))
     work.fold(undertakings.doubts_told(work.simulation, day))
     work.fold(undertakings.doubts_acted(work.simulation, day))

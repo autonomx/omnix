@@ -119,12 +119,12 @@ def excluded(simulation: Mapping[str, Any]) -> set[str]:
     from app.apps.rpg.rules.arc import threads
     from app.apps.rpg.rules.brokers import world as brokers
     from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.life_stories.moves import followed
     from app.apps.rpg.rules.party.romance import stage_of
     from app.apps.rpg.rules.politics import state as politics
 
-    found = set(protected(simulation)) | K.minors(simulation)
-    for row in threads.threads(simulation):
-        found |= threads.cast_of(row)
+    found = set(protected(simulation)) | K.minors(simulation) | ({followed(simulation)} - {""})
+    found |= threads.kept_people(simulation)
     for row in brokers.brokers(simulation):
         found |= set(brokers.keepers(row))
     for polity in politics.polities(simulation).values():

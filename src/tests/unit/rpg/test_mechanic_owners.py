@@ -57,6 +57,7 @@ MECHANIC_OWNERS = {
     "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
     "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
     "story_arc": "app.apps.rpg.rules.arc.choices",  # a story thread's Retry, Let it go, Begin, Decline (main-story.md)
+    "life_story": "app.apps.rpg.rules.life_stories.turns",  # a person's story followed, or no longer (life-stories.md)
     "undertaking": "app.apps.rpg.rules.undertakings.finding",  # listening closer to a plan (undertakings.md, 8)
     "work": "app.apps.rpg.rules.economy.livelihood",  # paid work for an employer here (world-economy.md, 13)
     "craft": "app.apps.rpg.rules.economy.crafting",  # an item made from trade goods (world-economy.md, 14)
@@ -145,6 +146,7 @@ FOLD_IN_OWNERS = {
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
     "gm_layer": "app.apps.rpg.rules.quest.writing:fold_layer",  # deep-quests.md, 5
+    "gm_life_chapter": "app.apps.rpg.rules.life_stories.telling:fold_chapter",  # life-stories.md, 4
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
     "director_quest": "app.apps.rpg.rules.quest.director:fold_director",
     "population": "app.apps.rpg.rules.population:fold_population",
@@ -347,7 +349,7 @@ HARMLESS = frozenset({
     "work_changed",  # a grown person's work: no rule gives a child a job (undertakings.md, section 4)
     # what the world's people are up to (undertakings.md, section 4): no minor is ever picked or troubled, and a
     # trouble, a stall, a step and a kept character harm no one. ``burgle`` (step 2) is decided again there.
-    "trouble_began", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
+    "trouble_began", "trouble_eased", "road_watched", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
     "venture_closed",
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
     "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",
@@ -364,6 +366,8 @@ HARMLESS = frozenset({
     # what people want from life (npc-lives.md): never a minor's, and no child is taught or told of
     "aspiration_moved", "trade_level_moved", "lessons_agreed", "lessons_counted", "lessons_ended", "aspiration_learned",
     "settlement_left", "changes_seen",
+    # a record of what came about, and its words: neither moves anybody, and no child is followed (life-stories.md, 2)
+    "life_stories_kept", "life_story_told",
     "home_moved", "goods_held", "trail_changed",  # a move and goods held (lives-that-change.md, 3; Q-720): no child moves or holds
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember

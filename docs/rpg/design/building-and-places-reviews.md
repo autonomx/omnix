@@ -413,7 +413,7 @@ Verdict: **satisfied**. Round 2's fixes held, also in about 5,900 days of random
 
 ## Merged with stealth and intrigue, 2026-12-23
 
-`main` at b16d07b8a3 was merged into the branch after round 3. No agent has reviewed the merge. The campaign's document moved to version 73. Where the
+`main` at b16d07b8a3 was merged into the branch after round 3. No agent has reviewed the merge. The campaign's document moved to version 73, and to 74 with the next merge. Where the
 two features meet, the merge settled:
 
 | Where | What was settled |
@@ -425,3 +425,10 @@ two features meet, the merge settled:
 | The court | It doesn't sit in a courthouse that is out of use |
 
 The game master's direction prompt is version 12: the branch had changed its text without a new number. Tests: `test_building_intrigue.py`.
+
+## Merged with life stories, 2026-12-23
+
+`main` at b531a7fc98 was merged into the branch the same day. Life stories had taken document version 73, so this branch's is 74:
+a campaign gets life stories' step first, then the `place_works` part. No agent has reviewed this merge either. The two features change different
+things: nothing in buildings settles a trouble, moves a home or changes a person's work, which is what life stories record.
+The intent prompt is version 49 and its text about plans version 3, since both sides had changed them.

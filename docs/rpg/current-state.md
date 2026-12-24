@@ -55,9 +55,9 @@ The four strict xfails in the playthrough suite:
   their illnesses, carriers, healers and the blocs' stances on sickness.
 - Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
   house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
-- Deep quests, Q-843: read what the models wrote in step 0's trials
-  ([Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md), the best of three) and say whether layers written in play
-  may be turned on. They are built and off.
+- Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
+  are built and off, and Q-843, turning them on, stays closed. If the work is taken up again, six clue sets are to be
+  read cold first ([the page](../measurements/rpg-layer-cold-reading-2026-12-22.md)), which settles the reader (Q-965).
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
 - Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, committed d11f6dec3a;
@@ -442,8 +442,48 @@ The four strict xfails in the playthrough suite:
   scenes 2 had one ([results](../measurements/rpg-oddities-ordinary-haiku-2026-12-22.md)), under the 1 in 50 that would
   have called for the check on every turn. No model passed the trials of written layers (target 4 of
   5; [Haiku](../measurements/rpg-layers-haiku-2026-12-22.md), [Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md)).
+  Our own five layers were measured the same way
+  ([results](../measurements/rpg-layer-measure-2026-12-22.md)): four of five pass the cold read, and the second question
+  of *The Missing Guards* failed it whole. Reworded, it passes for 10 of 16 sets with Opus reading and none with Sonnet;
+  with two parts of its answer reworded as well, 15 and 16
+  ([results](../measurements/rpg-missing-guards-order-2026-12-22.md)), which waits for the owner. A withheld quest line's short sentences no longer match on one ordinary word
+  (`rules/secrets.py`), which had refused good drafts and thinned small talk.
   Four agent review rounds, the last satisfied; what was changed after it wasn't reviewed again. Gates: the targeted
   tests, the published-world golden, ruff and lint. Owed: the full suites (the owner's to run), and the merge to `main`.
+- **Life stories** (`design/life-stories.md`, Q-976 to Q-1011 taken on the recommended answers, owner 2026-12-23; steps
+  1 to 5 built on branch `rpg-life-stories`, on `main` since 2026-12-23; document version 73). A quest can follow one person: each new
+  chapter comes of something that happened to them and that the hero has learned of. One story at a time, opened by what
+  the hero does for or against somebody in trouble, or by *Follow*; at most five chapters; every end pays the same small
+  experience. Code decides what happened and what the hero knows of it (`rules/life_stories/`), a job has the model tell
+  it, and its words are held against their brief first. The setting **Life stories** is on.
+  Rules that now hold in every campaign: a gift or a loan lowers what somebody still needs, a trouble may leave another,
+  people tell a hero they trust what troubles them, a choked road can leave a keeper short and trade comes back once
+  nothing chokes it, a game master's move ends after seven days, and whoever holds an office or a part in a thread has a
+  small ordinary life (`rules/undertakings/settled_life.py`).
+  Model gate, Haiku low: 82 of 82 chapters told, none with a secret, an unearned credit or an event that isn't there
+  ([results](../measurements/rpg-life-stories-haiku-2026-12-23.md)). Played three ways, a trouble with money gives three
+  different stories, a quarrel two and a wish hardly more than one; most chapters are about coin. The
+  [nine stories](../measurements/rpg-life-stories-three-ways-2026-12-23.md) wait for the owner's reading. Later steps:
+  moves about a quarrel (Q-1011), and the wish to live somewhere else.
+  The reading of typed lines about people's plans, which had fallen to 15 of 23 on `main` (19 on 2026-12-20), is mended
+  on the branch (intent prompt 47): 62 of 65 lines; the first 45 of them scored 31 before
+  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt47.json)). *Ask in* and *ask about* were dropped as
+  mere questions, and nothing told the model what "this" or "the job" was. Whether a line only wonders is asked of the model
+  only where someone here has a plan (`_PLANS_PROMPT`): asked everywhere, it spoiled lines about kin and questions put to
+  sellers. The other intent sets read as before, and 200 lines of the general set better: 166 right, 161 before.
+  On `main` the text also reads stealth's lines (intent prompt 48, `_PLANS_PROMPT` 2): 64 of the same 65 lines
+  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt48.json)). The other intent sets and the general one,
+  narration, dialogue and latency are owed on that text.
+  Whoever takes the hero for somebody else tells them no trouble of theirs and takes no coin for one
+  (`rules/undertakings/confiding.py`, `giving.py`). A story takes no note yet of its person being taken captive or freed.
+  Left: near such a plan, a question put to nobody by name ("if I slept here tonight, would anyone mind?") more often gets
+  no answer.
+  Shops whose region keeps no trade, as every
+  shop of the Market Road, now charge more when the roads to them are choked (`rules/economy/access.py`).
+  Five agent review rounds of the code, the last satisfied once its points were mended
+  ([record](design/life-stories-reviews.md)).
+  Owed: the full suites (the owner's to run), the whole general intent gate with the new prompt (1,200 lines; last run with
+  prompt 34), and the merge to `main`.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its
@@ -469,7 +509,7 @@ The four strict xfails in the playthrough suite:
   the playthrough suite, the full suites.
 - **Living world** (`design/living-world.md`, sixth draft; agent review SATISFIED in round 9, three forwarded reviews taken). Q-444 to Q-463 decided by the owner 2026-12-17, every recommendation accepted; Q-444 to Q-448 revise Q-424 (travellers now bring word, to one settlement only). Built 2026-12-17 on branch `rpg-living-world` (worktree `omnix-living`), all five steps: brought word (caravans' cargo, routines' moves, the wayside traveller, `WordCaravansRead`); the world's people's pairing, weddings and births by season (`rules/family/lives.py`, the `lives` part of the family section, document version 55 with World lives Off on upgraded campaigns), a newborn's name written by the `rpg.lives_name` job (at most two calls, budget in `omnix_rpg_lives_names`, migration 0228); deaths of age and the plague's (`PersonDied`); the chronicle outside the document (`omnix_rpg_chronicle` and its line of descent, migration 0229; `rules/chronicle.py`; the journal's *Chronicle*, all of it once the campaign ended; carried by export and import); the game master's digest in the direction, area, story and arc calls (`narration/game_master/chronicle_digest.py`); the narrator's claim check on the world's people's weddings, births and deaths, by subject and for precision (`rules/family/claims.py`). Agent code review (2026-12-17): rounds 1 to 3 NOT SATISFIED, fixed (a rewind's chronicle rows, `witnessed` from where the hero ends a turn, gate tests, the claim check built and then made precise, births to people with no age, a rewind's newborn names without re-spending a spent budget, the imported line's order); round 4 SATISFIED, its two cheapest minors fixed. Left as minors: a person named by an ordinary word opening a sentence ("Hope died...") reads as a claim; a first name opening a sentence is not checked unless the whole name is in the text; forms such as "found Tom dead" and "Tom was killed" are not checked; a naming proposal dropped in the instant between its give and its row's finish waits for a later rewind. Gates run: the targeted RPG unit suites, prompts (golden regenerated), the published-world golden (hashes; turn 20's first day rollover writes the lives cursors' baseline) and the production-turn golden (unchanged), the chronicle, naming budget, talk-lines, transfer and turn-transaction PostgreSQL tests on scratch, the chronicle web tests, ruff, architecture lint (no new findings), the system map. Not run: the full suite and the playthrough suite (the owner's), and the model gates of `rpg.lives_name` and of the direction, area, story and arc prompts with the digest. Reviewed again and corrected 2026-12-21 (roadmap §11): chronicle rows say what the hero did, lies and retold wins make none, a politics event and its word are one row with the event's own day, rows stored before are put right as they are read, the digest names no doer for an offence no telling names the hero for, what a person or traveller brings is chosen from everything new to the destination, and an orphan is born to close kin of the settlement. Left: peace has no word, so its row is known only once the campaign ended; politics rows already stored stay doubled.
 - **Building and changing places** (`design/building-and-places.md`, Q-915 to Q-928, Q-956, Q-957, Q-971 decided 2026-12-22; branch `rpg-building`,
-  worktree `omnix-building`; document version 73, 72 before stealth and intrigue was merged in; `session/upgrades/place_works.py`). Built 2026-12-23, all eight steps. A place has a condition (sound, damaged, shut, ruined; `rules/places/condition.py`),
+  worktree `omnix-building`; document version 74, 72 and then 73 before stealth and life stories were merged in; `session/upgrades/place_works.py`). Built 2026-12-23, all eight steps. A place has a condition (sound, damaged, shut, ruined; `rules/places/condition.py`),
   read by services, homes, travel, the map and the narrator. Fire, war, sieges and the hero's arson break buildings
   (`rules/places/causes.py`, `rules/crime/arson.py`); what a quest needs is spared (`spared.py`). Works repair and rebuild them in the economy's day
   (`rules/economy/works.py`, `works_day.py`), paid by council, owner, households or a bee. The hero works on them, gives, orders, buys a plot and

@@ -44,7 +44,7 @@ def candidates(simulation: Mapping[str, Any], npc_id: str, settlement: str, day:
         return []
     partner = K.current_partner(simulation, npc_id)
     tie = K.partner_tie(simulation, npc_id, partner) if partner else {}
-    if not partner.startswith("npc:") or npc_id > partner or _s(tie.get("state")) != "couple" \
+    if not K.is_person(simulation, partner) or npc_id > partner or _s(tie.get("state")) != "couple" \
             or not _s(tie.get("id")).startswith(TIE_PREFIX) or day - int(tie.get("since") or 0) > SEASON_DAYS:
         return []
     if not K.alive(simulation, partner) or K.is_minor(simulation, npc_id) or K.is_minor(simulation, partner):
@@ -80,7 +80,7 @@ def _minding(simulation: Mapping[str, Any], one: str, other: str, today: int) ->
 
     out: list[StateChange] = []
     for kin in K.close_kin(simulation, one):
-        if not kin.startswith("npc:") or kin == other or ties.warmth(simulation, kin, other) > MINDS:
+        if not K.is_person(simulation, kin) or kin == other or ties.warmth(simulation, kin, other) > MINDS:
             continue
         if any(_s(row.get("kind")) == "quarrel" and _s(row.get("about")) == other for row in open_of(simulation, kin)):
             continue

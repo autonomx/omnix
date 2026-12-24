@@ -202,6 +202,11 @@ SETTINGS: tuple[Setting, ...] = (
             "The game master may write what lies under a quest's last answer, when you take it up.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0, advanced=True,
             hint="An experiment: what it writes is uneven"),
+    # life-stories.md, 7: it needs the ambitions on as well, which the rule asks (the panel hides it beside one only)
+    Setting("life_stories", "world", "Life stories",
+            "One person's story, told in chapters as things turn out for them. Needs the world's people to have plans "
+            "and ambitions.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0, while_on="undertakings"),
     # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
     # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
     Setting("memory_per_person", "world", "How much each person remembers of you",
@@ -520,6 +525,11 @@ def written_layers(simulation: Mapping[str, Any]) -> bool:
     return settings(simulation)["written_layers"] == "on"
 
 
+def life_stories(simulation: Mapping[str, Any]) -> bool:
+    """Whether a life story may open (life-stories.md, section 7); see ``rules/life_stories/turns.on``."""
+    return settings(simulation)["life_stories"] == "on"
+
+
 def crime_among_people(simulation: Mapping[str, Any]) -> bool:
     """Whether the world's people plan crimes among themselves (undertakings.md, section 13)."""
     return settings(simulation)["crime_among_people"] == "on"
@@ -656,4 +666,4 @@ __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", 
            "amount", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings", "undertakings", "crime_among_people", "ambitions", "social",
-           "your_character", "people_change", "story_depth", "written_layers"]
+           "your_character", "people_change", "story_depth", "written_layers", "life_stories"]

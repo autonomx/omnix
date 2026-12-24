@@ -154,7 +154,8 @@ assumed built first (section 24).
   - per settlement: `settlement_viability`;
   - per claim: `control_index`.
 
-  Play reads only `trade_access` (the +20%). The others are set at generation
+  Play reads only `trade_access` (the +20%, and since life-stories.md a road that leaves a keeper short). It falls
+  while a pressure bears on it, and since then it comes back up to 50 once that pressure is resolved. The others are set at generation
   (`genesis/worlds/play_section_generation.py`) and projected; nothing reads `settlement_viability`.
 - **Nothing is made, moved or used up by the world.** No settlement produces or needs anything, and goods never
   travel between towns. A dangerous road raises every price in its region alike. Sellers' money has no bottom.

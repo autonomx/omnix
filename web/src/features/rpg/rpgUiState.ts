@@ -7,6 +7,9 @@ import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChange
 import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
 import { buildBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { questQuestions } from './RpgQuestQuestions';
+import {
+  buildLifeStoryCards, buildLifeStoryFollowing, type RpgLifeStoryCard, type RpgLifeStoryFollowing,
+} from './RpgLifeStoryCards';
 import { buildUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgMemberPower, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
@@ -30,6 +33,8 @@ export interface RpgWorkspaceState {
   storyCards: RpgStoryCard[];
   brokerCards: RpgBrokerCard[];
   undertakingCards: RpgUndertakingCard[];
+  lifeStoryCards: RpgLifeStoryCard[];
+  following: RpgLifeStoryFollowing;
   quickActions: RpgQuickActionPreview[];
   storyMessages: RpgStoryMessagePreview[];
   recentEvents: string[];
@@ -126,6 +131,8 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     storyCards: buildStoryCards(selectedSession),
     brokerCards: buildBrokerCards(selectedSession),
     undertakingCards: buildUndertakingCards(selectedSession),
+    lifeStoryCards: buildLifeStoryCards(selectedSession),
+    following: buildLifeStoryFollowing(selectedSession),
     quickActions: buildQuickActions(selectedSession),
     storyMessages,
     recentEvents,

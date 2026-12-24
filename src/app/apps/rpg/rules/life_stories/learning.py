@@ -1,0 +1,201 @@
+"""How the hero learns what happened to somebody (docs/rpg/design/life-stories.md, section 4; Q-998). Pure.
+
+**An event is known only when something in the game has told the hero of that event**, and this reads the ways there
+are; it adds none. ``learned`` says how the hero came to know one by the end of a turn, or "". ``way`` sorts one the
+hero hasn't: ``waiting`` for them to come back, one they ``could`` have heard of, or with no way at all (``none``).
+``cause_known`` is whether they know what lies behind it, which knowing the thing itself never says.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import ChangesSeen, StateChange
+from app.apps.rpg.rules.life_stories import causes
+from app.apps.rpg.rules.life_stories import events as E
+
+DID, CARD, HEARD, SAW, TOLD, NOTICED = "did", "card", "heard", "saw", "told", "noticed"
+SEEN_AS = {"own_place": (E.WORK, "stall"), "other_work": (E.WORK, "hand"), "gone": (E.DEATH, "died"),
+           "moved": (E.HOME, "moved")}
+WAITING, COULD, NONE = "waiting", "could", "none"
+
+
+def facts(simulation: Mapping[str, Any], undertaking_id: str) -> list[str]:
+    """Which facts of a plan the hero has, by name."""
+    from app.apps.rpg.rules.undertakings.finding import known_facts
+
+    return sorted({_s(fact.get("fact")) for fact in known_facts(simulation, undertaking_id)})
+
+
+def named(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[str]) -> bool:
+    """Whether the hero knows which trouble or wish it is about, or what a plan was: how something ended doesn't say."""
+    kind, of = _s(event.get("kind")), _s(event.get("of"))
+    if kind in (E.NEW, E.OVER, E.COIN):
+        return of in heard or _d(event.get("hero")).get("caused") == "answered"
+    if kind == E.WISH:
+        from app.apps.rpg.rules.aspirations.view import told_row
+
+        return _s(told_row(after, _s((_l(event.get("who")) or [""])[0])).get("aspiration")) == of
+    return True
+
+
+def people_known(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[str]) -> list[str]:
+    """Of those a plan was about, whom the hero knows of: those they learned are in it, and whose trouble they know it
+    answers."""
+    from app.apps.rpg.rules.undertakings.finding import known_facts
+    from app.apps.rpg.rules.undertakings.troubles import troubles
+
+    uid = _s(event.get("of"))
+    found = {_s(row.get("value")) for row in known_facts(after, uid) if _s(row.get("fact")) == "who"}
+    if "why" in facts(after, uid):
+        found |= {_s(row.get("who")) for key, row in troubles(after).items() if key in _l(event.get("ids")) and key in heard}
+    return [one for one in _l(event.get("who")) if one in found]
+
+
+def _through(event: Mapping[str, Any], after: Mapping[str, Any], undertaking_id: str) -> bool:
+    """Whether the plan that ended somebody's trouble, or brought their wish, says so to the hero: they know what it was
+    for, or that it was theirs."""
+    from app.apps.rpg.rules.undertakings.finding import known_facts
+
+    rows = known_facts(after, undertaking_id)
+    whose = _s((_l(event.get("who")) or [""])[0])
+    return any(_s(row.get("fact")) == "why" or _s(row.get("fact")) == "who" and _s(row.get("value")) == whose
+               for row in rows)
+
+
+def _records(simulation: Mapping[str, Any]) -> Mapping[str, Any]:
+    from app.apps.rpg.rules.word.state import records
+
+    return records(simulation)
+
+
+def _word_of(simulation: Mapping[str, Any], npc_id: str, acts: Sequence[str], start: str, day: int) -> bool:
+    """Whether word of this has reached the hero: a death, or somebody taken up by the law."""
+    from app.apps.rpg.rules.word import state as W
+
+    for word_id, row in W.words(simulation).items():
+        if npc_id in _l(row.get("subjects")) and (_s(row.get("act")) in acts or word_id.startswith(start)) \
+                and int(row.get("day") or day) >= day and W.heard(simulation, word_id):
+            return True
+    return False
+
+
+def _said_over(simulation: Mapping[str, Any], trouble_id: str) -> bool:
+    """Whether whose trouble it was has told the hero that it is behind them (``undertakings/confiding``)."""
+    from app.apps.rpg.rules.social import telling
+
+    return telling.OVER in said_of(simulation, trouble_id)
+
+
+def said_of(simulation: Mapping[str, Any], trouble_id: str) -> set[str]:
+    """What the hero has heard said of a trouble: that they have it, that it is over."""
+    from app.apps.rpg.foundation.state import social_book as B
+    from app.apps.rpg.rules.social import telling
+
+    return {_s(row.get("what")) for row in telling.heard_by(simulation, B.HERO) if _s(row.get("about")) == trouble_id}
+
+
+def _shown(event: Mapping[str, Any], changes: Sequence[StateChange]) -> bool:
+    """Whether coming back showed this very event: the work they do now, a death, or that they left this town."""
+    for change in changes:
+        if not isinstance(change, ChangesSeen):
+            continue
+        for row in change.seen:
+            kind, how = SEEN_AS.get(_s(row.get("what")), ("", ""))
+            if _s(row.get("npc_id")) != event.get("of") or kind != event.get("kind") or how != event.get("how"):
+                continue
+            if kind == E.DEATH or int(row.get("since") or 0) == event.get("day"):
+                return True
+    return False
+
+
+def _noticed(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
+    """Whether the hero has spoken with them since this very change, having known them before it. The game keeps the
+    last few, and only those say whether there was anything to notice."""
+    from app.apps.rpg.foundation.state import character_book as B
+
+    part, of = _d(_sections.characters_of(after)), _s(event.get("of"))
+    row, noticed = _d(_d(part.get(B.CHANGED)).get(of)), _d(_d(part.get(B.NOTICED)).get(of))
+    if not noticed or int(noticed.get("day") or 0) < int(event.get("day") or 0):
+        return False
+    since = int(row.get("times") or 0) - int(noticed.get("times") or 0)  # how often they have changed after that
+    for place, one in enumerate(_d(one) for one in _l(row.get("last"))):
+        if (one.get("what"), one.get("day")) == (event.get("how"), event.get("day")) \
+                and all((one.get(key) or "") == (event.get(key) or "") for key in ("was", "now")):
+            return place >= since and one.get("spoken") is True
+    return False
+
+
+def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange] = (),
+            heard: frozenset[str] | None = None) -> str:
+    """How the hero knows of it by now, or "". ``heard`` are the troubles they know of, when the caller has them."""
+    kind, of, cause = _s(event.get("kind")), _s(event.get("of")), _d(event.get("cause"))
+    if kind in (E.LOAN, E.COIN) or _d(event.get("hero")).get("caused") in ("turned", "answered", "stopped", "absent",
+                                                                          "there"):
+        return DID
+    if kind == E.PLAN:
+        return CARD if facts(after, of) or _d(event.get("hero")).get("sides") else ""
+    if kind == E.OVER and _said_over(after, of):
+        return TOLD
+    if kind in (E.OVER, E.WISH) and cause.get("kind") == causes.PLAN:
+        return CARD if _through(event, after, _s(cause.get("id"))) else ""
+    if kind == E.NEW:
+        if event.get("about") == E.HERO and _d(event.get("hero")).get("sides"):
+            return DID
+        from app.apps.rpg.rules.undertakings.need import known
+
+        return HEARD if of in (known(after) if heard is None else heard) else ""
+    if kind == E.WISH:
+        from app.apps.rpg.rules.aspirations.view import told_row
+
+        return TOLD if event.get("how") == "changed" and _s(told_row(after, of.split(":", 1)[-1].rsplit(":", 1)[0]
+                                                                    ).get("aspiration")) == of else ""
+    if kind in (E.HOME, E.WORK, E.DEATH) and _shown(event, changes):
+        return SAW
+    if kind == E.DEATH and f"death:{of}" in _records(after):
+        return SAW  # a death the hero had a hand in, or stood by at
+    if kind == E.DEATH and _word_of(after, of, ("died", "finished"), "death:", int(event.get("day") or 0)):
+        return HEARD
+    if kind == E.CELL and event.get("how") == "in" and _word_of(after, of, (), "crime:held:", int(event.get("day") or 0)):
+        return HEARD
+    if kind == E.CHARACTER:
+        return NOTICED if _noticed(event, after) else ""
+    return ""
+
+
+def way(event: Mapping[str, Any]) -> str:
+    """For one the hero hasn't learned: how they may yet, or that nothing in the game would tell them."""
+    kind, cause = _s(event.get("kind")), _d(event.get("cause"))
+    if event.get("learned"):
+        return "learned"
+    if kind in (E.HOME, E.DEATH) or kind == E.WORK and event.get("how") in ("stall", "hand"):
+        return WAITING
+    if kind in (E.PLAN, E.NEW, E.OVER, E.CHARACTER) or kind == E.CELL and event.get("how") == "in":
+        return COULD
+    if kind == E.WISH and cause.get("kind") == causes.PLAN or kind == E.WISH and event.get("how") == "changed":
+        return COULD
+    return NONE
+
+
+def cause_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
+    """Whether the hero knows what brought it about: their own coin, a plan they know of, or an earlier
+    trouble they know of. The road is said with the trouble it brought, or the end it brought, by whoever tells of it."""
+    cause = _d(event.get("cause"))
+    if cause.get("kind") in (causes.GIFT, causes.LOAN):
+        return bool(_d(event.get("hero")).get("caused"))
+    if cause.get("kind") == causes.ROAD:
+        from app.apps.rpg.rules.social.telling import OVER
+
+        said = said_of(after, _s(event.get("of")))
+        return OVER in said if event.get("kind") == E.OVER else bool(said - {OVER})
+    if cause.get("kind") == causes.TROUBLE:
+        from app.apps.rpg.rules.undertakings.need import known
+
+        return _s(cause.get("id")) in known(after)
+    return cause.get("kind") == causes.PLAN and bool(facts(after, _s(cause.get("id"))))
+
+
+__all__ = ["CARD", "COULD", "DID", "HEARD", "NONE", "NOTICED", "SAW", "TOLD", "WAITING", "cause_known", "facts",
+           "learned", "named", "people_known", "said_of", "way"]

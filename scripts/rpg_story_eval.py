@@ -327,12 +327,12 @@ class Turns:
         self.ran: list[dict[str, Any]] = []
         planned_turn = run.run_planned_turn
 
-        def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any) -> Any:
+        def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any, **more: Any) -> Any:
             self.ran.append({"mechanic": planned.mechanic, "family": reading.family, "target": reading.target_id,
                              "reason": planned.reason, "pledge": bool(getattr(reading.slots, "pledge", False)),
                              "topics": list(reading.slots.topics),
                              "changes": [type(change).__name__ for change in getattr(resolution, "changes", None) or []]})
-            return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+            return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution, **more)
 
         setattr(run, "run_planned_turn", recorded)
         self.client = worlds.turn_client()

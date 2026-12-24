@@ -36,6 +36,13 @@ def weight(character: Any) -> int:
     return character.trait("caution") + (6 - character.trait("greed")) + 1
 
 
+def _wanted(trouble: Mapping[str, Any]) -> int:
+    """What is to be raised: the sum, less what has been found for it since (``need.unfound``)."""
+    from app.apps.rpg.rules.undertakings.need import unfound
+
+    return unfound(trouble)
+
+
 def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
     return int(trouble.get("sum") or 0) > 0
 
@@ -48,7 +55,7 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
 
 def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,
           trade: tuple[str, list[str]], undertaking_id: str) -> dict[str, Any] | None:
-    total = int(trouble.get("sum") or 0)
+    total = _wanted(trouble)
     if total <= 0:
         return None
     steps = [{"step": "s1", "does": "raise_sum", "who": npc_id, "at": "", "from": (day + 1) * T.DAY,
@@ -73,7 +80,10 @@ def raised(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today:
     if _s(step.get("state")) != "under_way" or int(step.get("from") or 0) > today * T.DAY:
         return []
     uid, settlement = _s(undertaking.get("id")), _s(undertaking.get("settlement"))
+    trouble = T.trouble_of(simulation, undertaking)
     have, wanted = _have(simulation, undertaking), int(_d(undertaking.get("aim")).get("sum") or 0)
+    if trouble:  # coin given or lent for it since the plan began is found, and needs no raising
+        wanted = min(wanted, _wanted(trouble))
     coins = saved(simulation, settlement, wanted - have)
     minute = today * T.DAY
     source = _book.households_of(settlement) if coins else ""

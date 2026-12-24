@@ -239,11 +239,12 @@ def _steps(simulation: Mapping[str, Any], one: str, other: str, day: int, key: s
 def outcome(simulation: Mapping[str, Any], one: str, other: str, day: int, key: str) -> tuple[str, list[StateChange]]:
     """What came of the two being together: the outcome's name and its changes, each side read after the other."""
     from app.apps.rpg.foundation.state.trial import Trial
+    from app.apps.rpg.rules.life_stories import causes
 
     picked, steps = _steps(simulation, one, other, day, key)
     trial, out = Trial(simulation), []
     for step in steps:
-        made = step(trial.now)
+        made = causes.stamped(step(trial.now), causes.MEETING, key)
         trial.fold(made)
         out += made
     return picked, out

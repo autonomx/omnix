@@ -1,8 +1,8 @@
 # Building and changing places: what stands can fall, and what is missing can be built
 
 Status: **built 2026-12-22 and 2026-12-23, all eight steps, on branch `rpg-building` (worktree `omnix-building`, from `main`
-0dfee94cd9). `main` with stealth and intrigue was merged into the branch on 2026-12-23, so the campaign's document is
-version 73 there (72 before that merge). The text below is the nineteenth draft; where the build differs, the section has
+0dfee94cd9). `main` was merged into the branch twice on 2026-12-23, first with stealth and
+intrigue, then with life stories, so the campaign's document is version 74 there (72 at first, then 73). The text below is the nineteenth draft; where the build differs, the section has
 an "As built" note. Owed: the model gates (narration for steps 1 and 4, the intent set for steps 3 to 7), the full suites and the owner's play. The
 code's review ended satisfied in its third round. The plan's reviews and the code's: [building-and-places-reviews.md](building-and-places-reviews.md). The owner's questions Q-915 to Q-928, Q-956, Q-957 and Q-971
 (section 17) were decided on 2026-12-22, all as recommended.**

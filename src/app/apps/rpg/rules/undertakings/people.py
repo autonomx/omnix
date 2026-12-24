@@ -31,26 +31,35 @@ def never_picked(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
     """Whom no undertaking ever has (section 4): minors; companions and the hero's partner or kin; the dead; those in
     the cells or sought; the main story's cast; a broker's keeper; a person in office; the watch; wayside strangers and
     roamers; anyone moved by a world fact, a beat or the game master; anyone a quest under way needs (for a lawless
-    kind, one on offer too); and anyone the author marks ``settled``."""
+    kind, one on offer too); and anyone the author marks ``settled``. Two of those groups may still do a short list of
+    things (``settled_life``): they stay on this one, which hands out everything at once."""
+    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.rules.undertakings.settled_life import seated
+
+    return ((otherwise_kept(simulation, lawless=lawless) | seated(simulation) | threads.kept_people(simulation))
+            - {"", K.HERO})
+
+
+def otherwise_kept(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
+    """The same, for every reason but a seat on a council and a part in a story."""
     from app.apps.rpg.foundation.state import law_book as _law
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.arc import threads
     from app.apps.rpg.rules.brokers import world as brokers
     from app.apps.rpg.rules.crime.law import law_of_guard
     from app.apps.rpg.rules.crime.wanted import wanted
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.party.romance import stage_of
     from app.apps.rpg.rules.politics import state as politics
+    from app.apps.rpg.rules.politics.sitting import SEAT_KINDS
 
     world = _d(_sections.world_model_of(simulation))
     found = set(protected(simulation, offers=lawless)) | K.minors(simulation) | set(routines.with_hero(simulation))
-    for row in threads.threads(simulation):
-        found |= threads.cast_of(row)
     for row in brokers.brokers(simulation):
         found |= set(brokers.keepers(row))
     for polity in politics.polities(simulation).values():
         for office in _d(_d(polity).get("offices")).values():
-            found.add(politics.acting(_d(office)))
+            if _s(_d(office).get("kind")) not in SEAT_KINDS:
+                found.add(politics.acting(_d(office)))
     found |= set(K.close_kin(simulation, K.HERO))
     found |= {K.other_end(tie, K.HERO) for tie in K.ties_of(simulation, K.HERO, include_ended=True)}
     law = _d(_sections.law_of(simulation))
@@ -80,4 +89,4 @@ def unasked(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
     return never_picked(simulation, lawless=lawless) | unwell(simulation, today)
 
 
-__all__ = ["never_picked", "residents", "unasked"]
+__all__ = ["never_picked", "otherwise_kept", "residents", "unasked"]

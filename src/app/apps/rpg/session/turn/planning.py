@@ -18,7 +18,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare", "stealth", "treat", "settle", "build", "burn"]
+                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).

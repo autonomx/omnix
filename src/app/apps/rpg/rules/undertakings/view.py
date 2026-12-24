@@ -49,6 +49,8 @@ from app.apps.rpg.foundation.state.changes import (
     DecisionDelayed,
     DecisionSetAside,
     DeedCounted,
+    LifeStoriesKept,
+    LifeStoryTold,
     DoubtActed,
     DoubtAnswered,
     DoubtRaised,
@@ -107,6 +109,8 @@ from app.apps.rpg.foundation.state.changes import (
     TieMoved,
     TradeLevelMoved,
     TroubleBegan,
+    RoadWatched,
+    TroubleEased,
     TroubleSettled,
     UndertakingBegan,
     UndertakingEnded,
@@ -130,12 +134,13 @@ from app.apps.rpg.rules.word.state import heard, words
 # Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` and ``HeroPartChanged`` are
 # sent, as the hero has them; the rest are not, what members hold against the hero least of all. The payload test
 # walks this.
-HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
+HIDDEN = (TroubleBegan, TroubleSettled, TroubleEased, RoadWatched, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
           MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed,
           WindowOpened, TieMoved, MeetingsPlanned,  # social life's too (social-life.md, section 11)
           AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
           SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
+          LifeStoriesKept, LifeStoryTold,  # what a life story keeps: its card shows it (life-stories.md, section 4)
           CaravanRobbed, OthersPetitioned, HomeMoved, GoodsHeld,  # and the later kinds' (rob; organize, lives-that-change.md)
           LaterFactSet, LaterFactSettled,  # and what waits for its day (delayed-consequences.md, section 3)
           DeedCounted,  # a deed that will lead to something, by its author's name for it (section 5)

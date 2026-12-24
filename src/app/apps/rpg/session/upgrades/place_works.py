@@ -1,4 +1,4 @@
-"""Version 73 (docs/rpg/design/building-and-places.md, section 14): the ``place_works`` part, empty. Every building of
+"""Version 74 (docs/rpg/design/building-and-places.md, section 14): the ``place_works`` part, empty. Every building of
 an older campaign is sound, and nothing was built or taken down.
 
 Deterministic and idempotent: a simulation that has the part is left alone.

@@ -174,6 +174,7 @@ class IntentCandidate:
     clauses: tuple[str, ...] = field(default=())
     slots: ReadingSlots = NO_SLOTS
     asks: bool = False  # the line asks or supposes; it does not do (EV-9: "what would happen if I...")
+    wonders: bool = False  # it asks nobody: the hero only weighs doing it ("should I ask him?")
 
     @property
     def stateful(self) -> bool:

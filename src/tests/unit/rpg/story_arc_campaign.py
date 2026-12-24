@@ -112,7 +112,8 @@ def _fold(document: dict, number: int, package: dict, *, revision: int | None = 
                                       "revision": wanted["revision"] if revision is None else revision,
                                       "package": package})
     assert not folded.refused, folded.refused
-    assert any(isinstance(change, c.ArcActLinked) for change in folded.changes), "the act was refused: the thread stalled"
+    assert any(isinstance(change, c.ArcActLinked) for change in folded.changes), \
+        f"the act was refused: {folded.changes}"
     return _apply(document, folded.changes), folded.changes
 
 

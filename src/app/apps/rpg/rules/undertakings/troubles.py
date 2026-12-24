@@ -8,7 +8,8 @@ named neighbour, a sum they need, or enough of their work. It begins that day; n
 
 A trouble nobody acts on is settled by time: after ``LAPSE_DAYS`` a debt is written off, a sum no longer wanted,
 someone at peace with their work; after ``WRONG_DAYS`` a wrong is let go. A missing person never lapses. The days
-aren't counted while an undertaking answers it, and begin again when one ends without settling it.
+aren't counted while an undertaking answers it, and begin again when one ends without settling it. A debt the world's
+author wrote (life-stories.md, section 5) isn't written off while both of them live: it is part of who they are.
 """
 from __future__ import annotations
 
@@ -17,9 +18,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
 from app.apps.rpg.rules.undertakings import figures as F
+
+AUTHOR = "author"  # what a debt written in the world came from
 
 
 def section(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -53,21 +56,28 @@ def _week(simulation: Mapping[str, Any]) -> int:
 
 
 def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: list[str], *,
-             fit: set[str]) -> list[StateChange]:
+             fit: set[str], settled: set[str] = frozenset()) -> list[StateChange]:
     """Ordinary life's trouble for ``settlement`` on ``day``: at most one a week, on the week's turn, by a roll seeded by
-    the campaign, the settlement and the week. ``fit`` are the adults it may fall to; a debt names another of them."""
-    if day % _week(simulation) or not fit:
+    the campaign, the settlement and the week. ``fit`` are the adults it may fall to; a debt names another of them.
+    ``settled`` lead a settled life: a debt or a sum short may be theirs, and a debt owed to them, and nothing else."""
+    from app.apps.rpg.rules.undertakings.settled_life import ORDINARY
+
+    if day % _week(simulation) or not (fit or settled):
         return []
     rng = rng_for(_seed(simulation), day, "undertakings:trouble", stable_sub_index(settlement))
     if rng.randrange(100) >= F.ORDINARY_IN:
         return []
     kinds, weights = zip(*F.ORDINARY_KINDS)
     kind = rng.choices(kinds, weights=weights)[0]
+    if kind in ORDINARY:  # the kind first, then the person: if nobody may have it, none falls this week
+        fit = fit | settled
     busy = {_s(row.get("who")) for row in open_of(simulation)}
     candidates = sorted(npc for npc in people if npc in fit and npc not in busy)
     if not candidates:
         return []
-    who = rng.choice(candidates)
+    who = _whom(simulation, rng, candidates, kind, settlement, day)
+    if not who:  # nobody has a way out of their work
+        kind, who = "short", rng.choice(sorted(npc for npc in people if npc in fit | settled and npc not in busy))
     about = ""
     if kind == "owes":
         others = sorted(npc for npc in people if npc in fit and npc != who)
@@ -83,11 +93,45 @@ def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: l
     return [TroubleBegan(trouble=trouble)]
 
 
+def _whom(simulation: Mapping[str, Any], rng: Any, candidates: list[str], kind: str, settlement: str, day: int) -> str:
+    """Whom it falls to. Only somebody who could do something about it comes to want out of their work
+    (life-stories.md, section 4): for anybody else it would be sixty days of nothing."""
+    if kind != "wants_out":
+        return rng.choice(candidates)
+    from app.apps.rpg.rules.undertakings.choose import way_out
+
+    wanting = {"id": "trouble:tried", "kind": kind, "about": "", "sum": 0, "cause": {"from": "ordinary"}, "since": day,
+               "state": "open"}
+    return next((npc for npc in rng.sample(candidates, len(candidates))
+                 if way_out(simulation, npc, {**wanting, "who": npc}, settlement, day)), "")
+
+
+def written(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """The debts the world's author wrote for its people (their ``owes``: to whom, and how many meals' worth), as the
+    troubles a campaign begins with."""
+    out: list[StateChange] = []
+    for who, person in sorted(K.people(simulation).items()):
+        for row in _l(_d(person).get("owes")):
+            to, meals = _s(_d(row).get("to")), int(_d(row).get("meals") or 0)
+            if meals > 0 and to != who and K.alive(simulation, to) and K.alive(simulation, who):
+                out.append(TroubleBegan(trouble={
+                    "id": f"trouble:{day}:{who}:{len(out)}", "who": who, "kind": "owes", "about": to,
+                    "sum": meals * _meal(simulation), "cause": {"from": AUTHOR}, "since": day}))
+    return out
+
+
+def _stays(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    """Whether time leaves it be: somebody missing, and a debt the author wrote while both of them live."""
+    return row.get("kind") == "missing" or (
+        _s(_d(row.get("cause")).get("from")) == AUTHOR
+        and all(K.alive(simulation, _s(row.get(one))) for one in ("who", "about")))
+
+
 def lapses(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
-    """The open troubles time settles today, by id: none while an undertaking answers one, and no missing person."""
+    """The open troubles time settles today, by id: none while an undertaking answers one, nor one that stays."""
     out: list[StateChange] = []
     for row in open_of(simulation):
-        if _s(row.get("answering")) or row.get("kind") == "missing":
+        if _s(row.get("answering")) or _stays(simulation, row):
             continue
         days = F.WRONG_DAYS if row.get("kind") == "wronged" else F.LAPSE_DAYS
         if day - int(row.get("counted_from") or row.get("since") or 0) >= days:
@@ -116,8 +160,12 @@ def grudge(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], npc_id
                                   "since": day})]
 
 
-def tried(row: Mapping[str, Any]) -> set[str]:
-    return {_s(kind) for kind in _l(row.get("tried"))}
+def tried(row: Mapping[str, Any], day: int | None = None) -> set[str]:
+    """The ways crossed off for it. One its person was only talked out of, or that was only put off, may be tried again
+    ``AGAIN_DAYS`` later, by anybody (life-stories.md, Q-1007), when ``day`` is given."""
+    again = _d(row.get("again")) if day is not None else {}
+    return {_s(kind) for kind in _l(row.get("tried"))
+            if _s(kind) not in again or day - int(again[_s(kind)] or 0) < F.AGAIN_DAYS}
 
 
 __all__ = ["lapses", "open_of", "ordinary", "section", "tried", "troubles"]

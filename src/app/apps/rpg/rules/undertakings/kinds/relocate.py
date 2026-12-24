@@ -29,13 +29,14 @@ def weight(character: Any) -> int:
 
 
 def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.crime.others import held_now
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     if _s(trouble.get("kind")) == "wants_out":
         return True
     about, who = _s(trouble.get("about")), _s(trouble.get("who"))
-    return (about.startswith("npc:") and about not in held_now(simulation, int(trouble.get("since") or 0))
+    return (K.is_person(simulation, about) and about not in held_now(simulation, int(trouble.get("since") or 0))
             and person_settlement(simulation, about) == person_settlement(simulation, who))
 
 

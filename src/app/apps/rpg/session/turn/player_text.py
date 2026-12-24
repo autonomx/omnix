@@ -63,6 +63,10 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
                              question=f"Do you mean {options[0]!r} or {options[1]!r}?", options=options,
                              option_actions=tuple(card_action(candidate) for candidate in model.between)), unread
     if model.reading is not None:
+        if model.reading.family == "undertaking" and model.reading.target_id:  # words of a loan are never a gift
+            from app.apps.rpg.rules.undertakings.giving import meant
+
+            model = replace(model, reading=replace_reading(model.reading, target_id=meant(model.reading.target_id, text)))
         planned = plan_action(model.reading, fighting=fighting)
         if planned is not None:
             return planned, model.reading

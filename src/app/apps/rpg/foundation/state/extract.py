@@ -238,7 +238,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "group_member_added": "world", "broker_keeper_set": "world",
     "work_changed": "jobs",  # occupation's record of work taken since (undertakings.md, section 3)
     # what the world's people are up to (undertakings.md, section 14); a person's stall is the economy's
-    "trouble_began": "undertakings", "trouble_settled": "undertakings", "undertaking_began": "undertakings",
+    "trouble_began": "undertakings", "trouble_settled": "undertakings", "trouble_eased": "undertakings",
+    "road_watched": "undertakings", "undertaking_began": "undertakings",
     "step_planned": "undertakings", "step_taken": "undertakings", "undertaking_settled": "undertakings",
     "undertaking_ended": "undertakings", "settlement_woke": "undertakings", "character_kept": "undertakings",
     "plan_changed": "undertakings", "member_changed": "undertakings", "undertaking_learned": "undertakings",
@@ -249,7 +250,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "aspiration_moved": "aspirations", "trade_level_moved": "aspirations", "lessons_agreed": "aspirations",
     "lessons_counted": "aspirations", "lessons_ended": "aspirations", "aspiration_learned": "aspirations",
     "settlement_left": "aspirations",
-    "changes_seen": "aspirations",
+    "changes_seen": "aspirations", "life_stories_kept": "life_stories", "life_story_told": "life_stories",
     # Illness, outbreaks and medicine (disease-and-medicine.md, section 10).
     **{kind: "health" for kind in ("person_fell_sick", "person_course_changed", "person_recovered", "health_noted",
                                    "treatment_given", "outbreak_began", "outbreak_spread", "outbreak_exposed",

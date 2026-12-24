@@ -27,6 +27,7 @@ from .sections import (
     JobsSection,
     SocialSection,
     AspirationsSection,
+    LifeStoriesSection,
     HealthSection,
     HomesSection,
     CharactersSection,
@@ -182,6 +183,10 @@ class CampaignStateView:
     @cached_property
     def aspirations(self) -> AspirationsSection:
         return AspirationsSection.from_document(self.document)
+
+    @cached_property
+    def life_stories(self) -> LifeStoriesSection:
+        return LifeStoriesSection.from_document(self.document)
 
     @cached_property
     def homes(self) -> HomesSection:

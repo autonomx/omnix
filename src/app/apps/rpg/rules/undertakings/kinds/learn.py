@@ -69,7 +69,7 @@ def _agrees(simulation: Mapping[str, Any], aim: Mapping[str, Any], leader: str) 
     from app.apps.rpg.foundation.state import aspirations_book as B
     from app.apps.rpg.rules.aspirations import trades
     from app.apps.rpg.rules.aspirations.lessons import has_teacher, pupils_of, will_teach
-    from app.apps.rpg.rules.aspirations.nature import aspiration_of
+    from app.apps.rpg.rules.aspirations.nature import aspiration_of, paused
     from app.apps.rpg.rules.social import ties
 
     teacher, pupil, trade = _s(aim.get("teacher")), _s(aim.get("pupil")) or leader, _s(aim.get("trade"))
@@ -77,7 +77,8 @@ def _agrees(simulation: Mapping[str, Any], aim: Mapping[str, Any], leader: str) 
         wanted = aspiration_of(simulation, pupil)
         still_free = (trades.able(simulation, teacher, trade) and len(pupils_of(simulation, teacher)) < B.PUPILS_MOST
                       and ties.warmth(simulation, teacher, pupil) >= 0)  # others may have taken them on meanwhile
-        return (still_free and not has_teacher(simulation, pupil) and _s(wanted.get("wants")) == "learn_trade"
+        return (still_free and not has_teacher(simulation, pupil) and not paused(simulation, pupil)
+                and _s(wanted.get("wants")) == "learn_trade"
                 and _s(_d(wanted.get("of")).get("trade")) in ("", trade))
     return will_teach(simulation, teacher, pupil, trade)
 

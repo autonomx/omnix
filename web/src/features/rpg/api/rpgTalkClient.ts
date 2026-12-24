@@ -49,8 +49,14 @@ export const UNDERTAKING_COMMAND = 'You take a hand in it.';
 /** A quest's own button, likewise (deep-quests.md, 4). */
 export const MATTER_COMMAND = 'You act on what you know.';
 
+/** The choice of whose story to follow, likewise (life-stories.md, 2). */
+export const LIFE_STORY_COMMAND = 'You choose whose story to follow.';
+
 /** A move the card offered (undertakings.md, 9), sent back as it came. */
 export type RpgUndertakingMoveRequest = components['schemas']['RpgUndertakingMove'];
+
+/** Following someone's story, or leaving it where it stands. */
+export type RpgLifeStoryMoveRequest = components['schemas']['RpgLifeStoryMove'];
 
 export interface RpgAroundYouState {
   shown?: boolean;
@@ -127,6 +133,16 @@ export const rpgTalkClient = {
     const { error } = await api.POST('/api/rpg/sessions/{session_id}/turn', {
       params: { path: { session_id: sessionId } },
       body: { command: MATTER_COMMAND, matter: { matter_id: matterId } },
+    });
+    return error ? refusal(error, 'That cannot be done just now.') : '';
+  },
+
+  /** Following the story of someone's life, or no longer (life-stories.md, 2). Why it couldn't be done, in the game's
+   * words, or "" when it was. */
+  async lifeStory(sessionId: string, move: RpgLifeStoryMoveRequest): Promise<string> {
+    const { error } = await api.POST('/api/rpg/sessions/{session_id}/turn', {
+      params: { path: { session_id: sessionId } },
+      body: { command: LIFE_STORY_COMMAND, life_story: move },
     });
     return error ? refusal(error, 'That cannot be done just now.') : '';
   },
