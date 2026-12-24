@@ -304,7 +304,14 @@ Each blow by hand of either then has the `flanking` edge that exists today (`rol
 
 **Guarding.** On the map a guard takes the blow only when they stand **beside** the one they guard (`company`), for a companion's order, a protector's own choice and a foe that protects its leader alike.
 A companion's own turn is spent getting there first; a foe that protects has its place beside its leader if its habit is `hold`, and otherwise guards only while it happens to stand there. Between the hero's step and the guard's turn the hero may stand unguarded: the grid says so on each such square ("Mira won't be beside you").
-In a text fight nothing changes.
+A companion who guards on the map, by order or by role (added after the build, section 21):
+
+- **takes one blow for another in a round**, whichever of the foes strikes it and whether by hand, shot or power. The next one goes to whom it was aimed at, or to the next guard beside them. Two guards take one each.
+- **is ready for it**: +4 defence against that one blow (`tactics.GUARD_DEFENCE`), and none against the blows aimed at the guard.
+- **stands where they can strike too**: with nobody in reach, they go to a square beside the ward from which a foe is in reach, if there is one, else to the side of the nearest foe. They don't leave the ward for a foe.
+
+The hero who guards somebody and a foe that protects its leader take every blow, as before: the first gives a whole turn for it, the second is what makes a leader hard to get at.
+In a text fight nothing changes, for companions either.
 
 **The hero guarding one of the party.** To defend somebody (`defend` with a name) is the hero's whole turn, and sets `guards` on the hero. On the map it has to bring them together, or it would be paid for and do nothing. So the walk is part of it: the hero goes by the cheapest way to a square beside that one, for no more than the points of the turn, and draws the early blows of whoever they leave, which the card says
 before. With no such square within those points it is refused before anything is paid, and the card isn't offered. In their next turn the one who is guarded stays beside the hero: they strike whom they reach from squares beside the hero and don't go farther, unless a standing order of the player's sends them. Scenario 31.
@@ -316,7 +323,7 @@ What a companion does without being told, by the role they have today (`member_r
 | Role | Whom | Where |
 |---|---|---|
 | front | the three of today in their order: whoever goes for the one of the party worst hurt, the hero's own target, the first. But the first of them they can strike this turn without leaving the reach of a foe; else, when none of the three can be struck so, the first in their reach in the order of the fight. Only with nobody in reach do they set out for one farther than a turn's walk | beside them, by choice opposite someone of the party. So a front holds the foe that stands before them, and doesn't turn their back on it to help elsewhere unless told to |
-| protector | the ward as today; then whoever goes for the ward, if in reach, else whoever is | beside the one they guard, by choice on the side of the nearest foe; they strike whoever is in reach from there. To get to a ward who stands without them they leave the reach of one foe and take its blow; with two or more they stay and fight |
+| protector | the ward as today; then whoever goes for the ward, if in reach, else whoever is | beside the one they guard, by choice on a square from which a foe is in reach, else on the side of the nearest foe; they strike whoever is in reach from there. To get to a ward who stands without them they leave the reach of one foe and take its blow; with two or more they stay and fight |
 | ranged | as today, among those they see | `keep_away`'s five lines (section 6), without a change. Line 1 stands above section 5's rule for companions: they leave the one foe beside them and take its blow |
 | keeps back | only who came for them | the square farthest from the nearest foe that they can walk to without leaving anyone's reach |
 
@@ -494,7 +501,7 @@ that powers.md refuses change a *place* for hours, and stay refused.
 
 | Where | What is new |
 |---|---|
-| a participant | `cell` for companions and guards; `moves`, `size`, `reach`, `pace` copied from its definition; `post`, `idle` (its turns running with nobody to strike, or nobody in sight); `stooping`; `stepped_away` (its last turn); `walked_back`; `burned`; `summoned_by`; `shown` (its habit has been seen in this fight); what the squares say: `reaches`, `company`, `opposite`, `walled_off`. `in_reach` goes |
+| a participant | `cell` for companions and guards; `moves`, `size`, `reach`, `pace` copied from its definition; `post`, `idle` (its turns running with nobody to strike, or nobody in sight); `stooping`; `stepped_away` (its last turn); `stood_in` (the round in which a companion last took a blow for another); `walked_back`; `burned`; `summoned_by`; `shown` (its habit has been seen in this fight); what the squares say: `reaches`, `company`, `opposite`, `walled_off`. `in_reach` goes |
 | `combat_state` | `ground`, `on_grid` |
 | a kind's note in the bestiary | `habit`: the word the hero has seen it fight by (section 15), written by `EcologyAdvanced(bestiary=…)` as its weakness is |
 | a creature's row, a boss's phase, a person's row | `moves`, `size`, `reach`, `pace`; a phase takes `moves`, `tactics`, `pace`; a person `moves` |
@@ -889,6 +896,34 @@ About 4 ms at p95 over the three rooms, inside the 5 ms allowed; the companions'
   against four the hero won 0.80 instead of 0.91 at level 5, and 0.35 instead of 0.56 at level 9 (80 fights a room). Now a foe that nobody holds goes for the hero. Tried as well, and no better than chance: no flanking for foes, companions kept near the hero, companions striking the hero's target or the most hurt.
 - **A finding for the owner: one of the twelve standard fights is still out of the band,** with two companions against four at level 9: 0.46 to 0.49, by the number of fights played, where it was 0.56 to 0.60. The corridor does most of it (0.35 to 0.39, the other rooms 0.48 to 0.54): there the companions can fill the squares in front of the foes, and the hero waits behind them.
   A companion's health at level 9 is 32 and the hero's 78. `MEMBER_HP_PER_LEVEL` (party.md, 5) is the lever, and it would change the fights in text too, so it is left as it is.
+- **What is playing well worth in that fight?** (`scripts/rpg_tactics_sim.py skill`, asked by the owner after the build; 40 fights in each of the four rooms, the best of four ways of moving in each room.) The six ways of playing behind the 0.49 use nothing but blows and steps. "Plain" here is 0.64, because one of its four ways is to fight from the narrowest place near, which the comparison with the game before the plan leaves out.
+
+| What the hero does beside their blows | Won | Health left | Won in the corridor |
+|---|---|---|---|
+| Nothing (plain) | 0.64 | 0.20 | 0.40 |
+| Strikes the most hurt foe in reach | 0.65 | 0.21 | 0.47 |
+| The same, and sends the companions at that foe | 0.71 | 0.17 | 0.55 |
+| The same, and sends the companions round it | 0.72 | 0.15 | 0.78 |
+| Has the companions guard them (before the change below: 0.32, 0.18, 0.30) | 0.73 | 0.41 | 0.75 |
+| Uses powers (Champion, Second Wind, Cleave, Power Strike) | 0.82 | 0.46 | 0.65 |
+| Drinks up to three common healing potions, below half health | 0.83 | 0.42 | 0.72 |
+| Target, companions at it, powers and potions together | 0.97 | 0.64 | 0.93 |
+| Nothing, with a real campaign's health (148, not 78) | 0.86 | 0.38 | 0.75 |
+| Everything, with a real campaign's health | 1.00 | 0.66 | 1.00 |
+
+  - A figure is good to about 0.07 either way, and in the corridor alone to about 0.15. So striking the most hurt foe shows no gain, and what the two orders add over all the rooms is not certain; what going round adds in the corridor is.
+  - **The scripts' hero is weaker than a player's.** They have 30 health at level 1, where a new campaign's hero has about 100 (`session/new_game.STARTING_BUILDS`), so the figures of these scripts say how one version of the game compares with another, not how often a player wins.
+  - **For the owner:** no companion health needs to change for this fight. No number of theirs was changed.
+  - **Guarding was changed after this measurement,** by the owner's decision (section 7). It had halved the fights won, 0.32 against 0.64. The companions deal about two thirds of the party's damage, and a guard took every blow meant for the hero, without limit: they fell in round 6 instead of round 12. Beside the hero they often had no foe in reach either. Now a guard takes one blow in a round, with +4 defence against it, and picks a square from which they reach a foe. By how the hero moves, over the four rooms:
+
+| How the hero moves | No guards | Guards, before | Guards, now |
+|---|---|---|---|
+| Lets them come | 0.54 | 0.22 | 0.73 |
+| Stands and strikes | 0.41 | 0.29 | 0.41 |
+| Stands and shoots | 0.44 | 0.21 | 0.38 |
+| Keeps the narrowest place | 0.59 | 0.32 | 0.29 |
+
+  - So the order is now good for a hero who waits for the foes, and costs nothing certain for one who stands and strikes or shoots. It is still a poor one for a hero who holds a narrow place: there a companion beside the hero often has no foe in reach.
 - The players of the scripts now defend when they can't get at anybody. Before, a hero behind their own companions in a corridor waited for ever, and the script counted the fight as lost.
 
 **Step 6, size, reach and pace.** What the note left open, and what was taken:

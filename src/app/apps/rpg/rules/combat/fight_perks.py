@@ -15,7 +15,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules import perks
 from app.apps.rpg.rules.combat import distance, hero_turn, points
 from app.apps.rpg.rules.combat.runtime_core import HURT, WATCHED, living_actor_ids, participant
-from app.apps.rpg.rules.combat.tactics import guard_of
+from app.apps.rpg.rules.combat.tactics import guard_of, steps_in
 
 TRIED = "tried_by_hero"  # on a foe's row: the hero has tried a blow at them in this fight
 HOLD_KEPT = "hold_kept"  # on the fight: its first heavy blow has already left the hero what they hold
@@ -30,6 +30,7 @@ class Taken:
     who: str
     guard: str = ""  # whoever guards the one it was aimed at, when they take it
     perk: perks.Perk | None = None  # the hero's ``step_between``, when it is why the hero takes it
+    braced: int = 0  # what a guard who is ready for it adds to their defence (fight-tactics.md, 7)
 
     @property
     def halved(self) -> bool:
@@ -38,10 +39,11 @@ class Taken:
 
 def takes(simulation: Mapping[str, Any], combat: dict[str, Any], striker: str, target_id: str) -> Taken:
     """Who takes what ``striker`` aims at ``target_id``: whoever guards them; else, for a companion a foe strikes at,
-    the hero whose perk it is, who can react and stands beside them, which spends the reaction; else they do."""
+    the hero whose perk it is, who can react and stands beside them, which spends the reaction; else they do. A companion
+    who guards on the map has stepped in for this round with it, so ask only for a blow that is struck."""
     guard = guard_of(combat, target_id)  # the one guard rule, either side (combat.md, part 1)
     if guard:
-        return Taken(guard, guard=guard)
+        return Taken(guard, guard=guard, braced=steps_in(combat, guard))
     if target_id == "player" or not distance.is_foe(combat, striker) or _s(participant(combat, target_id).get("side")) != "party":
         return Taken(target_id)
     perk = perks.with_weapon(simulation, "step_between", perks.in_hand(simulation))
