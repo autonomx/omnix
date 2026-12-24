@@ -188,3 +188,17 @@ Found while checking, beyond the review:
 It didn't check the dice a player rolls themselves for a try with food, giving up one beast for another from card to
 end, the sixty minutes of a failed try when the beast turns, whom a foe strikes in a text fight, what a journey costs
 to work out twice, or undo.
+
+**Claude review, round 2 (2026-12-24).** Verdict: satisfied. The seven fixes hold. It looked at what it had left out
+of round 1 and found it right: the dice of a try with food, giving up one beast for another, the hour of a try that ends
+in a fight, a journey worked out twice (no cost it could measure) and undo, by reading.
+
+| Review point | What was done |
+|---|---|
+| N2-1, minor. Smoke seen over a place later counted as knowing that it burnt | Taken: a sign alone teaches nothing of burnt ground (section 4.3) |
+
+It also noted that in a text fight an animal told to guard is struck only while no person stands beside the hero, which is
+section 5.5's choice, now said there.
+
+It didn't run the playthrough suite, the goldens, the mechanic owners, the balance run or anything on PostgreSQL, and
+didn't check narration takes, the web side in a browser or the model gates. The fix of N2-1 wasn't read again.

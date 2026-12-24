@@ -374,7 +374,8 @@ The playthrough suite has no expected failures left.
   height and an after, close roads for everyone who goes, cost those who stay, drive creatures out and damage a settlement's
   buildings; the hero knows of one only what they saw or heard. One beast can be won with food or bought, keeps watch, helps a
   hunt and, once it trusts enough, fights beside its hero. Measured: 3.7 to 5.1 events a year in the shipped worlds; an animal
-  of the foe's level is worth no more than a grown companion (`scripts/rpg_animal_balance.py`). Run: the focused unit tests of
+  of the foe's level is worth no more than a grown companion (`scripts/rpg_animal_balance.py`). A Claude agent reviewed the
+  build and was satisfied in the second round; its seven points of the first and one of the second were taken. Run: the focused unit tests of
   each step and its neighbours, the nature playthrough file, the published-world golden, the feature's web tests and types, the
   maps, the line audit and the architecture lint. Owed: the full unit and playthrough suites (the owner's), the intent,
   narration and latency gates, since the intent prompt and the narrator's facts changed, whether a reader of the sign alone

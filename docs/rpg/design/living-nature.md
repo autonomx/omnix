@@ -1,9 +1,9 @@
 # Living nature: herds that move, floods and wildfires, and a beast that walks beside you
 
-**Status:** plan, sixth draft, 2026-12-24, after an outside review and four rounds by a Claude reviewer, who was
-satisfied with the fifth draft; the sixth takes its last nine minor points
-([living-nature-reviews.md](living-nature-reviews.md)). Checked against `main` at document version 75 by reading the
-code; nothing here was run and nothing is built. Questions Q-1024 to Q-1034, Q-1059 to Q-1064, Q-1073 and Q-1074
+**Status:** built 2026-12-24, all eight steps, on branch `rpg-living-nature` (document version 78 there), not merged.
+A Claude agent reviewed the build and was satisfied in the second round; the plan before it had an outside review and
+four rounds by a Claude reviewer ([living-nature-reviews.md](living-nature-reviews.md)). What is still to be run is in
+[current-state.md](../current-state.md). Questions Q-1024 to Q-1034, Q-1059 to Q-1064, Q-1073 and Q-1074
 (section 12) were decided by the owner on 2026-12-24, all as recommended.
 
 The owner asked for it on 2026-12-23: "creatures have habitats, but don't migrate. There are no animal companions or
@@ -305,8 +305,9 @@ When many days pass at once, each day is rolled in order, as outbreaks are. The 
   `bad_harvest` it takes, for each group of goods, the worst figure alone, and multiplies that with the rest.
 - **Creatures** are driven out (section 3.3).
 - **The ground.** A wildfire's places are kept as `burnt` with the day it ended, and those the hero knows of as
-  `burnt_known`: ground stays burnt, and known to be, long after the event is off the record. For 60 days foraging there is a step
-  poorer, then for 90 days a step richer. The trades' grounds (professions.md, on `main`) read the same mark.
+  `burnt_known`: ground stays burnt, and known to be, long after the event is off the record. Smoke seen over a place
+  is not yet knowing that it burnt. For 60 days foraging there is a step poorer, then for 90 days a step richer. The
+  trades' grounds (professions.md, on `main`) read the same mark.
 - **Word.** The event is a public happening at its height and at its end, told as an outbreak is (`outbreak_word` is
   the pattern), and carried on from there.
 
@@ -613,7 +614,8 @@ creatures): its kind's numbers stand as they are, for a beast of the foe's level
 
 A weak one told to guard against foes of four levels more is brought down in most fights; that is the hero's choice, and
 it costs three days and ten trust. In a fight told without a map a lone foe that it struck turns on it in every third
-round, in every second when it guards.
+round, in every second when it guards. With a person beside the hero there, only the person is struck, so telling the
+animal to guard changes nothing.
 
 ## 6. State it changes
 

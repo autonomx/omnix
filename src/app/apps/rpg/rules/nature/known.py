@@ -295,11 +295,11 @@ def seen(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[Stat
 # -- burnt ground: known for as long as it is burnt, which is longer than the fire is on record --------------------------
 def burnt_known(simulation: Mapping[str, Any], here: str) -> dict[str, int]:
     """The burnt places the hero knows to be burnt, and the day each one's fire ended: where they stand, those of a fire
-    they saw or heard of, and what they have known since."""
+    they saw or heard of, and what they have known since. Smoke seen over a place says only that something may burn."""
     part = _d(_sections.nature_of(simulation))
     kept = _d(part.get(nature_book.BURNT_KNOWN))
     told = {(place, int(event["ends"]) // DAY) for event in events_of(simulation) if event["kind"] == WILDFIRE
-            for place in known_of(event)["places"]}
+            for place, held in known_of(event)["places"].items() if _d(held).get("stage") != SIGN}
     return {place: day for place, day in sorted(_d(part.get(nature_book.BURNT)).items())
             if place == here or kept.get(place) == day or (place, day) in told}
 

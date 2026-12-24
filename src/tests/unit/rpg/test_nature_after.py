@@ -125,6 +125,19 @@ def test_burnt_ground_stays_known_for_as_long_as_it_is_burnt() -> None:
         reduce(document, [c.GroundBurnt(day=TODAY, places=("farm",), known=True)])
 
 
+def test_smoke_seen_over_a_place_doesnt_say_that_it_burnt() -> None:
+    ended = LATE - 5 * DAY
+    fire = flood(places=("hill",), kind="wildfire", closes=ended - 4 * DAY, opens=ended - DAY, ends=ended)
+    row = {"stage": "sign", "minute": ended - 5 * DAY}
+    document, _ = reduce(country(here="town", minute=LATE), [
+        c.GroundBurnt(day=ended // DAY, places=("hill",)), c.NatureEventBegan(event=fire),
+        c.NatureEventKnown(event_id=fire["id"], known={**row, "how": "saw", "places": {"hill": row}, "roads": {}})])
+    simulation = document["simulation_state"]
+    assert known.burnt_known(simulation, "town") == {} and on_the_map(simulation) == {}
+    assert not [change for change in known.seen(simulation, simulation)[0] if change.type == "ground_burnt"]
+    assert known.burnt_known(simulation, "hill") == {"hill": ended // DAY}  # who stands there sees it
+
+
 # -- word --------------------------------------------------------------------------------------------------------------
 WORD_DAY = NOON // DAY
 HIGH = flood(*FORD_ROADS, closes=WORD_DAY * DAY - 6 * HOUR, opens=(WORD_DAY + 2) * DAY - 6 * HOUR, ends=(WORD_DAY + 5) * DAY - 6 * HOUR)
