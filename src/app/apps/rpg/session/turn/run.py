@@ -19,6 +19,7 @@ from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
 from app.apps.rpg.rules.later import Cause
+from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.session.turn import crafts
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
@@ -54,18 +55,21 @@ def run_planned_turn(
     resolution: Resolution,
     resolve: Callable[[PlannedAction], Resolution | None] | None = None,
     folded: Any = None,
+    ahead: Ahead | None = None,
 ) -> dict[str, Any]:
     """Apply one resolved turn to the turn-start campaign and let the world tick; the result for the commit.
 
     ``resolve`` resolves the plan again on the same campaign: a wait or a journey whose minutes turn out to hold the
     start of a grave illness is played again up to it, and nothing of the first playing is kept
-    (disease-and-medicine.md, section 3). ``folded`` is that second playing's, already taken by the first."""
+    (disease-and-medicine.md, section 3). ``folded`` is that second playing's, already taken by the first. ``ahead`` is
+    the turn's look at the floods and wildfires to come (living-nature.md, 4.2)."""
     from dataclasses import replace
 
     from app.apps.rpg.session.turn.proposals import take_folded
 
     if folded is None:
         folded = take_folded()  # what the load folded in (EV-11): reported with the turn, settled at its commit
+    ahead = ahead or Ahead(session)
     # as the turn found them, and what was written since; its own copy, for a turn may be played twice
     facts = folded.facts_of(request.session_id, session).copy()
     resolution = _paced(session, resolution)
@@ -113,13 +117,13 @@ def run_planned_turn(
         road = resolution.stepped if planned.mechanic == "travel" else (  # the journey's minutes (undertakings, 11)
             resolution.minutes if planned.reason == "follow" and resolution.stepped else 0)  # and what led up to it
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road,
-                                                facts=facts)
+                                                facts=facts, ahead=ahead)
         health = causal.pop("health", {})
         stop_at = stops_at(session, planned, resolution, health.get("grave_from")) if resolve is not None else None
         again = resolve(planned.model_copy(update={"stop_at": stop_at})) if stop_at is not None else None
         if again is not None:
             return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=again,
-                                    folded=folded)
+                                    folded=folded, ahead=ahead)
         notices += health.get("notices") or []
         document, _ = reduce(document, tick_changes, owned=True)
     back, back_seen = came_and_went(session, document)  # a settlement come back to, a region come into
@@ -364,7 +368,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         changes.extend(lived.changes)
         facts.note(lived.changes)
         tick_changes, causal, seen = world_tick(document, minutes=ticks * MINUTES_PER_TICK, turn_key=turn_id,
-                                                away=not asked, facts=facts)  # exposed only in time the player asked for (Q-743)
+                                                away=not asked, facts=facts, ahead=Ahead(session))  # exposed only in time the player asked for (Q-743)
         notices += causal.pop("health", {}).get("notices") or []
         document, _ = reduce(document, tick_changes, owned=True)
         changes.extend(tick_changes)

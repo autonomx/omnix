@@ -182,18 +182,24 @@ world of streets may well have floods at its quays and never a wildfire.
 | | Flood | Wildfire |
 |---|---|---|
 | Ground | Open country by water: terrain `water`, `coast` or `swamp`, unless marked `floods: false`. Or any outdoor place its author marked `floods: true`, in a settlement too: a quay, an underpass | Open country of terrain `forest`, `jungle`, `hills` or `fields`, not burnt in the last 60 days |
-| Condition | At least 24 hours of catchable rain in the last 72 (`weather.rain_minutes`), or a thaw: rain in `early_spring` after snow in the last ten days | `summer` or `early_autumn`, and no catchable rain for 14 days |
-| Chance a day | 60‰, and 20‰ more for each further 6 hours of rain, at most 200‰ | 15‰, doubled on a day of wind or dust |
+| Condition | At least 24 hours of catchable rain in the last 72 (`weather.rain_minutes`), or a thaw: rain in `early_spring` after snow in the last ten days | `summer` or `early_autumn`, and no catchable rain for 7 days |
+| Chance a day | 60‰, and 20‰ more for each further 6 hours of rain, at most 200‰ | 300‰, doubled on a day of wind or dust |
 | Climate | Half as much again where its climate carries `flash_flood_risk` or `flooded_road_risk` | Half as much again where it carries `dust_risk` |
 
 One event at a time in a region, two in the world, and 45 quiet days in a region after one ends. The setting
 **Floods and wildfires** scales the chances (Q-1026).
 
+**Measured when it was built (step 3).** The first draft asked for 14 rainless days, 15‰ a day, and let 3 hours of rain
+end a fire. Two rainless weeks are 0 to 1.5% of the fire season's days in the shipped worlds' climates, so there were
+no fires at all, and one shower ended the few there were. The figures above give, at Normal and over 60 seeded years, 4
+to 5 events a year near a hero in a region with ground, a quarter of them wildfires where there is ground for both:
+about one in 75 to 90 days.
+
 **What the conditions read.** The region's fronts, not the stored signals: the fronts are the same whoever asks, while
 the memory behind the signals is only kept where the hero has been. Two things follow.
 
 - A region's fronts begin at the campaign's `weather_since`, and asking for an earlier minute is an error
-  (`timeline.BeforeAnchor`). A window that would begin earlier isn't met: no wildfire in a campaign's first 14 days.
+  (`timeline.BeforeAnchor`). A window that would begin earlier isn't met: no wildfire in a campaign's first 7 days.
   A flood needs its 24 hours within the days there are.
 - **The Weather setting doesn't matter.** Off means that weather is only described; the fronts are there all the same,
   and so are their floods. Whoever wants none turns this plan's own setting off.
@@ -233,7 +239,7 @@ that minute; asked for a later minute it rolls on from where it stood, always wi
 | Stage | Flood | Wildfire | What holds |
 |---|---|---|---|
 | Sign, from `sign_from` | `rising`, 24 hours | `smoke`, 24 hours | A sign in the region; nothing is closed |
-| Height, from `high_from` | `high`, 2 to 5 days | `burning`, 3 to 8 days, or until 3 hours of catchable rain have fallen since `high_from`, if that comes first | Closed roads, driven creatures, danger |
+| Height, from `high_from` | `high`, 2 to 5 days | `burning`, 3 to 8 days, or until 12 hours of catchable rain have fallen since `high_from`, if that comes first, though never less than a day | Closed roads, driven creatures, danger |
 | After, from `after_from` to `ends` | `falling`, 3 days | `smouldering`, 2 days | Roads are open again and slow (section 4.3) |
 
 Rain in the hours of smoke doesn't count: every fire has a height, and what the sign promised comes.
@@ -724,7 +730,7 @@ than none.
    needs a word with somebody here and a place behind the water: held.
 10. A flood in a region with a bad harvest: food is at the worse of the two figures.
 11. A dry week and a proposal of a flood from the game master, also sent in as an economic event: refused both ways.
-12. A wildfire in a burnt or controlled region, in `winter`, or in a campaign's first 14 days: none.
+12. A wildfire in a burnt or controlled region, in `winter`, or in a campaign's first 7 days: none.
 13. A situation won: the event ends a day sooner. A flooded ford in a drought: never drawn.
 14. Three days of food within seven, a failure between; the same with the third on the ninth day: gone. A strike: gone.
 15. An animal unfed until it leaves; one that finds its own food; one hurt in a fight, back on the fourth day with half
@@ -752,7 +758,7 @@ Gates: the RPG Python suites, the playthrough suite, the published-world golden,
 the narration, intent and latency gates for steps 3 and 7. Two times are measured, in steps 1 and 3:
 
 - `lives_at` is asked for many creatures at many places; what `ranges.py` adds must not show in a turn's overhead.
-- A look **back** over 14 days can't use a region's stored checkpoint, which stands at the last commit: it walks from
+- A look **back** over 10 days (snow before a thaw) can't use a region's stored checkpoint, which stands at the last commit: it walks from
   the campaign's start. The walk is remembered while the process runs, so the first turn after a restart in a long
   campaign is the one to measure. If it shows, the nature step keeps a point of its own 15 days back.
 

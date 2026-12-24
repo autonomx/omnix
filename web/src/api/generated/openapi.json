@@ -32989,6 +32989,44 @@
         "title": "GrossReturnDistribution",
         "type": "object"
       },
+      "GroundBurnt": {
+        "additionalProperties": false,
+        "description": "A wildfire's places are burnt ground from the day it ended; marks from before ``forget_before`` go (4.3).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "forget_before": {
+            "default": 0,
+            "title": "Forget Before",
+            "type": "integer"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Places",
+            "type": "array"
+          },
+          "type": {
+            "const": "ground_burnt",
+            "default": "ground_burnt",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "places",
+          "type",
+          "forget_before"
+        ],
+        "title": "GroundBurnt",
+        "type": "object"
+      },
       "GroupMemberAdded": {
         "additionalProperties": false,
         "description": "A person joins a group in the world model (a broker's worker or its keeper), and the group row when it is\nnew (``group``: its name and summary).",
@@ -47951,6 +47989,81 @@
           "semantic_hash"
         ],
         "title": "NarrativeDeliveryCancelRequest",
+        "type": "object"
+      },
+      "NatureEventBegan": {
+        "additionalProperties": false,
+        "description": "A flood or a wildfire begins in a region: its record whole, its course worked out (4.2).",
+        "properties": {
+          "event": {
+            "additionalProperties": true,
+            "title": "Event",
+            "type": "object"
+          },
+          "type": {
+            "const": "nature_event_began",
+            "default": "nature_event_began",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "type"
+        ],
+        "title": "NatureEventBegan",
+        "type": "object"
+      },
+      "NatureEventForgotten": {
+        "additionalProperties": false,
+        "description": "An event long over is dropped, and with it its region's quiet time (4.2).",
+        "properties": {
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "nature_event_forgotten",
+            "default": "nature_event_forgotten",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "type"
+        ],
+        "title": "NatureEventForgotten",
+        "type": "object"
+      },
+      "NatureEventKnown": {
+        "additionalProperties": false,
+        "description": "What the hero knows of an event now: ``{stage, minute, how, places, roads}``, whole (4.4).",
+        "properties": {
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "known": {
+            "additionalProperties": true,
+            "title": "Known",
+            "type": "object"
+          },
+          "type": {
+            "const": "nature_event_known",
+            "default": "nature_event_known",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "known",
+          "type"
+        ],
+        "title": "NatureEventKnown",
         "type": "object"
       },
       "NatureSignTold": {
@@ -101169,6 +101282,7 @@
                   "goal_added": "#/components/schemas/GoalAdded",
                   "goods_held": "#/components/schemas/GoodsHeld",
                   "grade_changed": "#/components/schemas/GradeChanged",
+                  "ground_burnt": "#/components/schemas/GroundBurnt",
                   "group_member_added": "#/components/schemas/GroupMemberAdded",
                   "guard_set": "#/components/schemas/GuardSet",
                   "guise_dropped": "#/components/schemas/GuiseDropped",
@@ -101277,6 +101391,9 @@
                   "member_power_used": "#/components/schemas/MemberPowerUsed",
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "milestone_reached": "#/components/schemas/MilestoneReached",
+                  "nature_event_began": "#/components/schemas/NatureEventBegan",
+                  "nature_event_forgotten": "#/components/schemas/NatureEventForgotten",
+                  "nature_event_known": "#/components/schemas/NatureEventKnown",
                   "nature_sign_told": "#/components/schemas/NatureSignTold",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "needs_set": "#/components/schemas/NeedsSet",
@@ -102924,6 +103041,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/NatureSignTold"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventBegan"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventKnown"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventForgotten"
+                },
+                {
+                  "$ref": "#/components/schemas/GroundBurnt"
                 }
               ]
             },

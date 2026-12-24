@@ -3861,6 +3861,7 @@
     {
      "id": "location:market-road:old-mill",
      "name": "Old Mill",
+     "floods": true,
      "spots": [
       {
        "id": "spot:market-road:burnt-wagon",
@@ -4044,6 +4045,7 @@
      "from": "location:market-road:northern-road",
      "to": "location:market-road:old-mill",
      "travel_time": "30 minutes",
+     "floods": true,
      "portal_id": "portal:market-road:road-to-mill"
     },
     {

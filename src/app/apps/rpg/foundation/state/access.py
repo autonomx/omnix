@@ -320,7 +320,7 @@ def health_of(simulation: Any) -> Any:
 
 
 def nature_of(simulation: Any) -> Any:
-    """What the land does (living-nature.md, section 6): ``{"told"}`` (``foundation/state/nature_book.py``). Read
+    """What the land does (living-nature.md, section 6): ``{"told", "events", "burnt"}`` (``foundation/state/nature_book.py``). Read
     through ``rules/nature``; never sent as it is."""
     return _kept(simulation, "nature")
 

@@ -307,7 +307,7 @@ def forge_kin(rows: list[dict[str, Any]], entities: list[Mapping[str, Any]]) -> 
 
 
 # What a place entity's author may say of how it plays, carried to its row as written.
-_PLACE_CHOICES = ("habitat_terrain", "site_kind", "aliases", "environment", "strongbox")
+_PLACE_CHOICES = ("habitat_terrain", "site_kind", "aliases", "environment", "strongbox", "downstream")
 
 
 def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -331,6 +331,8 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
             filled["callers"] = _texts(entity["callers"])
         # What the place's author chose for it (enemies.md, 1 and 4; undertakings.md, 6): the launch checks each.
         chosen = {key: entity[key] for key in _PLACE_CHOICES if entity.get(key) and not row.get(key)}
+        if isinstance(entity.get("floods"), bool) and "floods" not in row:  # no is an answer too (living-nature.md, 4.1)
+            chosen["floods"] = entity["floods"]
         if clean_text(row.get("id")):
             rows.append({**row, **filled, **chosen})
     return rows

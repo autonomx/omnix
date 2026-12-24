@@ -138,7 +138,7 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
 
     from .intrigue_checks import intrigue_findings
     from .lore_sections import lore_rows
-    from .nature_checks import grounds_findings
+    from .nature_checks import grounds_findings, water_findings
     from .published_world_setup import published_locations, published_routes
     from .ward_checks import ward_findings
     from .world_play_sections import parse_play_sections, play_section_findings
@@ -160,7 +160,8 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
     ) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
                                 regions) + _kin_findings(canon) + ward_findings(canon, locations) + intrigue_findings(
                                     canon, parse_play_sections(canon)[0], locations, routes) + _place_works_findings(world_revision, world) + tuple(
-                                        grounds_findings(world_revision, parse_play_sections(canon)[0], world or {}))
+                                        grounds_findings(world_revision, parse_play_sections(canon)[0], world or {})) + tuple(
+                                            water_findings(locations, dict(world_revision.topology or {}).get("routes")))
 
 
 def _place_works_findings(world_revision: WorldRevisionDocument, world: Mapping[str, Any] | None) -> tuple[str, ...]:

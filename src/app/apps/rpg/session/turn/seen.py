@@ -33,14 +33,16 @@ def before_the_fooled(simulation: Mapping[str, Any], whom: Reading) -> bool:
 
 def came_and_went(session: Mapping[str, Any], document: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """What a hero who came somewhere this turn is shown there: what had changed among the people they met
-    (npc-lives.md, 8), and creatures on the move (living-nature.md, 3.6)."""
+    (npc-lives.md, 8), a flood or a wildfire (living-nature.md, 4.4), and creatures on the move (the same, 3.6)."""
     from app.apps.rpg.rules.aspirations.back import moved
+    from app.apps.rpg.rules.nature.known import seen
     from app.apps.rpg.rules.nature.signs import on_arriving
 
     before, after = _d(_sections.simulation_state_of(session)), _d(_sections.simulation_state_of(document))
     back, lines = moved(before, after)
+    learned, events = seen(before, after)
     shown, signs = on_arriving(before, after)
-    return [*back, *shown], [*lines, *signs]
+    return [*back, *learned, *shown], [*lines, *events, *signs]
 
 
 __all__ = ["before_the_fooled", "came_and_went", "first_seen"]

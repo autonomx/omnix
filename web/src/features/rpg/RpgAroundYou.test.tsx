@@ -51,6 +51,14 @@ describe('RpgAroundYou', () => {
     expect(join).toHaveBeenLastCalledWith(THREAD, 'npc:orik');
   });
 
+  it('shows what the land shows, with every kind of talk off too', async () => {
+    aroundYou.mockResolvedValue({ shown: false, threads: [], signs: ['The water is rising at Hollow Ford.'] });
+    renderWithProviders(<RpgAroundYou sessionId="c1" />);
+    const signs = await screen.findByRole('list', { name: 'Signs in the land' });
+    expect(signs.textContent).toBe('The water is rising at Hollow Ford.');
+    expect(screen.queryByText(/No one near you is talking/)).toBeNull();
+  });
+
   it('shows the gist while the lines are written, and nothing while both talk settings are off', async () => {
     aroundYou.mockResolvedValue({ shown: true, threads: [{ ...THREAD, state: 'pending', lines: [] }] });
     const { unmount } = renderWithProviders(<RpgAroundYou onPlay={vi.fn()} sessionId="c1" />);

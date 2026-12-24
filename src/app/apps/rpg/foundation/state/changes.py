@@ -72,7 +72,13 @@ from .changes_lives import (
     TroubleBegan, TroubleEased, TroubleSettled, UndertakingBegan, UndertakingEnded, UndertakingLearned,
     UndertakingSettled, VentureClosed, VentureOpened, WindowOpened, WorkChanged,
 )
-from .changes_nature import NatureSignTold
+from .changes_nature import (
+    GroundBurnt,
+    NatureEventBegan,
+    NatureEventForgotten,
+    NatureEventKnown,
+    NatureSignTold,
+)
 from .changes_party import (
     AffectionChanged, CompanionDied, CompanionEquipped, CompanionFlagged, CompanionGearReturned, CompanionHpChanged,
     CompanionJoined, CompanionKindChanged, CompanionLeft, CompanionLevelled, CompanionOrdered, CompanionPaid,
@@ -213,7 +219,7 @@ StateChange = Annotated[
     | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
        | TradesTold)
     # the land: creatures on the move, floods and wildfires (living-nature.md, section 6)
-    | NatureSignTold,
+    | NatureSignTold | NatureEventBegan | NatureEventKnown | NatureEventForgotten | GroundBurnt,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

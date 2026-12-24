@@ -3,12 +3,13 @@ and whether a bundle uses any of it, so that an older Omnix refuses it rather th
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
 
 from .intrigue_checks import rows_of_data
-from .lore_sections import _KINDS, _of_kind
+from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind
 from .world_play_sections import WorldPlaySections, _mapping, _rows
 
 
@@ -50,6 +51,26 @@ def grounds_findings(revision: Any, sections: WorldPlaySections, world: Mapping[
             if creature_id in creatures and nowhere(simulation, creatures[creature_id])]
 
 
+def water_findings(locations: Iterable[Mapping[str, Any]], routes: Any) -> list[str]:
+    """Where its floods come (4.1, 4.2): a place's or a road's ``floods`` is yes or no, the water runs on to a place the
+    world has, and never round to where it came from."""
+    rows = {str(row.get("id") or ""): row for row in locations}
+    found = [f"place_floods_is_yes_or_no:locations:{place}" for place, row in rows.items()
+             if row.get("floods") is not None and not isinstance(row["floods"], bool)]
+    found += [f"road_floods_is_yes_or_no:routes:{route.get('id') or '?'}" for route in _rows(routes)
+              if route.get("floods") is not None and not isinstance(route["floods"], bool)]
+    down = {place: str(row["downstream"]) for place, row in rows.items() if row.get("downstream")}
+    found += [f"place_downstream_unknown:locations:{place}:{to}" for place, to in down.items() if to not in rows]
+    for place in down:
+        seen, at = {place}, down[place]
+        while at in down and at not in seen:
+            seen.add(at)
+            at = down[at]
+        if at == place:
+            found.append(f"place_downstream_runs_round:locations:{place}")
+    return found
+
+
 # -- the version of a bundle -------------------------------------------------------------------------------------------
 def uses_nature(data: Any) -> bool:
     """Whether a world's exported data has any of these fields: it looks in the rows concerned, not for a word
@@ -59,7 +80,12 @@ def uses_nature(data: Any) -> bool:
             if (any(_mapping(entry).get("seasons") for entry in _rows(row.get("grounds"))) or row.get("follows")
                     or row.get("away_season") in SEASON_ORDER):
                 return True
+        if section == "locations" or _of_kind(str(row.get("kind") or ""), _PLACE_KINDS):
+            if isinstance(row.get("floods"), bool) or (isinstance(row.get("downstream"), str) and row["downstream"]):
+                return True
+        if section == "routes" and row.get("floods") is True:
+            return True
     return False
 
 
-__all__ = ["grounds_findings", "nature_findings", "uses_nature"]
+__all__ = ["grounds_findings", "nature_findings", "uses_nature", "water_findings"]

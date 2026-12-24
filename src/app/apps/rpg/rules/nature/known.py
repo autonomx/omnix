@@ -1,0 +1,206 @@
+"""What the hero knows of floods and wildfires (docs/rpg/design/living-nature.md, 4.4). Pure.
+
+An event's record holds its whole course, and ``known`` in it what the hero saw or heard of it:
+``{stage, minute, how, places, roads}``. ``places`` and ``roads`` are ``{id: {stage, minute}}``: the place the sign was
+seen at, one under water or burning, one where it is going down; a road that is closed, or open and slow. The map, the
+planner, the narrator and the companions' talk read ``believed``, never the truth beside it.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state.changes import NatureEventKnown, StateChange
+from app.apps.rpg.rules.nature.course import (
+    AFTER, AFTER_DAYS, DAY, HEIGHT, HEIGHT_DAYS, SIGN, events_of, stage, taken_at,
+)
+from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE, places
+from app.apps.rpg.rules.wording import in_sentence, sentence
+
+OVER = "over"
+SAW, HEARD = "saw", "heard"
+_ORDER = {"": 0, SIGN: 1, HEIGHT: 2, AFTER: 3, OVER: 4}
+
+
+@dataclass(frozen=True)
+class Belief:
+    """What the hero still takes to be so of one event."""
+
+    event_id: str
+    kind: str
+    region_id: str
+    origin: str
+    stage: str
+    minute: int
+    how: str
+    places: Mapping[str, str]
+    roads: Mapping[str, str]
+
+
+def known_of(event: Mapping[str, Any]) -> dict[str, Any]:
+    known = _d(event.get("known"))
+    return {"stage": _s(known.get("stage")), "minute": int(known.get("minute") or 0), "how": _s(known.get("how")) or SAW,
+            "places": dict(_d(known.get("places"))), "roads": dict(_d(known.get("roads")))}
+
+
+def _lasts(kind: str, what: str) -> int:
+    """For how many minutes something seen is still taken to be so: the longest its kind can last."""
+    return DAY * (AFTER_DAYS[kind] if what == AFTER else HEIGHT_DAYS[kind][1])
+
+
+def _held(kind: str, rows: Mapping[str, Any], minute: int) -> dict[str, str]:
+    return {key: _s(row.get("stage")) for key, raw in sorted(rows.items())
+            if (row := _d(raw)) and minute < int(row.get("minute") or 0) + _lasts(kind, _s(row.get("stage")))}
+
+
+def belief(event: Mapping[str, Any], minute: int) -> Belief | None:
+    """What the hero believes of an event at a minute; None for one they know nothing of, or take to be over."""
+    known, kind = known_of(event), _s(event.get("kind"))
+    if known["stage"] in {"", OVER}:
+        return None
+    here, roads = _held(kind, known["places"], minute), _held(kind, known["roads"], minute)
+    if not here and not roads and minute >= known["minute"] + _lasts(kind, known["stage"]):
+        return None
+    return Belief(_s(event["id"]), kind, _s(event["region_id"]), _s(event["origin"]), known["stage"], known["minute"],
+                  known["how"], here, roads)
+
+
+def believed(simulation: Mapping[str, Any], minute: int | None = None) -> list[Belief]:
+    from app.apps.rpg.rules.weather import now
+
+    at = now(simulation) if minute is None else minute
+    return [held for event in events_of(simulation) if (held := belief(event, at)) is not None]
+
+
+# -- learning ------------------------------------------------------------------------------------------------------------
+def learned(event: Mapping[str, Any], what: str, minute: int, *, how: str = SAW, at: Mapping[str, str] | None = None,
+            roads: Mapping[str, str] | None = None) -> NatureEventKnown | None:
+    """The change that keeps what was learned; None where the hero knew as much today already."""
+    known = known_of(event)
+    if what == OVER:
+        return None if known["stage"] == OVER else NatureEventKnown(
+            event_id=event["id"], known={"stage": OVER, "minute": minute, "how": how, "places": {}, "roads": {}})
+    fresh = known["stage"] != what or known["minute"] // DAY != minute // DAY
+    row = {"stage": what if _ORDER[what] >= _ORDER[known["stage"]] else known["stage"], "minute": minute, "how": how}
+    for key, news in (("places", at or {}), ("roads", roads or {})):
+        held = known[key]
+        for one, stands in news.items():
+            old = _d(held.get(one))
+            if old.get("stage") != stands or int(old.get("minute") or 0) // DAY != minute // DAY:
+                held[one], fresh = {"stage": stands, "minute": minute}, True
+        row[key] = held
+    return NatureEventKnown(event_id=event["id"], known=row) if fresh else None
+
+
+def _names(simulation: Mapping[str, Any]) -> frozenset[str]:
+    from app.apps.rpg.rules.hero_knowledge import known_entries
+    from app.apps.rpg.rules.routines import visited
+
+    return frozenset({*visited(simulation), *known_entries(simulation)})
+
+
+def name_of(simulation: Mapping[str, Any], place: str, *, here: str = "") -> str:
+    """A place's name inside a sentence, "" for one the hero has never heard of."""
+    if place != here and place not in _names(simulation):
+        return ""
+    return in_sentence(_s(_d(places(simulation).get(place)).get("name")))
+
+
+_AT = {
+    (FLOOD, SIGN): "the water is rising at {place}", (WILDFIRE, SIGN): "there is smoke over {place}",
+    (FLOOD, HEIGHT): "there is high water at {place}", (WILDFIRE, HEIGHT): "the country about {place} is burning",
+    (FLOOD, AFTER): "the water is going down at {place}",
+    (WILDFIRE, AFTER): "the fire at {place} is out, and the ground still smoulders",
+    (FLOOD, OVER): "the water is gone from {place}", (WILDFIRE, OVER): "the burnt ground at {place} is cold",
+}
+_SOMEWHERE = {
+    (FLOOD, SIGN): "the water is rising somewhere in these parts",
+    (WILDFIRE, SIGN): "there is smoke over the country, somewhere in these parts",
+    (FLOOD, HEIGHT): "there is high water somewhere in these parts",
+    (WILDFIRE, HEIGHT): "there is a wildfire somewhere in these parts",
+    (FLOOD, AFTER): "the high water in these parts is going down",
+    (WILDFIRE, AFTER): "the wildfire in these parts is out",
+    (FLOOD, OVER): "the high water in these parts is gone", (WILDFIRE, OVER): "the wildfire in these parts is long out",
+}
+_BEGAN = {FLOOD: "Meanwhile the water has begun to rise{at}.", WILDFIRE: "Meanwhile there has been smoke over {over}."}
+
+
+def said(simulation: Mapping[str, Any], kind: str, what: str, place: str, *, here: str = "") -> str:
+    """How an event stands at a place, as a clause."""
+    name = name_of(simulation, place, here=here)
+    return _AT[(kind, what)].format(place=name) if name else _SOMEWHERE[(kind, what)]
+
+
+def _began(simulation: Mapping[str, Any], event: Mapping[str, Any], here: str) -> str:
+    name = name_of(simulation, event["origin"], here=here)
+    return _BEGAN[event["kind"]].format(at=f" at {name}" if name else " somewhere in these parts",
+                                        over=name or "the country, somewhere in these parts")
+
+
+def _seen_one(before: Mapping[str, Any], after: Mapping[str, Any], event: Mapping[str, Any]) -> tuple[Any, str]:
+    from app.apps.rpg.rules.weather import hero_place, now, region_of
+
+    minute, here = now(after), hero_place(after)
+    stands, known, kind = stage(event, minute), known_of(event), event["kind"]
+    if stands in {HEIGHT, AFTER} and here in {row["place_id"] for row in taken_at(event, minute)}:
+        new = _s(_d(known["places"].get(here)).get("stage")) != stands
+        return learned(event, stands, minute, at={here: stands}), said(after, kind, stands, here, here=here) if new else ""
+    if stands == "" and minute >= int(event["ends"]) and known["stage"] not in {"", OVER} and here in {
+            row["place_id"] for row in event["taken"]}:
+        return learned(event, OVER, minute), said(after, kind, OVER, here, here=here)
+    # the sign is over the whole region, for whoever is in it then: now, or on the way through the turn's hours
+    region = event["region_id"]
+    if region_of(after, here) != region or known["stage"] not in {"", SIGN}:
+        return None, ""
+    new = not known["stage"]
+    if stands == SIGN:
+        return (learned(event, SIGN, minute, at={event["origin"]: SIGN}),
+                said(after, kind, SIGN, event["origin"], here=here) if new else "")
+    then = int(event["high_from"]) - 1
+    if new and stands and region_of(before, hero_place(before)) == region and now(before) <= then:
+        return learned(event, SIGN, then, at={event["origin"]: SIGN}), _began(after, event, here)
+    return None, ""
+
+
+def seen(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
+    """What the hero sees of the events about them at the end of a turn, and the line for what is new of it."""
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    for event in events_of(after):
+        change, line = _seen_one(before, after, event)
+        if change is not None:
+            changes.append(change)
+        if line:
+            lines.append(line if line.endswith(".") else sentence(line) + ".")
+    return changes, lines
+
+
+# -- telling -------------------------------------------------------------------------------------------------------------
+def _ago(simulation: Mapping[str, Any], held: Belief, minute: int) -> str:
+    days = minute // DAY - held.minute // DAY
+    if days <= 0:
+        return "" if held.how == SAW else ", as you heard"
+    count = {1: "yesterday", 2: "two days ago", 3: "three days ago", 4: "four days ago", 5: "five days ago"}
+    return f", as you {held.how} {count.get(days, f'{days} days ago')}"
+
+
+def about(simulation: Mapping[str, Any]) -> list[str]:
+    """What the hero knows of the events in the region they are in, a sentence each, with the age of what they know."""
+    from app.apps.rpg.rules.weather import hero_place, now, region_of
+
+    here, minute = hero_place(simulation), now(simulation)
+    region = region_of(simulation, here)
+    lines = []
+    for held in believed(simulation, minute):
+        if held.region_id != region:
+            continue
+        place = here if here in held.places else next(
+            (one for one, stands in held.places.items() if stands == held.stage), held.origin)
+        what = held.places.get(place, held.stage)
+        lines.append(f"{sentence(said(simulation, held.kind, what, place, here=here))}{_ago(simulation, held, minute)}.")
+    return lines
+
+
+__all__ = ["Belief", "HEARD", "OVER", "SAW", "about", "belief", "believed", "known_of", "learned", "name_of", "said", "seen"]

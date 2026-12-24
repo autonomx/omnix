@@ -924,6 +924,14 @@ The reasons are in [professions.md](design/professions.md).
 | `nature.year_told` | Of a creature the hero has met, its whereabouts and its bestiary entry say where the other seasons have it | enforced | `rules/ecology.py` | `unit/rpg/test_nature_signs.py::test_whereabouts_tells_a_met_creatures_year` |  |
 | `nature.talk` | People's small talk is of a creature on the move there | enforced | `rules/ambient_talk_topics.py` | `unit/rpg/test_nature_signs.py::test_people_talk_of_it_while_it_goes` |  |
 | `nature.lives_somewhere` | No world is released with a creature that a season leaves nowhere to live | enforced | `genesis/worlds/nature_checks.py` | `unit/rpg/test_nature_ranges.py::test_an_author_is_told_of_a_season_that_leaves_a_creature_nowhere` |  |
+| `nature.ground` | Only open country floods or burns: no settlement, roof, room or underground; an author's `floods` is the last word, for a quay in a town too | enforced | `rules/nature/land.py` | `unit/rpg/test_nature_events.py::test_only_open_country_floods_or_burns` |  |
+| `nature.when` | Two days of rain in three, or a thaw, may bring a flood; a dry week of summer or early autumn a wildfire | enforced | `rules/nature/course.py` | `unit/rpg/test_nature_events.py::test_rain_brings_floods_and_dry_weeks_of_summer_fires` |  |
+| `nature.seldom` | One in a region at a time and 45 quiet days after, two in the world; none with the setting off | enforced | `rules/nature/course.py` | `unit/rpg/test_nature_events.py::test_a_region_rests_after_one_and_the_world_has_two_at_most` |  |
+| `nature.course` | The whole course is worked out as it begins: a day's sign, its height, the days after, what it takes and the roads it closes | enforced | `rules/nature/course.py` | `unit/rpg/test_nature_events.py::test_the_whole_course_is_worked_out_as_it_begins` | The roads close from the plan's step 4 |
+| `nature.ahead` | A turn of many days finds the same events as that many turns of a day | enforced | `rules/nature/course.py` | `unit/rpg/test_nature_events.py::test_a_turn_of_ten_days_finds_what_ten_turns_of_one_do` |  |
+| `nature.burnt` | Burnt ground doesn't burn again for 60 days | enforced | `rules/nature/course.py` | `unit/rpg/test_nature_events.py::test_burnt_ground_doesnt_burn_again_for_two_months` |  |
+| `nature.known` | The sign is seen all over its region, the height only where it is, and what was seen is believed no longer than it could last | enforced | `rules/nature/known.py` | `unit/rpg/test_nature_events.py::test_the_sign_is_seen_in_the_region_the_height_only_where_it_is` |  |
+| `nature.claimed` | The narrator tells of no flood or wildfire the hero knows nothing of | enforced | `rules/nature/claims.py` | `unit/rpg/test_nature_events.py::test_a_flood_nobody_knows_of_is_a_false_claim` |  |
 
 ## Not our rules
 

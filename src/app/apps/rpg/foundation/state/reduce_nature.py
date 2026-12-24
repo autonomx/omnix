@@ -2,11 +2,18 @@
 from __future__ import annotations
 
 from . import nature_book as _nature_book
-from .changes import NatureSignTold, StateChange
+from .changes import (
+    GroundBurnt,
+    NatureEventBegan,
+    NatureEventForgotten,
+    NatureEventKnown,
+    NatureSignTold,
+    StateChange,
+)
 from .reduce_writer import _Writer, ChangeRejected
 
 _NATURE = ("simulation_state", "nature")
-_NATURE_CHANGES = (NatureSignTold,)
+_NATURE_CHANGES = (NatureSignTold, NatureEventBegan, NatureEventKnown, NatureEventForgotten, GroundBurnt)
 
 
 def apply_nature(writer: _Writer, change: StateChange) -> bool:

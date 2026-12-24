@@ -132,9 +132,10 @@ export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onListen, onPla
   // Talk that matters goes first: none in passing while its lines are still being written.
   const chatter = useRpgChatter(sessionId, scene, threads.some((thread) => thread.state === 'pending'));
   const chats = chatter.every !== 'off';
-  if (!strip?.shown && !chats) return null;
+  const signs = strip?.signs ?? [];
+  if (!strip?.shown && !chats && !signs.length) return null;
   // Said, not left out: with no card at all, a quiet room looks the same as one where nothing works.
-  const quiet = !threads.length && !chatter.shown;
+  const quiet = !threads.length && !chatter.shown && !signs.length;
   const toggle = (thread: RpgTalkThread) => {
     markRead(sessionId, thread.id, thread.lines.length);  // on closing too: lines that came while it was open are seen
     setReadTick((tick) => tick + 1);
@@ -153,6 +154,11 @@ export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onListen, onPla
           </details>
         ) : null}
       </header>
+      {signs.length ? (
+        <ul aria-label="Signs in the land" className="rpg-land-signs">
+          {signs.map((sign) => <li key={sign}>{sign}</li>)}
+        </ul>
+      ) : null}
       {chats ? <RpgChatterNow announce={chatter.announce} onJoin={chatter.joinable ? onJoinChatter : undefined}
         onListen={chatter.joinable && listen ? (speakers) => listen({ speakers }) : undefined}
         quiet={chatter.quiet} shown={chatter.shown} /> : null}

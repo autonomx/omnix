@@ -255,6 +255,13 @@ def writer_payload(
             "health is how the party's bodies are and what sickness hangs over the place: let it colour the telling; "
             "never say how an illness will go, never name one it doesn't name, and claim no one ill, cured or dead "
             "that the evidence doesn't.")
+    # The floods and wildfires about the hero, as they know them (living-nature.md, 7).
+    land = request.metadata.get("nature_told")
+    if land and not dialogue_contract:
+        payload["land"] = [str(line) for line in land]
+        payload["forbidden_rules"].append(
+            "land is what the hero has seen or heard of a flood or a wildfire: let it colour the telling; never say how "
+            "long it will last or where it will go next, and tell of no other flood or wildfire.")
     # How the building the hero is in stands (building-and-places.md, 13).
     place = request.metadata.get("place_told")
     if isinstance(place, Mapping) and place and not dialogue_contract:
