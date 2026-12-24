@@ -1,6 +1,6 @@
 # Fight tactics: where you stand matters, and foes know it
 
-Status: built 2026-12-23 and 24 on branch `rpg-fight-tactics`, all nine steps, document version 73 there, from the fifteenth draft of 2026-12-22. What the build settled, its measurements and what waits for the owner are in section 21. Sections 0 to 20 are the plan as it was written, but for the numbers and rules that the measuring changed.
+Status: built 2026-12-23 and 24 on branch `rpg-fight-tactics`, all nine steps, document version 73 there, from the fifteenth draft of 2026-12-22. Three Claude agents reviewed the build and were satisfied in the fourth round. What the build settled, its measurements and what waits for the owner are in section 21. Sections 0 to 20 are the plan as it was written, but for the numbers and rules that the measuring changed.
 Reviews: [fight-tactics-reviews.md](fight-tactics-reviews.md); the Claude agent was satisfied with the tenth draft. It then read the eleventh against the web side, World Forge and the import and export of world bundles, which nobody had done before, and was satisfied with the fourteenth; the fifteenth takes its last two minor points. The owner's questions Q-929 to Q-938 and Q-958 to Q-962 (section 19) were decided on 2026-12-22, all as recommended.
 
 The owner asked for foes that surround or keep their distance, and companions with their own squares, and noted that the summons,

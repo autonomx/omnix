@@ -363,3 +363,7 @@ Of `52f1049bfe`, by the two who weren't satisfied. Both found the same new fault
 | R3-2, older than this plan. An offered check lost what it was about, so a claim was rolled as a plain lie, against another number | The offered check keeps it |
 | R3-3, older than this plan. A typed "sneak into" was asked about again after the roll | The offered card keeps the way in |
 | Older than this plan. A card made by hand with a list where a word belongs raises an error, and isn't refused | Left: no client of ours sends one |
+
+### Round 4
+
+Of `f8ed936550`. Verdict of both: **satisfied**, with nothing open. One played 370 random fights full of orders that name a foe, 2,460 turns of companions under them: nobody walked to and fro, and nobody stood idle with a foe in reach. The other played 400 small drawn maps and sent the claims and ways in as typed lines and as cards: the roll made was the roll offered. The third had been satisfied in both rounds it read.

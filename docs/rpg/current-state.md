@@ -367,7 +367,8 @@ The four strict xfails in the playthrough suite:
   the next one at the merge). Everybody in a fight on the map has a square, companions included; foes press, surround, hold a
   place or keep away; guarding, flanking, cover and areas go by where people stand; creatures have a size, a reach and a pace;
   powers leave barriers and hazards, push, and call creatures. Run: the focused unit tests, the feature's web tests, types and lint, the published-world golden (re-recorded, its
-  differences explained in the commits). Owed: the full unit and playthrough suites (the owner's), and the intent, narration,
+  differences explained in the commits). Three agents reviewed the build, satisfied in the fourth round
+  ([reviews](design/fight-tactics-reviews.md)). Owed: the full unit and playthrough suites (the owner's), and the intent, narration,
   latency, World Forge and growth-tree gates, since those prompts changed.
 - **Stealth and intrigue** (`design/stealth-and-intrigue.md`; every recommendation taken, owner 2026-12-22; all seven steps built
   on branch `rpg-stealth` and on `main` since 2026-12-23; document version 72). Guises and false names, whom each person takes the hero for, hiding that lasts, following and
