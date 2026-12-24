@@ -1,11 +1,10 @@
 # Life stories, the next step: chapters that carry the story
 
-**Status:** fifth draft, 2026-12-23. Being built on branch `rpg-life-stories` (document version 78): steps 1 to 3 of
-section 7 are done, and section 10 says what they measured. A Claude agent reviewed it in four rounds and is
-satisfied; Codex had no usage left and read none of it ([what the reviews found](life-stories-next-reviews.md)). The
-fifth draft only takes the last round's three minor points. It builds on [life-stories.md](life-stories.md), whose steps 1
-to 5 are on `main`. The owner decided Q-1012 to Q-1023 on 2026-12-23, all as recommended (section 8). Numbers up to
-Q-1084 are taken by later plans.
+**Status:** fifth draft, 2026-12-23; built, all five steps, 2026-12-24, and on `main` that day (document version 78).
+Section 10 says what was measured. A Claude agent reviewed the plan in four rounds and is satisfied; Codex had no usage
+left and read none of it ([what the reviews found](life-stories-next-reviews.md)). It builds on
+[life-stories.md](life-stories.md). The owner decided Q-1012 to Q-1023 on 2026-12-23, all as recommended (section 8).
+Numbers up to Q-1084 are taken by later plans.
 
 ## 1. Why
 
@@ -103,8 +102,40 @@ back enough is measured (section 6).
 Bran can be short of coin for a year and lose nothing, so his story can't become important however well it is told. The
 smallest true loss: an inn or shop whose keeper has been short for 30 days closes **two hours earlier** until it is
 answered, and is never open fewer than four hours a day (Q-1017). Whoever has a bed there keeps it. Closing for good
-stays out, as Q-987 has it. It is built last, and only if the owner, having read Bran's story after the other steps,
-says it still lacks weight. What reads the opening hours is looked up and written here before that step begins.
+stays out, as Q-987 has it. The owner asked for it on 2026-12-24. The rule is `rules/economy/early.py`:
+
+- **Who.** Whoever keeps a counter now: the stall they opened, the one handed on to them, or the one the world gave
+  them. A hand at somebody else's counter is none. The shortage must be open and 30 days old; it ends the day the
+  shortage does, and another begins its own 30 days. A small shortage that nobody is at work on lapses after 60 days,
+  and the hours come back then too.
+- **Which hours.** The last two hours of work before the counter's night: those the day marks as work, or, when it marks
+  none, those the keeper is awake there. Most keepers spend the evening and sleep where their counter is, and that is no
+  opening hour to lose. The keeper spends the lost hours at home, where a visitor doesn't find them; an hour of duty is
+  kept, though the counter is shut in it. A keeper with no hour to spare doesn't shut early, and nothing is told of it.
+- **Until when.** From the first lost hour until the counter opens again nothing is bought or sold there, whoever is
+  about: not at the empty counter, not from a keeper who sits or sleeps beside it, and trade goods aren't sold to them from
+  elsewhere in the market either (buying goods at a market's own stalls goes on as before). (Without a shortage a keeper
+  sells whenever they are there, at night too; that is as it was.) A rest by day, like Bran's by his hearth, is no
+  part of it.
+- **What stays.** The bed that was paid for. The work itself: `occupation.work_of` still gives the hours the world wrote,
+  so nobody plans a lesson or a talk into the lost ones. A place whose own hours an author wrote (no shipped world has
+  one) keeps its door open; only the keeper is gone.
+- **What is told.** Who comes to buy, to sell or for a bed hears that the counter shuts early these days and when it
+  opens again, not why; so does who asks the keeper what they sell or buy. Of a sale or a purchase it is told when the
+  line names the keeper or the ware; asked for nothing in particular, the hero hears of whoever still sells here. When
+  the keeper is ill or held, or the counter is closed for something else, no hour is promised. For the story it is a turning point ("things got worse"), learned by standing at the counter, and only once the hero knows of the
+  shortage: a shut counter doesn't say what it is shut for. It isn't told of a keeper who travels with the hero or is
+  held somewhere. It is a turning point on the day the hours change, so a story opened later doesn't tell it, and
+  neither does a campaign saved before this version whose shortage was already 30 days old.
+
+The day people really keep is `routines.days_of`, and that is where the hours are lost, so everything that reads it goes
+by the shorter day: where somebody is and when they are next out (`rules/routines.py`), who is here to trade
+(`economy/wares.py`, `economy/trade.py`), what an acquaintance knows of where to find them (`acquaintance.py`), who
+sees a crime and who guards what (`crime/chest.py`, `notice.py`, `others.py`, `places.py`, `scene.py`, `trespass.py`),
+doors and meeting places (`intrigue/doors.py`, `meeting_places.py`), a hand's hours beside the keeper (`occupation.py`),
+joining the party (`party/join.py`), what a quest says of where its people are (`quest/record.py`), who meets whom
+(`social/meetings.py`, `social/ties.py`) and the steps of a plan (`undertakings/finding.py`, `steps.py`). What asks for
+somebody's working hours reads the world's day and is unchanged.
 
 ## 3. A wish that goes somewhere
 
@@ -220,7 +251,7 @@ The first two are for the wish. If lessons come of it, the hero brought them abo
 
 ### Wishes in the shipped worlds
 
-Of the 39 written residents of the three worlds, four begin with a wish, all in Vesper-9: Brother Static and Pell Sato
+Of the 39 written residents of the three worlds, four began with a wish when this was written, all in Vesper-9: Brother Static and Pell Sato
 want to pass their trade on, Ines Okoro and Wil Tarrow to learn healing. Others come to want something in play. So a
 story about a wish hardly ever comes up outside Vesper-9. Marking more is the authors' work, one by one, with the
 owner's yes (Q-1018). A wish is marked only where it can go somewhere: its other half lives in the same town or within
@@ -381,7 +412,7 @@ Each step is measured before the next one begins.
    what the hero can do.
 3. **The four moves for a quarrel** (section 4), and that a quarrel's end is told.
 4. **Marked wishes in the shipped worlds,** each shown to the owner, and the owner's reading of all the stories.
-5. **Shorter opening hours** (section 2), if the owner says after that reading that Bran's story lacks weight.
+5. **Shorter opening hours** (section 2). Asked for by the owner on 2026-12-24.
 
 **A saved game** needs a new document version, the next free one when this is built. New in it:
 
@@ -429,7 +460,7 @@ line where this plan changes their rules, and so are the rows in the rules cover
 | Q-1014 | **May someone look beyond their own town for a teacher or a pupil?** One of the two would move | **Yes, after 30 days without one,** for everybody. How they come together: Q-1020 |
 | Q-1015 | **May the hero name somebody for it, or ask for them?** | **Yes, both.** Otherwise the player can only watch |
 | Q-1016 | **Which moves should there be for a quarrel?** Two were decided (Q-1011) | **All four.** Without taking a side and passing words on, the hero can only be kind |
-| Q-1017 | **Should a keeper who stays short of coin open fewer hours?** It touches every shop and inn, and so where the hero can buy and sleep | **Yes, as the last mechanic,** and only if Bran's story still lacks weight after the others |
+| Q-1017 | **Should a keeper who stays short of coin open fewer hours?** It touches every shop and inn, and so where the hero can buy and sleep | **Yes, as the last mechanic,** and only if Bran's story still lacks weight after the others. On 2026-12-24 the owner asked for it |
 | Q-1018 | **May more of the written people in the shipped worlds be given a wish?** | **Yes, about one in three,** each shown to the owner first |
 | Q-1019 | **Should *Life stories* stay On meanwhile?** | **Yes.** It opens only on what the hero took part in, and can be put aside |
 
@@ -493,11 +524,32 @@ and 25 of 26 about their wishes, all 26 new lines among them.
   nothing at trust 25, and works at 45. As a story, standing in the way then reads like staying out.
 - **Stories in Vesper-9 are slow to move.** Three in four have at most one turning point in their first 30 days.
 - **Without the hero a wish mostly waits.** Two of Brother Static's three chapters after the first say what holds him up.
-- **Bran's stories are about one gold.** That is what step 5 is for, and it waits for the owner's word.
+- **Bran's stories are about one gold.** Step 5 gives him something to lose.
 
-## 11. Step 4: four wishes for the owner to decide
+**Shorter hours** (step 5, 2026-12-24). Bran short of coin from day 2, followed for 100 days, one seed each:
 
-None of this is in a shipped world yet. Each wish was tried in a copy, with a hero who helps and one who is absent, two
+| The hero | Shuts early | What the story says of it |
+|---|---|---|
+| does nothing | from day 32, on 46 days, until the shortage lapses on day 78 | The third of its four chapters: "Bran shuts up early these days, for want of coin." The story ends settled on day 79 |
+| gives him part of it | from day 32, to the end of the run | The second chapter, after the hero's 4 silver; two plans of his fail after it, and the story is still open |
+
+In the first of these it is the only chapter between day 7 and the end. The rule costs about 3 ms a turn while three
+keepers are short, and nothing to speak of while nobody is.
+
+**The two wishes in the finished world** (Vesper-9, 2026-12-24, 100 days each). Eight of twelve planned runs, since the
+computer was needed for the tests: Wil has one seed, and none without the hero.
+
+| Whose wish | The hero helps | The hero is absent | The hero stands in the way |
+|---|---|---|---|
+| Sefa Hask, two seeds | 3 and 3 turning points | 2 and 2 | 2 and 2 |
+| Wil Tarrow, one seed | 2 | not run | 0 |
+
+Standing in Sefa's way changes nothing: she still finds her teacher on day 34, as she does when the hero stays out.
+
+## 11. Step 4: four wishes, two of them taken
+
+The owner took the first two on 2026-12-24, and they are in the Vesper-9 bundle: Wil speaks of his freely, Sefa to
+whoever she trusts. Tomas and Kael stay as they are. Before that, each wish was tried in a copy, with a hero who helps and one who is absent, two
 seeds each, 100 days. For Tomas and Kael the days of one seed were also played without the mark, to see what it adds.
 
 | Who | The wish | What came of it | I would |
@@ -507,7 +559,7 @@ seeds each, 100 days. For Tomas and Kael the days of one seed were also played w
 | **Tomas,** Market Road | A place of his own: "have a stall of his own, and carry nobody else's goods" | The same story with and without the mark: he owes Bran, runs short of coin, gets it, and has his stall by day 16. The mark only adds two chapters that say his wish has to wait | **Leave it out** |
 | **Kael,** Market Road | A place of his own: "have a place of his own to trade from, and never again open what others have locked" | Nothing. His story is about coin and a debt to Elandra, and is the same chapter for chapter with and without the mark. The wish is never told | **Leave it out** |
 
-**Fewer than one in three.** Of the 39 people written into the shipped worlds four begin with a wish, all in Vesper-9.
-With Sefa and Wil it is five, since Wil has one already on some seeds. In Aurelia a mark can do nothing today: everybody
+**Fewer than one in three.** Of the 39 people written into the shipped worlds four began with a wish, all in Vesper-9.
+With Sefa and Wil it is five, since Wil had one already on some seeds. In Aurelia a mark can do nothing today: everybody
 written there is somebody the days leave alone, except Naia, who lives nowhere. What a town without a teacher needs is
 not a mark but somebody who can teach, and that is a person for the author to write.

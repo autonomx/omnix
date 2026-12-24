@@ -35,6 +35,7 @@ HERE = {  # only who is at the hero's own place, or at a place somebody already 
     "rules/intrigue/following.py", "rules/undertakings/window.py", "session/turn/told.py", "world/map_people.py",
     "edge/api/feature_routes/rpg_npc_spatial_routes.py", "rules/word/brought.py",
     "session/turn/world_tick.py", "rules/health/asked.py",
+    "rules/life_stories/learning.py",  # the keeper of the counter the hero stands at, living by their own day: nobody held is
     "rules/health/healers.py"}  # and healers: nobody held is one who could be asked
 OWN = {  # the world's own days: who meets, learns, works and tells whom, nothing of it said with a place
     "rules/aspirations/day.py", "rules/aspirations/lessons.py", "rules/social/together.py",

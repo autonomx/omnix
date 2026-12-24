@@ -66,10 +66,12 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_power_workings.py", "src/tests/unit/rpg/test_power_wards.py", "src/tests/unit/rpg/test_ward_checks.py"], docs=["docs/rpg/design/powers.md"]),
     node("economy", "Economy & trade", "rules",
          "Trade with the people here and the world's markets, prices and quotes, how well the roads bring trade to a town "
-         "(access.py: its shops and life_stories/road.py both go by it), currency, the economy's day, "
+         "(access.py: its shops and life_stories/road.py both go by it), the two hours a keeper short of coin shuts sooner "
+         "(early.py: routines.days_of loses them), currency, the economy's day, "
          "caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
          [A + "rules/economy/"], key_files=[A + "rules/economy/trade.py", A + "rules/economy/markets.py", A + "rules/economy/world.py"],
-         tests=["src/tests/unit/rpg/test_trade_rule.py", "src/tests/unit/rpg/test_world_economy.py"],
+         tests=["src/tests/unit/rpg/test_trade_rule.py", "src/tests/unit/rpg/test_world_economy.py",
+                "src/tests/unit/rpg/test_early_closing.py"],
          docs=["docs/rpg/design/economy.md", "docs/rpg/design/world-economy.md"]),
     node("crime", "Crime & law", "rules",
          "Stealing, locks and strongboxes, trespass, setting a building on fire (arson.py), who notices, the law's record and reach, arrest, bribes, cells, "

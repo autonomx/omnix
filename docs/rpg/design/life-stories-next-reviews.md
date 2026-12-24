@@ -139,3 +139,40 @@ small probes.
 No further round was run on these three. Each has a test.
 
 **Not checked by anybody:** the full suites, the playthrough of the whole game, the goldens, and the merge with `main`.
+
+## The code of step 5, 2026-12-24
+
+What a Claude agent found in the shorter opening hours, and in the merge with `main`. The merge was satisfactory in its
+first round, with one point about a document.
+
+**Claude agent, round 1.** Verdict: not satisfied, for three major points.
+
+| Review point | What was done |
+|---|---|
+| 1, major. In Vesper-9 and Aurelia most keepers lost no working hour: they live where they sell, so the last hours before the night were their leisure | Taken: the hours marked as work are cut, and presence counts only where none are |
+| 2, major. The story told of shorter hours when nothing had got shorter: a stall of four hours, a counter without a day, a keeper who travels with the hero | Taken: only somebody whose counter really shuts earlier is listed |
+| 3, major. A keeper who sleeps at the counter was said to open at midnight, and sold again in their sleep | Taken: the counter stays shut until the next working hour, and that hour is the one told |
+| Minor. An empty room that sold again an hour later; a counter handed on, where the wrong person was named; a shortage already older than 30 days in an upgraded game | The first two taken. The third stays: the hours shorten, without a turning point |
+
+**Claude agent, round 2.** Verdict: not satisfied, for two major points.
+
+| Review point | What was done |
+|---|---|
+| 1, major. Selling to a keeper in the room, whose counter was shut, answered that they trade elsewhere | Taken: the hero hears that the counter is shut and when it opens |
+| 2, major. A rest offered a bed that was then refused | Taken: a shut keeper offers none, and the hour is told |
+| 3 to 6, minor. A keeper who talks as if selling; goods still sold to a shut shop; two sentences of the plan | Taken |
+
+**Claude agent, round 3.** Verdict: **satisfied.** Both are closed, nothing blocking or major is open. It tried selling,
+buying, a bed and asking for wares at a shut counter, and ran the test file.
+
+| Review point | What was done |
+|---|---|
+| 1, minor. A counter closed for good was promised an opening hour | Taken: no hour is told of it |
+| 2, minor. A fence nobody named still bought at a shut counter | Taken: a shut keeper isn't among the fences |
+| 3, minor. A sale without a name didn't say that the counter was shut | Taken |
+| 4, minor. A keeper who is ill or held was given an hour | Taken: none is told |
+| 5, trivial. Asked what they buy, a shut keeper didn't mention it | Taken |
+
+No further round was run on these five. Each of the first four has a test.
+
+**Not checked by anybody:** the full suites, and whether the model speaks the hour it is given.

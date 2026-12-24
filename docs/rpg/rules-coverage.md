@@ -650,6 +650,9 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `life.two_stood` | A picture keeps how the two stood, as far as the hero knew | enforced | `rules/life_stories/picture.py` | `unit/rpg/test_life_stories_peace.py::test_the_picture_keeps_how_the_two_stood_as_far_as_the_hero_knew` |  |
 | `life.quarrel_once` | A quarrel lies with both and is told once, whoever's story it is | enforced | `rules/life_stories/plain.py` | `unit/rpg/test_life_stories_peace.py::test_a_quarrel_that_is_open_on_both_sides_is_told_once` |  |
 | `life.who_knows` | Where nobody has told the hero the cause, the card names who would know, of those they have met | enforced | `rules/life_stories/card.py` | `unit/rpg/test_life_stories_peace.py::test_the_card_names_who_would_know_only_among_those_the_hero_has_met` |  |
+| `life.shuts_early` | A keeper short of coin for 30 days loses the last two hours of work a day until it is over, and keeps four at least | enforced | `rules/economy/early.py` | `unit/rpg/test_early_closing.py::test_a_keeper_short_for_a_month_shuts_two_hours_sooner_and_not_a_day_before` | Q-1017 |
+| `life.shut_counter` | Nobody sells at a counter that has shut early until it opens again, and whoever comes to buy is told when, not why | enforced | `rules/economy/wares.py` | `unit/rpg/test_early_closing.py::test_who_comes_to_buy_is_told_that_the_counter_shuts_early_and_not_why` |  |
+| `life.hours_told` | Shutting early is told in a story only to a hero who knows of the shortage | enforced | `rules/life_stories/learning.py` | `unit/rpg/test_early_closing.py::test_who_knows_of_no_shortage_is_told_nothing_of_what_the_hours_are_for` |  |
 
 ## Quests that are questions
 

@@ -75,21 +75,26 @@ def bed_held_told(simulation: Mapping[str, Any], provider_id: str) -> str:
             "nothing more is owed for it")
 
 
-def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[str], bool]:
-    """The beds let where the hero is by those about now, and whether anyone lets one here at some hour: a hero with
-    seven credits past midnight was offered eight rooms of people asleep, and told of no other way to sleep."""
+def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[str], str]:
+    """The beds let where the hero is by those about now, and what they hear when there is none though one is let here
+    at some hour ("" when none ever is): a hero with seven credits past midnight was offered eight rooms of people
+    asleep, and told of no other way to sleep."""
+    from app.apps.rpg.rules.economy import early
     from app.apps.rpg.rules.economy.trade import coins, price_of
 
     world = _d(_sections.world_model_of(simulation))
     if out_of_use(simulation, location):
-        return [], False
+        return [], ""
     presence = _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")
-    lines, let = [], False
+    lines, let, shut = [], False, ""
     for provider_id, provider in _d(world.get("providers")).items():
         provider = _d(provider)
         if _s(provider.get("location_id")) != location or "lodging" not in _l(provider.get("service_kinds")):
             continue
         let = True
+        if told := early.told(simulation, _s(provider_id), location):  # shut for the night, though they may be here
+            shut = shut or told
+            continue
         if presence is not None and _s(provider_id) in _d(world.get("npcs")) and provider_id not in _l(presence):
             continue  # asleep, or out
         for offer in _l(_d(world.get("offers")).get(provider_id)):
@@ -98,7 +103,7 @@ def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[
                 price, why = price_of(simulation, provider, offer)
                 lines.append(f"{_s(provider.get('provider_name'))} offers {in_sentence(_s(offer.get('label')))}"
                              + (f" for {coins(price, simulation)}" if price else f" for nothing: {why[0]}" if why else ""))
-    return lines, let
+    return lines, shut or ("No one who lets a bed here is about at this hour." if let else "")
 
 
 def _full_rest(simulation: Mapping[str, Any], share: float, *, began: int, ends: int) -> list[StateChange]:
@@ -145,9 +150,9 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
     elif how == "sleep" or room:
         kind = "room" if room else "camp"
         if not room:
-            for_rent, let = _rooms_for_rent(simulation, location)
-            if let:  # a bed here costs coin: no sleeping in the street but as a camp, asked for
-                about = f"{'; '.join(for_rent)}." if for_rent else "No one who lets a bed here is about at this hour."
+            for_rent, none_now = _rooms_for_rent(simulation, location)
+            if none_now:  # a bed here costs coin: no sleeping in the street but as a camp, asked for
+                about = f"{'; '.join(for_rent)}." if for_rent else none_now
                 return RestOutcome(lines=[f"You have no room here to sleep in. {about} You can also sleep rough."],
                                    refused=True)
     else:

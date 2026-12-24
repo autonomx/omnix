@@ -278,6 +278,8 @@ def told_lines(simulation: Mapping[str, Any], event: Mapping[str, Any], npc_id: 
         lines = _wished(simulation, event, name)
     elif kind == E.PEACE:
         lines = [said(BETWEEN.get(how, "").format(name=name, other=named(simulation, who[1] if len(who) > 1 else "")))]
+    elif kind == E.HOURS:
+        lines = [said(f"{name} shuts up early these days, for want of coin.")]
     elif kind == E.DEATH:
         lines = _death(simulation, event, name, npc_id)
     else:

@@ -123,7 +123,7 @@ class Run:
         document = {**document, "runtime_state": {**runtime, "state_revision": int(state_revision_of(runtime) or 0) + 1}}
         document, led, _ = turn_consequences(document, applied, start=clock_minute(session), facts=facts, before=before)
         applied += led
-        document, known = _knowledge(document, applied)
+        document, known = _knowledge(document, applied, session=session)
         applied += known
         document, noted, _ = _people_changed(session, document, applied, turn_id=key, facts=facts.first)
         applied += noted

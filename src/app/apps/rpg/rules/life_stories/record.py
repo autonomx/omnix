@@ -71,7 +71,7 @@ class _After:
 
 def _key(event: Mapping[str, Any]) -> tuple[str, str]:
     kind = _s(event.get("kind"))
-    return (kind if kind in (E.HOME, E.WORK, E.CELL) else ""), _s(event.get("of"))
+    return (kind if kind in (E.HOME, E.WORK, E.CELL, E.HOURS) else ""), _s(event.get("of"))
 
 
 def _thinned(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:

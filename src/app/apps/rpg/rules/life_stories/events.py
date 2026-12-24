@@ -9,7 +9,8 @@ another. A cause is a ``kind`` and an ``id``; one with none stands by itself. ``
 
 Coin the hero gave toward a need is kept as well (``COIN``), and makes no chapter by itself. That a plan has begun is
 no event. What the hero does between two people at odds is one (``PEACE``), but for the peace itself, which is the
-end of the quarrel or of the wish for it.
+end of the quarrel or of the wish for it. That a keeper short of coin has begun to shut early is one (``HOURS``); that
+they stop is said by the end of the shortage.
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ from app.apps.rpg.rules.life_stories import causes, part
 
 PLAN, OVER, NEW, WISH, LOAN = "plan", "trouble_over", "trouble_new", "wish", "loan"
 HOME, WORK, CELL, DEATH, CHARACTER, COIN, FOLD = "home", "work", "cell", "death", "character", "coin", "fold"
-PEACE = "peace"
+PEACE, HOURS = "peace", "hours"
 HERO = "hero"
 WISH_ENDS = ("reached", "changed", "given_up", "unfulfilled")
 WISHES = (*WISH_ENDS, "set_aside", "resumed", "found_nobody", "refused", "agreed", "halfway", "broken_off", "held_up")
@@ -306,6 +307,15 @@ def _of_people(turn: _Turn, people: Iterable[str]) -> list[dict[str, Any]]:
     return out
 
 
+def _shut_early(turn: _Turn) -> list[dict[str, Any]]:
+    """Whose counter has begun to shut early for want of coin (``economy/early``)."""
+    from app.apps.rpg.rules.economy.early import closing
+
+    was, now = closing(turn.before), closing(turn.after)
+    return [event(HOURS, npc, "shorter", turn.day, [npc], [row["trouble"]], {}, trouble=row["trouble"])
+            for npc, row in sorted(now.items()) if _d(was.get(npc)).get("trouble") != row["trouble"]]
+
+
 def made(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange],
          people: Iterable[str] = ()) -> list[dict[str, Any]]:
     """What happened in the turn that may be a turning point in somebody's life."""
@@ -334,8 +344,8 @@ def made(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[
             out.append(turn.character(change))
     told = {(_s(one.get("plan")), one["of"]) for one in out if one["kind"] == WISH and one.get("plan")}
     out = [one for one in out if one["kind"] != PLAN or not any((one["of"], wish) in told for wish in one["ids"])]
-    return [*out, *_of_people(turn, people)]
+    return [*out, *_shut_early(turn), *_of_people(turn, people)]
 
 
-__all__ = ["CELL", "CHARACTER", "COIN", "DEATH", "FOLD", "HERO", "HOME", "LOAN", "NEW", "OVER", "PEACE", "PLAN", "WISH",
-           "WISH_ENDS", "WORK", "event", "held", "leader_of", "made", "trouble_began", "tying", "undertaking_of", "why_ids"]
+__all__ = ["CELL", "CHARACTER", "COIN", "DEATH", "FOLD", "HERO", "HOME", "HOURS", "LOAN", "NEW", "OVER", "PEACE", "PLAN",
+           "WISH", "WISH_ENDS", "WORK", "event", "held", "leader_of", "made", "trouble_began", "tying", "undertaking_of", "why_ids"]

@@ -34,6 +34,8 @@ def named(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[s
     kind, of = _s(event.get("kind")), _s(event.get("of"))
     if kind in (E.NEW, E.OVER, E.COIN):
         return of in heard or _d(event.get("hero")).get("caused") == "answered"
+    if kind == E.HOURS:  # a shut counter doesn't say what it is shut for
+        return _s(event.get("trouble")) in heard
     if kind == E.WISH:
         from app.apps.rpg.rules.aspirations.view import told_row
 
@@ -181,6 +183,20 @@ def _wish_learned(event: Mapping[str, Any], after: Mapping[str, Any]) -> str:
     return CARD if plan and (knows or ends) and _through(event, after, plan) else ""
 
 
+def _stands_at(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
+    """Whether the hero is where a counter shuts early now, and its keeper lives by their own day: its hours are there to
+    see. Of one who travels with the hero, or is held somewhere, nobody sees it."""
+    from app.apps.rpg.rules.economy.early import closing
+    from app.apps.rpg.rules.routines import clock, days_of, hero_location, step_at, whereabouts, with_hero
+
+    of = _s(event.get("of"))
+    row = _d(closing(after).get(of))
+    if not row or row["trouble"] != event.get("trouble") or row["place"] != hero_location(after) or of in with_hero(after):
+        return False
+    now, at = step_at(days_of(after).get(of) or [], clock(after)), whereabouts(after, clock(after)).get(of)
+    return at is not None and at.activity == _s(now.get("activity"))
+
+
 def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange] = (),
             heard: frozenset[str] | None = None) -> str:
     """How the hero knows of it by now, or "". ``heard`` are the troubles they know of, when the caller has them."""
@@ -212,6 +228,8 @@ def learned(event: Mapping[str, Any], after: Mapping[str, Any], changes: Sequenc
         return HEARD
     if kind == E.CHARACTER:
         return NOTICED if _noticed(event, after) else ""
+    if kind == E.HOURS:
+        return SAW if _stands_at(event, after) else ""
     return ""
 
 
@@ -222,7 +240,7 @@ def way(event: Mapping[str, Any]) -> str:
         return "learned"
     if kind in (E.HOME, E.DEATH) or kind == E.WORK and event.get("how") in ("stall", "hand"):
         return WAITING
-    if kind in (E.PLAN, E.NEW, E.OVER, E.CHARACTER) or kind == E.CELL and event.get("how") == "in":
+    if kind in (E.PLAN, E.NEW, E.OVER, E.CHARACTER, E.HOURS) or kind == E.CELL and event.get("how") == "in":
         return COULD
     if kind == E.WISH and (event.get("n") or event.get("how") == "changed" or cause.get("kind") == causes.PLAN):
         return COULD

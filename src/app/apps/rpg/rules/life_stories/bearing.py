@@ -145,6 +145,8 @@ def _of_it(concern: Mapping[str, Any], npc_id: str, event: Mapping[str, Any], ov
         return NEARER
     if kind == E.PEACE:
         return NEARER if how == "ready" else BACK
+    if kind == E.HOURS:
+        return BACK
     if concern.get("kind") == DEBT and kind == E.LOAN:
         return {"part": NEARER, "missed": BACK, "made": CHANGES if concern.get("trouble") else ""}.get(how, ENDS)
     if kind == E.NEW:
@@ -276,7 +278,7 @@ def clear(event: Mapping[str, Any], heard: Collection[str]) -> bool:
         return False
     if event.get("kind") == E.PLAN:
         return _s(event.get("fact")) in _l(event.get("knows"))
-    return event.get("kind") not in (E.NEW, E.OVER, E.WISH) or bool(event.get("named"))
+    return event.get("kind") not in (E.NEW, E.OVER, E.WISH, E.HOURS) or bool(event.get("named"))
 
 
 def at_odds_with(concern: Mapping[str, Any], npc_id: str, simulation: Mapping[str, Any]) -> str:

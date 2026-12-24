@@ -167,9 +167,21 @@ def _job_town(world: Mapping[str, Any], place: str) -> str:
 
 
 def days_of(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
-    """Everyone's day as changed (undertakings.md, section 3): the world's, then the work taken since (``jobs``), then
-    a broker's floor (guilds-and-fixers.md, 11). ``whereabouts`` reads it, and so does every rule that would otherwise
-    read the written schedule, so a witness keeps the new hours and a companion who leaves goes home to the new work."""
+    """Everyone's day as changed (undertakings.md, section 3): their usual one, with the last hours at the counter gone
+    for a keeper who has long been short of coin (``economy/early``). ``whereabouts`` reads it, and so does every rule
+    that would otherwise read the written schedule, so a witness keeps the new hours and a companion who leaves goes home
+    to the new work."""
+    from app.apps.rpg.rules.economy import early
+
+    schedules = usual_days(simulation)
+    for npc_id, row in early.closing(simulation, schedules).items():
+        if npc_id in schedules:
+            schedules[npc_id] = early.shortened(schedules[npc_id], row["place"])
+    return schedules
+
+
+def usual_days(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
+    """The world's days, then the work taken since (``jobs``), then a broker's floor (guilds-and-fixers.md, 11)."""
     from app.apps.rpg.rules.brokers.floor import floor_schedules
     from app.apps.rpg.rules.occupation import jobs_of
 
