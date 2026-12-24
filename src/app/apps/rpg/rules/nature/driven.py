@@ -48,7 +48,7 @@ def moved_by(simulation: Mapping[str, Any], definition: Mapping[str, Any], kind:
     return kind != FLOOD or "water" not in ranges.own(definition).terrains
 
 
-def _near(simulation: Mapping[str, Any], place: str) -> dict[str, int]:
+def roads_away(simulation: Mapping[str, Any], place: str) -> dict[str, int]:
     """The places within ``ROADS_MOST`` roads of a place, over the ground, and how many each is away."""
     roads = [(_s(route.get("from")), _s(route.get("to"))) for route in land.routes(simulation) if land.by_ground(route)]
     found, edge = {place: 0}, {place}
@@ -75,7 +75,7 @@ def refuges(simulation: Mapping[str, Any], event: Mapping[str, Any], seed: str) 
     moving = {creature: row for creature, row in sorted(definitions(simulation).items())
               if moved_by(simulation, row, _s(event["kind"]))}
     for place in sorted(taken):
-        near = {one: step for one, step in _near(simulation, place).items() if one not in taken and _refuge(simulation, one)}
+        near = {one: step for one, step in roads_away(simulation, place).items() if one not in taken and _refuge(simulation, one)}
         for creature, definition in moving.items() if near else ():
             grounds = [one for one in dict.fromkeys((ranges.own(definition), *ranges.all_year(simulation, definition)))
                        if _by_its_land(simulation, one, place)]
@@ -170,4 +170,4 @@ def shares(simulation: Mapping[str, Any], rows: Mapping[str, Mapping[str, Any]],
 
 
 __all__ = ["AT_A_REFUGE", "REFUGES_MOST", "RETURN_DAYS", "ROADS_MOST", "STAYS", "driven_by", "moved_by", "refuges",
-           "shares", "takes_refuge"]
+           "roads_away", "shares", "takes_refuge"]

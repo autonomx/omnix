@@ -25,6 +25,7 @@ from .changes import (
     BrokerKeeperSet, GroupMemberAdded, CombatantHpChanged, CombatStarted, ItemDropped, ItemRemoved, WarMoved,
     StateChange, CombatAdvanced,
 )
+from .reduce_animals import apply_animals
 from .reduce_economy import apply_economy
 from .reduce_encounters import apply_encounters
 from .reduce_health import apply_health
@@ -132,7 +133,7 @@ def apply_sections(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 
 _FAMILIES = (
     apply_pack, apply_hero, apply_powers, apply_companions, apply_bonds, apply_world, apply_records,
     apply_economy, apply_politics, apply_quests, apply_told, apply_encounters, apply_sections, apply_people, apply_health,
-    apply_places, apply_nature,
+    apply_places, apply_nature, apply_animals,
 )
 
 

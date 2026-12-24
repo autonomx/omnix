@@ -2653,6 +2653,236 @@
         "title": "AnathemaLifted",
         "type": "object"
       },
+      "AnimalChanged": {
+        "additionalProperties": false,
+        "description": "What is given of the hero's animal is so from now on (5.3); what isn't given stays.",
+        "properties": {
+          "animal_id": {
+            "minLength": 1,
+            "title": "Animal Id",
+            "type": "string"
+          },
+          "apart": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apart"
+          },
+          "away_until": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away Until"
+          },
+          "cared_day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cared Day"
+          },
+          "fed_day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fed Day"
+          },
+          "fed_over": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fed Over"
+          },
+          "guards": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guards"
+          },
+          "hp": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hp"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "enum": [
+                  "with",
+                  "waiting",
+                  "staying"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "place_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Id"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "well",
+                  "away"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "trust": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust"
+          },
+          "type": {
+            "const": "animal_changed",
+            "default": "animal_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "animal_id",
+          "type"
+        ],
+        "title": "AnimalChanged",
+        "type": "object"
+      },
+      "AnimalJoined": {
+        "additionalProperties": false,
+        "description": "An animal is the hero's from now on, won or bought: its row, whole (5.3). One at a time.",
+        "properties": {
+          "animal": {
+            "additionalProperties": true,
+            "title": "Animal",
+            "type": "object"
+          },
+          "type": {
+            "const": "animal_joined",
+            "default": "animal_joined",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "animal",
+          "type"
+        ],
+        "title": "AnimalJoined",
+        "type": "object"
+      },
+      "AnimalLeft": {
+        "additionalProperties": false,
+        "description": "The hero's animal is gone: it had no trust left in them, or they let it go (5.3).",
+        "properties": {
+          "animal_id": {
+            "minLength": 1,
+            "title": "Animal Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "trust",
+              "let_go"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "animal_left",
+            "default": "animal_left",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "animal_id",
+          "reason",
+          "type"
+        ],
+        "title": "AnimalLeft",
+        "type": "object"
+      },
       "ApplyGeometryPatchCommand": {
         "additionalProperties": false,
         "properties": {
@@ -7214,6 +7444,82 @@
           "asset_ids"
         ],
         "title": "BatchStart",
+        "type": "object"
+      },
+      "BeastHandled": {
+        "additionalProperties": false,
+        "description": "A try at winning a beast with food, its day and how it went; or the end of the attempt (5.2).",
+        "properties": {
+          "affixes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Affixes",
+            "type": "array"
+          },
+          "creature": {
+            "minLength": 1,
+            "title": "Creature",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "level": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "rank": {
+            "default": "",
+            "title": "Rank",
+            "type": "string"
+          },
+          "type": {
+            "const": "beast_handled",
+            "default": "beast_handled",
+            "title": "Type",
+            "type": "string"
+          },
+          "went": {
+            "enum": [
+              "success",
+              "cost",
+              "failure",
+              "turned",
+              "struck",
+              "gone"
+            ],
+            "title": "Went",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creature",
+          "name",
+          "place_id",
+          "day",
+          "went",
+          "type",
+          "level",
+          "rank",
+          "affixes"
+        ],
+        "title": "BeastHandled",
         "type": "object"
       },
       "BeatAdvanced": {
@@ -101182,6 +101488,9 @@
                   "allegiance_moved": "#/components/schemas/AllegianceMoved",
                   "anathema_declared": "#/components/schemas/AnathemaDeclared",
                   "anathema_lifted": "#/components/schemas/AnathemaLifted",
+                  "animal_changed": "#/components/schemas/AnimalChanged",
+                  "animal_joined": "#/components/schemas/AnimalJoined",
+                  "animal_left": "#/components/schemas/AnimalLeft",
                   "apprenticed": "#/components/schemas/Apprenticed",
                   "arc_act_linked": "#/components/schemas/ArcActLinked",
                   "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
@@ -101217,6 +101526,7 @@
                   "augment_installed": "#/components/schemas/AugmentInstalled",
                   "augment_removed": "#/components/schemas/AugmentRemoved",
                   "authority_changed": "#/components/schemas/AuthorityChanged",
+                  "beast_handled": "#/components/schemas/BeastHandled",
                   "beat_advanced": "#/components/schemas/BeatAdvanced",
                   "belief_pruned": "#/components/schemas/BeliefPruned",
                   "board_lapsed": "#/components/schemas/BoardLapsed",
@@ -103127,6 +103437,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/GroundBurnt"
+                },
+                {
+                  "$ref": "#/components/schemas/BeastHandled"
+                },
+                {
+                  "$ref": "#/components/schemas/AnimalJoined"
+                },
+                {
+                  "$ref": "#/components/schemas/AnimalChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/AnimalLeft"
                 }
               ]
             },

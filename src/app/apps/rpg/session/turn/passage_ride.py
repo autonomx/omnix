@@ -37,6 +37,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import lines as _lines
 from app.apps.rpg.rules import passage, routines
+from app.apps.rpg.rules.nature import animals
 from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.rules.nature.known import told_closed
 from app.apps.rpg.rules.nature.roads import GROUND_WAYS, closed as closed_roads
@@ -324,7 +325,9 @@ def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCou
         said.append(f"Your {_joined(left_names)} stay{'s' if len(left_names) == 1 else ''} at "
                     f"{_place(simulation, current)}: {name} has no room for "
                     f"{'it' if len(left_names) == 1 else 'them'}.")
-    return _ride(document, counted, trip, line, opened, said, leg=0, edge=0, share=0, leaves=departure.leaves)
+    left_beast, told = animals.left_at_stop(simulation, current)  # a large one stays at the stop (living-nature.md, 5.4)
+    return _ride(document, counted, trip, line, [*opened, *left_beast], [*said, *told], leg=0, edge=0, share=0,
+                 leaves=departure.leaves)
 
 
 def _row(simulation: Mapping[str, Any], item_id: str) -> dict[str, Any]:

@@ -24,6 +24,7 @@ GATE: dict[str, str] = {
     "rest": NOBODY, "practice": NOBODY, "status": NOBODY, "equip": NOBODY, "unequip": NOBODY, "let_go": NOBODY,
     "hotbar": NOBODY, "grow": NOBODY, "rewind": NOBODY, "act": NOBODY, "note_preference": NOBODY, "explore": NOBODY,
     "settings": NOBODY, "provision": NOBODY, "story_arc": NOBODY, "craft": PART, "work": NOBODY,
+    "animal": NOBODY,  # said to a beast, or to nobody
     "life_story": NOBODY,  # the player follows a story: nothing is asked of the one it is about
 }
 REFUSED: dict[str, frozenset[str]] = {

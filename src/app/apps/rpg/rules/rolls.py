@@ -56,6 +56,7 @@ EDGES: dict[str, tuple[str, str]] = {
     "tried_again": ("Tried again", DISADVANTAGE),  # the same check, here, within two hours
     "reeling": ("It is reeling", ADVANTAGE),  # its weakness was struck, until the hero's next turn is over
     "fresh_foe": ("Nobody has hurt it", ADVANTAGE),  # a perk's: the hero's first blow at a foe still unhurt
+    "scent": ("It has the scent", ADVANTAGE),  # the hero's animal, on a hunt (living-nature.md, 5.4)
     "stooping": ("It stoops", ADVANTAGE),  # one too big for where it stands (fight-tactics.md, 9)
 }
 

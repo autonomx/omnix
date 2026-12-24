@@ -497,6 +497,8 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
         lines.append("The fight is over; it yields you nothing.")
     elif combat_state.get("active") is not True and ended in {"evaded", "talked_down"}:
         lines.append("You go on your way; no blow was struck.")
+    elif combat_state.get("active") is not True and ended == "handled":
+        lines.append("No blow was struck.")
     elif combat_state.get("active") is not True and ended == "let_pass":
         lines.append(f"You let {foe_names or 'it'} pass and go on your way; no blow was struck.")
     elif combat_state.get("active") is not True and ended == "party_side_defeated":

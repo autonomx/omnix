@@ -195,12 +195,17 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
         return Hunted(lines=["You find no sign of anything to hunt here."])
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     rng = rng_for(seed, turn, "hunt", stable_sub_index(here))
-    natural = roll_d20("", first=rng.randint(1, 20)).natural  # its stream's, which goes on below
+    from app.apps.rpg.rules import rolls
+    from app.apps.rpg.rules.nature import animals
+
+    causes = ("scent",) if animals.tracks(simulation) else ()  # the hero's animal has the scent (living-nature.md, 5.4)
+    rolled = rolls.d20(f"hunt_scent|{turn}|{here}", causes=causes, first=rng.randint(1, 20))  # its stream's, which goes on below
+    natural = rolled.natural
     terms = [*_terms(simulation), *tracks_terms(simulation)]
     bonus = sum(int(row["value"]) for row in terms)
     found = natural + bonus >= HUNT_DIFFICULTY
     shown = die("Hunt", natural, bonus=bonus, against=HUNT_DIFFICULTY, result="success" if found else "failure",
-                terms=terms)
+                terms=terms, rolled=rolled, causes=causes)
     if not found:
         what = f"the {_s(named.get('name'))}" if kind else "anything to hunt"
         return Hunted(lines=[f"You search for {what}, but find no fresh sign this time."], rolls=(shown,))

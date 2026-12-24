@@ -557,7 +557,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         moved = slots.fight_move if planned.reason == "attack" else ""  # closing, charging, falling back (combat.md, 3)
         done = fought(session, moved or {"flee": "flee", "defend": "defend", "end_turn": "end_turn", "sneak": "sneak",
                                          "persuade": "parley", "intimidate": "parley", "deceive": "parley", "pay": "pay",
-                                         "go_quietly": "go_quietly", "bribe": "bribe",
+                                         "go_quietly": "go_quietly", "bribe": "bribe", "handle": "handle",
                                          "ask_hearing": "ask_hearing"}.get(planned.reason, "attack"),
                       target_ref=planned.target_id, parley=planned.reason if planned.reason in {"intimidate", "deceive"} else "persuade",
                       weakness=slots.weakness, blows=(slots.quantity or 0) if planned.reason == "attack" else 0,
@@ -568,6 +568,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         if turn.asks:  # foes would strike as the hero goes: asked first (edge-reactions-and-sustain.md, 3.5)
             from app.apps.rpg.session.turn.suggestions import card
 
+            if planned.reason == "handle":  # another beast is being won: this ends that (living-nature.md, 5.2)
+                from app.apps.rpg.session.turn.animals import instead
+
+                return replace(resolved, choices=(instead(simulation, turn.asks),))
             go_on = card("Go anyway", text or "I go anyway.", "attack", planned.target_id, fight_move=moved,
                          weakness=slots.weakness)
             return replace(resolved, choices=asks_first(session, turn, go_on))
@@ -734,6 +738,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                           paced=True, rolls=tried.rolls)
     if mechanic in {"talk", "give"} and (kept := visiting.refused(simulation, planned, slots)):
         return Resolution([next_turn(session)], [kept], refused=True, told=False)
+    if mechanic == "animal":  # a beast won with food, or the hero's own (living-nature.md, 5)
+        from app.apps.rpg.session.turn.animals import tending
+
+        return tending(session, planned)
     if mechanic == "burn":  # a building set on fire (building-and-places.md, 4.2)
         from app.apps.rpg.session.turn.building import burning
 
@@ -894,7 +902,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         used_up = followed(simulation)  # the tracks a power read here (powers.md, 6)
         found = compose_encounter(simulation, place=hero_location(simulation), purpose="hunt", seed_key=str(turn),
                                   among=(hunted.found,)) if hunted.found else None
-        met = fight(simulation, action="confront", encounter=found, turn_key=str(turn)) if found else None
+        met = fight(simulation, action="confront", encounter={**found, "hunted": True}, turn_key=str(turn)) if found else None
         if met is None or met.refused:
             return Resolution(timed_changes(session, used_up, hunted.minutes), hunted.lines, minutes=hunted.minutes,
                               needs="standard_turn", paced=True, rolls=hunted.rolls)

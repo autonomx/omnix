@@ -20,11 +20,11 @@ Family = Literal[
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
     "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "word",
-    "rite", "undertaking", "stealth", "treat", "settle", "build", "burn",
+    "rite", "undertaking", "stealth", "treat", "settle", "build", "burn", "animal",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
                      "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking", "stealth", "spot",
-                     "matter", "build"]
+                     "matter", "build", "animal"]
 
 # Families that change the campaign's state when carried out.
 STATEFUL_FAMILIES = frozenset(
@@ -154,6 +154,7 @@ class ReadingSlots(BaseModel):
                  "end_carer", "apprentice", "blood_price", "talk_round", "bring_home", "child_home",
                  "child_away"] = ""
     kin_name: str = Field(default="", max_length=60)
+    animal_name: str = Field(default="", max_length=60)  # what the line names the hero's animal (living-nature.md, 5.2)
     # Money (world-economy.md, 18 and 19): what the hero does with credit, with property, and the amount the line
     # names, as said ("50 silver"); code reads the amount in the world's money.
     finance: Literal["", "borrow", "repay", "lend", "give"] = ""

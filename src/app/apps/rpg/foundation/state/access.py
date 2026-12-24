@@ -319,6 +319,18 @@ def health_of(simulation: Any) -> Any:
     return _kept(simulation, "health")
 
 
+def animal_of(simulation: Any) -> dict[str, Any]:
+    """The hero's animal (living-nature.md, 5.3), {} for none: ``foundation/state/animal_book.py``."""
+    row = _kept(player_state_of(simulation), "animal")
+    return row if isinstance(row, dict) else {}
+
+
+def handling_of(simulation: Any) -> dict[str, Any]:
+    """The beast the hero is winning with food (living-nature.md, 5.2), {} for none."""
+    row = _kept(player_state_of(simulation), "handling")
+    return row if isinstance(row, dict) else {}
+
+
 def nature_of(simulation: Any) -> Any:
     """What the land does (living-nature.md, section 6): ``{"told", "events", "burnt"}`` (``foundation/state/nature_book.py``). Read
     through ``rules/nature``; never sent as it is."""
@@ -472,7 +484,7 @@ FIELD_ACCESSORS = {
 }
 
 __all__ = [
-    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "ambient_talk_of", "arc_of", "belief_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of", "with_simulation",
+    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "ambient_talk_of", "animal_of", "handling_of", "arc_of", "belief_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of", "with_simulation",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "causal_applied_hour_of", "day_turned_of", "climate_survival_of",
     "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "family_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "jobs_of", "undertakings_of", "social_of", "aspirations_of", "life_stories_of", "health_of", "nature_of", "homes_of", "place_works_of", "later_facts_of", "conduct_of", "crafts_of", "intrigue_of", "characters_of", "law_of", "lore_layer_of", "passage_of", "powers_of", "memory_state_of", "needs_of",

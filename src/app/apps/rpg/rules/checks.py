@@ -44,6 +44,7 @@ _RESTS_ON = {
     "climb": "strength", "pick_lock": "dexterity", "recall_lore": "intelligence", "search": "wisdom", "notice": "wisdom",
     "steal": "dexterity",  # theft and pockets (crime-and-law.md, 7, Q-257)
     "medicine": "wisdom",  # care of wounds, limbs and the sick (disease-and-medicine.md, 5)
+    "handle": "wisdom",  # winning a beast's trust (living-nature.md, 5.2)
     "burn": "dexterity",  # setting fire to a building (building-and-places.md, 4.2): only its own rule asks for it
 }
 _AS = {"burn": "pick_lock"}  # a check made as another is: its difficulty, its skill and what helps it, but for the tools
@@ -234,6 +235,9 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         return [], [], 0
     if kind == "medicine":  # what care comes to is health's own (rules/health/treat.py); this is knowing the craft
         return [], ["You see what a healer would see in it." if won else "It is beyond what you know of medicine."], 0
+
+    if kind == "handle":  # what a try at a beast comes to is its own rule's (rules/nature/winning.py)
+        return [], ["It is easy with you." if won else "It keeps its distance."], 0
 
     def regard(npc_id: str, delta: int, reason: str) -> RegardChanged:
         return RegardChanged(npc_id=npc_id, name=_name(_d(people.get(npc_id)), npc_id), delta=delta, reason=reason)
@@ -430,7 +434,7 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
     on = worked.on if worked else named or _name(record, "") if target_id and not treatment else ""
     tried = (_care(treatment, record, target_id) if treatment else "use what you know of medicine" if kind == "medicine"
-             else "start a fire" if kind == "burn" else kind.replace("_", " "))
+             else "start a fire" if kind == "burn" else "win a beast's trust" if kind == "handle" else kind.replace("_", " "))
     roll_line = ((f"You work {worked.name}" if worked else f"You try to {tried}")
                  + (f" ({on})" if on else "")
                  + (f", with your {' and '.join(pieces)}" if pieces else "")

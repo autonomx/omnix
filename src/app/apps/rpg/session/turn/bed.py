@@ -205,6 +205,7 @@ def _exerting(document: Mapping[str, Any], planned: PlannedAction) -> bool:
             or (planned.mechanic == "check" and planned.reason in _CHECKS)
             or (planned.mechanic == "wayside" and planned.reason in _WAYSIDE)
             or (planned.mechanic == "provision" and planned.reason not in _WATER)
+            or (planned.mechanic == "animal" and planned.reason == "handle")
             or (planned.mechanic == "treat" and planned.target_id not in {"", "player"} and not planned.second_target_id))
 
 
@@ -354,7 +355,8 @@ def still_open(document: Mapping[str, Any], action: Mapping[str, Any]) -> bool:
     return not (family in {"attack", "work", "craft", "steal", "explore", "burn"}
                 or (family == "check" and _s(action.get("check")) in _CHECKS)
                 or (family == "wayside" and (_s(slots.get("wayside")) or "help") in _WAYSIDE)
-                or (family == "provision" and _s(slots.get("provision")) not in _WATER))
+                or (family == "provision" and _s(slots.get("provision")) not in _WATER)
+                or (family == "animal" and _s(action.get("target_id")) == "animal:handle"))
 
 
 __all__ = ["ABED", "Way", "brought", "cards", "help_cards", "may_go", "moved_along", "nearest", "refusal", "setting_out", "still_open", "to_help", "way_open"]

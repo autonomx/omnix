@@ -43,10 +43,10 @@ AUTHORED_OPS = ("resource_delta", "modify_next_check", "apply_status", "clear_st
 COST_RESOURCES = ("stamina", "mana")  # an ability is paid in stamina or the world's power ("power" is read as mana)
 SKILL_ROLES = ("weapon", "defense", "check", "power")
 CHECK_KINDS = ("persuade", "intimidate", "deceive", "haggle", "sneak", "climb", "pick_lock", "recall_lore", "search",
-               "notice", "steal", "medicine")
+               "notice", "steal", "medicine", "handle")
 # A check kind a world's skills may not list, and the kind whose skill covers it (crime-and-law.md, 7, Q-257: stealing
-# is under the stealth skill).
-CHECK_COVERED_BY = {"steal": "sneak"}
+# is under the stealth skill; handling beasts under the one that notices, living-nature.md, 5.2).
+CHECK_COVERED_BY = {"steal": "sneak", "handle": "notice"}
 # What an ability's ``modify_next_check`` counts on, by the name its author writes (edge-reactions-and-sustain.md, 4.2):
 # the kinds of checks, or the blows below. An author's tree may hold no other name; one already installed plays on
 # (``counts_on``).

@@ -33,13 +33,17 @@ def region_of(simulation: Mapping[str, Any], place: str) -> str:
     return _s(_d(places(simulation).get(place)).get("region_id"))
 
 
-def _roofed(simulation: Mapping[str, Any], place: str) -> bool:
-    """Whether a place is indoors, in a site's room, an opening's own inside (``<place>:interior``) or underground."""
+def underground(simulation: Mapping[str, Any], place: str) -> bool:
     from app.apps.rpg.rules.ecology import site_kind_of, terrain_of
+
+    return terrain_of(simulation, place) == "underground" or site_kind_of(simulation, place) in _BELOW
+
+
+def roofed(simulation: Mapping[str, Any], place: str) -> bool:
+    """Whether a place is indoors, in a site's room, an opening's own inside (``<place>:interior``) or underground."""
     from app.apps.rpg.rules.weather import sheltered
 
-    return (":interior" in place or sheltered(simulation, place) or terrain_of(simulation, place) == "underground"
-            or site_kind_of(simulation, place) in _BELOW)
+    return ":interior" in place or sheltered(simulation, place) or underground(simulation, place)
 
 
 def under_sky(simulation: Mapping[str, Any], place: str) -> bool:
@@ -47,7 +51,7 @@ def under_sky(simulation: Mapping[str, Any], place: str) -> bool:
     from app.apps.rpg.rules.weather import controlled_place
 
     row = _d(places(simulation).get(place))
-    return bool(row) and not controlled_place(row) and not _roofed(simulation, place)
+    return bool(row) and not controlled_place(row) and not roofed(simulation, place)
 
 
 def settlement(simulation: Mapping[str, Any], place: str) -> str:
@@ -131,7 +135,7 @@ def country_road(simulation: Mapping[str, Any], route: Mapping[str, Any]) -> boo
     ends = (_s(route.get("from")), _s(route.get("to")))
     if not by_ground(route) or not all(end in places(simulation) for end in ends):
         return False
-    if any(_roofed(simulation, end) for end in ends):
+    if any(roofed(simulation, end) for end in ends):
         return False
     homes = {settlement(simulation, end) for end in ends}
     return len(homes) > 1 or homes == {""}

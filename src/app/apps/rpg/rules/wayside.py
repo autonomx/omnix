@@ -157,13 +157,15 @@ def _camp_chance(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
 
 def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | None:
     """A hostile band that comes at the hero's camp in the night (Q-184, party.md, 3), or ``None``, on a seeded roll
-    of its chance; a ward worked on the camp halves that, never to nothing (powers.md, 10)."""
+    of its chance; a ward worked on the camp halves that, never to nothing (powers.md, 10), and so does an animal that
+    keeps watch, once for both (living-nature.md, 5.4)."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.nature.animals import keeps_watch
     from app.apps.rpg.rules.powers.wards import camp_warded
 
     card, chance = _camp_chance(simulation)
     here = routines.hero_location(simulation)
-    if chance > 0 and camp_warded(simulation, here):
+    if chance > 0 and (camp_warded(simulation, here) or keeps_watch(simulation)):
         chance = max(1, chance // 2)
     return card if card and deterministic_roll(f"camp|{here}|{turn_key}", 1, 100) <= chance else None
 

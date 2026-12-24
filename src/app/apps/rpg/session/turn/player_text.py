@@ -130,7 +130,7 @@ def command_for(reading: IntentCandidate, scene: SceneView, called: Mapping[str,
 
         aimed = names.get(reading.second_target_id or "", "")
         return f"{name}, {ORDERS.get(reading.slots.order, 'follow')}" + (f" {aimed}" if aimed else "")
-    if reading.family in {"pay", "law", "broker", "politics", "word", "rite", "undertaking", "settle", "build"} and name:
+    if reading.family in {"pay", "law", "broker", "politics", "word", "rite", "undertaking", "settle", "build", "animal"} and name:
         return name[:1].lower() + name[1:]  # what the scene lists for these is the act itself, in words
     if reading.family == "stealth":  # the same, but for a person: that is following them
         whom = scene.entity(reading.target_id or "")

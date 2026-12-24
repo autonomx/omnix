@@ -302,6 +302,37 @@ def avoid(scene: Scene, kind: str) -> str:
     return ""
 
 
+def handle(scene: Scene) -> str:
+    """Food held out to a beast that means no harm (living-nature.md, 5.2): the first try at winning it. Whatever comes of
+    it the meeting is over, with no blow struck, unless the beast turns on the hero: then the fight goes on."""
+    from app.apps.rpg.rules.nature import winning
+    from app.apps.rpg.rules.routines import clock
+
+    simulation, combat = scene.simulation, scene.combat
+    foe = winning.willing(simulation, combat)
+    if not foe:
+        return "Nothing here will take food from your hand: strike, break away, or use something you carry."
+    tried = winning.attempted(
+        simulation, creature=_s(foe["definition_id"]), level=int(foe.get("level") or 1), rank=_s(foe.get("rank")),
+        affixes=tuple(map(_s, _l(foe.get("affixes")))), place_id=winning.place_kept(simulation),
+        day=clock(simulation) // 1440, turn_key=scene.turn_key, confirmed=winning.KIND in scene.confirmed)
+    if tried.refused:
+        scene.asks = (winning.KIND,) if tried.asks else ()
+        return tried.refused
+    scene.changes.extend(tried.changes)
+    scene.said.extend(tried.lines)
+    scene.rolls.extend(tried.rolls)
+    scene.report["handled"] = True
+    if not tried.turned:
+        _ends(scene, "combat_handled", "let_pass", why="handled")
+        return ""
+    for one in living_enemy_ids(combat):  # it, and those with it, mean harm from here on
+        participant(combat, one)["context"] = "hunting"
+    scene.report["reason"] = "combat_handle_failed"
+    _tried(scene)
+    return ""
+
+
 def break_away(scene: Scene) -> str:
     """Out of the fight (combat.md): from one only passing by with no roll; from one with no escape, never, but for a
     foe that has no way to the hero."""
@@ -370,4 +401,4 @@ def left_behind(combat: dict[str, Any], foe_ids: list[str]) -> None:
         combat["left"] = left
 
 
-__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "left_behind", "passing", "pay"]
+__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "handle", "left_behind", "passing", "pay"]

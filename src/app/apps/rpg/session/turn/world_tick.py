@@ -28,7 +28,7 @@ from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.economy import carrying
 from app.apps.rpg.rules.economy.world import economy_day
 from app.apps.rpg.rules.later import FactPass, landings
-from app.apps.rpg.rules.nature import day as nature
+from app.apps.rpg.rules.nature import animals, day as nature
 from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.rules.places.aftermath import aftermath
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
@@ -415,9 +415,12 @@ def world_tick(
             work.fold(belief_prune(work.simulation, day=turned))  # the belief section's bounds (belief, 15)
             work.fold([DayBegan(day=turned)])
             _turn_over(work, turned, hero_at=hero_at, ahead=ahead)
+            if not away:  # the hero's animal eats, mends and trusts; what they were winning moves on (living-nature.md, 5)
+                work.fold(*animals.day(work.simulation, turned, hero_at=hero_at))
             from app.apps.rpg.rules.places.known import learned
 
             work.fold(learned(start, work.simulation, work.changes, hero_at))  # (building-and-places.md, 3.5)
+    work.fold(*animals.comes_along(work.simulation))  # where the hero's animal is, now the turn's moves are made (5.3)
     seen: list[str] = []
     final = work.simulation
     at, present = routines.present_now(final)

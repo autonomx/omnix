@@ -109,9 +109,15 @@ def better(one: str, other: str) -> str:
 
 def difficulty(simulation: Mapping[str, Any], awake: Sequence[str]) -> int:
     """How hard it is to hide here now. The dark is the check's own term (``rolls.cover_terms``)."""
+    return DIFFICULTY + min(PEOPLE_MOST, max(0, len(awake) - 1)) + min(PARTY_MOST, beside(simulation))
+
+
+def beside(simulation: Mapping[str, Any]) -> int:
+    """How many go with the hero, to be seen or heard: the party, and their animal (living-nature.md, 5.4)."""
+    from app.apps.rpg.rules.nature.animals import at_side
     from app.apps.rpg.rules.routines import with_hero
 
-    return DIFFICULTY + min(PEOPLE_MOST, max(0, len(awake) - 1)) + min(PARTY_MOST, len(with_hero(simulation)))
+    return len(with_hero(simulation)) + bool(at_side(simulation))
 
 
 def _names(simulation: Mapping[str, Any], npc_ids: Sequence[str]) -> str:

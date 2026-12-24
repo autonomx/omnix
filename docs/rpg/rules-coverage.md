@@ -65,6 +65,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.law` | Fines, bribes, turning oneself in and the cells | enforced | `rules/crime/dealings.py` | `unit/rpg/test_crime_reach.py::test_a_bribe_drops_one_offence_or_adds_bribery` |  |
 | `mechanic.broker` | Paid work taken and reported through a broker | enforced | `rules/brokers/dealings.py` | `unit/rpg/test_brokers.py::test_a_workers_wage_rises_with_their_grade` |  |
 | `mechanic.build` | A house, workshop or stall ordered on a plot, a building ordered down, a repair ordered and paid for, coin or goods given to a work, and one given up; the hours are `mechanic.work` | enforced | `rules/places/dealings.py` | `unit/rpg/test_building_dealings.py::test_an_order_without_a_sum_is_answered_with_the_price` |  |
+| `mechanic.animal` | A turn spent on a beast: a later day's try at winning one, and what the hero tells or does for the animal they have | enforced | `session/turn/animals.py` | `unit/rpg/test_nature_animals.py::test_care_once_a_day_and_a_name` |  |
 | `mechanic.burn` | Setting fire to the building the hero is in: a serious act, its owner the victim, the mending its value | enforced | `rules/crime/arson.py` | `unit/rpg/test_building_arson.py::test_the_harm_goes_by_the_band_and_never_ruins_a_sound_building` |  |
 | `mechanic.politics` | Petitions, favours, backing and government | enforced | `rules/politics/acts.py` | none yet |  |
 | `mechanic.kin` | Weddings, homes and children | enforced | `rules/family/acts.py` | `unit/rpg/test_family_home.py::test_a_couple_weds_and_the_marriage_can_end` |  |
@@ -94,6 +95,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `check.notice` | Noticing something is a roll; made, it names what lies here and who is about, and among people overhears a word going about | enforced | `rules/checks.py` | `unit/rpg/test_items_and_rest.py::test_a_search_names_what_lies_where_the_hero_stands_and_nothing_from_elsewhere` |  |
 | `check.steal` | Stealing is a roll, and who notices is another | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_the_notice_table` |  |
 | `check.medicine` | Treating by hand is a roll; a healer needs none | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_every_cell_of_the_remedy_table` |  |
+| `check.handle` | Winning a beast with a day's food for its kind is a roll; two or more a day are refused | enforced | `rules/nature/winning.py` | `unit/rpg/test_nature_animals.py::test_a_try_a_day_and_nothing_without_a_days_food` |  |
 | `try.practice` | A first try teaches by its difficulty, half at a cost or failed at moderate or harder; only a success gives experience | enforced | `rules/checks.py` | `unit/rpg/test_same_try.py::test_a_hard_try_that_fails_teaches_half_and_gives_no_experience` |  |
 | `try.repeat` | The same try again within two hours has disadvantage and teaches nothing | enforced | `rules/checks.py` | `unit/rpg/test_same_try.py::test_the_same_success_twice_teaches_once` | At a person, two tries are the same unless each names one thing and they differ. Sky reading and workings too |
 | `skill.carry_over` | Practice goes on past a full bar, up to two ranks beyond the one bought | enforced | `rules/player/progression.py` | `unit/rpg/test_progression.py::test_one_award_earns_two_ranks_and_holds_the_next_bar_one_short_of_full` |  |
@@ -274,6 +276,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `edge.parting_blow` | A parting blow keeps the lower of two dice | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_breaking_away_costs_a_parting_blow_at_disadvantage` |  |
 | `edge.knows_the_way` | The first try again, with the stronger form of `try_again`, keeps the higher of two dice | enforced | `rules/checks.py` | `unit/rpg/test_perks.py::test_what_trying_again_does_to_the_roll` |  |
 | `edge.fresh_foe` | The first blow at a foe nobody has hurt, by a hero with the perk for it, is at advantage | enforced | `rules/combat/fight_perks.py` | `unit/rpg/test_fight_perks.py::test_the_first_blow_at_a_fresh_foe_is_at_advantage_and_a_miss_spends_it` | See `perk.fresh_foe` |
+| `edge.scent` | A hunt with an animal at the hero's side that tracks is at advantage | enforced | `rules/exploration.py` | `unit/rpg/test_nature_animals.py::test_what_its_trust_brings` |  |
 
 ## A fight, beyond its mechanic
 
@@ -956,6 +959,12 @@ The reasons are in [professions.md](design/professions.md).
 | `nature.proposal` | The game master may begin one only where the weather could tomorrow, once a week with its economic events | enforced | `rules/nature/proposed.py` | `unit/rpg/test_nature_situations.py::test_a_flood_in_a_dry_week_is_refused_as_a_proposal_and_as_an_economic_event` |  |
 | `nature.chatter` | People talk among themselves of a flood or a wildfire only when the hero knows of it | enforced | `narration/chatter_lines.py` | `unit/rpg/test_nature_situations.py::test_people_talk_of_a_flood_the_hero_knows_of_and_of_no_other` |  |
 | `nature.settlement` | A flood or a wildfire that reaches a settlement damages one building, two in a town, or shuts one that was damaged; none is ruined, and one fewer is hit where the hero spared one | enforced | `rules/places/causes.py` | `unit/rpg/test_nature_settlements.py::test_a_settlement_reached_has_a_building_damaged_or_shut_and_none_ruined` |  |
+| `nature.winning` | Three days' tries made, within a week of the first, win a beast; a bad failure ends it, and a meat-eater turns on the hero | enforced | `rules/nature/winning.py` | `unit/rpg/test_nature_animals.py::test_three_days_of_food_with_a_failure_between_win_it` |  |
+| `nature.can_be_won` | Only a young or an ordinary beast, no more than two levels above the hero and not the author's exception, can be won | enforced | `rules/nature/winning.py` | `unit/rpg/test_nature_animals.py::test_the_kinds_that_can_be_won` |  |
+| `nature.fed` | The hero's animal eats a day's food from the pack or finds its own; unfed it loses trust, and with none left it goes | enforced | `rules/nature/animals.py` | `unit/rpg/test_nature_animals.py::test_unfed_it_loses_its_trust_until_it_goes` |  |
+| `nature.goes_where` | A small one goes everywhere; a large one waits outside settlements and roofs, and at its stop when the hero boards a line | enforced | `rules/nature/animals.py` | `unit/rpg/test_nature_animals.py::test_a_large_one_waits_at_the_edge_of_a_town_through_a_visit` |  |
+| `nature.never_killed` | With no health left it is away three days, then back with half its health and ten less trust | enforced | `rules/nature/animals.py` | `unit/rpg/test_nature_animals.py::test_hurt_in_a_fight_it_is_back_on_the_fourth_day_with_half_its_health` |  |
+| `nature.animal_does` | At 25 trust it keeps watch at night, at 40 it tracks, at 70 it fights; it counts as one more in hiding and following | enforced | `rules/nature/animals.py` | `unit/rpg/test_nature_animals.py::test_it_counts_as_one_more_to_be_seen_and_is_no_person` |  |
 
 ## Not our rules
 

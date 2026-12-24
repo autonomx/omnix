@@ -95,3 +95,110 @@ def test_a_long_wait_stops_at_the_minute_the_water_comes(launch) -> None:
     # and nobody lies down to sleep in it
     slept = play.turn("I sleep until morning")
     assert _clock(play) - before < 5 * HOUR, slept["outcome"]
+
+
+# -- a beast won, and the hero's animal (section 5) ------------------------------------------------------------------------
+WOLF = "creature:market-road:wolf"
+
+
+def _edit(play: Any, change: Any) -> None:
+    from app.apps.rpg.session.service import load_session, save_session
+
+    session = load_session(play.session_id)
+    save_session(change(session) or session, compact=False)
+
+
+def _met(play: Any, context: str = "passing") -> None:
+    """A wolf met on the Northern Road, the hero with food for a week and no blow struck."""
+    from app.apps.rpg.foundation.state.changes import ItemAdded
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.combat.fight import fight
+
+    play.turn("look around")  # the simulation keeps the hero's pack from the first turn on
+
+    def begin(session: dict[str, Any]) -> dict[str, Any]:
+        simulation = session["simulation_state"]
+        hero = simulation["player_state"]
+        hero["location_id"] = simulation["location_id"] = ROAD
+        simulation["environment"]["absolute_minutes"] = 12 * HOUR + _clock(play) // DAY * DAY
+        met = fight(simulation, action="confront", turn_key="met",
+                    encounter={"members": [{"definition_id": WOLF, "rank": "young", "level": 1}], "context": context})
+        assert met is not None
+        meat = ItemAdded(item_id="item:dried-meat", name="Dried Meat", quantity=20, category="food",
+                         fields={"kcal": 1500, "food_of": "meat"})
+        return reduce(session, [meat, *met.changes])[0]
+
+    _edit(play, begin)
+
+
+def _later(play: Any, minutes: int) -> None:
+    def pass_time(session: dict[str, Any]) -> None:
+        session["simulation_state"]["environment"]["absolute_minutes"] += minutes
+
+    _edit(play, pass_time)
+
+
+def _shown(play: Any) -> list[dict[str, Any]]:
+    return play.turn("look around")["outcome"]["presentation"]["suggestions"]
+
+
+def _press(play: Any, card: dict[str, Any]) -> dict[str, Any]:
+    response = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn",
+                                json={"command": card["command"], "card": card["action"]})
+    assert response.status_code == 200, response.text[:400]
+    return response.json()
+
+
+def _say(play: Any, line: str, target: str, **slots: Any) -> dict[str, Any]:
+    from tests.rpg.playthrough.scripted_model import Role
+
+    play.model._read_line = lambda call: play.model._scripted(call, None)
+    play.model.queue(Role.INTENT, {"readings": [{"family": "animal", "target_id": target, "target_kind": "animal",
+                                                 "confidence": 1.0, "slots": slots}]})
+    try:
+        return play.turn(line)
+    finally:
+        del play.model._read_line
+
+
+def test_a_wolf_met_on_the_road_is_won_with_food_on_three_days_and_then_minds_its_hero(launch, monkeypatch) -> None:
+    from app.apps.rpg.rules import checks
+    from app.apps.rpg.session.turn.suggestions import offered_now
+
+    play = launch("starter")
+    for step in ("easy", "moderate", "hard"):
+        monkeypatch.setitem(checks.DIFFICULTIES, step, 2)
+    _met(play)
+    (card,) = [row for row in offered_now(play.stored()) if row["label"].startswith("Handle the Young Wolf")]
+    assert "Dried Meat" in card["label"]
+    before = _clock(play)
+    answer = _press(play, card)
+    assert "takes food from you" in str(answer["outcome"]), answer["outcome"]
+    assert not play.combat().get("active") and _clock(play) - before >= HOUR
+    assert not [row for row in _shown(play) if row["label"].startswith("Handle")]  # once a day
+    for _ in range(2):
+        _later(play, DAY)
+        (card,) = [row for row in _shown(play) if row["label"].startswith("Handle the wolf")]
+        answer = _press(play, card)
+    kept = play.player_state()["animal"]
+    assert kept["trust"] == 40 and kept["place"] == "with", answer["outcome"]
+
+    _say(play, "I call the wolf Ash", "animal:name", animal_name="Ash")
+    assert play.player_state()["animal"]["name"] == "Ash"
+    said = _say(play, "Ash, stay here", "animal:stay")
+    assert "Ash stays" in str(said["outcome"])
+    play.turn("travel to Rusty Flagon")
+    assert play.player_state()["animal"]["place_id"] == ROAD
+    refused = _say(play, "Ash, to me", "animal:come")
+    assert "Ash isn't here" in refused["response"]
+
+
+def test_a_hunting_wolf_takes_no_food_from_the_hand(launch) -> None:
+    from app.apps.rpg.session.turn.suggestions import offered_now
+
+    play = launch("starter")
+    _met(play, "hunting")
+    assert not [row for row in offered_now(play.stored()) if row["label"].startswith("Handle")]
+    before = play.inventory()["Dried Meat"]
+    _say(play, "I hold out meat to the wolf", "animal:handle")
+    assert play.combat()["active"] and play.inventory()["Dried Meat"] == before

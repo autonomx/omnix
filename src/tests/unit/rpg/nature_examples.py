@@ -9,8 +9,14 @@ FLOOD = {"id": "flood|region:x|4", "kind": "flood", "source": "season", "region_
          "taken": [{"place_id": "loc:y", "from": 7680, "roads": []}], "reached": [], "refuges": [], "known": {}}
 
 
+BEAR = {"id": "animal:bear:9", "creature": "creature:bear", "name": "Bruin", "level": 2, "trust": 40, "place": "with",
+        "place_id": "loc:y", "hp": 12, "max_hp": 12, "state": "well", "away_until": 0, "fed_day": 9, "fed_over": 0,
+        "cared_day": 0, "won_day": 9, "apart": 0, "guards": False}
+
+
 def nature_examples(doc: dict) -> list:
     flooded, _ = reduce(doc, [c.NatureEventBegan(event=FLOOD)])
+    kept, _ = reduce(doc, [c.AnimalJoined(animal=BEAR)])
     return [
         (c.NatureSignTold(region_id="region:x", day=3), doc),
         (c.NatureEventBegan(event=FLOOD), doc),
@@ -20,4 +26,8 @@ def nature_examples(doc: dict) -> list:
          flooded),
         (c.NatureEventForgotten(event_id=FLOOD["id"]), flooded),
         (c.GroundBurnt(day=9, places=("loc:y",)), doc),
+        (c.BeastHandled(creature="creature:bear", name="Bear", place_id="loc:y", day=7, went="success"), doc),
+        (c.AnimalJoined(animal=BEAR), doc),
+        (c.AnimalChanged(animal_id=BEAR["id"], trust=43, fed_day=10), kept),
+        (c.AnimalLeft(animal_id=BEAR["id"], reason="let_go"), kept),
     ]

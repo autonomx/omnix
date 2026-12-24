@@ -51,22 +51,30 @@ RULE_NODES = [
          "richer (burnt.py) and is told on from where it is (news.py). "
          "It brings situations the hero can win something by (situations.py), and the game master may propose one where "
          "the weather would let one begin (proposed.py). What it does to a settlement's buildings is the places' "
-         "(rules/places/causes.py).",
-         [A + "rules/nature/", A + "foundation/state/nature_book.py", A + "session/upgrades/nature.py"],
+         "(rules/places/causes.py). A beast met peacefully can be won with a day's food for its kind on three days "
+         "(winning.py, what it eats in animal_food.py), and the one the hero has lives by its trust (animals.py); "
+         "session/turn/animals.py is the turn spent on either and the cards that offer it.",
+         [A + "rules/nature/", A + "foundation/state/nature_book.py", A + "session/upgrades/nature.py",
+          A + "foundation/state/animal_book.py", A + "foundation/state/changes_animals.py",
+          A + "foundation/state/reduce_animals.py", A + "session/turn/animals.py"],
          key_files=[A + "rules/nature/ranges.py", A + "rules/nature/signs.py", A + "rules/nature/land.py", A + "rules/nature/course.py",
                     A + "rules/nature/day.py", A + "rules/nature/known.py", A + "rules/nature/roads.py",
                     A + "rules/nature/staying.py", A + "rules/nature/driven.py", A + "rules/nature/burnt.py",
                     A + "rules/nature/news.py", A + "rules/nature/situations.py", A + "rules/nature/proposed.py",
+                    A + "rules/nature/winning.py", A + "rules/nature/animals.py", A + "session/turn/animals.py",
                    A + "world/nature_map.py", A + "foundation/state/nature_book.py"],
          invariants=["Where a creature lives is asked of ecology.lives_at alone.",
                      "No season makes a taken quest's creature impossible to find.",
                      "Nothing begins but through the turn's one course.Ahead; the world's tick rolls nothing.",
-                     "What the hero is told or shown of an event is what known.py keeps, never the course beside it."],
+                     "What the hero is told or shown of an event is what known.py keeps, never the course beside it.",
+                     "The hero has one animal at most; it is no member of the party, no ride and no person, and is never "
+                     "killed."],
          tests=["src/tests/unit/rpg/test_nature_ranges.py", "src/tests/unit/rpg/test_nature_signs.py",
                 "src/tests/unit/rpg/test_nature_events.py", "src/tests/unit/rpg/test_nature_roads.py",
                 "src/tests/unit/rpg/test_nature_staying.py", "src/tests/unit/rpg/test_nature_trade.py",
                 "src/tests/unit/rpg/test_nature_driven.py", "src/tests/unit/rpg/test_nature_after.py",
                 "src/tests/unit/rpg/test_nature_situations.py", "src/tests/unit/rpg/test_nature_settlements.py",
+                "src/tests/unit/rpg/test_nature_animals.py", "src/tests/unit/rpg/test_nature_animal_turns.py",
                 "src/tests/rpg/playthrough/test_living_nature.py"], docs=["docs/rpg/design/living-nature.md"]),
     node("powers", "Powers", "rules",
          "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is "

@@ -20,7 +20,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn"]
+                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn", "animal"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
@@ -255,6 +255,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="steal", target_id=reading.target_id, ticks=0, reason="steal")
     if not fighting and reading.family == "burn":  # a building set on fire (building-and-places.md, 4.2)
         return PlannedAction(mechanic="burn", target_id=reading.target_id or "", ticks=0, reason="burn")
+    if reading.family == "animal" and reading.target_id.startswith("animal:") or reading.reason == "check:handle":
+        # A beast won with food, or the hero's own animal (living-nature.md, 5.2): in a fight, only the food held out to
+        # the foe before any blow.
+        verb = "handle" if reading.family == "check" else reading.target_id.removeprefix("animal:")
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason=verb if verb == "handle" else "busy")
+        return PlannedAction(mechanic="animal", target_id=f"animal:{verb}", ticks=0, reason=verb)
     if not fighting and reading.family == "check" and reading.reason == "check:medicine" and not reading.slots.step:
         return PlannedAction(mechanic="treat", target_id=reading.target_id or "", ticks=0, reason="examine")
     if not fighting and reading.family == "check" and reading.reason.startswith("check:"):

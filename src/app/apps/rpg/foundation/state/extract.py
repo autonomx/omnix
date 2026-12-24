@@ -260,6 +260,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "nature_event_began": "nature", "nature_event_known": "nature", "nature_event_forgotten": "nature",
     "nature_event_changed": "nature",
     "ground_burnt": "nature", "nature_sign_told": "nature",  # the land (living-nature.md, section 6)
+    "beast_handled": "player", "animal_joined": "player", "animal_changed": "player", "animal_left": "player",
     "home_moved": "homes", "goods_held": "homes",
     "conduct_moved": "conduct",
     **{kind: "crafts" for kind in ("trade_changed", "hands_used", "trade_left", "pattern_learned", "piece_made",
