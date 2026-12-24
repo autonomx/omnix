@@ -255,7 +255,8 @@ def pack_cards(item: Mapping[str, Any], offered: Collection[str], turn: int) -> 
     are an act of a trade."""
     name = _s(item.get("name")) or "that"
     return {kind: {"command": command, "card": turn_card(turn, M.item_id(item), craft=act)}
-            for kind, act, command in (("take_apart", acts.TAKE_APART, f"I take the {name} apart."),)
+            for kind, act, command in (("improve", acts.IMPROVE, f"I improve the {name}."),
+                                       ("take_apart", acts.TAKE_APART, f"I take the {name} apart."))
             if kind in offered}
 
 

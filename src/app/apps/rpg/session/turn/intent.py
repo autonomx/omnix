@@ -75,7 +75,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
              frozenset({""})),
     "craft": ("what the hero does in a trade, by the craft slot: make an item from the trade goods they carry, at a "
               "forge, workbench, table or hearth here (aimed at the thing to make: one of a trade, an offer like it, or a "
-              "thing carried); take apart a thing carried; study a great piece carried (aimed at it); take a lesson in "
+              "thing carried); take apart a thing carried; improve a weapon or a piece of gear carried, with the hero's own hands (a "
+              "seller who does it for coin is trade); study a great piece carried (aimed at it); take a lesson in "
               "a trade from someone here (aimed at them); learn a pattern, how one thing is made, from someone here "
               "(aimed at the thing; second_target_id: who teaches it); or give up a trade. Asking what somebody could "
               "teach is talk", frozenset({"", "item", "offer", "person"})),
@@ -176,7 +177,7 @@ _PROMPT = prompt_template(
     "family), "
     "and treatment (dress, set, nurse, dose or examine, for the treat family) with ailment (the illness or the limb, as "
     "the line names it), "
-    "and craft (make, take_apart, study, lesson, pattern or leave, for the craft family) with trade (smithing, "
+    "and craft (make, take_apart, improve, study, lesson, pattern or leave, for the craft family) with trade (smithing, "
     "carpentry, weaving, fine_work, healing, cooking or masonry: the trade a lesson or a giving up is about, when the "
     "line names it) and with (for make: the id of a carried thing the line puts into the piece by name, to mark it: "
     "\"a cloak with the wyrm's scale\"), "

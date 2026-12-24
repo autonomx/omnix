@@ -661,10 +661,10 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     carried that the recipe covers; for its materials and the offer's price, by the tier; up to the recipe's last
     tier. One piece of a stack is made again, a tier better (``gear.improved``: its place in its band up by an
     eighth, gear-and-items.md section 4), and it stays worn if it was; it never passes its band."""
-    from app.apps.rpg.foundation.state.changes import ItemImproved, ItemRemoved
+    from app.apps.rpg.foundation.state.changes import ItemRemoved
     from app.apps.rpg.rules.interactions import gear
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of, hero_level
-    from app.apps.rpg.rules.interactions.improving import one_tier
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+    from app.apps.rpg.rules.interactions.improving import made_better
 
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
     recipe = _d(offer.get("recipe"))
@@ -685,15 +685,10 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     tier = tier_of(item)
     if tier >= last:
         return TradeOutcome(lines=[f"The {item_name} can be improved no further."], refused=True, kind="refused")
-    level = hero_level(simulation)
-    before = _gear(simulation, item)
-    after = one_tier(simulation, before)
-    if after is None:  # no number changes anywhere: refused, and nothing is paid
+    better = made_better(simulation, _s(item.get("item_id")), _gear(simulation, item))
+    if better is None:  # no number changes anywhere: refused, and nothing is paid
         return TradeOutcome(lines=[f"The {item_name} is as good as that work can make it."],
                             refused=True, kind="refused")
-    # what the hero reads now: the row's numbers and its properties' strengths (a ring's grow by steps)
-    old_row = {**gear.row_for(before, level), **gear.bonuses_for(before, level)}
-    new_row = {**gear.row_for(after, level), **gear.bonuses_for(after, level)}
     needed = [_d(row) for row in _l(recipe.get("materials"))]
     by_definition = {definition_id_of(row): row_id for row_id, row in carried.items()}
     needed = [{**row, "item_id": by_definition.get(_s(row.get("item_id")), _s(row.get("item_id")))} for row in needed]
@@ -710,14 +705,11 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     changes: list[StateChange] = ([PurseChanged(delta_copper=-price, reason=f"{label} from {name}",
                                                 counterparty=_paid_to(simulation, provider))] if price else [])
     changes += [ItemRemoved(item_id=_s(row.get("item_id")), quantity=int(row.get("quantity") or 1)) for row in needed]
-    changes.append(ItemImproved(item_id=_s(item.get("item_id")), tier=tier + 1, new_item_id=gear.instance_id(after),
-                                gear=after))
+    changes.append(better.change)
     changes.append(TradeRemembered(provider_id=_s(provider.get("provider_id")), provider_name=name, deal="bought",
                                    what=f"{label}: {item_name}", copper=price))
-    gains = ", ".join(f"{key.replace('_', ' ')} {old_row.get(key, 0)} to {value}" for key, value in new_row.items()
-                      if value != old_row.get(key)) or "the gain shows as you grow into it"
     return TradeOutcome(changes=changes, kind="bought", lines=[
-        f"{name} works on your {item_name} for {coins(price, simulation)}: it is tier {tier + 1} now ({gains})."])
+        f"{name} works on your {item_name} for {coins(price, simulation)}: it is tier {tier + 1} now ({better.gains})."])
 
 
 def paid_by(simulation: Mapping[str, Any], shop: Mapping[str, Any]) -> str:

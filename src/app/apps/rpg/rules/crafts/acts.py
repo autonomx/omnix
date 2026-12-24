@@ -1,6 +1,6 @@
 """Everything the hero can do in a trade, by name (docs/rpg/design/professions.md, section 10). Pure.
 
-``make`` a thing, ``take_apart`` one, take a ``lesson``, learn a ``pattern``, ``study`` a named work, or ``leave`` a
+``make`` a thing, ``take_apart`` or ``improve`` one, take a ``lesson``, learn a ``pattern``, ``study`` a named work, or ``leave`` a
 trade. Each is an ``Outcome``: what it changes, its lines, its minutes, or a refusal, which may ask (section 6.1).
 """
 from __future__ import annotations
@@ -10,12 +10,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
-from app.apps.rpg.rules.crafts import apart, making, materials as M, patterns, recipes, teachers, trades as T
+from app.apps.rpg.rules.crafts import apart, improving, making, materials as M, patterns, recipes, teachers, trades as T
 from app.apps.rpg.rules.crafts.asking import Questions
 from app.apps.rpg.rules.economy.livelihood import Outcome
 
 MAKE, TAKE_APART, LESSON, PATTERN, STUDY, LEAVE = "make", "take_apart", "lesson", "pattern", "study", "leave"
-ACTS = (MAKE, TAKE_APART, LESSON, PATTERN, STUDY, LEAVE)
+IMPROVE = "improve"
+ACTS = (MAKE, TAKE_APART, IMPROVE, LESSON, PATTERN, STUDY, LEAVE)
 STUDY_MINUTES = 120
 
 
@@ -103,6 +104,8 @@ def act(simulation: Mapping[str, Any], what: str, *, target_id: str = "", second
 
     if what == TAKE_APART:
         return apart.take_apart(simulation, target_id, turn_key=turn_key, now=now, agreed=agreed)
+    if what == IMPROVE:
+        return improving.improve(simulation, target_id, agreed=agreed)
     if what == STUDY:
         return study(simulation, target_id)
     if what == LEAVE:
@@ -138,5 +141,5 @@ def _pattern(simulation: Mapping[str, Any], definition_id: str, npc_id: str, now
     return patterns.learn(simulation, npc_id, definition_id, now=now)
 
 
-__all__ = ["ACTS", "LEAVE", "LESSON", "MAKE", "PATTERN", "STUDY", "STUDY_MINUTES", "TAKE_APART", "act", "named_work",
+__all__ = ["ACTS", "IMPROVE", "LEAVE", "LESSON", "MAKE", "PATTERN", "STUDY", "STUDY_MINUTES", "TAKE_APART", "act", "named_work",
            "told_first", "why_no_study"]

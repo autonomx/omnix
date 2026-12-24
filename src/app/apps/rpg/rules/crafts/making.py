@@ -88,11 +88,12 @@ def needs_told(simulation: Mapping[str, Any], made: Mapping[str, Any]) -> str:
                      for key, count in {**made["units"], **made["items"]}.items())
 
 
-def _short_line(simulation: Mapping[str, Any], made: Mapping[str, Any], short: Mapping[str, int]) -> str:
+def short_line(simulation: Mapping[str, Any], made: Mapping[str, Any], short: Mapping[str, int], *, to: str = "make"
+               ) -> str:
     lacks = ", ".join(f"{lack} more {M.input_name(simulation, key, made['items'])}" for key, lack in short.items())
     told = [line for line in (stands.where_told(simulation, key) for key in short if key in made["units"]) if line]
     where = f" {' '.join(dict.fromkeys(told))}" if told else ""
-    return f"To make {made['name']} you need {needs_told(simulation, made)}; you lack {lacks}.{where}"
+    return f"To {to} {made['name']} you need {needs_told(simulation, made)}; you lack {lacks}.{where}"
 
 
 def station_for(simulation: Mapping[str, Any], station: str) -> tuple[dict[str, Any], bool]:
@@ -157,7 +158,7 @@ def considered(simulation: Mapping[str, Any], definition_id: str, number: int = 
     if made.get("stopped"):
         return {**out, "why": made["stopped"]}
     if out["short"]:
-        return {**out, "why": _short_line(simulation, made, out["short"])}
+        return {**out, "why": short_line(simulation, made, out["short"])}
     why, keeper, own, rent = station_problem(simulation, made["name"], made["station"], minutes)
     return {**out, "why": why, "keeper": keeper, "at_own": own, "rent": rent}
 
@@ -355,5 +356,5 @@ def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, n
 
 
 __all__ = ["amount_told", "considered", "craft", "difficulty", "last_asked", "may_make", "needs_told", "odds",
-           "parts_asked", "plan_key", "plan_told", "rent_of", "station_for", "station_problem", "station_word", "step_of", "terms_of",
+           "parts_asked", "plan_key", "plan_told", "rent_of", "short_line", "short_of", "station_for", "station_problem", "station_word", "step_of", "terms_of",
            "with_gear"]

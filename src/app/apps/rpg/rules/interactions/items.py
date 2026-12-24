@@ -553,8 +553,9 @@ def is_worn(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
 def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[str, ...]:
     """What these rules let the hero do with a carried thing: use it (food or drink, or a thing used up whose effect
     works now; a bomb in a fight), put it on or away (it has a place), drop it,
-    offer it for sale (the trade rule finds the buyer, or says there is none), or take it apart (professions.md, 4.1)."""
-    from app.apps.rpg.rules.crafts import apart
+    offer it for sale (the trade rule finds the buyer, or says there is none), or take it apart or improve it
+    (professions.md, 4.1 and 7)."""
+    from app.apps.rpg.rules.crafts import apart, improving
     from app.apps.rpg.rules.interactions.gear import used_up
     from app.apps.rpg.rules.powers import learning, wards
 
@@ -569,7 +570,8 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)
                        or writings.held(simulation, item)):
         usable = ("use",)  # read it
-    return (*usable, *wearable, "drop", "sell", *(("take_apart",) if apart.can_be(simulation, item) else ()))
+    return (*usable, *wearable, "drop", "sell", *(("improve",) if improving.can_be(simulation, item) else ()),
+            *(("take_apart",) if apart.can_be(simulation, item) else ()))
 
 
 __all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "equip_item", "in_a_fight", "inventory_items", "is_worn", "kind_of", "pack_actions", "pick_up", "pools_after_leaving",

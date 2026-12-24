@@ -19,10 +19,12 @@ LISTED = 12  # the things of a trade the intent prompt is shown (section 12)
 _THING = frozenset({"item", "offer"})
 # what each act is aimed at; "" is nothing
 AIMED_AT: dict[str, frozenset[str]] = {
-    acts.MAKE: _THING, acts.TAKE_APART: frozenset({"item"}), acts.STUDY: frozenset({"item"}),
+    acts.MAKE: _THING, acts.TAKE_APART: frozenset({"item"}), acts.IMPROVE: frozenset({"item"}),
+    acts.STUDY: frozenset({"item"}),
     acts.LESSON: frozenset({"person"}), acts.PATTERN: _THING, acts.LEAVE: frozenset(),
 }
 _ASKS = {acts.MAKE: "What do you want to make?", acts.TAKE_APART: "What do you want to take apart?",
+         acts.IMPROVE: "What do you want to improve?",
          acts.STUDY: "What do you want to study?", acts.PATTERN: "What do you want to learn to make?"}
 
 

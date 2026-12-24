@@ -267,7 +267,7 @@ The hero takes apart a thing they carry, at the station it is made at.
 
 - Only a made thing of a kind that can be made; not a unique, not a quest's item in use, not what is lent, hired, pledged or worn.
 - It takes half the hours the thing takes to make. The piece is gone.
-- **What comes back:** units of the groups of its recipe worth 30% of its value at base prices, rounded down for each. A cheap thing gives nothing. What the hero has no room for (8.2) is left
+- **What comes back:** units of the groups of its recipe worth 30% of its value at base prices, rounded down for each. Where a shop of the world asks less for one than its value, 30% of that: a cheap thing gives nothing. What the hero has no room for (8.2) is left
   behind and lost, and they are asked before they begin (6.1).
 - **The pattern:** a check, as in making it, one difficulty lower. Failed, the piece has still shown something: from the **second** piece of the same definition on, taking
   one apart always teaches it. The hero's level has to be high enough for the thing, or taking it apart teaches nothing, which is said before it is done; one who took two apart too early learns from the next, once they have the level.
@@ -301,6 +301,8 @@ An exact input is what makes a recipe a reason to go somewhere: "the horn of a m
 much at another:
 
 1. The inputs are to be worth `RECIPE_INPUT_K` (80%) of everything that comes out, at the hero's level, as for the code's shapes. That is the band of principle 4.
+   Where the cheapest shop of the world asks more for the thing than its value, what comes out counts at that price: a shop buys at a share of its own price, and a potion worth 40 that
+   one sells for 300 could otherwise be brewed for 32 and sold for 150 (found by the measuring of step 7).
 2. The exact items count at what the ones given are worth, piece by piece (`gear_items.value_of`). A blade of the hero's first days is a cheap blade, whatever their level now.
 3. The goods make up the rest by their shares, rounded up, at least one unit of each group. When the exact items alone are worth the 80% or more, the rest is nothing and each group
    takes its one unit. Such a piece costs more than it need, never less: it can't leave the band on the side that matters. The release warns when the inputs are worth more than
@@ -400,7 +402,7 @@ these acts:
   | the plan of a piece: station, hours, rent, goods, the odds, and the number when it isn't the one named (5.4) | `plan:<definition>:<number>` | 1 |
   | giving up a trade (3.2) | `leave:<trade>` | 1 |
   | what comes out of a thing taken apart, what of it can't be carried, and when it can teach nothing (4.3) | `apart:<item id>` | 1 |
-  | the last of its kind (3.2) | `last:<definition>` | 1; from step 6 on also for an exact input, from step 8 on also for an improvement |
+  | the last of its kind (3.2) | `last:<definition>` | 1; from step 6 on also for an exact input. An improvement takes goods and creatures' parts alone, so it loses nothing that is the last of its kind; `part:` asks about the parts |
   | more than 20% lost to rounding (5.2) | `rounding` | 6 |
   | a part that a quest or an upgrade offer names (5.2) | `part:<definition>` | 6 |
   | an own improvement: hours, rent, goods and the numbers it changes (7) | `improve:<item id>` | 8 |
@@ -499,13 +501,16 @@ Units don't grow with the hero's level. They are goods, and goods have the marke
 
 | Good | A full stand, in units: poor / fair / rich | A plain go's units come back in |
 |---|---|---|
-| timber | 24 / 48 / 72 | 6 days |
-| materials | 9 / 15 / 24 | 3 days |
-| medicine | 2 / 4 / 6 | 3 days in spring and summer; 6 in early spring, early autumn and late autumn; not in winter |
-| stone | 60 / 100 / 160 | 4 days |
-| metal | 8 / 16 / 24 | 6 days |
-| fuel | 60 / 120 / 180 | 6 days |
-| luxury | 1 / 2 / 3 | 20 days |
+| timber | 12 / 24 / 36 | 9 days |
+| materials | 6 / 9 / 15 | 6 days |
+| medicine | 2 / 3 / 5 | 5 days in spring and summer; 10 in early spring, early autumn and late autumn; not in winter |
+| stone | 30 / 50 / 80 | 6 days |
+| metal | 4 / 8 / 12 | 10 days |
+| fuel | 30 / 60 / 90 | 9 days |
+| luxury | 1 / 1 / 2 | 30 days |
+
+These are about half of what the plan first had. The measuring of step 7 found that a village whose one ground bears four goods paid a gatherer half as much again as a day's
+work, for five hours of it.
 
 - **How rich a ground is:** `fair`, unless the author says otherwise. The map gives a size to towns only, so it can't say. A row of `yields` is a good with, if the author
   likes, `rich: poor, fair or rich`. Nothing else about a stand is the author's.
@@ -513,7 +518,7 @@ Units don't grow with the hero's level. They are goods, and goods have the marke
   has come back since is worked out when it is read, never past full, and only whole units can be taken; the sixtieths are kept, so going often doesn't lose any. A row that is
   full again is dropped the next time the place is gathered at. No tick runs for it.
 - **What comes back** is a day's share for each day after the row's day up to today: a plain go's units over the days of the table, by the season that day was in. In sixtieths every share is a whole number:
-  timber and materials 60, stone and fuel 150, metal 20, luxury 3, medicine 20 or 10 or 0. So six days bring back two metal exactly.
+  timber 40, materials 30, stone and fuel 100, metal 12, luxury 2, medicine 12 or 6 or 0. So ten days bring back two metal exactly.
   The seasons are the six of `foundation/core/seasons.py` with the world's own lengths (`season_on` on its calendar): so many days of each between the two dates, whole
   years by their sum. A season the world gives no days adds nothing. Only medicine asks for the season; for the rest every day is the same.
 - The weather's effect on foraging (weather-and-seasons.md) applies to medicine on the check, as it does for food.
@@ -873,6 +878,14 @@ give most, of the things to be had there, with the hours of 3.5 and the travelli
 used, by which of the three ways the last was learned, and where the way to master was closed. A hero who does nothing but their trade and has a teacher is `able` in 8 to 15 days of the calendar when played well and in at most 45 plainly, one without a teacher in no more than 40 when played well (a trade that takes a teacher or a master, by 3.3, is played with one only; where the world has none it is left out of the count and named), and nobody is a master
 in fewer than 40. A trade with nothing to make, which masonry is before there are works, takes the 20 days of lessons alone and isn't counted. **If it fails** the first figure to change is a lesson's 2 points, then the 40 and 160; the limit of 5 a day stays.
 
+**What was measured** (`scripts/rpg_trades_sim.py`, `scripts/rpg_trades_practice.py`; the fixture worlds and the three published ones):
+
+- Every band holds. A bought-in day at the bench pays next to nothing: a made piece sells for about two thirds of what its goods cost, for a master too. What pays is gathering one's own goods first
+  (at most 0.48 of a quest's reward) and gathering alone (at most 0.94 of a day's work, in Aurelia).
+- Three figures were changed for it: a recipe is sized by a shop's price where that is the higher (5.1), a cheap thing gives back no more than it is sold for (4.3), and the stands of 8.3 were halved.
+- `able` takes 8 to 11 days with a teacher and 8 to 39 without; plainly 20 to 22. A master takes 62 or more days where one teaches, and some 255 to 265 alone.
+- Fine work has nothing to make in Aurelia and Vesper-9, and in Market Road only what can't be begun without a teacher. Weaving and cooking stop at `able` in all three, since nothing above common can be made.
+
 ## 15. Build order
 
 | Step | What | Model gate |
@@ -904,7 +917,7 @@ Playthrough scenarios (31 to 40 came with the tenth draft, 41 to 45 with the ele
    same numbers. A rare sword that comes out rougher is uncommon and no masterpiece.
 9. A wyrm's scale in a cloak resists fire in the next fight; a second special material is refused before anything is spent.
 10. Parts are used from the cheapest, and one that a quest asks for isn't without asking.
-11. Metal in a mine until the stand is empty; back after six days for one go; herbs in winter don't come back.
+11. Metal in a mine until the stand is empty; back after ten days for one go; herbs in winter don't come back.
 12. A hero on foot in a quarry goes home with two of stone and the rest is still there; with a cart they take the whole go; with a full pack they are told before the two hours. Two hours of gathering that finds nothing and eight for an employer; a tenth hour is the last, and neither work, a go nor a piece can be begun. The next day all can.
 13. An order taken. The same thing bought and handed over is a gift and pays nothing; one made and one bought lie apart in the pack; the made one is paid from the contract, also after it was dropped, picked up and improved.
 14. An own improvement up to the third tier as `able`; the fourth refused.

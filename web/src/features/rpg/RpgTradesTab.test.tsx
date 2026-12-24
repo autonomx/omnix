@@ -105,6 +105,14 @@ describe('taking a thing of the pack apart', () => {
     });
   });
 
+  it('sends the card for improving it in the same way', () => {
+    const improve = { ...card, act: 'improve' };
+    const actions = buildSelectedItemActions({
+      item: { ...item, actions: ['improve'], turnCards: { improve: { command: 'I improve the Sword.', card: improve } } }, selectedSessionId: 'session-1',
+    });
+    expect(actions).toEqual([expect.objectContaining({ kind: 'improve', label: 'Improve', mode: 'card', payload: improve })]);
+  });
+
   it('is not offered without a card', () => {
     expect(buildSelectedItemActions({ item, selectedSessionId: 'session-1' }).map((one) => one.kind)).toEqual(['drop']);
   });

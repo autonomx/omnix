@@ -156,7 +156,7 @@ class ReadingSlots(BaseModel):
     trip: Literal["", "go_on", "rejoin", "give_up"] = ""
     # What the hero does in a trade (professions.md, section 10); unset is making a thing. And the trade a lesson or a
     # giving up is about.
-    craft: Literal["", "make", "take_apart", "study", "lesson", "pattern", "leave"] = ""
+    craft: Literal["", "make", "take_apart", "improve", "study", "lesson", "pattern", "leave"] = ""
     trade: Literal["", "smithing", "carpentry", "weaving", "fine_work", "healing", "cooking", "masonry"] = ""
     # The carried material a line puts into the piece by name (5.3): "a cloak with the wyrm's scale".
     with_thing: str = Field(default="", alias="with", max_length=160)

@@ -15,6 +15,8 @@ each built to test one situation, and checks the plan's bands:
 - the calendar (section 11) is reported: the events begun by kind and the fairs held;
 - livelihoods (section 13 and 14): a day's paid work at most the level's quest reward per day in every market, and
   no recipe's output worth more than its inputs at base prices by more than a quarter, at levels 1, 5 and 10;
+- trades (professions.md, section 14): on every fixture campaign the day's money of a maker and a gatherer
+  (``rpg_trades_sim.py``) and the days a trade takes (``rpg_trades_practice.py``);
 - businesses and stakes (section 19): in every fixture market a stall of the hero's, stocked with a good the market
   wants at no margin, and a stake in a seller, run 60 days: coin conserved, the stall sells, its takings a day after
   its hand and upkeep at most the level 1 quest reward a day, and the stake's dividends a day at most the same;
@@ -36,7 +38,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from app.apps.rpg.foundation.state import coin_book as B  # noqa: E402
 from app.apps.rpg.rules.economy import figures as F  # noqa: E402
@@ -302,6 +304,23 @@ def livelihoods() -> dict[str, Any]:
     return {"name": "livelihoods", "recipes": recipes, "broken": broken}
 
 
+def trades() -> list[dict[str, Any]]:
+    """The trades' bands on every fixture campaign that has markets."""
+    import rpg_trades_practice
+    import rpg_trades_sim
+
+    from app.apps.rpg.session.campaign_state import upcast_campaign_document
+
+    found = []
+    for path in sorted(FIXTURES.glob("*.json.gz")):
+        document = upcast_campaign_document(json.loads(gzip.decompress(path.read_bytes())))
+        simulation = document.get("simulation_state") or {}
+        if ((simulation.get("world_model") or {}).get("economy") or {}).get("settlements"):
+            name = path.name.split(".")[0]
+            found += [rpg_trades_sim.bands(name, simulation), rpg_trades_practice.counts(name, simulation)]
+    return found
+
+
 BUSINESS_DAYS = 60
 BUSINESS_UNITS = 30
 STAKE = 100
@@ -447,6 +466,7 @@ def run_all(days: int = 360) -> list[dict[str, Any]]:
                                every_route=bool(how.get("every_route"))))
     reports.append(losses_by_danger())
     reports.append(livelihoods())
+    reports += trades()
     reports.append(businesses(min(days, BUSINESS_DAYS)))
     reports.append(crime())
     return reports

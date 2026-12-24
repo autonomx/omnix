@@ -25,11 +25,11 @@ BEARS: dict[str, tuple[str, ...]] = {
 GOODS = ("timber", "metal", "stone", "medicine", "materials", "fuel", "luxury")  # what a ground can bear at all
 DARK = frozenset({"mine", "cave"})  # where a light is carried at any hour
 RICH = {"poor": 0, "fair": 1, "rich": 2}
-FULL = {"timber": (24, 48, 72), "materials": (9, 15, 24), "medicine": (2, 4, 6), "stone": (60, 100, 160),
-        "metal": (8, 16, 24), "fuel": (60, 120, 180), "luxury": (1, 2, 3)}
+FULL = {"timber": (12, 24, 36), "materials": (6, 9, 15), "medicine": (2, 3, 5), "stone": (30, 50, 80),
+        "metal": (4, 8, 12), "fuel": (30, 60, 90), "luxury": (1, 1, 2)}
 PLAIN_GO = {"metal": 2, "timber": 6, "stone": 10, "medicine": 1, "materials": 3, "fuel": 15, "luxury": 1}
-A_DAY = {"timber": 60, "materials": 60, "stone": 150, "fuel": 150, "metal": 20, "luxury": 3}  # sixtieths of a unit
-MEDICINE_A_DAY = {"spring": 20, "summer": 20, "early_spring": 10, "early_autumn": 10, "late_autumn": 10, "winter": 0}
+A_DAY = {"timber": 40, "materials": 30, "stone": 100, "fuel": 100, "metal": 12, "luxury": 2}  # sixtieths of a unit
+MEDICINE_A_DAY = {"spring": 12, "summer": 12, "early_spring": 6, "early_autumn": 6, "late_autumn": 6, "winter": 0}
 GATHERS = {"metal": T.SMITHING, "timber": T.CARPENTRY, "medicine": T.HEALING, "stone": T.MASONRY}  # the trade that
 #            finds a good better (3.1)
 THIRDS = {C.ABLE: 1, C.MASTER: 2}

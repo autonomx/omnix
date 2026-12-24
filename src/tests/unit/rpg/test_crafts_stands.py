@@ -78,16 +78,16 @@ def later(doc: dict[str, Any], days: int) -> dict[str, Any]:
 def test_a_go_takes_from_the_stand_and_the_stand_comes_back(broad: None) -> None:
     doc = wild()
     simulation = doc["simulation_state"]
-    assert stands.stands(simulation, WILD) == {"materials": 15, "medicine": 4, "timber": 48}
+    assert stands.stands(simulation, WILD) == {"materials": 9, "medicine": 3, "timber": 24}
     found = go(doc, "timber", usual)
     assert not found.refused and found.minutes == F.GATHER_MINUTES, found.lines
     assert set(taken(found).values()) <= {6, 8}
     after = reduce(doc, found.changes)[0]
     left = stands.stands(after["simulation_state"], WILD)["timber"]
-    assert left == 48 - sum(taken(found).values())
+    assert left == 24 - sum(taken(found).values())
     assert after["simulation_state"]["crafts"]["hours"]["minutes"] == F.GATHER_MINUTES
-    assert stands.stands(later(after, 2)["simulation_state"], WILD)["timber"] == left + 2
-    assert stands.stands(later(after, 90)["simulation_state"], WILD)["timber"] == 48
+    assert stands.stands(later(after, 3)["simulation_state"], WILD)["timber"] == left + 2  # two thirds of one a day
+    assert stands.stands(later(after, 90)["simulation_state"], WILD)["timber"] == 24
 
 
 def test_a_stand_worked_out_says_when_there_is_more(broad: None) -> None:
@@ -109,7 +109,7 @@ def test_medicine_grows_by_the_season() -> None:
     simulation = doc["simulation_state"]
     today = T.today(simulation)
     year = [stands._come_back(simulation, "medicine", day, day + 1) for day in range(today, today + 400)]
-    assert set(year) == {0, 10, 20}
+    assert set(year) == {0, 6, 12}
     # the days by themselves come to what the years by their sum do
     assert stands._come_back(simulation, "medicine", today, today + 400) == sum(year)
 
@@ -150,13 +150,13 @@ def test_an_authors_yields_replace_what_the_kind_of_ground_bears() -> None:
     doc = wild()
     world = doc["simulation_state"]["world_model"]
     world["professions"] = {"yields": [{"place": WILD, "goods": [{"good": "metal", "rich": "poor"}]}]}
-    assert stands.stands(doc["simulation_state"], WILD) == {"metal": 8}
+    assert stands.stands(doc["simulation_state"], WILD) == {"metal": 4}
     refused = go(doc, "timber")
     assert refused.refused and "This ground bears no" in refused.lines[0]
     # a settlement can be given one, and has none by itself
     assert stands.stands(doc["simulation_state"], CITY) == {}
     world["professions"]["yields"].append({"place": CITY, "goods": [{"good": "stone", "rich": "rich"}]})
-    assert stands.stands(doc["simulation_state"], CITY) == {"stone": 160}
+    assert stands.stands(doc["simulation_state"], CITY) == {"stone": 80}
 
 
 def _finds(doc: dict[str, Any], *things: dict[str, Any], **where: str) -> dict[str, Any]:
@@ -214,7 +214,7 @@ def test_the_page_says_what_the_ground_gives_and_gathers_it() -> None:
     rows = {row["good"]: row for row in trades_view(doc)["ground"]}
     assert set(rows) == {"materials", "medicine", "timber"}
     timber = rows["timber"]
-    assert timber["units"] == 48 and timber["room"] == 3 and timber["take"]["why_not"] == ""
+    assert timber["units"] == 24 and timber["room"] == 3 and timber["take"]["why_not"] == ""
     assert timber["take"]["card"]["family"] == "provision" and timber["take"]["card"]["slots"] == {"provision": "gather", "good": "timber"}
     assert trades_view(forge_city())["ground"] == []
 

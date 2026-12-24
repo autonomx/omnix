@@ -178,6 +178,15 @@ def exact_items(own: Mapping[str, Any]) -> dict[str, int]:
     return {_s(_d(one).get("item_id")): max(1, _i(_d(one).get("quantity"), 1)) for one in _l(own.get("items"))}
 
 
+def work_units(simulation: Mapping[str, Any], made: Mapping[str, Any], added: int) -> dict[str, int]:
+    """The units of a recipe's groups that work adding ``added`` to its piece takes: 80% of it, at least one of each.
+    A named recipe of exact items alone takes what the piece's own shape does; {} when nothing says what."""
+    shape = shape_of(_d(made.get("row")))
+    shares = _d(made.get("shares")) or (shape[2] if shape else {})
+    bases = {group: group_base(simulation, group) for group in shares}
+    return {} if not all(bases.values()) else _units(max(0, added) * F.RECIPE_INPUT_K, shares, bases)
+
+
 def _asks(own: Mapping[str, Any], rarity: str) -> tuple[str, bool]:
     """(the level of the trade a thing asks, whether it asks a pattern): its rarity's, or its named recipe's own."""
     level = _s(own.get("level")) if own.get("level") in T.LEVELS else T.NEEDS.get(rarity, "")
@@ -189,7 +198,7 @@ def recipe(simulation: Mapping[str, Any], definition_id: str, *, number: int = 0
     (``count`` of it, ``bundles`` for shots) and its worth, the units of each group, the exact items, and what it asks
     of the hero (``level``, ``pattern``); {"refused": why} when it can't be made."""
     from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear_items import definition, hero_level, instance_row
+    from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition, hero_level, instance_row
 
     row = definition(simulation, definition_id)
     if not row:
@@ -227,13 +236,16 @@ def recipe(simulation: Mapping[str, Any], definition_id: str, *, number: int = 0
             hours = 1 if bundles <= BUNDLES_AN_HOUR else 2
         out = shots.bundle * bundles
     else:
-        worth = out * _i(_d(instance_row(simulation, row, level=hero_level(simulation)).get("gear")).get("value"))
+        # What a shop asks for it, where that is more: a shop buys at a share of its own price, not of the value.
+        worth = out * max(_i(_d(instance_row(simulation, row, level=hero_level(simulation)).get("gear")).get("value")),
+                          cheapest_offer(simulation, definition_id) or 0)
     rest = max(0, worth * F.RECIPE_INPUT_K - items_worth(simulation, items) * F.K) if items else worth * F.RECIPE_INPUT_K
     rarity = _s(derived.get("rarity")) or "common"
     level, asks = _asks(own, rarity)
     return {"row": row, "id": definition_id, "name": name, "family": gear.kind_of(kind).family, "kind": kind,
             "trade": _s(own.get("trade")) or T.trade_of(simulation, definition_id, row), "rarity": rarity,
             "station": station, "hours": hours, "worth": worth, "units": _units(rest, shares, bases), "bases": bases,
+            "shares": shares,
             "items": items, "count": out, "bundles": bundles, "number": bundles or 1, "level": level,
             "pattern": asks, "note": _s(own.get("note")), "own": bool(own),
             "shots": bool(shots)}

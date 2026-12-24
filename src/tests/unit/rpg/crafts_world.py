@@ -49,7 +49,7 @@ def forge_city(*, sells: tuple[str, ...] = (SWORD,), level: str = "master") -> d
                                  "service_kinds": ["repair", "upgrade"]}
     world["offers"][SMITH] = [
         {"offer_id": f"offer:{one}", "name": one, "provider_id": SMITH,
-         "price": {"copper": 300}, "effects": {"items_added": [{"item_id": one, "quantity": 1}]}} for one in sells]
+         "price": {"copper": 60 if one == KNIFE else 300}, "effects": {"items_added": [{"item_id": one, "quantity": 1}]}} for one in sells]
     simulation["present_npc_state"] = {"location_id": CITY, "present_npc_ids": [SMITH]}
     return richer(doc)
 
@@ -58,10 +58,10 @@ def richer(doc: dict[str, Any], copper: int = 500_000) -> dict[str, Any]:
     return reduce(doc, [c.PurseChanged(delta_copper=copper, reason="for the test", counterparty="mint:found")])[0]
 
 
-def give(doc: dict[str, Any], definition_id: str, count: int = 1) -> str:
+def give(doc: dict[str, Any], definition_id: str, count: int = 1, *, level: int = 1) -> str:
     """So many of a thing in the hero's pack; its item id."""
     simulation = doc["simulation_state"]
-    row = instance_row(simulation, definition(simulation, definition_id), level=1, quantity=count)
+    row = instance_row(simulation, definition(simulation, definition_id), level=level, quantity=count)
     pack = A.inventory_state_of(A.player_state_of(simulation))["items"]
     pack.append(row)
     return row["item_id"]

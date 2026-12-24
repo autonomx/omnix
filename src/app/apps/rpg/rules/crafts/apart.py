@@ -60,9 +60,13 @@ def kept_whole(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
 
 
 def comes_back(simulation: Mapping[str, Any], item: Mapping[str, Any], made: Mapping[str, Any]) -> dict[str, int]:
-    """The units of its recipe's groups that a piece gives back: 30% of its value in the recipe's shares, each rounded
-    down, never more than went into it."""
+    """The units of its recipe's groups that a piece gives back: 30% of its value (of what a shop asks for one, where
+    that is less) in the recipe's shares, each rounded down, never more than went into it."""
+    from app.apps.rpg.rules.interactions.gear_items import cheapest_offer
+
     value = _i(_d(item.get("gear")).get("value"))
+    asked = cheapest_offer(simulation, made["id"])
+    value = value if asked is None else min(value, asked)
     cost = sum(count * made["bases"][group] for group, count in made["units"].items())
     out = {}
     for group, count in sorted(made["units"].items()):

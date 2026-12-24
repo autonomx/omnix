@@ -1,6 +1,6 @@
 import type { RpgInventoryItemPreview, RpgItemCard } from './rpgUiTypes';
 
-export type RpgItemUiActionKind = 'use' | 'equip' | 'unequip' | 'drop' | 'sell' | 'hand' | 'take_apart';
+export type RpgItemUiActionKind = 'use' | 'equip' | 'unequip' | 'drop' | 'sell' | 'hand' | 'improve' | 'take_apart';
 
 /** A pack action taken from the item panel: a loadout turn (use, equip, take off, drop), a typed turn (sell), or an act
  *  of a trade, which sends the card the game put on the thing (professions.md, 10.3). */
@@ -42,9 +42,13 @@ const ACTIONS: Record<RpgItemUiActionKind, { label: string; detail: (name: strin
   unequip: { label: 'Unequip', detail: (name) => `Put the ${name} away; it stays in your inventory.` },
   drop: { label: 'Drop', detail: (name) => `Put the ${name} down here.` },
   sell: { label: 'Sell', detail: (name) => `Offer the ${name} to someone here who buys.` },
+  improve: { label: 'Improve', detail: (name) => `Make the ${name} a tier better at a station, with your own hands.` },
   take_apart: { label: 'Take apart', detail: (name) => `Take the ${name} apart at a station, for what it is made of.` },
   hand: { label: 'Hand over', detail: (name) => `Hand the ${name} to a companion to wear or wield; it stays yours.` },
 };
+
+// The acts of a trade, offered only with the card the game put on the thing.
+const TRADE_ACTIONS: ReadonlySet<RpgItemUiActionKind> = new Set(['improve', 'take_apart']);
 
 // A preview item, with no game to ask: what any carried thing may offer.
 const PREVIEW_ACTIONS: RpgItemUiActionKind[] = ['use', 'equip', 'drop', 'sell'];
@@ -59,7 +63,7 @@ export function buildSelectedItemActions({ item, selectedSessionId, members = []
     return [];
   }
   const name = item.label;
-  const kinds = item.actions ? item.actions.filter(isActionKind).filter((kind) => kind !== 'hand' && (kind !== 'take_apart' || item.turnCards?.[kind])) : PREVIEW_ACTIONS;
+  const kinds = item.actions ? item.actions.filter(isActionKind).filter((kind) => kind !== 'hand' && (!TRADE_ACTIONS.has(kind) || item.turnCards?.[kind])) : PREVIEW_ACTIONS;
   // A thing the hero can wear or wield can be handed to a member instead (party.md, 5); the rules say if it fits.
   const wearable = kinds.includes('equip') || kinds.includes('unequip');
   const handed: RpgItemUiAction[] = wearable ? members.map((member) => ({

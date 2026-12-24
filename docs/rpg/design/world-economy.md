@@ -1151,7 +1151,8 @@ Q-46 to Q-48).
 - **The balance simulation:**
   - the purse band at 100 and 500 turns, with the new livelihoods among the simulated player's choices;
   - a trade-run band: a run's profit per day of travel no more than 2× the level's quest-reward band per day;
-  - a crafting band (section 14).
+  - a crafting band (section 14), and the trades' own (`professions.md`, section 14): a day at the bench, a month on
+    the grounds and the days a trade takes, by `scripts/rpg_trades_sim.py` and `scripts/rpg_trades_practice.py`.
 - **Cost:** the day's rule within section 21's budgets.
 - **The RPG suites, the playthrough suite and the golden**, with the golden's diff explained per phase, and model gates
   when the writers' prompts change (section 17).
