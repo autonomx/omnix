@@ -520,6 +520,9 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             onOpenLevelChoice={() => choosePanel('character', { character: 'abilities' })}
             onOpenQuests={() => choosePanel('journal', { journal: 'quests' })}
             onApplyLoadoutAction={selectedLiveSessionId ? applyLoadoutAction : undefined}
+            onCardAction={selectedLiveSessionId && !createJobMutation.isPending
+              ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
+              : undefined}
             onSelectCommand={selectCommand}
             partyMembers={partyMembers}
             sessionId={selectedLiveSessionId ?? undefined}

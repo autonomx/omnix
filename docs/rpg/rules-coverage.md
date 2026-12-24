@@ -967,6 +967,7 @@ The reasons are in [professions.md](design/professions.md).
 | `nature.animal_does` | At 25 trust it keeps watch at night, at 40 it tracks, at 70 it fights; it counts as one more in hiding and following | enforced | `rules/nature/animals.py` | `unit/rpg/test_nature_animals.py::test_it_counts_as_one_more_to_be_seen_and_is_no_person` |  |
 | `nature.sold` | A seller of animals has one of each beast the world prices; it joins the hero at 25 trust, and one who has an animal is sold no other | enforced | `rules/nature/sold.py` | `unit/rpg/test_nature_sold.py::test_a_bought_animal_joins_trusting_less_than_one_won` | None is sold back |
 | `nature.bred` | A kind that is only bred and sold runs wild nowhere | enforced | `rules/nature/ranges.py` | `unit/rpg/test_nature_sold.py::test_one_bred_to_be_sold_is_met_nowhere` |  |
+| `nature.animal_told` | The narrator and the play screen are told of the hero's animal in words (its name, kind, place, whether hurt or hungry, its manner), never its trust's number; prose that gives the hero an animal they haven't, puts theirs at their side when it isn't, or calls it dead, is sent back | enforced | `rules/nature/animal_told.py` | `unit/rpg/test_nature_animal_told.py::test_the_narrator_is_told_of_it_and_a_false_claim_is_sent_back` |  |
 
 ## Not our rules
 

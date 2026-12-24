@@ -145,7 +145,7 @@ def food_said(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> s
     return food.in_short(taken)
 
 
-def _lacking(definition: Mapping[str, Any], name: str) -> str:
+def lacking(definition: Mapping[str, Any], name: str) -> str:
     wants = {food.MEAT: "meat", food.PLANTS: "greens"}.get(food.diet_of(definition), "food")
     return f"You haven't a day's {wants} for the {name}: it takes {food.day_kcal(definition)} kcal it will eat."
 
@@ -179,7 +179,7 @@ def attempted(simulation: Mapping[str, Any], *, creature: str, level: int, rank:
     pack = food.in_pack(simulation, definition)
     taken = food.meal(pack, food.day_kcal(definition))
     if not taken:
-        return Try(refused=_lacking(definition, name))
+        return Try(refused=lacking(definition, name))
     if held and not same and not confirmed:
         return Try(refused=f"This ends what you began with the {_s(held.get('name'))}. Go on?", asks=True)
     tried = check(simulation, KIND, creature, turn_key=turn_key, difficulty=_difficulty(simulation, level), bare=True,
@@ -244,5 +244,5 @@ def day_over(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange]
 
 
 __all__ = ["BAD", "DAYS_NEEDED", "KIND", "MINUTES", "Try", "WEEK", "again", "animal_kept", "attempt", "attempted", "comes_at", "day_over",
-           "days_left", "definition_of", "food_said", "near_it", "place_kept", "place_said", "struck", "tameable", "told_a_beast", "tried_today",
+           "days_left", "definition_of", "food_said", "lacking", "near_it", "place_kept", "place_said", "struck", "tameable", "told_a_beast", "tried_today",
            "willing"]

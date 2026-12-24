@@ -63,12 +63,15 @@ def _health(session: Mapping[str, Any]) -> dict[str, Any]:
 
 def _nature(session: Mapping[str, Any]) -> dict[str, Any]:
     """What the hero knows of the floods and wildfires about them, for the writer, and which kinds they know of at all,
-    for the claim check (living-nature.md, section 7). Never the record: it holds the whole course."""
+    for the claim check (living-nature.md, section 7). Never the record: it holds the whole course. And the animal that
+    follows the hero, told the same two ways."""
+    from app.apps.rpg.rules.nature import animal_told
     from app.apps.rpg.rules.nature.claims import facts, telling
 
     simulation = _mapping(_sections.simulation_state_of(session))
-    told = telling(simulation)
-    return {"nature_facts": facts(simulation), **({"nature_told": told} if told else {})}
+    told, animal = telling(simulation), animal_told.told(simulation)
+    return {"nature_facts": facts(simulation), **({"nature_told": told} if told else {}),
+            "animal_facts": animal_told.facts(simulation), **({"animal_told": animal} if animal else {})}
 
 
 def _fact_claims(session: Mapping[str, Any]) -> dict[str, Any]:

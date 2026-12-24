@@ -125,7 +125,7 @@ def _here(simulation: Mapping[str, Any]) -> str:
     return _s(_d(_sections.player_state_of(simulation)).get("location_id"))
 
 
-def _place(simulation: Mapping[str, Any], place: str) -> str:
+def place_name(simulation: Mapping[str, Any], place: str) -> str:
     from app.apps.rpg.rules.wording import in_sentence
 
     return in_sentence(_s(_d(land.places(simulation).get(place)).get("name"))) or "that place"
@@ -207,7 +207,7 @@ def left_at_stop(simulation: Mapping[str, Any], stop: str) -> tuple[list[StateCh
         return [], []
     where = stop if row.get("place") == WITH else _s(row.get("place_id")) or stop
     return ([AnimalChanged(animal_id=row["id"], place=WAITING, place_id=where, apart=1)],
-            [_sentence(simulation, row, f"can't come aboard, and waits at {_place(simulation, where)}.")])
+            [_sentence(simulation, row, f"can't come aboard, and waits at {place_name(simulation, where)}.")])
 
 
 def _minute(simulation: Mapping[str, Any]) -> int:
@@ -304,7 +304,7 @@ def act(simulation: Mapping[str, Any], verb: str, *, name: str = "", minute: int
     if row.get("state") == AWAY:
         return _no(_sentence(simulation, row, "was hurt and has gone off to lick its wounds. It will be back."))
     if not _near(simulation, row):
-        return _no(_sentence(simulation, row, f"isn't here: you left it at {_place(simulation, _s(row.get('place_id')))}."))
+        return _no(_sentence(simulation, row, f"isn't here: you left it at {place_name(simulation, _s(row.get('place_id')))}."))
     if verb == "care":
         return _care(simulation, row, minute // DAY)
     if verb in ("guard", "let_be"):
@@ -332,7 +332,7 @@ def _stay(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> Done:
         return _no(f"You can't leave {called(simulation, row)} on the open road: tell it to stay at a place you can find "
                    "again.")
     return Done([AnimalChanged(animal_id=row["id"], place=STAYING, place_id=here, apart=0)],
-                [_sentence(simulation, row, f"stays at {_place(simulation, here)}, living on what it finds, until you "
+                [_sentence(simulation, row, f"stays at {place_name(simulation, here)}, living on what it finds, until you "
                                             "call it.")], minutes=ORDER_MINUTES)
 
 
@@ -364,4 +364,4 @@ def _care(simulation: Mapping[str, Any], row: Mapping[str, Any], today: int) -> 
 
 __all__ = ["AWAY", "AWAY_DAYS", "CARE_MINUTES", "Done", "FIGHTS", "KEEPS_WATCH", "TRACKS", "VERBS", "act", "admits", "animal",
            "at_hand", "at_side", "called", "comes_along", "day", "definition", "fights", "first_row", "hungry", "hurt",
-           "keeps_watch", "left_at_stop", "manner", "tracks"]
+           "keeps_watch", "left_at_stop", "manner", "place_name", "tracks"]

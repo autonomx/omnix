@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
 import { PersonFigure } from './figures/PersonFigure';
 import { usePicture } from './figures/pictures';
+import { RpgAnimalCard } from './RpgAnimalCard';
 import { RpgAroundYou } from './RpgAroundYou';
 import { RpgCountedValue } from './RpgCountedValue';
 import type { RpgListenTarget, RpgTalkThread } from './api/rpgTalkClient';
@@ -29,6 +30,8 @@ interface RpgPlayerRailProps {
   /** Sends a structured action (a member's path pick, party.md, 5) as its turn. */
   onApplyLoadoutAction?: (request: RpgLoadoutActionRequest) => void;
   onSelectCommand?: (command: string) => void;
+  /** Plays a button's reading as a turn; absent while one runs. */
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
   partyMembers: RpgPartyMemberPreview[];
   /** The live campaign, for the "Around you" strip (ambient-talk.md, 5); none for a preview. */
   sessionId?: string;
@@ -89,6 +92,7 @@ export function RpgPlayerRail({
   onOpenLevelChoice,
   onOpenQuests,
   onApplyLoadoutAction,
+  onCardAction,
   onSelectCommand,
   partyMembers,
   scene,
@@ -146,14 +150,17 @@ export function RpgPlayerRail({
         ) : null}
       </section>
 
-      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onJoinChatter={onJoinChatter} onListen={onListenTalk} onPlay={onPlayTalk} scene={scene} sessionId={sessionId} /> : null}
+      {sessionId ? (
+        <RpgAroundYou onCardAction={onCardAction} onJoin={onJoinTalk} onJoinChatter={onJoinChatter} onListen={onListenTalk}
+          onPlay={onPlayTalk} onSelectCommand={onSelectCommand} scene={scene} sessionId={sessionId} />
+      ) : null}
 
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}
 
       {goals.length ? <GoalList goals={goals} onOpenQuests={onOpenQuests} /> : null}
       <RpgIntrigueGoals intrigue={heroSummary.intrigue} />
 
-      {partyMembers.length ? (
+      {partyMembers.length || heroSummary.animal ? (
         <section className="rpg-card rpg-party-card" aria-label="Party members">
           <p className="eyebrow">Party</p>
           <div className="rpg-list-stack">
@@ -203,6 +210,9 @@ export function RpgPlayerRail({
                 ) : null}
               </article>
             ))}
+            {heroSummary.animal ? (
+              <RpgAnimalCard animal={heroSummary.animal} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
+            ) : null}
           </div>
         </section>
       ) : null}

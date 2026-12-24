@@ -262,6 +262,15 @@ def writer_payload(
         payload["forbidden_rules"].append(
             "land is what the hero has seen or heard of a flood or a wildfire: let it colour the telling; never say how "
             "long it will last or where it will go next, and tell of no other flood or wildfire.")
+    # The animal that follows the hero (living-nature.md, 7).
+    animal = request.metadata.get("animal_told")
+    if isinstance(animal, Mapping) and animal and not dialogue_contract:
+        payload["animal"] = dict(animal)
+        payload["forbidden_rules"].append(
+            "animal is the hero's own beast as it is now, manner being how it is with the hero: a beast, so it has no "
+            "lines and no human thoughts. Tell of it in passing where it would be noticed, and only where it is; when "
+            "at_side is false it isn't in the scene. Never say it dies, leaves or learns anything the evidence doesn't, "
+            "and give the hero no other animal.")
     # How the building the hero is in stands (building-and-places.md, 13).
     place = request.metadata.get("place_told")
     if isinstance(place, Mapping) and place and not dialogue_contract:

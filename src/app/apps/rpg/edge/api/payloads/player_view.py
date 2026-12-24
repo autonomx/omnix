@@ -23,7 +23,7 @@ RUNTIME_VIEW = frozenset({
 _PRIVATE_TOP = frozenset({"simulation_state", "runtime_state", "setup_payload", "campaign_bible_projection"})
 _PRIVATE_STATE = frozenset({"campaign_bible"})
 # The hero's own record, less what the rules keep about them for later (the rest point is fine to show).
-_PLAYER_PRIVATE = frozenset({"progression_log"})
+_PLAYER_PRIVATE = frozenset({"progression_log", "animal", "handling"})  # the last two are said by their own cards
 
 
 def _runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
@@ -132,6 +132,11 @@ def player_session_view(session: Any) -> Any:
     came = help_card(simulation)  # who came by the cells, and what they brought
     if came:
         view["help"] = came
+    from app.apps.rpg.session.turn.animals import panel_card
+
+    animal = panel_card(session)  # the animal that follows the hero, and what it can be told (living-nature.md, 8)
+    if animal:
+        view["animal"] = animal
     reputation = _reputation(simulation)
     if reputation:
         view["reputation"] = reputation

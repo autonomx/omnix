@@ -38,7 +38,7 @@ interface RpgPlayPanelContentProps {
   tableThemeFollows?: RpgTableThemeId;
   /** The map and who is here, on a screen too narrow to keep them beside the story. */
   worldHere?: ReactNode;
-  world: Omit<ComponentProps<typeof RpgWorldPanel>, 'here' | 'onSelectCommand'>;
+  world: Omit<ComponentProps<typeof RpgWorldPanel>, 'animal' | 'here' | 'onCardAction' | 'onSelectCommand'>;
 }
 
 /** What each of the play bar's panels holds. */
@@ -79,7 +79,9 @@ export function RpgPlayPanelContent({
         />
       ) : null}
       {panel === 'journal' ? <RpgNarrativeTabs {...journal} initialTab={journalTab} key={journalTab} /> : null}
-      {panel === 'world' ? <RpgWorldPanel {...world} here={worldHere} onSelectCommand={onSelectCommand} /> : null}
+      {panel === 'world' ? (
+        <RpgWorldPanel {...world} animal={heroSummary.animal} here={worldHere} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
+      ) : null}
       {panel === 'game-master' ? <RpgGameMasterPanel initialTab={gameMasterTab} key={gameMasterTab ?? 'last'} onApplied={onTurnApplied} /> : null}
       {panel === 'voices' ? <RpgVoicesPanel /> : null}
       {panel === 'settings' ? (

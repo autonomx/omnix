@@ -63,6 +63,8 @@ export interface RpgAroundYouState {
   threads?: RpgTalkThread[];
   /** What the hero knows of a flood or a wildfire about them (living-nature.md, 8), a sentence each. */
   signs?: string[];
+  /** The beast being won with food near here (living-nature.md, 5.2), as ``handlingOf`` reads it. */
+  handling?: unknown;
   /** A shortened turn reply left the lines out: read them by id. */
   lines_dropped?: boolean;
   /** A shortened turn reply left the strip out: read it again. */

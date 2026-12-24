@@ -108,6 +108,41 @@ def told_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
     return offered
 
 
+def _pressed(document: Mapping[str, Any], rows: Iterable[Suggestion]) -> list[dict[str, Any]]:
+    """Scene cards as the play screen's own panels play them: the label, the line the log keeps and the reading."""
+    from app.apps.rpg.session.turn.suggestions import dealt
+
+    return [{"label": row["label"], "command": row["command"], "card": row["action"]} for row in dealt(document, list(rows))]
+
+
+def _fighting(simulation: Mapping[str, Any]) -> bool:
+    return _d(_sections.combat_state_of(simulation)).get("active") is True
+
+
+def panel_card(document: Mapping[str, Any]) -> dict[str, Any]:
+    """The hero's animal in the Party panel (section 8), with what it can be told now; {} for none."""
+    from app.apps.rpg.rules.nature.animal_told import card
+
+    simulation = _d(_sections.simulation_state_of(document))
+    return card(simulation, [] if _fighting(simulation) else _pressed(document, told_cards(simulation)))
+
+
+def handling_here(document: Mapping[str, Any]) -> dict[str, Any]:
+    """The beast being won with food, for the "Around you" strip at the place it keeps to (section 8): the days it
+    stands at and those left, and the try, or why there is none now. {} elsewhere, and while a fight is on."""
+    simulation = _d(_sections.simulation_state_of(document))
+    held, today = winning.attempt(simulation), clock(simulation) // DAY
+    if not held or _fighting(simulation) or not winning.near_it(simulation):
+        return {}
+    name, won, left = _s(held.get("name")), len(held.get("days") or ()), winning.days_left(simulation, today)
+    offered = _handle_card(simulation)
+    waits = "" if offered else "It has had enough of you for today." if winning.tried_today(simulation, today) else (
+        winning.lacking(winning.definition_of(simulation, _s(held.get("creature"))), name))
+    return {"name": name, "far": f"knows you {won} of {winning.DAYS_NEEDED} days; "
+                                 + ("this is the last day for it." if left == 1 else f"{left} days are left to win it."),
+            **({"waits": waits} if waits else {}), "offers": _pressed(document, [offered] if offered else [])}
+
+
 def animal_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """The scene's own: a try at the beast being won, and seeing to the animal once a day where it is the worse for wear
     (the rest is on its card in the Party panel)."""
@@ -136,4 +171,5 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     return out
 
 
-__all__ = ["HANDLE", "PREFIX", "animal_cards", "choices", "fight_card", "instead", "tending", "told_cards"]
+__all__ = ["HANDLE", "PREFIX", "animal_cards", "choices", "fight_card", "handling_here", "instead", "panel_card",
+           "tending", "told_cards"]

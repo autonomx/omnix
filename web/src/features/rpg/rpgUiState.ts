@@ -21,6 +21,7 @@ import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
 import { buildOwned, buildPlaceState, buildPlots, buildSettlementWorks, buildWorksHere, type RpgPlaceStatePreview, type RpgSettlementWorksPreview } from './rpgPlaces';
 import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
 import { yourCharacterOf } from './RpgYourCharacter';
+import { animalOf } from './rpgAnimal';
 import { intrigueOf } from './rpgIntrigue';
 
 export interface RpgWorkspaceState {
@@ -296,6 +297,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const yourCharacter = yourCharacterOf(session);
   const owned = buildOwned(session as Record<string, unknown> | undefined);
   const intrigue = intrigueOf(session);
+  const animal = animalOf(session);
   const carried = recordValue(recordValue(session?.purse)?.load);
   const bulk = firstNumber(carried?.bulk);
   const capacity = firstNumber(carried?.capacity);
@@ -304,7 +306,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
     origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
-    ...(ails.length ? { conditions: ails } : {}), ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(owned ? { owned } : {}), ...(intrigue ? { intrigue } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
+    ...(ails.length ? { conditions: ails } : {}), ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(owned ? { owned } : {}), ...(intrigue ? { intrigue } : {}), ...(animal ? { animal } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
   };
 }
 

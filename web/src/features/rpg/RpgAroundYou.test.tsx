@@ -59,6 +59,24 @@ describe('RpgAroundYou', () => {
     expect(screen.queryByText(/No one near you is talking/)).toBeNull();
   });
 
+  it('says how far a beast is won, and plays the try or says why it must wait', async () => {
+    const card = { family: 'animal', target_id: 'animal:handle' };
+    const handling = { name: 'grey wolf', far: 'knows you 1 of 3 days; 6 days are left to win it.' };
+    aroundYou.mockResolvedValue({ shown: false, threads: [], handling: { ...handling,
+      offers: [{ label: 'Handle the grey wolf (Trail Ration)', command: 'I hold out food to the grey wolf.', card }] } });
+    const onCardAction = vi.fn();
+    const { unmount } = renderWithProviders(<RpgAroundYou onCardAction={onCardAction} onSelectCommand={vi.fn()} sessionId="c1" />);
+    const group = await screen.findByRole('group', { name: 'Winning the grey wolf' });
+    expect(group).toHaveTextContent('knows you 1 of 3 days');
+    fireEvent.click(screen.getByRole('button', { name: /Handle the grey wolf/ }));
+    expect(onCardAction).toHaveBeenCalledWith('I hold out food to the grey wolf.', card);
+    unmount();
+    aroundYou.mockResolvedValue({ shown: false, threads: [], handling: { ...handling, waits: 'It has had enough of you for today.', offers: [] } });
+    renderWithProviders(<RpgAroundYou onSelectCommand={vi.fn()} sessionId="c2" />);
+    expect(await screen.findByText('It has had enough of you for today.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Handle/ })).toBeNull();
+  });
+
   it('shows the gist while the lines are written, and nothing while both talk settings are off', async () => {
     aroundYou.mockResolvedValue({ shown: true, threads: [{ ...THREAD, state: 'pending', lines: [] }] });
     const { unmount } = renderWithProviders(<RpgAroundYou onPlay={vi.fn()} sessionId="c1" />);
