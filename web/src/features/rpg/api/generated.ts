@@ -15087,7 +15087,7 @@ export interface components {
              * Cause
              * @enum {string}
              */
-            cause: "fire" | "war" | "arson" | "author" | "pulled_down" | "repair";
+            cause: "fire" | "flood" | "war" | "arson" | "author" | "pulled_down" | "repair";
             /**
              * Condition
              * @enum {string}

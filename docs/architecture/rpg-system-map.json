@@ -1249,7 +1249,7 @@
       "id": "nature",
       "label": "Living nature",
       "layer": "rules",
-      "summary": "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for every meeting, hunt and road. Coming into a region shows one line of a creature on the move there (signs.py, read at the turn's end by session/turn/seen.py), and people talk of it. Floods and wildfires: where one can begin (land.py), when, and its whole course worked out as it begins (course.py). One look ahead (course.Ahead), made from the campaign as the turn found it, serves the whole turn, and the day's turn-over writes the rows whose day has come (day.py). What the hero saw or heard of one is kept beside its course (known.py), and the map, the planner and the narrator (claims.py) read that alone. An event closes the country's roads (roads.py, asked by ways.road_open for whoever goes), costs those who stay (staying.py) and stops a wait or a night where it comes (session/turn/nature_stop.py), drives creatures to other ground (driven.py), leaves burnt ground poorer and then richer (burnt.py) and is told on from where it is (news.py). It brings situations the hero can win something by (situations.py), and the game master may propose one where the weather would let one begin (proposed.py).",
+      "summary": "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for every meeting, hunt and road. Coming into a region shows one line of a creature on the move there (signs.py, read at the turn's end by session/turn/seen.py), and people talk of it. Floods and wildfires: where one can begin (land.py), when, and its whole course worked out as it begins (course.py). One look ahead (course.Ahead), made from the campaign as the turn found it, serves the whole turn, and the day's turn-over writes the rows whose day has come (day.py). What the hero saw or heard of one is kept beside its course (known.py), and the map, the planner and the narrator (claims.py) read that alone. An event closes the country's roads (roads.py, asked by ways.road_open for whoever goes), costs those who stay (staying.py) and stops a wait or a night where it comes (session/turn/nature_stop.py), drives creatures to other ground (driven.py), leaves burnt ground poorer and then richer (burnt.py) and is told on from where it is (news.py). It brings situations the hero can win something by (situations.py), and the game master may propose one where the weather would let one begin (proposed.py). What it does to a settlement's buildings is the places' (rules/places/causes.py).",
       "paths": [
         "src/app/apps/rpg/rules/nature/",
         "src/app/apps/rpg/foundation/state/nature_book.py",
@@ -1287,6 +1287,8 @@
         "src/tests/unit/rpg/test_nature_trade.py",
         "src/tests/unit/rpg/test_nature_driven.py",
         "src/tests/unit/rpg/test_nature_after.py",
+        "src/tests/unit/rpg/test_nature_situations.py",
+        "src/tests/unit/rpg/test_nature_settlements.py",
         "src/tests/rpg/playthrough/test_living_nature.py"
       ],
       "docs": [

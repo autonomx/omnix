@@ -50,7 +50,8 @@ RULE_NODES = [
          "(session/turn/nature_stop.py), drives creatures to other ground (driven.py), leaves burnt ground poorer and then "
          "richer (burnt.py) and is told on from where it is (news.py). "
          "It brings situations the hero can win something by (situations.py), and the game master may propose one where "
-         "the weather would let one begin (proposed.py).",
+         "the weather would let one begin (proposed.py). What it does to a settlement's buildings is the places' "
+         "(rules/places/causes.py).",
          [A + "rules/nature/", A + "foundation/state/nature_book.py", A + "session/upgrades/nature.py"],
          key_files=[A + "rules/nature/ranges.py", A + "rules/nature/signs.py", A + "rules/nature/land.py", A + "rules/nature/course.py",
                     A + "rules/nature/day.py", A + "rules/nature/known.py", A + "rules/nature/roads.py",
@@ -65,6 +66,7 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_nature_events.py", "src/tests/unit/rpg/test_nature_roads.py",
                 "src/tests/unit/rpg/test_nature_staying.py", "src/tests/unit/rpg/test_nature_trade.py",
                 "src/tests/unit/rpg/test_nature_driven.py", "src/tests/unit/rpg/test_nature_after.py",
+                "src/tests/unit/rpg/test_nature_situations.py", "src/tests/unit/rpg/test_nature_settlements.py",
                 "src/tests/rpg/playthrough/test_living_nature.py"], docs=["docs/rpg/design/living-nature.md"]),
     node("powers", "Powers", "rules",
          "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is "

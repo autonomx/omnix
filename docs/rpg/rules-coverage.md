@@ -955,6 +955,7 @@ The reasons are in [professions.md](design/professions.md).
 | `nature.card_needs` | A game master's card that tells of a flood or a wildfire says what it needs, and is drawn only while the region has it | enforced | `rules/wayside_cards.py` | `unit/rpg/test_nature_situations.py::test_a_card_that_tells_of_a_flood_says_what_it_needs_and_is_drawn_only_then` |  |
 | `nature.proposal` | The game master may begin one only where the weather could tomorrow, once a week with its economic events | enforced | `rules/nature/proposed.py` | `unit/rpg/test_nature_situations.py::test_a_flood_in_a_dry_week_is_refused_as_a_proposal_and_as_an_economic_event` |  |
 | `nature.chatter` | People talk among themselves of a flood or a wildfire only when the hero knows of it | enforced | `narration/chatter_lines.py` | `unit/rpg/test_nature_situations.py::test_people_talk_of_a_flood_the_hero_knows_of_and_of_no_other` |  |
+| `nature.settlement` | A flood or a wildfire that reaches a settlement damages one building, two in a town, or shuts one that was damaged; none is ruined, and one fewer is hit where the hero spared one | enforced | `rules/places/causes.py` | `unit/rpg/test_nature_settlements.py::test_a_settlement_reached_has_a_building_damaged_or_shut_and_none_ruined` |  |
 
 ## Not our rules
 
