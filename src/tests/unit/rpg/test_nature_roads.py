@@ -8,8 +8,10 @@ from app.apps.rpg.foundation.core.wayside_spots import wayside_id
 from app.apps.rpg.rules import checks, lines, rides
 from app.apps.rpg.rules.nature import course
 from app.apps.rpg.rules.ways import edge_minutes, road_open
+from app.apps.rpg.session.turn import travel
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.travel import resolve_travel, way_told
+from app.apps.rpg.session.turn.travel_means import TravelResolution
 from app.apps.rpg.world.travel_graph import closed_line, travel_graph_for_state
 from tests.unit.rpg.nature_country import DAY, FORD_ROADS, HILL_ROADS, HOUR, NOON, country, flood, known_roads, with_flood
 
@@ -120,6 +122,36 @@ def test_with_every_road_closed_the_hero_may_get_through_at_twice_the_time_and_a
         went = _go(document, "ford", cross="town~ford")
         assert _passed(went) == ["ford"] and went.minutes == 120
         assert any(change.type == "hp_changed" for change in went.changes) is hurt
+
+
+def _checked(monkeypatch, band="success"):
+    """The checks made, counted, each with one roll to its name."""
+    made = []
+
+    def check(*_a, **_k):
+        made.append(band)
+        return checks.CheckOutcome([], [], 0, band, {}, ({"purpose": "crossing"},))
+
+    monkeypatch.setattr(checks, "check", check)
+    return made
+
+
+@pytest.mark.parametrize(("how", "tells"), [("stopped", "for as far as you come"), ("ill", "for as far as you come"),
+                                            ("halted", "for as far as you come"), ("", "step by step")])
+def test_a_crossing_pays_its_check_once_as_the_hero_sets_out_on_it(monkeypatch, how, tells) -> None:
+    made = _checked(monkeypatch)
+    document = with_flood(country(), flood(*ALL))
+    walked = TravelResolution([], [], minutes=60, destination="ford", rolls=({"purpose": "on the way"},), **({how: True} if how else {}))
+    went = travel._got_through(document, walked, "closed_by:flood|vale|68")
+    assert made == ["success"] and tells in " ".join(went.lines)
+    assert [roll["purpose"] for roll in went.rolls] == ["on the way", "crossing"]
+
+
+def test_a_crossing_nobody_can_set_out_on_has_no_check(monkeypatch) -> None:
+    made = _checked(monkeypatch)
+    monkeypatch.setattr(travel, "_leg", lambda document, counted, *_a, **_k: TravelResolution([counted], [], stopped=True))
+    went = _go(with_flood(country(), flood(*ALL)), "ford", cross="town~ford")
+    assert not made and went.refused and "You can go no further as you are" in went.lines[0]
 
 
 def test_nobody_gets_through_a_closed_road_while_another_leads_out() -> None:

@@ -138,7 +138,13 @@ def test_what_the_hero_is_told_doesnt_give_a_fire_away():
     assert ecology.whereabouts(simulation, row) == "It keeps to the hills; you know of The Hill."
     told = _burning(WOLF, here="farm", known=("hill",))
     assert ecology.whereabouts(told, row) == "It keeps to the hills; you know of The Ford."
-    assert not_met_here(_burning(WOLF), row) == "No Wolf is here now. The fire drove them off."
+    # nor why they are gone, until the hero knows of the fire or stands on what it burnt
+    assert not_met_here(_burning(WOLF), row) == "No Wolf is here now."
+    assert not_met_here(_burning(WOLF, known=("hill",)), row) == "No Wolf is here now. The fire drove them off."
+    ended = NOON - DAY
+    ashes = _burning(WOLF, closes=ended - 5 * DAY, opens=ended - 2 * DAY, ends=ended)
+    ashes["nature"]["burnt"] = {"hill": ended // DAY}
+    assert not_met_here(ashes, row) == "No Wolf is here now. The fire drove them off."
 
 
 def test_a_course_keeps_its_refuges():

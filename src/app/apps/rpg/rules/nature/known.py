@@ -13,7 +13,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.wayside_spots import route_id_of, route_of, wayside_spot
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state.changes import NatureEventKnown, StateChange
+from app.apps.rpg.foundation.state import access as _sections, nature_book
+from app.apps.rpg.foundation.state.changes import GroundBurnt, NatureEventKnown, StateChange
 from app.apps.rpg.rules.nature.course import (
     AFTER, AFTER_DAYS, DAY, HEIGHT, HEIGHT_DAYS, SIGN, events_of, stage, taken_at,
 )
@@ -138,22 +139,35 @@ def said(simulation: Mapping[str, Any], kind: str, what: str, place: str, *, her
 
 
 _ROAD = {
-    (FLOOD, HEIGHT): "the road {way} is under water", (WILDFIRE, HEIGHT): "a fire has the road {way}",
-    (FLOOD, AFTER): "the road {way} is open again, and slow with what the water left",
-    (WILDFIRE, AFTER): "the road {way} is open again, and slow through the burnt ground",
-    (FLOOD, OVER): "the road {way} is dry again", (WILDFIRE, OVER): "the road {way} is clear of the fire",
+    (FLOOD, HEIGHT): "{road} is under water", (WILDFIRE, HEIGHT): "a fire has {road}",
+    (FLOOD, AFTER): "{road} is open again, and slow with what the water left",
+    (WILDFIRE, AFTER): "{road} is open again, and slow through the burnt ground",
+    (FLOOD, OVER): "{road} is dry again", (WILDFIRE, OVER): "{road} is clear of the fire",
 }
 
 
-def road_said(simulation: Mapping[str, Any], kind: str, what: str, route: Mapping[str, Any], *, here: str = "") -> str:
-    """How an event stands on a road, as a clause: named from the end the hero is at, else by both its ends."""
+def road_ends(simulation: Mapping[str, Any], route: Mapping[str, Any]) -> list[str]:
+    """The ends of a road the hero can put a name to: a place they have been to or heard of, and where the roads lead
+    from one they have been to."""
+    from app.apps.rpg.rules.routines import visited
+
+    ends, been = [_s(route.get("from")), _s(route.get("to"))], visited(simulation)
+    return [end for end, other in zip(ends, reversed(ends)) if other in been or end in _names(simulation)]
+
+
+def road_said(simulation: Mapping[str, Any], kind: str, what: str, route: Mapping[str, Any], *, here: str = "",
+              told: bool = False) -> str:
+    """How an event stands on a road, as a clause: named from the end the hero is at, else by the ends they know, or by
+    both where somebody who knows the road tells them of it (``told``)."""
     ends = [_s(route.get("from")), _s(route.get("to"))]
+    named = ends if told else road_ends(simulation, route)
     if here in ends:
-        far = ends[1] if ends[0] == here else ends[0]
-        way = f"to {_name(simulation, far)}"
+        road = f"the road to {_name(simulation, ends[1] if ends[0] == here else ends[0])}"
+    elif len(named) == 2:
+        road = f"the road between {_name(simulation, ends[0])} and {_name(simulation, ends[1])}"
     else:
-        way = f"between {_name(simulation, ends[0])} and {_name(simulation, ends[1])}"
-    return _ROAD[(kind, what)].format(way=way)
+        road = f"the road out of {_name(simulation, named[0])}" if named else "a road in these parts"
+    return _ROAD[(kind, what)].format(road=road)
 
 
 def _name(simulation: Mapping[str, Any], place: str) -> str:
@@ -215,7 +229,7 @@ def told_closed(simulation: Mapping[str, Any], event_id: str, road: str, minute:
     if event is None or route is None:
         return [], "the road is closed"
     change = learned(event, HEIGHT, minute, how=HEARD, roads={road: HEIGHT})
-    return [change] if change is not None else [], road_said(simulation, event["kind"], HEIGHT, route)
+    return [change] if change is not None else [], road_said(simulation, event["kind"], HEIGHT, route, told=True)
 
 
 def _began(simulation: Mapping[str, Any], event: Mapping[str, Any], here: str) -> str:
@@ -261,7 +275,7 @@ def _seen_one(before: Mapping[str, Any], after: Mapping[str, Any], event: Mappin
 def seen(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """What the hero sees of the events about them at the end of a turn, and the line for what is new of it."""
     from app.apps.rpg.rules.nature.news import heard
-    from app.apps.rpg.rules.weather import now
+    from app.apps.rpg.rules.weather import hero_place, now
 
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -275,7 +289,25 @@ def seen(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[Stat
             changes.append(change)
         if line:
             lines.append(line if line.endswith(".") else sentence(line) + ".")
-    return changes, lines
+    return [*changes, *_burnt_seen(after, hero_place(after))], lines
+
+
+# -- burnt ground: known for as long as it is burnt, which is longer than the fire is on record --------------------------
+def burnt_known(simulation: Mapping[str, Any], here: str) -> dict[str, int]:
+    """The burnt places the hero knows to be burnt, and the day each one's fire ended: where they stand, those of a fire
+    they saw or heard of, and what they have known since."""
+    part = _d(_sections.nature_of(simulation))
+    kept = _d(part.get(nature_book.BURNT_KNOWN))
+    told = {(place, int(event["ends"]) // DAY) for event in events_of(simulation) if event["kind"] == WILDFIRE
+            for place in known_of(event)["places"]}
+    return {place: day for place, day in sorted(_d(part.get(nature_book.BURNT)).items())
+            if place == here or kept.get(place) == day or (place, day) in told}
+
+
+def _burnt_seen(simulation: Mapping[str, Any], here: str) -> list[StateChange]:
+    kept = _d(_d(_sections.nature_of(simulation)).get(nature_book.BURNT_KNOWN))
+    return [GroundBurnt(day=day, places=(place,), known=True) for place, day in burnt_known(simulation, here).items()
+            if kept.get(place) != day]
 
 
 # -- telling -------------------------------------------------------------------------------------------------------------
@@ -304,5 +336,5 @@ def about(simulation: Mapping[str, Any]) -> list[str]:
     return lines
 
 
-__all__ = ["Belief", "HEARD", "OVER", "SAW", "about", "belief", "believed", "known_of", "learned", "name_of",
-           "passing", "road_line", "road_said", "roads_at", "said", "seen", "told_closed"]
+__all__ = ["Belief", "HEARD", "OVER", "SAW", "about", "belief", "believed", "burnt_known", "known_of", "learned", "name_of",
+           "passing", "road_ends", "road_line", "road_said", "roads_at", "said", "seen", "told_closed"]

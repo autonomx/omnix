@@ -89,6 +89,13 @@ def test_an_event_brings_two_at_most_one_a_place_and_never_two_alike() -> None:
 
 
 @pytest.mark.usefixtures("always")
+def test_nobody_met_in_one_is_a_child_to_look_at() -> None:
+    young = {"boy", "girl", "child", "son", "daughter", "kid", "lad", "lass", "baby", "infant"}
+    for card in (*situations._FLOOD_CARDS, *situations._FIRE_CARDS):
+        for name, *_ in card.people:
+            assert not young & set(name.casefold().replace("'s", "").split()), name
+
+
 def test_only_near_it_in_its_time_and_where_the_setting_brings_situations() -> None:
     assert situations.due(_sim(_flooded("hill"))) is None  # two roads off
     assert situations.due(_sim(_flooded("ford", closes=NOON - 4 * DAY, ends=NOON + 5 * DAY))) is not None

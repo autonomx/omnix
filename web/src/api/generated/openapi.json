@@ -33349,7 +33349,7 @@
       },
       "GroundBurnt": {
         "additionalProperties": false,
-        "description": "A wildfire's places are burnt ground from the day it ended; marks from before ``forget_before`` go (4.3).",
+        "description": "A wildfire's places are burnt ground from the day it ended; marks from before ``forget_before`` go (4.3).\n``known``: the hero has seen or heard that they are.",
         "properties": {
           "day": {
             "minimum": 0,
@@ -33360,6 +33360,11 @@
             "default": 0,
             "title": "Forget Before",
             "type": "integer"
+          },
+          "known": {
+            "default": false,
+            "title": "Known",
+            "type": "boolean"
           },
           "places": {
             "items": {
@@ -33380,7 +33385,8 @@
           "day",
           "places",
           "type",
-          "forget_before"
+          "forget_before",
+          "known"
         ],
         "title": "GroundBurnt",
         "type": "object"

@@ -86,6 +86,7 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
     name = _s(enemy.get("name")) or kind
     from app.apps.rpg.rules.exploration import room_foe
     from app.apps.rpg.rules.nature.driven import driven_by
+    from app.apps.rpg.rules.nature.known import burnt_known
     from app.apps.rpg.rules.nature.ranges import lives_today
 
     if ecology.master_beaten(simulation, kind):  # a region's master, once beaten, is gone for the campaign
@@ -117,7 +118,11 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
                 if seasons and season not in seasons else "by day" if daylight == "night" else "at night")
         return f"No {name} is about now. It comes out {when}."
     if (event := driven_by(simulation, definition, here)) is not None:  # section 3.3 there
-        return f"No {name} is here now. The {'high water' if event['kind'] == 'flood' else 'fire'} drove them off."
+        # why, only where the hero knows of it, or stands on what it burnt
+        seen = driven_by(simulation, definition, here, known=True) or (
+            event if event["kind"] == "wildfire" and here in burnt_known(simulation, here) else None)
+        return f"No {name} is here now." + (
+            f" The {'high water' if seen['kind'] == 'flood' else 'fire'} drove them off." if seen else "")
     if ecology.lives_at(simulation, definition, here, anytime=True):  # gone with the year (living-nature.md, 3)
         met = kind in _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
         return (f"The {name} has moved on. {where}" if met and where else f"No {name} is here at this time of year.")

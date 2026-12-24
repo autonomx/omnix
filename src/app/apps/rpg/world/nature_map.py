@@ -8,11 +8,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, nature_book
+from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.rules.nature import burnt, known as K
-from app.apps.rpg.rules.nature.course import AFTER, HEIGHT, events_of
-from app.apps.rpg.rules.nature.land import WILDFIRE, routes
+from app.apps.rpg.rules.nature.course import AFTER, HEIGHT
+from app.apps.rpg.rules.nature.land import routes
 from app.apps.rpg.rules.ways import road_open
 from app.apps.rpg.rules.weather import hero_place, now
 from app.apps.rpg.rules.wording import sentence
@@ -51,11 +50,13 @@ def on_the_map(simulation: Mapping[str, Any]) -> dict[str, Any]:
     roads: list[dict[str, str]] = []
     for held in K.believed(simulation, minute):
         for place, stage in held.places.items():
+            if not K.name_of(simulation, place, here=here):
+                continue  # smoke somewhere in these parts: the map can't say where, and doesn't
             places[place] = {"kind": held.kind, "stage": stage,
                              "text": sentence(K.said(simulation, held.kind, stage, place, here=here)) + "."}
         for road, stage in held.roads.items():
             route = by_id.get(road)
-            if route is None or stage not in {HEIGHT, AFTER}:
+            if route is None or stage not in {HEIGHT, AFTER} or len(K.road_ends(simulation, route)) < 2:
                 continue
             start, end = _s(route.get("from")), _s(route.get("to"))
             text = sentence(K.road_said(simulation, held.kind, stage, route)) + "."
@@ -64,18 +65,11 @@ def on_the_map(simulation: Mapping[str, Any]) -> dict[str, Any]:
                 round_by = _way_round(simulation, start, end, minute)
                 text += f" The way round is by {round_by}." if round_by else " You know no way round."
             roads.append({"id": road, "from": start, "to": end, "kind": held.kind, "stage": stage, "text": text})
-    scorched = {place: burnt.forage_line(simulation, place, minute) for place in _burnt_known(simulation, here)
-                if place not in places}
+    scorched = {place: burnt.forage_line(simulation, place, minute) for place in K.burnt_known(simulation, here)
+                if place not in places and K.name_of(simulation, place, here=here)}
     drawn = {"places": places, "roads": sorted(roads, key=lambda row: row["id"]),
              "burnt": {place: text for place, text in scorched.items() if text}}
     return {key: value for key, value in drawn.items() if value}
-
-
-def _burnt_known(simulation: Mapping[str, Any], here: str) -> list[str]:
-    """The burnt places the hero knows to be burnt: where they stand, and those of a fire they saw or heard of."""
-    told = {place for event in events_of(simulation) if event["kind"] == WILDFIRE for place in K.known_of(event)["places"]}
-    return sorted(place for place in _d(_d(_sections.nature_of(simulation)).get(nature_book.BURNT))
-                  if place == here or place in told)
 
 
 __all__ = ["on_the_map"]

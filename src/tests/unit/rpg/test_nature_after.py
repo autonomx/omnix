@@ -7,7 +7,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules import survival
+from app.apps.rpg.rules import hero_knowledge, survival
 from app.apps.rpg.rules.crafts import stands
 from app.apps.rpg.rules.nature import burnt, known, news
 from app.apps.rpg.rules.word import records as words, state as word_state, travel
@@ -87,6 +87,42 @@ def test_burnt_ground_is_drawn_where_the_hero_knows_of_it() -> None:
     fire = flood(places=("hill",), kind="wildfire", closes=LATE - 9 * DAY, opens=LATE - 6 * DAY, ends=LATE - 5 * DAY)
     knows = with_flood(document, fire, places=("hill",), minute=LATE - 8 * DAY)["simulation_state"]
     assert list(on_the_map(knows)["burnt"]) == ["hill"]
+
+
+def test_the_map_names_no_place_the_hero_never_heard_of(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(hero_knowledge, "known_entries", lambda _simulation: {"town"})  # heard of, never been to
+    document = country(here="hill")
+    simulation = document["simulation_state"]
+    simulation["visited_locations"] = ["hill"]
+    event = flood("ford~farm", "town~ford", places=("ford", "farm"))
+    knows = with_flood(document, event, "ford~farm", "town~ford", places=("ford", "farm"))["simulation_state"]
+    assert known.road_ends(knows, {"from": "ford", "to": "farm"}) == []
+    assert known.road_ends(knows, {"from": "town", "to": "ford"}) == ["town"]
+    assert on_the_map(knows) == {}
+    text = " ".join(known.about(knows))
+    assert "Ford" not in text and "Farm" not in text
+    route = {"from": "ford", "to": "farm"}
+    assert known.road_said(knows, "flood", "height", route) == "a road in these parts is under water"
+    assert known.road_said(knows, "flood", "height", {"from": "town", "to": "ford"}) == "the road out of Town is under water"
+    assert known.road_said(knows, "flood", "height", route, told=True) == "the road between the Ford and the Farm is under water"
+
+
+def test_burnt_ground_stays_known_for_as_long_as_it_is_burnt() -> None:
+    ended = LATE - 5 * DAY
+    fire = flood(places=("hill",), kind="wildfire", closes=ended - 4 * DAY, opens=ended - DAY, ends=ended)
+    document, _ = reduce(country(here="town", minute=LATE), [c.GroundBurnt(day=ended // DAY, places=("hill",))])
+    document = with_flood(document, fire, places=("hill",), minute=LATE - 8 * DAY)
+    changes, _ = known.seen(document["simulation_state"], document["simulation_state"])
+    marked = [change for change in changes if change.type == "ground_burnt"]
+    assert [(change.places, change.day, change.known) for change in marked] == [(("hill",), ended // DAY, True)]
+    document, _ = reduce(document, [*marked, c.NatureEventForgotten(event_id=fire["id"])])  # off the record, still burnt
+    simulation = document["simulation_state"]
+    assert list(on_the_map(simulation)["burnt"]) == ["hill"]
+    assert not [change for change in known.seen(simulation, simulation)[0] if change.type == "ground_burnt"]  # once
+    again, _ = reduce(document, [c.GroundBurnt(day=TODAY, places=("hill",))])  # another fire, which nobody told them of
+    assert on_the_map(again["simulation_state"]) == {}
+    with pytest.raises(Exception, match="no fire burnt"):
+        reduce(document, [c.GroundBurnt(day=TODAY, places=("farm",), known=True)])
 
 
 # -- word --------------------------------------------------------------------------------------------------------------

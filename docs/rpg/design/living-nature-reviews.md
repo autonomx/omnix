@@ -164,3 +164,27 @@ It didn't check the balance of the numbers, the timetables of scheduled lines, w
 road away, bundle code beyond the fields of items and creatures, `habits.fitted` on the fight-tactics branch, the two
 timings of section 11, or section 9's counts against the shipped worlds. The sixth draft wasn't read again: it only
 takes the reviewer's own points.
+
+## The build, 2026-12-24
+
+**Claude review, round 1 (2026-12-24).** Verdict: not satisfied, for two major points. It read the branch from its base
+to step 8 and ran small checks of its own. Every point was checked in the code before it was taken.
+
+| Review point | What was done |
+|---|---|
+| N1-1, major. A large animal that waits at one town stays there when the hero goes straight to the next, and a line then leaves it at the wrong one | Taken: it comes after the hero to the edge of the next town (`animals.comes_along`, section 5.3) |
+| N1-2, major. "The boy from the roof", "the drover's daughter" and "the drover's son" are people a hero may court, with nothing that says they are grown | Taken: a courier, a sister and a brother; a test keeps children's words off these cards |
+| N1-3, minor. The crossing's check was made for a hero who stopped before the far end, and took the place of the journey's other rolls | Taken: once for each time they set out, with lines of its own for part of the way; the rolls stand beside the others (section 4.4) |
+| N1-4, minor. The map's words named places the hero has never heard of | Taken: such places and roads aren't drawn, and a road is spoken of by the ends they know (section 8) |
+| N1-5, minor. Burnt ground went off the map 45 days after the fire, though it is burnt for 150 | Taken: `burnt_known` (sections 4.3 and 6) |
+| N1-6, minor. An animal left at a stop bore one night less than one told to stay | Taken: the same three (section 5.3) |
+| N1-7, minor. Looking for a creature told of a fire the hero knew nothing of | Taken: why it is gone is said only where they know, or stand on the burnt ground |
+
+Found while checking, beyond the review:
+
+- One left outside a roof far from where it last was now waits at the nearest place it can be.
+- A situation's card may name the settlement an event is heading for. The plan now says that this is meant (section 4.5).
+
+It didn't check the dice a player rolls themselves for a try with food, giving up one beast for another from card to
+end, the sixty minutes of a failed try when the beast turns, whom a foe strikes in a text fight, what a journey costs
+to work out twice, or undo.

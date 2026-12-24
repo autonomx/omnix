@@ -26,6 +26,8 @@ CROSSES_WITH = {FLOOD: "climb", WILDFIRE: "notice"}  # hand over hand along what
 CROSSINGS = 2  # the most roads offered at once
 _CROSSED = {FLOOD: ("You find footing through the water, step by step.", "The water takes your feet from under you before you are across."),
             WILDFIRE: ("You find the gaps in the fire and are through.", "The fire closes on you before you are through it.")}
+_PART_WAY = {FLOOD: ("You find footing in the water for as far as you come.", "The water takes your feet from under you on the way."),
+             WILDFIRE: ("You find the gaps in the fire for as far as you come.", "The fire closes on you on the way.")}
 
 
 def with_events(document: Mapping[str, Any], ahead: Ahead, minute: int) -> dict[str, Any]:
@@ -105,10 +107,10 @@ def crossing_cards(graph: Any, simulation: Mapping[str, Any], current: str, minu
     return (card(f"Go to {name}, where the road is closed", f"I go to {name}.", "move", near),) if near else ()
 
 
-def crossed(simulation: Mapping[str, Any], event_id: str, *, turn_key: str
+def crossed(simulation: Mapping[str, Any], event_id: str, *, turn_key: str, across: bool = True
             ) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...]]:
     """What getting through costs: a check at a moderate difficulty; failed, a blow that is never the hero's last, and
-    something to eat that the water spoils. It turns nobody back."""
+    something to eat that the water spoils. It turns nobody back. ``across`` False: they stopped before the far end."""
     from app.apps.rpg.foundation.core.d20 import deterministic_roll
     from app.apps.rpg.rules.checks import DIFFICULTIES, check
     from app.apps.rpg.rules.survival import _edible
@@ -119,7 +121,7 @@ def crossed(simulation: Mapping[str, Any], event_id: str, *, turn_key: str
                   second_chance=True, bare=True)
     changes, lines = list(tried.changes), list(tried.lines)
     done = tried.band != "failure"
-    lines.append(_CROSSED[kind][0 if done else 1])
+    lines.append((_CROSSED if across else _PART_WAY)[kind][0 if done else 1])
     if not done:
         hp = int(_d(_sections.player_state_of(simulation)).get("hp") or 0)
         hp += sum(change.delta for change in changes if isinstance(change, HpChanged))

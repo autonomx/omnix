@@ -6,7 +6,7 @@ gone for three days and comes back hurt. How a beast is won is ``winning``'s, wh
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -76,7 +76,7 @@ def first_row(simulation: Mapping[str, Any], kind: Mapping[str, Any], *, trust: 
     return AnimalJoined(animal={
         "id": f"animal:{creature}:{day}", "creature": creature, "name": _s(kind.get("name")) or "Animal", "level": level,
         "trust": TRUST[trust], "place": WITH if comes else WAITING,
-        "place_id": here if comes else _outside(simulation, here, here), "hp": health, "max_hp": health, "state": "well",
+        "place_id": here if comes else _outside(simulation, here, here, kind), "hp": health, "max_hp": health, "state": "well",
         "away_until": 0, "fed_day": day, "fed_over": 0, "cared_day": 0, "won_day": day, "apart": 0, "guards": False})
 
 
@@ -141,12 +141,27 @@ def admits(simulation: Mapping[str, Any], place: str, kind: Mapping[str, Any]) -
     return food.diet_of(kind) != food.PLANTS if land.underground(simulation, place) else not land.roofed(simulation, place)
 
 
-def _outside(simulation: Mapping[str, Any], here: str, last: str) -> str:
-    """Where it waits while the hero is in a place it can't enter: a settlement's own place, else where it was last."""
+def _outside(simulation: Mapping[str, Any], here: str, last: str, kind: Mapping[str, Any]) -> str:
+    """Where it waits while the hero is in a place it can't enter: a settlement's own place, else where it was last, or
+    the nearest place it can be when the hero has come far since."""
     from app.apps.rpg.rules.economy.staples import settlements
+    from app.apps.rpg.rules.nature.driven import roads_away
 
     town = land.settlement(simulation, here)
-    return settlements(_d(_sections.world_model_of(simulation))).get(town, here) if town else last or here
+    if town:
+        return settlements(_d(_sections.world_model_of(simulation))).get(town, here)
+    if last and (last == here or last in roads_away(simulation, here)):
+        return last
+    return _nearest(simulation, here, kind) or last or here
+
+
+def _nearest(simulation: Mapping[str, Any], place: str, kind: Mapping[str, Any], but: Collection[str] = ()) -> str:
+    """The nearest place by road that it can be at, "" for none."""
+    from app.apps.rpg.rules.nature.driven import roads_away
+
+    near = {one: roads for one, roads in roads_away(simulation, place).items()
+            if one not in but and admits(simulation, one, kind)}
+    return min(near, key=lambda one: (near[one], one)) if near else ""
 
 
 def _near(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
@@ -176,27 +191,28 @@ def comes_along(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[
     if how == WITH and comes:
         return ([AnimalChanged(animal_id=row["id"], place_id=here)] if here and here != place else []), []
     if how == WITH:
-        waits = _outside(simulation, here, place)
+        waits = _outside(simulation, here, place, kind)
         where = "at the edge of town" if land.settlement(simulation, here) else "outside"
         return ([AnimalChanged(animal_id=row["id"], place=WAITING, place_id=waits, apart=0)],
                 [sentence(simulation, row, f"waits for you {where}.")])
     if how == WAITING and comes and (not apart or here == place):
         return ([AnimalChanged(animal_id=row["id"], place=WITH, place_id=here, apart=0)],
                 [sentence(simulation, row, "joins you again.")])
-    changes: list[StateChange] = []
     minute = _minute(simulation)
     taken = {_s(gone.get("place_id")) for event in events_of(simulation) for gone in taken_at(event, minute)}
-    if place in taken and here != place:  # it goes to the nearest place that isn't, and is found there
-        from app.apps.rpg.rules.nature.driven import roads_away
-
-        near = {one: roads for one, roads in roads_away(simulation, place).items()
-                if one not in taken and admits(simulation, one, kind)}
-        if near:
-            changes.append(AnimalChanged(animal_id=row["id"], place_id=min(near, key=lambda one: (near[one], one))))
-    elif apart and how == WAITING and _near(simulation, row):
+    # one that waits for the hero has come after them, from the edge of one town to the edge of the next
+    stands = _outside(simulation, here, place, kind) if how == WAITING and not apart and here else place
+    if stands in taken and here != stands:  # it goes to the nearest place that isn't, and is found there
+        stands = _nearest(simulation, stands, kind, taken) or stands
+    if stands != place:
+        town = land.settlement(simulation, here)
+        moved_on = how == WAITING and not apart and town and land.settlement(simulation, place) not in {"", town}
+        return ([AnimalChanged(animal_id=row["id"], place_id=stands)],
+                [sentence(simulation, row, "waits for you at the edge of town.")] if moved_on else [])
+    if apart and how == WAITING and _near(simulation, row):
         return ([AnimalChanged(animal_id=row["id"], apart=0)],
                 [sentence(simulation, row, "is where you left it, waiting for you.")])
-    return changes, []
+    return [], []
 
 
 def left_at_stop(simulation: Mapping[str, Any], stop: str) -> tuple[list[StateChange], list[str]]:
@@ -251,7 +267,8 @@ def day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = None
     apart = 0 if near else int(row.get("apart") or 0) + 1
     if apart != int(row.get("apart") or 0) and not (near and row.get("place") == WAITING):
         now["apart"] = apart
-    if apart > APART_MOST:
+    # one left at a stop is ``apart`` from that hour, before its first night
+    if apart > APART_MOST + (row.get("place") == WAITING):
         trust -= LEFT
     return _trusting(simulation, row, max(0, min(100, trust)), now, changes, lines)
 

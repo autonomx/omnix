@@ -47,9 +47,11 @@ class NatureEventForgotten(_Change):
 
 
 class GroundBurnt(_Change):
-    """A wildfire's places are burnt ground from the day it ended; marks from before ``forget_before`` go (4.3)."""
+    """A wildfire's places are burnt ground from the day it ended; marks from before ``forget_before`` go (4.3).
+    ``known``: the hero has seen or heard that they are."""
 
     type: Literal["ground_burnt"] = "ground_burnt"
     day: int = Field(ge=0)
     places: tuple[str, ...] = Field(min_length=1)
     forget_before: int = 0
+    known: bool = False

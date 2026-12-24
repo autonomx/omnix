@@ -219,7 +219,7 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
                        lines=[*left_lines, *went.lines]) if first and not went.refused else went
 
     went = gone(choice, ahead)
-    if through is not None and not went.died:
+    if through is not None and went.minutes and not went.refused and not went.died:
         went = _got_through(document, went, road_open(through, simulation, clock_minute(document)))
     if went.stopped and not went.minutes:  # the body can go not a step further: nothing to ask
         stuff = "water" if _short_need(document) == "thirst" else "food"
@@ -236,12 +236,15 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
 
 
 def _got_through(document: Mapping[str, Any], went: TravelResolution, why: str) -> TravelResolution:
-    """A closed road crossed: its check, and what a failure costs, once the road is behind the hero (4.4)."""
+    """A closed road gone into: its check, and what a failure costs (4.4), once for each time the hero sets out on it.
+    One who stops part of the way has paid it, and may go on to either end."""
     from app.apps.rpg.foundation.state.reducer import reduce
 
     there = _d(_sections.simulation_state_of(reduce(dict(document), went.changes)[0]))
-    changes, lines, rolls = crossed(there, why.removeprefix(CLOSED_BY), turn_key=str(_sections.turn_count_of(document) + 1))
-    return replace(went, changes=[*went.changes, *changes], lines=[*went.lines, *lines], rolls=rolls)
+    changes, lines, rolls = crossed(there, why.removeprefix(CLOSED_BY), turn_key=str(_sections.turn_count_of(document) + 1),
+                                    across=not (went.stopped or went.ill or went.halted))
+    return replace(went, changes=[*went.changes, *changes], lines=[*went.lines, *lines],
+                   rolls=(*went.rolls, *rolls))
 
 
 def travel_choices(document: Mapping[str, Any], target: str, *, group: str = "go", memo: Any = None) -> list[Any]:

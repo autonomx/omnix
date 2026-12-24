@@ -9952,6 +9952,7 @@ export interface components {
         /**
          * GroundBurnt
          * @description A wildfire's places are burnt ground from the day it ended; marks from before ``forget_before`` go (4.3).
+         *     ``known``: the hero has seen or heard that they are.
          */
         GroundBurnt: {
             /** Day */
@@ -9961,6 +9962,11 @@ export interface components {
              * @default 0
              */
             forget_before: number;
+            /**
+             * Known
+             * @default false
+             */
+            known: boolean;
             /** Places */
             places: string[];
             /**

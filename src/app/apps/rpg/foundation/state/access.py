@@ -332,8 +332,8 @@ def handling_of(simulation: Any) -> dict[str, Any]:
 
 
 def nature_of(simulation: Any) -> Any:
-    """What the land does (living-nature.md, section 6): ``{"told", "events", "burnt"}`` (``foundation/state/nature_book.py``). Read
-    through ``rules/nature``; never sent as it is."""
+    """What the land does (living-nature.md, section 6): ``{"told", "events", "burnt", "burnt_known"}``
+    (``foundation/state/nature_book.py``). Read through ``rules/nature``; never sent as it is."""
     return _kept(simulation, "nature")
 
 

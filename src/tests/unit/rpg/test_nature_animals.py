@@ -279,6 +279,30 @@ def test_a_large_one_waits_at_the_edge_of_a_town_through_a_visit():
     assert lines == ["The wild horse joins you again."] and _animal(document)["place_id"] == "ford"
 
 
+def test_a_large_one_comes_after_the_hero_from_one_town_to_the_next():
+    document, _ = _goes(_kept(_hills({**RATIONS}), HORSE), "town")
+    document, lines = _goes(document, "city")  # in one turn, by whatever road
+    assert lines == ["The wild horse waits for you at the edge of town."]
+    assert (_animal(document)["place"], _animal(document)["place_id"]) == ("waiting", "city")
+    assert _goes(document, "city")[1] == []  # said once
+    changes, lines = animals.left_at_stop(document["simulation_state"], "city")  # and a line leaves it here, not there
+    document, _ = reduce(document, changes)
+    assert "can't come aboard" in lines[0] and _animal(document)["place_id"] == "city"
+    document, _ = _goes(document, "hill")
+    assert _animal(document)["place_id"] == "city"
+
+
+def test_a_large_one_left_outside_a_roof_waits_near_it():
+    document = _kept(_hills({**RATIONS}), HORSE)
+    places = document["simulation_state"]["world_model"]["locations"]
+    places["hall"] = {"name": "The Hall", "region_id": "vale", "environment": {"exposure": "indoor"}}
+    assert not animals.admits(document["simulation_state"], "hall", HORSE)
+    routes = document["simulation_state"]["world_model"]["routes"]
+    routes.append({"id": "farm~hall", "from": "farm", "to": "hall", "travel_time": "1 hours"})
+    document, lines = _goes(document, "hall")
+    assert lines == ["The wild horse waits for you outside."] and _animal(document)["place_id"] in {"farm", "hill"}
+
+
 def test_a_small_one_goes_everywhere():
     document, lines = _goes(_kept(_hills()), "town")
     assert not lines and _animal(document)["place"] == "with" and _animal(document)["place_id"] == "town"
@@ -312,6 +336,19 @@ def test_a_line_takes_a_small_one_and_leaves_a_large_one_at_its_stop():
     assert not lines and _animal(large)["place_id"] == "hill"  # it stays at the stop, not wherever the hero gets out
     large, lines = _goes(large, "hill")
     assert _animal(large)["place"] == "with"
+
+
+def test_one_left_at_a_stop_bears_as_many_nights_as_one_told_to_stay():
+    trusts = []
+    for left in (lambda sim: animals.left_at_stop(sim, "hill")[0], lambda sim: animals.act(sim, "stay").changes):
+        document = _kept(_hills(), HORSE)
+        document, _ = reduce(document, left(document["simulation_state"]))
+        document, _ = _goes(document, "ford")
+        trusts.append([])
+        for day in range(1, 7):
+            document, _ = _day(document, TODAY + day)
+            trusts[-1].append(_animal(document)["trust"])
+    assert trusts[0] == trusts[1] and trusts[0][2] > trusts[0][1] and trusts[0][5] <= trusts[0][2]
 
 
 def test_one_waiting_where_a_fire_comes_goes_to_the_next_place():

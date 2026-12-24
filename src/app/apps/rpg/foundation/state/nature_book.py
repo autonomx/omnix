@@ -4,7 +4,8 @@
 - ``events``: the floods and wildfires, ``{id: record}``: each one's whole course, worked out as it began
   (``rules/nature/course.py``), in ``known`` what the hero knows of it, and in ``situations`` what it has brought
   them to do about it (``rules/nature/situations.py``);
-- ``burnt``: ``{place: day}``, the day the wildfire that burnt it ended.
+- ``burnt``: ``{place: day}``, the day the wildfire that burnt it ended;
+- ``burnt_known``: the same for the places the hero knows to be burnt. A mark of another day is another fire's.
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
-TOLD, EVENTS, BURNT = "told", "events", "burnt"
+TOLD, EVENTS, BURNT, BURNT_KNOWN = "told", "events", "burnt", "burnt_known"
 _TIMES = ("sign_from", "high_from", "after_from", "ends")
 _STAGES = frozenset({"sign", "height", "after", "over"})
 
@@ -80,8 +81,12 @@ def apply(raw: Any, change: Any) -> dict[str, Any]:
         _event(part, change.event_id)
         part[EVENTS].pop(change.event_id)
     elif kind == "ground_burnt":
+        if change.known and any(part[BURNT].get(place) != change.day for place in change.places):
+            raise NatureRefused("no fire burnt that ground on that day")
         part[BURNT] = {place: day for place, day in part[BURNT].items() if day >= change.forget_before}
         part[BURNT].update(dict.fromkeys(change.places, change.day))
+        known = _days(part.get(BURNT_KNOWN)) | (dict.fromkeys(change.places, change.day) if change.known else {})
+        part[BURNT_KNOWN] = {place: day for place, day in known.items() if part[BURNT].get(place) == day}
     else:
         raise NatureRefused(f"no such change: {kind}")
     return part
@@ -93,4 +98,4 @@ def told_on(part: Mapping[str, Any], region_id: str) -> int | None:
     return day if isinstance(day, int) else None
 
 
-__all__ = ["BURNT", "EVENTS", "NatureRefused", "TOLD", "apply", "part_of", "told_on"]
+__all__ = ["BURNT", "BURNT_KNOWN", "EVENTS", "NatureRefused", "TOLD", "apply", "part_of", "told_on"]

@@ -304,7 +304,8 @@ When many days pass at once, each day is rolled in order, as outbreaks are. The 
 - **No loss counted twice.** `events.effects` multiplies every event's figures. Among `flood`, `wildfire` and
   `bad_harvest` it takes, for each group of goods, the worst figure alone, and multiplies that with the rest.
 - **Creatures** are driven out (section 3.3).
-- **The ground.** A wildfire's places are kept as `burnt` with the day it ended. For 60 days foraging there is a step
+- **The ground.** A wildfire's places are kept as `burnt` with the day it ended, and those the hero knows of as
+  `burnt_known`: ground stays burnt, and known to be, long after the event is off the record. For 60 days foraging there is a step
   poorer, then for 90 days a step richer. The trades' grounds (professions.md, on `main`) read the same mark.
 - **Word.** The event is a public happening at its height and at its end, told as an outbreak is (`outbreak_word` is
   the pattern), and carried on from there.
@@ -345,7 +346,8 @@ they learned it stands beside it: "under water, as you heard six days ago".
   hero back. This is the hero's own exception, kept in their travel. `road_open` still says closed, so no caravan, line
   or word goes with it. On entering, the truth is asked: a road that has come open again is walked like any other, and
   they learn it. One who sets out by a road they think open and finds it closed is offered the crossing then, if it was
-  their last.
+  their last. The check is made once for each time they set out on such a road, however far they come: whoever stops
+  part of the way, for hunger or the night, has paid it, and may go on to either end.
 - **Staying** at a taken place costs one such blow for each 4 hours at the height of a wildfire, and none in a flood.
   The hours are counted from the place's own `from`: a turn pays for each fourth hour it crosses, so many short turns
   cost what one long one does. A wait there is allowed, and pays. The world's time while the player is away costs no
@@ -408,6 +410,9 @@ situations with a card the rule writes, tried with an ordinary check. A success 
 - the settlement it names is hit on one building less: the event's row for it says so, and `causes.hits` takes one off
   its count. Which buildings are hit is drawn only at the midnight itself, so no card can promise one by name, or
 - somebody is brought out, who remembers it (`HELPED_REGARD`).
+
+A card may name the settlement the event has still to come to, and so tells where it is heading. That is what the hero
+finds out by being there, and the one place where they do.
 
 A failure costs what the wayside's hazard costs. Nobody dies of it (Q-1025). They need no quest, and the game master
 may still make one of the event, as of any happening.
@@ -548,8 +553,9 @@ burnt in the last 60 days or taken by an event. Otherwise the day is unfed.
 | Onto a scheduled line | A small one comes aboard, at no fare; a large one stays at the stop |
 | Told to **stay** | Stays, and is fed only by what it finds |
 
-One that waited joins again when the hero is next at that place. Left behind means that the hero is in another place
-overnight; the three days run from there. If the place it waits at is taken by an event, it goes to the nearest place
+One that waited joins again when the hero is next at that place. One that waits at the edge of a town comes after the
+hero when they go straight on to the next town, and waits at the edge of that one. Left behind means that the hero is in
+another place overnight; the three days run from there, for one left at a stop as for one told to stay. If the place it waits at is taken by an event, it goes to the nearest place
 that isn't and is found there.
 
 ### 5.4 What it does
@@ -611,7 +617,7 @@ round, in every second when it guards.
 
 ## 6. State it changes
 
-A new section `nature`: `events` by id, `burnt` by place, and `told`, the day a region's sign of creatures on the move
+A new section `nature`: `events` by id, `burnt` and `burnt_known` by place, and `told`, the day a region's sign of creatures on the move
 was last shown (section 3.6). A region's quiet time is read from the ended records, and refuges are in the event's own.
 Days are rolled after the last one the world's tick turned (`day_turned`), so nothing keeps the day of the last roll. A quest gets `held_minutes` and `chapter_held_minutes` (section 4.4). The
 animal is `player_state.animal`, and a beast being won is `player_state.handling`: `{creature, level, rank, affixes,
@@ -655,7 +661,8 @@ Rolls are seeded and named by purpose; nothing reads the wall clock.
 
 ## 7. What the narrator is told
 
-- The sign, the stage and what is closed, as the hero knows it. Never the end day, the next place or a chance: the
+- The sign, the stage and what is closed, as the hero knows it. Never the end day, the next place (a situation's own
+  card aside, section 4.5) or a chance: the
   record holds the whole course, so what goes into the prompt is picked field by field, never the record.
 - That a creature is on passage, or gone, with where only if the hero knows it.
 - The animal: its name, kind, whether it is at the hero's side, hurt or hungry, and its manner toward the hero in one
@@ -665,7 +672,8 @@ Rolls are seeded and named by purpose; nothing reads the wall clock.
 ## 8. The web side
 
 - **Map:** marked stretches for known events, the closed road with its reason and the way round, burnt ground. The
-  server leaves out what the hero doesn't know; the page never gets it.
+  server leaves out what the hero doesn't know; the page never gets it. That goes for names too: a place they have
+  never heard of isn't marked, nor a road unless they can name both its ends.
 - **The fight's cards:** **Handle**, with its food, on a beast that can be won, for as long as no blow has been struck.
 - **Around you:** signs; **Handle** at the place of a beast being won, with the day it stands at and the days left.
 - **Party panel:** the animal's card, with stay, come, guard, care and let go.

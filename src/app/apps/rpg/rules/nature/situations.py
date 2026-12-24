@@ -65,7 +65,7 @@ _FLOOD_CARDS = (
           "The water takes your feet from under you before you reach the wall. They get across later, on a door.",
           people=(("The carter from the roof", "carter", "Soaked and shaken, and still holding the coat."),
                   ("The miller from the roof", "miller", "Pale, polite, and unwilling to look at the water."),
-                  ("The boy from the roof", "messenger", "Talks without stopping now that it is over.")),
+                  ("The courier from the roof", "messenger", "Talks without stopping now that it is over.")),
           stages=(HEIGHT,)),
     _Card(BROUGHT, "A flock and one bridge",
           "A drover has a flock on the wrong bank and one narrow bridge, with the water close under its planks.",
@@ -73,7 +73,7 @@ _FLOOD_CARDS = (
           "You find the old ewe the rest go after and turn her onto the planks. The drover comes over last.",
           "The flock breaks back and knocks you down. The drover gets them over in the end, a few short.",
           people=(("The drover at the bridge", "drover", "Hoarse from shouting, and proud of every one of them."),
-                  ("The drover's daughter", "drover", "Knows each animal by its face and expects you to as well.")),
+                  ("The drover's sister", "drover", "Knows each animal by its face and expects you to as well.")),
           where=_OPEN),
     _Card(BROUGHT, "The cellar",
           "Water is coming up through the floor of a cellar, and somebody is still down there among the crates.",
@@ -111,7 +111,7 @@ _FIRE_CARDS = (
           "You find the old ewe the rest go after and walk her out along the fence. The flock comes behind.",
           "They break through the fence and over you. The drover gathers them up in the end, a few short.",
           people=(("The drover at the fence", "drover", "Hoarse from shouting, and proud of every one of them."),
-                  ("The drover's son", "drover", "Says little, and counts them twice.")),
+                  ("The drover's brother", "drover", "Says little, and counts them twice.")),
           where=_OPEN),
 )
 _CARDS = {FLOOD: _FLOOD_CARDS, WILDFIRE: _FIRE_CARDS}
