@@ -539,8 +539,9 @@ Every measured campaign that spent on skills first or evenly reached rank 4 by l
   also paid for at level 9 is not: skills first misses it in all three worlds, evenly just misses it in Vesper-9 (15 of
   19, 79%, where 8 in 10 were asked), and in Aurelia it isn't even open.
 - *Aurelia's last ability* is a power. The Wayfarer's Road Between asks for rank 4 in Waystep, not in the bow. The simulated
-  player fights with the bow alone and hardly practised Waystep (50 points in 2,500 turns), so this says nothing of a
-  hero who uses the powers of the path. That hero has not been measured. The other three paths ask for a power too.
+  player raises the bow first and fights with it: its middle campaign kept 250 points of practice in Waystep, or 50 when
+  it spent evenly, where rank 4 takes 450 or more. A hero who leads with the path's power has not been measured. The
+  other three paths end in a power too.
 - *Skills first misses "paid for",* usually by one point: two wait where the last ability asks for three. It comes at the
   next level. That is a price of the order chosen, and nothing was changed for it.
 - *Abilities first never gets there.* Every point goes to an ability before a skill is bought, so the weapon skill stays
