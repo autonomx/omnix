@@ -67,7 +67,7 @@ class SceneView:
 class ReadingSlots(BaseModel):
     """What the rules need of a line besides its family and target, typed (EV-9). Unset is "the line did not say"."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
     quantity: int | None = Field(default=None, ge=1, le=99)
     bundles: bool = False  # the quantity counts bundles of shots, not shots ("two bundles of arrows"; ammunition.md, 5)
@@ -158,6 +158,8 @@ class ReadingSlots(BaseModel):
     # giving up is about.
     craft: Literal["", "make", "take_apart", "study", "lesson", "pattern", "leave"] = ""
     trade: Literal["", "smithing", "carpentry", "weaving", "fine_work", "healing", "cooking", "masonry"] = ""
+    # The carried material a line puts into the piece by name (5.3): "a cloak with the wyrm's scale".
+    with_thing: str = Field(default="", alias="with", max_length=160)
 
 
 NO_SLOTS = ReadingSlots()

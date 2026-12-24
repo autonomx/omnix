@@ -68,6 +68,16 @@ function Make({ onCard, row }: { onCard: OnCard; row: RpgTradeMake }) {
       <p>{row.inputs.map((input) => `${input.name} ${input.have} of ${input.need}`).join(', ')}</p>
       <p>Of a hundred tries: {row.odds.rougher} rougher, {row.odds.as_meant} as meant, {row.odds.finer} {row.shots ? 'with less' : 'finer'}</p>
       {row.note ? <p>{row.note}</p> : null}
+      {row.specials.length ? (
+        <ul aria-label={`Special materials for ${row.name}`}>
+          {row.specials.map((special) => (
+            <li key={special.name}>
+              {special.name}: {special.gives} <ActionButton about={`${row.name}, with ${special.name}`} action={special.use} onCard={onCard} />
+              {special.use.why_not ? <small>{special.use.why_not}</small> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {row.make.why_not ? <small>{row.make.why_not}</small> : null}
     </li>
   );

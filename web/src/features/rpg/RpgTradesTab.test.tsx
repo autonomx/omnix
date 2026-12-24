@@ -67,6 +67,7 @@ describe('RpgTradesTab', () => {
   it('sends the card of its row unchanged', async () => {
     const lesson = action('Take the lesson', { act: 'lesson', target_id: 'npc:mara' });
     const make = action('Make it', { act: 'make', target_id: 'item:knife', agreed: ['rounding'] });
+    const withOre = action('With Moon Ore', { act: 'make', target_id: 'item:knife', slots: { with: 'row:ore' } });
     const onCardAction = show({
       ...NOTHING,
       lessons: [{ kind: 'lesson', npc_id: 'npc:mara', who: 'Mara', what: 'Smithing', trade: 'smithing', price: '', hours: 4, take: lesson }],
@@ -74,6 +75,7 @@ describe('RpgTradesTab', () => {
         definition_id: 'item:knife', name: 'Knife', amount: 'a knife', rarity: 'common', trade: 'smithing', trade_word: 'smithing',
         station: 'forge', stations: ['The Rusty Flagon'], at_own: false, rent: null, hours: 1,
         inputs: [{ name: 'metal', need: 1, have: 2 }], odds: { rougher: 20, as_meant: 70, finer: 10 }, shots: false, note: '',
+        specials: [{ name: 'Moon Ore', gives: 'it is of silver', use: withOre }],
         make,
       }],
     });
@@ -83,6 +85,10 @@ describe('RpgTradesTab', () => {
     expect(screen.getByText(/you know one in The Rusty Flagon/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Make it: Knife' }));
     expect(onCardAction).toHaveBeenLastCalledWith(make.command, make.card);
+    const materials = screen.getByRole('list', { name: 'Special materials for Knife' });
+    expect(within(materials).getByText(/it is of silver/)).toBeInTheDocument();
+    fireEvent.click(within(materials).getByRole('button', { name: 'With Moon Ore: Knife, with Moon Ore' }));
+    expect(onCardAction).toHaveBeenLastCalledWith(withOre.command, withOre.card);
   });
 });
 

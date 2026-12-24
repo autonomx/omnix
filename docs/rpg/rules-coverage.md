@@ -728,6 +728,9 @@ The reasons are in [professions.md](design/professions.md).
 | `craft.released` | A world is not released with a recipe worth more or less than its goods, or of a thing that is not there | enforced | `genesis/worlds/profession_checks.py` | `unit/rpg/test_crafts_authoring.py::test_a_release_refuses` |  |
 | `craft.noted` | An author is told which trades nobody in the world teaches and how far each one goes | enforced | `genesis/worlds/profession_notes.py` | `unit/rpg/test_crafts_authoring.py::test_the_notes_say_how_far_a_trade_goes_and_stop_when_the_world_mends_it` |  |
 | `craft.healers_table` | Whoever the world says treats the sick has a table for rent, whatever their role is called | enforced | `rules/economy/crafting.py` | `unit/rpg/test_crafts_worlds.py::test_each_named_trade_has_its_station_for_rent` |  |
+| `craft.parts` | A creature's parts are goods by what they are worth, the cheapest first, and one that is asked for elsewhere is asked about | enforced | `rules/crafts/parts.py` | `unit/rpg/test_crafts_parts.py::test_parts_are_used_from_the_cheapest_and_trophies_never` |  |
+| `craft.special` | One special material goes into a piece and leaves its mark, if the piece may carry it and has room | enforced | `rules/crafts/special.py` | `unit/rpg/test_crafts_parts.py::test_silver_takes_no_property_s_room_and_a_property_without_room_is_refused` |  |
+| `craft.special_harm` | Who wears a piece with the scale or essence of a creature of an element takes half of that harm in a fight | enforced | `rules/combat/fighters.py` | `unit/rpg/test_crafts_parts.py::test_a_wyrm_s_scale_in_a_cloak_halves_its_fire_in_the_next_fight` |  |
 | `trade.before` | A running campaign keeps what it could make; a new one starts with no trade | enforced | `session/upgrades/trades.py` | `unit/rpg/test_crafts_turn.py::test_a_new_game_starts_with_no_trade_and_is_told_nothing` |  |
 
 ## Not our rules

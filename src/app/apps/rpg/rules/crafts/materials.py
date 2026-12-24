@@ -10,6 +10,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.crafts import parts
 from app.apps.rpg.rules.economy import market_trade
 
 
@@ -71,10 +72,19 @@ def carried_goods(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any
 
 
 def have(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mapping[str, int]) -> dict[str, int]:
-    """How many of each input the hero carries: groups by their name, exact items by their definition."""
+    """How many of each input the hero carries: groups by their name, creatures' parts among the ``materials`` (5.2),
+    exact items by their definition."""
     goods = carried_goods(simulation)
-    return {**{group: sum(count_of(row) for row in goods.get(group, ())) for group in units},
-            **{one: sum(count_of(row) for row in carried_of(simulation, one)) for one in items}}
+    found = {group: sum(count_of(row) for row in goods.get(group, ())) for group in units}
+    if parts.GROUP in found:
+        found[parts.GROUP] += parts.units(simulation, items)
+    return {**found, **{one: sum(count_of(row) for row in carried_of(simulation, one)) for one in items}}
+
+
+def parts_used(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mapping[str, int]) -> parts.Used:
+    """The creatures' parts that go into a piece, where the market's own goods don't reach."""
+    goods = sum(count_of(row) for row in carried_goods(simulation).get(parts.GROUP, ()))
+    return parts.used(simulation, max(0, units.get(parts.GROUP, 0) - goods), items)
 
 
 def input_name(simulation: Mapping[str, Any], key: str, items: Mapping[str, int]) -> str:
@@ -84,7 +94,8 @@ def input_name(simulation: Mapping[str, Any], key: str, items: Mapping[str, int]
 
 
 def taken(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mapping[str, int]) -> list[Any]:
-    """The inputs leaving the pack: each group's goods in the pack's order, each exact item the cheapest first."""
+    """The inputs leaving the pack: each group's goods in the pack's order, then the creatures' parts that make up the
+    rest, each exact item the cheapest first."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved
 
     goods, changes = carried_goods(simulation), []
@@ -97,7 +108,8 @@ def taken(simulation: Mapping[str, Any], units: Mapping[str, int], items: Mappin
             some = min(count, count_of(row))
             changes.append(ItemRemoved(item_id=item_id(row), quantity=some, definition_id=definition_of(row)))
             count -= some
-    return changes
+    return changes + [ItemRemoved(item_id=item_id(row), quantity=some, definition_id=definition_of(row))
+                      for row, some in parts_used(simulation, units, items).rows]
 
 
 def good_row(simulation: Mapping[str, Any], group: str, count: int) -> Any:
@@ -108,4 +120,4 @@ def good_row(simulation: Mapping[str, Any], group: str, count: int) -> Any:
 
 
 __all__ = ["carried_goods", "carried_of", "count_of", "definition_of", "good_for", "good_row", "group_of", "have",
-           "input_name", "item_id", "pack", "taken"]
+           "input_name", "item_id", "pack", "parts_used", "taken"]

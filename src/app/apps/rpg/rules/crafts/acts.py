@@ -95,9 +95,10 @@ def told_first(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
 
 
 def act(simulation: Mapping[str, Any], what: str, *, target_id: str = "", second_id: str = "", trade: str = "",
-        number: int = 0, turn_key: str, now: int, agreed: Iterable[str] = ()) -> Outcome:
+        number: int = 0, turn_key: str, now: int, agreed: Iterable[str] = (),
+        things: tuple[str, ...] = ()) -> Outcome:
     """One act of a trade. ``target_id``: the thing, or for a lesson who gives it; ``second_id``: who teaches a
-    pattern (whoever here does, when nobody is named)."""
+    pattern (whoever here does, when nobody is named); ``things``: what is put into a piece by name."""
     from app.apps.rpg.rules.economy.crafting import definition_aimed_at
 
     if what == TAKE_APART:
@@ -111,7 +112,7 @@ def act(simulation: Mapping[str, Any], what: str, *, target_id: str = "", second
     if what == PATTERN:
         return _pattern(simulation, definition_aimed_at(simulation, target_id), second_id, now)
     return making.craft(simulation, definition_aimed_at(simulation, target_id), turn_key=turn_key, number=number,
-                        agreed=agreed)
+                        agreed=agreed, things=things)
 
 
 def _lesson(simulation: Mapping[str, Any], npc_id: str, trade: str) -> Outcome:

@@ -17,7 +17,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_str as _s
 from app.apps.rpg.rules import rolls
-from app.apps.rpg.rules.crafts import knowing, materials as M, patterns as P, recipes as R, stands, trades as T
+from app.apps.rpg.rules.crafts import knowing, materials as M, parts, patterns as P, recipes as R, special, stands, trades as T
 from app.apps.rpg.foundation.state import crafts_book as C
 from app.apps.rpg.rules.crafts.asking import Questions
 from app.apps.rpg.rules.economy import figures as F, market_trade
@@ -139,18 +139,23 @@ def station_problem(simulation: Mapping[str, Any], name: str, station: str, minu
     return "", keeper, own, rent
 
 
-def considered(simulation: Mapping[str, Any], definition_id: str, number: int = 0) -> dict[str, Any]:
+def considered(simulation: Mapping[str, Any], definition_id: str, number: int = 0, things: tuple[str, ...] = ()
+               ) -> dict[str, Any]:
     """A piece as it stands before a try: its recipe with ``why`` it can't be begun now ("" when it can), who keeps
-    the station, its ``rent``, the ``minutes`` and the ``odds``. The page shows it, ``craft`` plays it."""
+    the station, its ``rent``, the ``minutes`` and the ``odds``. ``things``: what the hero puts in by name (5.3). The
+    page shows it, ``craft`` plays it."""
     made = R.recipe(simulation, definition_id, number=number)
     if made.get("refused"):
         return {**made, "why": _s(made["refused"])}
+    made = special.put_in(simulation, made, things)
     minutes = made["hours"] * T.HOUR
     target, terms = difficulty(simulation, made["rarity"]), terms_of(simulation, made["trade"])
     out = {**made, "minutes": minutes, "target": target, "terms": terms, "odds": odds(rolls.total(terms), target),
            "keeper": {}, "at_own": False, "rent": 0, "short": short_of(simulation, made)}
     if why := may_make(simulation, made):
         return {**out, "why": why}
+    if made.get("stopped"):
+        return {**out, "why": made["stopped"]}
     if out["short"]:
         return {**out, "why": _short_line(simulation, made, out["short"])}
     why, keeper, own, rent = station_problem(simulation, made["name"], made["station"], minutes)
@@ -158,7 +163,8 @@ def considered(simulation: Mapping[str, Any], definition_id: str, number: int = 
 
 
 def plan_key(made: Mapping[str, Any]) -> str:
-    return f"plan:{made['id']}:{made['number']}"
+    mark = _s(_d(made.get("special")).get("definition_id"))
+    return f"plan:{made['id']}:{made['number']}" + (f":{mark}" if mark else "")
 
 
 def plan_told(simulation: Mapping[str, Any], plan: Mapping[str, Any], asked_number: int = 0) -> str:
@@ -174,10 +180,33 @@ def plan_told(simulation: Mapping[str, Any], plan: Mapping[str, Any], asked_numb
     finer = "done with less" if plan["shots"] else "finer"
     told = (f"{name}: {hours} {where}. It takes {needs_told(simulation, plan)}. In a hundred tries {chances['rougher']} "
             f"come out rougher, {chances['as_meant']} as meant, {chances['finer']} {finer}.")
+    if mark := _d(plan.get("special")):
+        told += f" With {mark['name']} in it, {mark['told']}."
+    if going := _parts_told(M.parts_used(simulation, plan["units"], plan["items"])):
+        told += f" Of what your kills left, {going} go{'es' if going.startswith('1 ×') and ',' not in going else ''} into it."
     if plan["shots"] and asked_number and asked_number != plan["number"]:
         told += (f" You named {asked_number} bundle{'s' if asked_number != 1 else ''}: that many don't pay for what they "
                  f"are made of, so it is {plan['number']}.")
     return told + (f" {plan['note']}" if plan["note"] else "")
+
+
+def _parts_told(used: parts.Used) -> str:
+    return ", ".join(f"{some} × {_s(row.get('name'))}" for row, some in used.rows)
+
+
+def parts_asked(simulation: Mapping[str, Any], asks: Questions, used: parts.Used) -> None:
+    """Asks about creatures' parts that go into a piece: where a good deal of their worth is lost, and each that a quest
+    or an upgrade offered here takes (5.2)."""
+    from app.apps.rpg.rules.crafts.apart import quest_things
+
+    if used.lost > parts.LOST_MOST:
+        asks.ask("rounding", f"{_parts_told(used)}: {used.lost} parts in a hundred of what they are worth would be lost.")
+    going = {M.definition_of(row): _s(row.get("name")) for row, _ in used.rows}
+    quests, offers = (quest_things(simulation), parts.wanted_here(simulation)) if going else (set(), set())
+    for one, name in going.items():
+        if one in quests or one in offers:
+            why = "a quest of yours asks for it" if one in quests else "work on gear offered here takes it"
+            asks.ask(f"part:{one}", f"{name} would go into it, and {why}.")
 
 
 def amount_told(made: Mapping[str, Any]) -> str:
@@ -282,21 +311,24 @@ def practice_of(simulation: Mapping[str, Any], made: Mapping[str, Any], step: in
 
 
 def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, number: int = 0,
-          agreed: Iterable[str] = ()) -> Outcome:
+          agreed: Iterable[str] = (), things: tuple[str, ...] = ()) -> Outcome:
     """A thing made at a station here from what the hero carries (section 14 of world-economy.md)."""
     from app.apps.rpg.foundation.state.changes import PurseChanged
     from app.apps.rpg.rules.dice import die
     from app.apps.rpg.rules.economy.trade import _paid_to, coins
 
-    plan = considered(simulation, definition_id, number)
+    plan = considered(simulation, definition_id, number, things)
     if plan["why"]:
         return Outcome(lines=[plan["why"]], refused=True)
     asks = Questions(agreed)
     asks.ask(plan_key(plan), plan_told(simulation, plan, number))
+    parts_asked(simulation, asks, M.parts_used(simulation, plan["units"], plan["items"]))
     last_asked(simulation, asks, plan["items"], plan["trade"])
-    amount = amount_told(plan)
-    if asked := asks.put(f"Make {amount}", f"I make {amount}.",
-                         {"craft": "make", "target": definition_id, "quantity": plan["number"] if plan["shots"] else 0}):
+    amount, mark = amount_told(plan), _d(plan.get("special"))
+    using = f" with {mark['name']}" if mark else ""
+    if asked := asks.put(f"Make {amount}{using}", f"I make {amount}{using}.", {
+            "craft": "make", "target": definition_id, "quantity": plan["number"] if plan["shots"] else 0,
+            **({"with": mark["item_id"]} if mark else {})}):
         return asked
     natural = rolls.d20(f"craft.{plan['id']}|{turn_key}").natural
     bonus, target = rolls.total(plan["terms"]), plan["target"]
@@ -316,11 +348,12 @@ def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, n
     told = f"{hours} hour{'s' if hours != 1 else ''}"
     at = (f"You work {told} at your own {bare}" if plan["at_own"] else
           f"You rent {_s(plan['keeper'].get('provider_name'))}'s {bare} for {told} ({coins(plan['rent'], simulation)})")
-    return Outcome(changes, [f"{at} and make {amount} ({roll}){how}.", *learned], minutes=plan["minutes"],
+    return Outcome(changes, [f"{at} and make {amount}{using} ({roll}){how}.",
+                              *([f"The mark of {mark['name']} is on it: {mark['told']}."] if mark else []), *learned], minutes=plan["minutes"],
                    rolls=(die("Craft", natural, bonus=bonus, against=target,
                               result="success" if step >= 0 else "failure", chosen=True, terms=plan["terms"]),))
 
 
 __all__ = ["amount_told", "considered", "craft", "difficulty", "last_asked", "may_make", "needs_told", "odds",
-           "plan_key", "plan_told", "rent_of", "station_for", "station_problem", "station_word", "step_of", "terms_of",
+           "parts_asked", "plan_key", "plan_told", "rent_of", "station_for", "station_problem", "station_word", "step_of", "terms_of",
            "with_gear"]

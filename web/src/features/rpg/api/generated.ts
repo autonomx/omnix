@@ -20874,6 +20874,8 @@ export interface components {
             rent: string | null;
             /** Shots */
             shots: boolean;
+            /** Specials */
+            specials: components["schemas"]["RpgTradeSpecial"][];
             /** Station */
             station: string;
             /** Stations */
@@ -20894,6 +20896,17 @@ export interface components {
             finer: number;
             /** Rougher */
             rougher: number;
+        };
+        /**
+         * RpgTradeSpecial
+         * @description A special material the hero carries that the piece takes: what it would give, and the card that puts it in.
+         */
+        RpgTradeSpecial: {
+            /** Gives */
+            gives: string;
+            /** Name */
+            name: string;
+            use: components["schemas"]["RpgTradeAction"];
         };
         /**
          * RpgTradeWay

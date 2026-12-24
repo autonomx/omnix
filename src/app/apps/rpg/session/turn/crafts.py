@@ -73,7 +73,7 @@ def _cards(asks: tuple[dict[str, Any], ...]) -> tuple[Any, ...]:
     for ask in asks:
         row = card(_s(ask.get("label")), _s(ask.get("command")), "craft", _s(ask.get("target")),
                    second_target_id=_s(ask.get("second")), craft=ask.get("craft"), trade=ask.get("trade"),
-                   quantity=ask.get("quantity"))
+                   quantity=ask.get("quantity"), **{"with": ask.get("with")})
         made.append(row.model_copy(update={"action": {**row.action, "agreed": list(ask.get("agreed") or ())}}))
     return tuple(made)
 
@@ -86,7 +86,7 @@ def resolve(session: Mapping[str, Any], planned_act: PlannedAction) -> Resolutio
     act, turn = slots.craft or acts.MAKE, str(next_turn(session).turn_count)
     if act == acts.MAKE:
         done = crafting.craft(simulation, planned_act.target_id, turn_key=turn, number=slots.quantity or 0,
-                              agreed=planned_act.agreed)
+                              agreed=planned_act.agreed, things=(slots.with_thing, planned_act.second_target_id))
     else:
         done = acts.act(simulation, act, target_id=planned_act.target_id, second_id=planned_act.second_target_id,
                         trade=slots.trade, number=slots.quantity or 0, turn_key=turn, now=clock_minute(session),

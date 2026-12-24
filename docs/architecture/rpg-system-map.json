@@ -1334,7 +1334,7 @@
       "id": "crafts",
       "label": "Trades and making",
       "layer": "rules",
-      "summary": "The hero's trades (professions.md): trades.py is practice, levels and the day's hours; recipes.py and materials.py what a thing is made of and what the pack has for it; making.py and apart.py the two works at a station; patterns.py and teachers.py who teaches what, for coin or as a favour; knowing.py what of the world the hero knows of and can still come by; asking.py the questions asked before anything is spent; writings.py a plan or manual read; stands.py what the ground gives; acts.py every act by name. rules/economy/crafting.py is the turn's door to them, rules/interactions/improving.py a piece made a tier better, session/turn/crafts.py the readings and cards, edge/api/payloads/trades_view.py the page.",
+      "summary": "The hero's trades (professions.md): trades.py is practice, levels and the day's hours; recipes.py and materials.py what a thing is made of and what the pack has for it; making.py and apart.py the two works at a station; patterns.py and teachers.py who teaches what, for coin or as a favour; knowing.py what of the world the hero knows of and can still come by; asking.py the questions asked before anything is spent; writings.py a plan or manual read; parts.py a creature's parts as goods; special.py a material that leaves its mark on a piece; stands.py what the ground gives; acts.py every act by name. rules/economy/crafting.py is the turn's door to them, rules/interactions/improving.py a piece made a tier better, session/turn/crafts.py the readings and cards, edge/api/payloads/trades_view.py the page.",
       "paths": [
         "src/app/apps/rpg/rules/crafts/",
         "src/app/apps/rpg/foundation/state/crafts_book.py",

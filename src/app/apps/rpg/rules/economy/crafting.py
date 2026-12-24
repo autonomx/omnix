@@ -70,11 +70,12 @@ def station_here(simulation: Mapping[str, Any], station: str) -> dict[str, Any]:
 
 
 def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, number: int = 0,
-          agreed: Iterable[str] = ()) -> Outcome:
+          agreed: Iterable[str] = (), things: tuple[str, ...] = ()) -> Outcome:
     """``target_id``'s thing made at a station here from the hero's goods (section 14)."""
     from app.apps.rpg.rules.crafts.making import craft as make
 
-    return make(simulation, definition_aimed_at(simulation, target_id), turn_key=turn_key, number=number, agreed=agreed)
+    return make(simulation, definition_aimed_at(simulation, target_id), turn_key=turn_key, number=number, agreed=agreed,
+                things=things)
 
 
 __all__ = ["FORGE", "HEARTH", "SHAPES", "STATION_KEEPERS", "STATION_NAMES", "STATION_SERVICES", "TABLE",

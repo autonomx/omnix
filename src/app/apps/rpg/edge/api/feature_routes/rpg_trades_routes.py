@@ -58,6 +58,14 @@ class RpgTradeOdds(_Part):
     finer: int
 
 
+class RpgTradeSpecial(_Part):
+    """A special material the hero carries that the piece takes: what it would give, and the card that puts it in."""
+
+    name: str
+    gives: str
+    use: RpgTradeAction
+
+
 class RpgTradeMake(_Part):
     definition_id: str
     name: str
@@ -74,6 +82,7 @@ class RpgTradeMake(_Part):
     odds: RpgTradeOdds
     shots: bool
     inputs: list[RpgTradeInput]
+    specials: list[RpgTradeSpecial]
     make: RpgTradeAction
 
 

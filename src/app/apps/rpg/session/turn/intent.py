@@ -178,7 +178,8 @@ _PROMPT = prompt_template(
     "the line names it), "
     "and craft (make, take_apart, study, lesson, pattern or leave, for the craft family) with trade (smithing, "
     "carpentry, weaving, fine_work, healing, cooking or masonry: the trade a lesson or a giving up is about, when the "
-    "line names it), "
+    "line names it) and with (for make: the id of a carried thing the line puts into the piece by name, to mark it: "
+    "\"a cloak with the wyrm's scale\"), "
     "and ride_act (park, take, fill, extend or repair (a broken ride mended), for the ride family), and by (for move: how the hero goes, as the line words it: walk, a ride (\"the horse\", \"drive\", \"my "
     "bike\") or a line (\"the ferry\", \"a cab\", \"the night train\"); leave it out when the line names no means), "
     "and trip (go_on, rejoin or give_up, for the move family when the hero goes on with, rejoins or gives up the "
@@ -400,6 +401,10 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
         except (ValidationError, TypeError):
             continue
         kept[key] = value
+    if "with_thing" in kept:
+        kept["with"] = kept.pop("with_thing")  # its own name for it, in a slot written down (``ReadingSlots``)
+    if kept.get("with") and getattr(scene.entity(kept["with"]), "kind", "") != "item":
+        kept.pop("with")
     if kept.get("order") and kept["order"] not in ORDERS and not kept["order"].startswith(POWER):
         kept.pop("order")
     if kept.get("status"):
@@ -469,6 +474,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         working = getattr(scene.entity(target), "working", "") if family == "ability" else ""
         worked = (working == "seek" and kinds.get(second) in {"person", "item"}
                   or working == "mend" and kinds.get(second) == "item" and second in here)
+        # A second material put into a piece is heard, so that the rule can say that one goes in (professions.md, 5.3).
+        worked = worked or family == "craft" and kind != "person" and kinds.get(second) == "item"
         if second and not opened and not worked and (kinds.get(second) not in allowed or second not in here):
             second = ""  # a receiver, seller or buyer is someone here; an ability's or an order's, the foe it names
         try:

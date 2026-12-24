@@ -338,6 +338,10 @@ A special material stands in for a group and leaves its mark on the piece.
   refused before anything is spent.
 - Worlds without a list derive one row for each elemental creature part (spirit and elemental `essence`) and for a dragon's scale: a resistance to the
   element its creature is of, on armour, shields and cloaks. A creature of no element gives nothing.
+- A property that code only picked to make up a piece's number (gear-and-items.md, section 5) gives way to the mark; one its author wrote or its own words name doesn't.
+- The element of a creature is what its author wrote it untouched by or resistant to, else the harm of its own powers, else what its name and tags say. The mark is the
+  property `resists:<kind of harm>`: its wearer, the hero or a companion, takes half of that harm in a fight, as a creature that resists it does.
+- Such a derived row stands in for the group the piece takes most of. A special material never stands in for more units than it is worth, so the band of 5.1 holds.
 - Its worth counts among the inputs like an exact item's (5.1). Nothing in the engine gives a thing a higher price for a property or a material (`gear.value_at` knows slot, level and place), so the piece
   sells for what it would without the mark, and the band holds. The mark is for the one who carries it.
 - The mark is in the made row (`gear_items.made_from` reads `material` and `properties` from the definition's row, which `craft` passes to it changed). So it is in the

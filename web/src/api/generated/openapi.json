@@ -76891,6 +76891,13 @@
             "title": "Shots",
             "type": "boolean"
           },
+          "specials": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTradeSpecial"
+            },
+            "title": "Specials",
+            "type": "array"
+          },
           "station": {
             "title": "Station",
             "type": "string"
@@ -76927,6 +76934,7 @@
           "odds",
           "shots",
           "inputs",
+          "specials",
           "make"
         ],
         "title": "RpgTradeMake",
@@ -76955,6 +76963,30 @@
           "finer"
         ],
         "title": "RpgTradeOdds",
+        "type": "object"
+      },
+      "RpgTradeSpecial": {
+        "additionalProperties": false,
+        "description": "A special material the hero carries that the piece takes: what it would give, and the card that puts it in.",
+        "properties": {
+          "gives": {
+            "title": "Gives",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "use": {
+            "$ref": "#/components/schemas/RpgTradeAction"
+          }
+        },
+        "required": [
+          "name",
+          "gives",
+          "use"
+        ],
+        "title": "RpgTradeSpecial",
         "type": "object"
       },
       "RpgTradeWay": {

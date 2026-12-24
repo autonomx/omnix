@@ -13,7 +13,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
-from app.apps.rpg.rules.crafts import materials as M, patterns as P, recipes as R, trades as T
+from app.apps.rpg.rules.crafts import materials as M, parts, patterns as P, recipes as R, trades as T
 
 _ORDER = ("common", "uncommon", "rare", "epic", "legendary")
 
@@ -45,7 +45,15 @@ class Seen:
         return self.pack.get(definition_id, 0) > 0 or bool(self.elsewhere.get(definition_id))
 
     def has_group(self, group: str, *, again: bool = False) -> bool:
-        return group in self.groups or not again and group in self._carried_groups()
+        return group in self.groups or not again and group in self._carried_groups() or (
+            group == parts.GROUP and self._parts(again))
+
+    def _parts(self, again: bool) -> bool:
+        """Whether a creature's part is to be had, or carried, that counts as goods (5.2)."""
+        if parts.GROUP not in self.memo:
+            self.memo[parts.GROUP] = {"left": any(parts.is_part(self.simulation, one) for one in self.elsewhere)}
+        return bool(self.memo[parts.GROUP]["left"]) or not again and any(
+            count > 0 and parts.is_part(self.simulation, one) for one, count in self.pack.items())
 
     def _carried_groups(self) -> frozenset[str]:
         return frozenset(filter(None, (M.group_of(self.simulation, one) for one, count in self.pack.items() if count)))

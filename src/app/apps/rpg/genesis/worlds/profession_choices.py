@@ -22,7 +22,8 @@ NONE: dict[str, list[dict[str, str]]] = {key: [] for key in (
 def _property_name(prop: str) -> str:
     kind, _, of = prop.partition(":")
     words = of.replace("_", " ")
-    return _GIVES.get(prop) or {"check": f"helps to {words}", "wards": f"guards against {words}"}.get(
+    return _GIVES.get(prop) or {"check": f"helps to {words}", "wards": f"guards against {words}",
+                               "resists": f"halves the harm of {words}"}.get(
         kind, prop.replace("_", " "))
 
 

@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i,
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crafts import (
-    acts, apart, knowing, making, materials as M, patterns as P, stands, teachers, trades as T,
+    acts, apart, knowing, making, materials as M, patterns as P, special, stands, teachers, trades as T,
 )
 from app.apps.rpg.rules.crafts.knowing import Seen
 from app.apps.rpg.rules.economy import crafting
@@ -116,7 +116,7 @@ def _ways(simulation: Mapping[str, Any], trade: str, seen: Seen, turn: int) -> l
 
 def _makes(simulation: Mapping[str, Any], names: list[str], seen: Seen, turn: int) -> list[dict[str, Any]]:
     """What the hero can make: what they know the pattern of, and the plain things they know of."""
-    held, stations = T.patterns(simulation), _stations(simulation, seen)
+    held, stations, marks = T.patterns(simulation), _stations(simulation, seen), special.carried(simulation)
     rows: list[dict[str, Any]] = []
     for one in names:
         made = seen.made_of(one)
@@ -137,11 +137,30 @@ def _makes(simulation: Mapping[str, Any], names: list[str], seen: Seen, turn: in
             "shots": bool(plan["shots"]),
             "inputs": [{"name": M.input_name(simulation, key, items), "need": need, "have": have.get(key, 0)}
                        for key, need in {**units, **items}.items()],
+            "specials": _specials(simulation, plan, marks, turn),
             "make": _action("Make it", f"I make {name}.", turn_card(turn, one, agreed=(making.plan_key(plan),),
                                                                    craft=acts.MAKE), _s(plan["why"])),
         })
     return sorted(rows, key=lambda row: (bool(row["make"]["why_not"]), T.TRADES.index(row["trade"]) if row["trade"] in T.TRADES
                                          else len(T.TRADES), T.rank(row["rarity"]), row["name"], row["definition_id"]))
+
+
+def _specials(simulation: Mapping[str, Any], plan: Mapping[str, Any], marks: Mapping[str, Mapping[str, Any]], turn: int
+              ) -> list[dict[str, Any]]:
+    """The special materials carried that this piece takes, each with what it would give and the card that puts it in."""
+    rows, definition_id = [], _s(plan["id"])
+    for of, row in marks.items():
+        if not special.fits(row, _s(plan["kind"])):
+            continue
+        plan_with = making.considered(simulation, definition_id, things=(of,))
+        mark = _d(plan_with.get("special"))
+        name = _s(mark.get("name")) or M.input_name(simulation, of, {of: 1})
+        rows.append({"name": name, "gives": special.mark_told(_s(row.get("gives"))), "use": _action(
+            f"With {name}", f"I make {_s(plan['name'])} with {name}.",
+            turn_card(turn, definition_id, agreed=(making.plan_key(plan_with),), craft=acts.MAKE,
+                      **{"with": _s(mark.get("item_id")) or M.item_id(M.carried_of(simulation, of)[0])}),
+            _s(plan_with["why"]))})
+    return rows
 
 
 def _stations(simulation: Mapping[str, Any], seen: Seen) -> dict[str, list[str]]:
