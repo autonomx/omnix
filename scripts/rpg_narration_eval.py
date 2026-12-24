@@ -340,6 +340,28 @@ def calibration(records: list[dict[str, Any]], rejudge: Any = None) -> dict[str,
     return result
 
 
+SILENT_AFTER = 5  # so many turns in a row told in the same words: the model has stopped answering
+
+
+def gone_silent(tellings: list[str]) -> bool:
+    """Whether the last ``SILENT_AFTER`` turns were told in the very same words. On 2026-12-24 the model stopped
+    answering (an account's limit) and the game told 700 turns with one stock line, which this script measured."""
+    last = [" ".join(text.split()) for text in tellings[-SILENT_AFTER:]]
+    return len(last) == SILENT_AFTER and len(set(last)) == 1
+
+
+def stored_telling(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """The telling the game kept for a turn whose response leaves it out (13 of the first 179 turns of 2026-12-24 did):
+    without it, who spoke is unknown, and a person who answered was counted as one who didn't."""
+    turn_id = str(body.get("interaction_id") or (body.get("outcome") or {}).get("interaction_id") or "")
+    if not turn_id:
+        return {}
+    from app.apps.rpg.narration.narrative_repository import build_production_narrative_repository
+
+    kept = build_production_narrative_repository().get_for_turn(session_id, turn_id)
+    return dict(kept.as_dict()) if kept is not None else {}
+
+
 # --- the run ----------------------------------------------------------------------------------------------------
 
 class Runner:
@@ -359,6 +381,7 @@ class Runner:
             self.calls = lambda: list(self.model.calls)
         self.provider = provider
         self.judge = judge and provider == "route"
+        self.cut_off: dict[str, int] = {}  # by world, the last turn before the model stopped answering
         self.catalog = json.loads((intent.CORPUS / "catalog.json").read_text(encoding="utf-8"))
 
     def play_world(self, world: str, turns: int, rng: random.Random) -> list[dict[str, Any]]:
@@ -388,7 +411,7 @@ class Runner:
             after = intent.material_state(session)
             found = intent.changes(before, after)
             before = after
-            canonical = body.get("canonical_narrative_response") or {}
+            canonical = body.get("canonical_narrative_response") or stored_telling(session_id, body)
             blocks = canonical.get("blocks") or []
             visible = (body.get("visible_response") or {}).get("plain_text") or "\n".join(
                 str(block.get("text") or "") for block in blocks)
@@ -439,6 +462,11 @@ class Runner:
             previous.append(visible)
             records.append(record)
             print(f"{world} {index}/{turns}: {response.status_code} {round(elapsed)} ms", file=sys.stderr)
+            if self.provider == "route" and gone_silent([row["text"] for row in records]):
+                del records[-SILENT_AFTER:]
+                self.cut_off[world] = len(records)
+                print(f"{world}: the model stopped answering after turn {len(records)}", file=sys.stderr)
+                break
         return records
 
     def next_step(self, world: str, script: Any, current: dict[str, Any], present: list[str],
@@ -571,7 +599,7 @@ def main(argv: list[str] | None = None) -> int:
                                    text=True).stdout.strip(),
         "database": database,
         "provider": {**identity, "resolved_models": sorted(getattr(runner.model, "resolved_models", ()))}, "turns_per_world": args.turns_per_world,
-        "worlds": args.worlds, "turns": len(records),
+        "worlds": args.worlds, "turns": len(records), "cut_off_after": runner.cut_off,
         "backstory_probe": BACKSTORY_PROBE if args.backstory_probe else None,
         # Per prompt role: [calls whose prompt held the probe's backstory, calls].
         "backstory_in_prompts": {role: [sum(r.get("backstory_in", []).count(role) for r in records), total]
@@ -598,7 +626,7 @@ def main(argv: list[str] | None = None) -> int:
         args.records.write_text("".join(json.dumps(r, ensure_ascii=False, default=str) + "\n" for r in records),
                                 encoding="utf-8")
     print(json.dumps(report["metrics"], indent=2))
-    return 0
+    return 1 if runner.cut_off else 0
 
 
 if __name__ == "__main__":

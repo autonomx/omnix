@@ -16,7 +16,7 @@ from app.apps.rpg.rules.hero_knowledge import asked_of_places
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
 from app.apps.rpg.rules.rumours import asked_of_news
 from app.apps.rpg.rules.undertakings.moves import is_asking
-from app.apps.rpg.session.turn.naming import put_to_here
+from app.apps.rpg.session.turn.naming import called as called_here, put_to_here, spoken_names, words_of
 
 
 def asked_of_no_one(readings: list[IntentCandidate], text: str, *, sure: float, called: bool = False) -> IntentCandidate | None:
@@ -288,5 +288,26 @@ def standing(readings: list[IntentCandidate], here: Collection[str], *, line_ask
     return [reading for reading in readings if stands(reading)]
 
 
+def said_to_them(readings: list[IntentCandidate], scene: SceneView, text: str, *, sure: float) -> list[IntentCandidate]:
+    """The readings of a line that names somebody here, whom it is said to. "Juno, who are you?" was read as a wish put
+    to the storyteller, and told where such wishes go: a question that calls somebody by name is theirs. "Talk to Juno",
+    read as just that but unsure, was a line the game couldn't make out: the one reading there is, of talking to
+    somebody the line itself names, is what it means."""
+    first = readings[0] if readings else None
+    if first is None:
+        return readings
+    if first.family == "status" and "storyteller" in first.slots.status and text.rstrip(" \"\u201d").endswith("?") and (
+            hearer := called_here(scene, text)):
+        return [IntentCandidate(family="talk", target_id=hearer, target_kind="person", asks=True,
+                                confidence=max(sure, first.confidence), reason="model_reading")]
+    if first.family == "talk" and len(readings) == 1 and first.confidence < sure:
+        said = f" {words_of(text)} "
+        spoken = scene.entity(first.target_id or "")
+        if spoken is not None and spoken.here and any(
+                (name := words_of(row)) and f" {name} " in said for row in spoken_names(spoken)):
+            return [replace(first, confidence=sure)]
+    return readings
+
+
 __all__ = ["asked_of_no_one", "care_asked", "companion_health", "fee_asked", "named_care", "no_such_place",
-           "on_the_way", "own_care", "remedy_held", "slept_rough", "standing"]
+           "on_the_way", "own_care", "remedy_held", "said_to_them", "slept_rough", "standing"]

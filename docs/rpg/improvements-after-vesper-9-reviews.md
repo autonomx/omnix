@@ -383,4 +383,13 @@ found: "I flee" with no fight on was told as not understood, and a question with
 failed ("could I sell my dagger somewhere?": "You carry nothing like that to sell"). Both are put right and tested in
 `test_lines_left_over.py`. No reviewer has read this fix.
 
+The first storytelling run (Vesper-9, 179 real turns before the model stopped answering) showed three more, older than
+this build. The model named the right person each time, but how sure it said it was swung from 0.0 to 0.95 for the same
+line. So "talk to Juno" was sometimes a line the game couldn't make out, "what if I punched the union leader?" a
+question to nobody, and "Juno, who are you?" a wish put to the storyteller. A line that names somebody here is now said
+to them (`said_to_them` and `answered`; `test_turn_intent_said.py`). Read twelve times by the real model afterwards, the
+three lines came out right each time. The measuring script had two faults of its own: it counted five of Juno's answers
+as given by nobody, and it went on measuring 700 stock lines after the model went silent. No reviewer has read these
+fixes either.
+
 What no reviewer checked: how the real model reads these lines, the narration and latency gates, and the full suites.

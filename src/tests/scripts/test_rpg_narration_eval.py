@@ -26,6 +26,13 @@ def test_near_duplicate_is_five_gram_jaccard_over_the_last_ten():
     assert narration.jaccard(set(), {("a",)}) == 0.0
 
 
+def test_a_model_that_stops_answering_ends_the_run():
+    stock = "Nothing comes of that. Say what you do."
+    assert narration.gone_silent(["The tide turns.", *[stock] * narration.SILENT_AFTER])
+    assert not narration.gone_silent([stock] * (narration.SILENT_AFTER - 1))
+    assert not narration.gone_silent([*[stock] * narration.SILENT_AFTER, "The tide turns."])
+
+
 def test_claims_are_checked_against_applied_changes():
     arrive = "You arrive at Starfall Village as the lamps are lit."
     assert narration.contradictions(arrive, [], AURELIA) == ["arrival at location:aurelia:starfall-village not applied"]

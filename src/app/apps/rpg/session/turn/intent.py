@@ -36,7 +36,7 @@ from app.apps.rpg.session.turn.naming import (
 )
 from app.apps.rpg.session.turn.intent_asked import (
     asked_of_no_one, care_asked, companion_health, fee_asked, named_care, no_such_place, on_the_way, own_care,
-    remedy_held, slept_rough, standing)
+    remedy_held, said_to_them, slept_rough, standing)
 from app.apps.rpg.session.turn.intent_deals import as_named, of_seller, swap, wanted_unsold
 from app.apps.rpg.session.turn.intent_help import help_asked
 from app.apps.rpg.session.turn.intent_lists import all_at_once, by_price, weapon_first
@@ -389,18 +389,19 @@ def answered(asked: list[IntentCandidate], scene: SceneView, *, choices: list[st
              called: str = "") -> IntentCandidate | None:
     """A line that asks or supposes, none of whose readings may be done ("what if I attacked the guide?", "who is the
     Archon?"): a question to whoever here can answer it, the one it names (``called``: by name, as it is said), the
-    one being talked with, or the only person here. Its readings together say how sure the reading is that it asks; their targets and topics are what it
-    asks about."""
+    one being talked with, or the only person here. Its readings together say how sure the reading is that it asks, and
+    one aimed at somebody here is sure enough of whom ("what if I punched the union leader?"); their targets and topics
+    are what it asks about."""
     here = [entity.entity_id for entity in scene.of("person", here=True)]
     named = [reading.target_id for reading in asked if reading.target_id in here]
     answerer = next(iter(named), "") or called or (scene.focus_id if scene.focus_id in here else "") or (
         here[0] if len(here) == 1 else "")
     confidence = min(1.0, sum(reading.confidence for reading in asked))
-    if not answerer or confidence < TRUSTED:
+    if not answerer or confidence < TRUSTED and answerer not in named:
         return None
     about = [topic for reading in asked for topic in (*reading.slots.topics, reading.target_id or "")
              if topic and topic != answerer]
-    return IntentCandidate(family="talk", target_id=answerer, target_kind="person", confidence=confidence,
+    return IntentCandidate(family="talk", target_id=answerer, target_kind="person", confidence=max(TRUSTED, confidence),
                            reason="model_reading", asks=True,
                            slots=_slots({"topics": about} if about else {}, target=answerer, scene=scene,
                                         choices=choices))
@@ -868,7 +869,7 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
         readings = [theirs if theirs is not readings[0] else as_named(scene, theirs, text), *readings[1:]]
     if offered := wanted_unsold(simulation, readings, text, here):
         return ModelReading(reading=offered)
-    readings = standing(readings, here, line_asks=line_asks)
+    readings = standing(said_to_them(readings, scene, text, sure=TRUSTED), here, line_asks=line_asks)
     decided = ModelReading(reading=exchange) if (exchange := swap(simulation, readings, text, scene)) else decide(
         all_at_once(fed_first(by_price(weapon_first(on_the_way(
             slept_rough(readings, text), text, sure=TRUSTED), text, simulation), text, simulation),
