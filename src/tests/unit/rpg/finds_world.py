@@ -32,7 +32,7 @@ def old_story() -> dict[str, Any]:
              "sources": [{"kind": "spot", "id": SHED}, {"kind": "place", "id": HERE, "way": "notice"}]}],
         "enough": [["shoe", "letter"], ["shoe", "wall"]], "told": TOLD,
         "comes_of_it": [{"kind": "tell", "npc": WITNESS, "line": "Orik sits down on the step.", "regard": 8,
-                         "memory": "You told me what became of Marta."}]}
+                         "memory": "The hero told me what became of Marta."}]}
 
 
 def finds_world(**more: Any) -> dict[str, Any]:

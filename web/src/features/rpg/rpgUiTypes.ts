@@ -254,6 +254,15 @@ export interface RpgPersonHerePreview {
   like?: RpgPersonLikePreview;
   /** How they look (docs/rpg/design/looks.md), drawn by the parts kit. */
   look?: PersonLook;
+  /** The old stories the hero can tell them (docs/rpg/design/finds-and-old-stories.md, 5.1); absent when none. */
+  tell?: RpgStoryToTellPreview[];
+}
+
+/** An old story to tell a person here; the card is the turn that tells it. */
+export interface RpgStoryToTellPreview {
+  name: string;
+  command: string;
+  card: Record<string, unknown>;
 }
 
 export interface RpgPersonAskPreview {

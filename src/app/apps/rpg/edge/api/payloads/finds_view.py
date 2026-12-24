@@ -18,8 +18,17 @@ def read_card(target: str, name: str, turn: int) -> dict[str, Any]:
     return {"command": f"I read the {_ARTICLE.sub('', name)}.", "card": turn_card(turn, target, family="look")}
 
 
+def _tell(simulation: Mapping[str, Any], npc_id: str, name: str, turn: int) -> list[dict[str, Any]]:
+    """What the hero can tell a person here of an old story, for their menu: each story's name, and the turn the
+    button plays: a line of talk with its topic (section 5.1)."""
+    return [{"name": row["name"], "command": f"I tell {name} what became of it: {row['name']}.",
+             "card": {**turn_card(turn, npc_id, family="talk"), "slots": {"topics": [row["topic"]]}}}
+            for row in finds.to_tell(simulation, npc_id)]
+
+
 def with_finds(session: Mapping[str, Any], simulation: Mapping[str, Any], view: dict[str, Any]) -> dict[str, Any]:
-    """The player's view with the papers the hero read, and under ``here`` what there is to read where they stand."""
+    """The player's view with the papers the hero read, and under ``here`` what there is to read where they stand and
+    what the people there can be told."""
     papers, turn = finds.papers(simulation), _sections.turn_count_of(session)
     if papers:
         view["papers"] = papers
@@ -30,7 +39,11 @@ def with_finds(session: Mapping[str, Any], simulation: Mapping[str, Any], view: 
         readable = [{"id": row["id"], "name": row["name"], **({"read": True} if row["read"] else {}),
                      **read_card(row["id"], row["name"], turn)} for row in finds.to_read_here(simulation)]
         if readable:
-            view["here"] = {**here, "readable": readable}
+            here = {**here, "readable": readable}
+        if any(finds.to_tell(simulation, row["id"]) for row in here.get("talk_to") or ()):
+            here = {**here, "talk_to": [{**row, **({"tell": told} if (told := _tell(
+                simulation, row["id"], row["name"], turn)) else {})} for row in here["talk_to"]]}
+        view["here"] = here
     return view
 
 

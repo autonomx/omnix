@@ -14,11 +14,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
-    EntryMet, FactSet, PieceFound, StateChange, StoryKnown, TextRead, ThingRecognized)
-from app.apps.rpg.foundation.state.finds_book import KNOWN_AT, OPENED, PIECES, READ, STORIES
+    EntryMet, FactSet, MemoryNoted, PieceFound, RegardChanged, StateChange, StoryKnown, StoryTold, TextRead,
+    ThingRecognized)
+from app.apps.rpg.foundation.state.finds_book import KNOWN_AT, OPENED, PIECES, READ, STORIES, TOLD
 
 FORMS = ("letter", "diary", "notice", "ledger", "inscription", "recording")
 KNOWN_XP = 20  # knowing what happened, once, as seeing a life story end is (Q-1038)
+TELL = "tell:"  # the topic of telling somebody what became of it: ``tell:<story id>``
 Found = tuple[list[StateChange], list[str]]
 
 
@@ -259,6 +261,67 @@ def _opens(simulation: Mapping[str, Any], fact: str, facts: Mapping[str, Any]) -
     return ""
 
 
+# -- telling somebody (section 5.1) ------------------------------------------------------------------------------------
+
+
+def _to_tell(simulation: Mapping[str, Any], npc_id: str) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """The known stories that ``npc_id`` can be told now, each with its ``tell`` row: they are here, awake, will hear
+    the hero today, and weren't told it before."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime.scene import awake_at
+    from app.apps.rpg.rules.dialogue.disposition import conversation_ended
+
+    rows = [(story, row) for story in _stories(simulation) for row in _comes(story, "tell")
+            if npc_id and _s(row.get("npc")) == npc_id]
+    rows = [(story, row) for story, row in rows if KNOWN_AT in (record := _record(simulation, story))
+            and npc_id not in _d(record.get(TOLD))]
+    if not rows or npc_id not in routines.present_now(simulation)[1] or conversation_ended(simulation, npc_id) \
+            or not awake_at(simulation, npc_id, routines.clock(simulation)):
+        return []
+    return rows
+
+
+def tell_topics(simulation: Mapping[str, Any], npc_id: str) -> list[tuple[str, str]]:
+    """What the hero can tell ``npc_id``, as topics of talk with them (``dialogue/plan.speaker_topics``)."""
+    return [(f"{TELL}{_s(story.get('id'))}", f"the hero telling them what became of it: {_s(story.get('name'))}")
+            for story, _ in _to_tell(simulation, npc_id)]
+
+
+def to_tell(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, str]]:
+    """The same for their menu: each topic, and the story's name."""
+    return [{"topic": f"{TELL}{_s(story.get('id'))}", "name": _s(story.get("name"))}
+            for story, _ in _to_tell(simulation, npc_id)]
+
+
+def tell(simulation: Mapping[str, Any], npc_id: str, topic: str) -> Found:
+    """The hero tells ``npc_id`` what became of it: how they take it, in the author's line, and what it moves, once.
+    Nothing when it can't be told them now."""
+    from app.apps.rpg.rules import later, people_memory
+    from app.apps.rpg.rules.settings import memory_per_person
+
+    story, row = next(((story, row) for story, row in _to_tell(simulation, npc_id)
+                       if topic == f"{TELL}{_s(story.get('id'))}"), ({}, {}))
+    if not story:
+        return [], []
+    story_id, fact = _s(story.get("id")), _s(row.get("fact"))
+    name = _s(_d(_d(_world(simulation).get("npcs")).get(npc_id)).get("name")) or "them"
+    facts = dict(_d(_sections.world_facts_of(simulation)))
+    today = people_memory.today(simulation)
+    changes: list[StateChange] = [StoryTold(story_id=story_id, npc_id=npc_id, opened=_opens(simulation, fact, facts))]
+    if regard := max(-15, min(15, int(row.get("regard") or 0))):
+        changes.append(RegardChanged(npc_id=npc_id, name=name, delta=regard, reason="told_story"))
+    if memory := _s(row.get("memory")):
+        changes.append(MemoryNoted(
+            npc_id=npc_id, day=today, kind="saw", subject=people_memory.HERO,  # told once ever, so the day names it
+            memory_id=people_memory.memory_id(today, npc_id, f"told:{story_id}"),
+            event=f"told_story:{story_id}", text=memory[:people_memory.MAX_TEXT], importance=4,
+            keep=memory_per_person(simulation)))
+    if fact:
+        changes += _write(later, simulation, fact, f"story:{story_id}", facts)
+    return changes, [line for line in (f"You tell {name} what became of it: {_s(story.get('name'))}.",
+                                       _s(row.get("line"))) if line]
+
+
 def old_stories(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The stories the hero has come upon, the newest first, for the journal: where, the pieces found with their
     ``log``, what happened once it is known, and the quest that came of it. Nothing says that something is missing
@@ -354,5 +417,6 @@ def withheld(simulation: Mapping[str, Any]) -> list[str]:
     return [QuestLine(line) for line in dict.fromkeys(kept) if line]
 
 
-__all__ = ["FORMS", "KNOWN_XP", "finds_turn", "inscription_here", "inscriptions_here", "old_stories", "page", "papers",
-           "pieces_at", "read", "readable", "to_read_here", "was_read", "withheld"]
+__all__ = ["FORMS", "KNOWN_XP", "TELL", "finds_turn", "inscription_here", "inscriptions_here", "old_stories", "page",
+           "papers", "pieces_at", "read", "readable", "tell", "tell_topics", "to_read_here", "to_tell", "was_read",
+           "withheld"]

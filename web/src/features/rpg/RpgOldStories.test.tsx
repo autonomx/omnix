@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RpgNarrativeTabs } from './RpgNarrativeTabs';
-import { buildOldStories, RpgOldStories } from './RpgOldStories';
+import { buildOldStories, buildStoriesToTell, RpgOldStories, RpgStoriesToTell } from './RpgOldStories';
 import type { RpgSession } from './rpgUiTypes';
 
 const session = { old_stories: [
@@ -23,5 +23,16 @@ describe('old stories', () => {
     render(<RpgNarrativeTabs journalDetail={{ title: 'Journal', detail: '', bullets: [], tags: [] }} journalEntries={[]} logEntries={[]} recentEvents={[]} oldStories={buildOldStories(undefined)} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Old stories' }));
     expect(screen.getByRole('tabpanel').textContent).toContain('Nothing yet.');
+  });
+
+  it('gives a person who can be told one a button that plays its card', () => {
+    const card = { family: 'talk', slots: { topics: ['tell:story:1'] } };
+    const tell = buildStoriesToTell([{ name: 'The last miller', command: 'I tell Bran what became of it.', card }, { name: 'no card' }]);
+    const play = vi.fn();
+    const { rerender } = render(<RpgStoriesToTell onCardAction={play} onSelectCommand={vi.fn()} person={{ id: 'bran', name: 'Bran', tell }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tell Bran about: The last miller' }));
+    expect(play).toHaveBeenCalledWith('I tell Bran what became of it.', card);
+    rerender(<RpgStoriesToTell onSelectCommand={vi.fn()} person={{ id: 'bran', name: 'Bran' }} />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

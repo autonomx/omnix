@@ -1,5 +1,5 @@
 import { firstArray, firstString, recordValue } from './rpgUiRecords';
-import type { RpgSession } from './rpgUiTypes';
+import type { RpgPersonHerePreview, RpgSession, RpgStoryToTellPreview } from './rpgUiTypes';
 import './RpgOldStories.css';
 
 /** Something that happened before the hero came, as far as they have put it together
@@ -31,6 +31,34 @@ export function buildOldStories(session: RpgSession | undefined): RpgOldStory[] 
       ...(told ? { told } : {}), ...(quest ? { quest } : {}),
     }];
   });
+}
+
+/** The old stories the hero can tell a person here; each card is the turn that tells it, sent back as it is. */
+export function buildStoriesToTell(value: unknown): RpgStoryToTellPreview[] {
+  return firstArray(value).flatMap((item) => {
+    const row = recordValue(item);
+    const [name, command, card] = [firstString(row?.name), firstString(row?.command), recordValue(row?.card)];
+    return name && command && card ? [{ name, command, card }] : [];
+  });
+}
+
+/** What a person here can be told of an old story: each a button that tells them. */
+export function RpgStoriesToTell({ onCardAction, onSelectCommand, person }: {
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
+  onSelectCommand: (command: string) => void;
+  person: RpgPersonHerePreview;
+}) {
+  if (!person.tell?.length) return null;
+  return (
+    <div role="group" className="rpg-here-list" aria-label={`To tell ${person.name}`}>
+      {person.tell.map((story) => (
+        <button key={story.name} type="button" title={`Tell ${person.name} what became of it`}
+          onClick={() => (onCardAction ? onCardAction(story.command, story.card) : onSelectCommand(story.command))}>
+          Tell {person.name} about: {story.name}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** The journal's old stories, by place. It never says that something is missing (Q-1036). */

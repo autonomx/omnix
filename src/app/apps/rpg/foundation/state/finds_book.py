@@ -47,6 +47,8 @@ def apply(part: Mapping[str, Any] | None, change: Any, *, minute: int) -> dict[s
         if change.npc_id in told:
             raise FindsRefused(f"{change.npc_id} was told of {change.story_id} already")
         story[TOLD] = {**told, change.npc_id: minute}
+        if change.opened and not story.get(OPENED):
+            story[OPENED] = change.opened
     stories[change.story_id] = story
     return {READ: read, STORIES: stories}
 

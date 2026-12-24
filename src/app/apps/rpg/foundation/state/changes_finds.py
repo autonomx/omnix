@@ -40,11 +40,13 @@ class StoryKnown(_Change):
 
 
 class StoryTold(_Change):
-    """The hero told somebody it matters to what became of it (section 5.1): once for each person a story names."""
+    """The hero told somebody it matters to what became of it (section 5.1): once for each person a story names.
+    ``opened``: the quest that the fact of telling them opens, for the journal."""
 
     type: Literal["story_told"] = "story_told"
     story_id: str = Field(min_length=1, max_length=200)
     npc_id: str = Field(min_length=1, max_length=200)
+    opened: str = Field(default="", max_length=200)
 
 
 class ThingRecognized(_Change):

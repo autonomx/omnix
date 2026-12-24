@@ -10,7 +10,7 @@ import { questQuestions } from './RpgQuestQuestions';
 import {
   buildLifeStoryCards, buildLifeStoryFollowing, type RpgLifeStoryCard, type RpgLifeStoryFollowing,
 } from './RpgLifeStoryCards';
-import { buildOldStories, type RpgOldStory } from './RpgOldStories';
+import { buildOldStories, buildStoriesToTell, type RpgOldStory } from './RpgOldStories';
 import { buildPapers, buildReadable, type RpgPaper } from './RpgReading';
 import { buildUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
@@ -520,9 +520,10 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
     const heardOfYou = names(recordValue(row)?.heard_of_you);
     const toldName = firstString(recordValue(row)?.told_name);
     const ailing = firstString(recordValue(row)?.ailing);
+    const tell = buildStoriesToTell(recordValue(row)?.tell);
     return id && name ? [{ id, name, ...(remembers.length ? { remembers } : {}), ...(asks.length ? { asks } : {}),
       ...(heardOfYou.length ? { heardOfYou } : {}), ...(toldName ? { toldName } : {}), ...(ailing ? { ailing } : {}),
-      ...(like ? { like } : {}), ...(look ? { look } : {}) }] : [];
+      ...(like ? { like } : {}), ...(look ? { look } : {}), ...(tell.length ? { tell } : {}) }] : [];
   });
   const focus = firstString(recordValue(recordValue(session.runtime_state)?.dialogue_focus)?.target_id) ?? '';
   const talkingWith = talkTo.some((person) => person.id === focus) ? focus : '';

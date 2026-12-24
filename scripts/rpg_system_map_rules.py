@@ -682,13 +682,14 @@ RULE_NODES = [
          "endings and who minds (layers, layer_steps, settling, minding), the check that it can be played (layer_checks), "
          "and layers written in play (writing asks and folds, written reads a draft, record is what its writer is given). "
          "finds.py is what can be read in the world and the old stories its pieces add up to: what is here to read, "
-         "what the hero read, what the pieces found make known and what comes of that, and what no model may be told; "
+         "what the hero read, what the pieces found make known and what comes of that, who can be told of a story and what that does "
+         "(session/turn/telling.py is its turn), and what no model may be told; "
          "unfound.py keeps the places an author hid apart from the world's until they are found.",
          [A + "rules/quest/", A + "rules/finds.py", A + "rules/unfound.py", A + "rules/arc/", A + "rules/pressures.py", A + "rules/inventions.py", A + "rules/direction.py"],
          key_files=[A + "rules/quest/progress.py", A + "rules/quest/story.py", A + "rules/quest/layers.py", A + "rules/quest/written.py", A + "rules/finds.py", A + "rules/unfound.py", A + "rules/arc/turn.py", A + "rules/direction.py"],
          tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_story_arc.py", "src/tests/unit/rpg/test_story_pacing.py",
                 "src/tests/unit/rpg/test_deep_quest_rules.py", "src/tests/unit/rpg/test_deep_quest_written.py", "src/tests/unit/rpg/test_finds_reading.py",
-                "src/tests/unit/rpg/test_old_stories.py", "src/tests/unit/rpg/test_hidden_places.py", "src/tests/rpg/playthrough/test_old_stories.py"],
+                "src/tests/unit/rpg/test_old_stories.py", "src/tests/unit/rpg/test_telling_old_stories.py", "src/tests/unit/rpg/test_hidden_places.py", "src/tests/rpg/playthrough/test_old_stories.py"],
          docs=["docs/rpg/design/quests.md", "docs/rpg/design/deep-quests.md", "docs/rpg/design/finds-and-old-stories.md", "docs/rpg/design/main-story.md", "docs/rpg/design/dynamic-quests.md"]),
     node("party", "Party", "rules",
          "Who travels with the hero: joining and leaving, callings and orders, deeds and bonds, pairs, growth and "

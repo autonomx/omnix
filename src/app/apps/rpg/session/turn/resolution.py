@@ -223,7 +223,7 @@ def _in_plain_sight(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 # What the hero may still do in the cells, besides the law's own choices (crime-and-law.md, 10).
 _IN_THE_CELLS = frozenset({"law", "status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar",
-                           "let_go", "grow", "talk", "act", "treat"})
+                           "let_go", "grow", "talk", "tell_story", "act", "treat"})
 # What the law's reach does not wait for (crime-and-law.md, 9): looking, asking how the hero stands, the game's own.
 _THE_LAW_WAITS = frozenset({"status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar", "let_go",
                              "grow"})
@@ -726,6 +726,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
                           paced=True, rolls=tried.rolls)
+    if mechanic == "tell_story":
+        from app.apps.rpg.session.turn.telling import tell_story
+
+        return tell_story(session, planned)
     if mechanic in {"talk", "give"} and (kept := visiting.refused(simulation, planned, slots)):
         return Resolution([next_turn(session)], [kept], refused=True, told=False)
     if mechanic == "burn":  # a building set on fire (building-and-places.md, 4.2)
