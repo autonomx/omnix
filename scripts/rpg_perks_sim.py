@@ -34,6 +34,7 @@ from rpg_tactics_sim import FOES_AT, HABITS, HERO_AT, ROOMS, STANDARD, foe_of  #
 
 from app.apps.rpg.foundation.state import changes as c, reduce  # noqa: E402
 from app.apps.rpg.rules import checks, perks  # noqa: E402
+from app.apps.rpg.rules.player import tree  # noqa: E402
 from tests.support.rpg_grid import GridFight  # noqa: E402
 
 BUNDLES = ROOT / "resources" / "examples" / "rpg" / "world-bundles"
@@ -57,9 +58,9 @@ def _perk(keeps: str, stronger: bool) -> Row:
 def kits() -> dict[str, Given]:
     """Each set of perks that is measured, by its name: the worlds' fight styles, and each fight perk alone."""
     found: dict[str, Given] = {"no perks": ()}
-    for tree in sorted(BUNDLES.glob("*/progression-tree.json")):
+    for written in sorted(BUNDLES.glob("*/progression-tree.json")):
         styles: dict[str, list[Row]] = {}
-        for ability in json.loads(tree.read_text(encoding="utf-8"))["abilities"]:
+        for ability in json.loads(written.read_text(encoding="utf-8"))["abilities"]:
             if ability.get("style") and ability.get("keeps") in FIGHTS:
                 styles.setdefault(ability["style"], []).append(ability)
         for style, rows in sorted(styles.items()):
@@ -103,6 +104,11 @@ def _early(seeds: int) -> list[tuple[Any, ...]]:
             for members, many in STANDARD for room in ROOMS for habit in HABITS_HERE]
 
 
+def had_by(given: Given, level: int) -> bool:
+    """Whether a hero of this level can have these perks: a tree asks for level 6 at tier 3 and level 9 at tier 4."""
+    return all(level >= tree.TIER_LEVEL[4 if stronger else perks.KEEPS[keeps].tier] for keeps, stronger in given)
+
+
 def _mean(rows: Sequence[Row], key: str) -> float:
     return sum(row[key] for row in rows) / len(rows)
 
@@ -112,20 +118,23 @@ def _show_styles(rows: Sequence[Row]) -> None:
     sizes = [(level, party) for level in LEVELS for party in PARTIES]
     print(f"{'':<34}" + "".join(f"  level {level} party {party}  " for level, party in sizes) + "   all    left  rounds   with a bow")
     won_by: dict[str, list[float]] = {}
-    for name in kits():
+    for name, given in kits().items():
         mine = [row for row in rows if row["kit"] == name]
         hand, bow = ([row for row in mine if HABITS[row["habit"]][1] is shoots] for shoots in (False, True))
         each = [_mean([row for row in hand if (row["level"], row["members"]) == size], "won") for size in sizes]
-        print(f"{name:<34}" + "".join(f"{won:>18.3f} " for won in each)
+        marks = [" " if had_by(given, level) else "*" for level, _ in sizes]
+        print(f"{name:<34}" + "".join(f"{won:>18.3f}{mark}" for won, mark in zip(each, marks))
               + f"  {_mean(hand, 'won'):.3f}  {_mean(hand, 'left'):.3f}  {_mean(hand, 'rounds'):.1f}     {_mean(bow, 'won'):.3f}")
         won_by[name] = each
     whole = [each for name, each in won_by.items() if name.endswith(", whole")]
     for at, (level, party) in enumerate(sizes):
         apart, plain = max(each[at] for each in whole) - min(each[at] for each in whole), won_by["no perks"][at]
-        left = [f"{name} ({each[at]:.3f})" for name, each in won_by.items() if not BAND[0] <= each[at] <= BAND[1]]
+        left = [f"{name} ({won_by[name][at]:.3f})" for name, given in kits().items()
+                if had_by(given, level) and not BAND[0] <= won_by[name][at] <= BAND[1]]
         print(f"level {level} party {party}: styles are {apart:.3f} apart, {'as asked' if apart <= APART else 'TOO FAR'}; "
               + (f"the hero with no perks is out of the band ({plain:.3f})" if not BAND[0] <= plain <= BAND[1]
                  else f"OUT OF THE BAND: {', '.join(left)}" if left else "all in the band"))
+    print("* more than a hero of that level can have, and not judged by the band")
 
 
 def _show_early(rows: Sequence[Row]) -> None:

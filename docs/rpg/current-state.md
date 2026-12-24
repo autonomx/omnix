@@ -58,6 +58,11 @@ The playthrough suite has no expected failures left.
   Two findings to decide on: with two companions against four foes at level 9 the hero wins 0.46 to 0.49 of the fights where
   they won 0.56 to 0.60 before (`MEMBER_HP_PER_LEVEL` is the lever, and changes text fights too); and a summoned creature that is
   itself a match for the hero is worth 13 in 100 on the map, over the bound of 10.
+- Perks and styles ([perks-and-styles.md](design/perks-and-styles.md)): play it and score Progression again, and read what
+  Claude wrote for Aurelia, Vesper-9 and Market Road: the perks and the two styles of six skills, in each world's
+  `progression-tree.json`. Its branch `rpg-perks` holds fight tactics too, so merging one merges both. The full suites
+  and the intent, narration and latency gates are owed. To decide: whether masteries should ask for less than level 9,
+  which no simulated hero reached in 1,500 turns.
 - Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
   house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
 - Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
@@ -378,6 +383,17 @@ The playthrough suite has no expected failures left.
   satisfied in the second round (`design/professions-reviews.md`); the minor points of that round are mended and tested, and
   have had no reading of their own. Owed: the full unit and playthrough suites (the owner's), and the intent (with `scripts/rpg_owed_intent_gates.py --set craft`), narration, latency and World Forge model gates: the intent
   prompt is version 59 (5 with people's plans), measured last at 53, and the forge asks five more fields of a thing.
+- **Perks and styles** (`design/perks-and-styles.md`; Q-1047 to Q-1058 decided as recommended, owner 2026-12-24; all seven
+  steps built on branch `rpg-perks`, with fight tactics merged in; not on `main`; document versions 76 and 77). Practice
+  past a full bar is kept, up to two ranks beyond the one bought; a failure at something hard teaches half; the same try
+  again within two hours teaches nothing. Passive perks from a closed list that rules keep (`rules/perks.py`,
+  `rules/combat/fight_perks.py`): three of checks, six of fights. Two styles in each of six skills, of which only the
+  masteries exclude each other. The growth tab can draw the tree as stars. World Forge writes perks and styles (tree
+  prompt 12). Measured (the note's section 13): practice lost over 500 turns falls from 30% to none in Aurelia and from
+  52% to 7% in Vesper-9 for the balance run's player; no simulated hero reached level 9, where masteries begin, in 1,500
+  turns, before or after; styles are at most 0.08 apart in win rate.
+  Run: focused unit tests, six playthrough files, the published-world golden, the feature's web tests, types, build and
+  lint. A Claude agent reviewed the build, satisfied in the second round
 - **Fight tactics** (`design/fight-tactics.md`; every recommendation taken, owner 2026-12-22; all nine steps built on branch
   `rpg-fight-tactics`, and merged into `rpg-perks` on 2026-12-24, not on `main`; document version 77 as merged, 73 on its branch). Everybody in a fight on the map has a square, companions included; foes press, surround, hold a
   place or keep away; guarding, flanking, cover and areas go by where people stand; creatures have a size, a reach and a pace;

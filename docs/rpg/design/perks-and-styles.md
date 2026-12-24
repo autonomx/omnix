@@ -1,6 +1,10 @@
 # Perks and styles: skills that change how you play, and a choice inside each one
 
-**Status:** plan, eighth draft, 2026-12-24. Revised after four outside reviews, which agreed with the direction and with
+**Status:** built, all seven steps, on branch `rpg-perks`, 2026-12-24; not on `main`. One Claude agent reviewed the
+build and was satisfied in its second round. Section 13 has what was measured. The full suites and the intent, narration
+and latency gates haven't been run.
+
+The plan is its eighth draft, 2026-12-24. Revised after four outside reviews, which agreed with the direction and with
 all twelve recommendations, and after three rounds with a Claude agent, which read it against the code and was
 satisfied. It was the agent alone: Codex wasn't run. [perks-and-styles-reviews.md](perks-and-styles-reviews.md) says
 what each review found and what was done about it. Checked against `main` at `f9c0c9d4a0`, document version 75, by
@@ -886,6 +890,52 @@ time.
 | Practice and experience in an hour of the world's time, one new thing after another, with `quick_work` | as without it | no more than twice as much as without it. If a hero really comes near that, a saved check gives no experience |
 | Rounds in an early fight | as measured before | no more |
 | The owner's playtest score for Progression | | 4 or more: "growth opened new ways to play" |
+
+### What was measured, 2026-12-24
+
+**Pacing** (`scripts/rpg_pacing_measure.py`, 12 campaigns of up to 1,500 turns for each way of spending, the same starts
+before and after). The share of practice lost to a full bar over the first 500 turns, the median campaign:
+
+| How the points are spent | Aurelia before | after | Vesper-9 before | after |
+|---|---|---|---|---|
+| The balance run's own player | 30% | 0% | 52% | 7% |
+| Skills first | 14% | 0% | 31% | 1% |
+| A skill, an ability and an attribute in turn | 45% | 0% | 73% | 30% |
+| Abilities first, and hardly ever a rank | 87% | 38% | 88% | 56% |
+
+- **The 5% is met in Aurelia but for the last way, and in Vesper-9 for skills first alone.** What is still lost is
+  practice more than two ranks beyond the rank bought (Q-1049). Practice no longer holds the hero back there. Points do:
+  a Vesper-9 hero is at level 3 or 4 after 1,500 turns, with 4 to 6 points spent.
+- **Rank 4 comes early.** In the campaigns that got there by buying ranks, its practice is done at turn 485 to 555 in
+  Aurelia (613 to 694 before) and at 201 to 206 in Vesper-9 (280 to 351 before), and it is bought at level 3 to 6, well
+  before Q-1056's level 8. The strict test of that couldn't be judged: it counts campaigns in which a blow lands in one turn
+  of five, and in these it was one in ten to sixteen.
+- **Level 9 is what comes late.** No campaign of the 96 reached it in 1,500 turns, and none did before, so none could
+  buy a mastery. Levels come at the same pace as before this plan.
+
+**Fights** (`scripts/rpg_perks_sim.py 20`, 20 seeds, four rooms, alone and with two companions). Win rates by hand:
+
+| Hero | Level 5, alone | Level 5, two companions | Level 9, alone | Level 9, two companions |
+|---|---|---|---|---|
+| No perks | 0.88 | 0.83 | 0.65 | 0.45 |
+| The style that answers (The Waiting Blade, Counterpunch), whole | | | 0.73 | 0.58 |
+| The style that guards (The Gate Stands, The Doorman), whole | | | 0.65 | 0.51 |
+
+- The styles are 0.08 and 0.06 apart at level 9, where a mastery can first be had: within the 0.10.
+- Every perk a hero can have at a level keeps them within 0.55 to 0.90, but for level 9 with two companions. There a hero
+  with no perks wins 0.45 already. Fight tactics found that (its section 21), and perks make it better.
+- `press_on` and `fresh_foe` hardly move the win rate. `keep_hold` can't be judged here: this hero holds no working.
+- An early fight (level 2) lasts no longer with any perk: 7.4 rounds alone without, 6.5 with `answer`, 7.4 with the
+  others.
+
+**`quick_work`:** 1.06 to 1.81 times the practice and experience of an hour without it, so within twice. The most is at a
+bonus of 10 against difficulty 10.
+
+**The trees:** no skill of the three worlds is without an ability that asks for it (10 of 34 before), and each path has at
+least one working perk.
+
+**World Forge** (Haiku, low effort, prompt 12): drafts for the three worlds were valid after one repair, each with two
+styles. The first answer takes 80 to 135 seconds and a repair about 25.
 
 ## 14. Questions for the owner
 
