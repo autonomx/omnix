@@ -1,0 +1,245 @@
+"""Whether old stories can be worked out, and whether World Forge writes ones that can (docs/rpg/design/finds-and-old-stories.md,
+sections 10 and 13), with a real model, on a disposable database.
+
+- **The shipped stories, read blind:** somebody who isn't told the truth is given each set of pieces that is said to be
+  enough, and each piece by itself, and says what happened; another model says whether they worked it out. A set should
+  explain its story (8 of 10), a single piece should not (at most 2 of 10).
+- **New ones, drafted:** World Forge's own drafter writes stories for the worlds that have a revision, with its own
+  prompts, checks and reader. What it wrote, what was refused and why, and how many calls each took are written down.
+  Each drafted story is then read blind in the same way, by the same judge.
+
+Beside the JSON it writes every story and account as text, to be read by a person.
+
+    OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \\
+        python scripts/rpg_old_story_eval.py --output docs/measurements/rpg-old-stories-haiku-<date>.json
+"""
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable, Iterator, Mapping
+from datetime import date
+import json
+from pathlib import Path
+import re
+import sys
+import time
+from typing import Any
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from tests.rehearsal.rpg import worlds  # noqa: E402
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s  # noqa: E402
+from app.apps.rpg.genesis.worlds import old_story_drafting as drafting  # noqa: E402
+from app.apps.rpg.genesis.worlds.contracts import WorldRevisionDocument  # noqa: E402
+from app.apps.rpg.genesis.worlds.old_story_authoring import _overview  # noqa: E402
+from app.apps.rpg.genesis.worlds.old_story_prompts import OldStoryUnavailable, opening  # noqa: E402
+from app.apps.rpg.genesis.worlds.old_story_reader import found_by_reader  # noqa: E402
+from app.apps.rpg.genesis.worlds.published_finds import readable  # noqa: E402
+
+BUNDLES = ROOT / "resources" / "examples" / "rpg" / "world-bundles"
+WORLDS = {"market-road": "the-market-road", "aurelia": "aurelia-echoes-beyond-the-gate",
+          "vesper-9": "vesper-9-city-of-borrowed-minds"}
+
+
+class Model:
+    def __init__(self, model: str, effort: str) -> None:
+        from app.persistence.database import default_database
+        from app.providers import service
+        from app.settings.access import install_database_settings_service
+
+        install_database_settings_service(default_database())
+        self.provider = service.get_routed_provider("claude_cli", model)
+        if self.provider is None:
+            raise SystemExit("there is no Claude CLI to write and read with")
+        self.provider.config.extra_params["effort"] = effort
+
+    def ask(self, call: str, conversation: list[dict[str, str]]) -> Mapping[str, Any]:
+        from app.providers.base import ChatMessage
+
+        for _ in range(2):
+            said = _s(getattr(self.provider.chat_completion(
+                [ChatMessage(role=row["role"], content=row["content"]) for row in conversation], stream=False), "content", ""))
+            found = re.search(r"\{.*\}", said, flags=re.DOTALL)
+            try:
+                if found:
+                    return _d(json.loads(found.group(0), strict=False))
+            except json.JSONDecodeError:
+                pass
+        raise OldStoryUnavailable(f"{call}: no JSON object")
+
+
+# -- the shipped worlds ------------------------------------------------------------------------------------------------
+
+
+def bundled(world: str) -> dict[str, Any]:
+    with zipfile.ZipFile(BUNDLES / f"{WORLDS[world]}.omnix-world.zip") as bundle:
+        return json.loads(bundle.read("world.json"))
+
+
+def _rows(value: Any) -> Iterator[dict[str, Any]]:
+    if isinstance(value, dict):
+        yield value
+        for part in value.values():
+            yield from _rows(part)
+    elif isinstance(value, list):
+        for part in value:
+            yield from _rows(part)
+
+
+def shipped(held: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Each shipped story in the shape a drafted one has: with the texts and the places its pieces lie in."""
+    revisions = _l(held.get("world_revisions"))
+    canon = revisions[-1]["document"] if revisions else held
+    rows = list(_rows(canon))
+    texts: dict[str, Any] = {}
+    stories: dict[str, dict[str, Any]] = {}
+    items: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        texts.update({key: text for key, text in _d(row.get("texts")).items() if _s(_d(text).get("text"))})
+        texts.update({_s(text.get("id")): text for text in map(_d, _l(row.get("texts"))) if _s(text.get("text"))})
+        stories.update({_s(story.get("id")): story for story in map(_d, _l(row.get("old_stories")))})
+        if _s(row.get("id")).startswith("item:") and _s(row.get("name")):
+            items[_s(row["id"])] = {**items.get(_s(row["id"]), {}), **row}
+    names = {_s(row.get("id")): _s(row["name"]) for row in rows if _s(row.get("id")) and _s(row.get("name"))}
+    places = []
+    for row in rows:
+        if _l(row.get("spots")) or _l(row.get("inscriptions")):
+            spots = [{**spot, "things": [{**items.get(_s(thing.get("item_id") or thing.get("id")), {}), **thing}
+                                         for thing in map(_d, _l(spot.get("things")))]} for spot in map(_d, _l(row.get("spots")))]
+            for thing in (thing for spot in spots for thing in spot["things"]):
+                thing.update(readable(thing))
+                thing["description"] = _s(thing.get("description") or thing.get("summary"))
+                thing["id"] = "item:" + _s(thing.get("clue") or thing.get("id")).removeprefix("thing:").removeprefix("item:")
+            places.append({"id": _s(row.get("id")), "spots": spots, "inscriptions": _l(row.get("inscriptions"))})
+    return [{"story": story, "texts": texts, "place_finds": places, "places": names} for story in stories.values()]
+
+
+# -- read blind --------------------------------------------------------------------------------------------------------
+
+
+def read_blind(forged: Mapping[str, Any], reader: Model, judge: Model) -> list[dict[str, Any]]:
+    story = _d(forged.get("story"))
+    order = [_s(_d(piece).get("id")) for piece in _l(story.get("pieces"))]
+    out = []
+    for kind, names in [*(("enough", _l(one)) for one in _l(story.get("enough"))), *(("one", [name]) for name in order)]:
+        found = found_by_reader(forged, [name for name in order if name in names], _d(forged.get("places")))
+        account = _s(reader.ask("reader", opening("reader", json.dumps({"found": found}, ensure_ascii=False))).get("happened"))
+        verdict = judge.ask("judge", opening("judge", json.dumps({"truth": _s(story.get("truth")), "account": account},
+                                                                 ensure_ascii=False)))
+        out.append({"kind": kind, "pieces": list(names), "found": found, "account": account,
+                    "explained": verdict.get("explained") is True, "missed": _s(verdict.get("missed"))})
+        print(f"  {kind} {'+'.join(map(str, names))}: {'worked out' if out[-1]['explained'] else 'missed: ' + out[-1]['missed']}",
+              flush=True)
+    return out
+
+
+def share(rows: list[dict[str, Any]], kind: str) -> dict[str, Any]:
+    reads = [read for row in rows for read in row.get("reads", ()) if read["kind"] == kind]
+    return {"worked_out": sum(read["explained"] for read in reads), "of": len(reads)}
+
+
+# -- drafted -----------------------------------------------------------------------------------------------------------
+
+
+def drafted(name: str, held: Mapping[str, Any], count: int, writer: Model, read: Callable[..., Any]) -> list[dict[str, Any]]:
+    world, document = _d(held.get("world")), _d(_l(held["world_revisions"])[-1]["document"])
+    revision = WorldRevisionDocument.model_validate(document)
+    out = []
+    for number in range(count):
+        calls: list[dict[str, Any]] = []
+
+        def ask(call: str, conversation: list[dict[str, str]]) -> Mapping[str, Any]:
+            told = conversation[-1]["content"] if len(conversation) > 2 else ""
+            answer = writer.ask(call, conversation)
+            calls.append({"call": call, **({"told": told} if told else {}), "answer": dict(answer)})
+            print(f"  {call}{' again: ' + told[:300] if told else ''}", flush=True)
+            return answer
+
+        started = time.perf_counter()
+        made = drafting.draft_old_stories(revision, world, count=1, overview=_overview(world, document), ask=ask)
+        forged = next(iter(made["stories"]), None)
+        row = {"world": name, "number": number + 1, "written": forged is not None, "refused": made["refused"],
+               "seconds": round(time.perf_counter() - started, 1), "calls": calls, "forged": forged}
+        print(f"{name} {number + 1}: {'written' if forged else made['refused']}", flush=True)
+        if forged:
+            names = {place["id"]: _s(_d(place).get("name")) for place in drafting.places_of(revision)}
+            row["reads"] = read({**forged, "places": names})
+            revision = revision.model_copy(update={"canon": drafting.with_forged(revision.canon, forged)})
+        out.append(row)
+    return out
+
+
+def as_text(rows: list[dict[str, Any]], title: str) -> str:
+    lines = [f"## {title}", ""]
+    for row in rows:
+        forged = _d(row.get("forged"))
+        story = _d(forged.get("story"))
+        lines += [f"### {row['world']}: {_s(story.get('name')) or 'none written'}", ""]
+        for refusal in row.get("refused", ()):
+            lines += [f"Refused by the {refusal['by']}: {refusal['why']}", ""]
+        if story:
+            lines += [f"**Truth.** {story.get('truth')}", "", f"**Told.** {story.get('told')}", ""]
+        for read in row.get("reads", ()):
+            if read["kind"] == "one":
+                for found in read["found"]:
+                    lines += [f"- *{found.get('place')}, {found.get('where')}*"
+                              f"{' (' + found['thing'] + ')' if found.get('thing') else ''}: "
+                              f"{found.get('words') or found.get('seen') or ''} — journal: {found['note']}"]
+        lines.append("")
+        for read in row.get("reads", ()):
+            lines += [f"- {'+'.join(map(str, read['pieces']))} ({read['kind']}), "
+                      f"{'worked out' if read['explained'] else 'not worked out'}: {read['account']}"
+                      f"{' Missed: ' + read['missed'] if read['missed'] else ''}"]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
+    parser.add_argument("--model", default="haiku", help="the model that writes, and reads for the writer")
+    parser.add_argument("--effort", default="low", choices=("", "low", "medium", "high", "xhigh", "max"))
+    parser.add_argument("--reader", default="", help="the model that reads blind for the measurement (default: the writer's)")
+    parser.add_argument("--judge", default="sonnet")
+    parser.add_argument("--judge-effort", default="low", choices=("low", "medium", "high", "xhigh", "max"))
+    parser.add_argument("--drafts", type=int, default=2, help="stories drafted for each world that has a revision")
+    parser.add_argument("--skip-shipped", action="store_true")
+    parser.add_argument("--allow-database", default="")
+    parser.add_argument("--output", type=Path, help="the JSON; the text goes beside it, as .md")
+    args = parser.parse_args()
+    worlds.require_disposable_database(args.allow_database)
+    worlds.bootstrap()
+    writer, judge = Model(args.model, args.effort), Model(args.judge, args.judge_effort)
+    reader = Model(args.reader, args.effort) if args.reader else writer
+    ours, new = [], []
+    for name in WORLDS:
+        held = bundled(name)
+        for forged in () if args.skip_shipped else shipped(held):
+            print(f"{name}: {forged['story']['name']}", flush=True)
+            ours.append({"world": name, "forged": {"story": forged["story"]}, "reads": read_blind(forged, reader, judge)})
+        if held.get("world_revisions"):
+            new += drafted(name, held, args.drafts, writer, lambda forged: read_blind(forged, reader, judge))
+    summary = {
+        "shipped": {"stories": len(ours), "enough": share(ours, "enough"), "one_piece": share(ours, "one")},
+        "drafted": {"tried": len(new), "written": sum(row["written"] for row in new), "enough": share(new, "enough"),
+                    "one_piece": share(new, "one"), "calls": [len(row["calls"]) for row in new],
+                    "seconds": [row["seconds"] for row in new]}}
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        result = {"schema_version": 1, "measurement": "RPG old stories: read blind, and drafted by World Forge",
+                  "measured_on": date.today().isoformat(), "writer": {"model": args.model, "effort": args.effort},
+                  "reader": {"model": args.reader or args.model, "effort": args.effort},
+                  "judge": {"model": args.judge, "effort": args.judge_effort}, **summary, "shipped_rows": ours, "drafted_rows": new}
+        args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8", newline="\n")
+        args.output.with_suffix(".md").write_text(
+            "# Old stories, read blind and drafted\n\n" + "\n".join(
+                as_text(rows, title) for rows, title in ((ours, "Shipped"), (new, "Drafted")) if rows) + "\n",
+            encoding="utf-8", newline="\n")
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()

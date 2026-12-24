@@ -314,11 +314,12 @@ NODES = [
          "projections, topics and dossiers; bundles (export, import, transform); the built-in worlds installed on "
          "first use; the community catalog and sharing by pull request; adoption. What an author hid stays out of the "
          "projected lore until it is found (hidden_lore.py), and is checked with the old stories before a release "
-         "(hidden_checks.py, story_checks.py).",
+         "(hidden_checks.py, story_checks.py). World Forge writes old stories for a world (old_story_drafting.py): the "
+         "truth, then its pieces, held against the release's checks and read by somebody who isn't told the truth.",
          [A + "genesis/worlds/", A + "genesis/contracts.py"],
          key_files=[A + "genesis/worlds/library_service.py", A + "genesis/worlds/postgres_service.py", A + "genesis/worlds/service.py",
                     A + "genesis/worlds/builtin_worlds.py", A + "genesis/worlds/world_bundle_import.py", A + "genesis/worlds/world_catalog.py",
-                    A + "genesis/worlds/world_sharing.py", A + "genesis/worlds/story_checks.py", A + "genesis/worlds/hidden_checks.py",
+                    A + "genesis/worlds/world_sharing.py", A + "genesis/worlds/story_checks.py", A + "genesis/worlds/hidden_checks.py", A + "genesis/worlds/old_story_drafting.py",
                     A + "genesis/worlds/hidden_lore.py", A + "genesis/contracts.py"],
          invariants=["No world's names or content in rules, world, session or narration (AL021): worlds are bundles."],
          tests=["src/tests/rpg/worlds/", "src/tests/unit/rpg/test_builtin_worlds.py"], docs=["docs/rpg/world-author-guide.md"]),
@@ -491,7 +492,8 @@ NODES = [
           A + "foundation/semantic_packet_contract.py"],
          key_files=[A + "foundation/provider_access.py", A + "foundation/llm_app_gateway.py", A + "foundation/model_calls.py",
                     A + "foundation/model_records.py"],
-         invariants=["No world secret in a model's prompt: the gates' canary runs scan every recorded request."],
+         invariants=["No world secret in a model's prompt: the gates' canary runs scan every recorded request, and what isn't "
+                     "found or read yet in every answer to the player too."],
          tests=["src/tests/unit/rpg/test_llm_gateway_adapter.py", "src/tests/unit/rpg/test_rpg_llm_route.py",
                 "src/tests/unit/rpg/test_model_records.py", "src/tests/unit/rpg/test_prompt_inspector.py",
                 "src/tests/persistence/test_rpg_model_call_records_integration.py", "src/tests/unit/rpg/test_model_prompts.py",

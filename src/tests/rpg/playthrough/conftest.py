@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 
+from tests.rehearsal.rpg.kept_back import Watch, ended, watch
 from tests.rehearsal.rpg.recording import plant_campaign
 from tests.rpg.playthrough.campaigns import (Playthrough, launch_aurelia, launch_forged, launch_vesper, new_genesis_game,
                                              new_starter_game)
@@ -13,7 +14,7 @@ from tests.rpg.playthrough.scripted_model import ScriptedRoleModel, scripted_mod
 def recorded_model_calls(request):
     """Every model call a playthrough makes is recorded, and must be (takes-inspector-pacing-settings.md, part 2);
     ``--prompts DIR`` writes each test's records under DIR, and ``--canaries`` marks each campaign's secrets and fails
-    a test whose prompts hold one."""
+    a test whose prompts hold one, or one whose answers or prompts hold what the hero hasn't found yet (``launch``)."""
     from tests.rehearsal.rpg.recording import recorded
 
     option = request.config.getoption
@@ -30,7 +31,7 @@ def model(monkeypatch) -> ScriptedRoleModel:
 
 
 @pytest.fixture
-def launch(model, tmp_path, monkeypatch):
+def launch(model, tmp_path, monkeypatch, request, recorded_model_calls):
     """Start a campaign ("aurelia", "vesper", "starter", "forged": a world World Forge made, or "genesis": a wizard-made
     new game) and return its
     playthrough. ``opening`` picks an authored opening of a bundled world by part of its scenario id (the starter's:
@@ -53,6 +54,11 @@ def launch(model, tmp_path, monkeypatch):
         play = Playthrough(session_id)
         play.model = model  # every typed line goes to the model, which reads it against this campaign
         play.world = world
+        if request.config.getoption("--canaries", default=False):
+            watched.append(watch(play, recorded_model_calls))
         return play
 
-    return start
+    watched: list[Watch] = []
+    yield start
+    leaks = [leak for one in watched for leak in ended(one)]
+    assert not leaks, f"kept back, and sent: {'; '.join(leaks[:20])}"

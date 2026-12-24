@@ -1,9 +1,9 @@
 # Finds and old stories: letters to read, rooms left behind, and what happened here
 
-**Status:** plan, twelfth draft, 2026-12-24, after an outside review and ten rounds by a Claude reviewer, who was
-satisfied with the eleventh draft; the twelfth takes its last five minor points
-([finds-and-old-stories-reviews.md](finds-and-old-stories-reviews.md)). Checked against `main` at document version 75 by
-reading the code; nothing here was run and nothing is built. Questions Q-1035 to Q-1041 and Q-1069 to Q-1072 (section
+**Status:** built, all five steps, 2026-12-24, on branch `rpg-finds` (document version 76); not merged. Where the code
+differs from the text, and what was measured, is in section 16. The text is the twelfth draft of the plan, after an
+outside review and ten rounds by a Claude reviewer ([finds-and-old-stories-reviews.md](finds-and-old-stories-reviews.md)),
+checked against `main` at document version 75 by reading the code. Questions Q-1035 to Q-1041 and Q-1069 to Q-1072 (section
 12) were decided by the owner on 2026-12-24, all as recommended.
 
 The owner asked for it on 2026-12-23: "Investigation outside quests: old letters or abandoned rooms. Deep quests leaves
@@ -773,3 +773,16 @@ Where the code differs from the text above, and why. The text is left as it was 
 - **A hidden place's spot is refused as a quest's clue too**, and a hidden place has no row in the world's atlas.
 - **History** is checked against the family records, which are the dates a world has as data. An event told only in
   prose can't be judged by code; that is the author's and the reader's.
+- **Telling is a card and a topic** (`mechanic.tell_story`), ten minutes and no roll. A `tell` row says who, their line,
+  the regard and the memory, and may set a fact, which can open a quest.
+- **What a drafted story puts into places is a section of the world's own, `place_finds`:** spots and inscriptions by
+  the place's id, joined to it when the world is read, so a story can be added or taken away without touching a place's
+  lore entry. The shipped stories, written by hand, have theirs in the places' own entries; both are read the same way.
+- **World Forge writes a story in two calls and tests it in two** (`genesis/worlds/old_story_*.py`): the truth and its
+  people, the pieces, the reader, the judge. The model writes words and names no ids. What the release's own checks or
+  the reader refuse goes back to the writer, twice a call at most; a story takes 14 calls at most, and one that never
+  holds is dropped and said to be. A new world gets up to two; an author drafts one at a time and saves it or doesn't.
+- **What is kept back is watched** by the playthrough suite, not by one test: with `--canaries` every answer to the
+  player and every prompt of a campaign is searched for the words of a text not read, a piece not found, a story's
+  truth, and a place not found (`src/tests/rehearsal/rpg/kept_back.py`, written from section 8's table and not from the
+  code it tests).
