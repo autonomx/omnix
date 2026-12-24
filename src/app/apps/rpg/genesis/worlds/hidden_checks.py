@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, saf
 from app.apps.rpg.rules.finds import quests_opened
 from app.apps.rpg.rules.secrets import SECRET_FIELDS, public_canon, secrets_held, without_secrets
 
-from .hidden_lore import _ABOUT, without_places
+from .hidden_lore import _ABOUT, _ROW_IDS, without_places
 from .lore_sections import _PLACE_KINDS, _of_kind, lore_entities, lore_location_rows, lore_rows
 from .published_finds import is_hidden, own_roads, without_hidden, world_secrets
 
@@ -146,23 +146,80 @@ def _given_away(hidden: Mapping[str, Mapping[str, Any]], canon: Mapping[str, Any
 
 
 def told_early_findings(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[str]:
-    """The pages and facts of the lore that say, in its own words, what a quest asks for which only an old story opens
-    (section 8). A row about nothing but that quest isn't shown before it opens; one about others too is, and is refused.
-    A title of one word may be any word, and is not looked for."""
-    if not _l(canon.get("old_stories")):
+    """The pages and entries of the lore, as a new campaign reads it, that say in its own words what a quest asks for
+    which only an old story opens (section 8). A row about nothing but that quest isn't shown before it opens; whatever
+    else says it is refused. Its title is looked for only in a row that names the quest: the world may have a ferry
+    besides "The Ferry"."""
+    quests = _waiting_quests(canon)
+    if not quests:
         return []
+    from .published_canon_projection import project_published_canon
+
+    lore = project_published_canon(canon, campaign_id="check", canon_revision=1, topology=topology)
+    rows = [(str(key), _d(row)) for key, row in _d(lore.get("entities")).items()]
+    rows += [("", _d(row)) for key in _ABOUT for row in _l(lore.get(key))]
+    found: list[str] = []
+    for quest_id, quest in sorted(quests.items()):
+        asked, title = _phrase(quest.get("objective")), _phrase(quest.get("title") or quest.get("name"))
+        named_by = _naming(canon, quest_id) if title else set()
+        told = [clean_text(row.get("title") or row.get("name")) or min(ids, default="a page")
+                for ids, row in ((_row_ids(key, row), row) for key, row in rows)
+                if _tells(row, asked) or (ids & named_by and _tells(row, title))]
+        found += [f"play_section_told_early:quests:{quest_id}: the lore of {one} tells it, and only an old story opens it"
+                  for one in list(dict.fromkeys(told))[:_NAMED_AT_MOST]]
+    return found
+
+
+def started_early_findings(canon: Mapping[str, Any], seeds: Iterable[Any]) -> list[str]:
+    """The quests only an old story opens that a new campaign's log could start with all the same
+    (``published_world_setup.opening_quests``): by being an opening quest of a place, or what a story seed leads to. The
+    main story's are refused where it is checked (``author_main_story.story_canon``)."""
+    led_to = {clean_text(_d(seed).get("quest_id")) for seed in seeds}
+    return [f"play_section_told_early:quests:{quest_id}: a new campaign can start with it, and only an old story opens it"
+            for quest_id, quest in sorted(_waiting_quests(canon).items())
+            if quest_id in led_to or (clean_text(quest.get("tier")) == "intro" and _l(quest.get("locations")))]
+
+
+def _waiting_quests(canon: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The world's quests that only an old story opens, by id."""
+    if not _l(canon.get("old_stories")):
+        return {}
     quests = {clean_text(row.get("quest_id") or row.get("id")): row for row in lore_rows(canon, "quests")}
     opened = quests_opened(_l(canon.get("old_stories")), _l(canon.get("fact_effects")), quests.values())
-    shown = without_places(public_canon(canon, secrets_held(topology)), opened)
-    lore = {key: shown.get(key) for key in _ABOUT}
-    found: list[str] = []
-    for quest_id in sorted(opened & set(quests)):
-        words = [text.rstrip(". ") for key in ("title", "objective") if " " in (text := clean_text(quests[quest_id].get(key)))]
-        if words:
-            pattern = re.compile(rf"(?<!\w)(?:{'|'.join(map(re.escape, words))})(?!\w)", re.IGNORECASE)
-            found += [f"play_section_told_early:quests:{quest_id}: {where} tells it, and only an old story opens it"
-                      for where in list(dict.fromkeys(_words(lore, pattern, {}, "")))[:_NAMED_AT_MOST]]
-    return found
+    return {quest_id: row for quest_id, row in quests.items() if quest_id in opened}
+
+
+def waits_for_a_story(canon: Mapping[str, Any]) -> dict[str, str]:
+    """Those quests, each with why it can't begin a main story (``rules/arc/setup.checked_main_story``)."""
+    return dict.fromkeys(_waiting_quests(canon), "only an old story opens it")
+
+
+def _phrase(value: Any) -> re.Pattern[str] | None:
+    """What to look for: the words without an article before them, if there is more than one. One may be any word."""
+    text = re.sub(r"^(?:the|an?)\s+", "", clean_text(value).rstrip(". "), flags=re.IGNORECASE)
+    return re.compile(rf"(?<!\w){re.escape(text)}(?!\w)", re.IGNORECASE) if " " in text else None
+
+
+def _tells(row: Mapping[str, Any], words: re.Pattern[str] | None) -> bool:
+    return words is not None and any(True for _ in _words(row, words, {}, ""))
+
+
+def _row_ids(key: str, row: Mapping[str, Any]) -> set[str]:
+    """The ids a row of the lore goes by: its own, and of whom a page is."""
+    return {key, *(clean_text(row.get(name)) for name in _ROW_IDS), *map(clean_text, _l(row.get("entity_refs")))} - {""}
+
+
+def _naming(canon: Mapping[str, Any], quest_id: str) -> set[str]:
+    """The ids of the world's rows, the quest's own aside, that name the quest. Whom such a page is about besides
+    doesn't name it."""
+    def names(value: Any) -> bool:
+        if isinstance(value, Mapping):
+            return any(map(names, value.values()))
+        return any(map(names, value)) if isinstance(value, (list, tuple)) else value == quest_id
+
+    rows = [(str(key), _d(row)) for key, row in _d(canon.get("entities")).items()]
+    rows += [("", row) for held in canon.values() if isinstance(held, (list, tuple)) for row in map(_d, held)]
+    return set().union(*(_row_ids(key, {**row, "entity_refs": ()}) for key, row in rows if names(row))) - {quest_id}
 
 
 def _ids_pattern(ids: Iterable[str]) -> re.Pattern[str]:
@@ -214,4 +271,4 @@ def _step(path: str, one: str) -> str:
     return path if not one else f"{path}.{one}" if path else one
 
 
-__all__ = ["hidden_findings", "starts_hidden", "told_early_findings"]
+__all__ = ["hidden_findings", "started_early_findings", "starts_hidden", "told_early_findings", "waits_for_a_story"]

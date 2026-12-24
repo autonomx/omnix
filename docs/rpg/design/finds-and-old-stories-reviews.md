@@ -344,3 +344,28 @@ had no row for this build: `finds_turn` writes only what the hero knows, and `to
 the person takes the hero for (section 5). Both rows are written; the code did this already. A third table, in
 `test_lives_ways.py`, has no row for `places/condition:turned_out`. That was so before this branch began and is mended
 on main.
+
+### Third round, 2026-12-24
+
+**In play. Verdict: not satisfied.** All of the second round's findings are mended. One new major finding, four minor.
+The reviewer of the written worlds was satisfied in the second round and was not asked again.
+
+| Review point | What was done |
+|---|---|
+| 1, major. A quest that waits for an old story is still offered when it is a companion's own story (`personal_story`) | Mended (`rules/party/stories.py`): the offer asks `quest_open`, as every other one does. Until the quest may be offered, no other story is written in its place |
+| 2, minor. A new campaign's log can start with such a quest | Mended: the release refuses one that is an opening quest of a place or that a story seed leads to, and a main story that begins with one is refused where it is checked |
+| 3, minor. A marked copy with a name of its own kept its item in the lore, though the item's own name and description may be what tells. The second round's change brought this in | Mended: a name shows nothing. The item stays only if another copy without the mark lies somewhere, somebody sells it or a creature carries it |
+| 4, minor. The check for pages that tell a quest too early refused innocent worlds: a quest called "The Ferry" refused any page with a ferry | Mended: an article doesn't count as a word, and the title is looked for only in rows that name the quest |
+| 5, minor. The same check read no world written as rows of people, places and things | Mended: it reads the lore as a new campaign gets it, entries included |
+
+The three shipped worlds still keep the same five, two and three entries out of the lore, and pass the new checks.
+
+### Fourth round, 2026-12-24
+
+**In play. Verdict: satisfied.** All of the third round's findings are mended. Two new minor findings, both mended here.
+They were not reviewed again.
+
+| Review point | What was done |
+|---|---|
+| 1, minor. A companion whose own quest the world has closed for good never has a story, and so can never be wed. The third round's change brought this in | Mended (`rules/consequences.quest_shut`): a quest that is closed or forbidden counts as none of theirs. The game master may write another, and a vow waits only for that |
+| 2, minor. A page that names the quest and a person had the quest's title looked for in everything about that person | Mended: only the page counts as naming the quest |

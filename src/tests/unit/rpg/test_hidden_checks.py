@@ -7,7 +7,9 @@ from typing import Any
 
 import pytest
 
-from app.apps.rpg.genesis.worlds.hidden_checks import hidden_findings, starts_hidden, told_early_findings
+from app.apps.rpg.genesis.worlds.hidden_checks import (
+    hidden_findings, started_early_findings, starts_hidden, told_early_findings,
+)
 from app.apps.rpg.genesis.worlds.play_section_authoring import _view
 from app.apps.rpg.genesis.worlds.play_section_publication import PLAY_SECTIONS_KEY
 from app.apps.rpg.genesis.worlds.published_world_setup import published_locations
@@ -103,16 +105,66 @@ def test_a_page_about_others_too_that_tells_a_quest_only_a_story_opens_is_refuse
     canon = {"quests": [quest], "old_stories": [{"id": "story:shaft", "comes_of_it": [{"kind": "fact", "fact": "ladder.known"}]}],
              "fact_effects": [{"when": {"ladder.known": True}, "quest": {"opens": "quest:ladder"}}]}
 
-    def found(entities: list[str], words: str, **more: Any) -> list[str]:
-        page = {"document_id": "page:quests", "title": "Errands", "body": words, "entities": entities}
+    def found(about: list[str], words: str, **more: Any) -> list[str]:
+        page = {"document_id": "page:quests", "title": "Errands", "body": words, "entities": about}
         return told_early_findings({**canon, "documents": [page], **more}, {})
 
     both = ["quest:ladder", SEXTON]
     assert found(both, "The sexton pays. Find who climbed out.") == [
-        "play_section_told_early:quests:quest:ladder: documents.body tells it, and only an old story opens it"]
+        "play_section_told_early:quests:quest:ladder: the lore of Errands tells it, and only an old story opens it"]
     assert found(both, "Where the ladder comes out, nobody asks.") and not found(both, "The sexton pays.")
     assert found(["quest:ladder"], "Find who climbed out.") == []  # it isn't shown at all
     assert found(both, "Find who climbed out.", fact_effects=[]) == []  # it is open from the first day
+    # The third review: a person's own description said it, in a world written as rows and without a page of its own.
+    sexton = {"kind": "npc", "name": "Pavel", "description": "He'll ask you to find who climbed out."}
+    assert any("the lore of Pavel" in line for line in found(both, "Quiet.", entities={SEXTON: sexton}))
+    pavel = {"id": SEXTON, "name": "Pavel", "description": sexton["description"]}
+    assert any("the lore of Pavel" in line for line in told_early_findings({**canon, "characters": [pavel]}, {}))
+
+
+def test_a_common_title_is_looked_for_only_where_the_quest_is_named() -> None:
+    """The third review: a quest called "The Ferry" refused every world with a ferry in it."""
+    def found(title: str, words: str, entities: list[str]) -> list[str]:
+        return told_early_findings({
+            "quests": [{"id": "quest:q", "title": title, "objective": "Find who sank it."}],
+            "old_stories": [{"id": "s", "comes_of_it": [{"kind": "fact", "fact": "k"}]}],
+            "fact_effects": [{"when": {"k": True}, "quest": {"opens": "quest:q"}}],
+            "documents": [{"document_id": "page:x", "title": "P", "body": words, "entities": entities}]}, {})
+
+    assert found("The Ferry", "People cross by the ferry at dawn.", ["quest:q", MILL]) == []  # one word, article aside
+    assert found("Old Debts", "They argue about old debts.", [SEXTON]) == []
+    assert found("Old Debts", "They argue about old debts.", ["quest:q", SEXTON])
+
+
+def test_whoever_a_page_of_the_quest_is_about_does_not_name_it() -> None:
+    """The fourth review: a page naming the quest and its sexton had the title looked for in all said of the sexton."""
+    def found(page: dict[str, Any]) -> list[str]:
+        return told_early_findings({
+            "quests": [{"id": "quest:q", "title": "Old Debts", "objective": "Find who sank it."}],
+            "old_stories": [{"id": "s", "comes_of_it": [{"kind": "fact", "fact": "k"}]}],
+            "fact_effects": [{"when": {"k": True}, "quest": {"opens": "quest:q"}}],
+            "npcs": [{"npc_id": SEXTON, "name": "Tam", "description": "They argue about old debts."}],
+            "documents": [{"document_id": "page:x", "title": "P", "entity_refs": ["quest:q", SEXTON], **page}]}, {})
+
+    assert found({"body": "A quiet page."}) == []
+    assert found({"body": "They still tell of the old debts."})
+
+
+def test_a_new_campaign_cannot_start_with_a_quest_that_waits_for_an_old_story() -> None:
+    """The third review: the first log took it as an opening quest of the place, a seed's, or the main story's."""
+    from app.apps.rpg.genesis.worlds.author_main_story import story_canon
+
+    def canon(**quest: Any) -> dict[str, Any]:
+        return {"quests": [{"id": "quest:q", "title": "Q", "objective": "Ask.", "locations": [YARD], **quest}],
+                "old_stories": [{"id": "s", "comes_of_it": [{"kind": "fact", "fact": "k"}]}],
+                "fact_effects": [{"when": {"k": True}, "quest": {"opens": "quest:q"}}]}
+
+    refused = ["play_section_told_early:quests:quest:q: a new campaign can start with it, and only an old story opens it"]
+    assert started_early_findings(canon(tier="intro"), ()) == refused
+    assert started_early_findings(canon(), ({"id": "seed:1", "quest_id": "quest:q"},)) == refused
+    assert started_early_findings(canon(), ({"id": "seed:1", "quest_id": "quest:other"},)) == []
+    assert started_early_findings({**canon(tier="intro"), "old_stories": []}, ()) == []
+    assert story_canon(canon())["stopped"] == {"quest:q": "only an old story opens it"}  # no main story begins with it
 
 
 def test_a_letter_a_person_and_a_key_may_name_it() -> None:

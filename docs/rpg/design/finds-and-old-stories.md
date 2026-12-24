@@ -766,11 +766,12 @@ Where the code differs from the text above, and why. The text is left as it was 
   (`open_places`). The rooms of an invented site are as hidden as the site.
 - **What only a story leads to is kept back with it.** A quest that opens by a fact an old story sets is named in no
   lore, no prompt's list of quests and no writer's digest until that fact holds, and nobody offers it: not its giver,
-  the game master or the main story (`rules/consequences.quest_open`). A thing with words on it is in the lore from the
+  the game master, the main story or a companion whose own story it is (`rules/consequences.quest_open`). A thing with words on it is in the lore from the
   turn the hero can come upon it (`rules/finds.quests_waiting`, `come_across`). Where only one copy of an ordinary
-  item is a piece of a story, the item stays in the lore if another copy lies somewhere, or if the marked one has a name
-  of its own. A release refuses a page
-  of the lore that is about others as well and says what such a quest asks for.
+  item is a piece of a story, the item stays in the lore if the world has others of it: one lies somewhere, somebody
+  sells it or a creature carries it. A release refuses a page or an entry of the lore that is about somebody or
+  something else and says what such a quest asks for; a quest's title is looked for only where the quest is named. It
+  also refuses such a quest as an opening quest of a place or of a story seed, and a main story can't begin with one.
 - **A hidden place's `difficulty` is 1 to 20.** The search is a d20 with the hero's skill, which may be nothing, so
   beyond that a beginner could never find the place.
 - **A hidden place behind a barred one is barred too** (section 4.1): if every way in comes out in somebody's house, a

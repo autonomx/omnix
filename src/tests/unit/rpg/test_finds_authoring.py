@@ -141,7 +141,7 @@ def test_what_only_a_story_leads_to_is_in_no_lore_before_it() -> None:
 
 
 def test_the_market_roads_old_sword_is_in_no_lore_before_it_is_found() -> None:
-    """It is hers alone, though the item's name is written as a title and the lying one's isn't."""
+    """It is hers alone: nobody else in the world has one or sells one."""
     items = [{"id": "item:sword", "name": "Notched Old Sword"}]
     lies = {"spots": [{"things": [{"item_id": "item:sword", "name": "a notched old sword", "clue": "thing:sword"}]}]}
     stories = {"old_stories": [{"comes_of_it": [{"kind": "recognized", "thing": "thing:sword"}]}]}
@@ -160,8 +160,12 @@ def test_an_ordinary_thing_stays_in_the_lore_though_one_copy_of_it_is_a_piece_of
                                                       topology=merged.topology)["entities"]
 
     assert named({"item_id": "item:lamp", "name": "a lantern"}, marked)  # another lies there, and it's any lantern
-    assert named({**marked, "name": "a lantern with a name scratched in it"})  # its own name, which the item's doesn't tell
+    sold = {"economy": {"providers": [{"sells": [{"item_id": "item:lamp"}]}]}}
+    lies = [{"spots": [{"things": [marked]}]}]
+    assert found_in_play([], [{"id": "item:lamp", **lamp}], lies, sold) == set()  # anybody can buy one
     assert not named(marked) and not named(marked, name="Lantern")  # the only one there is, however it is written
+    # The third review: under a plain name of its own lay "Emil's last letter to Marta", and the lore told of that.
+    assert not named({**marked, "name": "a folded letter"}, name="Emil's last letter to Marta")
     assert not named({"item_id": "item:lamp", "name": "a lantern"}, reads="text:letter")  # the item itself is read
 
 

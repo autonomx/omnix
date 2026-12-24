@@ -185,12 +185,17 @@ def quest_open(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
     doesn't wait for an old story to open it (finds-and-old-stories.md, 8)."""
     from app.apps.rpg.rules.finds import quests_waiting
 
-    facts = world_facts(simulation)
-    quest_id = _s(quest.get("quest_id") or quest.get("id"))
-    if quest_id in {_s(effect.get("closes")) for effect in holding(simulation, "quest")} | quests_waiting(simulation):
+    if quest_shut(simulation, quest) or _s(quest.get("quest_id") or quest.get("id")) in quests_waiting(simulation):
         return False
-    requires, forbids = _d(quest.get("requires")), _d(quest.get("forbids"))
-    return holds(requires, facts) and not (forbids and holds(forbids, facts)) and _askable(simulation, quest)
+    return holds(_d(quest.get("requires")), world_facts(simulation)) and _askable(simulation, quest)
+
+
+def quest_shut(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
+    """Whether what happened rules a quest out, rather than holding it back: an effect closed it, or its ``forbids``
+    hold."""
+    forbids = _d(quest.get("forbids"))
+    return (_s(quest.get("quest_id") or quest.get("id")) in {_s(effect.get("closes")) for effect in holding(simulation, "quest")}
+            or bool(forbids) and holds(forbids, world_facts(simulation)))
 
 
 def _askable(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
@@ -518,5 +523,5 @@ def epilogue(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> l
 __all__ = ["BANDS", "closed_providers", "effects_come", "epilogue", "fact_effects", "fact_value", "turn_facts",
            "names_a_secret_here", "authored_outcome",
            "fold_complication", "fold_fact",
-           "group_members", "holding", "moved_people", "place_lines", "price_factor", "quest_open", "standing_band", "standing_with",
-           "waived", "what_has_changed", "world_facts"]
+           "group_members", "holding", "moved_people", "place_lines", "price_factor", "quest_open", "quest_shut", "standing_band",
+           "standing_with", "waived", "what_has_changed", "world_facts"]

@@ -92,10 +92,15 @@ def had_story(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 def authored(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, dict[str, Any]] | None:
-    """Their author's story: the world's quest their ``personal_story`` names, not in the log yet."""
+    """Their author's story: the world's quest their ``personal_story`` names, not in the log yet. None once what
+    happened has ruled it out: another may be written for them then."""
+    from app.apps.rpg.rules.consequences import quest_shut
+
     quest_id = _s(person(simulation, npc_id).get("personal_story"))
     quest = _d(_d(_d(_sections.world_model_of(simulation)).get("quests")).get(quest_id))
     if not quest_id or not quest or any(quest_id in (_s(row.get("quest_id")), _s(row.get("id"))) for row in _logged(simulation)):
+        return None
+    if quest_shut(simulation, {**quest, "quest_id": quest_id}):
         return None
     return quest_id, quest
 
@@ -171,6 +176,7 @@ def _what_then(simulation: Mapping[str, Any], quest: Mapping[str, Any], row: Map
 def _opening(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
              revision: int) -> tuple[list[StateChange], list[str]]:
     """The first member at ``friend`` with no story yet: their author's, offered, or a lead for the game master's."""
+    from app.apps.rpg.rules.consequences import quest_open
     from app.apps.rpg.rules.direction import allows
     from app.apps.rpg.rules.quest.leads import lead_id
     from app.apps.rpg.rules.quest.story import STORIES_PER_DAY, generation_on, pending_lead, stories_today
@@ -191,6 +197,8 @@ def _opening(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
         own = authored(simulation, npc_id)
         if own is not None:
             quest_id, quest = own
+            if not quest_open(simulation, {**quest, "quest_id": quest_id}):
+                continue  # theirs waits, for a fact or an old story: nothing else is told in its place meanwhile
             return ([QuestOffered(quest_id=quest_id, npc_id=npc_id,
                                   quest={**quest, "status": "available", "personal_of": npc_id, "giver_id": npc_id})],
                     [f"{name} has something of their own to ask of you: {_s(quest.get('title')) or quest_id}."])

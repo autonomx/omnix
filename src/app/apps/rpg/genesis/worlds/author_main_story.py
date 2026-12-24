@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY, ArcRefused, canon_id, checked_main_story
 
 from .author_stories import WorldNotFound, _metadata, _write_metadata, world_and_revision
+from .hidden_checks import waits_for_a_story
 from .lore_sections import lore_rows
 from .ward_checks import stops_in
 
@@ -26,10 +27,11 @@ _FORCE_FAMILIES = (("factions", "group"), ("groups", "group"), ("characters", "p
 
 def story_canon(canon: Mapping[str, Any], revision: Any = None) -> dict[str, Any]:
     """The canon a main story is checked against: a world written as lore keeps its groups, people and quests in its
-    lore, so they are read as authored, else from it (``lore_rows``). With the revision it is published in, the quests
-    a ward stops are named too (``stopped``)."""
+    lore, so they are read as authored, else from it (``lore_rows``). The quests that can't open a
+    story are named too (``stopped``): those that wait for an old one and, with the revision it is published in, those a
+    ward stops."""
     return {**canon, **{family: lore_rows(canon, family) for family in ("groups", "characters", "quests")},
-            "stopped": stops_in(revision) if revision is not None else {}}
+            "stopped": {**(stops_in(revision) if revision is not None else {}), **waits_for_a_story(canon)}}
 
 
 def _choices(canon: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
