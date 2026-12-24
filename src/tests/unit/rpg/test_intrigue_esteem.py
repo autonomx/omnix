@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg"
 AS_THEY_SEE_IT = {
     "rules/aspirations/turns.py", "rules/aspirations/view.py", "rules/checks.py", "rules/crime/cells_ways.py", "rules/crime/notice.py",
     "rules/dialogue/disposition.py", "rules/dialogue/plan.py", "rules/economy/wares.py", "rules/interactions/items.py", "rules/economy/credit.py",
-    "rules/health/treat.py", "rules/undertakings/moves.py"}
+    "rules/health/treat.py", "rules/leisure.py", "rules/undertakings/moves.py"}
 THE_HERO_S_OWN = {
     "edge/api/payloads/player_view.py", "narration/lore_links.py", "narration/presentation/dialogue_quality_text.py",
     "rules/aspirations/back.py", "rules/brokers/members.py", "rules/character/company.py", "rules/crafts/teachers.py", "rules/crime/cells_ways.py", "rules/crime/court_moves.py", "rules/economy/credit.py",
