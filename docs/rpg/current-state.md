@@ -55,10 +55,12 @@ The four strict xfails in the playthrough suite:
   their illnesses, carriers, healers and the blocs' stances on sickness.
 - Fight tactics ([fight-tactics.md](design/fight-tactics.md), section 21): play a few fights on the map, with and without
   companions, and review the size, reach, pace and habits Claude gave the creatures of Aurelia, Vesper-9 and Market Road.
-  Three findings to decide on: with two companions against four foes at level 9 a hero who only strikes and steps wins 0.46 to
+  Two findings to decide on: with two companions against four foes at level 9 a hero who only strikes and steps wins 0.46 to
   0.49 of the fights where they won 0.56 to 0.60 before (one who picks their ground, uses powers, orders and potions wins 0.97,
-  so nothing needs changing for it); having the companions guard the hero halves the fights won there; and a summoned creature that is
+  so nothing needs changing for it); and a summoned creature that is
   itself a match for the hero is worth 13 in 100 on the map, over the bound of 10.
+  Companions who guard on the map now take one blow a round, with +4 defence, and stand where they reach a foe: that order wins
+  0.73 of those fights, where it won 0.32. It is still a poor one while the hero holds a narrow place (0.29 against 0.59).
 - Deep quests, Q-843: read what the models wrote in step 0's trials
   ([Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md), the best of three) and say whether layers written in play
   may be turned on. They are built and off.

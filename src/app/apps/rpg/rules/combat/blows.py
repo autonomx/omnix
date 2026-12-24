@@ -19,7 +19,7 @@ from app.apps.rpg.rules.health import injuries, kits
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost
-from app.apps.rpg.rules.combat.tactics import guard_of
+from app.apps.rpg.rules.combat.tactics import guard_of, steps_in
 from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, habits, lost_turns, points
 from app.apps.rpg.rules.combat.fighters import blow_price, hero_accuracy_terms, in_fight_size, numbers_of
 from app.apps.rpg.rules.powers import blow as power_blow, harm as harms
@@ -31,7 +31,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
             actor_id: str, target_id: str, *, kind: str = "attack", causes: Sequence[str] = (),
             cover: int = 0, sharper: int = 0, once: int = 0, ranged: bool = False, price: int = 0,
             attack: Mapping[str, Any] | None = None, number: int = 1,
-            power: power_blow.PowerBlow | None = None) -> dict[str, Any]:
+            power: power_blow.PowerBlow | None = None, braced: int = 0) -> dict[str, Any]:
     """One blow, applied to the combat section (and a heavy one's wound to ``conditions``); an ability's blow is
     ``sharper`` (to hit), and ``once`` is what comes once a turn and adds to its damage. It does its ``price``'s share
     of the weapon's numbers (the weapon's own price when not given); a creature's numbers, or those of the ``attack``
@@ -39,10 +39,12 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     a foe is less true (combat.md, part 3), but for a shot made early at someone stepping away. ``number``: which blow
     of its turn it is, so a second at the same foe rolls its own dice. A ``power`` (powers.md, 4) carried by the weapon
     is this blow with what it adds; any other is struck with its own numbers and no weapon's, as ``kind`` "power", at
-    whoever is given: who a guard steps in for was settled as it was aimed."""
+    whoever is given: who a guard steps in for was settled as it was aimed. ``braced``: what stepping in adds to the
+    guard's defence."""
     guard = guard_of(combat, target_id)  # the one guard rule, either side (combat.md, part 1)
     if guard and kind in GUARDED:
         target_id = guard  # the guard takes the blow aimed at the one guarded
+        braced = steps_in(combat, guard)
     numbers = numbers_of(simulation, combat, actor_id)
     if attack:
         numbers.update({key: int(attack[key]) for key in ("damage_min", "damage_max") if attack.get(key) is not None})
@@ -81,7 +83,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
              rolls.term("Dimmed", afflictions.to_hit(participant(combat, actor_id))),
              *rolls.encumbrance_terms(numbers), *body]
     total = roll + rolls.total(terms)
-    defense = (int(target.get("defense") or 10) + max(0, cover) + int(target.get("unspent") or 0)
+    defense = (int(target.get("defense") or 10) + max(0, cover) + braced + int(target.get("unspent") or 0)
                - (distance.CHARGE_DEFENCE if target.get("charging") else 0) + afflictions.defence(target))
     if target_id == "player":
         defense += boost(simulation, "defense")  # a running boost (gear-and-items.md section 8)
@@ -120,6 +122,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
             "condition_penalty": penalty, "target_defense": defense, "damage_applied": damage,
             "target_hp_before": before, "target_hp_after": after, "defeated": after <= 0,
             **({"critical": True} if critical else {}), **({"cover": cover} if cover > 0 else {}),
+            **({"braced": braced} if braced else {}),
             **_newly_flanked(combat, actor_id, target_id, causes), **({"guarded_by": guard} if guard and target_id == guard else {}),
             **({"resisted": True, "material": material} if hit and blunted else {}),
             **(_power_record(simulation, combat, actor_id, target_id, power, hit=hit,

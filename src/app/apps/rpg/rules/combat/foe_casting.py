@@ -12,7 +12,7 @@ from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, ground_
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import numbers_of
 from app.apps.rpg.rules.combat.runtime_core import participant
-from app.apps.rpg.rules.combat.tactics import guard_of
+from app.apps.rpg.rules.combat.tactics import guard_of, steps_in
 from app.apps.rpg.rules.powers import risk
 from app.apps.rpg.rules.powers.blow import PowerBlow
 from app.apps.rpg.rules.powers.leavings import leaves_of
@@ -39,6 +39,7 @@ def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
             guard or target_id) == "player" else power  # nothing takes the player's turn from them
         blow = strike(simulation, combat, conditions, foe_id, guard or target_id, kind="power", ranged=power.ranged,
                       cover=shooting.power_cover(combat, ground, foe_id, guard or target_id, power, aside=aside),
+                      braced=steps_in(combat, guard) if guard else 0,
                       power=PowerBlow(used, int(written.get("damage_min") or 0), int(written.get("damage_max") or 0),
                                       terms=[accuracy], aside=aside))
         hits.append({**blow, **({"guarded_by": guard} if guard else {})})
