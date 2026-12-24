@@ -57,6 +57,7 @@ export interface GrowthSkill {
 }
 
 export interface GrowthPower {
+  /** What the power draws on; '' for an ability that is no power and only pushes whoever it hits. */
   source: string;
   shape: string;
   reach: string;
@@ -69,6 +70,11 @@ export interface GrowthPower {
   leaves: string;
   finds: string[];
   opens: string;
+  /** What it puts down on the ground of a fight, how far it pushes whoever it hits, and why it would do nothing now
+   * (fight-tactics.md, 12). */
+  putsDown: string;
+  pushes: string;
+  refused: string;
   /** What it asks for and what of it is to hand, its uses, what it risks and how it is had (powers.md, 3 and 9). */
   asks: string[];
 }
@@ -193,11 +199,12 @@ export interface PathLayout {
 
 export function growthPower(value: unknown): GrowthPower | undefined {
   const row = recordValue(value);
-  const source = firstString(row?.source);
-  if (!row || !source) return undefined;
+  const source = firstString(row?.source) ?? '';
+  if (!row || !(source || firstString(row.pushes))) return undefined;
   const said = (key: string) => firstString(row[key]) ?? '';
   return { source, shape: said('shape'), reach: said('reach'), rollsWith: said('rolls_with'), harm: said('harm'), harmDoes: said('harm_does'), plain: row.plain === true,
-    leaves: said('leaves'), finds: list(row.finds).map(String).filter(Boolean), opens: said('opens'), asks: asksOf(row) };
+    leaves: said('leaves'), finds: list(row.finds).map(String).filter(Boolean), opens: said('opens'), asks: asksOf(row),
+    putsDown: said('puts_down'), pushes: said('pushes'), refused: said('refused') };
 }
 
 function asksOf(row: Record<string, unknown>): string[] {
@@ -473,8 +480,11 @@ export function abilityPerkLines({ perk }: GrowthAbility): string[] {
 export function abilityPowerLines({ power }: { power?: GrowthPower }): string[] {
   if (!power) return [];
   const reach = [power.shape, power.reach && `reach: ${power.reach}`, power.rollsWith && `rolled with ${power.rollsWith}`];
-  return [[power.source, ...reach].filter(Boolean).join(' · '), ...(power.harm ? [power.plain ? `${power.harm}: a small blow that leaves no mark, as often as your points allow.` : `${power.harm}: ${power.harmDoes}`] : []),
-    ...(power.leaves ? [`Whoever it hits is ${power.leaves}.`] : []), ...power.finds.map((found) => `${found}.`), ...(power.opens ? [`${power.opens}, without a check.`] : []), ...power.asks];
+  const head = [power.source, ...reach].filter(Boolean).join(' · ');
+  return [...(head ? [head] : []), ...(power.harm ? [power.plain ? `${power.harm}: a small blow that leaves no mark, as often as your points allow.` : `${power.harm}: ${power.harmDoes}`] : []),
+    ...[power.putsDown, power.pushes].filter(Boolean).map((line) => `${line}.`),
+    ...(power.leaves ? [`Whoever it hits is ${power.leaves}.`] : []), ...power.finds.map((found) => `${found}.`), ...(power.opens ? [`${power.opens}, without a check.`] : []), ...power.asks,
+    ...(power.refused ? [`Not now: ${power.refused}`] : [])];
 }
 
 /** What stands in the way, in one line: "needs level 3, Marksmanship 2, 2 points". */

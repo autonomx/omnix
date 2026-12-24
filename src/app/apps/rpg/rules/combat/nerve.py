@@ -56,7 +56,8 @@ def _fired(combat: dict[str, Any], foe_id: str) -> list[str]:
     row = participant(combat, foe_id)
     used = set(map(_s, _l(row.get("nerve_tests"))))
     rows = {_s(actor): _d(other) for actor, other in _d(combat.get("participants")).items()}
-    side = [actor for actor, other in rows.items() if _s(other.get("side")) == "enemy"]
+    side = [actor for actor, other in rows.items()
+            if _s(other.get("side")) == "enemy" and not other.get("summoned_by")]  # who was called counts for nobody
     out = [actor for actor in side if _out(rows[actor])]
     fired = []
     if (_s(row.get("behaviour")) != "flees_when_hurt"
@@ -76,8 +77,9 @@ def _fired(combat: dict[str, Any], foe_id: str) -> list[str]:
 def tested(combat: dict[str, Any]) -> list[dict[str, Any]]:
     """Each foe still fighting whose nerve the last blow or event tested, in initiative order: the test's log entry
     (also kept in the combat log); a person who breaks yields, a creature that breaks will try to flee. After them,
-    whatever a foe was preparing that this blow or event, or its nerve, has stopped (powers.md, 7)."""
-    from app.apps.rpg.rules.combat import foe_powers
+    whatever a foe was preparing that this blow or event, or its nerve, has stopped (powers.md, 7), and the creatures
+    whose summoner is out of the fight, which go with them (fight-tactics.md, 12)."""
+    from app.apps.rpg.rules.combat import foe_powers, summoning
 
     entries = []
     order = [_s(_d(row).get("actor_id")) for row in _l(combat.get("initiative_order"))]
@@ -85,13 +87,14 @@ def tested(combat: dict[str, Any]) -> list[dict[str, Any]]:
     for foe_id in [*order, *sorted(actor for actor in rows if actor not in order)]:
         row = participant(combat, foe_id)
         if (_s(row.get("side")) != "enemy" or _out(row) or never_breaks(row) or row.get("cornered")
-                or row.get("breaking")):
+                or row.get("breaking") or row.get("summoned_by")):
             continue
         fired = _fired(combat, foe_id)
         if not fired:
             continue
         row["nerve_tests"] = [*map(_s, _l(row.get("nerve_tests"))), *fired]
-        side = [_d(other) for other in rows.values() if _s(_d(other).get("side")) == "enemy"]
+        side = [_d(other) for other in rows.values()
+                if _s(_d(other).get("side")) == "enemy" and not _d(other).get("summoned_by")]
         head = leader(combat, "enemy")
         steadied = head and head != foe_id and not _out(participant(combat, head))
         needed = NERVE_START + NERVE_PER_OUT * sum(1 for other in side if _out(other)) - (NERVE_LEADER if steadied else 0)
@@ -108,7 +111,7 @@ def tested(combat: dict[str, Any]) -> list[dict[str, Any]]:
                 row["breaking"] = True  # its next turn: it tries to flee
         combat.setdefault("combat_log", []).append(entry)
         entries.append(entry)
-    return [*entries, *foe_powers.scattered(combat)]
+    return [*entries, *foe_powers.scattered(combat), *summoning.dismissed(combat)]
 
 
 def flee(combat: dict[str, Any], foe_id: str, *, unengaged: bool = False) -> dict[str, Any]:

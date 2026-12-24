@@ -174,6 +174,10 @@ describe('the growth tree', () => {
     expect(abilityPowerLines(ability({ source: 'the Weave', harm: 'fire', harm_does: 'Burns.', plain: true })).at(-1)).toContain('leaves no mark');
     expect(abilityPowerLines(ability({ source: 'Aether', leaves: 'pinned: can’t move, for a turn', finds: ['Finds what is hidden here'], opens: 'Opens any lock' })))
       .toEqual(['Aether', 'Whoever it hits is pinned: can’t move, for a turn.', 'Finds what is hidden here.', 'Opens any lock, without a check.']);
+    // fight-tactics.md, scenario 47: what it puts down, and why it would do nothing where there is no fight.
+    expect(abilityPowerLines(ability({ source: 'Aether', puts_down: 'Shuts up to 3 squares in a row for 3 rounds', pushes: 'Pushes whoever it hits back 2 squares', refused: 'There is no fight to use Wall of Ash in.' })))
+      .toEqual(['Aether', 'Shuts up to 3 squares in a row for 3 rounds.', 'Pushes whoever it hits back 2 squares.', 'Not now: There is no fight to use Wall of Ash in.']);
+    expect(abilityPowerLines(ability({ pushes: 'Pushes whoever it hits back 1 square' }))).toEqual(['Pushes whoever it hits back 1 square.']);  // a shove, no power
     expect(abilityPowerLines(ability({}))).toEqual([]);
   });
 

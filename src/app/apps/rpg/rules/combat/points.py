@@ -168,11 +168,17 @@ def attack_price(attack: Mapping[str, Any]) -> int:
     return price(attack.get("points"), FULL)
 
 
-def attacks_used(row: Mapping[str, Any], points: int) -> list[dict[str, Any]]:
-    """The attacks a creature makes with ``points`` left: each in its order as often as its limit and the points
-    allow, one it can't pay for passed over. One that names none strikes once, when it can pay for that."""
-    named = attacks_of(row)
-    if not named:
+def attacks_fit(row: Mapping[str, Any], *, shoots: bool) -> list[dict[str, Any]]:
+    """A creature's shots, or its blows by hand (fight-tactics.md, 10); one that doesn't say which it is is either."""
+    return [attack for attack in attacks_of(row) if attack.get("mode") in {None, "", "shot" if shoots else "blow"}]
+
+
+def attacks_used(row: Mapping[str, Any], points: int, *, shoots: bool) -> list[dict[str, Any]]:
+    """The attacks a creature makes with ``points`` left, its shots or its blows: each in its order as often as its
+    limit and the points allow, one it can't pay for passed over. One that names none strikes once, when it can pay
+    for that."""
+    named = attacks_fit(row, shoots=shoots)
+    if not attacks_of(row):
         return [{}] if points >= PLAIN_FOE_BLOW else []
     used: list[dict[str, Any]] = []
     for attack in named:
@@ -184,15 +190,17 @@ def attacks_used(row: Mapping[str, Any], points: int) -> list[dict[str, Any]]:
     return used
 
 
-def least_blow(row: Mapping[str, Any]) -> int:
-    """The fewest points with which a creature strikes at all."""
-    return min((attack_price(attack) for attack in attacks_of(row)), default=PLAIN_FOE_BLOW)
+def least_blow(row: Mapping[str, Any], *, shoots: bool | None = None) -> int:
+    """The fewest points with which a creature strikes at all: with a shot or by hand (``shoots``), or either."""
+    named = attacks_of(row) if shoots is None else attacks_fit(row, shoots=shoots)
+    return min((attack_price(attack) for attack in named), default=PLAIN_FOE_BLOW)
 
 
 def worst_turn(row: Mapping[str, Any], *, most: int | None = None) -> int:
     """The most damage a creature's whole turn can do, with any number of points it could have left (up to ``most``)."""
     return max((sum(_whole(attack.get("damage_max"), _whole(row.get("damage_max"), 0))
-                    for attack in attacks_used(row, left)) for left in range((foes(row) if most is None else most) + 1)), default=0)
+                    for attack in attacks_used(row, left, shoots=shoots))
+                for left in range((foes(row) if most is None else most) + 1) for shoots in (False, True)), default=0)
 
 
 def run(points: int) -> int:

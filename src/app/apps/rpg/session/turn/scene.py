@@ -205,6 +205,15 @@ def _fought(state: Mapping[str, Any]) -> set[str] | None:
             if _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) > 0}
 
 
+def fighters(state: Mapping[str, Any]) -> frozenset[str]:
+    """Everyone still standing in an open fight, by the id they have in it; nobody with no fight on."""
+    from app.apps.rpg.rules.combat.distance import in_the_fight
+
+    combat = _d(_sections.combat_state_of(state))
+    return frozenset(_s(actor) for actor, row in _d(combat.get("participants")).items()
+                     if combat.get("active") is True and in_the_fight(_d(row)))
+
+
 def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, Any] | None = None,
                abilities: tuple[tuple[str, ...], ...] = (), lots: Sequence[tuple[int, str]] | None = None) -> SceneView:
     """The scene the player stands in, as the intent call is told it (with whom they are talking to, and the hero's
@@ -406,4 +415,4 @@ def reading_record(reading: IntentCandidate) -> dict[str, Any]:
     }
 
 
-__all__ = ["hero_abilities", "reading_record", "scene_of", "scene_view"]
+__all__ = ["fighters", "hero_abilities", "reading_record", "scene_of", "scene_view"]

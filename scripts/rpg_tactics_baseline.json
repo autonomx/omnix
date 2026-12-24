@@ -1,0 +1,338 @@
+{
+ "open level 1 party 0 foes 1": {
+  "habit": "stand and strike",
+  "won": 0.967,
+  "left": 0.698,
+  "rounds": 6.0,
+  "longest": 13
+ },
+ "open level 1 party 0 foes 3": {
+  "habit": "stand and strike",
+  "won": 0.983,
+  "left": 0.787,
+  "rounds": 5.0,
+  "longest": 11
+ },
+ "open level 1 party 2 foes 2": {
+  "habit": "shoot from afar",
+  "won": 0.967,
+  "left": 0.777,
+  "rounds": 7.0,
+  "longest": 19
+ },
+ "open level 1 party 2 foes 4": {
+  "habit": "shoot from afar",
+  "won": 0.967,
+  "left": 0.625,
+  "rounds": 7.0,
+  "longest": 15
+ },
+ "open level 5 party 0 foes 1": {
+  "habit": "stand and strike",
+  "won": 0.85,
+  "left": 0.375,
+  "rounds": 13.0,
+  "longest": 20
+ },
+ "open level 5 party 0 foes 3": {
+  "habit": "let them come",
+  "won": 0.95,
+  "left": 0.694,
+  "rounds": 12.0,
+  "longest": 27
+ },
+ "open level 5 party 2 foes 2": {
+  "habit": "stand and strike",
+  "won": 0.85,
+  "left": 0.216,
+  "rounds": 11.5,
+  "longest": 23
+ },
+ "open level 5 party 2 foes 4": {
+  "habit": "let them come",
+  "won": 0.933,
+  "left": 0.351,
+  "rounds": 12.0,
+  "longest": 22
+ },
+ "open level 9 party 0 foes 1": {
+  "habit": "let them come",
+  "won": 0.35,
+  "left": 0.139,
+  "rounds": 16.0,
+  "longest": 27
+ },
+ "open level 9 party 0 foes 3": {
+  "habit": "let them come",
+  "won": 0.783,
+  "left": 0.315,
+  "rounds": 19.5,
+  "longest": 31
+ },
+ "open level 9 party 2 foes 2": {
+  "habit": "stand and strike",
+  "won": 0.433,
+  "left": 0.064,
+  "rounds": 15.0,
+  "longest": 24
+ },
+ "open level 9 party 2 foes 4": {
+  "habit": "let them come",
+  "won": 0.6,
+  "left": 0.118,
+  "rounds": 15.0,
+  "longest": 26
+ },
+ "doorway level 1 party 0 foes 1": {
+  "habit": "stand and strike",
+  "won": 0.967,
+  "left": 0.698,
+  "rounds": 6.0,
+  "longest": 13
+ },
+ "doorway level 1 party 0 foes 3": {
+  "habit": "stand and strike",
+  "won": 0.983,
+  "left": 0.787,
+  "rounds": 5.0,
+  "longest": 11
+ },
+ "doorway level 1 party 2 foes 2": {
+  "habit": "let them come",
+  "won": 0.967,
+  "left": 0.692,
+  "rounds": 6.5,
+  "longest": 18
+ },
+ "doorway level 1 party 2 foes 4": {
+  "habit": "shoot from afar",
+  "won": 0.967,
+  "left": 0.608,
+  "rounds": 8.0,
+  "longest": 16
+ },
+ "doorway level 5 party 0 foes 1": {
+  "habit": "stand and strike",
+  "won": 0.85,
+  "left": 0.375,
+  "rounds": 13.0,
+  "longest": 20
+ },
+ "doorway level 5 party 0 foes 3": {
+  "habit": "let them come",
+  "won": 0.95,
+  "left": 0.694,
+  "rounds": 12.0,
+  "longest": 27
+ },
+ "doorway level 5 party 2 foes 2": {
+  "habit": "stand and strike",
+  "won": 0.85,
+  "left": 0.216,
+  "rounds": 11.5,
+  "longest": 23
+ },
+ "doorway level 5 party 2 foes 4": {
+  "habit": "let them come",
+  "won": 0.933,
+  "left": 0.351,
+  "rounds": 12.0,
+  "longest": 22
+ },
+ "doorway level 9 party 0 foes 1": {
+  "habit": "let them come",
+  "won": 0.35,
+  "left": 0.139,
+  "rounds": 16.0,
+  "longest": 27
+ },
+ "doorway level 9 party 0 foes 3": {
+  "habit": "let them come",
+  "won": 0.783,
+  "left": 0.315,
+  "rounds": 19.5,
+  "longest": 31
+ },
+ "doorway level 9 party 2 foes 2": {
+  "habit": "stand and strike",
+  "won": 0.433,
+  "left": 0.064,
+  "rounds": 15.0,
+  "longest": 24
+ },
+ "doorway level 9 party 2 foes 4": {
+  "habit": "let them come",
+  "won": 0.6,
+  "left": 0.118,
+  "rounds": 15.0,
+  "longest": 26
+ },
+ "corridor level 1 party 0 foes 1": {
+  "habit": "stand and strike",
+  "won": 0.967,
+  "left": 0.698,
+  "rounds": 6.0,
+  "longest": 13
+ },
+ "corridor level 1 party 0 foes 3": {
+  "habit": "stand and strike",
+  "won": 0.983,
+  "left": 0.813,
+  "rounds": 5.0,
+  "longest": 11
+ },
+ "corridor level 1 party 2 foes 2": {
+  "habit": "shoot from afar",
+  "won": 0.967,
+  "left": 0.728,
+  "rounds": 7.0,
+  "longest": 24
+ },
+ "corridor level 1 party 2 foes 4": {
+  "habit": "step clear every other turn",
+  "won": 0.967,
+  "left": 0.713,
+  "rounds": 8.0,
+  "longest": 11
+ },
+ "corridor level 5 party 0 foes 1": {
+  "habit": "stand and strike",
+  "won": 0.85,
+  "left": 0.375,
+  "rounds": 13.0,
+  "longest": 20
+ },
+ "corridor level 5 party 0 foes 3": {
+  "habit": "stand and strike",
+  "won": 0.95,
+  "left": 0.702,
+  "rounds": 10.0,
+  "longest": 27
+ },
+ "corridor level 5 party 2 foes 2": {
+  "habit": "stand and strike",
+  "won": 0.85,
+  "left": 0.216,
+  "rounds": 11.5,
+  "longest": 23
+ },
+ "corridor level 5 party 2 foes 4": {
+  "habit": "let them come",
+  "won": 0.933,
+  "left": 0.351,
+  "rounds": 12.0,
+  "longest": 22
+ },
+ "corridor level 9 party 0 foes 1": {
+  "habit": "let them come",
+  "won": 0.35,
+  "left": 0.139,
+  "rounds": 16.0,
+  "longest": 27
+ },
+ "corridor level 9 party 0 foes 3": {
+  "habit": "stand and strike",
+  "won": 0.783,
+  "left": 0.316,
+  "rounds": 18.0,
+  "longest": 31
+ },
+ "corridor level 9 party 2 foes 2": {
+  "habit": "stand and strike",
+  "won": 0.433,
+  "left": 0.064,
+  "rounds": 15.0,
+  "longest": 24
+ },
+ "corridor level 9 party 2 foes 4": {
+  "habit": "let them come",
+  "won": 0.6,
+  "left": 0.118,
+  "rounds": 15.0,
+  "longest": 26
+ },
+ "cover level 1 party 0 foes 1": {
+  "habit": "stand and strike",
+  "won": 0.967,
+  "left": 0.698,
+  "rounds": 6.0,
+  "longest": 13
+ },
+ "cover level 1 party 0 foes 3": {
+  "habit": "stand and strike",
+  "won": 0.983,
+  "left": 0.828,
+  "rounds": 5.0,
+  "longest": 11
+ },
+ "cover level 1 party 2 foes 2": {
+  "habit": "shoot from afar",
+  "won": 0.983,
+  "left": 0.782,
+  "rounds": 7.0,
+  "longest": 19
+ },
+ "cover level 1 party 2 foes 4": {
+  "habit": "shoot from afar",
+  "won": 0.967,
+  "left": 0.671,
+  "rounds": 7.5,
+  "longest": 16
+ },
+ "cover level 5 party 0 foes 1": {
+  "habit": "stand and strike",
+  "won": 0.85,
+  "left": 0.375,
+  "rounds": 13.0,
+  "longest": 20
+ },
+ "cover level 5 party 0 foes 3": {
+  "habit": "stand and strike",
+  "won": 0.95,
+  "left": 0.712,
+  "rounds": 10.0,
+  "longest": 27
+ },
+ "cover level 5 party 2 foes 2": {
+  "habit": "stand and strike",
+  "won": 0.9,
+  "left": 0.23,
+  "rounds": 13.0,
+  "longest": 19
+ },
+ "cover level 5 party 2 foes 4": {
+  "habit": "let them come",
+  "won": 0.933,
+  "left": 0.351,
+  "rounds": 12.0,
+  "longest": 22
+ },
+ "cover level 9 party 0 foes 1": {
+  "habit": "let them come",
+  "won": 0.35,
+  "left": 0.139,
+  "rounds": 16.0,
+  "longest": 27
+ },
+ "cover level 9 party 0 foes 3": {
+  "habit": "stand and strike",
+  "won": 0.783,
+  "left": 0.325,
+  "rounds": 18.0,
+  "longest": 31
+ },
+ "cover level 9 party 2 foes 2": {
+  "habit": "stand and strike",
+  "won": 0.45,
+  "left": 0.074,
+  "rounds": 15.5,
+  "longest": 25
+ },
+ "cover level 9 party 2 foes 4": {
+  "habit": "let them come",
+  "won": 0.6,
+  "left": 0.118,
+  "rounds": 15.0,
+  "longest": 26
+ }
+}

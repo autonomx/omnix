@@ -162,7 +162,10 @@ STANDARD_DOMAIN_IDS: tuple[str, ...] = (
 def _threat_fields() -> tuple[FieldDefinition, ...]:
     """A threat's fields (enemies.md, 14): its words, and what it is, where it lives and how common it is, each from
     the game's closed lists, as a designed creature's are (``rules/designs.py``). It may be a wild region's master,
-    with its lair among that region's places."""
+    with its lair among that region's places. How it likes to stand in a fight, its build and its pace
+    (fight-tactics.md, 13) are asked for only where they aren't what its archetype has anyway."""
+    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS
+    from app.apps.rpg.rules.combat.habits import HABITS
     from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS, THREAT_LEVELS
     from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
     from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS
@@ -180,6 +183,9 @@ def _threat_fields() -> tuple[FieldDefinition, ...]:
         _field("archetype", "enum", required=True, values=ARCHETYPES),
         _field("company", "enum", required=True, values=GROUPS),
         _field("fights_by", "enum", values=BEHAVIOURS),
+        _field("fights_from", "enum", values=HABITS),
+        _field("build", "enum", values=tuple(SIZE_WORDS)),
+        _field("pace_word", "enum", values=PACES),
         _field("terrain", "enum", required=True, values=TERRAINS),
         _field("site_kind", "enum", values=SITE_KINDS),
         _field("how_common", "enum", required=True, values=tuple(WEIGHT_WORDS)),

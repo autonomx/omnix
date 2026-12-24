@@ -11,11 +11,17 @@ from typing import Any, Literal, Mapping
 from pydantic import Field
 
 from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
-from app.apps.rpg.world.map_effective_geometry import effective_is_walkable
+from app.apps.rpg.world.map_effective_geometry import effective_is_walkable, effective_terrain_rule
 from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition, GridPoint
+from app.apps.rpg.world.map_grid_ground import DROP, WATER, ground_code
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot, FrozenRuntimeModel
 from app.apps.rpg.world.map_observer_runtime import has_line_of_sight
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat import distance
+
+
+CoverLevel = Literal["none", "half", "full"]
+COVER: dict[CoverLevel, int] = {"none": 0, "half": 2, "full": 5}  # what each adds to the defence of whoever has it
 
 
 class TacticalSpatialError(ValueError):
@@ -26,8 +32,8 @@ class TacticalSpatialError(ValueError):
 
 
 class TacticalSpatialPolicy(FrozenRuntimeModel):
-    half_cover_bonus: int = Field(default=2, ge=0, le=20)
-    full_cover_bonus: int = Field(default=5, ge=0, le=20)
+    half_cover_bonus: int = Field(default=COVER["half"], ge=0, le=20)
+    full_cover_bonus: int = Field(default=COVER["full"], ge=0, le=20)
 
 
 class CoverAssessment(FrozenRuntimeModel):
@@ -66,7 +72,8 @@ def _people_names(simulation_state: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
-def _gathering(participants: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _locked(participants: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The squares each prepared power will strike when its turn comes, whoever prepares it (powers.md, 7)."""
     from app.apps.rpg.rules.combat.distance import in_the_fight
 
     return [{"actor_id": str(actor_id), "name": str(kept.get("name") or ""), "cells": [list(cell) for cell in kept["squares"]]}
@@ -74,11 +81,23 @@ def _gathering(participants: Mapping[str, Any]) -> list[dict[str, Any]]:
             and isinstance(kept := row.get("preparing"), Mapping) and kept.get("squares")]
 
 
+def _ground(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What powers left lying in the fight (fight-tactics.md, 12): its squares, a barrier's health as a word, and the
+    rounds it has left, the one under way among them."""
+    from app.apps.rpg.rules.combat import leftovers
+
+    now = int(combat.get("round") or 1)
+    return [{"id": str(row.get("id") or ""), "kind": str(row.get("kind") or ""), "name": str(row.get("name") or ""),
+             "cells": [list(cell) for cell in leftovers.cells(row)], "health": leftovers.health_word(row) if row.get("health_max") else "",
+             "rounds": max(1, int(row.get("until_round") or 0) - now)} for row in leftovers.lying(combat)]
+
+
 def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, observer_actor_id: str) -> dict[str, Any]:
     """What the player's grid shows of the fight: whose turn it is, the hero's points left and what things cost, who can
     be struck; and, fight or not, the names of the people it may show (``actor_names``)."""
     from app.apps.rpg.rules.combat import hero_turn, points
-    from app.apps.rpg.rules.combat.distance import hero_weapon, melee_reach
+    from app.apps.rpg.rules.combat.distance import for_the_hero, gets_to, hero_weapon, melee_reach
+    from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids
     from app.apps.rpg.rules.combat.offers import ammunition_view, blow_now
     from app.apps.rpg.rules.combat.hero_acts import shot_range
 
@@ -109,12 +128,21 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
             str(actor_id) for actor_id, row in participants.items()
             if isinstance(row, Mapping) and row.get("side") == "enemy" and int(row.get("hp") or 0) > 0
         ),
-        # The squares a foe's gathered power will strike when its turn comes (powers.md, 7): be off them by then.
-        "gathering": _gathering(participants),
+        # Who of the fight is on the hero's side, by the fight's own word, and the foes whose hand gets to the hero
+        # (fight-tactics.md, 15): the screen works out neither.
+        "ally_actor_ids": [actor_id for actor_id in for_the_hero(combat) if actor_id != "player"],
+        "beside": [foe for foe in living_enemy_ids(dict(combat)) if gets_to(combat, foe, "player")],
+        # Who was called into the fight, by whom: their mark on the map (fight-tactics.md, 12).
+        "called": {
+            str(actor_id): hero if row["summoned_by"] == "player" else str(row["summoned_by"])
+            for actor_id, row in participants.items() if isinstance(row, Mapping) and row.get("summoned_by")
+        },
+        "locked": _locked(participants),  # be off them by then
+        "ground": _ground(combat),
         # The fight's foes by name: their ids are the fight's own ("enemy:creature-echo-wolf:1").
         "actor_names": {**names, **{
             str(actor_id): str(row["name"]) for actor_id, row in participants.items()
-            if isinstance(row, Mapping) and row.get("side") == "enemy" and row.get("name")
+            if isinstance(row, Mapping) and actor_id != "player" and row.get("name")
         }},
     }
 
@@ -128,7 +156,6 @@ def evaluate_cover(
     policy: TacticalSpatialPolicy | None = None,
 ) -> CoverAssessment:
     """How well the target is covered from the attacker: blocked (no line of sight), full, half, or none."""
-    rules = policy or TacticalSpatialPolicy()
     attacker_cells = actor_footprint_cells(snapshot.actor(attacker_id))
     target_cells = actor_footprint_cells(snapshot.actor(target_id))
     exposed = tuple(
@@ -138,22 +165,38 @@ def evaluate_cover(
     if not exposed:
         return CoverAssessment(attacker_id=attacker_id, target_id=target_id, level="blocked", defense_bonus=0,
                                exposed_target_cells=(), line_of_sight=False)
-    dx, dy = _direction_toward(attacker_cells, target_cells)
-    cover_cells = tuple(sorted(
-        {(cell[0] + dx, cell[1] + dy) for cell in target_cells
-         if _inside(definition, (cell[0] + dx, cell[1] + dy))
-         and not effective_is_walkable(definition, snapshot, (cell[0] + dx, cell[1] + dy))},
-        key=lambda cell: (cell[1], cell[0]),
-    ))
-    if not cover_cells:
-        level: Literal["none", "half", "full", "blocked"] = "none"
-        bonus = 0
-    elif len(cover_cells) >= len(target_cells):
-        level, bonus = "full", rules.full_cover_bonus
-    else:
-        level, bonus = "half", rules.half_cover_bonus
+    level, bonus, cover_cells = cover_between(definition, snapshot, attacker_cells, target_cells, policy=policy)
     return CoverAssessment(attacker_id=attacker_id, target_id=target_id, level=level, defense_bonus=bonus,
                            cover_cells=cover_cells, exposed_target_cells=exposed, line_of_sight=True)
+
+
+def cover_between(
+    definition: GridMapDefinition,
+    snapshot: CampaignMapInstanceSnapshot,
+    attacker_cells: tuple[GridPoint, ...],
+    target_cells: tuple[GridPoint, ...],
+    *,
+    policy: TacticalSpatialPolicy | None = None,
+) -> tuple[CoverLevel, int, tuple[GridPoint, ...]]:
+    """What stands before a body that is seen: how much cover it gives, what that adds to its defence, and its squares.
+    Fighters give none (fight-tactics.md, 10)."""
+    rules = policy or TacticalSpatialPolicy()
+    dx, dy = _direction_toward(attacker_cells, target_cells)
+    cover_cells = tuple(sorted({cell for x, y in target_cells if _gives_cover(definition, snapshot, cell := (x + dx, y + dy))},
+                               key=lambda cell: (cell[1], cell[0])))
+    if not cover_cells:
+        return "none", 0, ()
+    if len(cover_cells) >= len(target_cells):
+        return "full", rules.full_cover_bonus, cover_cells
+    return "half", rules.half_cover_bonus, cover_cells
+
+
+def _gives_cover(definition: GridMapDefinition, snapshot: CampaignMapInstanceSnapshot, cell: GridPoint) -> bool:
+    """Whether what lies on a square hides who stands behind it: anything nobody walks over but water and a drop."""
+    if not _inside(definition, cell):
+        return False
+    rule = effective_terrain_rule(definition, snapshot, cell)
+    return not rule.walkable and ground_code(rule) not in {WATER, DROP}
 
 
 def footprint_distance(left: GridActorPlacement, right: GridActorPlacement) -> int:
@@ -183,23 +226,33 @@ def _inside(definition: GridMapDefinition, cell: GridPoint) -> bool:
     return 0 <= cell[0] < definition.width and 0 <= cell[1] < definition.height
 
 
-def _living_foes(combat_state: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+def _fighters(combat_state: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+    """Everybody in the fight but the hero, whose square is the map's own."""
     if combat_state.get("active") is not True or not isinstance(combat_state.get("participants"), Mapping):
         return {}
     return {str(actor_id): row for actor_id, row in combat_state["participants"].items()
-            if isinstance(row, Mapping) and row.get("side") == "enemy" and int(row.get("hp") or 0) > 0}
+            if isinstance(row, Mapping) and actor_id != "player"}
 
 
-def foes_on_grid(snapshot: CampaignMapInstanceSnapshot, combat_state: Mapping[str, Any]) -> CampaignMapInstanceSnapshot:
-    """The map as the fight sees it: its living foes standing where the fight put them. The fight owns where its foes
-    stand (``combat_state.participants[*].cell``), so this is never stored on the map."""
+def fighters_on_grid(snapshot: CampaignMapInstanceSnapshot, combat_state: Mapping[str, Any]) -> CampaignMapInstanceSnapshot:
+    """The map as the fight sees it: everybody still in it standing where the fight put them, companions and foes alike
+    (fight-tactics.md, 3), over as many squares as they are big (section 9). The fight owns where they stand
+    (``combat_state.participants[*].cell``), so this is never stored on the map."""
     on_map = {actor.actor_id for actor in snapshot.actors}
     standing = tuple(
-        GridActorPlacement(actor_id=actor_id, cell=(int(row["cell"][0]), int(row["cell"][1])))
-        for actor_id, row in sorted(_living_foes(combat_state).items())
+        GridActorPlacement(actor_id=actor_id, cell=(int(row["cell"][0]), int(row["cell"][1])),
+                           footprint_width=distance.size_now(row), footprint_height=distance.size_now(row))
+        for actor_id, row in sorted(_fighters(combat_state).items())
         if isinstance(row.get("cell"), (list, tuple)) and len(row["cell"]) == 2 and actor_id not in on_map
+        and int(row.get("hp") or 0) > 0 and str(row.get("status") or "active") == "active"
     )
     return snapshot.model_copy(update={"actors": (*snapshot.actors, *standing)}) if standing else snapshot
+
+
+def in_the_fight_on_grid(simulation_state: Mapping[str, Any]) -> set[str]:
+    """Whoever takes part in a fight on the map: none of the place's people while it lasts, down or fled too."""
+    combat = _sections.combat_state_of(simulation_state)
+    return set(_fighters(combat)) if isinstance(combat, Mapping) and combat.get("on_grid") is True else set()
 
 
 def people_on_grid(definition: GridMapDefinition, snapshot: CampaignMapInstanceSnapshot,
@@ -221,7 +274,7 @@ def people_on_grid(definition: GridMapDefinition, snapshot: CampaignMapInstanceS
     presence = presence if isinstance(presence, Mapping) else {}
     if str(presence.get("location_id") or "") != snapshot.location_id:
         return snapshot
-    on_map = {actor.actor_id for actor in snapshot.actors}
+    on_map = {actor.actor_id for actor in snapshot.actors} | in_the_fight_on_grid(simulation_state)
     people = [str(npc_id) for npc_id in presence.get("present_npc_ids") or () if str(npc_id) and str(npc_id) not in on_map]
     squares = [(x, y) for y in range(1, definition.height - 1) for x in range(1, definition.width - 1)
                if effective_is_walkable(definition, snapshot, (x, y))]
@@ -240,11 +293,14 @@ def people_on_grid(definition: GridMapDefinition, snapshot: CampaignMapInstanceS
 
 
 __all__ = [
+    "COVER",
     "CoverAssessment",
+    "CoverLevel",
     "TacticalSpatialError",
     "TacticalSpatialPolicy",
     "evaluate_cover",
-    "foes_on_grid",
+    "fighters_on_grid",
+    "in_the_fight_on_grid",
     "people_on_grid",
     "footprint_distance",
     "grid_turn_summary",

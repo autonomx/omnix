@@ -6,6 +6,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat import habits
 from app.apps.rpg.rules.ranks import AFFIXES, rank_of
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
 from app.apps.rpg.foundation.state import access as _sections
@@ -172,7 +173,10 @@ def _as_a_boss(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> dict[
         out["recovers"] = 0.5  # a boss regains half of what it lost when left, as an authored one does (section 10)
     if not _l(enemy.get("phases")):
         solitary = ecology.group_of(definition) == "solitary"
-        out["phases"] = [{"at": 0.5, "defense_bonus": 2} if solitary else {"at": 0.5, "calls_ally": True}]
+        phase: dict[str, Any] = {"at": 0.5, "defense_bonus": 2} if solitary else {"at": 0.5, "calls_ally": True}
+        if habits.of_creature(definition)["moves"] == "hold":
+            phase["moves"] = "press"  # hurt that badly, it leaves the place it held (fight-tactics.md, 6)
+        out["phases"] = [phase]
     if _s(definition.get("entrance")):
         out["entrance"] = _s(definition["entrance"])
     return out

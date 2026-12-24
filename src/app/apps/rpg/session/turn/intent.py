@@ -39,7 +39,7 @@ from app.apps.rpg.session.turn.intent_asked import (
 from app.apps.rpg.session.turn.intent_deals import as_named, of_seller, swap, wanted_unsold
 from app.apps.rpg.session.turn.intent_lists import all_at_once, by_price, weapon_first
 from app.apps.rpg.session.turn.intent_prompt import (
-    CHECK_KINDS, FAMILIES, TRUSTED, _CHECK_SAID, _ORDERS_MEAN, _PLANS_PROMPT, _PROMPT, _SAID_TO,
+    CHECK_KINDS, FAMILIES, TRUSTED, _CHECK_SAID, _HOLDS, _ORDERS_MEAN, _PLANS_PROMPT, _PROMPT, _SAID_TO,
 )
 from app.apps.rpg.session.turn.intent_quests import quest_managed, reported, with_matters
 from app.apps.rpg.session.turn.intent_scene import (
@@ -104,9 +104,12 @@ def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:
 
 
 def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: list[str] | None,
-           family: str = "") -> ReadingSlots:
-    """The slots a reading names that the scene and the rules can take; each other one is dropped."""
+           family: str = "", places: Mapping[str, str] | None = None) -> ReadingSlots:
+    """The slots a reading names that the scene and the rules can take; each other one is dropped. ``places``: what the
+    words of the line may name to hold (fight-tactics.md, 8); a square, and the way a barrier runs from it, is a card's
+    or a click's alone, and dropped from what a model read."""
     from app.apps.rpg.rules.party.orders import ORDERS, POWER
+    from app.apps.rpg.session.turn.companion_orders import ELSEWHERE
 
     kept: dict[str, Any] = {}
     # One value written plain ("status": "skills") is that one: dropped, "what could I learn?" was told the pack.
@@ -125,6 +128,13 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
         kept.pop("with")
     if kept.get("order") and kept["order"] not in ORDERS and not kept["order"].startswith(POWER):
         kept.pop("order")
+    if places is not None:
+        for theirs in ("square", "turned"):
+            kept.pop(theirs, None)
+        if kept.get("place") and kept["place"] not in places:
+            kept["place"] = ELSEWHERE
+    if not places or kept.get("order") != "stay":
+        kept.pop("place", None)
     if kept.get("status"):
         kept["status"] = tuple(topic for topic in kept["status"] if topic in STATUS_TOPICS)
     if kept.get("choice") and choices is not None and kept["choice"] not in choices:
@@ -216,10 +226,12 @@ def _whole(row: dict[str, Any]) -> dict[str, Any]:
     return row
 
 
-def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
-                   choices: list[str] | None = None) -> list[IntentCandidate]:
+def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: list[str] | None = None,
+                   places: Mapping[str, str] | None = None, fighters: frozenset[str] = frozenset()) -> list[IntentCandidate]:
     """The readings the planner can carry out, best first: a family it runs, aimed at a thing really in the scene of a
-    kind that family takes, with the slots the rules can take."""
+    kind that family takes, with the slots the rules can take. ``places``: given for a model's reading, what an order
+    to hold may name; a card has none. ``fighters``: given for a card, those standing in the fight by their own ids,
+    for the scene has a foe by its kind alone, and the grid says which of two (fight-tactics.md, 15)."""
     from app.apps.rpg.session.turn.crafts import aimed as craft_aimed
 
     kinds = {entity.entity_id: entity.kind for entity in scene.entities}
@@ -307,7 +319,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         worked = worked or family == "craft" and kind != "person" and kinds.get(second) == "item"
         # A pattern asked of somebody who isn't here is asked of nobody else: the rule says so (the same, 4.1).
         worked = worked or family == "craft" and kinds.get(second) == "person" and _d(row.get("slots")).get("craft") == "pattern"
-        if second and not opened and not worked and (kinds.get(second) not in allowed or second not in here):
+        in_it = second in fighters and family in {"ability", "order", "use_item"}
+        if second and not opened and not worked and not in_it and (kinds.get(second) not in allowed or second not in here):
             second = ""  # a receiver, seller or buyer is someone here; an ability's or an order's, the foe it names
         try:
             confidence = max(0.0, min(1.0, float(row.get("confidence") or 0)))
@@ -317,7 +330,7 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         if family == "grow" and aimed and aimed in (choices or []) and not asked_for.get("choice"):
             asked_for = {**asked_for, "choice": aimed}  # the choice named as the target ("skill:netcraft")
         slots = _slots(asked_for, target=target, scene=scene,
-                       choices=list(choices) if choices is not None else None, family=family)
+                       choices=list(choices) if choices is not None else None, family=family, places=places)
         if slots.claim and family == "talk" and kind == "person" and row.get("asks") is not True:
             family, reason = "check", "check:deceive"  # a claim is tested (stealth-and-intrigue.md, 6)
         elif slots.claim and reason != "check:deceive":
@@ -480,13 +493,14 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.party.orders import ORDERS
     from app.apps.rpg.rules.wayside import strangers_here, under_way
+    from app.apps.rpg.session.turn.companion_orders import places_to_hold
 
     gateway = build_app_llm_gateway()
     if gateway is None:
         return ModelReading(unavailable=True)
     simulation = _d(_sections.simulation_state_of(document))
     choices = _level_choices(simulation, document)
-    held = _hero_rows(simulation)
+    held, places = _hero_rows(simulation), places_to_hold(document)
     template = _PROMPT
     if any(entity.kind == "undertaking" for entity in scene.entities):
         from app.apps.rpg.rules.undertakings.card import in_hand
@@ -496,7 +510,8 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     foes = _foes(simulation)
     context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()},
                "SCENE": _scene_rows(scene, text, fighting=bool(foes)),
-               "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": {**ORDERS, **_ORDERS_MEAN},
+               "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": {**ORDERS, **_ORDERS_MEAN, **(_HOLDS if places else {})},
+               **({"PLACES": places} if places else {}),
                **({"LEVEL_CHOICES": choices} if choices else {}),
                **({"CHOICE_NAMES": called} if (called := choice_names(document, choices)) else {}), **({"HERO": held} if held else {}),
                **({"fighting": foes} if foes else {}),
@@ -526,7 +541,7 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
         return ModelReading(reading=IntentCandidate(family="ability", target_id=own, target_kind="ability",
                                                     confidence=TRUSTED + CLOSE, reason="model_reading"))
     readings = valid_readings([_with_ids(row, scene, text) if _s(row.get("target_id")) not in (choices or []) else row
-                               for row in rows], scene, choices=choices)
+                               for row in rows], scene, choices=choices, places=places)
     if managed := quest_managed(simulation, text):
         return ModelReading(reading=managed)
     readings = [reported(with_matters(row, scene.entity(row.target_id or ""), text), scene, simulation)

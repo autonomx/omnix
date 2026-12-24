@@ -7368,9 +7368,21 @@ export interface components {
          *     (party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the
          *     foe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the
          *     same with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no
-         *     power clears it).
+         *     power clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used
+         *     (fight-tactics.md, 8). ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their
+         *     standing order too (no ``cell`` lets go of it); any other standing order takes the square away.
          */
         CompanionOrdered: {
+            /** Cell */
+            cell?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Encounter
+             * @default
+             */
+            encounter: string;
             /** Npc Id */
             npc_id: string;
             /** Order */
@@ -7380,6 +7392,11 @@ export interface components {
              * @default
              */
             power: string;
+            /**
+             * Round
+             * @default 0
+             */
+            round: number;
             /**
              * Since
              * @default 0
@@ -7808,6 +7825,8 @@ export interface components {
             name: string;
             /** Points */
             points: number;
+            /** Pushes */
+            pushes?: number | null;
         };
         /** CreatureBudget */
         CreatureBudget: {
@@ -7851,9 +7870,41 @@ export interface components {
             weak_effect?: ("stun" | "damage" | "morale") | null;
         };
         /**
+         * CreatureLeaves
+         * @description What a creature's power leaves on the ground of a fight, or the creature it calls to fight beside it
+         *     (fight-tactics.md, 12). A barrier is an author's slip, told by its own code (``creature_findings``).
+         */
+        CreatureLeaves: {
+            /**
+             * Creature
+             * @default
+             */
+            creature: string;
+            /** Damage Max */
+            damage_max?: number | null;
+            /** Damage Min */
+            damage_min?: number | null;
+            /** Harm */
+            harm?: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit") | null;
+            /** Health */
+            health?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "barrier" | "hazard" | "summon";
+            /** Sight */
+            sight?: boolean | null;
+            /** Squares */
+            squares?: ("one" | "burst") | number | null;
+            /** Turns */
+            turns?: number | null;
+        };
+        /**
          * CreaturePhase
          * @description A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its
-         *     weakness bare; ``told`` is said when it begins.
+         *     weakness bare; ``told`` is said when it begins. It may fight another way from then on (fight-tactics.md, 6); what it
+         *     doesn't name stays.
          */
         CreaturePhase: {
             /** At */
@@ -7878,6 +7929,12 @@ export interface components {
              * @default false
              */
             exposes_weakness: boolean;
+            /** Moves */
+            moves?: ("press" | "surround" | "hold" | "keep_away") | null;
+            /** Pace */
+            pace?: ("slow" | "ordinary" | "quick") | null;
+            /** Tactics */
+            tactics?: ("nearest" | "weakest" | "caster" | "protect" | "pack" | "avenge") | null;
             /**
              * Told
              * @default
@@ -7940,11 +7997,15 @@ export interface components {
              * @default []
              */
             loot: components["schemas"]["LootDrop"][];
+            /** Moves */
+            moves?: ("press" | "surround" | "hold" | "keep_away") | null;
             /**
              * No Escape
              * @default false
              */
             no_escape: boolean;
+            /** Pace */
+            pace?: ("slow" | "ordinary" | "quick") | null;
             /**
              * Phases
              * @default []
@@ -7961,6 +8022,8 @@ export interface components {
             powers: components["schemas"]["CreaturePower"][];
             /** Rank */
             rank?: ("young" | "normal" | "elder" | "alpha") | null;
+            /** Reach */
+            reach?: (1 | 2) | null;
             /** Recovers */
             recovers?: number | null;
             /**
@@ -7983,7 +8046,11 @@ export interface components {
              * @default []
              */
             site_kinds: ("cave" | "mine" | "crypt" | "ruin" | "camp" | "lair" | "tower" | "cellar" | "sewer" | "grove")[];
+            /** Size */
+            size?: (1 | 2 | 3) | null;
             stats?: components["schemas"]["CreatureStats"] | null;
+            /** Tactics */
+            tactics?: ("nearest" | "weakest" | "caster" | "protect" | "pack" | "avenge") | null;
             /**
              * Terrains
              * @default []
@@ -8000,7 +8067,8 @@ export interface components {
         /**
          * CreaturePower
          * @description One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it
-         *     does (harm of a kind, a condition, or both; its damage as written is all of it) and the turns it rests after.
+         *     does (harm of a kind, a condition, or both; its damage as written is all of it; a push, or what it leaves on the
+         *     ground: fight-tactics.md, 12) and the turns it rests after.
          */
         CreaturePower: {
             /** Condition */
@@ -8011,6 +8079,7 @@ export interface components {
             damage_min?: number | null;
             /** Harm */
             harm?: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit") | null;
+            leaves?: components["schemas"]["CreatureLeaves"] | null;
             /** Name */
             name: string;
             /**
@@ -8023,6 +8092,8 @@ export interface components {
              * @enum {string}
              */
             power: "mundane" | "martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom";
+            /** Pushes */
+            pushes?: number | null;
             /** Range */
             range?: number | null;
             /**
@@ -8694,7 +8765,8 @@ export interface components {
          *     definition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made
          *     calm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind
          *     (``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a
-         *     count), ``drops`` (names), ``learned`` (its weakness) and ``resisted`` (materials), each added to what is kept).
+         *     count), ``drops`` (names), ``learned`` (its weakness), ``habit`` (how it fights) and ``resisted`` (materials), each
+         *     added to what is kept).
          */
         EcologyAdvanced: {
             /** Bestiary */
@@ -18487,6 +18559,123 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * RpgGridAim
+         * @description Where the power being aimed may go: whom it reaches, or the squares it may be put on. An area aimed at a foe has
+         *     both: the squares are the foe's own.
+         */
+        RpgGridAim: {
+            /** Power */
+            power: string;
+            /** Reaches */
+            reaches: string[];
+            /** Squares */
+            squares: components["schemas"]["RpgGridAimSquare"][];
+        };
+        /**
+         * RpgGridAimSquare
+         * @description A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would
+         *     catch in words, and who of the hero's own side is among them. A barrier has each twice: ``turned`` says which way it
+         *     runs, and is empty for anything else.
+         */
+        RpgGridAimSquare: {
+            /** Catches */
+            catches: string;
+            /** Cell */
+            cell: [
+                number,
+                number
+            ];
+            /** Covers */
+            covers: [
+                number,
+                number
+            ][];
+            /** Party */
+            party: string[];
+            /**
+             * Turned
+             * @enum {string}
+             */
+            turned: "" | "across" | "down";
+        };
+        /**
+         * RpgGridAmmunition
+         * @description What the weapon in hand has left to shoot (ammunition.md, 9); empty for one that uses nothing up.
+         */
+        RpgGridAmmunition: {
+            /** Can Reload */
+            can_reload?: boolean;
+            /** Low */
+            low?: boolean;
+            /** Ready */
+            ready?: number;
+            /** Reload */
+            reload?: number;
+            /** Text */
+            text?: string;
+            /** Uses */
+            uses?: string;
+        };
+        /**
+         * RpgGridGround
+         * @description What a power left lying there, of the squares the hero sees: a barrier's health as a word ("" for a hazard), and
+         *     the rounds it has left.
+         */
+        RpgGridGround: {
+            /** Cells */
+            cells: [
+                number,
+                number
+            ][];
+            /** Health */
+            health: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "barrier" | "hazard";
+            /** Name */
+            name: string;
+            /** Rounds */
+            rounds: number;
+        };
+        /**
+         * RpgGridLocked
+         * @description What somebody gathers, and the squares of it that the hero sees: whoever stands in them when it comes is struck.
+         */
+        RpgGridLocked: {
+            /** Actor Id */
+            actor_id: string;
+            /** Cells */
+            cells: [
+                number,
+                number
+            ][];
+            /** Name */
+            name: string;
+        };
+        /**
+         * RpgGridPartyMember
+         * @description A companion to be ordered about: where they stand, while the hero sees them, and the squares they may be told to
+         *     hold.
+         */
+        RpgGridPartyMember: {
+            /** Actor Id */
+            actor_id: string;
+            /** Cell */
+            cell?: [
+                number,
+                number
+            ];
+            /** May Hold */
+            may_hold: [
+                number,
+                number
+            ][];
+        };
         /** RpgGridPerformanceProfileRequestBody */
         RpgGridPerformanceProfileRequestBody: {
             /** Budget */
@@ -18510,6 +18699,126 @@ export interface components {
             profile: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * RpgGridPower
+         * @description One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, a
+         *     ``square``, or a square and a ``way`` to run.
+         */
+        RpgGridPower: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /**
+             * Wants
+             * @enum {string}
+             */
+            wants: "somebody" | "square" | "way";
+        };
+        /** RpgGridPrices */
+        RpgGridPrices: {
+            /** Blow */
+            blow: number;
+            /** Close In */
+            close_in: number;
+            /** Hard Square */
+            hard_square: number;
+            /** Open Ground */
+            open_ground: number;
+            /** Square */
+            square: number;
+            /** Step Clear */
+            step_clear: number;
+        };
+        /**
+         * RpgGridSquareBody
+         * @description A square the hero's points walk to: its price, whether they could still strike from it, how many foes would
+         *     strike them as they go, what cover it gives from the foes that shoot (the worst of them), who of their own side
+         *     they would no longer have beside them, and the most ``harm`` that what lies on the way would do them.
+         */
+        RpgGridSquareBody: {
+            /** Blows */
+            blows: number;
+            /** Cell */
+            cell: [
+                number,
+                number
+            ];
+            /** Cost */
+            cost: number;
+            /**
+             * Cover
+             * @enum {string}
+             */
+            cover: "none" | "half" | "full";
+            /** Harm */
+            harm: number;
+            /** Leaves Guard */
+            leaves_guard: string[];
+            /** Strikes */
+            strikes: boolean;
+        };
+        /**
+         * RpgGridTacticalBody
+         * @description The hero's turn in the fight on this map; with no fight on, ``combat_active`` and the names of whoever is about.
+         */
+        RpgGridTacticalBody: {
+            /** Actor Names */
+            actor_names?: {
+                [key: string]: string;
+            };
+            aim?: components["schemas"]["RpgGridAim"];
+            /** Ally Actor Ids */
+            ally_actor_ids?: string[];
+            ammunition?: components["schemas"]["RpgGridAmmunition"];
+            /** Beside */
+            beside?: string[];
+            /** Called */
+            called?: {
+                [key: string]: string;
+            };
+            /** Combat Active */
+            combat_active: boolean;
+            /** Current Actor Id */
+            current_actor_id?: string;
+            /** End Defence */
+            end_defence?: number;
+            /** First */
+            first?: boolean;
+            /** From */
+            from?: string;
+            /** Ground */
+            ground?: components["schemas"]["RpgGridGround"][];
+            /** Hostile Actor Ids */
+            hostile_actor_ids?: string[];
+            /** Locked */
+            locked?: components["schemas"]["RpgGridLocked"][];
+            /** Max Points */
+            max_points?: number;
+            /** Off Grid */
+            off_grid?: boolean;
+            /** Party */
+            party?: components["schemas"]["RpgGridPartyMember"][];
+            /** Points Left */
+            points_left?: number;
+            /** Powers */
+            powers?: components["schemas"]["RpgGridPower"][];
+            prices?: components["schemas"]["RpgGridPrices"];
+            /** Reach */
+            reach?: number;
+            /** Round */
+            round?: number;
+            /** Shoots */
+            shoots?: boolean;
+            /** Squares */
+            squares?: components["schemas"]["RpgGridSquareBody"][];
+            /** Targets */
+            targets?: string[];
+            /** Your Turn */
+            your_turn?: boolean;
         };
         /**
          * RpgHeroFamilyProposalRequest
@@ -19864,6 +20173,8 @@ export interface components {
         };
         /** RpgObserveMapRequestBody */
         RpgObserveMapRequestBody: {
+            /** Aiming */
+            aiming?: string | null;
             /** Detection Radius */
             detection_radius?: number | null;
             /** Expected Knowledge Revision */
@@ -19903,10 +20214,7 @@ export interface components {
              * @enum {string}
              */
             status: "observed" | "current";
-            /** Tactical */
-            tactical: {
-                [key: string]: unknown;
-            };
+            tactical: components["schemas"]["RpgGridTacticalBody"];
         };
         /**
          * RpgObserverProjectionResponse
@@ -19931,10 +20239,7 @@ export interface components {
             }[];
             /** Stale */
             stale: boolean;
-            /** Tactical */
-            tactical: {
-                [key: string]: unknown;
-            };
+            tactical: components["schemas"]["RpgGridTacticalBody"];
         };
         /**
          * RpgOperationsDay

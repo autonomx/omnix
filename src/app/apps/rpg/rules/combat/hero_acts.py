@@ -8,7 +8,7 @@ the fight is a text fight, and distance is who stands beside whom.
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
@@ -16,12 +16,15 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, hero_turn, lost_turns, nerve, points, shots
+from app.apps.rpg.rules.combat import (
+    afflictions, areas, distance, foe_powers, ground_harm, hero_turn, laying, lost_turns, nerve, points, shots,
+)
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE, strike, weakness_of
 from app.apps.rpg.rules.combat.exchange_lines import fighter_name
 from app.apps.rpg.rules.combat.fighters import ALLY, blow_price, power_dice, power_terms, rearmed, weapon_skill
-from app.apps.rpg.rules.combat.others import settle, strikes_early
+from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.tactics import guard_of
+from app.apps.rpg.rules.combat.walking import goes, strikes_early
 from app.apps.rpg.rules.interactions.gear import kind_of
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.powers import harm, risk
@@ -44,7 +47,7 @@ class Scene:
     turn_key: str = ""
     ground: Any = None  # the hero's map (TacticalField); None for a fight in text
     opening: bool = False  # the command opens the fight: its blow gets there
-    confirmed: tuple[str, ...] = ()  # the foes the player was told would strike as the hero leaves them
+    confirmed: tuple[str, ...] = ()  # the foes the player was told would strike, or those of their own side it would catch
     report: dict[str, Any] = field(default_factory=dict)
     rolls: list[dict[str, Any]] = field(default_factory=list)
     said: list[str] = field(default_factory=list)  # lines of the action's own, before the exchange's
@@ -55,6 +58,7 @@ class Scene:
     over: bool = False  # the hero's turn ends with this
     struck: bool = False  # a blow of the hero's was struck
     asks: tuple[str, ...] = ()  # the foes that would strike as the hero leaves them: asked first
+    catching: tuple[str, ...] = ()  # those of the hero's own side an area of theirs would catch: asked first too
 
     def did(self, entry: dict[str, Any]) -> None:
         self.report.setdefault("hero_did", []).append(entry)
@@ -218,10 +222,10 @@ def shot_range(simulation: Mapping[str, Any]) -> int:
 
 # -- blows -----------------------------------------------------------------------------------------------------------------
 def _blow(scene: Scene, target: str, *, how: Manner, price: int, cover: int = 0, sharper: int = 0, once: int = 0,
-          bomb: Mapping[str, Any] | None = None, power: PowerBlow | None = None) -> dict[str, Any]:
+          bomb: Mapping[str, Any] | None = None, power: PowerBlow | None = None, pushes: int = 0) -> dict[str, Any]:
     """One blow of the hero's, paid for and struck, and the shot it used gone from the pack before anything else the
     fight works out. A ``bomb`` does its own damage, with no weapon, and is practice in nothing. A ``power`` here is one
-    the weapon carries."""
+    the weapon carries; ``pushes``: the squares it sends whoever it hits back (fight-tactics.md, 12)."""
     combat = scene.combat
     wielding = shots.bare(scene.simulation) if how.bare or bomb else scene.simulation
     if how.bare and not hero_turn.times(combat, "struck_empty"):
@@ -237,6 +241,7 @@ def _blow(scene: Scene, target: str, *, how: Manner, price: int, cover: int = 0,
     held = shots.in_hand(scene.simulation, combat)
     # A blow told as what it was: a shot, never a swing. A thrown weapon and a bomb are neither.
     scene.did({**blow, "shot": True} if how.ranged and not bomb and held.shoots and not held.thrown else blow)
+    _sends_back(scene, [blow], pushes)
     if blow["hit"] and not bomb:
         hero_turn.landed(combat, weapon_skill(wielding))
     if how.uses:
@@ -250,7 +255,41 @@ def _blow(scene: Scene, target: str, *, how: Manner, price: int, cover: int = 0,
     return blow
 
 
-def _after(scene: Scene) -> None:
+def _sends_back(scene: Scene, blows: Sequence[Mapping[str, Any]], squares: int, *, middle: tuple[int, int] | None = None
+                ) -> None:
+    """Whoever was hit goes back, and burns in what lies there; nobody does before the fight has its squares."""
+    entries: list[dict[str, Any]] = []
+    ground_harm.pushed(scene.simulation, scene.combat, scene.ground, "player", blows, squares, entries, middle=middle)
+    for entry in entries:
+        scene.did(entry)
+
+
+def leaves_there(scene: Scene, effect: FightEffect, name: str, cells: Iterable[tuple[int, int]]) -> None:
+    """What an ability leaves lies there, told with the rest of the turn (fight-tactics.md, 12)."""
+    entries: list[dict[str, Any]] = []
+    if not scene.ended:
+        laying.lays(scene.simulation, scene.combat, scene.ground, "player", effect.leaves,
+                    effect.power.ability_id if effect.power else name, name, cells, entries)
+    for entry in entries:
+        scene.did(entry)
+
+
+def asks_first(scene: Scene, ours: Sequence[str]) -> str:
+    """The question put to the hero before something of theirs takes their own side; "" when they have been asked."""
+    if set(ours) <= set(scene.confirmed):
+        return ""
+    scene.catching = tuple(ours)
+    return f"{standing_in_it(scene.combat, ours)}. Use it anyway?"
+
+
+def under_ours(scene: Scene, cells: Iterable[tuple[int, int]]) -> tuple[str, ...]:
+    """The hero's own side, themselves among them, that stands on any of the squares."""
+    squares = set(cells)
+    bodies = scene.ground.bodies(scene.combat) if squares else {}
+    return tuple(one for one in distance.for_the_hero(scene.combat) if not squares.isdisjoint(bodies.get(one, ())))
+
+
+def settles(scene: Scene) -> None:
     for entry in nerve.tested(scene.combat):  # the blow may have tested the foes' nerve (combat.md, 2)
         scene.did(entry)
     scene.ended = settle(scene.combat)
@@ -315,7 +354,7 @@ def attack(scene: Scene, target_ref: str, *, weakness: str = "", keep: bool = Fa
         blow = _blow(scene, target, how=how, price=price, cover=cover, once=once)
         if used:
             _weakened(scene, target, used, weakness, blow)
-        _after(scene)
+        settles(scene)
         struck += 1
         if (not keep or struck == blows or scene.ended or not _standing(scene, target) or hero_turn.left(combat) < price
                 or participant(combat, target).get("phase") != phase
@@ -326,6 +365,14 @@ def attack(scene: Scene, target_ref: str, *, weakness: str = "", keep: bool = Fa
     scene.report["reason"] = scene.report.get("reason") or (
         "combat_defeat_resolved" if blow["defeated"] else "combat_attack_resolved")
     return ""
+
+
+def mendable(ground: Any, combat: Mapping[str, Any], ward: str, effect: FightEffect) -> str:
+    """Why an ability that mends doesn't get to one of the hero's side on the map (fight-tactics.md, 8): ``far``,
+    ``unseen``, ``guard`` for one who takes no mending, or "" when it does."""
+    if ward != "player" and participant(dict(combat), ward).get("side") != "party":
+        return "guard"
+    return str(ground.in_range(combat, "player", ward, effect.mends_to))
 
 
 def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, price: int,
@@ -354,10 +401,16 @@ def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, pr
     if effect.strikes and not scene.opening and not refusal:
         refusal, cover = (gets_there(scene, target, ranged=how.ranged, squares=how.squares) if target
                           else (NONE_IN_REACH, 0))
+    if mended and not refusal and scene.on_map:  # fight-tactics.md, 8
+        refusal = {"far": f"{called(combat, mended, subject=True)} is too far away for {name}.",
+                   "unseen": f"You can't see {called(combat, mended)} from here."}.get(
+            mendable(scene.ground, combat, mended, effect), "")
     refusal = refusal or hero_turn.refusal(combat, price)
+    lies = frozenset() if refusal else _lies_with_it(scene, effect, target, to)
+    refusal = refusal or asks_first(scene, under_ours(scene, lies))
     if refusal:
         return refusal
-    _begun(scene, effect, name, mended=mended)
+    begun(scene, effect, name, mended=mended)
     if effect.hinder and target and not effect.aimed:  # an adopted tree's own rule: it needs no hit
         _hindered(scene, target, effect)
     if effect.strikes and target:
@@ -366,20 +419,36 @@ def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, pr
             taker = guard_of(combat, target) or target
             used, weak = _kind_weakness(scene, taker, effect.power)
             blow = _blow(scene, target, how=how, price=price, cover=cover, sharper=effect.accuracy_bonus,
-                         power=PowerBlow(effect.power, weakness=weak))
+                         power=PowerBlow(effect.power, weakness=weak), pushes=effect.pushes)
             _landed(scene, taker, effect, blow, used)
             _turned(scene, effect.power, blow)
         else:
-            _blow(scene, target, how=how, price=price, cover=cover, sharper=effect.accuracy_bonus, once=effect.damage_bonus)
+            _blow(scene, target, how=how, price=price, cover=cover, sharper=effect.accuracy_bonus, once=effect.damage_bonus,
+                  pushes=effect.pushes)
     else:
         hero_turn.pay(combat, price)
     scene.report["reason"] = "combat_ability"
     scene.report["aimed_at"] = target
-    _after(scene)
+    settles(scene)
+    leaves_there(scene, effect, name, lies)
     return ""
 
 
-def _begun(scene: Scene, effect: FightEffect, name: str, *, mended: str = "") -> None:
+def _lies_with_it(scene: Scene, effect: FightEffect, target: str, to: tuple[int, int] | None) -> frozenset[tuple[int, int]]:
+    """Where the fire lies of an ability that does something else as well: under the one it strikes. One that strikes
+    nobody leaves it on the square ``to``, or under the foe it was meant for, in range and sight; else it leaves none."""
+    power, ground = effect.power, scene.ground
+    if effect.leaves is None or power is None or not scene.on_map:
+        return frozenset()
+    if not effect.strikes:
+        if to is not None:
+            return laying.squares_on(scene.combat, ground, "player", effect.leaves, "", to=to) if ground.reaches(to, power.squares) else frozenset()
+        if not target or gets_there(scene, target, ranged=power.ranged, squares=power.squares)[0]:
+            return frozenset()
+    return laying.squares_on(scene.combat, ground, "player", effect.leaves, target)
+
+
+def begun(scene: Scene, effect: FightEffect, name: str, *, mended: str = "") -> None:
     """An ability let off: counted, logged, and what it does for the hero, or the companion ``mended``, done
     (powers.md, 6)."""
     combat = scene.combat
@@ -441,20 +510,28 @@ def _own_power(scene: Scene, target_ref: str, effect: FightEffect, power: Power,
     combat = scene.combat
     if hero_turn.times(combat, f"ability:{name}") >= max(1, effect.a_turn):
         return f"You have used {name} already this turn."
+    if power.shape != "burst":
+        to = None  # only a burst is put on a square: what another leaves lies under whoever it strikes
     aim = aimed(scene, target_ref, effect, to=to)
     refusal = aim.refused or hero_turn.refusal(combat, price)
     if refusal:
         return refusal
+    lies = laying.squares_on(combat, scene.ground if scene.on_map else None, "player", effect.leaves, aim.struck[0], to=to)
+    ours = tuple(dict.fromkeys((*aim.ours, *under_ours(scene, lies))))  # who of their own stands in it (fight-tactics.md, 11)
+    asked = asks_first(scene, ours)
+    if asked:
+        return asked
     hero_turn.pay(combat, price)
     if not power.plain:
         hero_turn.count(combat, "striking_ability")
-    _begun(scene, effect, name)
+    begun(scene, effect, name)
     low, high, adds = power_dice(scene.simulation, power.rolls_with)
     terms = power_terms(scene.simulation, power.rolls_with,
                         held_abilities.blow_help(scene.simulation, combat, ranged=power.ranged))
     used, weak = _kind_weakness(scene, aim.aimed, power) if aim.aimed else (None, 0)
     seen_first = ("saw_first",) if combat.get("party_saw_first") else ()  # one attack, however many it catches
     first: dict[str, Any] = {}
+    blows: list[dict[str, Any]] = []
     for foe in aim.struck:
         whole = foe == aim.aimed
         blow = strike(scene.simulation, combat, scene.conditions, "player", foe, kind="power",
@@ -463,18 +540,28 @@ def _own_power(scene: Scene, target_ref: str, effect: FightEffect, power: Power,
                       power=PowerBlow(power, low, high, adds, terms, weakness=weak if whole else 0, aside=not whole))
         scene.rolls.extend(blow.pop("dice", ()))
         scene.did(blow)
+        blows.append(blow)
         _landed(scene, foe, effect, blow, used if whole else None)
         if not first:
             _turned(scene, power, blow, low=low + adds, high=high + adds, price=price)
         first = first or blow
         if power.plain and blow["hit"]:
             hero_turn.landed(combat, power.rolls_with)
+    _sends_back(scene, blows, effect.pushes, middle=aim.middle)
     scene.struck = True
     scene.report.update(first)
     scene.report["reason"] = "combat_ability"
     scene.report["aimed_at"] = aim.struck[0]
-    _after(scene)
+    settles(scene)
+    leaves_there(scene, effect, name, lies)
     return ""
+
+
+def standing_in_it(combat: Mapping[str, Any], ours: Sequence[str]) -> str:
+    """Who of the hero's own side stands in the squares an area would take."""
+    names = [called(combat, one) for one in ours]
+    said = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    return f"{said[:1].upper()}{said[1:]} {'is' if len(names) == 1 and ours[0] != 'player' else 'are'} standing in it"
 
 
 def aimed(scene: Scene, target_ref: str, effect: FightEffect, *, to: tuple[int, int] | None = None) -> areas.Caught:
@@ -525,7 +612,7 @@ def throw(scene: Scene, target_ref: str, does: Mapping[str, int], *, name: str, 
     scene.said.append(f"You throw your {name} at {called(combat, target)}.")
     blow = _blow(scene, target, how=how, price=price, cover=cover, bomb={
         key: int(does.get(key) or 1) for key in ("damage_min", "damage_max")})
-    _after(scene)
+    settles(scene)
     scene.report["reason"] = scene.report.get("reason") or (
         "combat_defeat_resolved" if blow["defeated"] else "combat_attack_resolved")
     return ""
@@ -547,7 +634,8 @@ def reload(scene: Scene) -> str:
 # -- walking ---------------------------------------------------------------------------------------------------------------
 def _walks(scene: Scene, path: Sequence[tuple[int, int]], *, clear: bool = False) -> str:
     """The hero goes along ``path``. A foe whose reach they leave strikes as they go (its next turn's blows, at once),
-    and that is asked first; ``clear``: none does. A hero brought down falls on the last square before they left."""
+    and that is asked first; ``clear``: none does. A hero brought down falls on the last square before they left, or on
+    the burning one that did it (fight-tactics.md, 12)."""
     combat, path = scene.combat, tuple(path)
     leaves = [()] * (len(path) - 1) if clear else scene.ground.leaves(combat, path)
     strikers = tuple(dict.fromkeys(foe for left in leaves for foe in left if distance.can_react(combat, foe)))
@@ -556,16 +644,22 @@ def _walks(scene: Scene, path: Sequence[tuple[int, int]], *, clear: bool = False
         names = [called(combat, foe) for foe in strikers]
         who = " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
         return f"{who[:1].upper()}{who[1:]} will strike as you go. Go anyway?"
+    burns: list[dict[str, Any]] = []
     for step, left in enumerate(leaves, start=1):
         for foe in left:
             for blow in strikes_early(scene.simulation, combat, scene.conditions, foe):
                 scene.did(blow)
-        if int(participant(combat, "player").get("hp") or 0) <= 0:
+        if _down(scene):
             path = path[:step]
             break
+        if ground_harm.burn(scene.simulation, combat, scene.ground, "player", burns, at=(path[step],)):
+            scene.did(burns[-1])
+            if _down(scene):
+                path = path[:step + 1]
+                break
     scene.ground = scene.ground.moved(path)
     scene.read()
-    for entry in nerve.tested(combat) if strikers else ():
+    for entry in nerve.tested(combat) if strikers or burns else ():
         scene.did(entry)
     scene.ended = settle(combat)
     return ""
@@ -584,7 +678,8 @@ def step(scene: Scene, to: tuple[int, int] | None) -> str:
         return PINNED
     way = scene.ground.way_to(scene.combat, to)
     if way is None:
-        return "There is no way there."
+        there = next((actor for actor, cell in scene.ground.standing(scene.combat).items() if cell == to), None)
+        return f"{participant(scene.combat, there).get('name') or 'Somebody'} stands there." if there else "There is no way there."
     refusal = hero_turn.refusal(scene.combat, way.cost) or _walks(scene, way.path)
     if refusal:
         return refusal
@@ -633,7 +728,7 @@ def close_in(scene: Scene, target_ref: str) -> str:
         way = scene.ground.approach(combat, target, reach=_reach(scene))
         if way is None:
             return f"There is no way to {called(combat, target)}."
-        part = scene.ground.as_far_as(way, hero_turn.left(combat))
+        part = scene.ground.as_far_as(combat, way, hero_turn.left(combat))
         if len(part.path) < 2:
             return hero_turn.refusal(combat, way.cost) or "You can't get any nearer this turn."
         refusal = _walks(scene, part.path)
@@ -684,7 +779,7 @@ def charge(scene: Scene, target_ref: str, *, weakness: str = "") -> str:
                          once=more + (distance.CHARGE_DAMAGE if number == 0 else 0))
             if used:
                 _weakened(scene, target, used, weakness, blow)
-            _after(scene)
+            settles(scene)
             if scene.ended or not _standing(scene, target):
                 break
     hero_turn.pay_whole(combat)
@@ -698,8 +793,9 @@ def get_clear(scene: Scene, *, to: tuple[int, int] | None = None, party: bool = 
     beside one strikes as they go (combat.md, part 3). Whoever a coming power named is clear of it so."""
     combat = scene.combat
     together = party or not scene.on_map
+    near = [foe for foe in living_enemy_ids(combat) if "player" in distance.in_hand(combat, foe)]  # whose reach the hero is in
     # With a power coming they may fall back with nobody beside them, to be clear of it (powers.md, 7).
-    if not (distance.parted(combat) or foe_powers.any_prepared(combat)) if together else not distance.engaged_with(combat, "player"):
+    if not (distance.parted(combat) or foe_powers.any_prepared(combat)) if together else not near:
         return ("No foe stands beside any of you: there is nothing to fall back from." if together
                 else "No foe stands beside you: there is nothing to step clear of.")
     if held_fast(scene) and (scene.on_map or not party):  # in text the party falls back together, and takes them along
@@ -707,17 +803,14 @@ def get_clear(scene: Scene, *, to: tuple[int, int] | None = None, party: bool = 
     if hero_turn.acted(combat):
         return WHOLE_TURN
     if scene.on_map:
-        if distance.engaged_with(combat, "player"):
+        if near:
             way = scene.ground.clear(combat, hero_turn.left(combat) - points.STEP_CLEAR, to=to)
             if way is None:
                 return "You can't get clear of them this turn."
             _walks(scene, way.path, clear=True)
             scene.did(distance.walked(combat, scene.ground.walked, clear=True))
-        for foe in living_enemy_ids(combat) if party else ():
-            members = [member for member in distance.engaged_with(combat, foe) if member != "player"]
-            if members:
-                _parting(scene, foe, members[0])
         if party:
+            _party_goes(scene)
             scene.did(distance.fall_back(combat))
             foe_powers.fell_back(combat)
             scene.read()
@@ -728,9 +821,50 @@ def get_clear(scene: Scene, *, to: tuple[int, int] | None = None, party: bool = 
         scene.did(distance.fall_back(combat))
         foe_powers.fell_back(combat)
     scene.report["reason"] = "combat_fell_back" if together else "combat_stepped_clear"
-    _after(scene)
+    settles(scene)
     hero_turn.pay_whole(combat)
     scene.over = True
+    return ""
+
+
+def _party_goes(scene: Scene) -> None:
+    """The hero's companions fall back with them over the map (fight-tactics.md, 8): each as far from the foes as a turn
+    takes them, struck by whoever they leave, and that is their turn. Who can't go stays, and has it."""
+    combat, blows = scene.combat, []
+    for member in living_party_ids(combat):
+        row = participant(combat, member)
+        if member == "player" or distance.waiting(combat, member) or afflictions.has(row, "pinned"):
+            continue
+        most = points.foes(row, least=blow_price(scene.simulation, member))
+        way = scene.ground.far_from_foes(combat, member, most, unstruck=False)
+        if way is None:
+            continue
+        path = goes(scene.simulation, combat, scene.conditions, scene.ground, member, way.path, blows)
+        row["walked_back"] = True
+        if len(path) > 1:
+            blows.append(distance.walked(combat, path, actor=member, how="back"))
+    for blow in blows:
+        scene.did(blow)
+
+
+def goes_beside(scene: Scene, ward: str) -> str:
+    """The hero walks to a square beside one of the party, to stand guard over them (fight-tactics.md, 7); why they
+    can't, before anything is paid, or ""."""
+    combat = scene.combat
+    if distance.waiting(combat, ward):
+        return f"There is no room yet for {called(combat, ward)}, nor for you beside them."
+    if scene.ground.beside((scene.ground.hero,), scene.ground.body(combat, ward)):
+        return ""
+    if held_fast(scene):
+        return PINNED
+    way = scene.ground.to_side(combat, "player", ward, most=hero_turn.left(combat))
+    if way is None:
+        return f"You can't get to {called(combat, ward)} this turn."
+    refusal = _walks(scene, way.path)
+    if refusal:
+        return refusal
+    if len(scene.ground.walked) > 1:
+        scene.did(distance.walked(combat, scene.ground.walked))
     return ""
 
 

@@ -347,8 +347,11 @@ def _check_ability_row(row: Mapping[str, Any], tree_skills: Mapping[str, Mapping
     budget = _effect_budget(tier)
     ops = [_d(item) for item in _l(row.get("effect_ops"))]
     struck = contract.is_power(row) and contract.strikes(row)  # its blow is its effect, whatever else is written on it
-    if kind == "active" and not ops and not struck and not contract.working_of(row)[0]:
+    placed = row.get("leaves") or row.get("pushes")  # so is what it puts on the ground, and its push (fight-tactics.md, 13)
+    if kind == "active" and not ops and not struck and not placed and not contract.working_of(row)[0]:
         errors.append(f"{where}: an active ability has effect_ops")
+    if kind != "active" and placed:
+        errors.append(f"{where}: only an active ability leaves something or pushes")
     if kind != "active" and not ops and not _s(row.get("keeps")) and not (
             _l(row.get("hooks")) or _l(row.get("influence_tags"))):
         errors.append(f"{where}: a passive ability or trait has keeps, hooks or influence_tags")
@@ -556,7 +559,7 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
             **({"style": _s(row.get("style"))} if _s(row.get("style")) else {}),
             **({"mastery": True} if row.get("mastery") else {}),
             **{key: row[key] for key in ("points", "a_turn", *contract.ABILITY_FIELDS) if row.get(key) not in (None, "", {}, [])
-               and (key != "range" or contract.is_power(row))},  # an ordinary ability goes as far as its weapon
+               and (key != "range" or contract.is_power(row) or row.get("pushes"))},  # any other goes as far as its weapon
             "targeting": {}, "effect_ops": ops, "hooks": [_s(item) for item in _l(row.get("hooks")) if _s(item)],
             "influence_tags": [_s(item) for item in _l(row.get("influence_tags")) if _s(item)], "flavor_tags": [],
         }

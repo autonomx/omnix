@@ -152,8 +152,10 @@ _SAID_TO = frozenset({"talk", "party", "order"})  # what a line does by speaking
 _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes elsewhere without them (never what to do in a "
                         "fight: 'if we fight, hang back and stay safe' is guard)",
                 "guard": "stand guard over the hero or one of the party; in a fight, keep close, or hang back out of it"}
+# In a fight on the map with somebody to order, holding a place there is what "stay" means (fight-tactics.md, 8).
+_HOLDS = {"stay": "hold where they stand in this fight, or at one of PLACES (\"hold the door\", \"stay by the stairs\")"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "59",
+    "rpg.turn_intent.readings", "60",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -185,6 +187,8 @@ _PROMPT = prompt_template(
     "own, only when the line says a building is bought or sold as it stands, damage and all), wait_minutes, or "
     "until_hour (0-23) with tomorrow, rest (while, sleep, or camp: sleeping rough or in the open), status (of STATUS_TOPICS), order (of ORDERS, or the "
     "order HERO lists for a companion's power the line asks them to use: \"Ines, put them out\"), "
+    "place (only with PLACES given, for an order to stay, hold or stand somewhere in the fight: the key of PLACES the "
+    "line names, or elsewhere when it names a place that is none of them; leave it out when it names none), "
     "parting (true: leaving the party), choice (of LEVEL_CHOICES; CHOICE_NAMES says what some are called), topics (the ids of what a line asks the person "
     "about: their topics in SCENE, or a place, group, person or thing in SCENE; asked to vouch for the hero or put in "
     "a word with a broker, that broker's join choice), step (from the person's steps in "
@@ -301,7 +305,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "5",
+    "rpg.turn_intent.readings_with_plans", "6",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "
