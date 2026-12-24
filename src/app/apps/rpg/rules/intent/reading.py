@@ -20,11 +20,11 @@ Family = Literal[
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
     "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "word",
-    "rite", "undertaking", "stealth", "treat", "settle",
+    "rite", "undertaking", "stealth", "treat", "settle", "build", "burn",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
                      "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking", "stealth", "spot",
-                     "matter"]
+                     "matter", "build"]
 
 # Families that change the campaign's state when carried out.
 STATEFUL_FAMILIES = frozenset(
@@ -52,6 +52,7 @@ class SceneEntity:
     now: str = ""  # a quest's: what its open step asks here
     checks: tuple[str, ...] = ()  # and the checks, aimed at no one, that do it
     part: bool = False  # a place's: a room of a site that is somewhere else
+    trade: bool = False  # a thing of the trades that can be made or learned here (professions.md, 12)
     working: str = ""  # an ability's: the kind of working it is, which says what it may be for (powers.md, 10)
 
 
@@ -74,11 +75,11 @@ class SceneView:
 class ReadingSlots(BaseModel):
     """What the rules need of a line besides its family and target, typed (EV-9). Unset is "the line did not say"."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
     quantity: int | None = Field(default=None, ge=1, le=99)
     bundles: bool = False  # the quantity counts bundles of shots, not shots ("two bundles of arrows"; ammunition.md, 5)
-    everything: bool = False  # all of them ("drop all my bread")
+    everything: bool = False  # all of them ("drop all my bread"); for own, bought or sold as it stands, all the same
     # The other things one line takes up or puts down ("I take the page and the receipt"), each with how many (0 where
     # the line did not say): code's own, never the model's.
     also: tuple[tuple[str, int], ...] = ()
@@ -113,6 +114,8 @@ class ReadingSlots(BaseModel):
     # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water. ``eat``
     # is code's own, never the model's: an eating line with nothing at hand to eat.
     provision: Literal["", "forage_food", "forage_water", "fill", "boil", "gather", "eat"] = ""
+    # The goods a gathering is for, when the line says (professions.md, 8.2): what a ground can bear.
+    good: Literal["", "timber", "metal", "stone", "medicine", "materials", "fuel", "luxury"] = ""
     # Care for someone hurt or ill (disease-and-medicine.md, 5), aimed at the patient (the hero when at no one; the
     # second target is the healer asked), and the illness or limb as the line names it.
     treatment: Literal["", "dress", "set", "nurse", "dose", "examine"] = ""
@@ -153,6 +156,13 @@ class ReadingSlots(BaseModel):
                      "sell", "sell_room", "sell_house", "sell_stall", "sell_workshop", "store", "fetch", "stake",
                      "cash_stake"] = ""
     money: str = Field(default="", max_length=60)
+    # Work on a building, or goods brought to one, for nothing (building-and-places.md, 6.6).
+    unpaid: bool = False
+    # What the player calls a building they have built, and says of it (section 8.3): shown and drawn from, never obeyed.
+    place_name: str = Field(default="", max_length=60)
+    place_words: str = Field(default="", max_length=200)
+    # The rooms it is to have besides its first (section 9.1), as the line names them; ``rooms.fitting`` reads them.
+    build_rooms: str = Field(default="", max_length=120)
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",
@@ -166,6 +176,12 @@ class ReadingSlots(BaseModel):
     # What the hero does with the passage they hold on a line (travel-modes.md, section 10): go on with it (from a
     # night stop or a held stop), rejoin it where it was stopped, or give it up.
     trip: Literal["", "go_on", "rejoin", "give_up"] = ""
+    # What the hero does in a trade (professions.md, section 10); unset is making a thing. And the trade a lesson or a
+    # giving up is about.
+    craft: Literal["", "make", "take_apart", "improve", "study", "lesson", "pattern", "leave"] = ""
+    trade: Literal["", "smithing", "carpentry", "weaving", "fine_work", "healing", "cooking", "masonry"] = ""
+    # The carried material a line puts into the piece by name (5.3): "a cloak with the wyrm's scale".
+    with_thing: str = Field(default="", alias="with", max_length=160)
 
 
 NO_SLOTS = ReadingSlots()

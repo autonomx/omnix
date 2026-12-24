@@ -222,6 +222,12 @@
      "name": "Elara",
      "species": "human",
      "role": "merchant of the market square",
+     "trades": [
+      {
+       "trade": "smithing",
+       "level": "able"
+      }
+     ],
      "recruitable": "never",
      "location_id": "location:market-road:market-square",
      "biography": "Elara runs the best-stocked stall in the square and measures every rumor by what it does to roads, prices and risk. Her caravans have stopped coming since the bandits arrived, and she is short of patience as well as stock.",
@@ -276,6 +282,12 @@
      "name": "Tomas",
      "species": "human",
      "role": "porter of the market square",
+     "trades": [
+      {
+       "trade": "carpentry",
+       "level": "able"
+      }
+     ],
      "location_id": "location:market-road:market-square",
      "biography": "Tomas hauls goods between the square and the road for whoever pays. He eats at the Rusty Flagon, on Bran's slate more often than not. He is cheerful by day and hard to find after dusk.",
      "personality": [
@@ -416,6 +428,17 @@
      "species": "human",
      "role": "keeper of the Frosted Flagon",
      "heals": true,
+     "trades": [
+      {
+       "trade": "healing",
+       "level": "able"
+      }
+     ],
+     "teaches_patterns": [
+      {
+       "item_id": "item:winterheart-tincture"
+      }
+     ],
      "recruitable": "never",
      "location_id": "location:market-road:frost-haven",
      "biography": "Marta keeps the Frosted Flagon warm for travelers from the western road, and stocks potions for the ones who come back from the pass.",
@@ -638,6 +661,88 @@
      "rarity": "uncommon",
      "effect": "squat and heavy, made to stop a wolf at the edge of the firelight; slow to load",
      "points": 8
+    },
+    {
+     "id": "item:hedging-axe",
+     "name": "Hedging Axe",
+     "type": "weapon",
+     "kind": "heavy",
+     "rarity": "common",
+     "effect": "a broad blade on an ash haft, made for hedges and kept by the door for wolves",
+     "points": 5
+    },
+    {
+     "id": "item:caravan-guards-sword",
+     "name": "Caravan Guard's Sword",
+     "type": "weapon",
+     "kind": "blade",
+     "rarity": "uncommon",
+     "effect": "a straight, plain sword with a grip long enough for gloves; the caravans bought them by the dozen",
+     "points": 4
+    },
+    {
+     "id": "item:beacon-watch-sword",
+     "name": "Beacon Watch Sword",
+     "type": "weapon",
+     "kind": "blade",
+     "rarity": "rare",
+     "effect": "the sword the Northern Watch gave to those who had kept the beacon lit for ten winters",
+     "points": 4
+    },
+    {
+     "id": "item:pinewatch-longbow",
+     "name": "Pinewatch Longbow",
+     "type": "weapon",
+     "kind": "bow",
+     "rarity": "rare",
+     "effect": "a tall bow of frostpine heartwood, made to reach a wolf across a whole snowfield",
+     "points": 4
+    },
+    {
+     "id": "item:pass-walkers-cordial",
+     "name": "Pass-Walker's Cordial",
+     "type": "potion",
+     "rarity": "uncommon",
+     "effect": "bitter and warm; restores health to those the pass has nearly kept",
+     "points": 4
+    },
+    {
+     "id": "item:winterheart-tincture",
+     "name": "Winterheart Tincture",
+     "type": "potion",
+     "rarity": "rare",
+     "effect": "clear as meltwater; restores health when nothing else has",
+     "points": 4
+    },
+    {
+     "id": "item:armourers-notes",
+     "name": "Watch Armourer's Notes",
+     "type": "book",
+     "rarity": "uncommon",
+     "effect": "a grease-thumbed notebook from the Northern Watch's forge: how the caravan swords were made, and near the back the one they gave for ten winters",
+     "teaches_patterns": [
+      {
+       "item_id": "item:caravan-guards-sword"
+      },
+      {
+       "item_id": "item:beacon-watch-sword"
+      }
+     ]
+    },
+    {
+     "id": "item:bowyers-pattern-book",
+     "name": "Bowyer's Pattern Book",
+     "type": "book",
+     "rarity": "uncommon",
+     "effect": "pencilled bow staves at full length, one to a page, with a crossbow lock drawn from four sides",
+     "teaches_patterns": [
+      {
+       "item_id": "item:drovers-crossbow"
+      },
+      {
+       "item_id": "item:pinewatch-longbow"
+      }
+     ]
     }
    ],
    "economy": {
@@ -710,6 +815,18 @@
         "item_id": "item:trail-rations",
         "stock": 4,
         "restock_per_day": 2
+       },
+       {
+        "offer_key": "bowyers-pattern-book",
+        "service": "shop_goods",
+        "name": "Bowyer's Pattern Book",
+        "description": "A bowyer's own drawings, left against a winter's ale.",
+        "price": {
+         "gold": 2
+        },
+        "item_id": "item:bowyers-pattern-book",
+        "stock": 1,
+        "restock_per_day": 0
        },
        {
         "offer_key": "local-rumor",
@@ -798,6 +915,43 @@
         "item_id": "item:drovers-crossbow",
         "stock": 1,
         "restock_per_day": 1
+       },
+       {
+        "offer_key": "hedging-axe",
+        "service": "shop_goods",
+        "name": "Hedging Axe",
+        "description": "A broad axe with a new ash haft.",
+        "price": {
+         "gold": 1
+        },
+        "item_id": "item:hedging-axe",
+        "stock": 2,
+        "restock_per_day": 1
+       },
+       {
+        "offer_key": "caravan-guards-sword",
+        "service": "shop_goods",
+        "name": "Caravan Guard's Sword",
+        "description": "One of the last dozen ordered for the caravans.",
+        "price": {
+         "gold": 1,
+         "silver": 6
+        },
+        "item_id": "item:caravan-guards-sword",
+        "stock": 1,
+        "restock_per_day": 1
+       },
+       {
+        "offer_key": "armourers-notes",
+        "service": "shop_goods",
+        "name": "Watch Armourer's Notes",
+        "description": "A notebook from the Northern Watch's forge. Most of it is iron and patience.",
+        "price": {
+         "gold": 2
+        },
+        "item_id": "item:armourers-notes",
+        "stock": 1,
+        "restock_per_day": 0
        },
        {
         "offer_key": "arrows",
@@ -918,6 +1072,30 @@
          "gold": 6
         },
         "item_id": "item:storm-folio",
+        "stock": 1,
+        "restock_per_day": 0
+       },
+       {
+        "offer_key": "pass-walkers-cordial",
+        "service": "shop_goods",
+        "name": "Pass-Walker's Cordial",
+        "description": "What she gives those who come in off the pass on somebody's shoulder.",
+        "price": {
+         "gold": 4
+        },
+        "item_id": "item:pass-walkers-cordial",
+        "stock": 2,
+        "restock_per_day": 1
+       },
+       {
+        "offer_key": "beacon-watch-sword",
+        "service": "shop_goods",
+        "name": "Beacon Watch Sword",
+        "description": "Left for a season's board by someone who had kept the beacon.",
+        "price": {
+         "gold": 4
+        },
+        "item_id": "item:beacon-watch-sword",
         "stock": 1,
         "restock_per_day": 0
        }
@@ -3441,6 +3619,123 @@
       "culture": "northfolk"
      }
     }
+   },
+   "professions": {
+    "recipes": [
+     {
+      "makes": {
+       "item_id": "item:trail-rations"
+      },
+      "trade": "cooking",
+      "station": "hearth",
+      "goods": [
+       {
+        "group": "food",
+        "share": 1000
+       }
+      ],
+      "known": true,
+      "note": "Meat hung a night above the common room's fire, and berries pressed into the fat while it is warm."
+     },
+     {
+      "makes": {
+       "item_id": "item:health-potion"
+      },
+      "trade": "healing",
+      "goods": [
+       {
+        "group": "medicine",
+        "share": 700
+       },
+       {
+        "group": "materials",
+        "share": 300
+       }
+      ],
+      "known": true,
+      "note": "Marta lets the leaves stand in the cold window until morning, and never says why."
+     },
+     {
+      "makes": {
+       "item_id": "item:winterheart-tincture"
+      },
+      "trade": "healing",
+      "hours": 3,
+      "goods": [
+       {
+        "group": "medicine",
+        "share": 800
+       },
+       {
+        "group": "materials",
+        "share": 200
+       }
+      ],
+      "note": "It has to clear by itself. A cloudy one is only a good potion."
+     },
+     {
+      "makes": {
+       "item_id": "item:beacon-watch-sword"
+      },
+      "trade": "smithing",
+      "hours": 5,
+      "goods": [
+       {
+        "group": "metal",
+        "share": 800
+       },
+       {
+        "group": "timber",
+        "share": 200
+       }
+      ],
+      "note": "The guard is turned down at one end, so that a cold hand finds the right way round in the dark."
+     }
+    ],
+    "yields": [
+     {
+      "place": "location:market-road:northern-road",
+      "goods": [
+       {
+        "good": "timber",
+        "rich": "fair"
+       },
+       {
+        "good": "medicine",
+        "rich": "fair"
+       },
+       {
+        "good": "stone",
+        "rich": "poor"
+       }
+      ]
+     },
+     {
+      "place": "location:market-road:frostpine-hollow",
+      "goods": [
+       {
+        "good": "timber",
+        "rich": "rich"
+       },
+       {
+        "good": "materials",
+        "rich": "fair"
+       }
+      ]
+     }
+    ],
+    "finds": [
+     {
+      "place": "location:market-road:old-quarry",
+      "things": [
+       {
+        "item_id": "item:focus-crystal",
+        "weight": 1,
+        "once": true
+       }
+      ]
+     }
+    ]
    }
   },
   "topology": {

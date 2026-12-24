@@ -255,6 +255,16 @@ def writer_payload(
             "health is how the party's bodies are and what sickness hangs over the place: let it colour the telling; "
             "never say how an illness will go, never name one it doesn't name, and claim no one ill, cured or dead "
             "that the evidence doesn't.")
+    # How the building the hero is in stands (building-and-places.md, 13).
+    place = request.metadata.get("place_told")
+    if isinstance(place, Mapping) and place and not dialogue_contract:
+        payload["place_state"] = dict(place)
+        payload["forbidden_rules"].append(
+            "place_state is how this place is now, and goes before anything its description says: a place in ruins has "
+            "no walls, roof or trade left to speak of as standing, and what the description tells of it is past. Never "
+            "say who did it, and never say it is mended, open or finished beyond what place_state holds. Its work is "
+            "what is being done to this place, how far, and who is at it; nearby is another building of the town, seen "
+            "in passing: a word of it at most.")
     # The scene so far and the moment (scene-prose.md, 1): presentation context for continuity and ambient detail,
     # never a claim; scene_so_far is kept out of the request's identity (idempotent_service).
     if not dialogue_contract:

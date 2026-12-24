@@ -482,7 +482,7 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                  # its description, and food's and drink's size and quality (needs.md)
                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
                          **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses",
-                                                    "covers", "passes_for", "disguise_kit")
+                                                    "covers", "passes_for", "disguise_kit", "teaches_patterns")
                             if item.get(key)}})
     return [added] if added is not None else []
 
@@ -641,9 +641,10 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     carried that the recipe covers; for its materials and the offer's price, by the tier; up to the recipe's last
     tier. One piece of a stack is made again, a tier better (``gear.improved``: its place in its band up by an
     eighth, gear-and-items.md section 4), and it stays worn if it was; it never passes its band."""
-    from app.apps.rpg.foundation.state.changes import ItemImproved, ItemRemoved
+    from app.apps.rpg.foundation.state.changes import ItemRemoved
     from app.apps.rpg.rules.interactions import gear
-    from app.apps.rpg.rules.interactions.gear_items import band_of, definition_id_of, hero_level
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+    from app.apps.rpg.rules.interactions.improving import made_better
 
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
     recipe = _d(offer.get("recipe"))
@@ -664,28 +665,10 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     tier = tier_of(item)
     if tier >= last:
         return TradeOutcome(lines=[f"The {item_name} can be improved no further."], refused=True, kind="refused")
-    level = hero_level(simulation)
-    before = _gear(simulation, item)
-    after = gear.improved(before, band_of(simulation), wearer_level=level)
-    # A tier is an eighth of the band, so in a narrow band one eighth may change no number: the work goes on to the
-    # next place where one changes, as one tier (gear-and-items.md section 4). Nothing changes anywhere (the top of
-    # its band, or numbers a running campaign's piece kept above it): refused, and nothing is paid.
-    def read(piece: Mapping[str, Any]) -> list[tuple[dict[str, int], dict[str, int]]]:
-        """What the hero reads of a piece now and as they grow to its own level: rows below them are past."""
-        return [(gear.row_for(piece, wearer), gear.bonuses_for(piece, wearer))
-                for wearer in range(level, max(level, int(piece.get("level") or 1)) + 1)]
-
-    while read(after) == read(before) and after.get("position") is not None and float(after["position"]) < 1.0:
-        after = gear.improved(after, band_of(simulation), wearer_level=level)
-    if read(after) == read(before):
+    better = made_better(simulation, _s(item.get("item_id")), _gear(simulation, item))
+    if better is None:  # no number changes anywhere: refused, and nothing is paid
         return TradeOutcome(lines=[f"The {item_name} is as good as that work can make it."],
                             refused=True, kind="refused")
-    if int(after.get("tiers") or 0) != tier + 1:
-        after = {**{key: value for key, value in after.items() if key != "fingerprint"}, "tiers": tier + 1}
-        after["fingerprint"] = gear.fingerprint(after)
-    # what the hero reads now: the row's numbers and its properties' strengths (a ring's grow by steps)
-    old_row = {**gear.row_for(before, level), **gear.bonuses_for(before, level)}
-    new_row = {**gear.row_for(after, level), **gear.bonuses_for(after, level)}
     needed = [_d(row) for row in _l(recipe.get("materials"))]
     by_definition = {definition_id_of(row): row_id for row_id, row in carried.items()}
     needed = [{**row, "item_id": by_definition.get(_s(row.get("item_id")), _s(row.get("item_id")))} for row in needed]
@@ -702,14 +685,11 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     changes: list[StateChange] = ([PurseChanged(delta_copper=-price, reason=f"{label} from {name}",
                                                 counterparty=_paid_to(simulation, provider))] if price else [])
     changes += [ItemRemoved(item_id=_s(row.get("item_id")), quantity=int(row.get("quantity") or 1)) for row in needed]
-    changes.append(ItemImproved(item_id=_s(item.get("item_id")), tier=tier + 1, new_item_id=gear.instance_id(after),
-                                gear=after))
+    changes.append(better.change)
     changes.append(TradeRemembered(provider_id=_s(provider.get("provider_id")), provider_name=name, deal="bought",
                                    what=f"{label}: {item_name}", copper=price))
-    gains = ", ".join(f"{key.replace('_', ' ')} {old_row.get(key, 0)} to {value}" for key, value in new_row.items()
-                      if value != old_row.get(key)) or "the gain shows as you grow into it"
     return TradeOutcome(changes=changes, kind="bought", lines=[
-        f"{name} works on your {item_name} for {coins(price, simulation)}: it is tier {tier + 1} now ({gains})."])
+        f"{name} works on your {item_name} for {coins(price, simulation)}: it is tier {tier + 1} now ({better.gains})."])
 
 
 def paid_by(simulation: Mapping[str, Any], shop: Mapping[str, Any]) -> str:
@@ -888,8 +868,10 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
 
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
     definition = definition_id_of(item)
-    if definition not in _d(model.get("goods")):
-        return None
+    if definition not in _d(model.get("goods")):  # one that no market knows, out of the ground (professions.md, 8.1)
+        from app.apps.rpg.rules.economy.ground_trade import sold
+
+        return sold(simulation, item, buyer_id, quantity)
     name, market = _s(item.get("name")), market_trade.market_here(simulation)
     holders = quotes.retail_holders(model, market, definition) if market else []
     providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
@@ -946,6 +928,9 @@ def _unlicensed(simulation: Mapping[str, Any], fee: int) -> TradeOutcome:
                         refused=True, kind="refused")
 
 
+known_stolen, unlicensed = _known_stolen, _unlicensed  # for a good no market knows (ground_trade.py)
+
+
 __all__ = ["MOST_AT_ONCE", "TradeOutcome", "buy", "buys_line", "carried", "coins", "copper",
-           "discount_of", "full_skins", "haggled", "offers_of", "offers_told", "price_of", "purse", "sell",
-           "sellers_here", "stock_left", "wares_here", "where_sold"]
+           "discount_of", "full_skins", "haggled", "known_stolen", "offers_of", "offers_told", "price_of", "purse", "sell",
+           "sellers_here", "stock_left", "unlicensed", "wares_here", "where_sold"]

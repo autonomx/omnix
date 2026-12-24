@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import EntryMet, PowerFound, PurseChanged, StateChange
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.economy import offers as _offers
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.player.services import ServiceOutcome
 from app.apps.rpg.rules.powers import contract
@@ -29,6 +30,7 @@ from app.apps.rpg.rules.powers.things import DAY
 TO_FIND = "to_find"  # in the world model's ``powers``: a row for each power that has to be found
 FIRST_TIER = 2  # tier 1 needs no finding
 MEALS_A_TIER = 5
+LESSON_K = 800  # of a lesson's price, where a school stands
 MINUTES_A_TIER = 60
 READ_MINUTES = 60
 MEAL_K = 1000  # an author's price is in meals x1000, as a permit's
@@ -99,6 +101,16 @@ def price(world_model: Mapping[str, Any], tier: int, terms: Mapping[str, Any] | 
     return max(1, half_up((meals if meals and meals > 0 else MEALS_A_TIER * MEAL_K * max(1, tier)) * max(1, median_meal(world_model)), MEAL_K))
 
 
+def lesson_price(simulation: Mapping[str, Any], tier: int, terms: Mapping[str, Any] | None = None) -> int:
+    """What a teacher asks the hero who is with them: ``price``, four fifths of it where a school stands
+    (building-and-places.md, 10.1). A writing costs the same everywhere."""
+    from app.apps.rpg.rules.places import standing
+
+    asked = price(_world(simulation), tier, terms)
+    schooled = standing.stands_at(simulation, routines.hero_location(simulation), standing.SCHOOL)
+    return max(1, -(-asked * LESSON_K // 1000)) if schooled else asked
+
+
 def minutes(tier: int, terms: Mapping[str, Any] | None = None) -> int:
     hours = contract.number(_d(terms).get("hours"))
     return hours * 60 if hours and hours > 0 else MINUTES_A_TIER * max(1, tier)
@@ -140,7 +152,8 @@ def lessons_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         row = to_find(world)[choice.removeprefix("learn:")]
         who, terms = teacher_here(simulation, row["ability_id"])
         out.append({"ability_id": row["ability_id"], "name": row["name"], "teacher": _name(simulation, who), "choice": choice,
-                    "price": coins(price(world, row["tier"], terms), simulation), "hours": minutes(row["tier"], terms) // 60})
+                    "price": coins(lesson_price(simulation, row["tier"], terms), simulation),
+                    "hours": minutes(row["tier"], terms) // 60})
     return out
 
 
@@ -170,7 +183,7 @@ def learn(document: Mapping[str, Any], choice: str) -> ServiceOutcome:
         return _refused(f"Nobody here teaches {row['name']}.", ability_id=ability_id)
     if stranger := only_knows(simulation, who):
         return _refused(stranger, ability_id=ability_id)
-    asked = price(world, row["tier"], terms)
+    asked = lesson_price(simulation, row["tier"], terms)
     purse = purse_of(_d(_sections.player_state_of(simulation)))
     name = _name(simulation, who)
     if purse < asked:
@@ -237,17 +250,9 @@ def read(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[list[S
 
 # -- where each can be found -------------------------------------------------------------------------------------------------
 
-def _offered(world_model: Mapping[str, Any]) -> Iterable[tuple[str, dict[str, Any], dict[str, Any]]]:
-    """(the seller, the offer, what it adds) for everything the world's sellers sell."""
-    for provider, offers in sorted(_d(world_model.get("offers")).items()):
-        for offer in map(_d, _l(offers)):
-            for added in map(_d, _l(_d(offer.get("effects")).get("items_added"))):
-                yield str(provider), offer, added
-
-
 def sellers_of(world_model: Mapping[str, Any], item_id: str) -> list[str]:
     """Who sells a thing, in the world's order."""
-    return list(dict.fromkeys(seller for seller, _offer, added in _offered(world_model) if _s(added.get("item_id")) == item_id))
+    return list(dict.fromkeys(seller for seller, _offer, added in _offers.offered(world_model) if _s(added.get("item_id")) == item_id))
 
 
 def _written_in(world_model: Mapping[str, Any], added: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -267,7 +272,7 @@ def placed(world_model: Mapping[str, Any]) -> dict[str, list[Way]]:
             if ability_id in ways:
                 ways[ability_id].append(Way(TEACHER, str(npc_id), _s(_d(person).get("location_id")) or _mostly(days.get(str(npc_id)))))
     providers = _d(world_model.get("providers"))
-    for provider, _, added in _offered(world_model):
+    for provider, _, added in _offers.offered(world_model):
         for ability_id in _written_in(world_model, added):
             if ability_id in ways:
                 ways[ability_id].append(Way(WRITING, provider, _s(_d(providers.get(provider)).get("location_id")), _s(added.get("item_id"))))
@@ -286,18 +291,14 @@ def _mostly(day: Any) -> str:
 
 def _gone(simulation: Mapping[str, Any], way: Way) -> bool:
     """Whether a way is lost for good: its teacher or seller dead, or its writing sold out and never stocked again."""
-    from app.apps.rpg.rules.economy.trade import stock_left
-
     world = _world(simulation)
     person = _d(_people(world).get(way.who))
-    if person.get("dead") is True:
-        from app.apps.rpg.foundation.state import kinship
-
-        return way.kind == TEACHER or not _d(kinship.kept_stall(simulation, way.who)).get("runner")
     if way.kind == TEACHER:
-        return not person
-    offers = [offer for provider, offer, added in _offered(world) if provider == way.who and _s(added.get("item_id")) == way.item_id]
-    return all(stock_left(simulation, offer) == 0 and offer.get("restock_per_day") == 0 for offer in offers)
+        return not person or person.get("dead") is True
+    if person.get("dead") is True:
+        return _offers.seller_gone(simulation, way.who)
+    offers = [offer for provider, offer, added in _offers.offered(world) if provider == way.who and _s(added.get("item_id")) == way.item_id]
+    return all(_offers.sold_out(simulation, offer) for offer in offers)
 
 
 def ways_to(simulation: Mapping[str, Any], ability_id: str) -> list[Way]:
@@ -339,7 +340,7 @@ def _lost_today(simulation: Mapping[str, Any], ways: list[Way]) -> bool:
     stock, words = _d(_d(simulation.get("trade")).get("stock")), word_state.words(simulation)
     for way in ways:
         dated = [_d(words.get(f"{word}:{way.who}")).get("day") for word in ("death", "family:died")]
-        dated += [_d(stock.get(_s(offer.get("offer_id")))).get("day") for provider, offer, added in _offered(_world(simulation))
+        dated += [_d(stock.get(_s(offer.get("offer_id")))).get("day") for provider, offer, added in _offers.offered(_world(simulation))
                   if provider == way.who and _s(added.get("item_id")) == way.item_id] if way.kind == WRITING else []
         if today in dated:
             return True
@@ -481,7 +482,7 @@ def told_by(simulation: Mapping[str, Any], speaker_id: str, asked: Iterable[str]
         ways = ways_to(simulation, ability_id)
         own = taught(_d(_people(world).get(speaker_id))).get(ability_id)
         if own is not None:
-            said.append({"power": row["name"], "you_teach_it_for": coins(price(world, row["tier"], own), simulation),
+            said.append({"power": row["name"], "you_teach_it_for": coins(lesson_price(simulation, row["tier"], own), simulation),
                          "hours": minutes(row["tier"], own) // 60})
             continue
         met = next((way for way in ways if way.who == speaker_id or way.who.startswith("stall:")

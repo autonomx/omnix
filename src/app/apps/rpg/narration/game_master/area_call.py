@@ -155,7 +155,9 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
         return {"proposed": 0, "dropped": [], "reason": "the area holds all its budget"}
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     secrets = list(secrets_held(world.get("npcs")))
-    places = {place_id: {key: _d(row).get(key) for key in ("name", "description")}
+    from app.apps.rpg.rules.places.telling import place_read
+
+    places = {place_id: place_read(simulation, place_id, row)
               for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == area_id}
     from app.apps.rpg.narration.game_master.creature_call import design_context
     from app.apps.rpg.rules.designs import designs_allowed, wants_master

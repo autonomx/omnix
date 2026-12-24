@@ -128,7 +128,10 @@ def title(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 
 def sits(simulation: Mapping[str, Any], law_id: str, *, near: str = "", place: str = "") -> Court | None:
     """The law's court that can sit now: at ``place`` when that is given, else the one of ``near``'s own row, else the
-    first. None without a judge, or for a law with no jail to hold anybody in."""
+    first. None without a judge, for a law with no jail to hold anybody in, or in a courthouse that can't be used
+    (building-and-places.md, 3.1)."""
+    from app.apps.rpg.rules.places.condition import out_of_use
+
     world = L.world_of(simulation)
     rows = L.courts(world, law_id)
     if not rows or not L.jails(world, law_id):
@@ -140,7 +143,7 @@ def sits(simulation: Mapping[str, Any], law_id: str, *, near: str = "", place: s
         rows = sorted(rows, key=lambda row: _s(row.get("location_id")) != own)
     for row in rows:
         judge = judge_of(simulation, row)
-        if judge:
+        if judge and not out_of_use(simulation, _s(row.get("court_id"))):
             return Court(_s(row.get("court_id")), judge, title(simulation, row))
     return None
 

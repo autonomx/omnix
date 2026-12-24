@@ -13,12 +13,12 @@ published (``world_readiness``).
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.persistence.unit_of_work import unit_of_work
 from app.security.tenant_context import current_tenant
 
-from .contracts import WorldRevisionDocument
+from .contracts import ScenarioRevisionDocument, WorldRevisionDocument
 from .generation_jobs import canonical_hash
 from .intrigue_checks import intrigue_notes, trades, watch_notes
 from .lifecycle_service import require_world_writable
@@ -26,10 +26,12 @@ from .lore_sections import lore_rows, polity_rows
 from .play_section_checks import ammunition_notes, power_notes
 from .play_section_later import later_notes
 from .power_checks import tree_notes
+from .profession_choices import NONE as NO_CHOICES, profession_choices
+from .profession_notes import UNREAD, dropped_notes, professions_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
-from .semantic_validation import belief_release_notes, play_section_release_findings
+from .semantic_validation import belief_release_notes, place_works_release_notes, play_section_release_findings
 from .ward_checks import ward_notes
 from .world_readiness import world_readiness
 from .world_play_sections import (
@@ -107,12 +109,13 @@ def _shots(canon: Mapping[str, Any]) -> list[dict[str, str]]:
             for kind in ammunition.types_of({"gear_words": canon.get("gear_words") or {}}).values()]
 
 
-def _references(revision: WorldRevisionDocument | None) -> dict[str, list[dict[str, str]]]:
+def _references(revision: WorldRevisionDocument | None, world: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """What a section may name, for the editor's choices: the world's people, places, items, creatures, regions and
-    quests as launch reads them, its groups, its governments' offices, and the trades there are."""
+    quests as launch reads them, its groups, its governments' offices, the trades there are, and its settlements with what may
+    be built in each (building-and-places.md, 12)."""
     if revision is None:
-        return {key: [] for key in ("people", "places", "items", "creatures", "regions", "quests", "shots", "groups", "trades",
-                                      "offices")}
+        return {**{key: [] for key in ("people", "places", "items", "creatures", "regions", "quests", "shots", "groups",
+                                       "trades", "offices", "settlements")}, **NO_CHOICES}
     canon = dict(revision.canon)
 
     def named(rows: Any) -> list[dict[str, str]]:
@@ -130,43 +133,83 @@ def _references(revision: WorldRevisionDocument | None) -> dict[str, list[dict[s
         "regions": named(lore_rows(canon, "regions")),
         "quests": named(lore_rows(canon, "quests")),
         "shots": named(_shots(canon)),
+        "settlements": _settlements(revision, world),
         "groups": named({clean_text(row.get("id")): row for row in [
             *(row for row in canon.get("factions") or () if isinstance(row, Mapping)), *lore_rows(canon, "groups")]}.values()),
         "trades": named({"id": trade, "name": trade.replace("_", " ")} for trade in trades(canon)),
         "offices": named({"id": office, "name": clean_text(row.get("title"))}
                          for polity in from_factions(polity_rows(canon)).values()
                          for office, row in dict(polity.get("offices") or {}).items()),
+        **profession_choices(canon),
     }
+
+
+def _settlements(revision: WorldRevisionDocument, world: Mapping[str, Any]) -> list[dict[str, Any]]:
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+    from app.apps.rpg.rules.places import authored
+    from app.apps.rpg.rules.places.condition import buildings_of
+    from app.apps.rpg.rules.word.travel import places_of, settlements
+
+    from .published_opening_state import grounded_world
+
+    model = grounded_world(revision, world)
+    places = {place: clean_text(dict(row).get("name")) for place, row in dict(model.get("locations") or {}).items()}
+    roads = {route_id_of(route): " to ".join(places.get(clean_text(route.get(end)), "") or clean_text(route.get(end))
+                                                      for end in ("from", "to")) for route in model.get("routes") or ()}
+    rows = []
+    for settlement in settlements(model):
+        size = authored.size_of(model, settlement)
+        rows.append({"id": settlement, "name": places.get(settlement) or settlement, "size": size,
+                     "plots": authored.PLOTS[size], "buildings": buildings_of({"world_model": model}, settlement),
+                     "places": [place for place in places_of(model, settlement) if place != settlement],
+                     "works": [kind for kind in authored.PUBLIC_WORKS if authored.big_enough(size, kind)],
+                     "roads": [{"id": road, "name": roads.get(road) or road} for road in authored.roads_out(model, settlement)]})
+    return sorted(rows, key=lambda row: (row["name"].casefold(), row["id"]))
 
 
 def _places(revision: WorldRevisionDocument) -> list[dict[str, Any]]:
     return published_locations(dict(revision.canon), dict(revision.topology), dict(revision.entity_manifest).get("locations") or ())
 
 
-def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> dict[str, Any]:
+def _openings(work: Any, context: Any, world_id: str) -> list[ScenarioRevisionDocument]:
+    """The world's openings that can be started, each as it was last written."""
+    rows = (work.world_library.list_scenario_revisions(context, str(scenario["id"]))
+            for scenario in work.world_library.iter_scenarios(context, world_id=world_id)
+            if scenario.get("status") != "archived")
+    return [ScenarioRevisionDocument.model_validate(revisions[0]["document"]) for revisions in rows if revisions]
+
+
+def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
+          openings: Sequence[ScenarioRevisionDocument] = ()) -> dict[str, Any]:
     published = _published(revision)
     stored = _stored(world)
-    if stored is not None and "quests" not in stored:  # saved before quests were a section: the published ones
-        stored = {**stored, "quests": published.get("quests") or []}
+    for section in ("quests", "professions"):  # saved before this was a section: the published one, so it isn't lost
+        if stored is not None and section not in stored and published.get(section):
+            stored = {**stored, section: published[section]}
     document = stored if stored is not None else published
     draft = PlaySectionsDraft.model_validate(document)
     as_published = authorship(parse_play_sections(revision.canon)[0]) if revision is not None else None
     drafted_canon = with_play_sections(revision.canon if revision is not None else {}, draft)
     findings = (
         [*unknown_creatures(revision.canon, draft),
-         *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon}))]
+         *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon}), world)]
         if revision is not None else []
     )
     notes = (  # what a release reports without refusing
         [# a creed with no observance place (belief-and-culture.md, 13)
          *belief_release_notes(revision.model_copy(update={"canon": drafted_canon})),
+         *place_works_release_notes(revision.model_copy(update={"canon": drafted_canon}), world),
          *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world)),
          *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
          *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world)),
          *ward_notes(_places(revision), sources(_tree(world))),
          *later_notes(parse_play_sections(drafted_canon)[0]),
          *intrigue_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _places(revision)),
-         *watch_notes(world, revision, drafted_canon)]
+         *watch_notes(world, revision, drafted_canon),
+         *dropped_notes(revision, parse_play_sections(drafted_canon)[0]),
+         # a draft that can't be published can't be begun either
+         *([UNREAD] if findings else professions_notes(revision.model_copy(update={"canon": drafted_canon}), world,
+                                                       openings, _tree(world)))]
         if revision is not None else []
     )
     return {
@@ -188,7 +231,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
         },
         "findings": findings,
         "notes": notes,
-        "references": _references(revision),
+        "references": _references(revision, world),
     }
 
 
@@ -200,8 +243,9 @@ def read_play_sections(world_id: str, *, database: Any | None = None) -> dict[st
             work.rollback()
             raise KeyError(f"world_not_found:{world_id}")
         latest = work.world_scenarios.latest_world_revision(context, world_id)
+        openings = _openings(work, context, world_id)
         work.rollback()
-    return _view(world, _revision(latest))
+    return _view(world, _revision(latest), openings)
 
 
 def save_play_sections(
@@ -229,8 +273,9 @@ def save_play_sections(
         metadata = {**dict(world.get("metadata") or {}), PLAY_SECTIONS_KEY: {"document": written}}
         work.world_scenarios.replace_world_metadata(context, world_id, metadata)
         world = work.world_scenarios.get_world(context, world_id)
+        openings = _openings(work, context, world_id)
         work.commit()
-    return _view(world, _revision(latest))
+    return _view(world, _revision(latest), openings)
 
 
 def draft_play_sections_from_lore(world_id: str, *, database: Any | None = None) -> dict[str, Any]:

@@ -672,6 +672,10 @@ def _act_effect(package: _Package, effect: Mapping[str, Any]) -> dict[str, Any] 
         days = row.get("days")
         if days is not None and not (isinstance(days, int) and 1 <= days <= 90):
             raise _Refused("a free offer lasts 1 to 90 days")
+        from app.apps.rpg.rules.places.condition import closed_providers
+
+        if _s(row.get("provider")) in closed_providers(package.simulation):
+            raise _Refused(f"{_s(row.get('provider'))!r} gives nothing: their place is shut or a ruin")
         return {"waive": {"provider": _s(row.get("provider")), "offer": _text(row.get("offer"), 60),
                           **({"days": days} if days else {}), **({"why": _text(row.get("why"), 200)} if _s(row.get("why")) else {})}}
     if isinstance(effect.get("place"), Mapping):

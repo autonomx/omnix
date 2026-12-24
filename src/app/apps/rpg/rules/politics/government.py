@@ -136,6 +136,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
     """The acts of war and government open now: (id, name, what the act needs)."""
     from app.apps.rpg.rules.politics import war
     from app.apps.rpg.rules.politics.day import proposal_words
+    from app.apps.rpg.rules.politics.works_matter import ISSUE as WORKS
 
     out: list[tuple[str, str, dict[str, str]]] = []
     here = _here(simulation)
@@ -188,7 +189,11 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
                         (f"Vote for {words} in {names[pid]}" if proposal else f"Vote against it all in {names[pid]}")
                         if seated else f"Decide on {words} at court",
                         {"kind": "decide", "polity": pid, "issue": issue, "proposal": proposal}))
-            if proposal:
+            if issue == WORKS:  # an order on public works is a yes or a no to any of them, wherever
+                out.append((f"politics:order:{pid}:{issue}:{proposal or 'none'}",
+                            f"Order your steward to {'agree to' if proposal else 'refuse'} every public work",
+                            {"kind": "order", "polity": pid, "issue": issue, "proposal": proposal}))
+            elif proposal:
                 out.append((f"politics:order:{pid}:{issue}:{proposal}",
                             f"Leave word that your vote in {names[pid]} is for {words} whenever this comes up"
                             if seated else f"Order your steward to choose {words} whenever this comes up",

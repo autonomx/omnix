@@ -28,6 +28,7 @@ DEEDS: dict[str, tuple[str, str]] = {
     _book.STOLE: ("You stole from {whom}.", "You took what was stolen."),
     "tried_to_steal": ("You tried to steal from {whom}.", "You tried to steal."),
     "stole_from_poor": ("You stole from {whom}, who had little.", "You stole from someone who had little."),
+    "set_fire": ("You set fire to a building of {whom}'s.", "You set fire to a building."),
     _book.GAVE_BACK: ("You gave {whom} back what you had stolen.", "You gave back what you had stolen."),
     _book.CONFESSED: ("You turned yourself in.", "You turned yourself in."),
     "gift": ("You were kind to {whom} with a gift.", "You gave a gift."),

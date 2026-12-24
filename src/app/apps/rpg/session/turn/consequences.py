@@ -92,14 +92,19 @@ def _named_to_the_player(session: Mapping[str, Any], planned: PlannedAction, ref
     return "act", focus or None
 
 
-def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange]]:
-    """What the turn showed the hero, in the record of what they know (``rules/hero_knowledge.py``, EV-1)."""
+def _knowledge(document: dict[str, Any], applied: list[StateChange], *, session: Mapping[str, Any],
+               met_any: bool = True) -> tuple[dict[str, Any], list[StateChange]]:
+    """What the turn showed the hero, in the record of what they know (``rules/hero_knowledge.py``, EV-1; not on a
+    turn in which they did nothing, ``met_any`` false), and what they learned of the world's buildings
+    (``rules/places/known.py``), against ``session``, the campaign as the turn found it."""
     from app.apps.rpg.rules.exploration import rooms_cleared
     from app.apps.rpg.rules.hero_knowledge import entries_met
+    from app.apps.rpg.rules.places.known import learned
 
     simulation = _d(_sections.simulation_state_of(document))
     met: list[StateChange] = [*entries_met(simulation, applied),
-                              *rooms_cleared(simulation, applied)]  # a site's room beaten or looted (EV-10)
+                              *rooms_cleared(simulation, applied)] if met_any else []  # a site's room beaten or looted (EV-10)
+    met += learned(_d(_sections.simulation_state_of(session)), simulation, applied)
     if met:
         document, _ = reduce(document, met)
     return document, met
@@ -140,6 +145,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.combat.yielded import let_go
     from app.apps.rpg.rules.conduct.counting import conduct_moved
     from app.apps.rpg.rules.consequences import epilogue, turn_facts
+    from app.apps.rpg.rules.crafts.acts import told_first as told_of_trades
     from app.apps.rpg.rules.crime.consequences import crime_consequences
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
@@ -150,6 +156,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.party.stories import personal_stories
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.economy.hauling import offers as haul_offers
+    from app.apps.rpg.rules.crafts.orders import turn as order_turn
     from app.apps.rpg.rules.economy.credit import credit_turn
     from app.apps.rpg.rules.economy.crime import law_turn
     from app.apps.rpg.rules.economy.property import property_turn
@@ -157,6 +164,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.ambient_talk import conversations
     from app.apps.rpg.rules.brokers.outcomes import outcomes as broker_outcomes
     from app.apps.rpg.rules.brokers.visits import visits as broker_visits
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.places.aftermath import aftermath
     from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers, said_once
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
@@ -207,6 +216,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: turn_facts(simulation, [*applied, *changes]),
                  # what the facts changed since the last pass lead to (delayed-consequences.md, 3)
                  lambda simulation: facts_lead_on(facts, simulation),
+                 # a building that fell or was shut by them: whoever was in it gets out (building-and-places.md, 4.1)
+                 lambda simulation: aftermath(simulation, changes, routines.clock(simulation)),
                  lambda simulation: ([], epilogue(simulation, [*applied, *changes])),
                  # the hero's deeds, after the hunts others took from a broker's board (guilds-and-fixers.md, 7)
                  lambda simulation: lever_pulls(simulation, [*applied, *changes],
@@ -215,6 +226,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: pressure_offers(simulation) if met else ([], []),
                  # hauling contracts: offered, lapsed, or their surety forfeit (world-economy.md, 13)
                  lambda simulation: haul_offers(simulation) if met else ([], []),
+                 # a piece ordered of the hero: settled wherever they are, offered where they are seen (professions.md, 9)
+                 lambda simulation: order_turn(simulation, offering=bool(met), revision=revision),
                  # goods asked for where a market runs short (world-economy.md, 17)
                  lambda simulation: shortage_offers(simulation) if met else ([], []),
                  # brokers of paid work where the hero is: a first board, a keeper, workers, a promotion taken
@@ -287,6 +300,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # talked of and the turn's banter is a thread (ambient-talk.md, 8)
                  lambda simulation: conversations(simulation, [*applied, *changes], revision=revision,
                                                   player=player),
+                 # what a campaign from before the trades is told of them, once (professions.md, 10.1)
+                 told_of_trades,
                  lambda simulation: ([], causes_learned(simulation, facts.knew, lines))):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:

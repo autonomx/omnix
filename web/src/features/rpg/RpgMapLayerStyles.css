@@ -196,6 +196,16 @@
     stroke-width: 18;
   }
 
+  .rpg-map-marker-damaged path {
+    fill: var(--c-yellow-840);
+  }
+
+  .rpg-map-marker-damaged .rpg-map-marker-damaged-crack {
+    fill: none;
+    stroke: var(--c-red-560);
+    stroke-width: 14;
+  }
+
   .rpg-map-marker-npc circle {
     fill: var(--c-green-650);
   }

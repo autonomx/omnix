@@ -366,3 +366,69 @@ It agrees with the recommendation on Q-971. It didn't run `ground_places` on Ves
 | W26, minor. A work the hero gave a tenth to can be finished at midnight while they are far away, and nothing then teaches them | Taken (3.5, 13, scenario 40): whoever gave a tenth hears of it as a payer does, and every word of the midnight has `place_told` |
 
 It advises "no" on Q-971, as the plan recommends. Not checked: Vesper-9's row in the table of shipped worlds, and whether `crime_word`, `family_word` and `stall_word` put a hero who is on a journey in the wrong place, as the midnight's words do today.
+
+# Reviews of the code
+
+The branch `rpg-building` against `main`, by a Claude agent that reads the code and runs its own scripts.
+
+## Round 1, 2026-12-23
+
+Verdict: not satisfied, for one major point.
+
+| Review point | What was done |
+|---|---|
+| F1, major. One fact ends two works at once, each sells its leftovers to the same seller, and the second sale asks for coin the first already took: the change is refused and the turn with it | Fixed: what a seller paid is taken off before the next work is given up (`places/works.py`, `bought.py`). Test with three sizes of purse |
+| F2, minor. The word of a repair the hero paid for could name another payer | Fixed (`word/world.py`), with a test |
+| F3, minor. The hours the hero gave were forgotten at midnight, so a place they worked on was no longer known to them | Fixed: the work's row keeps `worked`, also once it is over, with a test |
+| F4, minor. A council's running sum of surplus never came down to nothing | Fixed: a thirtieth goes each day, rounded up, with a test |
+| F5, trivial. The plan said the wrong thing of where the last grid is kept | Corrected (13) |
+| F6, minor. The help of "Settlements develop" didn't name what it switches | It names growth, the councils' building and fires |
+| F7, minor. A clearing still waiting for its place could be dropped from the book as old | Fixed: such a row stays. There are few, and the book can't tell whether its place is gone |
+
+The scenarios of section 16 that no test covered (12, 14, 17, 26, 27, 30, 35, 36, 37) are in `test_building_scenarios.py` now.
+
+## Round 2, 2026-12-23
+
+Verdict: not satisfied, for two major points. Round 1's fixes held. Each fix has its tests in `test_building_scenarios.py`.
+
+| Review point | What was done |
+|---|---|
+| N1, major. The year of a ruin was never counted from the day it fell, so a holding older than a year had its ruin cleared at once | Fixed: the day the condition began is read by its right name (`places/lying.py`) |
+| N2, minor. Goods the hero gave while the same were being fetched were still paid for by the work | Fixed: what is no longer missing is dropped, unpaid, as 6.4 says (`economy/works_day.py`) |
+| N3, minor. Hours worked one at a time were paid less, or more, than the same hours at once | Fixed: the part of a copper left over is kept in the work's row (`BuildingGiven.rest`) |
+| N4, major. A stall that was taken down took its takings and its stock with it | Fixed: the hero's own clearing settles it as a sale does (`property.settled`), and the council clears no stall with coin or goods in it (9.4) |
+| N5, minor. A public work in a world's file that was wrong in two ways took the next, good one with it | Fixed: a row is taken out once (`places/authored.py`) |
+
+One lead was left open: whether two repairs ordered on one midnight could count the same shopkeeper's coin twice. They can't: a
+seller has one place, and only the seller at a place adds to its repair.
+
+## Round 3, 2026-12-23
+
+Verdict: **satisfied**. Round 2's fixes held, also in about 5,900 days of random play. Two trivial points, both fixed:
+
+| Review point | What was done |
+|---|---|
+| R1, trivial. When a work's coin ran out in a stretch that went well, what the hero had earned past it was gone | Fixed: it waits in the work's row for its next coin, with a test |
+| R2, trivial. The check of a world's file let the same public work stand twice in a settlement, or at the settlement itself | Both are found now, with a test. Two bridges on two roads are right, and so are two kinds in one building |
+
+## Merged with stealth and intrigue, 2026-12-23
+
+`main` at b16d07b8a3 was merged into the branch after round 3. No agent has reviewed the merge. The campaign's document moved to version 73, and to 74 with the next merge. Where the
+two features meet, the merge settled:
+
+| Where | What was settled |
+|---|---|
+| Setting fire in a disguise | Arson is one of the acts a guise covers; ordering a building is not |
+| The hero doesn't know who sells a plot, or whom to ask for the gift | They are refused with the reason, as for any other person they don't know, and the screen offers no plot |
+| Captives in a building | A building where somebody is held is spared by fires and sieges; clearing a ruin never names a captive whose place the hero hasn't learnt |
+| Doors that ask for a certain dress | A ruined place's door asks for nothing |
+| The court | It doesn't sit in a courthouse that is out of use |
+
+The game master's direction prompt is version 12: the branch had changed its text without a new number. Tests: `test_building_intrigue.py`.
+
+## Merged with life stories, 2026-12-23
+
+`main` at b531a7fc98 was merged into the branch the same day. Life stories had taken document version 73, so this branch's is 74:
+a campaign gets life stories' step first, then the `place_works` part. No agent has reviewed this merge either. The two features change different
+things: nothing in buildings settles a trouble, moves a home or changes a person's work, which is what life stories record.
+The intent prompt is version 49 and its text about plans version 3, since both sides had changed them.

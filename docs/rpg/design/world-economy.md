@@ -456,6 +456,8 @@ creates none.
 - **Households** are a count, not people: a size's base (hamlet 20, village 60, town 300, city 1,500, district 400;
   first values) times the region's `population_index` / 50. The index stays the causal runtime's 0-100 measure, 50
   being the size's normal. So the index is a relative scale, and households are the number economic demand reads.
+  Since step 8 of [building-and-places.md](building-and-places.md) (10.5) they grow and shrink with a settlement's seasons, and who comes or
+  goes carries coin in or out of the map.
 - **Demand** per household per day, by group: `food` 1, `drink` 1, `fuel` 0.5, `cloth` 0.05, `tools` 0.01, `medicine`
   0.01, `luxury` by class. Households buy what they can afford from their account.
 - **Labour, a finite pool.** Wages are the households' income, so making things is what pays for using them. But a
@@ -1181,7 +1183,8 @@ Q-46 to Q-48).
 - **The balance simulation:**
   - the purse band at 100 and 500 turns, with the new livelihoods among the simulated player's choices;
   - a trade-run band: a run's profit per day of travel no more than 2× the level's quest-reward band per day;
-  - a crafting band (section 14).
+  - a crafting band (section 14), and the trades' own (`professions.md`, section 14): a day at the bench, a month on
+    the grounds and the days a trade takes, by `scripts/rpg_trades_sim.py` and `scripts/rpg_trades_practice.py`.
 - **Cost:** the day's rule within section 21's budgets.
 - **The RPG suites, the playthrough suite and the golden**, with the golden's diff explained per phase, and model gates
   when the writers' prompts change (section 17).
@@ -1326,6 +1329,7 @@ Q-46 to Q-48).
      employer in the book's `work`). The hours pass on the clock.
    - **Gathering** (a `provision` kind, `gather`): at a mine or in a forest or grove, a Wisdom check finds 3 units
      of the `materials` group (4 on a strong result), once a day a site (`Foraged`, kind `materials`).
+     Replaced by the stands of [professions.md](professions.md), section 8.
    - **Bounties:** a pressure's quest names a treasury as `payer` (`livelihood.bounty_payer`): its settlement's,
      when it holds the reward; else the richest that does of the settlements in its region or a road away (a village
      keeps no tax, so its market town's council pays for the creatures on its roads); else, for a settlement that

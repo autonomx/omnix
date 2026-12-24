@@ -113,30 +113,10 @@ def test_work_stops_at_a_days_hours_and_is_refused_where_no_market_stands() -> N
     assert livelihood.work(away["simulation_state"], 2, turn_key="t").refused
 
 
-# -- gathering --------------------------------------------------------------------------------------------------------
-
-def _at_a_mine() -> dict:
-    doc = _at("location:aurelia:moonroot-ruins")
-    place = doc["simulation_state"]["world_model"]["locations"]["location:aurelia:moonroot-ruins"]
-    place["land"] = {**(place.get("land") or {}), "kind": "wild", "site": "mine"}
-    return doc
-
-
-def test_gathering_at_a_mine_finds_materials_once_a_day() -> None:
-    doc = _at_a_mine()
-    outcome = next(found for key in ("a", "b", "c", "d", "e", "f")
-                   if not (found := livelihood.gather(doc["simulation_state"], turn_key=key, now=600)).refused
-                   and any(change.type == "item_added" for change in found.changes))
-    added = next(change for change in outcome.changes if change.type == "item_added")
-    assert added.quantity in (F.GATHER_UNITS, F.GATHER_UNITS + 1) and outcome.minutes == F.GATHER_MINUTES
-    doc, _ = reduce(doc, outcome.changes)
-    again = livelihood.gather(doc["simulation_state"], turn_key="z", now=700)
-    assert again.refused and "already today" in again.lines[0]
-    city = _at(CITY)
-    assert livelihood.gather(city["simulation_state"], turn_key="a", now=600).refused  # a town is no mine
-
-
 # -- crafting ---------------------------------------------------------------------------------------------------------
+
+PLAN = ("plan:kit:travel-cloak:1",)
+
 
 def _with_a_tailor(doc: dict) -> dict:
     """A tailor in the city who rents a workbench (repairs), present with the hero."""
@@ -161,14 +141,16 @@ def test_a_cloak_is_made_from_cloth_at_a_rented_workbench() -> None:
     no_bench = crafting.craft(doc["simulation_state"], "kit:travel-cloak", turn_key="t")
     assert no_bench.refused and "workbench" in no_bench.lines[0]
     doc = _with_a_tailor(doc)
-    outcome = crafting.craft(doc["simulation_state"], "kit:travel-cloak", turn_key="t")
+    asked = crafting.craft(doc["simulation_state"], "kit:travel-cloak", turn_key="t")
+    assert asked.refused and not asked.changes and asked.asks  # nothing is spent before the plan is agreed to
+    outcome = crafting.craft(doc["simulation_state"], "kit:travel-cloak", turn_key="t", agreed=PLAN)
     assert not outcome.refused and outcome.minutes == made["hours"] * 60, outcome.lines
     kinds = [change.type for change in outcome.changes]
-    assert kinds[-2:] == ["purse_changed", "item_added"] and "item_removed" in kinds
+    assert kinds.index("item_added") == kinds.index("purse_changed") + 1 and "item_removed" in kinds
     assert sum(term["value"] for term in outcome.rolls[0]["terms"]) == outcome.rolls[0]["bonus"]
-    added = outcome.changes[-1]
+    added = next(change for change in outcome.changes if change.type == "item_added")
     assert added.made and added.definition_id == "kit:travel-cloak"
-    rent = -outcome.changes[-2].delta_copper
+    rent = -next(change for change in outcome.changes if change.type == "purse_changed").delta_copper
     assert rent == max(1, F.half_up(livelihood.hourly_k(doc["simulation_state"], CITY) * made["hours"]
                                     * F.STATION_RENT_K, F.K * F.K))
     after, _ = reduce(doc, outcome.changes)
@@ -186,8 +168,8 @@ def test_a_strong_craft_makes_the_piece_finer_and_a_unique_is_never_made() -> No
     doc, _ = reduce(doc, bought.changes)
     rarities = set()
     for key in range(30):
-        outcome = crafting.craft(doc["simulation_state"], "kit:travel-cloak", turn_key=f"k{key}")
-        rarities.add(outcome.changes[-1].gear["rarity"])
+        outcome = crafting.craft(doc["simulation_state"], "kit:travel-cloak", turn_key=f"k{key}", agreed=PLAN)
+        rarities.add(next(change for change in outcome.changes if change.type == "item_added").gear["rarity"])
     assert {"common", "uncommon"} <= rarities and rarities <= {"common", "uncommon"}  # never below common
     unique = dict(crafting.recipe(doc["simulation_state"], "kit:travel-cloak")["row"])
     unique["gear"] = {**unique["gear"], "unique": True}

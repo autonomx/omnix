@@ -225,6 +225,13 @@ def case_days(row: Mapping[str, Any]) -> list[int]:
 
 
 # -- the day's step ------------------------------------------------------------------------------------------------------
+def _cared_for(simulation: Mapping[str, Any], settlement: str, day: int, chance: int) -> int:
+    """A chance to fall ill where an infirmary stands: half of it, never nothing (building-and-places.md, 10.1)."""
+    from app.apps.rpg.rules.places import standing
+
+    return -(-chance // 2) if standing.stands(simulation, settlement, standing.INFIRMARY, day) else chance
+
+
 def daily(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange], list[str]]:
     """The health of the world as ``day`` begins (section 10), after the economy's day: what begins, who falls ill,
     what ends, and what is counted and dropped. With Sickness off nothing begins and nobody falls ill; what is open
@@ -365,8 +372,9 @@ def _season(work: _Working, day: int) -> None:
     grounds, strength = _grounds(work.world), _on(work.simulation)
     passed: dict[str, list[str]] = {}
     for settlement, region in sorted(grounds.items()):
+        chance = SEASON_PCT.get(size_of(work.simulation, settlement), SEASON_PCT["town"]) * strength
         if not _held(work, grounds, region) and deterministic_roll(f"outbreak_season|{settlement}|{day}", 1, 10_000) \
-                <= SEASON_PCT.get(size_of(work.simulation, settlement), SEASON_PCT["town"]) * strength:
+                <= _cared_for(work.simulation, settlement, day, chance):
             passed.setdefault(region, []).append(settlement)
     begun = []
     for region, able in sorted(passed.items()):
@@ -393,7 +401,8 @@ def _spread(work: _Working, source: Mapping[str, Any], settlement: str, begins: 
     """One hop of a carrier: rolled only where the outbreak can go, and opened a day later."""
     reached = [_s(place) for place in _l(source.get("reached"))]
     if len(reached) >= _book.REACHED_MOST or settlement in _chain(work, source) \
-            or not work.room(settlement, _s(source.get("kind"))) or deterministic_roll(seed, 1, 100) > pct:
+            or not work.room(settlement, _s(source.get("kind"))) \
+            or deterministic_roll(seed, 1, 100) > _cared_for(work.simulation, settlement, begins, pct):
         return False
     return work.begin(settlement, _s(source.get("kind")), max(1, _int(source, "severity", 1) - 1), begins,
                       _s(source.get("id")), reached=[*reached, settlement], by=by, seen=seen) \
@@ -521,7 +530,8 @@ def exposed(simulation: Mapping[str, Any], actor: str, settlement: str, rows: li
         if row.get("settlement") != settlement or not _rollable(simulation, row, actor, rows, day, now):
             continue
         kind = _s(row.get("kind"))
-        chance = chance_k(row, constitution=_constitution(simulation, actor), warded=kind in _wards(simulation, actor))
+        chance = _cared_for(simulation, settlement, day, chance_k(
+            row, constitution=_constitution(simulation, actor), warded=kind in _wards(simulation, actor)))
         changes.append(OutbreakExposed(outbreak_id=key, actor_id=actor, day=day))
         if deterministic_roll(f"exposure|{key}|{actor}|{day}", 1, 1000) <= chance:
             from app.apps.rpg.foundation.state.kinship import is_minor

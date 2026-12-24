@@ -428,9 +428,3 @@ def _stands_to_harm(value: Any) -> dict[str, Any]:
     except ValueError:
         return {}
 
-
-def _teaches(value: Any) -> list[Any]:
-    """The powers a person teaches or a writing holds: ids, or rows with their author's price (meals x1000) and hours."""
-    rows = [value] if isinstance(value, (str, Mapping)) else value if isinstance(value, list) else []
-    return [{key: row[key] for key in ("power", "price", "hours") if row.get(key)} if isinstance(row, Mapping) else clean_text(row)
-            for row in rows if (clean_text(row.get("power")) if isinstance(row, Mapping) else clean_text(row))]

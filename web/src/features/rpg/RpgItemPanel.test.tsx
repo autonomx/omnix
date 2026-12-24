@@ -74,6 +74,13 @@ describe('RpgItemPanel', () => {
     expect(detailCard).toHaveTextContent('Userestores 40% of your mana');
   });
 
+  it('says whom a piece was made for', () => {
+    const sword = { label: 'Keen Sword', icon: '🗡', count: '1', card: { kind: 'blade', rarity: 'uncommon', madeFor: 'Brenna' } };
+    render(<RpgItemPanel actions={[]} item={sword} />);
+
+    expect(screen.getByLabelText('Selected item details: Keen Sword')).toHaveTextContent('ForBrenna');
+  });
+
   it('says a plain unique thing is unique, though it has no rarity', () => {
     const fang = { label: 'Alpha Fang', icon: '🦷', count: '1', card: { kind: 'trophy', unique: true } };
     render(<RpgItemPanel actions={[]} item={fang} />);

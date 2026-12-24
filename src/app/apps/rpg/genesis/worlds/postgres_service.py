@@ -237,7 +237,8 @@ def publish_world_release(
         }
         document = WorldReleaseDocument.model_validate(release_payload)
         definitions = _definitions_from_work(work, context, document)
-        certified = certify_world_release(world_revision, document, definitions)
+        certified = certify_world_release(world_revision, document, definitions,
+                                          work.world_scenarios.get_world(context, document.world_id))
         stored = work.world_scenarios.publish_world_release(
             context,
             world_id=certified.world_id,

@@ -281,7 +281,7 @@ def test_the_law_section_keeps_its_phase_three_parts() -> None:
 def test_the_town_map_marks_a_home_and_a_shut_shop_with_their_locks() -> None:
     from types import SimpleNamespace
 
-    from app.apps.rpg.world.map_drawn import shut_markers
+    from app.apps.rpg.world.map_condition import shut_markers
 
     objects = [SimpleNamespace(id=f"obj:{n}", x=100 * n, y=100, location_id=place)
                for n, place in enumerate((HOME, SMITHY, SQUARE), 1)]

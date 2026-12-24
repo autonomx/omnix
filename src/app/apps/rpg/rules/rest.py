@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.combat.stakes import BATTERED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.health import effects, injuries
+from app.apps.rpg.rules.places.condition import condition_of, out_of_use
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.waiting import said as said_length
 from app.apps.rpg.rules.wording import in_sentence
@@ -48,7 +49,9 @@ class RestOutcome:
 
 
 def _room(simulation: Mapping[str, Any], location: str) -> dict[str, Any]:
-    """A room the hero paid for from someone who rents rooms here."""
+    """A room the hero paid for from someone who rents rooms here, while the place can be used."""
+    if out_of_use(simulation, location):
+        return {}
     providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
     for service in reversed(_l(simulation.get("active_services"))):
         service = _d(service)
@@ -78,6 +81,8 @@ def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[
     from app.apps.rpg.rules.economy.trade import coins, price_of
 
     world = _d(_sections.world_model_of(simulation))
+    if out_of_use(simulation, location):
+        return [], False
     presence = _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")
     lines, let = [], False
     for provider_id, provider in _d(world.get("providers")).items():
@@ -129,10 +134,10 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
     location = _s(player.get("location_id"))
     room = _room(simulation, location)
     if not room:  # a room or house the hero rents or owns in this settlement (world-economy.md, 19)
-        from app.apps.rpg.rules.economy.property import home_here
+        from app.apps.rpg.rules.economy.property import home_here, home_place
 
         home = home_here(simulation)
-        room = {"label": home, "own": True} if home else {}
+        room = {"label": home, "own": True, "place_id": home_place(simulation)} if home else {}
     if for_minutes and for_minutes < SHORT_REST:
         kind = "while"
     elif how == "camp":
@@ -147,7 +152,10 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
                                    refused=True)
     else:
         kind = "while"
-    minutes, fatigue, share, full = RESTS[kind]
+    # A room with half its roof gone rests one band less, as a camp under it would (building-and-places.md, 3.1).
+    broken = kind == "room" and condition_of(simulation, _s(room.get("place_id")) or (
+        "" if room.get("own") else location)) == "damaged"
+    minutes, fatigue, share, full = RESTS["camp" if broken else kind]
     of_it = 100  # percent of the rest's own length; a short rest eases no more than a night does
     by_day, cut_short = False, ""
     now = int(_d(simulation.get("environment")).get("absolute_minutes") or 0)
@@ -173,7 +181,7 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
         by_day = LIGHT_MINUTE <= now % 1440 and (now % 1440) + minutes <= DARK_MINUTE  # no night in it
         if until_hour is not None and woken != until_hour * 60:  # an hour too far off, or too near, to sleep to
             cut_short = f" You wake at {woken // 60:02d}:{woken % 60:02d}, and can sleep no {'longer' if asked > minutes else 'less'}."
-    changes, restored = _restored(simulation, kind, of_it)
+    changes, restored = _restored(simulation, kind, of_it, band="camp" if broken else kind)
     camped = _camp_weather(simulation, kind, None)
     if room and not room.get("own"):
         changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
@@ -189,7 +197,7 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
                  f"{duration})."),
         "camp": f"You make camp and {night} ({duration}).",
         "while": f"You rest a while ({duration}).",
-    }[kind]
+    }[kind] + (" The broken roof makes a poor night of it." if broken else "")
     lines = [said + (f" It restores {restored} health." if restored else "") + cut_short, *camp_lines(camped)]
     return RestOutcome(changes, lines, minutes=minutes, kind=kind)
 
@@ -219,14 +227,14 @@ def camp_lines(camped: Any) -> list[str]:
 
 
 def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 100, *, under: Any = None,
-              minute: int | None = None) -> tuple[list[StateChange], int]:
+              minute: int | None = None, band: str = "") -> tuple[list[StateChange], int]:
     """What a rest of ``kind`` gives back, for ``share_of_night`` percent of it: fatigue (half while going without,
     needs.md; a camp's less in the wet and the cold, weather-and-seasons.md 2.3), a share of missing health (none
     while going without, half while sick), and stamina and mana (in full after a whole night, else by health's
-    share)."""
+    share). ``band`` is the rest whose numbers count, when the room itself is broken."""
     from app.apps.rpg.rules import survival
 
-    _minutes, fatigue, share, full = RESTS[kind]
+    _minutes, fatigue, share, full = RESTS[band or kind]
     camped = _camp_weather(simulation, kind, under, minute)
     fatigue = fatigue - camped.amount if camped is not None else fatigue
     player = _d(_sections.player_state_of(simulation))

@@ -28,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     PersonFinished,
     QuestStatusChanged,
     StateChange,
+    TradeChanged,
     TreatmentGiven,
     YieldedSettled,
 )
@@ -240,6 +241,9 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
             # the first care of the hero's that eased an outsider's illness (disease-and-medicine.md, 5): once a course
             maker.make(f"healed:{change.patient}:{change.illness}:{change.caught}", "healed", subjects=[change.patient],
                        witnesses=[*maker.present, change.patient], onlookers=maker.present)
+        elif isinstance(change, TradeChanged) and change.reached == "master" and seen is not None:
+            # the piece that made the hero a master of a trade (professions.md, 9): once a trade
+            maker.make(f"mastered:{change.trade}:{maker.day}", "mastered", witnesses=maker.present, onlookers=maker.present)
         elif isinstance(change, QuestStatusChanged) and change.status == "completed" and not change.by_log:
             quest = _quest(simulation, change.quest_id)
             giver = _s(quest.get("giver_id") or quest.get("offered_by"))
@@ -268,8 +272,9 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
             # (conduct-and-character.md, step 1b)
             noticers = sorted({*(() if act.kind in UNNOTICED_KINDS else act.present), *deciders(act)})
             word_id = f"crime:{incident}"
-            subjects = [act.victim_id] if act.victim_id else []
-            kind = "robbed" if act.kind in ROBBING else "offence"
+            burned = act.kind == "burn" and act.outcome == "done"  # word names what was burned, not whose it was
+            subjects = [act.place_id] if burned else [act.victim_id] if act.victim_id else []
+            kind = "robbed" if act.kind in ROBBING else "burned" if burned else "offence"
             weight = max(1, min(3, CR.SEVERITY.get(act.kind, 1)))
             held = _held(simulation, act)
             if held == "struck" or not noticers:

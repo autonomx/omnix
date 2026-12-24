@@ -120,6 +120,9 @@ class _Turn:
         elif kind == "theft_poor":
             if change.outcome == "done" and change.taken:
                 self.add("stole_from_poor", target, once=change.act_id, place=change.place_id)
+        elif kind == "arson":
+            if change.outcome == "done":
+                self.add("set_fire", target, once=change.act_id, place=change.place_id)
         elif kind == "shared_theft":
             if self.knew(change):
                 self.add(_book.STOLE, once=change.undertaking_id)

@@ -26,7 +26,20 @@ def unit_at(atlas: MapAtlas, world_model: Mapping[str, Any], location_id: str) -
     locations = _d(world_model.get("locations"))
 
     def shown(place_id: str) -> bool:
-        return place_id in locations and _d(locations.get(place_id)).get("hidden") is not True
+        row = _d(locations.get(place_id))
+        # a place put up since is none of those people are made for (building-and-places.md, 3.4)
+        return place_id in locations and row.get("hidden") is not True and not row.get("built")
+
+    raised = _d(locations.get(location_id))
+    if raised.get("built"):  # asked about itself, it answers with the unit it lies in
+        settlement = _s(_d(raised.get("land")).get("settlement"))
+        if settlement in locations:
+            return None if _d(locations.get(settlement)).get("built") else unit_at(atlas, world_model, settlement)
+        beside = next((row.location_id for row in sorted(atlas.places, key=lambda row: row.location_id)
+                       if shown(row.location_id) and settlement
+                       and _s(_d(locations.get(row.location_id)).get("region_id")) == settlement
+                       and row.role and row.kind in {"site", "building"} and not row.host), "")
+        return unit_at(atlas, world_model, beside) if beside else None
 
     place = atlas.place(location_id)
     if place is None or not shown(location_id):

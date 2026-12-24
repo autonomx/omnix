@@ -24,6 +24,9 @@ own intent call on RPG's route (``--model``, ``--effort``) and played through ``
   learn smithing. Asking, urging on and talking out of it, and talk with them that is none of these. ``topics`` names what
   the reading must hold and ``not_topics`` what it must not. Then four of the lines again with the model writing the
   answer, kept for reading under ``said`` beside how code decided they take it.
+- ``craft`` (professions.md, sections 10 and 12; the ``craft`` family): the starter town's market, where a smith and a
+  carpenter stand, the hero learning smithing with goods and made things in the pack. Every act of a trade, and talk that is none.
+  Then a lesson that reaches no new level and a piece taken apart in vain, with the model writing the answer.
 
 Item text may hold ``{greedy}``, ``{trusted}``, ``{candidate}`` and ``{office}``: the names the politics scene was
 given, filled in at run time (the set doesn't know which holder is greedy until the world is launched). An item is
@@ -42,6 +45,7 @@ import argparse
 import copy
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import time
@@ -57,9 +61,9 @@ SETS = ROOT / "resources" / "benchmarks" / "rpg"
 FILES = {"politics": SETS / "politics_set" / "politics.jsonl", "kin": SETS / "kin_set" / "kin.jsonl",
          "travel": SETS / "travel_set" / "travel.jsonl", "combat": SETS / "combat_set" / "combat.jsonl",
          "undertaking": SETS / "undertaking_set" / "undertaking.jsonl",
-         "aspiration": SETS / "aspiration_set" / "aspiration.jsonl"}
+         "aspiration": SETS / "aspiration_set" / "aspiration.jsonl", "craft": SETS / "craft_set" / "craft.jsonl"}
 WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter", "combat": "aurelia", "undertaking": "aurelia",
-            "aspiration": "starter"}
+            "aspiration": "starter", "craft": "starter"}
 VILLAGE_POLITY = "faction:free-marches"
 WEALTH = {"gold": 40, "silver": 0, "copper": 0}
 # The coach to its far end from either end: the morning coach out may arrive the same day, the afternoon one back
@@ -227,6 +231,58 @@ def _aspiration_scene(snapshot: dict[str, Any]) -> tuple[dict[str, Any], dict[st
         if view.known(told["simulation_state"], npc):
             return told, {"p": person_name(sim, npc)}, said
     raise AssertionError(f"nobody in the tavern can want to learn smithing: {pool}")
+
+
+# --- craft ----------------------------------------------------------------------------------------------------------
+
+# Told by the model: the first of several lessons, and two things taken apart. The bow is common and has no pattern; the
+# sword's is learned on a check, so the report says beside the prose whether it was.
+TOLD_OF = ("craft-0005", "craft-0004", "craft-0003")
+# What would say more than happened: a level reached, or how the thing is made learned.
+MORE = re.compile(r"\byou(?:'re| are) now (?:able|a master)\b|\bnew level\b|\bmaster(?:ed|y)\b|\bpattern\b"
+                  r"|\byou (?:now )?(?:know|understand|have learned|learn) how (?:it|the \w+)\b", re.IGNORECASE)
+
+
+def _craft_scene(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """The market with the hero early in smithing, rich enough for a lesson, and with what the lines name in the pack."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.crafts import materials
+    from app.apps.rpg.rules.interactions.gear_items import definition, instance_row
+
+    there = _wealthy(snapshot)
+    sim = there["simulation_state"]
+    pack = sim["player_state"]["inventory_state"]["items"]
+    for one in ("item:caravan-guards-sword", "item:hunting-bow", "item:longbow-of-the-boreal-wind"):
+        pack.append(instance_row(sim, definition(sim, one), level=1, quantity=1))
+    sim.setdefault("crafts", {}).setdefault("trades", {})["smithing"] = {"level": "learning", "practice": 0}
+    return reduce(there, [materials.good_row(sim, group, 6) for group in ("metal", "timber")])[0]
+
+
+def _craft_told(runner: Any, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The lines played with the model writing the answer, the question code asks first agreed to; what was learned by
+    the campaign, and the words that would claim more, for a reader to judge."""
+    os.environ.pop("OMNIX_RPG_NARRATIVE_WRITER_MODE", None)
+    told, session_id = [], runner.sessions[WORLD_OF["craft"]]
+
+    def crafts() -> dict[str, Any]:
+        return dict(runner.harness.load(session_id)["simulation_state"].get("crafts") or {})
+
+    for item in items:
+        runner.restore(session_id, runner.snapshots[(WORLD_OF["craft"], item["scene"])])
+        before = crafts()
+        response = runner.client.post(f"/api/rpg/sessions/{session_id}/turn", json={"command": item["input"]})
+        body = response.json() if response.status_code == 200 else {}
+        cards = ((body.get("outcome") or {}).get("presentation") or {}).get("choices") or []
+        if cards:
+            body = _card_turn(runner, session_id, cards[0])
+        after = crafts()
+        visible = body.get("visible_response") if isinstance(body.get("visible_response"), dict) else {}
+        said = str(visible.get("plain_text") or body.get("narration") or "")
+        told.append({"id": item["id"], "input": item["input"], "asked_first": bool(cards),
+                     "patterns_learned": sorted(set(after.get("patterns") or {}) - set(before.get("patterns") or {})),
+                     "level": [(row.get("trades") or {}).get("smithing", {}).get("level") for row in (before, after)],
+                     "said": said[:1200], "says_more": MORE.findall(said)})
+    return told
 
 
 # --- kin ------------------------------------------------------------------------------------------------------------
@@ -525,6 +581,15 @@ def main(argv: list[str] | None = None) -> int:
         names.update(wanting)
         runner.snapshots[("starter", "tavern_wish")] = snapshot
         prepared["aspiration"] = {"names": wanting, "wants": said}
+    if "craft" in chosen:
+        from app.apps.rpg.session.turn.scene import scene_view
+
+        snapshot = _craft_scene(runner.snapshots[("starter", "market")])
+        runner.snapshots[("starter", "market_trades")] = snapshot
+        there = scene_view(snapshot["simulation_state"], snapshot.get("runtime_state") or {}, []).entities
+        aimed = {item["target"] for item in _items("craft") if item.get("target") not in (None, "", "*")}
+        prepared["craft"] = {"trades": [entity.names[0] for entity in there if entity.trade], "not_there": sorted(
+            target for target in aimed if not any(target in entity.entity_id for entity in there))}
     if "kin" in chosen:
         snapshot, read = _kin_scene(runner.snapshots[("starter", "tavern")])
         runner.snapshots[("starter", "tavern_wed")] = snapshot
@@ -575,7 +640,9 @@ def main(argv: list[str] | None = None) -> int:
     if "aspiration" in chosen:
         results["aspiration"]["said"] = _said(runner, [_filled(raw, names) for raw in _items("aspiration")
                                                        if raw["id"] in READ_ALOUD], seen)
-    report = {"measurement": "the intent gates of politics, family, travel modes, combat, undertakings and aspirations",
+    if "craft" in chosen:
+        results["craft"]["said"] = _craft_told(runner, [raw for raw in _items("craft") if raw["id"] in TOLD_OF])
+    report = {"measurement": "the intent gates of politics, family, travel modes, combat, undertakings, aspirations and trades",
               "measured_on": time.strftime("%Y-%m-%d"), "database": database,
               "model": {"provider": "route", "model": args.model, "effort": args.effort},
               "prepared": prepared, "results": results, "elapsed_s": round(time.perf_counter() - started, 1)}

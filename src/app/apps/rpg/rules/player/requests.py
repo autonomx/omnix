@@ -150,6 +150,13 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
         if not taken:
             return RequestOutcome(lines=[why], refused=True, minutes=0)
         said = [why]
+    elif isinstance(quest.get("order"), Mapping):  # a piece ordered: the coin put aside (professions.md, 9)
+        from app.apps.rpg.rules.crafts.orders import taken as order_taken
+
+        taken, why, begun = order_taken(simulation, quest)
+        if not begun:  # not to be had here; or the shop can't pay any more, and the offer is over
+            return RequestOutcome(taken, [why], refused=not taken, minutes=10 if taken else 0)
+        said = [why]
     from app.apps.rpg.rules.intrigue.quests import taken_in
 
     look = taken_in(simulation, _s(quest.get("giver_id") or quest.get("offered_by")))

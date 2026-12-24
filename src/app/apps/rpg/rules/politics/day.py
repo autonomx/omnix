@@ -50,6 +50,7 @@ from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics import succession as U
+from app.apps.rpg.rules.politics import works_matter as B
 
 ISSUE_WORDS = {"scarcity": "the shortage", "crime": "crime on its streets", "beasts": "the beasts", "treasury":
                "its treasury", "trade": "its trade", "order": "the unrest"}
@@ -62,9 +63,10 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "vassalage": "offering vassalage", "sovereignty_sale": "an offer to buy ground", "revoke":
                   "revoking a vassal's ground", "appease": "appeasing a vassal", "war": "war", "levy": "raising a levy",
                   "excommunicate": "an anathema", "pardon": "lifting an anathema",
-                  "forbid_power": "forbidding a power", "allow_power": "allowing a power again", "quarantine": "a quarantine"}
+                  "forbid_power": "forbidding a power", "allow_power": "allowing a power again", "quarantine": "a quarantine",
+                  "works": "a public work"}
 ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal",
-                    "faith": "a matter of the faith", "sickness": "the sickness"})
+                    "faith": "a matter of the faith", "sickness": "the sickness", "works": "a public work"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
                    "no_confidence": "votes no confidence in its ruler", "schism": "splits in schism"}
 
@@ -77,10 +79,20 @@ def _kit(row: Mapping[str, Any]) -> K.Kit:
     return K.KITS.get(_s(row.get("kit"))) or K.kit_of({}, "")
 
 
-def proposal_words(simulation: Mapping[str, Any], polity_id: str, proposal: str) -> str:
-    """A proposal as it is told: one about a source of power names it, in the world's own word."""
+def matter_words(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """What a matter or a decision is about, as it is told: a public work by its kind and its settlement."""
+    issue = _s(row.get("issue"))
+    return B.matter_words(simulation, row.get("target")) if issue == B.ISSUE else ISSUE_WORDS.get(issue, issue)
+
+
+def proposal_words(simulation: Mapping[str, Any], polity_id: str, proposal: str, target: str = "") -> str:
+    """A proposal as it is told: one about a source of power names it, in the world's own word, and a public work its
+    kind and its settlement (its ``target``, or that of the matter the polity has before it)."""
     from app.apps.rpg.rules.powers import world as powers_world
 
+    if proposal == B.ISSUE:
+        waiting = _d(S.polity(simulation, polity_id).get("matter"))
+        return B.proposal_words(simulation, target or (waiting.get("target") if waiting.get("issue") == B.ISSUE else ""))
     source = _s(S.polity(simulation, polity_id).get("distrusts")) if proposal in I.OF_POWER else ""
     if not source:
         return PROPOSAL_WORDS.get(proposal, proposal)
@@ -159,6 +171,8 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
         return [PolicyDecided(polity_id=polity_id, day=day, decision={"issue": "", "outcome": "nothing pressed"},
                               legitimacy=legitimacy, next_sitting=next_sitting)], ""
     issue = _s(matter.get("issue"))
+    if issue == B.ISSUE:
+        return _sit_on_works(simulation, polity_id, row, matter, day, legitimacy, next_sitting)
     if not _s(matter.get("proposal")):  # no means to answer
         moved = max(0, min(100, legitimacy + G.effect(kit, "answered", 1, base=-K.CAUSES["answered"])))
         return [PolicyDecided(polity_id=polity_id, day=day, decision={"issue": issue, "outcome": "no means"},
@@ -194,6 +208,43 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
         f"{row.get('name') or polity_id} decides on {proposal_words(simulation, polity_id, outcome.passed)}."
 
 
+def _sit_on_works(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], matter: Mapping[str, Any],
+                  day: int, legitimacy: int, next_sitting: int) -> tuple[list[StateChange], str]:
+    """A sitting on a public work (building-and-places.md, 10.2): asked again whether it can be, then voted on. One
+    against something that pressed counts as an answer to it."""
+    from app.apps.rpg.rules.places.public_works import opened
+
+    name, target = _s(row.get("name")) or polity_id, _s(matter.get("target"))
+    words = B.proposal_words(simulation, target)
+    decision = {"issue": B.ISSUE, "target": target, "proposal": B.ISSUE}
+    if why := B.refusal(simulation, polity_id, target, day):
+        decision = {**decision, "outcome": B.NOT_NOW, "why": why}
+        return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, legitimacy=legitimacy,
+                              next_sitting=next_sitting)], f"{name} {put_off(words, why)}."
+    outcome = V.decide(simulation, polity_id, matter, day)
+    if outcome.vetoed:
+        return [PolicyVetoed(polity_id=polity_id, day=day, proposal=outcome.vetoed, votes=dict(outcome.votes),
+                             next_sitting=next_sitting)], f"The ruler of {name} vetoes {words}."
+    decision = {**decision, "votes": dict(outcome.votes), "outcome": "passed" if outcome.passed else "rejected",
+                **({"asked_for": matter["asked_for"]} if matter.get("asked_for") else {}),
+                **({"defied": list(outcome.defied)} if outcome.defied else {})}
+    if not outcome.passed:
+        return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, legitimacy=legitimacy,
+                              next_sitting=next_sitting)], f"{name} decides against {words}."
+    kit = _kit(row)
+    moved = legitimacy + (G.effect(kit, "answered", 1) if matter.get("asked_for") else 0) + \
+        sum(G.effect(kit, "defied", 1) for _ in outcome.defied)
+    settlement, kind = B.parsed(target)
+    return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, legitimacy=max(0, min(100, moved)),
+                          next_sitting=next_sitting), opened(simulation, settlement, kind, day)], \
+        f"{name} decides on {words}."
+
+
+def put_off(words: str, why: str) -> str:
+    """A public work that was announced and can't be opened: "puts off building a granary in Aldermoor: ..."."""
+    return f"puts off {words}: " + ("the treasury can't bear it now" if why == B.TREASURY else "it can't be done now")
+
+
 class _Folded:
     """The close's working state: the campaign with the close's changes so far applied, as a trial (nothing is
     saved). The first fold copies the campaign; later ones apply in place on that copy."""
@@ -217,8 +268,10 @@ def announced_ahead(row: Mapping[str, Any]) -> int:
     return max(1, min(I.ANNOUNCE_DAYS, _int(row.get("sits"), 7) - 1))
 
 
-def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange], list[str]]:
-    """Every polity's close of ``day``: its changes, and the word the hero hears of those whose ground they're in."""
+def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
+          ) -> tuple[list[StateChange], list[str]]:
+    """Every polity's close of ``day``: its changes, and the word the hero hears of those whose ground they're in.
+    ``hero_at``: ``""`` while the hero is on the road, where no word told in a town reaches them."""
     if not S.has_politics(simulation):
         return [], []
     from app.apps.rpg.rules.economy.market_trade import week
@@ -254,7 +307,7 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
                 if here or polity_id in ruled:
                     lines.append(f"{messenger or 'Word is posted: '}{row.get('name') or polity_id} sits in "
                                  f"{ahead} day{'s' if ahead != 1 else ''} on "
-                                 f"{ISSUE_WORDS.get(matter['issue'], matter['issue'])}."
+                                 f"{matter_words(simulation, matter)}."
                                  + (" Decide it at court, or your steward will." if polity_id in ruled else ""))
         if sitting == day:  # the sitting sees the day's legitimacy (section 10, step 11), and the sittings before it
             seen = state.fold([*pending, *mine])
@@ -322,7 +375,7 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
     # travelling by weight; the lines above stay as they are and mark nothing heard.
     from app.apps.rpg.rules.word.world import politics_word
 
-    changes += politics_word(simulation, state.now, changes, said, day=day)
+    changes += politics_word(simulation, state.now, changes, said, day=day, hero_at=hero_at)
     return changes, lines
 
 

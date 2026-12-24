@@ -241,3 +241,24 @@ def test_an_authors_redesign_changes_the_worlds_design_and_may_be_undone(designs
     assert (row["design"], row["undoable"], row["instructions"]) == (new, True, "An altar of salt")
     assert _do(database, lambda store: store.undo(context, world, "loc:shrine")) is True
     assert _do(database, lambda store: store.designs(context, [world]))[(world, "loc:shrine")]["design"] == shown
+
+
+@pytest.mark.postgres
+@requires_postgres
+def test_undoing_a_redesign_keeps_the_note_of_the_rooms_it_was_asked_for_with(designs_store, campaign_id):
+    """So a room the hero had built isn't drawn in again after they undid it (building-and-places.md, 9.1)."""
+    database, context, _ = designs_store
+    own = f"campaign:{campaign_id}"
+    shown = {"front": {"label": "Front room"}}
+    held = _do(database, lambda store: store.claim(context, own, "loc:house", world_id=None, campaign_id=campaign_id,
+                                                   instructions="[rooms: stable]"))
+    _do(database, lambda store: store.finish(context, own, "loc:house", design=shown, claim=held))
+    row = _do(database, lambda store: store.designs(context, [own]))[(own, "loc:house")]
+    assert row["instructions"] == "[rooms: stable]"
+    note = "Built onto it since: a forge. [rooms: forge, stable]"
+    claim = _do(database, lambda store: store.redesign(context, own, "loc:house", world_id=None, campaign_id=campaign_id,
+                                                       instructions=note, shown=shown))
+    _do(database, lambda store: store.finish(context, own, "loc:house", design={"front": {"label": "Forge"}}, claim=claim))
+    assert _do(database, lambda store: store.undo(context, own, "loc:house")) is True
+    row = _do(database, lambda store: store.designs(context, [own]))[(own, "loc:house")]
+    assert (row["design"], row["instructions"]) == (shown, "[rooms: forge, stable]")

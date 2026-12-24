@@ -37,6 +37,8 @@ SYSTEM_SECTIONS: tuple[dict[str, Any], ...] = (
     {"id": "polities", "label": "Polities", "group": "world", "page_kind": "document"},
     # What its people believe: creeds, cultures and the places' shares (belief-and-culture.md, section 13).
     {"id": "belief", "label": "Belief", "group": "world", "page_kind": "document"},
+    # Its plots, public works, ruins and what breaks or mends a building (building-and-places.md, section 12).
+    {"id": "place_works", "label": "Buildings and works", "group": "world", "page_kind": "document"},
     {"id": "scenarios", "label": "Scenarios", "group": "game-master", "page_kind": "collection"},
     {"id": "play", "label": "How It Plays", "group": "game-master", "page_kind": "document"},
     # The world's growth tree: its paths, skills, abilities and augments (ability-trees.md, Q-41).

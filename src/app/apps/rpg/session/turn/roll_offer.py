@@ -50,7 +50,8 @@ def offer_card(planned: Any, reading: Any) -> dict[str, Any]:
     if planned.mechanic == "check":
         return {"family": "check", "check": planned.reason,
                 **({"target_id": planned.target_id} if planned.target_id else {})}
-    return card_action(reading)
+    # What an act of a trade was asked about and agreed to goes along, or the roll would ask again (professions.md, 6.1).
+    return {**card_action(reading), **({"agreed": list(planned.agreed)} if planned.agreed else {})}
 
 
 def roll_offer(session: Mapping[str, Any], resolution: Any, card: Mapping[str, Any]) -> dict[str, Any] | None:

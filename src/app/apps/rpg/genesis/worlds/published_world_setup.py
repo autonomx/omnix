@@ -26,9 +26,10 @@ from .published_bestiary import (
     _THREAT_STATS as _THREAT_STATS, bestiary_mechanics, creature_habitats as creature_habitats,
     derived_behaviour as derived_behaviour, lore_choices, threat_stats as threat_stats,
 )
+from .published_items import published_items, published_words, taught, taught_patterns
 from .published_places import (
     _authored_providers, _label_from_id, _locations, _mapping, _npc_homes, _regions, _road_weather as _road_weather,
-    _role_services, _rows, _rows_or_texts, _service_offers, _stands_to_harm, _teaches, location_label,
+    _role_services, _rows, _rows_or_texts, _service_offers, _stands_to_harm, location_label,
     published_locations, published_routes, RECRUITABLE, region_play, WORLD_MODEL_SCHEMA,
 )
 
@@ -91,7 +92,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 **{key: [dict(row) for row in _rows_or_texts(character.get(key)) if isinstance(row, Mapping)]
                    for key in ("ties", "trades", "owes")},
                 # the powers they teach, each with its author's own price and hours or none (powers.md, section 9)
-                "teaches_powers": _teaches(character.get("teaches_powers")),
+                "teaches_powers": taught(character.get("teaches_powers"), "power"),
+                # and the makings they teach (professions.md, section 4)
+                "teaches_patterns": taught_patterns(character.get("teaches_patterns")),
             }.items() if value},
             # whether they heal, or don't, whatever their work is called (disease-and-medicine.md, 6)
             **({"heals": character["heals"]} if isinstance(character.get("heals"), bool) else {}),
@@ -180,46 +183,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         "schema_version": WORLD_MODEL_SCHEMA,
         "source": "published_world",
         "providers": providers,
-        "items": [
-            {"id": clean_text(item.get("id")), "name": clean_text(item.get("name")), "type": clean_text(item.get("type")),
-             "effect": clean_text(item.get("effect") or item.get("description")),
-             # How it is worn or wielded and fights, as the world wrote it (a slot and its numbers): a world's own
-             # gear, not only the kinds the engine knows by name.
-             **({"equipment": dict(_mapping(item.get("equipment")))} if _mapping(item.get("equipment")) else {}),
-             # food's and drink's own quality and size, as authored (needs.md)
-             **{key: item[key] for key in ("quality", "kcal", "ml") if isinstance(item.get(key), (str, int))
-                and item.get(key)},
-             # what its kind, rarity, level and value are read from (gear-and-items.md section 10): a unique stays one
-             **{key: item[key] for key in ("rarity", "kind", "level", "price", "price_copper")
-                if isinstance(item.get(key), (str, int, dict)) and not isinstance(item.get(key), bool) and item.get(key)},
-             # what one blow, shot or use costs in a fight, and how often a turn holds it (action-points.md, 3); how
-             # many uses a device holds (powers.md, section 3)
-             **{key: item[key] for key in ("points", "a_turn", "device_uses", "disguise_kit")
-                if isinstance(item.get(key), int) and not isinstance(item.get(key), bool) and item.get(key)},
-             # how many shots a weapon is loaded with (0: it isn't), and what reloading it costs (ammunition.md, 3)
-             **{key: item[key] for key in ("holds", "reload")
-                if isinstance(item.get(key), int) and not isinstance(item.get(key), bool)},
-             # what a weapon shoots, and which type shots are (ammunition.md, 2)
-             **({"ammunition": clean_text(item.get("ammunition"))} if clean_text(item.get("ammunition")) else {}),
-             # what hides who somebody is: a hood, or the dress of a group or a trade (stealth-and-intrigue.md, 4)
-             **({"covers": True} if item.get("covers") is True else {}),
-             **({"passes_for": clean_text(item.get("passes_for"))} if clean_text(item.get("passes_for")) else {}),
-             # the powers a writing holds (powers.md, section 9)
-             **({"teaches_powers": _teaches(item.get("teaches_powers"))} if _teaches(item.get("teaches_powers")) else {}),
-             # what using it does, where its author says so (gear-and-items.md section 8)
-             **({"use": {"effect": clean_text(_mapping(item["use"]).get("effect"))}}
-                if clean_text(_mapping(item.get("use")).get("effect")) else {}),
-             **({"properties": [clean_text(word) for word in item["properties"] if clean_text(word)]}
-                if isinstance(item.get("properties"), list) else {})}
-            for item in lore_rows(canon, "items")  # as authored, else the lore's (a world written as lore)
-            if clean_text(item.get("id"))
-        ],
-        # The world's own words for its items (gear-and-items.md section 2 and 5): type words, name words, rarity
-        # words, property words and materials, as its bundle writes them.
-        **({"gear_words": {key: value for key, value in _mapping(canon.get("gear_words")).items()
-                           if key in {"item_types", "item_words", "item_rarities", "property_words", "item_materials",
-                                      "ammunition"}}}
-           if _mapping(canon.get("gear_words")) else {}),
+        "items": published_items(canon),
+        **({"gear_words": published_words(canon)} if _mapping(canon.get("gear_words")) else {}),
         # The world's groups (its factions, unions, networks), by what the world says of them, for a question about
         # one ("what is the union?": the intent gate found none named in a world written as lore).
         # A group's leader (a person's id) is the story threads' to guard and to judge: naming them before the force
@@ -265,6 +230,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                        if value or key not in _SAID_ONLY} for row in sections.watch]} if sections.watch else {}),
         # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.
         **({"brokers": [row.model_dump(mode="json") for row in sections.brokers]} if sections.brokers else {}),
+        # Its recipes, special materials, what its places give and its words for trades (professions.md, 11).
+        **({"professions": sections.professions.kept()} if sections.professions.written() else {}),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.
         **({"currency": sections.currency.model_dump(mode="json")} if sections.currency else {}),
         # Its laws over trade (world-economy.md, 12); a world that writes none taxes its towns' markets.

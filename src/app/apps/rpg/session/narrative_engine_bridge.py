@@ -31,7 +31,7 @@ from app.apps.rpg.genesis.forge.turn_grounding import (
     narrative_grounding_footer,
 )
 from app.apps.rpg.session.narration_facts import (
-    _fact_claims, _health, _life_facts, _market_words, _minor_names, _purse_left, _world_money,
+    _fact_claims, _health, _life_facts, _market_words, _minor_names, _places, _purse_left, _world_money,
 )
 from app.apps.rpg.session.first_telling import FirstTelling, note_first_telling
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
@@ -391,6 +391,7 @@ def _request(
             **_life_facts(_mapping(result.get("session"))),
             **_health(_mapping(result.get("session"))),
             **_fact_claims(_mapping(result.get("session"))),
+            **_places(_mapping(result.get("session"))),
             **_known_stories(result),
             **_looked_into(result),
             **_reputation_here(result),

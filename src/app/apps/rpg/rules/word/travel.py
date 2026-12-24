@@ -122,6 +122,7 @@ def route_edges(world: Mapping[str, Any]) -> list[_Edge]:
 
 def _edges(simulation: Mapping[str, Any], minute: int | None) -> dict[str, list[tuple[int, str]]]:
     from app.apps.rpg.rules.economy.routes import CLOSED
+    from app.apps.rpg.rules.places.standing import eased, eased_roads
     from app.apps.rpg.rules.ways import road_open
 
     world = world_of(simulation)
@@ -130,7 +131,7 @@ def _edges(simulation: Mapping[str, Any], minute: int | None) -> dict[str, list[
 
     for row in _l(world.get("routes")):
         status[route_id_of(_d(row))] = _s(_d(row).get("status")).casefold()
-    besieged = _besieged(simulation)
+    besieged, mended = _besieged(simulation), eased_roads(simulation, None if minute is None else minute // (24 * 60))
     out: dict[str, list[tuple[int, str]]] = {}
     for edge in route_edges(world):
         if status.get(edge.route_id, "") in CLOSED:
@@ -140,7 +141,9 @@ def _edges(simulation: Mapping[str, Any], minute: int | None) -> dict[str, list[
             continue
         if road_open(edge, simulation, minute, ways=ALL_WAYS, access=False):
             continue
-        out.setdefault(edge.from_location, []).append((max(1, edge.minutes), edge.to_location))
+        minutes = max(1, edge.minutes)
+        out.setdefault(edge.from_location, []).append((eased(minutes) if edge.route_id in mended else minutes,
+                                                       edge.to_location))
     return out
 
 

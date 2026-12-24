@@ -88,8 +88,11 @@ def step_address(quest_id: str, step_id: str, way: int) -> str:
 
 
 def _is_given(condition: Mapping[str, Any], change: ItemRemoved) -> bool:
-    """Whether this item, handed over, is what a ``give`` asks for, to whom it asks."""
-    target = _s(condition.get("target"))
+    """Whether this item, handed over, is what a ``give`` asks for, to whom it asks; one that has to be made for the
+    quest (``made_for``) is only the piece whose id ends in it (professions.md, 9)."""
+    target, made_for = _s(condition.get("target")), _s(condition.get("made_for"))
+    if made_for and not change.item_id.endswith(f"!{made_for}"):
+        return False
     return bool(change.to_npc and _s(condition.get("give")) in {change.definition_id, change.item_id} - {""}
                 and (not target or change.to_npc == target))
 
@@ -329,7 +332,9 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                 lines.append(told)
             if stage < len(steps):  # the last step is told by the quest's completion
                 lines.append(QuestNotice(f"{title}: {_stop(done)} Next: {_stop(following)}"))
-        dead = _dead_end(simulation, steps[stage], counts) if stage < len(steps) else ""
+        # an order whose shopkeeper died is nobody's failure: ``crafts/orders.turn`` ends it (professions.md, 9)
+        dead = (_dead_end(simulation, steps[stage], counts)
+                if stage < len(steps) and not isinstance(quest.get("order"), Mapping) else "")
         if dead:  # judged after the turn's own steps: what they gave before they died counts
             _fail(simulation, quest, facts, dead, changes, lines)
             continue

@@ -109,6 +109,7 @@ def compile_world(source: dict[str, Any]) -> dict[str, Any]:
             },
         ),
         by_map,
+        world,
     )
     if not release.certification.get("launch_ready"):
         raise ValueError(f"the world {world['id']} is not launch ready: {release.certification.get('missing_requirements')}")

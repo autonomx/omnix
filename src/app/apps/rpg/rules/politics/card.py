@@ -66,7 +66,7 @@ def polity_card(simulation: Mapping[str, Any], place: str, *, met: Mapping[str, 
 
 def _standing(simulation: Mapping[str, Any], pid: str, place: str, names: Mapping[str, str]) -> dict[str, Any]:
     """A polity's policies at ``place``, its relations, vassalages and wars, and its next sitting."""
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
+    from app.apps.rpg.rules.politics.day import matter_words, proposal_words
 
     from app.apps.rpg.rules.crime import forbidden
 
@@ -102,7 +102,7 @@ def _standing(simulation: Mapping[str, Any], pid: str, place: str, names: Mappin
         out["wars"] = wars
     if row.get("next_sitting") is not None:
         out["sitting"] = {"day": int(row.get("next_sitting") or 0),
-                          **({"matter": ISSUE_WORDS.get(_s(matter.get("issue")), _s(matter.get("issue"))),
+                          **({"matter": matter_words(simulation, matter),
                               "proposals": [proposal_words(simulation, pid, name) for name in
                                             (_s(matter.get("proposal")), _s(matter.get("alternative"))) if name]}
                              if matter else {})}
@@ -127,7 +127,8 @@ def _payments(obligation: Mapping[str, Any], day: int) -> int:
 def court_cards(simulation: Mapping[str, Any], *, day: int) -> list[dict[str, Any]]:
     """The court card of each polity the hero rules."""
     from app.apps.rpg.rules.politics import government, war
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, matter_words, proposal_words
+    from app.apps.rpg.rules.politics.works_matter import ISSUE as WORKS
 
     if not S.has_politics(simulation):
         return []
@@ -152,10 +153,11 @@ def court_cards(simulation: Mapping[str, Any], *, day: int) -> list[dict[str, An
         card = {"polity": _s(row.get("name")) or pid, "office": _s(_d(_d(row.get("offices")).get(office)).get("title")),
                 "treasury": _treasury(book, pid), "due": len(due),
                 "due_total": sum(int(ob.get("amount") or 0) * times for ob, times in due), "forces": forces,
-                "orders": {ISSUE_WORDS.get(_s(key), _s(key)): proposal_words(simulation, pid, _s(value))
+                "orders": {ISSUE_WORDS.get(_s(key), _s(key)): (  # an order on works is a yes or a no to any
+                    ("yes" if _s(value) else "no") if _s(key) == WORKS else proposal_words(simulation, pid, _s(value)))
                            for key, value in sorted(_d(row.get("orders")).items())}}
         if matter:
-            card["matter"] = {"issue": ISSUE_WORDS.get(issue, issue), "sitting": int(matter.get("sitting") or 0),
+            card["matter"] = {"issue": matter_words(simulation, matter), "sitting": int(matter.get("sitting") or 0),
                               "proposals": [proposal_words(simulation, pid, name) for name in
                                             (_s(matter.get("proposal")), _s(matter.get("alternative"))) if name],
                               "blocs": blocs}

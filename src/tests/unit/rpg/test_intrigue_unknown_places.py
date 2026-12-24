@@ -27,7 +27,7 @@ RPG = Path(__file__).resolve().parents[3] / "app" / "apps" / "rpg"
 ASKS = {  # asks ``captives.unknown_place`` itself, or is handed it
     "rules/routines.py", "rules/dialogue/plan.py", "rules/powers/workings.py", "session/turn/resolution.py",
     "session/turn/suggestions.py", "rules/intrigue/captives.py", "rules/quest/record.py", "rules/player/requests.py",
-    "rules/dialogue/quests_told.py"}
+    "rules/dialogue/quests_told.py", "rules/places/clearing.py"}
 HERE = {  # only who is at the hero's own place, or at a place somebody already stands in
     "rules/ambient_talk_topics.py", "rules/arc/acts.py", "rules/crime/court_moves.py", "rules/crime/discover.py",
     "rules/crime/notice.py", "rules/crime/places.py", "rules/crime/reach.py", "rules/crime/scene.py",
@@ -39,7 +39,8 @@ HERE = {  # only who is at the hero's own place, or at a place somebody already 
 OWN = {  # the world's own days: who meets, learns, works and tells whom, nothing of it said with a place
     "rules/aspirations/day.py", "rules/aspirations/lessons.py", "rules/social/together.py",
     "rules/undertakings/doubts.py", "rules/undertakings/moves.py", "rules/undertakings/played.py",
-    "rules/undertakings/steps.py", "rules/word/day.py"}
+    "rules/undertakings/steps.py", "rules/word/day.py",
+    "rules/places/condition.py"}  # and who gets out of a building that has just fallen
 CREATURES = {"rules/ecology.py", "rules/exploration.py", "rules/combat/meetings.py"}  # the ecology's own, of beasts
 
 

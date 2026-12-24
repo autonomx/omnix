@@ -454,9 +454,10 @@ def _sell_to_market(simulation: Mapping[str, Any], market: str, definition: str,
 
 def _seize(simulation: Mapping[str, Any], key: str, row: dict[str, Any], owed: int) -> tuple[list[Any], list[str]]:
     """The hero's coin, then trade goods, then holdings, taken for a debt 28 days late; what is left stays owed."""
-    from app.apps.rpg.foundation.state.changes import HoldingChanged, ItemRemoved, PurseChanged, RegardChanged
+    from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, RegardChanged
     from app.apps.rpg.rules.economy import property as _property
     from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.places.bought import repair_cost
 
     lender, name = _s(row.get("lender")), _name(simulation, _s(row.get("lender_id")))
     market = _s(row.get("market")) or market_trade.market_here(simulation)
@@ -487,10 +488,10 @@ def _seize(simulation: Mapping[str, Any], key: str, row: dict[str, Any], owed: i
         if (_s(holding.get("state")) != _property.HELD or _s(holding.get("tenure")) != _property.OWN
                 or _s(holding.get("kind")) == _property.STAKE):  # a stake is coin in another's trade: not taken
             continue
-        value = F.share(_int(holding.get("price")), F.SELL_BACK_K)
-        changes.append(HoldingChanged(holding_id=holding_id, record={**holding, "state": _property.SEIZED,
-                                                                     "seized_by": lender},
-                                      profile=_property.closed_profile(simulation, holding, owner=lender)))
+        value = F.share(_int(holding.get("price")), F.SELL_BACK_K) - repair_cost(simulation, _s(holding.get("place_id")))
+        if value <= 0:  # a ruin nobody would have for a debt
+            continue
+        changes += _property.ended(simulation, holding_id, holding, _property.SEIZED, owner=lender, spent=spent)
         owed = max(0, owed - value)
         taken.append(_property.title(simulation, holding))
     changes.append(LoanChanged(loan_id=key, record={**row, "owed": owed, "state": SEIZED if owed <= 0 else DEFAULTED,

@@ -39,6 +39,7 @@ TREATMENTS = (DRESS, SET, NURSE, DOSE, EXAMINE)
 WHICH = "Do you dress a wound, set a limb, nurse, give a remedy, or look them over?"
 DIFFICULTY = {DRESS: 10, SET: 13, NURSE: 12, EXAMINE: 10}
 NURSE_GRAVE = 14
+INFIRMARY = 2  # easier, for the hero and a healer alike, in a settlement with one (building-and-places.md, 10.1)
 MINUTES = {DRESS: 15, SET: 30, NURSE: 60, DOSE: 5, EXAMINE: 10}
 SUPPLY = {DRESS: BANDAGE, SET: SPLINT}
 HEALER_BONUS = 6 + 2  # their craft, and the kit every healer carries
@@ -227,7 +228,20 @@ def _wound(who: _Patient) -> tuple[dict[str, Any] | None, str]:
 
 def _aim(simulation: _Row, who: _Patient, treatment: str, ailment: str, now: int
          ) -> tuple[dict[str, Any] | None, str, int]:
-    """What a rolled treatment goes to, why it goes to nothing, and how hard it is."""
+    """What a rolled treatment goes to, why it goes to nothing, and how hard it is: less in a settlement with an
+    infirmary."""
+    target, why, difficulty = _aimed(simulation, who, treatment, ailment, now)
+    return target, why, max(0, difficulty - _infirmary(simulation))
+
+
+def _infirmary(simulation: _Row) -> int:
+    from app.apps.rpg.rules.places import standing
+
+    return INFIRMARY if standing.stands_at(simulation, routines.hero_location(simulation), standing.INFIRMARY) else 0
+
+
+def _aimed(simulation: _Row, who: _Patient, treatment: str, ailment: str, now: int
+           ) -> tuple[dict[str, Any] | None, str, int]:
     if treatment == DRESS:
         return *_wound(who), DIFFICULTY[DRESS]
     if treatment == SET:
@@ -578,7 +592,7 @@ def _asked_dose(ask: _Asked, ailment: str) -> Treated:
     dose_fee, look_fee = fee(simulation, ask.healer, DOSE), fee(simulation, ask.healer, EXAMINE)
     if refused := ask.barred(dose_fee if known else max(dose_fee, look_fee)):
         return refused
-    band, figures = ask.roll(EXAMINE, DIFFICULTY[EXAMINE])
+    band, figures = ask.roll(EXAMINE, DIFFICULTY[EXAMINE] - _infirmary(simulation))
     found = _known(who, now)
     lines = [f"{ask.name} looks {who.says('you', '{}')} over ({figures}).", _seen(simulation, who, _after(who, found), now)]
     minutes, notes, supply = _took(EXAMINE, band), [], ""

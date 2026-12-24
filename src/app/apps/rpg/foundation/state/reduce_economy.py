@@ -177,6 +177,17 @@ def _holding_changed(book: dict[str, Any], change: HoldingChanged) -> dict[str, 
     return out
 
 
+def _owned_place(writer: _Writer, change: HoldingChanged) -> None:
+    """The place a holding stands on says whose it is: the hero's while they hold it, nobody's after
+    (building-and-places.md, 8.3)."""
+    place = str(change.record.get("place_id") or "")
+    path = ("simulation_state", "world_model", "locations", place)
+    if place and isinstance(writer.get(path), dict):
+        owner = "player" if change.record.get("state") == "held" else ""
+        if str(writer.get((*path, "owner_id")) or "") != owner:
+            writer.set((*path, "owner_id"), owner)
+
+
 def _law_recorded(book: dict[str, Any], change: LawRecorded) -> dict[str, Any]:
     law = dict(book.get(_book.LAW) or {})
     law[change.scope] = copy_state(change.record)
@@ -192,9 +203,13 @@ def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
         raise ChangeRejected(f"the economy stands at day {last}: day {change.from_day} is not the next")
     out = dict(book)
     for part, rows in ((_book.HOLDERS, change.holders), (_book.HOUSEHOLDS, change.households),
-                       (_book.TREASURIES, change.treasuries), (_book.CONTRACTS, change.contracts)):
+                       (_book.TREASURIES, change.treasuries), (_book.CONTRACTS, change.contracts),
+                       (_book.WORKS, change.works), (_book.SURPLUS, change.surplus),
+                       (_book.GROWTH, change.growth)):
         if rows:
             out[part] = {**(book.get(part) if isinstance(book.get(part), dict) else {}), **copy_state(rows)}
+    if change.works_dropped:
+        out[_book.WORKS] = {key: row for key, row in out[_book.WORKS].items() if key not in change.works_dropped}
     if change.caravans is not None:
         out[_book.CARAVANS] = copy_state(change.caravans)
     if change.events is not None:
@@ -241,6 +256,7 @@ def apply_economy(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 -
         _book_moved(writer, lambda book: _loan_changed(book, change))
     elif isinstance(change, HoldingChanged):
         _book_moved(writer, lambda book: _holding_changed(book, change))
+        _owned_place(writer, change)
     elif isinstance(change, LawRecorded):
         _book_moved(writer, lambda book: _law_recorded(book, change))
     elif isinstance(change, TradeRemembered):

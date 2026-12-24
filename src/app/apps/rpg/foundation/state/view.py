@@ -31,8 +31,9 @@ from .sections import (
     HealthSection,
     HomesSection,
     CharactersSection,
-    ConductSection,
+    ConductSection, CraftsSection,
     LaterFactsSection,
+    PlaceWorksSection,
     UndertakingsSection,
     KnowledgeSection,
     LawSection,
@@ -196,8 +197,16 @@ class CampaignStateView:
         return LaterFactsSection.from_document(self.document)
 
     @cached_property
+    def place_works(self) -> PlaceWorksSection:
+        return PlaceWorksSection.from_document(self.document)
+
+    @cached_property
     def conduct(self) -> ConductSection:
         return ConductSection.from_document(self.document)
+
+    @cached_property
+    def crafts(self) -> CraftsSection:
+        return CraftsSection.from_document(self.document)
 
     @cached_property
     def intrigue(self) -> IntrigueSection:

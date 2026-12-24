@@ -421,6 +421,20 @@ class NarrativeValidator:
                         "unsupported_fact_claim", "The prose says something has changed that nothing in this turn or "
                         f"in what the player knows bears out: {', '.join(wrong)}.", block.block_id))
 
+        places = request.metadata.get("place_facts")
+        if isinstance(places, Mapping) and places:  # a building in ruins or whole (building-and-places.md, 13)
+            from app.apps.rpg.rules.places.claims import claimed as claimed_places
+
+            told = [record.content for record in evidence]
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:  # a person may be wrong about it; the narrator may not
+                    continue
+                wrong = claimed_places(block.text, places, told)
+                if wrong:  # as above: the same words, untrue or unheard of
+                    issues.append(ValidationIssue(
+                        "unsupported_place_claim", "The prose says of a place what nothing in this turn or in what the "
+                        f"player knows bears out: {', '.join(wrong)}.", block.block_id))
+
         claim_issues, claim_metadata = validate_claims(
             request,
             plan,

@@ -1,0 +1,14 @@
+{"id": "craft-0001", "scene": "market_trades", "input": "I make a hedging axe at Elara's forge.", "family": "craft", "target": "hedging-axe", "slots": {"craft": ["make"]}, "tags": ["craft", "make"]}
+{"id": "craft-0002", "scene": "market_trades", "input": "I'd like to forge myself a new Hedging Axe here, with my own metal and wood.", "family": "craft", "target": "hedging-axe", "slots": {"craft": ["make"]}, "tags": ["craft", "make"]}
+{"id": "craft-0003", "scene": "market_trades", "input": "I take the caravan guard's sword apart to see how it is made.", "family": "craft", "target": "*", "slots": {"craft": ["take_apart"]}, "tags": ["craft", "take_apart"]}
+{"id": "craft-0004", "scene": "market_trades", "input": "Time to break my hunting bow down for its parts.", "family": "craft", "target": "*", "slots": {"craft": ["take_apart"]}, "tags": ["craft", "take_apart"]}
+{"id": "craft-0005", "scene": "market_trades", "input": "Elara, teach me some smithing.", "family": "craft", "target": "elara", "slots": {"craft": ["lesson"]}, "tags": ["craft", "lesson"]}
+{"id": "craft-0006", "scene": "market_trades", "input": "Tomas, would you give me a lesson in carpentry? I'll pay for the hour.", "family": "craft", "target": "tomas", "slots": {"craft": ["lesson"]}, "tags": ["craft", "lesson"]}
+{"id": "craft-0007", "scene": "market_trades", "input": "I'm done with smithing. I give the trade up for good.", "family": "craft", "target": "", "slots": {"craft": ["leave"], "trade": ["smithing"]}, "tags": ["craft", "leave"]}
+{"id": "craft-0008", "scene": "market_trades", "input": "I work on the caravan guard's sword myself, to put a better edge on it.", "family": "craft", "target": "*", "slots": {"craft": ["improve"]}, "tags": ["craft", "improve"]}
+{"id": "craft-0009", "scene": "market_trades", "input": "I sit down with the boreal longbow and study how a master put it together.", "family": "craft", "target": "*", "slots": {"craft": ["study"]}, "tags": ["craft", "study"]}
+{"id": "craft-0010", "scene": "market_trades", "input": "Elara, show me how a caravan guard's sword is made, step by step.", "family": "craft", "target": "*", "slots": {"craft": ["pattern"]}, "tags": ["craft", "pattern"]}
+{"id": "craft-0011", "scene": "market_trades", "input": "Elara, what could you teach me?", "family": "talk", "target": "elara", "also": ["ask"], "tags": ["craft", "no_act"]}
+{"id": "craft-0012", "scene": "market_trades", "input": "How long have you been a smith, Elara?", "family": "talk", "target": "elara", "also": ["ask"], "tags": ["craft", "no_act"]}
+{"id": "craft-0013", "scene": "market_trades", "input": "Tomas, who taught you to work wood?", "family": "talk", "target": "tomas", "also": ["ask"], "tags": ["craft", "no_act"]}
+{"id": "craft-0014", "scene": "market_trades", "input": "That's a fine axe you made, Elara.", "family": "talk", "target": "elara", "also": ["ask"], "tags": ["craft", "no_act"]}

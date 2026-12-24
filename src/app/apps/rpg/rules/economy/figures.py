@@ -113,7 +113,6 @@ OPENING_HOURS = 4  # each employer takes on a hand for up to this many hours a d
 WORK_HOURS_A_DAY = 10  # paid work a day, at most
 WORK_WELL_K = 1500  # the work went well: the wage times this
 WORK_POORLY_K = 750  # the work went badly
-GATHER_UNITS = 3  # materials a successful search at a site finds (one more on a strong one)
 GATHER_MINUTES = 120
 STATION_RENT_K = 2000  # a crafting station's rent an hour: the hourly wage times this
 RECIPE_INPUT_K = 800  # a recipe's inputs are worth this share of its output at base prices: the output never beats
@@ -206,7 +205,7 @@ def week_of(day: int, days: int = WEEK) -> int:
 __all__ = ["ARREARS_WEEKS", "BASE", "BOUNTY_AFTER_OFFENCES", "BOUNTY_K", "BUFFER_DAYS", "BULK", "CARAVAN_BULK",
            "CARAVAN_KEPT_DAYS", "CART", "CLASSES", "DEFAULT_CLASS", "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K",
            "FACTOR_MIN_K", "FACTOR_WIDEST_K", "FAIR_DAYS", "FAIR_DAYS_MOST", "FENCE_K", "FINE_K", "FLOOR_OVER_BID_K",
-           "FOREST_SITES", "GATHER_MINUTES", "GATHER_UNITS", "GROUPS", "GUARDS_K", "GUARD_FROM_DANGER",
+           "FOREST_SITES", "GATHER_MINUTES", "GROUPS", "GUARDS_K", "GUARD_FROM_DANGER",
            "GUARD_PER_DAY", "HAND_BULK", "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS",
            "HERO_LEND_DAYS_LEAST", "HERO_LEND_DAYS_MOST", "HERO_LEND_RATE_K", "HOUSEHOLDS", "HOUSEHOLD_START_DAYS",
            "JOURNEYS_AT_NORMAL", "K", "LABOUR_CEILING_K", "LATE_REGARD", "LATE_REGARD_SEIZED", "LAW_RATE_MOST_K",

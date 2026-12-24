@@ -39,12 +39,16 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStatusChanged,
     QuestStepCompleted,
     RegardChanged,
+    PatternLearned,
     RomanceEnded,
     RomanceStageChanged,
     StateChange,
+    TradeChanged,
+    TradeLeft,
     Wed,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.crafts import trades
 from app.apps.rpg.rules.economy import currency
 from app.apps.rpg.rules.health import course, words as health_words
 from app.apps.rpg.rules.health.effects import rows_of
@@ -53,7 +57,7 @@ from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.interactions import ammunition
 
 FactKind = Literal["coin", "item", "health", "condition", "experience", "level", "quest", "offer", "check", "regard",
-                   "fight"]
+                   "fight", "craft"]
 Tone = Literal["gain", "loss", "neutral"]
 _BANDS = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
 
@@ -189,8 +193,9 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                  and change.status == "active" and change.quest_id not in finished}
 
     def item(item_id: str, definition_id: str = "") -> str:
-        # The last of a stack has left the pack: its name is its definition's (a piece's id is that id and a mark).
-        kind = definition_id or item_id.split("~", 1)[0]
+        """A piece's name; one gone from the pack by its definition's: a piece's own id is that and a mark, or names an
+        order or a theft."""
+        kind = definition_id or item_id.split("~", 1)[0].split("!", 1)[0]
         return items.get(item_id) or items.get(kind) or kind.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ")
 
     def quest(quest_id: str) -> str:
@@ -215,7 +220,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
         elif isinstance(change, ItemPickedUp):
             facts.append(OutcomeFact(kind="item", text=f"+{item(change.item_id)}", tone="gain"))
         elif isinstance(change, (ItemRemoved, ItemDropped)):
-            facts.append(OutcomeFact(kind="item", text=f"-{item(change.item_id, getattr(change, 'definition_id', ''))}"
+            facts.append(OutcomeFact(kind="item", text=f"-{item(change.item_id, _s(getattr(change, 'definition_id', '')))}"
                                      + (f" x{change.quantity}" if change.quantity > 1 else ""), tone="loss"))
         elif isinstance(change, HpChanged) and change.delta:
             facts.append(OutcomeFact(kind="health", text=f"{'+' if change.delta > 0 else ''}{change.delta} health",
@@ -240,6 +245,13 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                 facts.append(OutcomeFact(kind="condition", text=f"{name}: {', '.join(kinds) or 'recovered'}", tone="gain"))
         elif isinstance(change, ExperienceGained) and change.amount:
             facts.append(OutcomeFact(kind="experience", text=f"+{change.amount} experience", tone="gain"))
+        elif isinstance(change, PatternLearned):
+            facts.append(OutcomeFact(kind="craft", text=f"You can make now: {item(change.definition_id)}", tone="gain"))
+        elif isinstance(change, TradeChanged) and change.reached:
+            facts.append(OutcomeFact(kind="craft", text=f"{change.reached.capitalize()} in {trades.word(simulation, change.trade)}",
+                                     tone="gain"))
+        elif isinstance(change, TradeLeft):
+            facts.append(OutcomeFact(kind="craft", text=f"Given up: {trades.word(simulation, change.trade)}", tone="loss"))
         elif isinstance(change, LevelReached):
             facts.append(OutcomeFact(kind="level", text=f"Level {change.level}", tone="gain"))
         elif isinstance(change, QuestOffered):
