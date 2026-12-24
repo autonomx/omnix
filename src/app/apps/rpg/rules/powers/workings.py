@@ -19,6 +19,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CompanionHpChanged, HpChanged, RideMarked, StateChange, WorkingDone
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use, checks
 from app.apps.rpg.rules.combat.fighters import companions, hero_hp, skills_of
 from app.apps.rpg.rules.combat.runtime_core import combat_seed
@@ -172,8 +173,10 @@ def finish(document: Mapping[str, Any], ability: Mapping[str, Any], work: Workin
                                                seed, on=work.on, again=again))
     band, done = rolled.band, rolled.band in DONE
     _supply, count = contract.supply_of(ability)
+    # Its use teaches on top of what its roll has taught, when both are practice in one skill.
+    practised = [change for change in rolled.changes if change.type == "skill_progressed"]
     changes: list[StateChange] = [*rolled.changes, *ability_use.spend(
-        document, ability, turn_key=turn_key, supplies=None if done else count - count // 2, teaches=not again)]
+        reduce(document, practised)[0] if practised else document, ability, turn_key=turn_key, supplies=None if done else count - count // 2, teaches=not again)]
     lines = [*rolled.lines, *paying.told(changes)]
     if not done:
         lines.append(f"{power.name} comes to nothing." + (" Half of what it takes is saved." if count > 1 else ""))

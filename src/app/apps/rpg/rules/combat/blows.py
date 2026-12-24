@@ -63,7 +63,9 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + pressed}
     target = participant(combat, target_id)
     causes = _causes(combat, actor_id, target, kind=kind, given=causes, ranged=ranged)
-    fresh = fight_perks.fresh(simulation, combat, target_id) if actor_id == "player" and kind != "power" and not attack else None
+    # A blow of the hero's weapon alone: not a power, though the weapon carries it, nor a bomb (perks-and-styles.md, 4.2).
+    own_weapon = actor_id == "player" and power is None and not attack
+    fresh = fight_perks.fresh(simulation, combat, target_id) if own_weapon else None
     if fresh:
         causes = (*causes, "fresh_foe")
     nth = (number,) if number > 1 else ()
@@ -124,7 +126,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     after = max(0, before - damage)
     target["hp"] = after
     hurt(combat, target, before - after)
-    if actor_id == "player" and kind != "power":
+    if own_weapon:
         fight_perks.tried(combat, target_id)
     if after <= 0:
         target["status"] = "defeated"
@@ -155,7 +157,8 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
         if damage * 2 > int(target.get("max_hp") or 20):  # a crushing blow may leave more, at the fight's end
             target["crushed"] = True
         blow["wounded"] = True
-    combat.setdefault("combat_log", []).append({"kind": kind, "round": int(combat.get("round") or 1), **blow})
+    combat.setdefault("combat_log", []).append({"kind": kind, "round": int(combat.get("round") or 1), **blow,
+                                                **({"bomb": True} if actor_id == "player" and attack else {})})
     if actor_id == "player":  # the hero's blow as its dice show it (dice.md): the attack, and its damage when it lands
         shown = [die(f"{DICE_LABELS.get(kind, 'Attack')} · {_s(target.get('name')) or 'the foe'}", roll, bonus=total - roll, against=defense,
                      against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True,

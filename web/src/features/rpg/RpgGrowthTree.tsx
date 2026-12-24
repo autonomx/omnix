@@ -7,6 +7,7 @@ import { RpgGrowthStars } from './RpgGrowthStars';
 import { rpgGrowthView, setRpgGrowthView, type GrowthViewKind } from './rpgGrowthViewSetting';
 import {
   GROWTH_STATE_WORDS,
+  abilityLabel,
   layoutPath,
   needsLine,
   plural,
@@ -246,7 +247,7 @@ function AbilityNode({ ability, onSelect, selected }: { ability: GrowthAbility; 
       : ability.state === 'closed' ? 'Closed by another mastery' : needsLine(ability.needs);
   return (
     <button
-      aria-label={`${ability.name}: ${GROWTH_STATE_WORDS[ability.state]}`}
+      aria-label={abilityLabel(ability)}
       aria-pressed={selected}
       className={`rpg-growth-ability rpg-growth-${ability.state}${ability.capstone || ability.mastery ? ' rpg-growth-capstone' : ''}`}
       onClick={onSelect}

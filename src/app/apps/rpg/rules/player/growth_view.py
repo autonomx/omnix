@@ -46,11 +46,19 @@ def _way(document: Mapping[str, Any], ability: Mapping[str, Any], known: set[str
         row = _d(_d(player.get("skills")).get(skill_id))
         held = _tree.hero_rank(row)
         if rank > held:
-            ranks.append({"skill_id": skill_id, "name": _s(row.get("name")) or skill_id, "rank": rank, "more": rank - held})
+            ranks.append(_rank_asked(row, skill_id, rank))
     return {"steps": [_s(rows[step].get("name")) or step for step in steps], "ranks": ranks,
-            "level": max((int(rows[step].get("level_required") or 1) for step in steps), default=1),
+            "level": max([1, *(int(rows[step].get("level_required") or 1) for step in steps), *(row["rank"] - 1 for row in ranks)]),
             "points": sum(_tree.ability_cost(rows[step]) for step in steps)
             + _tree.POINT_COST["skill"] * sum(row["more"] for row in ranks)}
+
+
+def _rank_asked(row: Mapping[str, Any], skill_id: str, rank: int) -> dict[str, Any]:
+    """A rank on the way to something: how many ranks still to buy (``more``), and the practice still to earn for them."""
+    earned = progression.practiced_to(row)
+    practice = sum(_tree.practice_needed(number) for number in range(earned, rank)) - int(row.get("xp") or 0) if rank > earned else 0
+    return {"skill_id": skill_id, "name": _s(row.get("name")) or skill_id, "rank": rank, "more": rank - _tree.hero_rank(row),
+            "practice": max(0, practice)}
 
 
 def _skill(tree: Mapping[str, Any], player: Mapping[str, Any], skill_id: str, skill: Mapping[str, Any]) -> dict[str, Any]:
@@ -69,9 +77,8 @@ def _skill(tree: Mapping[str, Any], player: Mapping[str, Any], skill_id: str, sk
         ranks.append({"rank": number, "state": state, "effects": _tree.rank_summary(skill, number, tree),
                       "needs": _needs(wanting),
                       # The whole way to a rank beyond the next, as an ability's (perks-and-styles.md, 6).
-                      "way": ({"steps": [], "ranks": [{"skill_id": skill_id, "name": _s(skill.get("name")) or skill_id,
-                                                       "rank": number, "more": number - rank}],
-                               "level": 1, "points": _tree.POINT_COST["skill"] * (number - rank)}
+                      "way": ({"steps": [], "ranks": [{**_rank_asked(row, skill_id, number), "name": _s(skill.get("name")) or skill_id}],
+                               "level": number - 1, "points": _tree.POINT_COST["skill"] * (number - rank)}
                               if number > rank + 1 else None)})
     return {
         "skill_id": skill_id, "name": _s(skill.get("name")) or skill_id, "role": _s(skill.get("role")),

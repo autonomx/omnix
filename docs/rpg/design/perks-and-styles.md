@@ -468,8 +468,8 @@ see for itself that its caller sets another time, and then `quick_work` would be
   - **the hero has already tried a blow at this foe.** A miss counts.
 
   The advantage is there only while neither is set. The foe is the one actually struck, after anyone guarding has
-  stepped in. A power of the hero's neither has the advantage nor counts as a tried blow, but if it hurts, the first
-  mark is set.
+  stepped in. A power of the hero's, even one the weapon carries, and a thrown bomb neither have the advantage nor
+  count as a tried blow, but if they hurt, the first mark is set.
 
   A foe's health falls in three places on `main` (`blows.strike`, a condition at the start of a turn in
   `runtime_turns.py`, and a power's backlash in `powers/risk.py`). Fight tactics adds a fourth, `ground_harm.py`. **All

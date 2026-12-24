@@ -1,7 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { GrowthSelection } from './RpgGrowthDetail';
 import { RpgGrowthPractice } from './RpgGrowthPractice';
-import { GROWTH_STATE_WORDS, type GrowthNodeState, type GrowthPath } from './rpgGrowthModel';
+import { abilityLabel, GROWTH_STATE_WORDS, type GrowthNodeState, type GrowthPath } from './rpgGrowthModel';
 import { constellations, hasKept, kept, starPoints, twoLines, type Constellation, type StarFilter } from './rpgStarLayout';
 import './RpgGrowthStars.css';
 
@@ -102,7 +102,7 @@ function StarMap({ filter, onPoint, onSelect, selection, stars }: {
         {stars.abilities.map(({ ability, x, y }) => (
           <Star
             key={ability.id}
-            label={`${ability.name}: ${GROWTH_STATE_WORDS[ability.state]}`}
+            label={abilityLabel(ability)}
             node={{ kind: 'ability', abilityId: ability.id }}
             off={!kept(filter, ability.state)}
             onPoint={onPoint}

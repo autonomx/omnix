@@ -39,7 +39,8 @@ export interface GrowthStyle {
 /** The whole way to an ability from where the hero is: what is still to learn, the ranks it asks for, the points. */
 export interface GrowthWay {
   steps: string[];
-  ranks: Array<{ name: string; rank: number }>;
+  /** The ranks it asks for, each with the practice still to earn for it. */
+  ranks: Array<{ name: string; rank: number; practice: number }>;
   level: number;
   points: number;
 }
@@ -279,7 +280,7 @@ function growthWay(raw: unknown): GrowthWay | undefined {
   const steps = list(way?.steps).map(String).filter(Boolean);
   const ranks = list(way?.ranks).map((row) => {
     const rank = recordValue(row) ?? {};
-    return { name: firstString(rank.name, rank.skill_id) ?? '', rank: firstNumber(rank.rank) ?? 1 };
+    return { name: firstString(rank.name, rank.skill_id) ?? '', rank: firstNumber(rank.rank) ?? 1, practice: firstNumber(rank.practice) ?? 0 };
   });
   if (!way || !(steps.length || ranks.length)) return undefined;
   return {
@@ -442,6 +443,11 @@ export function freeHotbarSlot(tree: GrowthTree): string | undefined {
   return Array.from({ length: 10 }, (_, index) => String(index + 1)).find((slot) => !held.has(slot));
 }
 
+/** What a node is called to somebody who can't see it. The list and the star view say the same. */
+export function abilityLabel(ability: GrowthAbility): string {
+  return `${ability.name}: ${GROWTH_STATE_WORDS[ability.state]}${ability.mastery ? ', a mastery' : ''}`;
+}
+
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
@@ -453,9 +459,9 @@ export function abilityCostLine(ability: GrowthAbility): string {
   return paid.join(' · ') || 'No cost';
 }
 
-/** The whole way there: "Blades rank 4, Patient Feint, The Open Door, from level 9: 8 points in all". */
+/** The whole way there: "Blades rank 4 (180 more practice), Patient Feint, The Open Door, from level 9: 8 points in all". */
 export function wayLine(way: GrowthWay): string {
-  const asked = [...way.ranks.map((row) => `${row.name} rank ${row.rank}`), ...way.steps];
+  const asked = [...way.ranks.map((row) => `${row.name} rank ${row.rank}${row.practice ? ` (${row.practice} more practice)` : ''}`), ...way.steps];
   const level = way.level > 1 ? `, from level ${way.level}` : '';
   return `${asked.join(', ')}${level}: ${way.points} point${way.points === 1 ? '' : 's'} in all`;
 }

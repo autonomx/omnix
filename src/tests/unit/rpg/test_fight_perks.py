@@ -238,6 +238,21 @@ def test_on_the_map_only_one_beside_the_hero_is_stepped_in_for() -> None:
         assert fight_perks.takes(_sim(play), play.combat, T1, MIRA).who == taker
 
 
+def test_a_companion_who_walks_is_stepped_in_for_from_where_they_are_by_then() -> None:
+    """The blow drawn by a walk is judged where the walker stands as it falls, and not where they set out."""
+    away = ((4, 4), (5, 3), (6, 3), (7, 3), (8, 3), (9, 3), (10, 3))  # past the foe, five squares from the hero by then
+    past = ((9, 4), (8, 4), (7, 4), (6, 4), (5, 5), (4, 5))  # struck at right beside the hero
+    for hero, foe, path, taker in (((3, 4), (7, 4), away, MIRA), ((5, 4), (7, 3), past, "player")):
+        play = _fight(ROOM, hero, {MIRA: {"cell": path[0], "role": FRONT, "hp": 400, "max_hp": 400}}, foe, foe=SHARP)
+        _gifted(play.document, "step_between")
+        play.field.read(play.combat)
+        made: list[dict[str, Any]] = []
+        walking.goes(_sim(play), play.combat, {}, play.field, MIRA, path, made)
+        struck = [one for one in made if one.get("actor_id") == T1 and "hit" in one]
+        assert struck and struck[0]["target_id"] == taker
+        assert bool(play.who("player").get("reacted")) is (taker == "player")
+
+
 def test_in_a_text_fight_a_foe_neither_of_them_fights_is_not_stepped_before() -> None:
     play = _play(KEEN, "step_between", companions=(MIRA,), count=2)
     play.who(ONE)["engaged"], play.who(TWO)["engaged"] = ["player"], [MIRA]
@@ -269,6 +284,18 @@ def test_a_power_of_the_heros_own_has_no_edge_and_a_harmless_one_spends_nothing(
     assert not missed["hit"] and not missed.get("edge") and _edge(play)
     play.who()["defense"] = -40
     assert blows.strike(_sim(play), play.combat, {}, "player", ONE, kind="power", power=power)["hit"] and not _edge(play)
+
+
+def test_a_power_the_weapon_carries_and_a_bomb_have_no_edge_and_leave_the_first_blow_fresh() -> None:
+    carried = PowerBlow(contract.power_of(_ability(carried_by="weapon")), 0, 0, terms=[])  # type: ignore[arg-type]
+    assert not carried.power.own
+    for how in ({"power": carried}, {"attack": {"name": "bomb", "damage_min": 3, "damage_max": 3}}):
+        play = _play({**SURE, "defense": 90}, "fresh_foe")
+        assert _edge(play)
+        missed = blows.strike(_sim(play), play.combat, {}, "player", ONE, **how)
+        assert not missed["hit"] and not missed.get("edge") and not missed.get("perks") and _edge(play)
+        play.combat.pop("watched")  # a perk bought now reads the fight's log, and finds no blow of the weapon's alone
+        assert _edge(play)
 
 
 def test_a_companions_blow_hurts_a_foe_and_healing_does_not_undo_it() -> None:

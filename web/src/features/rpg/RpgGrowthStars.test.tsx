@@ -25,7 +25,7 @@ const payload = {
             { rank: 2, state: 'owned', effects: '+1 damage', needs: [] },
             { rank: 3, state: 'buy', effects: '+1 to hit', needs: [] },
             { rank: 4, state: 'locked', effects: 'a natural 19 is a critical', needs: [{ need: 'rank', words: 'rank 3 first' }],
-              way: { steps: [], ranks: [{ name: 'Blades', rank: 4 }], level: 1, points: 2 } },
+              way: { steps: [], ranks: [{ name: 'Blades', rank: 4, practice: 180 }], level: 3, points: 2 } },
             { rank: 5, state: 'locked', effects: '+1 damage', needs: [{ need: 'rank', words: 'rank 4 first' }] },
           ],
           styles: [{ style_id: 'waiting', name: 'The Waiting Blade', summary: 'Let them miss.' }, { style_id: 'gate', name: 'The Gate Stands', summary: '' }],
@@ -97,13 +97,13 @@ describe('the star view', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show as stars' }));
     const detail = screen.getByRole('complementary', { name: 'Selected node' });
     fireEvent.click(screen.getByRole('button', { name: 'The Open Door: Can buy' }));
-    const last = screen.getByRole('button', { name: 'The Last Word: Locked' });
+    const last = screen.getByRole('button', { name: 'The Last Word: Locked, a mastery' });
     fireEvent.mouseEnter(last);
     expect(detail).toHaveTextContent('The whole way: Blades rank 4, The Open Door, The Last Word, from level 10: 7 points in all.');
     fireEvent.mouseLeave(last);
     expect(detail).toHaveTextContent('The Open Door');
     fireEvent.focus(screen.getByRole('button', { name: /^Blades rank 4/ }));
-    expect(detail).toHaveTextContent('The whole way: Blades rank 4: 2 points in all.');
+    expect(detail).toHaveTextContent('The whole way: Blades rank 4 (180 more practice), from level 3: 2 points in all.');
     fireEvent.keyDown(screen.getByRole('button', { name: /^Blades rank 3/ }), { key: 'Enter' });
     fireEvent.blur(screen.getByRole('button', { name: /^Blades rank 4/ }));
     fireEvent.click(within(detail).getByRole('button', { name: 'Buy rank 3 · 1 point' }));

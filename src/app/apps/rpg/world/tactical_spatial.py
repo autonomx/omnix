@@ -119,7 +119,7 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
            **(hero_turn.view(combat) if current == "player" else {})},
         # What each thing costs here, from the fight's own sums: the browser keeps no prices (action-points.md, 9).
         "prices": {"blow": blow, "square": points.SQUARE, "hard_square": points.HARD_SQUARE,
-                   "open_ground": points.OPEN_GROUND, "step_clear": points.STEP_CLEAR, 
+                   "open_ground": points.OPEN_GROUND, "step_clear": points.STEP_CLEAR,
                    "close_in": fight_perks.step_price(simulation_state, combat, points.CLOSE_IN)},
         "reach": shot_range(simulation_state) if shoots else melee_reach(weapon),
         "shoots": shoots,

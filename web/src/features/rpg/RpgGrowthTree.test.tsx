@@ -218,10 +218,10 @@ describe('the growth tree', () => {
     renderTree({ tree: parseGrowthTree({ growth: { ...payload.growth, paths: [{ ...own, skills, abilities }] } }) });
     expect(screen.getByRole('list', { name: 'Pistols styles' })).toHaveTextContent('Waiting Let them miss.Striking');
     const detail = screen.getByRole('complementary', { name: 'Selected node' });
-    fireEvent.click(screen.getByRole('button', { name: 'Mastered: Locked' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mastered: Locked, a mastery' }));
     expect(detail).toHaveTextContent('Waiting · Mastery · 3 points');
     expect(detail).toHaveTextContent('The whole way: Pistols rank 4, Feint, Mastered, from level 9: 8 points in all.');
-    fireEvent.click(screen.getByRole('button', { name: 'Barred: Closed' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Barred: Closed, a mastery' }));
     expect(detail).toHaveTextContent(closed);
     expect(detail).not.toHaveTextContent('Needs');
     expect(within(detail).queryByRole('button')).not.toBeInTheDocument();

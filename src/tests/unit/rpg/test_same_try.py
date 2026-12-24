@@ -226,6 +226,8 @@ def test_a_working_repeated_teaches_nothing_and_costs_what_it_costs() -> None:
         document, ability, work, turn_key=str(turn), who=()).band == "success")
     first = workings.finish(document, ability, work, turn_key=turn, who=())
     assert len([change for change in first.changes if isinstance(change, c.SkillProgressed)]) == 2  # the roll, the use
+    taught = [change.xp for change in first.changes if isinstance(change, c.SkillProgressed)]
+    assert taught[1] == taught[0] + 5 > 5  # one on top of the other
     for again_turn in range(400):
         again = workings.finish(document, ability, work, turn_key=str(again_turn), who=(), again=1)
         if again.band == "success":

@@ -97,7 +97,8 @@ def goes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Cond
          path: Iterable[Cell], blows: list[dict[str, Any]], *, stoops: int | None = None) -> tuple[Cell, ...]:
     """Somebody other than the hero walks over the map. Whoever's reach a step leaves strikes before it is taken: a foe
     makes its next turn's blows, and one of the hero's side gives a free one. What burns on a square harms them as they
-    come onto it (section 12). A walker brought down lies where they were. ``stoops``: from which square on a big one
+    come onto it (section 12). Who is beside whom is read again before a blow: whoever guards the walker, or steps in for
+    them, does so from beside where they are by then. A walker brought down lies where they were. ``stoops``: from which square on a big one
     goes stooping (section 9). How far they came."""
     path, row, burns = tuple(path), participant(combat, actor_id), bool(leftovers.hazards(combat))
     foe = distance.is_foe(combat, actor_id)
@@ -117,6 +118,7 @@ def goes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Cond
     for step, left in enumerate(ground.leaves(combat, path, walker=actor_id, stoops=stoops), 1):
         for other in left:
             stands(step - 1)
+            ground.read(combat)
             if foe:
                 free = reacts(simulation, combat, conditions, other, actor_id)
                 made = [free] if free else []

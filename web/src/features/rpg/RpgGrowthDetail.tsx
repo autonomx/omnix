@@ -95,7 +95,7 @@ export function RpgGrowthDetail({ disabled, onAct, onGrow, onSelectCommand, path
   }
 
   return (
-    <aside className="rpg-growth-detail" aria-label="Selected node">
+    <aside className="rpg-growth-detail" aria-label="Selected node" aria-live="polite">
       <p className="eyebrow">{eyebrow}</p>
       <h4>{title}</h4>
       {state ? <span className={`rpg-growth-badge rpg-growth-${state}`}>{GROWTH_STATE_WORDS[state]}</span> : null}

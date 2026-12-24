@@ -207,7 +207,19 @@ def test_the_way_counts_the_ranks_still_to_buy() -> None:
     document = _hero()
     document["simulation_state"]["player_state"]["skills"][SKILL].update(level=1, practiced=1)
     way = _node(document, "never_the_same")["way"]
-    assert way["points"] == 10 and way["ranks"] == [{"skill_id": SKILL, "name": "Bluff", "rank": 4, "more": 3}]
+    assert way["points"] == 10 and way["ranks"] == [{"skill_id": SKILL, "name": "Bluff", "rank": 4, "more": 3, "practice": 450}]
     view = growth_view.growth_view(document)
     skill = next(row for path in view["paths"] for row in path["skills"] if row["skill_id"] == SKILL)
     assert [row["name"] for row in skill["styles"]] == ["The Long Game", "The Quick Way Out"]
+
+
+def test_the_way_to_a_rank_beyond_the_next_tells_the_level_and_the_practice_too() -> None:
+    document = _hero()
+    document["simulation_state"]["player_state"]["skills"][SKILL].update(level=1, practiced=2, xp=30)
+    view = growth_view.growth_view(document)
+    skill = next(row for path in view["paths"] for row in path["skills"] if row["skill_id"] == SKILL)
+    ways = {row["rank"]: row["way"] for row in skill["ranks"]}
+    assert ways[1] is None and ways[2] is None  # had, and the next, whose own needs say it all
+    assert (ways[5]["level"], ways[5]["points"]) == (4, 4)
+    assert ways[5]["ranks"] == [{"skill_id": SKILL, "name": "Bluff", "rank": 5, "more": 4, "practice": 150 + 200 + 250 - 30}]
+    assert ways[3]["ranks"][0]["practice"] == 150 - 30 and ways[3]["level"] == 2
