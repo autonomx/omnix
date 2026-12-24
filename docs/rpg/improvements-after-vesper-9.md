@@ -315,7 +315,9 @@ Tidebreak Docks, 11 / 7% of fights go past 10 rounds now and 3.0 / 0.6% past 20.
 | Starter: rounds of an ordinary fight | 4 / 4 | 4 / 4 | 3 to 5 |
 | Starter: a fixed boss, rounds | 12 / 6 | 12 / 11 | 8 to 12 |
 
-The figures in bold miss their goal. They are on the pending list of `test_balance.py`, which fails when one comes right:
+The figures in bold miss their goal. The balance test (`test_balance.py`) plays them again after the last fixes, and its
+pending list holds what it still finds outside: Aurelia's bosses at both points (14 / 15 rounds), Vesper-9's long fights at
+both, and its hero's level, 10 at turn 500 where the band ends at 9. It fails when one of them comes right.
 - *Vesper-9's long fights.* Two armoured guardians, the Lockdown Warden and the Sludge Mender, stand a level or two over
   a new hero, whose pistol takes about 2 a shot off them. Most of the rise since "before" is the simulated player's: it
   now makes the skill checks its quests ask for, goes further into the city and stays in fights it used to leave (it got
@@ -323,7 +325,8 @@ The figures in bold miss their goal. They are on the pending list of `test_balan
   at 100 turns, and 4 of 215 from the docks did (1.9%).
 - *Boss fights.* No one number for a boss's health mends both worlds: 2.0, 1.7 and 1.5 times an ordinary foe's were
   tried. Aurelia's creatures are sturdy for their level, and a Vesper-9 hero who does its quests is level 10 by turn
-  500. Mending it is a change to single creatures, which is left to the owner.
+  500. Such a hero's boss fights are at the edge: 7 or 8 rounds, by the start that is played. Mending it is a change to
+  single creatures, which is left to the owner.
 - *The hero's losses* rose a little in the starter world: from none to 1.6% of fights at 100 turns, and from 0.6 to 2.0%
   at 500. They fell in Vesper-9 (2.9 to 0.1%), and Aurelia has none.
 

@@ -361,7 +361,7 @@ round 3 are closed.
 
 | Review point | What was done |
 |---|---|
-| B1-11 and B2-13, major. The balance test's pending list leaves out misses that the recorded figures show: Aurelia's bosses at 100 turns, Vesper-9's fights past 20 rounds and the hero's level at 500 | PENDING_RESULT |
+| B1-11 and B2-13, major. The balance test's pending list leaves out misses that the recorded figures show: Aurelia's bosses at 100 turns, Vesper-9's fights past 20 rounds and the hero's level at 500 | The list holds all of them, as the test itself found them, and each world is now measured once, with every miss printed. Vesper-9's bosses at 500 turns came off it: from the test's start they take 8 rounds. The test passes |
 | B1-12, minor. A few lines of two acts became one trade: "I sell Pell my knife. A bunk for the night, please.", "I sell Pell my knife and visit Mira for a stew" | A sentence that ends, something done beside the deal, or a seller the line names who isn't the buyer keeps them two |
 | B1-13, minor. "I trade my knife to Mira for a shared bunk for the night" was no trade any more | It is one: the bunk is known by "bunk", not by "night" |
 | B2-14, minor. A companion the hero last talked with, away from home, still took the innkeeper's order and could only refuse | They are asked first only where they live. A purchase that names no ware is the innkeeper's too |

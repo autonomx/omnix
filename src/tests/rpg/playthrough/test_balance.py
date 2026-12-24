@@ -28,11 +28,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 PENDING: dict[str, dict[str, str]] = {
     # 2026-12-24, for the owner. The bands of the fights were met by no single number for a boss's health: at less than
     # twice an ordinary foe's, Aurelia's bosses still last too long and the others' fall too soon.
-    "aurelia": {"after 500 turns, boss_rounds": "its creatures are sturdy for their level: a fixed boss takes 16 rounds"},
+    "aurelia": {"after 100 turns, boss_rounds": "its creatures are sturdy for their level: a fixed boss takes 14 rounds",
+                "after 500 turns, boss_rounds": "the same: 15 rounds"},
     "vesper": {"after 100 turns, past_10_share": "two armoured guardians, the Lockdown Warden and the Sludge Mender, stand a "
                                                  "level or two over a new hero, whose pistol takes about 2 a shot off them",
                "after 100 turns, past_20_share": "the same two",
-               "after 500 turns, boss_rounds": "a hero who does its quests is level 10 by then, and ends a fixed boss in 7"},
+               "after 500 turns, past_20_share": "the same two: 1.3% of the fights so far, most of them the early ones",
+               "after 500 turns, level ": "a hero who does its quests, 17 by then, is level 10"},
 }
 
 
@@ -59,16 +61,14 @@ def _report(launch, world: str) -> dict:
 
 @pytest.mark.parametrize("world", ["aurelia", "starter", "vesper"])
 def test_a_reasonable_player_stays_inside_the_progression_bands(launch, world) -> None:
+    """Strict: a pending measure that comes inside its band fails too, and leaves the pending list."""
     report = _report(launch, world)
-    broken = [line for line in _outside(report, world) if not any(key in line for key in PENDING.get(world, {}))]
-    assert broken == [], report
+    lines, pending = _outside(report, world), PENDING.get(world, {})
+    said = "\n".join(["outside their bands:", *lines, *(f"after {at} turns, a fixed boss: {row['boss_set']['boss_rounds']}"
+                                                      for at, row in report.items())])
+    print(said)
+    assert [line for line in lines if not any(key in line for key in pending)] == [], said
+    assert [key for key in pending if not any(key in line for line in lines)] == [], said
     assert report[500]["unplanned"] == 0  # every command the player gives, the pipeline plays
     if world == "aurelia":  # EV-5's bands: the purse rises and is spent, and later gear is better than early gear
         assert report[500]["spent"] > report[100]["spent"]  # later gear: in _outside
-
-
-@pytest.mark.parametrize("world", sorted(PENDING))
-def test_what_is_pending_is_still_outside_its_band(launch, world) -> None:
-    """Strict: when a pending measure comes inside its band, this fails, and it leaves the pending list."""
-    lines = _outside(_report(launch, world), world)
-    assert all(any(key in line for line in lines) for key in PENDING[world]), (PENDING[world], lines)
