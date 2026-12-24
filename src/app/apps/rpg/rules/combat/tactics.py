@@ -21,6 +21,7 @@ _TACTIC_WORDS = (
 _FOR_THE_HERO = frozenset({"party", "ally"})  # ``fighters.ALLY``: a guard of the road, beside the hero for a turn
 ROLES = ("front", "ranged", "support", "protector", "keeps_back")
 _PROTECTOR_WORDS = frozenset({"guard", "bodyguard", "knight", "warden", "sentry", "watchman", "sentinel", "paladin"})
+ALONE_WITHIN = 2  # how near one of their own side leaves nobody alone (fight-tactics.md, 6)
 HURT_SHARE = 0.5  # below half health a member is the one a protector guards (combat.md, part 1)
 _BLOWS = frozenset({"attack", "power", "parting_blow", "early_blow"})  # not a reaction: no one chose whom it strikes
 
@@ -90,11 +91,38 @@ def _caster(combat: Mapping[str, Any], actor_id: str, others: Sequence[str]) -> 
                  if _s(entry.get("kind")) in {"ability", "heal"} and _s(entry.get("actor_id")) in others), "")
 
 
+def _most_alone(combat: Mapping[str, Any], ground: Any, party: Sequence[str]) -> str:
+    """Whom a pack goes for on the map: the one with the fewest of their own side within two squares, then the lowest
+    share of health, then the party's order (fight-tactics.md, 6). Each of the pack finds the same one, as the first of
+    them would."""
+    rows, bodies = _rows(combat), ground.bodies(combat)
+
+    def order(member: str) -> tuple[int, float, int]:
+        near = sum(1 for other in party if other != member and other in bodies and member in bodies
+                   and ground.gap(bodies[member], bodies[other]) <= ALONE_WITHIN)
+        return near, _share(rows[member]), party.index(member)
+
+    return min(party, key=order)
+
+
+def _goes_for(combat: Mapping[str, Any], ground: Any, actor_id: str, chosen: str, *, pack: bool) -> bool:
+    """Whether a foe on the map goes for the one its tactics name (fight-tactics.md, 6). One of a pack does if it gets
+    at them by its next turn; any other leaves those beside it only to strike this very turn; and neither draws more
+    than one free blow on the way."""
+    from app.apps.rpg.rules.combat import distance
+
+    shoots = distance.shoots_now(combat, actor_id)
+    if chosen in distance.in_hand(combat, actor_id) or not pack and not distance.engaged_with(combat, actor_id):
+        return True
+    time = ground.in_time(combat, actor_id, chosen, shoots=shoots)
+    return time.blows <= 1 and (time.next if pack else time.now)
+
+
 def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, among: Sequence[str] | None = None,
                _seen: frozenset[str] = frozenset()) -> str:
     """Whom a foe strikes this turn, by its tactics (combat.md, part 1). On the hero's map (``ground``) it chooses among
     everyone who fights for the hero and has a square, and a guard of the road, whose leader is the hero, among the foes
-    (fight-tactics.md, 3). ``among``: only these."""
+    (fight-tactics.md, 3), and goes for the one it chose only where that is worth the way (6). ``among``: only these."""
     from app.apps.rpg.rules.combat import distance
 
     grid = distance.on_the_grid(combat)
@@ -118,13 +146,16 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, 
         chosen = last_striker(combat, at={ward}, side=theirs) if ward and ward != actor_id else ""
     elif tactics == "avenge":
         chosen = last_striker(combat, at={one for one, row in rows.items() if _s(row.get("side")) in ours}, side=theirs)
+    elif tactics == "pack" and grid and ground is not None:
+        # The most alone of them all: one that can't get at that one takes the nearest, and not the next most alone.
+        chosen = _most_alone(combat, ground, [one for one in distance.against(combat, actor_id) if not distance.waiting(combat, one)])
     elif tactics == "pack":
         kind = _s(actor.get("definition_id"))
         side = living_enemy_ids(dict(combat)) if foe else distance.for_the_hero(combat)
         first = next((one for one in side if _s(rows[one].get("definition_id")) == kind), "")
         if first and first != actor_id and first not in _seen:
             chosen = foe_target(combat, first, ground=ground, among=among, _seen=_seen | {actor_id})
-    if chosen in party:
+    if chosen in party and (not grid or ground is None or _goes_for(combat, ground, actor_id, chosen, pack=tactics == "pack")):
         return chosen
     # nearest: one beside it (combat.md, part 3), on the map whoever it gets to for the fewest points; else the first standing
     beside = [member for member in distance.engaged_with(combat, actor_id) if member in party]
@@ -153,15 +184,19 @@ def guard_of(combat: Mapping[str, Any], target_id: str) -> str:
     return ""
 
 
+def guards_by_calling(person: Mapping[str, Any]) -> bool:
+    """Whether guarding is what somebody does: a watchman, a knight, a sentry."""
+    return bool(set(re.findall(r"[a-z]+", _s(person.get("role")).casefold())) & _PROTECTOR_WORDS)
+
+
 def member_role(person: Mapping[str, Any], *, ranged: bool, heals: bool, numbers_rank: str) -> str:
     """A member's role (combat.md, part 1), derived each turn: one holding a heal supports, a ranged weapon shoots,
     a guarding calling protects, a fighting or hardy one fronts, anyone else keeps back."""
-    words = set(re.findall(r"[a-z]+", _s(person.get("role")).casefold()))
     if heals:
         return "support"
     if ranged:
         return "ranged"
-    if words & _PROTECTOR_WORDS:
+    if guards_by_calling(person):
         return "protector"
     return "front" if numbers_rank in {"fighter", "hardy"} else "keeps_back"
 
@@ -226,5 +261,5 @@ def front_targets(combat: dict[str, Any]) -> list[str]:
     return [foe for foe in dict.fromkeys(named) if foe in foes]
 
 
-__all__ = ["HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "heros_target", "last_striker", "leader",
-           "member_role", "member_target", "most_hurt", "tactics_of"]
+__all__ = ["HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "guards_by_calling", "heros_target",
+           "last_striker", "leader", "member_role", "member_target", "most_hurt", "tactics_of"]

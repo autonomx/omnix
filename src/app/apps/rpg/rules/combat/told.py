@@ -2,7 +2,7 @@
 
 Everything that has a square goes with the map's own answer, cut to what the hero sees. The fight's state goes with
 every turn and is cut to nothing, so it is sent without its squares, and without what would tell how somebody fights
-before they have shown it."""
+before they have shown it: ``habit`` is what the hero has seen a foe do."""
 
 from __future__ import annotations
 
@@ -10,8 +10,9 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.combat.distance import SQUARE_KEYS
+from app.apps.rpg.rules.combat.habits import known
 
-ROW_PRIVATE = frozenset({*SQUARE_KEYS, "moves", "tactics", "size", "reach", "pace", "shown"})
+ROW_PRIVATE = frozenset({*SQUARE_KEYS, "moves", "tactics", "size", "reach", "pace", "shown", "archetype"})
 FIGHT_SQUARES = frozenset({"ground"})
 
 
@@ -19,6 +20,8 @@ def _row(row: Mapping[str, Any]) -> dict[str, Any]:
     told = {key: value for key, value in row.items() if key not in ROW_PRIVATE}
     if told.get("preparing"):
         told["preparing"] = {"name": _d(told["preparing"]).get("name") or ""}
+    if row.get("side") == "enemy" and known(row):
+        told["habit"] = known(row)
     return told
 
 

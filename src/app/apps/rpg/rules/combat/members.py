@@ -367,7 +367,10 @@ def _goes_for(play: _Turn, named: list[str], *, leaving: bool) -> None:
 
 def _shoots_at(play: _Turn, foe: str, *, leaving: bool) -> None:
     """At one they see they shoot; else they go where they see it, by the cheapest way that leaves nobody's reach, or as
-    near that as they come (section 10)."""
+    near that as they come (section 10). One foe beside them they leave first, and take its blow; with nobody beside
+    them they go behind cover where that leaves them a shot (section 8)."""
+    if not (leaving or play.pinned) and _keeps_away(play, foe):
+        return
     if foe and not play.pinned and not play.gets_at(foe):
         ground, combat, me = play.ground, play.combat, play.actor_id
         way = ground.to_reach(combat, me, foe, companion_powers.WHOLE_FIELD, unstruck=not leaving)
@@ -380,6 +383,28 @@ def _shoots_at(play: _Turn, foe: str, *, leaving: bool) -> None:
         _then(play, foe)
     else:
         _strikes_who_is_there(play)
+
+
+def _keeps_away(play: _Turn, foe: str) -> bool:
+    """A shooter's own step before their shot, as one that keeps away takes it (section 6); whether they took it."""
+    ground, combat, me, pays = play.ground, play.combat, play.actor_id, play.left - play.price
+    beside, aimed = distance.engaged_with(combat, me), foe if foe in play.seen else _aimed(play)
+    if not aimed or pays <= 0 or play.row.get("post") or play.row.get("guards"):
+        return False
+    if len(beside) == 1 and not play.row.get("stepped_away"):
+        way, how = ground.steps_away(combat, me, aimed, pays), "away"
+    elif not beside and foe in play.seen:
+        way, how = ground.to_cover(combat, me, foe, pays), "to_cover"
+    else:
+        return False
+    if way is None:
+        return False
+    if how == "away":
+        play.row["stepped_away"] = 2
+    play.goes(way, toward=aimed, how=how)
+    if not play.over:
+        _then(play, aimed)
+    return True
 
 
 def _opposite(play: _Turn, foe: str, way: Any) -> Any:

@@ -20,7 +20,7 @@ from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost
 from app.apps.rpg.rules.combat.tactics import guard_of
-from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, lost_turns, points
+from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, habits, lost_turns, points
 from app.apps.rpg.rules.combat.fighters import blow_price, hero_accuracy_terms, in_fight_size, numbers_of
 from app.apps.rpg.rules.powers import blow as power_blow, harm as harms
 
@@ -120,7 +120,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
             "condition_penalty": penalty, "target_defense": defense, "damage_applied": damage,
             "target_hp_before": before, "target_hp_after": after, "defeated": after <= 0,
             **({"critical": True} if critical else {}), **({"cover": cover} if cover > 0 else {}),
-            **({"guarded_by": guard} if guard and target_id == guard else {}),
+            **_newly_flanked(combat, actor_id, target_id, causes), **({"guarded_by": guard} if guard and target_id == guard else {}),
             **({"resisted": True, "material": material} if hit and blunted else {}),
             **(_power_record(simulation, combat, actor_id, target_id, power, hit=hit,
                              strong=hit and harms_it and (critical or total - defense >= harms.STRONG_HIT))
@@ -203,13 +203,24 @@ def _causes(combat: dict[str, Any], actor_id: str, target: Mapping[str, Any], *,
         causes += ["flanking"] if participant(combat, actor_id).get("flanking") else []
     elif kind in {"attack", "power"} and not ranged and not participant(combat, actor_id).get("struck_by_hand"):
         participant(combat, actor_id)["struck_by_hand"] = True
-        if not distance.is_foe(combat, actor_id) and distance.opposite(combat, actor_id, _s(target.get("actor_id"))):
-            causes.append("flanking")
+        causes += ["flanking"] if distance.opposite(combat, actor_id, _s(target.get("actor_id"))) else []
     if lost_turns.reeling(target):
         causes.append("reeling")
     if kind in {"attack", "power"} and _s(participant(combat, actor_id).get("side")) == "party" and combat.pop("party_saw_first", False):
         causes.append("saw_first")
     return tuple(causes)
+
+
+def _newly_flanked(combat: dict[str, Any], actor_id: str, target_id: str, causes: Sequence[str]) -> dict[str, Any]:
+    """With whom somebody has the one they strike between them, on the record as it begins (fight-tactics.md, 15)."""
+    row = participant(combat, actor_id)
+    if not distance.on_the_grid(combat) or "flanking" not in causes:
+        return {}
+    pair = [target_id, distance.across(combat, actor_id, target_id)]
+    if _l(row.get("flanks")) == pair or _l(participant(combat, pair[1]).get("flanks")) == [target_id, actor_id]:
+        return {}
+    row["flanks"] = pair
+    return {"flanked_with": pair[1]}
 
 
 WEAKNESS_DAMAGE = 4  # a weakness that hurts more: what it adds to the blow
@@ -243,6 +254,7 @@ def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
             actor["damage_max"] = max(int(actor["damage_min"]), int(actor.get("damage_max") or 3) + bonus)
         if phase.get("exposes_weakness"):
             actor["exposed"] = True
+        habits.takes_up(actor, moves=_s(phase.get("moves")), tactics=_s(phase.get("tactics")), pace=_s(phase.get("pace")))
         entry: dict[str, Any] = {"kind": "phase", "round": int(combat.get("round") or 1), "actor_id": actor_id,
                                  "phase": index, "told": _s(phase.get("told"))}
         if phase.get("calls_ally"):
@@ -250,7 +262,7 @@ def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
                       if _s(_d(row).get("definition_id")) == _s(actor.get("definition_id")))
             ally = instantiate_campaign_creature(simulation, _s(actor.get("definition_id")), instance_index=kin + 1)
             if ally is not None:
-                ally = foe_powers.joined(simulation, in_fight_size(ally))
+                ally = habits.recalled(simulation, habits.fitted(foe_powers.joined(simulation, in_fight_size(ally)), later=True))
                 ally_id = _s(ally["actor_id"])
                 hp_share = max(1, int(ally.get("max_hp") or 1) // 3)  # a lesser echo of it
                 combat["participants"][ally_id] = {**ally, "hp": hp_share, "max_hp": hp_share, "phases": [],

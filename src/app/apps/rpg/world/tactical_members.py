@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.combat import distance
 from app.apps.rpg.rules.combat.runtime_core import living_party_ids
 from app.apps.rpg.world.map_effective_geometry import effective_terrain_rule
 from app.apps.rpg.world.map_grid_contracts import GridPoint
@@ -55,9 +54,7 @@ class TacticalMembers(TacticalEntry):
         at, body = self._at(combat, actor), self.body(combat, target)
         if at is None or not body:
             return None
-        sides = {self.side_of(self.body(combat, one), body) for one in distance.for_the_hero(combat)
-                 if one != actor and distance.gets_to(combat, one, target) and distance.can_strike(combat, one)}
-        facing = {(-x, -y) for x, y in sides if (x, y) != (0, 0)}
+        facing = self.facing(combat, actor, target)
         if not facing:
             return None
         gets = self.within_hand(combat, actor, body)

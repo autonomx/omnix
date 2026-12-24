@@ -59,13 +59,16 @@ def _answers(simulation: Mapping[str, Any], combat: dict[str, Any], foe_id: str,
 
 
 def announced(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
-    """What each foe began to prepare since the player was last told, and the fight with it marked as told."""
+    """What the player is told at the turn's end, once the squares are known: each foe that took a place to hold
+    (fight-tactics.md, 15), and what each began to prepare; and the fight with it marked as told."""
     fight = _d(_sections.combat_state_of(simulation))
     if fight.get("active") is not True:
         return [], []
     combat = deepcopy(fight)
     lines = []
     for foe_id, row in _d(combat.get("participants")).items():
+        if _d(row).pop("took_place", None) and distance.in_the_fight(row):
+            lines.append(f"{fighter_name(combat, foe_id, subject=True)} takes its stand, and holds its place.")
         kept = foe_powers.preparing(_d(row))
         if not kept or kept.get("told") or not distance.in_the_fight(row):
             continue

@@ -109,10 +109,10 @@ def _error_code(error: ValidationError) -> str:
     return f"{location}:{message}" if location else message
 
 
-_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_escape", "recovers", "weakness_effect",
-                  "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
-                  "archetype", "levels", "family", "rank", "champion_names",
-                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries")
+BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_escape", "recovers", "weakness_effect",
+                 "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
+                 "archetype", "levels", "family", "rank", "champion_names",
+                 "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -134,7 +134,7 @@ def _edits_as_a_section(row: Mapping[str, Any]) -> bool:
 
 def _plays(row: Mapping[str, Any]) -> bool:
     """A bestiary row that says how its creature fights (numbers, behaviour or loot), beside its lore."""
-    return any(row.get(key) for key in _BESTIARY_PLAY)
+    return any(row.get(key) for key in BESTIARY_PLAY)
 
 
 def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tuple[str, ...]]:
@@ -508,7 +508,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
     plays = []
     for row in _rows(_mapping(canon).get("bestiary")):
         if isinstance(row, Mapping) and _plays(row):
-            candidate = {key: row[key] for key in ("id", *_BESTIARY_PLAY) if row.get(key)}
+            candidate = {key: row[key] for key in ("id", *BESTIARY_PLAY) if row.get(key)}
             try:
                 plays.append(_dump(CreaturePlay.model_validate(candidate)))
             except ValidationError:
@@ -597,7 +597,7 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
     if plays or "bestiary" in canon:
         creatures = []
         for row in lore_rows(canon, "bestiary"):
-            lore = {key: value for key, value in row.items() if key not in _BESTIARY_PLAY}
+            lore = {key: value for key, value in row.items() if key not in BESTIARY_PLAY}
             play = plays.pop(str(row.get("id") or ""), None)
             creatures.append({**lore, **({key: value for key, value in _dump(play).items() if key != "id"}
                                          if play is not None else {})})
@@ -627,6 +627,7 @@ def unknown_creatures(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> tup
 
 
 __all__ = [
+    "BESTIARY_PLAY",
     "NAMES_PRICES",
     "SECTIONS",
     "group_ids_of",

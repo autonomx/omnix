@@ -16,7 +16,7 @@ from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_
 from app.apps.rpg.rules.survival import attribute_modifier, boost
 from app.apps.rpg.rules.party.paths import hit_bonus
 
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import distance, habits, points
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.member_path import powers_held
 
@@ -319,6 +319,7 @@ def person_foe(npc_id: str, person: Mapping[str, Any], *, rank: str = "", side: 
     return {"actor_id": npc_id, "enemy_id": npc_id, "npc_id": npc_id, "definition_id": npc_id, "kind": "person",
             "name": _s(person.get("name")) or npc_id, "side": side, "max_hp": numbers["hp"],
             "tags": [rank, *(["ranged"] if distance.ranged_foe(person) else [])], **numbers,
+            **habits.of_person(person, foe=side == "enemy"),
             **({"harm": dict(_d(person.get("harm")))} if _d(person.get("harm")) else {}),  # augments, say (powers.md, 4)
             **({"power_user": _s(person.get("power_user"))} if _s(person.get("power_user")) else {})}  # and 7
 

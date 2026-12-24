@@ -45,7 +45,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.combat import companion_powers, distance, foe_powers, hero_acts, hero_turn, points, quickened, shots, ways_out
+from app.apps.rpg.rules.combat import companion_powers, distance, foe_powers, habits, hero_acts, hero_turn, points, quickened, shots, ways_out
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, downed, lasting, sickened, taken_in
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE
@@ -113,11 +113,11 @@ class FightTurn:
 def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str, confronted: bool = False,
            left: Mapping[str, Any] | None = None, others: tuple[dict[str, Any], ...] = (),
            allies: tuple[dict[str, Any], ...] = (), toll: int = 0, surprised: bool = False,
-           expected: bool = False, unready: bool = False) -> dict[str, Any]:
+           expected: bool = False, unready: bool = False, comes_for: bool = False) -> dict[str, Any]:
     """A fight begins, in its initiative order; a foe that bars the hero's way (``confronted``) waits on them; a boss
     left in an earlier fight comes back as the hero left it, less what it regained (``left``, EV-2). A band comes
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
-    the hero pass (``toll``, Q-90)."""
+    the hero pass (``toll``, Q-90); ``comes_for``: it is the watch or a hunting faction, come for the hero."""
     hp, max_hp = hero_hp(simulation)
     parts = hero_parts(simulation)  # the same sums the hero's sheet shows (gear-and-items.md section 9)
     participants: dict[str, dict[str, Any]] = {"player": {
@@ -140,7 +140,8 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
             participants[npc_id]["status"] = "defeated"  # a companion still down from before sits this one out
     foes = [foe_powers.joined(simulation, row) for row in (enemy, *others)]
     for row in (*foes, *allies):
-        participants[_s(row["actor_id"])] = {**row, "status_effects": []}
+        settled = habits.fitted(row, alone=len(foes) == 1 and row is foes[0], comes_for=comes_for)
+        participants[_s(row["actor_id"])] = {**habits.recalled(simulation, settled), "status_effects": []}
     stances(simulation, participants)
     encounter_id = f"enc:{_s(enemy.get('definition_id'))}:{turn_key}"
     order = build_initiative_order(encounter_id=encounter_id, participants=participants)
@@ -265,7 +266,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         combat = _start(simulation, in_fight_size(band[0]), turn_key=turn_key, confronted=action == "confront" and not surprised,
                         others=tuple(in_fight_size(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
                         toll=toll, left=_d(existing.get("left")), surprised=surprised, expected=danger_read(simulation, room_of),
-                        unready=unready)
+                        unready=unready, comes_for=bool(law or hunters))
         distance.begin(combat, seen_first=seen_first or unready)
         if (fine and toll > 0) or (law and not hunters):
             combat["fine"] = True  # the watch's fine, not a band's toll (a talked-down arrest's half too)
@@ -586,6 +587,8 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         back, told = shots.gathered(simulation, combat)
         after, won = [*after, *back], [*won, *told]
     recorded.extend(learned(combat, log_start, report))
+    if shown := habits.noticed(simulation, combat):  # how each kind fights, as the hero has seen it (fight-tactics.md, 15)
+        recorded.append(EcologyAdvanced(bestiary=shown))
     came_round, mortal = come_round(simulation, combat, conditions, ended, scene.rolls) if ended else ([], [])
     if ended:
         came_round = [*came_round, *lasting(simulation, combat, conditions, ended, down, mortal)]

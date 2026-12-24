@@ -6,7 +6,9 @@ by players who differ in one habit each. The scripts have no rules of their own:
 rule, so a table says how the game plays as it is today. ``rpg_tactics_baseline.json`` holds what the game before that
 plan gave; ``bands`` shows each fight beside it, by the habit that did best.
 
-    python scripts/rpg_tactics_sim.py [seeds] [table ...]     # tables: bands
+``habits`` puts each way foes have of moving (section 6) before each player.
+
+    python scripts/rpg_tactics_sim.py [seeds] [table ...]     # tables: bands habits
     python scripts/rpg_tactics_sim.py [seeds] --write-baseline
 """
 from __future__ import annotations
@@ -122,6 +124,42 @@ def _bands(seeds: int) -> list[tuple[Any, ...]]:
             for habit in HABITS]
 
 
+def _bow(level: int, many: int, members: int) -> Row:
+    """The same foe's blow, shot: it loses nothing else, so a table of habits shows what the habit is worth."""
+    foe = foe_of(level, many, members)
+    return {"attacks": [{"name": "bow", "points": 5, "damage_min": foe["damage_min"], "damage_max": foe["damage_max"], "mode": "shot"}]}
+
+
+MOVES = ("press", "surround", "hold", "keep_away", "press, with a bow")
+
+
+def habit_row(asked: tuple[str, str, str, int, int, int]) -> Row:
+    """One fight at level 5 against foes of one habit, by one player."""
+    moves, habit, room, members, many, seeds = asked
+    plays, shoots = HABITS[habit]
+    foe = {"moves": moves.split(",")[0], **(_bow(5, many, members) if moves in ("keep_away", "press, with a bow") else {})}
+    runs = [map_fight_by(fight_in(room, 5, members, many, seed, shoots=shoots, foe=foe), plays) for seed in range(seeds)]
+    return {"moves": moves, "habit": habit, "room": room, "members": members, "foes": many, **summary(runs),
+            "longest": max(run["rounds"] for run in runs)}
+
+
+def _habits(seeds: int) -> list[tuple[Any, ...]]:
+    return [(moves, habit, room, members, many, seeds) for moves in MOVES for members, many in ((0, 3), (2, 3))
+            for room in ("open", "doorway") for habit in HABITS]
+
+
+def _by_habit(rows: Sequence[Row]) -> None:
+    """How each player does against each habit, over the rooms and the sizes of fight: does each have an answer, and do
+    the answers differ (section 14)?"""
+    for moves in MOVES:
+        of = [row for row in rows if row["moves"] == moves]
+        print(moves)
+        for habit in HABITS:
+            mine = [row for row in of if row["habit"] == habit]
+            won, left, rounds = (sum(row[key] for row in mine) / len(mine) for key in ("won", "left", "rounds"))
+            print(f"    {habit:<28} win {won:.2f}  left {left:.2f}  rounds {rounds:.1f}  longest {max(row['longest'] for row in mine)}")
+
+
 def best(rows: Sequence[Row]) -> dict[str, Row]:
     """The habit that won most often in each standard fight, by its name."""
     found: dict[str, Row] = {}
@@ -132,7 +170,9 @@ def best(rows: Sequence[Row]) -> dict[str, Row]:
     return found
 
 
-TABLES: dict[str, tuple[Callable[[Any], Row], Callable[[int], list[tuple[Any, ...]]]]] = {"bands": (band_row, _bands)}
+TABLES: dict[str, tuple[Callable[[Any], Row], Callable[[int], list[tuple[Any, ...]]]]] = {
+    "bands": (band_row, _bands), "habits": (habit_row, _habits)}
+SHOWN = {"bands": lambda rows: _against_the_baseline(rows), "habits": _by_habit}
 
 
 def measure(name: str, *, seeds: int, jobs: int = 1) -> list[Row]:
@@ -173,9 +213,4 @@ if __name__ == "__main__":
     else:
         for table in given or list(TABLES):
             print(f"-- {table}")
-            lines = measure(table, seeds=many_seeds, jobs=JOBS)
-            if table == "bands":
-                _against_the_baseline(lines)
-            else:
-                for line in lines:
-                    print("  ".join(f"{key} {value}" for key, value in line.items() if key != "n"))
+            SHOWN[table](measure(table, seeds=many_seeds, jobs=JOBS))

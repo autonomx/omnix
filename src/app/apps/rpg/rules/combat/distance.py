@@ -28,7 +28,7 @@ UNENGAGED_BREAK = 5  # breaking away when no foe stands beside any of the party
 # What has a meaning on the map only, on a fighter's row: it goes with the squares, and with whoever goes down or flees.
 RELATIONS = ("reaches", "company", "opposite", "cut_off", "walled_off")
 SQUARE_KEYS = ("cell", *RELATIONS, "post", "goes_round", "no_way_round", "comes_back", "came", "stays_by", "struck_by_hand",
-               "idle", "stooping", "stepped_away", "walked_back", "burned")
+               "idle", "watched", "took_place", "stooping", "stepped_away", "walked_back", "burned", "flanks")
 _BESIDE_THE_HERO = "ally"  # ``fighters.ALLY``: one who fights beside the hero for a turn, not of the party
 _RANGED_WORDS = frozenset({"bow", "longbow", "shortbow", "crossbow", "sling"})
 _SHOOTER_WORDS = frozenset({"archer", "archers", "bowman", "crossbowman", "slinger", "marksman", "sniper"})
@@ -265,7 +265,8 @@ def walked(combat: dict[str, Any], path: Any, *, actor: str = "player", toward: 
            clear: bool = False, charge: bool = False, how: str = "") -> dict[str, Any]:
     """Somebody walks over the map (``toward`` a foe, or ``clear`` of them all); the log's entry. ``how``: what a
     companion's walk is for (``beside`` one of their own, ``to_mend`` them, to their ``post``, ``back`` from the foes), or
-    ``to_see`` the one they mean to shoot at, whoever they are."""
+    what anybody's is: ``to_see`` the one they mean to shoot at, ``away`` from the one beside them, ``to_cover``, or
+    ``to_place``, back to the one they hold."""
     entry = {"kind": "step", "round": int(combat.get("round") or 1), "actor_id": actor,
              "path": [list(cell) for cell in path], **({"target_id": toward} if toward else {}),
              **({"squares_left": squares_left} if squares_left > 0 else {}), **({"clear": True} if clear else {}),
@@ -292,12 +293,25 @@ def can_strike(combat: Mapping[str, Any], actor_id: str) -> bool:
     return can_react({"participants": {actor_id: {**row, "reacted": False}}}, actor_id)
 
 
+def no_back(row: Mapping[str, Any]) -> bool:
+    """A swarm: there is no getting behind it (fight-tactics.md, 7)."""
+    return _s(row.get("archetype")) == "swarm"
+
+
 def opposite(combat: Mapping[str, Any], actor_id: str, target_id: str) -> bool:
-    """Whether somebody of one's own side stands on the far side of a target, both with a hand on it, and is able to
-    strike (fight-tactics.md, 7)."""
-    pairs = [list(map(_s, pair)) for pair in _l(participant(dict(combat), target_id).get("opposite"))]
+    """Whether somebody of one's own side stands on the far side of a target (``across``)."""
+    return bool(across(combat, actor_id, target_id))
+
+
+def across(combat: Mapping[str, Any], actor_id: str, target_id: str) -> str:
+    """Whoever of one's own side stands on the far side of a target, both with a hand on it and able to strike
+    (fight-tactics.md, 7); "" for nobody."""
+    target = participant(dict(combat), target_id)
+    pairs = [] if no_back(target) else [list(map(_s, pair)) for pair in _l(target.get("opposite"))]
     others = [one for pair in pairs if actor_id in pair for one in pair if one != actor_id]
-    return on_the_grid(combat) and can_strike(combat, actor_id) and any(can_strike(combat, one) for one in others)
+    if not (on_the_grid(combat) and can_strike(combat, actor_id)):
+        return ""
+    return next((one for one in others if can_strike(combat, one)), "")
 
 
 def can_react(combat: Mapping[str, Any], actor_id: str) -> bool:
@@ -350,5 +364,5 @@ def everyone_engaged(combat: dict[str, Any]) -> None:
 __all__ = ["CHARGE_DAMAGE", "CHARGE_DEFENCE", "ENGAGED_SHOT", "REACH", "SQUARE_KEYS", "UNENGAGED_BREAK", "against", "begin",
            "beside_own", "can_react", "can_strike", "comes_nearer", "cut_off", "engage", "engaged", "engaged_with", "everyone_engaged",
            "fall_back", "for_the_hero", "gets_to", "hero_weapon", "in_hand", "in_reach", "in_the_fight", "in_turn_order",
-           "is_foe", "leave_the_grid", "melee_reach", "on_the_grid", "opposite", "parted", "ranged_foe", "ranged_item", "read_squares",
+           "is_foe", "leave_the_grid", "melee_reach", "no_back", "on_the_grid", "opposite", "parted", "ranged_foe", "ranged_item", "read_squares",
            "shoots_now", "sides_in_order", "strikes_by_hand", "strikes_too", "waiting", "walked", "walled_off"]

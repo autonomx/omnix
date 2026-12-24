@@ -416,7 +416,8 @@ def on_the_local_map(
             if ground is not None and begins and not pending_map_event:
                 ground = up_to_the_one_struck(ground, snapshot, standing)
             if ground is not None:
-                ground.enter(standing, role_of=lambda npc_id: member_role_of(simulation, npc_id), leaving=True)
+                ground.enter(standing, role_of=lambda npc_id: member_role_of(simulation, npc_id), leaving=True,
+                             struck=_struck_by_hand(simulation, standing) if begins else "")
                 ground.read(standing, reach=melee_reach(hero_weapon(simulation)))
                 if begins and on_the_grid(standing):  # a power begun before the squares were known is put on them (powers.md, 7)
                     laid(standing, ground)

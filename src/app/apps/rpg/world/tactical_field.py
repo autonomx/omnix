@@ -18,13 +18,13 @@ from app.apps.rpg.rules.combat import afflictions, distance
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, GridPoint
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
 from app.apps.rpg.world.tactical_ground import AROUND, Aim, Way, Ways, apart, steps
-from app.apps.rpg.world.tactical_members import TacticalMembers
+from app.apps.rpg.world.tactical_habits import TacticalHabits
 from app.apps.rpg.world.tactical_spatial import COVER, CoverLevel, fighters_on_grid, hero_on_map, people_on_grid
 from app.apps.rpg.world.tactical_walks import Walk
 
 
 @dataclass(frozen=True)
-class TacticalField(TacticalMembers):
+class TacticalField(TacticalHabits):
     # -- the hero's ways -----------------------------------------------------------------------------------------------
     def heros_ways(self, combat: Mapping[str, Any], *, most: int | None = None) -> Ways:
         if afflictions.has(_d(_d(combat.get("participants")).get("player")), "pinned"):

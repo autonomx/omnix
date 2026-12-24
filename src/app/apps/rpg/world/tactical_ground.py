@@ -186,6 +186,11 @@ class TacticalGround:
     def bodies(self, combat: Mapping[str, Any]) -> dict[str, Body]:
         return {actor: self.body(combat, actor, at) for actor, at in self.standing(combat).items()}
 
+    @staticmethod
+    def gap(one: Body, other: Body) -> int:
+        """How many squares two bodies stand from each other: one for those side by side."""
+        return min(apart(a, b) for a in one for b in other)
+
     def bystanders(self) -> set[GridPoint]:
         """Where the place's people stand who are none of the fight's: in everybody's way."""
         return {cell for actor in self.snapshot.actors if actor.actor_id != self.hero_id

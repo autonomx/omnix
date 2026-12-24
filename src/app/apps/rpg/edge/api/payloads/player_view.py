@@ -223,9 +223,9 @@ def _mapping(value: Any) -> Mapping[str, Any]:
 
 def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dict[str, Any]]:
     """Each kind of creature the hero has met, as they know it (enemies.md, 13b): its name and kind, its look
-    (looks.md), where it was met, the ranks met, how many beaten, its weakness once learned, what it resisted and what
-    it left. No numbers, and nothing the hero has not seen; the record itself (``ecology``) and the definitions stay
-    private."""
+    (looks.md), where it was met, the ranks met, how many beaten, its weakness once learned, how it fights once seen
+    (fight-tactics.md, 15), what it resisted and what it left. No numbers, and nothing the hero has not seen; the
+    record itself (``ecology``) and the definitions stay private."""
     from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.creature_kinds import kind_of
@@ -249,7 +249,7 @@ def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dic
             "terrains": [_s(row) for row in _l(entry.get("terrains"))],
             "ranks": [_s(row) for row in _l(entry.get("ranks"))],
             "met": int(entry.get("met") or 0), "beaten": int(entry.get("beaten") or 0),
-            "weakness": _s(entry.get("learned")),
+            "weakness": _s(entry.get("learned")), "habit": _s(entry.get("habit")),
             "resisted": [_s(row) for row in _l(entry.get("resisted"))],
             "drops": [_s(row) for row in _l(entry.get("drops"))]})
     return sorted(rows, key=lambda row: row["name"].casefold())

@@ -26,6 +26,18 @@ def _squares(entry: dict[str, Any]) -> str:
 
 
 def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
+    """A blow, and that whoever it was aimed at has a foe on either side of them, told as it begins
+    (fight-tactics.md, 15)."""
+    line = _blow_alone(combat_state, attack)
+    if not safe_str(attack.get("flanked_with")) or attack.get("defeated"):
+        return line
+    target, one = fighter_name(combat_state, safe_str(attack.get("target_id")), subject=True), safe_str(attack.get("actor_id"))
+    pair = [fighter_name(combat_state, who, subject=False) for who in (one, safe_str(attack.get("flanked_with")))]
+    pair = ["you" if name == "You" else name for name in sorted(pair, key=lambda name: name != "You")]
+    return f"{line} {target} {'are' if target == 'You' else 'is'} flanked by {pair[0]} and {pair[1]}."
+
+
+def _blow_alone(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
     actor_id = safe_str(attack.get("actor_id"))
     target_id = safe_str(attack.get("target_id"))
     if safe_str(attack.get("power")) and safe_str(attack.get("carried_by")) != "weapon":
@@ -144,7 +156,7 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
         if entry.get("after"):  # it makes up for the turn it lost (action-points.md, 6)
             return f"{who} comes after {target}{', ' + _squares(entry) if entry.get('path') else ''}, and closes."
         if entry.get("path"):  # over the map (fight-tactics.md, 4)
-            return f"{who} closes on {target}, {_squares(entry)}."
+            return f"{who} {'goes round to the far side of' if entry.get('opposite') else 'closes on'} {target}, {_squares(entry)}."
         return f"{who} {'close' if who == 'You' else 'closes'} on {target}."
     if kind == "approach":
         target = fighter_name(combat_state, safe_str(entry.get("target_id")) or "player", subject=False)
@@ -152,7 +164,10 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     if kind == "step" and who != "You":  # a companion over the map (fight-tactics.md, 8), or whoever shoots (section 10)
         whom = fighter_name(combat_state, safe_str(entry.get("target_id")), subject=False) if entry.get("target_id") else ""
         return who + {"beside": f" goes to stand by {whom}", "to_mend": f" makes for {whom}", "post": " makes for the place they hold",
-                      "back": " draws back", "to_see": f" moves to get {whom} in sight"}.get(safe_str(entry.get("how")), " moves") + f", {_squares(entry)}."
+                      "back": " draws back", "to_see": f" moves to get {whom} in sight", "to_place": " goes back to the place it holds",
+                      "away": f" steps away from {whom}", "to_cover": " goes behind cover"}.get(safe_str(entry.get("how")), " moves") + f", {_squares(entry)}."
+    if kind == "leaves_place":  # one that held gives it up (fight-tactics.md, 6)
+        return f"{who} leaves the place it held, and comes on."
     if kind == "no_way_round":
         return f"{who} finds no way round {fighter_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
     if kind == "order_lapsed":

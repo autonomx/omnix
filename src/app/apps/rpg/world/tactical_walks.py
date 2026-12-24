@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.combat import points
+from app.apps.rpg.rules.combat import distance, points
 from app.apps.rpg.world.map_grid_contracts import GridPoint
 from app.apps.rpg.world.tactical_ground import Body, TacticalGround, Ways, body_at, steps
 
@@ -67,12 +67,41 @@ class TacticalWalks(TacticalGround):
 
         return min(those, key=cost)
 
+    def facing(self, combat: Mapping[str, Any], actor: str, target: str) -> set[tuple[int, int]]:
+        """The sides of a target across from those of somebody's own side who have a hand on it and are able to strike
+        (section 7); none of a swarm, which has no back."""
+        if distance.no_back(_d(_d(combat.get("participants")).get(target))):
+            return set()
+        body, foe = self.body(combat, target), distance.is_foe(combat, actor)
+        sides = {self.side_of(self.body(combat, one), body) for one in self.standing(combat)
+                 if one != actor and distance.is_foe(combat, one) == foe
+                 and distance.gets_to(combat, one, target) and distance.can_strike(combat, one)}
+        return {(-x, -y) for x, y in sides if (x, y) != (0, 0)}
+
+    def _far_side(self, combat: Mapping[str, Any], actor: str, target: str) -> Callable[[GridPoint], int]:
+        """How one who surrounds likes a square whence it strikes: across from another of its side first, then one that
+        leaves the square across from it free for the next, then any other (section 6)."""
+        facing, body = self.facing(combat, actor, target), self.body(combat, target)
+        size, taken = self.size_of(_d(_d(combat.get("participants")).get(actor))), self.taken(combat)
+        left, top = min(cell[0] for cell in body), min(cell[1] for cell in body)
+        right, bottom = max(cell[0] for cell in body), max(cell[1] for cell in body)
+
+        def order(cell: GridPoint) -> int:
+            mine = body_at(cell, size)
+            if self.side_of(mine, body) in facing:
+                return 0
+            across = body_at((left + right - cell[0] - size + 1, top + bottom - cell[1] - size + 1), size)
+            return 1 if all(self.open(one) and one not in taken for one in across) else 2
+
+        return order
+
     def walk(self, combat: Mapping[str, Any], actor: str, target: str, left: int, *, used: bool = False,
-             least: int = 0, shoots: bool = False) -> Walk | None:
+             least: int = 0, shoots: bool = False, far_side: bool = False) -> Walk | None:
         """Somebody's walk toward the one they go for with ``left`` points: to the nearest square whence their hand gets
         to them, or for one who ``shoots`` whence they see them (section 10), striking if the way leaves ``least``, the
         fewest points they do anything with; else a run toward it. ``used``: a power of theirs came first, and they go
-        only as far as what is left pays for. ``None`` when they are there already, or have nowhere to go."""
+        only as far as what is left pays for. ``far_side``: of the squares whence they strike this turn, one across from
+        another of their side. ``None`` when they are there already, or have nowhere to go."""
         row, standing = _d(_d(combat.get("participants")).get(actor)), self.standing(combat)
         at, there = standing.get(actor), standing.get(target)
         if at is None or there is None:
@@ -88,7 +117,11 @@ class TacticalWalks(TacticalGround):
         def order(cell: GridPoint) -> tuple[int, int, int, int]:
             return found.cost(cell), steps(at, cell), cell[1], cell[0]
 
-        best = min((cell for cell in found if cell != at and gets(cell)), key=order, default=None)
+        cells = [cell for cell in found if cell != at and gets(cell)]
+        best = min(cells, key=order, default=None)
+        if far_side and best is not None and not owed and not early:
+            within, prefers = [cell for cell in cells if found.cost(cell) + least <= left], self._far_side(combat, actor, target)
+            best = min(within, key=lambda cell: (prefers(cell), *order(cell)), default=best)
         if best is not None:
             way = found.way(best)
             if owed and way.cost <= far:

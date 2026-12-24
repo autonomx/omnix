@@ -2,44 +2,54 @@
 (docs/rpg/design/fight-tactics.md, 3)."""
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import distance, habits
+from app.apps.rpg.rules.combat.tactics import leader
 from app.apps.rpg.world.map_grid_contracts import GridPoint
-from app.apps.rpg.world.tactical_ground import body_at, cell_of, steps
-from app.apps.rpg.world.tactical_walks import TacticalWalks
+from app.apps.rpg.world.tactical_ground import body_at, cell_of
+from app.apps.rpg.world.tactical_posts import TacticalPosts
 
-_NO_WAY = 10 ** 6
 _FORWARD = frozenset({"front", "protector"})
 _BACK = frozenset({"ranged", "keeps_back"})
 
 
 @dataclass(frozen=True)
-class TacticalEntry(TacticalWalks):
-    def enter(self, combat: dict[str, Any], *, role_of: Callable[[str], str] | None = None, leaving: bool = False) -> bool:
-        """A square for each one of the fight who has none yet: first those who fight for the hero, about them; then the
-        foes that stand beside somebody, beside them; then the other foes, where they can't walk up and strike this
-        turn. One that finds none waits. ``leaving``: at the end of a turn, when no foe is on the field and none can be
-        given a square, the fight leaves the map for good. Whether it changed."""
+class TacticalEntry(TacticalPosts):
+    def enter(self, combat: dict[str, Any], *, role_of: Callable[[str], str] | None = None, leaving: bool = False,
+              struck: str = "") -> bool:
+        """A square for each one of the fight who has none yet: first the foes that hold a place, each its own, and
+        before them the leader they hold it for; then those who fight for the hero, about them; then the foes that stand
+        beside somebody, beside them; then the other foes, where they can't walk up and strike this turn. The one the
+        hero ``struck`` by hand stays beside them, whatever its habit. One that finds none waits. ``leaving``: at the end
+        of a turn, when no foe is on the field and none can be given a square, the fight leaves the map for good. Whether
+        it changed."""
         if combat.get("off_grid"):
             return False
         rows = _d(combat.get("participants"))
-        new = [actor for actor in distance.in_turn_order(combat) if actor != "player"
-               and distance.in_the_fight(_d(rows.get(actor))) and cell_of(_d(rows.get(actor))) is None]
+        fighting = [actor for actor in distance.in_turn_order(combat) if actor != "player"
+                    and distance.in_the_fight(_d(rows.get(actor)))]
+        new = [actor for actor in fighting if cell_of(_d(rows.get(actor))) is None]
+        foes = [actor for actor in fighting if distance.is_foe(combat, actor)]
+        placed = self._stand_where_they_were(combat, [actor for actor in foes if actor not in new], struck)
         if not new:
-            return False
-        foes = [actor for actor in new if distance.is_foe(combat, actor)]
-        placed = False
-        coming = sum(1 for actor in foes if "player" in map(_s, _l(rows[actor].get("engaged"))))
+            return placed
+        foes = [actor for actor in foes if actor in new]
+        placed = self._take_their_places(combat, foes, struck) or placed
+        coming = sum(1 for actor in foes if cell_of(rows[actor]) is None and "player" in map(_s, _l(rows[actor].get("engaged"))))
         for actor in (one for one in new if one not in foes):
             placed = self._put(rows[actor], self._about_the_hero(combat, actor, coming, role_of)) or placed
+            if habits.moves_of(rows[actor]) == "hold" and _s(rows[actor].get("side")) != "party" and cell_of(rows[actor]):
+                self._holds(combat, actor)
         for actor in foes:
-            engaged = self._beside_whom(combat, rows[actor])
+            engaged = [] if cell_of(rows[actor]) else self._beside_whom(combat, rows[actor])
             if engaged:
-                placed = self._put(rows[actor], self._beside(combat, actor, engaged)) or placed
+                placed = self._put(rows[actor], self._beside(combat, actor, engaged, holds=actor == struck)) or placed
+                if habits.moves_of(rows[actor]) == "hold" and cell_of(rows[actor]):
+                    self._holds(combat, actor)
         for actor in foes:
             if cell_of(rows[actor]) is None:
                 placed = self._put(rows[actor], self._out_of_reach(combat, actor)) or placed
@@ -50,16 +60,63 @@ class TacticalEntry(TacticalWalks):
             return True
         return placed
 
+    def _stand_where_they_were(self, combat: dict[str, Any], standing: list[str], struck: str) -> bool:
+        """People of a drawn room turned foes stand where they stood; one who holds has that for its place."""
+        rows = _d(combat.get("participants"))
+        holders = [actor for actor in standing if habits.moves_of(rows[actor]) == "hold" and not rows[actor].get("post")]
+        for actor in holders:
+            if struck and actor != struck and leader(combat, "enemy") == struck:
+                rows[actor]["moves"] = "press"
+            else:
+                self._holds(combat, actor)
+        return bool(holders)
+
+    def _take_their_places(self, combat: dict[str, Any], foes: list[str], struck: str) -> bool:
+        """The foes that hold, each in its place, and their leader before them (section 6): whoever they stood beside in
+        a fight told in text, they fall back to it, and nobody strikes them for that. They have no place to keep once the
+        hero has struck at the leader they would keep it for."""
+        rows, lead = _d(combat.get("participants")), leader(combat, "enemy")
+        holders = [actor for actor in foes if actor not in (struck, lead) and habits.moves_of(rows[actor]) == "hold"]
+        if lead == struck and lead:
+            for actor in holders:
+                rows[actor]["moves"] = "press"
+            return False
+        placed = False
+        if holders and lead in foes:
+            own = (self.place_to_hold(combat, lead, "") if habits.moves_of(rows[lead]) == "hold"
+                   else self._out_of_reach(combat, lead))
+            placed = self._stands(combat, lead, own)
+        elif lead in foes and lead != struck and habits.moves_of(rows[lead]) == "hold":
+            holders = [lead]
+        elif not lead:
+            holders = [actor for actor in foes if actor != struck and habits.moves_of(rows[actor]) == "hold"]
+        for actor in holders:
+            placed = self._stands(combat, actor, self.place_to_hold(combat, actor, lead)) or placed
+        return placed
+
+    def _stands(self, combat: dict[str, Any], actor: str, cell: GridPoint | None) -> bool:
+        row = _d(_d(combat.get("participants")).get(actor))
+        if not self._put(row, cell):
+            return False
+        left_somebody = bool(_l(row.get("engaged")))
+        row["engaged"] = []
+        if habits.moves_of(row) == "hold":
+            self._holds(combat, actor)
+            if left_somebody or habits.sight(combat, self, actor):
+                row["took_place"] = True  # the turn says so (``foe_warnings.announced``)
+        return True
+
+    def _holds(self, combat: dict[str, Any], actor: str) -> None:
+        """The square somebody stands on is the place they keep; what comes of it from here on is watched."""
+        row = _d(_d(combat.get("participants")).get(actor))
+        row["post"], row["watched"] = list(cell_of(row) or ()), len(_l(combat.get("combat_log")))
+        habits.saw(combat, self, actor, "hold")
+
     @staticmethod
     def _put(row: dict[str, Any], cell: GridPoint | None) -> bool:
         if cell is not None:
             row["cell"] = [cell[0], cell[1]]
         return cell is not None
-
-    def _free(self, combat: Mapping[str, Any], actor: str, among: Iterable[GridPoint]) -> list[GridPoint]:
-        """The squares somebody could stand on, with all of their body."""
-        taken, size = self.taken(combat), self.size_of(_d(_d(combat.get("participants")).get(actor)))
-        return [cell for cell in among if all(self.open(one) and one not in taken for one in body_at(cell, size))]
 
     def _beside_whom(self, combat: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]:
         """Those a foe stood beside while the fight was told in text, who have a square."""
@@ -85,9 +142,10 @@ class TacticalEntry(TacticalWalks):
 
         return min(free, key=order, default=None)
 
-    def _beside(self, combat: Mapping[str, Any], actor: str, engaged: list[str]) -> GridPoint | None:
+    def _beside(self, combat: Mapping[str, Any], actor: str, engaged: list[str], *, holds: bool = False) -> GridPoint | None:
         """Beside all of those it stood beside; else beside the hero, if they are one of them; else beside the first; else
-        the nearest free square to the first."""
+        the nearest free square to the first. One that ``holds`` takes of those the best to hold (section 6)."""
+        holds = holds and habits.moves_of(_d(_d(combat.get("participants")).get(actor))) == "hold"
         bodies, size = self.bodies(combat), self.size_of(_d(_d(combat.get("participants")).get(actor)))
         whom = sorted(engaged, key=lambda one: one != "player")
         for those in (whom, whom[:1], engaged[:1], []):
@@ -95,31 +153,11 @@ class TacticalEntry(TacticalWalks):
             toward = self.bare(at)
             cells = [cell for cell in self._free(combat, actor, toward)
                      if all(self.beside(body_at(cell, size), bodies[one]) for one in those)]
+            if cells and holds:
+                return self.place_to_hold(combat, actor, leader(combat, "enemy"), among=cells)
             if cells:
                 return self._nearest(cells, toward.cost, at)
         return None
-
-    def _out_of_reach(self, combat: Mapping[str, Any], actor: str) -> GridPoint | None:
-        """Where it can't walk up to anybody and strike this turn, else out of everyone's reach, else within it; always
-        with a way to the hero, and the nearest first."""
-        row, rows = _d(_d(combat.get("participants")).get(actor)), self.standing(combat)
-        reach, size = self.reach_of(combat, actor), self.size_of(row)
-        those = [cell for one, cell in rows.items() if not distance.is_foe(combat, one)] or [self.hero]
-        ways = [self.bare(cell) for cell in those]
-        strikes = points.foes(row) - points.least_blow(row)  # what it can walk and still strike
-
-        def near(cell: GridPoint) -> int:
-            return min(found.cost(cell) if cell in found else _NO_WAY for found in ways)
-
-        free = self._free(combat, actor, self.bare(self.hero))
-        # Its way to somebody is theirs to it, less its own square, which it needn't pay for.
-        away = [cell for cell in free if not any(self.hand_reaches(body_at(cell, size), (one,), reach) for one in those)]
-        safe = [cell for cell in away if near(cell) - self.price(cell) - (reach - 1) > strikes]
-        return self._nearest(safe or away or free, near, self.hero)
-
-    @staticmethod
-    def _nearest(cells: Iterable[GridPoint], cost: Callable[[GridPoint], int], to: GridPoint) -> GridPoint | None:
-        return min(cells, key=lambda cell: (cost(cell), steps(to, cell), cell[1], cell[0]), default=None)
 
 
 __all__ = ["TacticalEntry"]
