@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.rules.combat import afflictions, companion_powers, distance, points, walking
+from app.apps.rpg.rules.combat import afflictions, companion_powers, distance, points, shooting, walking
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
 from app.apps.rpg.rules.combat.tactics import front_targets, last_striker, member_target
@@ -59,6 +59,15 @@ class _Turn:
     def shoots(self) -> bool:
         return self.role == "ranged"
 
+    @property
+    def seen(self) -> list[str]:
+        """Whom they see from where they stand."""
+        return shooting.seen(self.combat, self.ground, self.actor_id)
+
+    def gets_at(self, foe: str) -> bool:
+        """Whether their shot or their hand gets to a foe from where they stand (section 10)."""
+        return foe in self.seen if self.shoots else distance.gets_to(self.combat, self.actor_id, foe)
+
     def goes(self, way: Any, *, toward: str = "", how: str = "", most: int | None = None) -> bool:
         """They walk, as far as ``most`` pays for (else a run: a way their points don't pay for takes the whole turn,
         and once some of them are spent they go only as far as the rest pay for), and whoever's reach they leave strikes.
@@ -75,7 +84,7 @@ class _Turn:
                             self.blows)
         self.left = max(0, self.left - cost)
         if len(path) > 1:
-            if toward and distance.is_foe(self.combat, toward):
+            if toward and distance.is_foe(self.combat, toward) and not how:
                 came = distance.gets_to(self.combat, self.actor_id, toward)
                 self.blows.append(distance.engage(self.combat, self.actor_id, toward, path=path) if came
                                   else distance.comes_nearer(self.combat, self.actor_id, path, toward=toward))
@@ -84,10 +93,10 @@ class _Turn:
         self.ended = self.after()
         return len(path) == len(way.path) and not self.over
 
-    def sets_out(self, way: Any, foe: str) -> None:
+    def sets_out(self, way: Any, foe: str, *, how: str = "") -> None:
         """They walk at a foe: with a blow left to strike when they get there, or it takes the whole of the turn."""
         pays = way.cost + self.price <= self.left
-        self.goes(way, toward=foe)
+        self.goes(way, toward=foe, how=how)
         self.left = self.left if pays else 0
 
     def says(self, kind: str, **more: Any) -> None:
@@ -107,7 +116,7 @@ class _Turn:
         """Their blows, at that one while it stands and they get to it."""
         if self.over or not target_id or self.left <= 0:
             return
-        if self.shoots or distance.gets_to(self.combat, self.actor_id, target_id):
+        if self.gets_at(target_id):
             self.left, self.ended = self.strikes(target_id, self.left, self.shoots)
 
 
@@ -163,10 +172,11 @@ def _played(play: _Turn) -> None:
 
 
 def _aimed(play: _Turn) -> str:
-    """Whom they would go for, were nobody in their way: by their role, after their orders."""
+    """Whom they would go for, were nobody in their way: by their role, after their orders. One who shoots chooses among
+    those they see, while they see anyone."""
     if play.role == "front" and not _s(play.row.get("strike_at")):
         return next(iter(front_targets(play.combat)), "")
-    return member_target(play.combat, play.actor_id, play.role)
+    return member_target(play.combat, play.actor_id, play.role, among=play.seen or None if play.shoots else None)
 
 
 # -- the hero's orders -------------------------------------------------------------------------------------------------
@@ -298,7 +308,7 @@ def _by_role(play: _Turn, sent: str) -> None:
         _goes_for(play, [sent], leaving=True)
     elif play.shoots:
         play.uses(_aimed(play))
-        play.hits(_aimed(play))
+        _goes_for(play, [_aimed(play)], leaving=False)
     elif play.row.get("goes_round"):
         _goes_round(play)
     elif play.role == "protector":
@@ -333,7 +343,7 @@ def _goes_for(play: _Turn, named: list[str], *, leaving: bool) -> None:
         return
     named = [foe for foe in named if distance.in_the_fight(participant(play.combat, foe))]
     if play.shoots:
-        play.hits(next(iter(named), ""))
+        _shoots_at(play, next(iter(named), ""), leaving=leaving)
         return
     if not play.pinned:
         for foe in named:
@@ -353,6 +363,23 @@ def _goes_for(play: _Turn, named: list[str], *, leaving: bool) -> None:
                     _then(play, foe)
                     return
     _strikes_who_is_there(play)
+
+
+def _shoots_at(play: _Turn, foe: str, *, leaving: bool) -> None:
+    """At one they see they shoot; else they go where they see it, by the cheapest way that leaves nobody's reach, or as
+    near that as they come (section 10)."""
+    if foe and not play.pinned and not play.gets_at(foe):
+        ground, combat, me = play.ground, play.combat, play.actor_id
+        way = ground.to_reach(combat, me, foe, companion_powers.WHOLE_FIELD, unstruck=not leaving)
+        if way is None:
+            walk = ground.walk(combat, me, foe, play.left, least=play.price, shoots=True)
+            way = walk and ground.ways_of(combat, me).way(walk.cell)
+        if way is not None:
+            play.sets_out(way, foe, how="to_see")
+    if foe and play.gets_at(foe):
+        _then(play, foe)
+    else:
+        _strikes_who_is_there(play)
 
 
 def _opposite(play: _Turn, foe: str, way: Any) -> Any:

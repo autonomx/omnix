@@ -19,11 +19,11 @@ from app.apps.rpg.world.tactical_field import TacticalField
 HERO = "player:a"
 TERRAIN = (TerrainRule(code=".", terrain_id="floor"), TerrainRule(code="#", terrain_id="wall", walkable=False, blocks_sight=True),
            TerrainRule(code="~", terrain_id="mud", movement_cost=20),
-           TerrainRule(code="c", terrain_id="low_cover", walkable=False))
+           TerrainRule(code="c", terrain_id="low_cover", walkable=False), TerrainRule(code="w", terrain_id="water", walkable=False))
 
 
 def ground(rows: Sequence[str], hero: tuple[int, int], *, people: Mapping[str, tuple[int, int]] | None = None) -> TacticalField:
-    """The map the rows draw: ``.`` floor, ``#`` wall, ``~`` difficult ground, ``c`` low cover."""
+    """The map the rows draw: ``.`` floor, ``#`` wall, ``~`` difficult ground, ``c`` low cover, ``w`` water."""
     definition = with_grid_definition_hashes(GridMapDefinition(
         map_id="map:drawn", level="encounter", definition_revision=1, world_id="world:drawn", world_revision=1,
         width=len(rows[0]), height=len(rows), terrain_palette=TERRAIN, terrain_rows=tuple(rows)))

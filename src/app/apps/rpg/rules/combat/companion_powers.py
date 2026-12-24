@@ -14,7 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import MemberPowerUsed, StateChange
 from app.apps.rpg.rules import ability_use, rolls
-from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers
+from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, shooting
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import blow_price, member_accuracy, member_power_dice, member_shoots
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, living_party_ids, participant
@@ -264,11 +264,11 @@ def act(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[
         blows.append(log if use.mends else {**log, "target_id": actor_id})
     if use.mends or power is None:
         return left - use.price, True, ""
-    return left - use.price, True, _let_off(simulation, combat, conditions, actor_id, whom, use, blows, after)
+    return left - use.price, True, _let_off(simulation, combat, conditions, actor_id, whom, use, blows, after, ground)
 
 
 def _let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]], actor_id: str,
-             target_id: str, use: Use, blows: list[dict[str, Any]], after: Callable[[], str]) -> str:
+             target_id: str, use: Use, blows: list[dict[str, Any]], after: Callable[[], str], ground: Any = None) -> str:
     power = use.effect.power
     assert power is not None
     caught = areas.caught(combat, None, power, target_id, user=actor_id) if power.area else areas.Caught(aimed=target_id)
@@ -282,6 +282,7 @@ def _let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
         taker = guard or foe
         blow = strike(simulation, combat, conditions, actor_id, taker, kind="power", ranged=power.ranged, price=use.price,
                       sharper=use.effect.accuracy_bonus,
+                      cover=shooting.power_cover(combat, ground, actor_id, taker, power, aside=foe != caught.aimed),
                       power=PowerBlow(power, low, high, terms=terms, aside=foe != caught.aimed))
         struck = participant(combat, taker)
         if use.effect.hinder and blow["hit"] and not blow.get("harm_untouched") and distance.in_the_fight(struck):

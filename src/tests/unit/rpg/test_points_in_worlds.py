@@ -145,7 +145,7 @@ def test_a_creatures_attacks_reach_the_fight_and_the_editor() -> None:
     canon = _canon(bestiary=[_wolf(_bite(a_turn=1), _bite(cost=3, high=1, name="Claw"), points=10)])
     row = bestiary_mechanics(SimpleNamespace(canon=canon, revision=1))["creatures"]["creature:wolf"]
     assert row["points"] == 10 and [attack["name"] for attack in row["attacks"]] == ["Bite", "Claw"]
-    assert points.foes(row) == 10 and len(points.attacks_used(row, 10)) == 3  # a bite, then two claws
+    assert points.foes(row) == 10 and len(points.attacks_used(row, 10, shoots=False)) == 3  # a bite, then two claws
     document = play_sections_document(canon)
     assert document["bestiary"][0]["points"] == 10 and len(document["bestiary"][0]["attacks"]) == 2
     draft, found = draft_findings(document)
@@ -209,4 +209,4 @@ def test_a_bundled_worlds_things_name_their_prices(world: str) -> None:
 def test_a_bundled_wolf_bites_twice_for_what_its_one_blow_did() -> None:
     market = bestiary_mechanics(SimpleNamespace(canon=world_source(STARTER)["revision"]["canon"], revision=1))["creatures"]
     wolf = market["creature:market-road:icefang-wolf"]
-    assert len(points.attacks_used(wolf, 8)) == 2 and points.worst_turn(wolf) == 14
+    assert len(points.attacks_used(wolf, 8, shoots=False)) == 2 and points.worst_turn(wolf) == 14

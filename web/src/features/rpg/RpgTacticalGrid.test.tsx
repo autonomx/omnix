@@ -16,7 +16,7 @@ const PRICES = { blow: 4, square: 1, hard_square: 2, open_ground: 10, step_clear
 const YOUR_TURN: RpgGridView['tactical'] = {
   combat_active: true, round: 1, current_actor_id: PLAYER, your_turn: true, points_left: 8, max_points: 9, first: true,
   end_defence: 2, prices: PRICES, shoots: false, hostile_actor_ids: ['npc:liora-fen'], targets: ['npc:liora-fen'], beside: ['npc:liora-fen'],
-  squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0, leaves_guard: [] }, { cell: [4, 1], cost: 3, strikes: false, blows: 1, leaves_guard: [] }],
+  squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0, cover: 'none', leaves_guard: [] }, { cell: [4, 1], cost: 3, strikes: false, blows: 1, cover: 'full', leaves_guard: [] }],
 };
 
 function view(tactical: RpgGridView['tactical']): RpgGridView {
@@ -92,6 +92,8 @@ describe('RpgTacticalGrid', () => {
     expect(container.querySelectorAll('.rpg-grid-reachable')).toHaveLength(2);
     expect(container.querySelectorAll('.rpg-grid-strikes')).toHaveLength(1);
     expect(container.querySelector('[data-cell="4,1"] .rpg-grid-draws')?.textContent).toContain('⚔1');
+    expect(container.querySelector('[data-cell="4,1"] .rpg-grid-cover-full title')?.textContent).toBe('Full cover from those who shoot');
+    expect(container.querySelector('[data-cell="4,3"] .rpg-grid-cover')).toBeNull();
     fireEvent.click(container.querySelector('[data-cell="4,3"]')!);
     expect(screen.getByText('1 point, with enough left to strike')).toBeInTheDocument();
     const go = screen.getByRole('button', { name: 'Move here, 1 point' });
@@ -231,7 +233,7 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
       tactical: {
         ...YOUR_TURN, hostile_actor_ids: ['enemy:wolf'], ally_actor_ids: ['npc:mira', 'npc:bram', 'npc:ossa'], targets: [], beside: [],
         actor_names: { 'npc:mira': 'Mira', 'npc:bram': 'Bram', 'npc:ossa': 'Ossa', 'enemy:wolf': 'Wolf' },
-        squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0, leaves_guard: ['npc:mira'] }],
+        squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0, cover: 'none', leaves_guard: ['npc:mira'] }],
         party: [{ actor_id: 'npc:mira', cell: [6, 3], may_hold: [[7, 3]] }, { actor_id: 'npc:bram', cell: [4, 4], may_hold: [[4, 3], [3, 4]] }, { actor_id: 'npc:ossa', may_hold: [[4, 3]] }],
         powers: [{ id: 'mend', name: 'Mending Word', price: 4, wants: 'somebody' }],
       },

@@ -8,7 +8,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.rules import rolls
-from app.apps.rpg.rules.combat import afflictions, distance, foe_powers
+from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, shooting
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import numbers_of
 from app.apps.rpg.rules.combat.runtime_core import participant
@@ -18,7 +18,8 @@ from app.apps.rpg.rules.powers.blow import PowerBlow
 
 
 def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]], foe_id: str,
-            number: int, struck: Iterable[tuple[str, bool]], blows: list[dict[str, Any]], after: Callable[[], str]) -> str:
+            number: int, struck: Iterable[tuple[str, bool]], blows: list[dict[str, Any]], after: Callable[[], str],
+            ground: Any = None) -> str:
     """The power strikes each in ``struck`` (with whether they are only caught beside the one it was aimed at), rolled for
     each by itself; whoever guards the one aimed at takes a single one for them. ``after`` is what comes of each blow
     before the next: how the fight ended, or "". Its rest begins."""
@@ -34,6 +35,7 @@ def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
         used = replace(power, condition="") if power.condition == afflictions.STUNNED and (
             guard or target_id) == "player" else power  # nothing takes the player's turn from them
         blow = strike(simulation, combat, conditions, foe_id, guard or target_id, kind="power", ranged=power.ranged,
+                      cover=shooting.power_cover(combat, ground, foe_id, guard or target_id, power, aside=aside),
                       power=PowerBlow(used, int(written.get("damage_min") or 0), int(written.get("damage_max") or 0),
                                       terms=[accuracy], aside=aside))
         blows.append({**blow, **({"guarded_by": guard} if guard else {})})
@@ -60,7 +62,7 @@ def comes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     number = int(kept.get("power") or 0)
     left = max(0, left - foe_powers.price_of(foe_powers.powers_of(row)[number]))
     if struck:
-        return left, let_off(simulation, combat, conditions, foe_id, number, struck, blows, after)
+        return left, let_off(simulation, combat, conditions, foe_id, number, struck, blows, after, ground)
     foe_powers.rests(combat, foe_id, number)
     entry = {"kind": "power_spent", "round": int(combat.get("round") or 1), "actor_id": foe_id,
              "power_name": _s(kept.get("name"))}
@@ -78,7 +80,7 @@ def quick(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     if number is None:
         return None, ""
     left -= foe_powers.price_of(foe_powers.powers_of(participant(combat, foe_id))[number])
-    return left, let_off(simulation, combat, conditions, foe_id, number, [(target_id, False)], blows, after)
+    return left, let_off(simulation, combat, conditions, foe_id, number, [(target_id, False)], blows, after, ground)
 
 
 __all__ = ["comes", "let_off", "quick"]

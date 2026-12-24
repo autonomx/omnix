@@ -16,17 +16,19 @@ Conditions = dict[str, list[dict[str, Any]]]
 def strikes_early(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Conditions, actor_id: str,
                   struck_id: str = "player") -> list[dict[str, Any]]:
     """A foe that one of the hero's side walks away from makes the blows of its next turn at once (action-points.md, 6):
-    each its whole points would pay for, at full strength, and a shot without the disadvantage of shooting someone so
-    close. It makes none when that turn comes. They stop if the one it strikes falls."""
+    each its whole points would pay for, at full strength: those by hand, and of one with none its shots, without the
+    disadvantage of shooting someone so close. It makes none when that turn comes. They stop if the one it strikes
+    falls."""
     if not distance.can_react(combat, actor_id) or distance.waiting(combat, actor_id):
         return []
     actor = participant(combat, actor_id)
     actor["reacted"] = actor["struck_early"] = True
     named, once = points.attacks_of(actor), int(actor.get("once_a_turn") or 0)
     made: list[dict[str, Any]] = []
-    for number, attack in enumerate(points.attacks_used(actor, points.foes(actor)), 1):
+    shoots = not distance.strikes_too(actor)
+    for number, attack in enumerate(points.attacks_used(actor, points.foes(actor), shoots=shoots), 1):
         struck = strike(simulation, combat, conditions, actor_id, struck_id, kind="early_blow", attack=attack,
-                        number=number, ranged=distance.ranged_foe(actor), once=once if named else 0)
+                        number=number, ranged=shoots, once=once if named else 0)
         once = 0 if struck["hit"] else once
         made.append({**struck, "early": True})
         if int(participant(combat, struck_id).get("hp") or 0) <= 0:

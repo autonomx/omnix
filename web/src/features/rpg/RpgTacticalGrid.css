@@ -176,6 +176,17 @@
     gap: 0.4rem;
   }
 
+  .rpg-grid-cover {
+    fill: var(--rpg-grid-token-ink);
+    pointer-events: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .rpg-grid-cover-half {
+    opacity: 0.55;
+  }
+
   .rpg-grid-draws {
     fill: var(--c-red-560);
     font-size: 15px;

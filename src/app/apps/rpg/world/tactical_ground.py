@@ -19,6 +19,7 @@ from app.apps.rpg.world.map_effective_geometry import effective_is_walkable, eff
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, GridPoint
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
 from app.apps.rpg.world.map_observer_runtime import has_line_of_sight
+from app.apps.rpg.world.tactical_spatial import cover_between
 
 AROUND = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
 Body = tuple[GridPoint, ...]
@@ -142,6 +143,21 @@ class TacticalGround:
         if (a, b) not in seen:
             seen[a, b] = has_line_of_sight(self.definition, a, b, snapshot=self.snapshot)
         return bool(seen[a, b])
+
+    def cover_of(self, shooter: Body, target: Body) -> int:
+        """What the ground adds to the defence of a body that is seen, against a shot from there (section 10)."""
+        known = self.kept.setdefault("cover", {})
+        if (shooter, target) not in known:
+            known[shooter, target] = cover_between(self.definition, self.snapshot, shooter, target)[1]
+        return int(known[shooter, target])
+
+    def shot(self, combat: Mapping[str, Any], actor: str, other: str, *, at: GridPoint | None = None) -> int | None:
+        """What cover adds to the defence of one whom somebody shoots at, from ``at`` or where they stand; ``None``
+        when they don't see them."""
+        mine, theirs = self.body(combat, actor, at), self.body(combat, other)
+        if not any(self.sees(one, cell) for one in mine for cell in theirs):
+            return None
+        return self.cover_of(mine, theirs)
 
     # -- bodies --------------------------------------------------------------------------------------------------------
     @staticmethod

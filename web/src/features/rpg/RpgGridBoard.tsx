@@ -9,6 +9,8 @@ import type { DrawnThing } from './RpgTacticalGridArt';
 
 export const CELL = 56;
 
+const COVER_WORDS = { half: 'Half cover from those who shoot', full: 'Full cover from those who shoot' };
+
 export function mapName(mapId: string): string {
   return titleCase(mapId.slice(mapId.lastIndexOf(':') + 1));
 }
@@ -63,6 +65,10 @@ export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, threa
         {threatened.has(key) ? <rect x={1} y={1} width={CELL - 2} height={CELL - 2} className="rpg-grid-threatened"><title>{threatened.get(key)} strikes here next</title></rect> : null}
         {square?.blows ? (
           <text x={CELL - 8} y={17} className="rpg-grid-draws"><title>{drawsWords(square.blows)}</title>⚔{square.blows}</text>
+        ) : null}
+        {square && square.cover !== 'none' ? (
+          <path d="M0 2l7-2 7 2v5c0 5-4 8-7 9-3-1-7-4-7-9z" transform={`translate(7 ${CELL - 23})`}
+            className={`rpg-grid-cover rpg-grid-cover-${square.cover}`}><title>{COVER_WORDS[square.cover]}</title></path>
         ) : null}
         {cell.portal ? <text x={CELL / 2} y={CELL / 2 + 7} className="rpg-grid-portal" aria-hidden="true">⇲</text> : null}
         {key === selectedKey ? <rect x={1.5} y={1.5} width={CELL - 3} height={CELL - 3} rx={5} className="rpg-grid-selected" /> : null}
@@ -133,6 +139,7 @@ export function RpgGridSelectedCell({ cell, who, thing, square, threat, shoots, 
         {square ? <div><dt>To walk there</dt><dd>{pointsWords(square.cost)}{square.strikes ? `, with enough left to ${shoots ? 'shoot' : 'strike'}` : ''}</dd></div> : null}
         {threat !== undefined ? <div><dt>Danger</dt><dd>{threat} strikes here on its user's next turn</dd></div> : null}
         {square?.blows ? <div><dt>As you go</dt><dd>{drawsWords(square.blows)}</dd></div> : null}
+        {square && square.cover !== 'none' ? <div><dt>Shots</dt><dd>{COVER_WORDS[square.cover]}</dd></div> : null}
         {square?.leaves_guard.length ? <div><dt>Once there</dt><dd>{square.leaves_guard.map(nameOf).join(' and ')} won't be beside you</dd></div> : null}
       </dl>
       {square && onWalk ? (

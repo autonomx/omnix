@@ -70110,7 +70110,7 @@
         "type": "object"
       },
       "RpgGridSquareBody": {
-        "description": "A square the hero's points walk to: its price, whether they could still strike from it, how many foes would\nstrike them as they go, and who of their own side they would no longer have beside them.",
+        "description": "A square the hero's points walk to: its price, whether they could still strike from it, how many foes would\nstrike them as they go, what cover it gives from the foes that shoot (the worst of them), and who of their own side\nthey would no longer have beside them.",
         "properties": {
           "blows": {
             "title": "Blows",
@@ -70134,6 +70134,15 @@
             "title": "Cost",
             "type": "integer"
           },
+          "cover": {
+            "enum": [
+              "none",
+              "half",
+              "full"
+            ],
+            "title": "Cover",
+            "type": "string"
+          },
           "leaves_guard": {
             "items": {
               "type": "string"
@@ -70151,6 +70160,7 @@
           "cost",
           "strikes",
           "blows",
+          "cover",
           "leaves_guard"
         ],
         "title": "RpgGridSquareBody",

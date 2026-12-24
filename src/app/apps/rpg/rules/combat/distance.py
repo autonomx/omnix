@@ -78,13 +78,19 @@ def melee_reach(item: Mapping[str, Any]) -> int:
 
 
 def ranged_foe(row: Mapping[str, Any]) -> bool:
-    """A foe whose attack is ranged: its definition's attacks, ``attack`` or tags say so, or its name or role is a shooter's."""
+    """A foe with a shot: its definition's attacks, ``attack`` or tags say so, or its name or role is a shooter's."""
     attacks = [_s(_d(attack).get("mode")) for attack in _l(row.get("attacks"))]
-    if any(attacks):  # its attacks say which they are, all alike (action-points.md, 6)
+    if any(attacks):  # each of its attacks says which it is (fight-tactics.md, 10)
         return "shot" in attacks
     if _s(row.get("attack")) == "ranged" or "ranged" in map(_s, _l(row.get("tags"))):
         return True
     return bool((_words(row.get("name")) | _words(row.get("role"))) & (_SHOOTER_WORDS | _RANGED_WORDS))
+
+
+def strikes_too(row: Mapping[str, Any]) -> bool:
+    """Whether a foe has a blow by hand, besides any shot."""
+    attacks = [_s(_d(attack).get("mode")) for attack in _l(row.get("attacks"))]
+    return "blow" in attacks if any(attacks) else not ranged_foe(row)
 
 
 def in_the_fight(row: Mapping[str, Any]) -> bool:
@@ -152,6 +158,13 @@ def in_hand(combat: Mapping[str, Any], actor_id: str) -> list[str]:
         reached = set(map(_s, _l(participant(dict(combat), actor_id).get("reaches"))))
         return [other for other in against(combat, actor_id) if other in reached]
     return engaged_with(combat, actor_id)
+
+
+def shoots_now(combat: Mapping[str, Any], actor_id: str) -> bool:
+    """Whether one who strikes with attacks of their own shoots from where they stand: beside somebody they use their
+    blows, if they have any, and otherwise their shots (fight-tactics.md, 10)."""
+    row = participant(dict(combat), actor_id)
+    return ranged_foe(row) and not (strikes_too(row) and in_hand(combat, actor_id))
 
 
 def in_reach(combat: Mapping[str, Any], actor_id: str) -> bool:
@@ -251,7 +264,8 @@ def comes_nearer(combat: dict[str, Any], actor_id: str, path: Any, *, toward: st
 def walked(combat: dict[str, Any], path: Any, *, actor: str = "player", toward: str = "", squares_left: int = 0,
            clear: bool = False, charge: bool = False, how: str = "") -> dict[str, Any]:
     """Somebody walks over the map (``toward`` a foe, or ``clear`` of them all); the log's entry. ``how``: what a
-    companion's walk is for (``beside`` one of their own, ``to_mend`` them, to their ``post``, ``back`` from the foes)."""
+    companion's walk is for (``beside`` one of their own, ``to_mend`` them, to their ``post``, ``back`` from the foes), or
+    ``to_see`` the one they mean to shoot at, whoever they are."""
     entry = {"kind": "step", "round": int(combat.get("round") or 1), "actor_id": actor,
              "path": [list(cell) for cell in path], **({"target_id": toward} if toward else {}),
              **({"squares_left": squares_left} if squares_left > 0 else {}), **({"clear": True} if clear else {}),
@@ -337,4 +351,4 @@ __all__ = ["CHARGE_DAMAGE", "CHARGE_DEFENCE", "ENGAGED_SHOT", "REACH", "SQUARE_K
            "beside_own", "can_react", "can_strike", "comes_nearer", "cut_off", "engage", "engaged", "engaged_with", "everyone_engaged",
            "fall_back", "for_the_hero", "gets_to", "hero_weapon", "in_hand", "in_reach", "in_the_fight", "in_turn_order",
            "is_foe", "leave_the_grid", "melee_reach", "on_the_grid", "opposite", "parted", "ranged_foe", "ranged_item", "read_squares",
-           "sides_in_order", "strikes_by_hand", "waiting", "walked", "walled_off"]
+           "shoots_now", "sides_in_order", "strikes_by_hand", "strikes_too", "waiting", "walked", "walled_off"]

@@ -40,6 +40,8 @@ def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
         goes = "you go" if target_id == "player" else f"{target} goes"
         actor = f"As {goes}, {actor[:1].lower()}{actor[1:]}"
         target = target if target_id == "player" else "them"
+    if attack.get("cover"):  # what stood before them helped (fight-tactics.md, 10)
+        target += " behind cover"
     if not attack.get("hit"):
         return f"{actor} {'miss' if actor_id == 'player' else 'misses'} {target}."
     left = safe_int(attack.get("target_hp_after"), 0)
@@ -50,7 +52,8 @@ def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
         struck = participant(combat_state, target_id)
         end = ("fall" if target_id == "player" else "falls unconscious" if safe_str(struck.get("side")) == "party"
                else "yields" if safe_str(struck.get("kind")) == "person" else "falls")
-        return f"{actor} {verb} {target} for {safe_int(attack.get('damage_applied'), 0)}, and {target} {end}."
+        fallen = target.removesuffix(" behind cover")
+        return f"{actor} {verb} {target} for {safe_int(attack.get('damage_applied'), 0)}, and {fallen} {end}."
     return f"{actor} {verb} {target} for {safe_int(attack.get('damage_applied'), 0)} ({left} of {most} left).{_left(combat_state, attack)}"
 
 
@@ -146,10 +149,10 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     if kind == "approach":
         target = fighter_name(combat_state, safe_str(entry.get("target_id")) or "player", subject=False)
         return f"{who} runs at {target}, {_squares(entry)} nearer."
-    if kind == "step" and who != "You":  # a companion over the map (fight-tactics.md, 8)
+    if kind == "step" and who != "You":  # a companion over the map (fight-tactics.md, 8), or whoever shoots (section 10)
         whom = fighter_name(combat_state, safe_str(entry.get("target_id")), subject=False) if entry.get("target_id") else ""
         return who + {"beside": f" goes to stand by {whom}", "to_mend": f" makes for {whom}", "post": " makes for the place they hold",
-                      "back": " draws back"}.get(safe_str(entry.get("how")), " moves") + f", {_squares(entry)}."
+                      "back": " draws back", "to_see": f" moves to get {whom} in sight"}.get(safe_str(entry.get("how")), " moves") + f", {_squares(entry)}."
     if kind == "no_way_round":
         return f"{who} finds no way round {fighter_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
     if kind == "order_lapsed":

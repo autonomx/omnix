@@ -119,7 +119,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     blow = {"actor_id": actor_id, "target_id": target_id, "hit": hit, "attack_roll": roll, "attack_total": total,
             "condition_penalty": penalty, "target_defense": defense, "damage_applied": damage,
             "target_hp_before": before, "target_hp_after": after, "defeated": after <= 0,
-            **({"critical": True} if critical else {}),
+            **({"critical": True} if critical else {}), **({"cover": cover} if cover > 0 else {}),
             **({"guarded_by": guard} if guard and target_id == guard else {}),
             **({"resisted": True, "material": material} if hit and blunted else {}),
             **(_power_record(simulation, combat, actor_id, target_id, power, hit=hit,

@@ -17944,7 +17944,8 @@ export interface components {
         /**
          * RpgGridSquareBody
          * @description A square the hero's points walk to: its price, whether they could still strike from it, how many foes would
-         *     strike them as they go, and who of their own side they would no longer have beside them.
+         *     strike them as they go, what cover it gives from the foes that shoot (the worst of them), and who of their own side
+         *     they would no longer have beside them.
          */
         RpgGridSquareBody: {
             /** Blows */
@@ -17956,6 +17957,11 @@ export interface components {
             ];
             /** Cost */
             cost: number;
+            /**
+             * Cover
+             * @enum {string}
+             */
+            cover: "none" | "half" | "full";
             /** Leaves Guard */
             leaves_guard: string[];
             /** Strikes */

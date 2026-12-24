@@ -866,3 +866,9 @@ fight comes onto the map when it begins or when the hero's next command finds th
 | Cover | 26.6, 33.8 | 29.3, 34.0 |
 
 About 4 ms at p95 over the three rooms, inside the 5 ms allowed; the companions' and foes' own searches are most of it. Measured again after step 6.
+
+**Step 4, sight and cover.** What the note left open, and what was taken:
+
+- A square the grid offers the hero is marked with the worst cover it gives: nothing is marked where no foe shoots, and a square no shooter sees is marked as full cover.
+- A foe's shot is let off by cover as a companion's is, one rule for both (`rules/combat/shooting.py`). A power that goes as shots do counts cover from where the one who casts stands.
+- A creature with both blows and shots that walks to get somebody in sight and ends beside someone uses its blows, on whoever its tactics choose among those beside it.

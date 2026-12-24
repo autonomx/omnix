@@ -19,7 +19,7 @@ from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, GridPoint
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
 from app.apps.rpg.world.tactical_ground import AROUND, Aim, Way, Ways, apart, steps
 from app.apps.rpg.world.tactical_members import TacticalMembers
-from app.apps.rpg.world.tactical_spatial import evaluate_cover, fighters_on_grid, hero_on_map, people_on_grid
+from app.apps.rpg.world.tactical_spatial import COVER, CoverLevel, fighters_on_grid, hero_on_map, people_on_grid
 from app.apps.rpg.world.tactical_walks import Walk
 
 
@@ -76,10 +76,8 @@ class TacticalField(TacticalMembers):
         at = self.foes(combat).get(foe)
         if at is None:
             return None
-        if not self.sees(self.hero, at):
-            return Aim(apart(self.hero, at), False, 0)
-        cover = evaluate_cover(self.definition, fighters_on_grid(self.snapshot, combat), attacker_id=self.hero_id, target_id=foe)
-        return Aim(apart(self.hero, at), cover.line_of_sight, int(cover.defense_bonus))
+        far, cover = min(apart(self.hero, cell) for cell in self.body(combat, foe)), self.shot(combat, "player", foe)
+        return Aim(far, cover is not None, cover or 0)
 
     # -- the squares an area covers (powers.md, 4) ------------------------------------------------------------------------
     def burst(self, middle: GridPoint) -> frozenset[GridPoint]:
@@ -134,12 +132,23 @@ class TacticalField(TacticalMembers):
         return self.open(cell) and apart(self.hero, cell) <= squares and self.sees(self.hero, cell)
 
     # -- what the grid marks -------------------------------------------------------------------------------------------
+    def cover_at(self, combat: Mapping[str, Any], cell: GridPoint, foes: Iterable[str]) -> CoverLevel:
+        """What cover the hero would have on a square from those foes that shoot, the worst of them (section 10): full
+        where none of them would see the hero, none where nobody shoots."""
+        rows = _d(combat.get("participants"))
+        shooters = [self.body(combat, foe) for foe in foes if distance.ranged_foe(_d(rows.get(foe)))]
+        if not shooters:
+            return "none"
+        worst = min((self.cover_of(body, (cell,)) for body in shooters if any(self.sees(one, cell) for one in body)),
+                    default=COVER["full"])
+        return next(level for level, bonus in COVER.items() if bonus == worst)
+
     def choices(self, combat: Mapping[str, Any], *, most: int, blow: int, reach: int, shoots: bool,
                 seen: Iterable[GridPoint], known: Iterable[GridPoint]) -> dict[str, Any]:
         """What the hero's grid marks (action-points.md, 8), from the fight's own sums: each square their points walk
-        to, with its cost, whether they could still strike from there, how many foes would strike as they go and
-        who of their own side they would no longer have beside them; the foes a blow gets to from where they stand; and
-        the party, to be told where to stand (fight-tactics.md, 15). ``seen``: the squares in the hero's sight, where a
+        to, with its cost, whether they could still strike from there, how many foes would strike as they go, what cover
+        it gives and who of their own side they would no longer have beside them; the foes a blow gets to from where they
+        stand; and the party, to be told where to stand (fight-tactics.md, 15). ``seen``: the squares in the hero's sight, where a
         foe shows; ``known``: those they have ever seen, the only ones marked."""
         seen, known = set(seen), set(known)
         foes = {foe: at for foe, at in self.foes(combat).items() if at in seen}
@@ -159,7 +168,7 @@ class TacticalField(TacticalMembers):
             left = {foe for foes_left in self.leaves(combat, found.way(cell).path) for foe in foes_left
                     if distance.can_react(combat, foe)}
             squares.append({"cell": list(cell), "cost": cost, "strikes": cost + blow <= most and bool(struck_from(cell)),
-                            "blows": len(left),
+                            "blows": len(left), "cover": self.cover_at(combat, cell, foes),
                             "leaves_guard": [one for one, body in beside.items() if not self.beside((cell,), body)]})
         return {"squares": squares, "targets": struck_from(self.hero), "party": self.party(combat, seen)}
 

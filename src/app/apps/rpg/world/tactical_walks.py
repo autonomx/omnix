@@ -40,6 +40,10 @@ class TacticalWalks(TacticalGround):
         reach, size = self.reach_of(combat, actor), self.size_of(_d(_d(combat.get("participants")).get(actor)))
         return lambda cell: self.hand_reaches(body_at(cell, size), body, reach)
 
+    def in_sight(self, combat: Mapping[str, Any], actor: str, other: str) -> Callable[[GridPoint], bool]:
+        """Whether somebody would see another from a square."""
+        return lambda cell: self.shot(combat, actor, other, at=cell) is not None
+
     def nearest(self, combat: Mapping[str, Any], actor: str, others: Sequence[str]) -> str:
         """Of ``others``, whom somebody's hand gets to for the fewest points: past those who stand about, or with no way
         past them, over the ground as if they weren't there. Of two as near, the one who comes first."""
@@ -64,16 +68,16 @@ class TacticalWalks(TacticalGround):
         return min(those, key=cost)
 
     def walk(self, combat: Mapping[str, Any], actor: str, target: str, left: int, *, used: bool = False,
-             least: int = 0) -> Walk | None:
+             least: int = 0, shoots: bool = False) -> Walk | None:
         """Somebody's walk toward the one they go for with ``left`` points: to the nearest square whence their hand gets
-        to them, striking if the way leaves ``least``, the fewest points they do anything with; else a run toward it.
-        ``used``: a power of theirs came first, and they go only as far as what is left pays for. ``None`` when they are
-        there already, or have nowhere to go."""
+        to them, or for one who ``shoots`` whence they see them (section 10), striking if the way leaves ``least``, the
+        fewest points they do anything with; else a run toward it. ``used``: a power of theirs came first, and they go
+        only as far as what is left pays for. ``None`` when they are there already, or have nowhere to go."""
         row, standing = _d(_d(combat.get("participants")).get(actor)), self.standing(combat)
         at, there = standing.get(actor), standing.get(target)
         if at is None or there is None:
             return None
-        gets = self.within_hand(combat, actor, self.body(combat, target))
+        gets = self.in_sight(combat, actor, target) if shoots else self.within_hand(combat, actor, self.body(combat, target))
         if gets(at):
             return None
         owed, early = bool(row.get("owed_a_turn")), bool(row.get("struck_early"))

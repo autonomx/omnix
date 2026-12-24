@@ -3,6 +3,8 @@ types are generated from these."""
 
 from __future__ import annotations
 
+from typing import Literal
+
 from typing_extensions import Required, TypedDict
 
 GridCell = tuple[int, int]
@@ -30,12 +32,14 @@ class RpgGridAmmunition(TypedDict, total=False):
 
 class RpgGridSquareBody(TypedDict):
     """A square the hero's points walk to: its price, whether they could still strike from it, how many foes would
-    strike them as they go, and who of their own side they would no longer have beside them."""
+    strike them as they go, what cover it gives from the foes that shoot (the worst of them), and who of their own side
+    they would no longer have beside them."""
 
     cell: GridCell
     cost: int
     strikes: bool
     blows: int
+    cover: Literal["none", "half", "full"]
     leaves_guard: list[str]
 
 

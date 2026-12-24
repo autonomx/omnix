@@ -11,11 +11,16 @@ from typing import Any, Literal, Mapping
 from pydantic import Field
 
 from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
-from app.apps.rpg.world.map_effective_geometry import effective_is_walkable
+from app.apps.rpg.world.map_effective_geometry import effective_is_walkable, effective_terrain_rule
 from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition, GridPoint
+from app.apps.rpg.world.map_grid_ground import DROP, WATER, ground_code
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot, FrozenRuntimeModel
 from app.apps.rpg.world.map_observer_runtime import has_line_of_sight
 from app.apps.rpg.foundation.state import access as _sections
+
+
+CoverLevel = Literal["none", "half", "full"]
+COVER: dict[CoverLevel, int] = {"none": 0, "half": 2, "full": 5}  # what each adds to the defence of whoever has it
 
 
 class TacticalSpatialError(ValueError):
@@ -26,8 +31,8 @@ class TacticalSpatialError(ValueError):
 
 
 class TacticalSpatialPolicy(FrozenRuntimeModel):
-    half_cover_bonus: int = Field(default=2, ge=0, le=20)
-    full_cover_bonus: int = Field(default=5, ge=0, le=20)
+    half_cover_bonus: int = Field(default=COVER["half"], ge=0, le=20)
+    full_cover_bonus: int = Field(default=COVER["full"], ge=0, le=20)
 
 
 class CoverAssessment(FrozenRuntimeModel):
@@ -133,7 +138,6 @@ def evaluate_cover(
     policy: TacticalSpatialPolicy | None = None,
 ) -> CoverAssessment:
     """How well the target is covered from the attacker: blocked (no line of sight), full, half, or none."""
-    rules = policy or TacticalSpatialPolicy()
     attacker_cells = actor_footprint_cells(snapshot.actor(attacker_id))
     target_cells = actor_footprint_cells(snapshot.actor(target_id))
     exposed = tuple(
@@ -143,22 +147,38 @@ def evaluate_cover(
     if not exposed:
         return CoverAssessment(attacker_id=attacker_id, target_id=target_id, level="blocked", defense_bonus=0,
                                exposed_target_cells=(), line_of_sight=False)
-    dx, dy = _direction_toward(attacker_cells, target_cells)
-    cover_cells = tuple(sorted(
-        {(cell[0] + dx, cell[1] + dy) for cell in target_cells
-         if _inside(definition, (cell[0] + dx, cell[1] + dy))
-         and not effective_is_walkable(definition, snapshot, (cell[0] + dx, cell[1] + dy))},
-        key=lambda cell: (cell[1], cell[0]),
-    ))
-    if not cover_cells:
-        level: Literal["none", "half", "full", "blocked"] = "none"
-        bonus = 0
-    elif len(cover_cells) >= len(target_cells):
-        level, bonus = "full", rules.full_cover_bonus
-    else:
-        level, bonus = "half", rules.half_cover_bonus
+    level, bonus, cover_cells = cover_between(definition, snapshot, attacker_cells, target_cells, policy=policy)
     return CoverAssessment(attacker_id=attacker_id, target_id=target_id, level=level, defense_bonus=bonus,
                            cover_cells=cover_cells, exposed_target_cells=exposed, line_of_sight=True)
+
+
+def cover_between(
+    definition: GridMapDefinition,
+    snapshot: CampaignMapInstanceSnapshot,
+    attacker_cells: tuple[GridPoint, ...],
+    target_cells: tuple[GridPoint, ...],
+    *,
+    policy: TacticalSpatialPolicy | None = None,
+) -> tuple[CoverLevel, int, tuple[GridPoint, ...]]:
+    """What stands before a body that is seen: how much cover it gives, what that adds to its defence, and its squares.
+    Fighters give none (fight-tactics.md, 10)."""
+    rules = policy or TacticalSpatialPolicy()
+    dx, dy = _direction_toward(attacker_cells, target_cells)
+    cover_cells = tuple(sorted({cell for x, y in target_cells if _gives_cover(definition, snapshot, cell := (x + dx, y + dy))},
+                               key=lambda cell: (cell[1], cell[0])))
+    if not cover_cells:
+        return "none", 0, ()
+    if len(cover_cells) >= len(target_cells):
+        return "full", rules.full_cover_bonus, cover_cells
+    return "half", rules.half_cover_bonus, cover_cells
+
+
+def _gives_cover(definition: GridMapDefinition, snapshot: CampaignMapInstanceSnapshot, cell: GridPoint) -> bool:
+    """Whether what lies on a square hides who stands behind it: anything nobody walks over but water and a drop."""
+    if not _inside(definition, cell):
+        return False
+    rule = effective_terrain_rule(definition, snapshot, cell)
+    return not rule.walkable and ground_code(rule) not in {WATER, DROP}
 
 
 def footprint_distance(left: GridActorPlacement, right: GridActorPlacement) -> int:
@@ -254,7 +274,9 @@ def people_on_grid(definition: GridMapDefinition, snapshot: CampaignMapInstanceS
 
 
 __all__ = [
+    "COVER",
     "CoverAssessment",
+    "CoverLevel",
     "TacticalSpatialError",
     "TacticalSpatialPolicy",
     "evaluate_cover",

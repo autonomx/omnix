@@ -180,13 +180,13 @@ def heros_target(combat: Mapping[str, Any]) -> str:
                  if _s(blow.get("actor_id")) == "player" and _s(blow.get("target_id")) in standing), "")
 
 
-def member_target(combat: dict[str, Any], actor_id: str, role: str) -> str:
+def member_target(combat: dict[str, Any], actor_id: str, role: str, *, among: Sequence[str] | None = None) -> str:
     """Whom a member strikes this turn by their role, after their orders; "" when they hold back and defend. A
-    protector's ward is set on them here (``guards``), as an order's is."""
+    protector's ward is set on them here (``guards``), as an order's is. ``among``: only these."""
     actor = participant(combat, actor_id)
     from app.apps.rpg.rules.combat.distance import waiting
 
-    foes = [foe for foe in living_enemy_ids(combat) if not waiting(combat, foe)]
+    foes = [foe for foe in living_enemy_ids(combat) if not waiting(combat, foe) and (among is None or foe in among)]
     if not foes:
         return ""
     aimed = _s(actor.get("strike_at"))
@@ -199,7 +199,7 @@ def member_target(combat: dict[str, Any], actor_id: str, role: str) -> str:
     ward = _s(actor.get("guards"))
     if ward:  # a guard strikes whoever attacks the one they guard
         attacker = last_striker(combat, at={ward}, side="enemy")
-        if attacker:
+        if attacker and (among is None or attacker in foes):
             return attacker
     if role == "ranged":
         return min(foes, key=lambda foe: (int(rows[foe].get("hp") or 0), foe))
