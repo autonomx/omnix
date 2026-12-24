@@ -70,6 +70,8 @@ def test_an_ending_settles_the_layer_pays_once_and_finishes_the_quest() -> None:
     assert [change.status for change in of(settled.changes, c.QuestStatusChanged)] == ["completed"]
     assert of(settled.changes, c.PurseChanged) and of(settled.changes, c.ExperienceGained)
     assert of(settled.changes, c.RegardChanged)
+    [noted] = of(settled.changes, c.MemoryNoted)  # and she remembers why
+    assert noted.npc_id == CULPRIT and "Tell Brindle" in noted.text
     assert (quest_of(document)["status"], layer(document, "who")["settled_by"]) == ("completed", "tell")
     assert of(followed, c.FactSet)[0].value == "told"
     assert _ending(document, "tell").refused

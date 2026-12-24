@@ -24,6 +24,7 @@ import { RpgLoreReviewPanel } from './RpgLoreReviewPanel';
 import { RpgWorldScenarioAuthoringPanel } from './RpgWorldScenarioAuthoringPanel';
 import { RpgWorldDrawnMaps } from './RpgWorldDrawnMaps';
 import { RpgWorldBeliefPanel } from './RpgWorldBeliefPanel';
+import { RpgWorldPlaceWorksPanel } from './RpgWorldPlaceWorksPanel';
 import { RpgWorldPolitiesPanel } from './RpgWorldPolitiesPanel';
 import { RpgWorldProgressionPanel } from './RpgWorldProgressionPanel';
 import { RpgWorldVisualMapPanel } from './RpgWorldVisualMapPanel';
@@ -52,7 +53,7 @@ const GROUPS: Array<{ id: RpgAuthoringGroup; label: string }> = [
   { id: 'game-master', label: 'Game Master' },
 ];
 
-const DEDICATED_SECTIONS = ['advanced', 'belief', 'generation', 'images', 'map', 'play', 'polities', 'progression', 'scenarios'];
+const DEDICATED_SECTIONS = ['advanced', 'belief', 'generation', 'images', 'map', 'place_works', 'play', 'polities', 'progression', 'scenarios'];
 
 // The world's own settings a dedicated page shows (the game master's stories, dynamic-quests.md Q-21).
 interface WorldSettings {
@@ -82,6 +83,8 @@ const WORLD_PANELS: Record<string, (worldId: string, settings: WorldSettings) =>
   polities: (worldId) => <RpgWorldPolitiesPanel key={worldId} worldId={worldId} />,
   // What its people believe: creeds, cultures and the places' shares (belief-and-culture.md, section 13).
   belief: (worldId) => <RpgWorldBeliefPanel key={worldId} worldId={worldId} />,
+  // Its buildings, ruins, plots and public works (building-and-places.md, section 12).
+  place_works: (worldId) => <RpgWorldPlaceWorksPanel key={worldId} worldId={worldId} />,
   // How its heroes grow: the world's growth tree (ability-trees.md, Q-41).
   progression: (worldId) => <RpgWorldProgressionPanel key={worldId} worldId={worldId} />,
   review: (worldId) => <RpgLoreReviewPanel worldId={worldId} />,
@@ -98,6 +101,7 @@ const SECTION_ICONS: Record<string, string> = {
   factions: '♜',
   polities: '♛',
   belief: '✺',
+  place_works: '⌗',
   classes: '✣',
   spells: '✦',
   feats: '✧',

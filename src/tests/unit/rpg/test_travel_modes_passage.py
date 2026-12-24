@@ -423,6 +423,8 @@ def test_a_fellow_passenger_gets_off_with_the_hero(monkeypatch: pytest.MonkeyPat
 
 
 def test_a_cab_comes_where_it_is_called_and_goes_within_its_range() -> None:
+    from app.apps.rpg.session.turn.passage_ride import line_choices
+
     document = _campaign(CAB, minute=10 * 60)
     went = resolve_travel(PlannedAction(mechanic="travel", target_id="mid", means="line", line_id="cab",
                                         stop_id="mid", trip_act="call"), document)
@@ -432,8 +434,10 @@ def test_a_cab_comes_where_it_is_called_and_goes_within_its_range() -> None:
     assert _purse(document) - _purse(done) == 36 and passage.trip_of(done["simulation_state"]) == {}
     short = deepcopy(document)
     short["simulation_state"]["world_model"]["travel"]["lines"][0]["range"] = 1
-    assert resolve_travel(PlannedAction(mechanic="travel", target_id="city", means="line", line_id="cab",
-                                        stop_id="city", trip_act="call"), short).refused
+    too_far = resolve_travel(PlannedAction(mechanic="travel", target_id="city", means="line", line_id="cab",
+                                           stop_id="city", trip_act="call"), short)
+    assert too_far.refused and too_far.lines == ["City is further than The cab goes; on the way there it goes as far as Mid."]
+    assert [card.action["stop_id"] for card in line_choices(short, ("mid", "city"))] == ["mid"]  # no card it refuses
 
 
 def test_rides_board_within_ride_space_and_the_rest_wait_at_the_stop(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -465,6 +469,16 @@ def test_reading_the_line_words_boards_the_named_line_and_passage_is_never_bough
     nowhere = resolve_travel(PlannedAction(mechanic="travel", target_id="isle", slots=ReadingSlots(by="the coach")),
                              document)
     assert nowhere.refused and "does not go" in nowhere.lines[0]
+
+
+def test_going_on_to_a_place_with_no_passage_held_is_the_road_there() -> None:
+    """"I keep on to the station", read as going on with a passage: with none held, the hero walks on."""
+    document = _campaign()
+    on = resolve_travel(PlannedAction(mechanic="travel", target_id="mid", means="line", trip_act="go_on",
+                                      confirmed=True), document)
+    assert not on.refused and _here(_after(document, on)) == "mid"
+    nothing = resolve_travel(PlannedAction(mechanic="travel", target_id="", means="line", trip_act="go_on"), document)
+    assert nothing.refused and nothing.lines == ["You have no passage to go on with."]
 
 
 def test_the_tick_closes_a_stale_trip_and_cards_offer_the_lines() -> None:

@@ -81,6 +81,27 @@ def test_an_offering_moves_coin_to_the_places_holder_and_counts_for_its_creed() 
     assert A.act(away, "rite:offering:hill", money="1 copper").refused  # not at its place
 
 
+def test_the_faithful_can_tell_when_the_next_service_is_and_who_leads_it() -> None:
+    from app.apps.rpg.rules.belief.telling import person_belief
+
+    rest = {"rest_day": {"weekday": NOW % 7 + 1, "name": "Rest"}, "service_hours": {"from_hour": 9, "to_hour": 12}}
+    said = person_belief(_sim(_document(**rest)), "priest")
+    assert said["creed_service"] == "the next is today (Rest), from 9:00 to 12:00, at Shrine; Mother Ide leads it"
+    assert said["creed_initiation"] == "whoever would take it up asks Mother Ide"
+    late = person_belief(_sim(_document(minute=NOW * DAY + 13 * 60, **rest)), "priest")
+    assert late["creed_service"].startswith("the next is in 7 days (Rest)")
+    nobody = _document(**rest)
+    _sim(nobody)["world_model"]["npcs"]["priest"]["role"] = "miller"
+    assert not {"creed_service", "creed_initiation"} & set(person_belief(_sim(nobody), "priest"))
+
+
+def test_a_service_is_offered_by_the_name_the_creed_gives_its_day() -> None:
+    """"I attend the quiet night." was read as a night's sleep: the act had only the creed's name."""
+    rest = {"rest_day": {"weekday": NOW % 7 + 1, "name": "The quiet night"}}
+    assert dict(A.choices(_sim(_document(**rest))))["rite:service:hill"].startswith("attend the quiet night, a service of ")
+    assert dict(A.choices(_sim(_document())))["rite:service:hill"].startswith("attend a service of ")
+
+
 def test_a_service_needs_its_day_its_hours_and_an_officiant_and_gives_the_rites_effect() -> None:
     weekday = W.weekday(W.calendar_of(_sim(_document())), NOW)
     rest = {"rest_day": {"name": "Rest", "weekday": weekday, "no_work": True}}
@@ -91,6 +112,8 @@ def test_a_service_needs_its_day_its_hours_and_an_officiant_and_gives_the_rites_
     assert done.changes[1].kind == "kept_rite:persuade"
     assert A.act(_sim(_document()), "rite:service:hill").refused  # an ordinary day
     assert A.act(_sim(_document(minute=NOW * DAY + 14 * 60, **rest)), "rite:service:hill").refused  # after hours
+    early = A.act(_sim(_document(minute=(NOW - 1) * DAY + 10 * 60, **rest)), "rite:service:hill")  # the day before
+    assert early.refused and "The next is tomorrow" in " ".join(early.lines)
     other = _sim(_document(held="", **rest))
     assert A.act(other, "rite:service:hill").changes == []  # attended, but not the hero's creed
 

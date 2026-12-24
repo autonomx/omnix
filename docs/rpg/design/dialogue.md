@@ -82,6 +82,29 @@ After someone answers, the Story menu leads with a few things the hero might say
   quest offered, the wares listed; with nothing to
   say, a neutral beat ("Orik Stonewake considers the question and says nothing useful.").
 - Talking takes ten minutes and presses on needs as a standard turn.
+- **Who is spoken to (2026-12-22).** A question that calls someone by name is asked of them; one no reading holds is put
+  to whoever the hero is talking with, else to a companion beside them. A dealing spoken to someone makes them who the
+  hero is talking with.
+- **What the plan is told (2026-12-22).** The job in hand comes before the ones already done; a quest on offer is put to
+  the hero, and asked again if the line leaves it out; a deed done to the speaker is never told them as hearsay; asked
+  what a thing is worth, a buyer names what the sale would pay.
+  Asked what the hero can sell them, a buyer says what they buy, for what share and where (`trade.buys_line`, topic
+  `buys`). A cause learned from overheard talk is told with its fact.
+- **More than one name, or someone away (2026-12-22).** A line to two people by name goes to the first named. A question
+  that calls by name someone who isn't here is answered with where they are, not by whoever is.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- **An answer to the game's own question is read with it.** When the last turn asked the player something, the reader
+  gets that question and the line it was about (`JUST_ASKED`), so "Talk to the Moth" after "Which power?" is the
+  lesson.
+- **Close kin called by their tie** ("Mother, ...") are the ones spoken to, never a bystander. If they are elsewhere
+  the game says where, and no time passes. Their plan says they are family, knows the hero's name and tells them so.
+- **Someone who isn't here** is never asked as if they were: the line tells where they are. "Where is X?" is answered
+  the same way.
+- **What the plan now holds because the rules know it:** the bed the hero already has with a keeper, what work a
+  person wants done and its pay, the price of mending a ride, a retraining or an augment, who here teaches what is
+  asked, and an undertaking the hero has found out, which its people no longer deny.
 
 ## State it changes
 
@@ -101,4 +124,12 @@ leads with replies to her (none naming her secret), and picking one fills the li
 
 ## Out of scope
 
-Persuasion and intimidation checks (RQ-5.2), relationship changes from what is said (RQ-4.4), barter.
+Persuasion and intimidation checks (RQ-5.2), relationship changes from what is said (RQ-4.4).
+Barter is a trade, not talk (world-economy.md, section 9).
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+A line that walks up to someone and speaks is talk. A question put to no one that the rules can
+answer (healers, sickness, news, rule, trade, property, a stall's wares) is answered by them at no time
+(`session/turn/intent_asked.py`), unless it calls someone here by name. Several things taken in one line are all taken
+(`intent_lists.py`).

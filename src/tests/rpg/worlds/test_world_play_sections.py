@@ -90,7 +90,7 @@ def test_a_world_without_play_sections_is_played_from_its_lore() -> None:
     assert findings == ()
     assert authorship(sections) == {section: "derived" for section in
                                     ("economy", "routines", "knowledge", "pressures", "bestiary", "quests",
-                                     "fact_effects", "deed_facts", "budgets", "group_members")}
+                                     "fact_effects", "deed_facts", "budgets", "group_members", "place_works")}
     model = session_world_model(_revision(_canon()), SimpleNamespace(starting_location_id="loc:hearth"))
     assert model["authorship"]["economy"] == "derived"
     assert model["routines"] == [] and model["pressures"] == []
@@ -104,7 +104,7 @@ def test_a_world_that_writes_its_economy_is_played_as_written() -> None:
     assert model["authorship"] == {"economy": "authored", "routines": "authored", "knowledge": "authored",
                                    "pressures": "authored", "bestiary": "derived", "quests": "derived",
                                    "fact_effects": "derived", "deed_facts": "derived", "budgets": "derived",
-                                   "group_members": "derived"}
+                                   "group_members": "derived", "place_works": "derived"}
     provider = model["providers"]["npc:brindle"]
     assert provider["location_id"] == "loc:market"  # where the world puts her, not where her role guesses
     assert provider["buys"] == {"item_types": ["material"], "price_fraction": 0.4}
@@ -240,6 +240,10 @@ def test_a_quest_s_written_steps_are_kept_beside_its_lore_and_played_by_the_ques
         {"quests": [_QUEST_PLAY]}).model_dump(mode="json", exclude_none=True)["quests"][0]]  # the editor reads it back
     row = world_quest_row(quest, "loc:hearth")
     assert row["objective"] == "Drive the echo wolves off the road" and row["giver_id"] == "npc:liora"
+    # What it is about is kept for whoever gives it, unless a seed's hook says it (they asked for it without knowing what).
+    told = {**quest, "summary": "The gate stands open."}
+    assert world_quest_row(told, "")["premise"] == "The gate stands open."
+    assert "premise" not in world_quest_row(told, "", hook="A door ajar.")
     emptied = with_play_sections(canon, PlaySectionsDraft(quests=()))  # a section left empty: played from the lore
     assert with_play_sections(canon, PlaySectionsDraft()) == canon  # a draft from before quests were a section
     assert emptied["quests"] == [_QUEST]
@@ -420,6 +424,8 @@ def test_vesper_9s_people_know_each_other_and_want_things_the_world_allows() -> 
     assert written["ent:actors:tamsin-rho", "ent:actors:ilya-sorn"]["warmth"] == 0
 
 
+
+
 def test_a_fact_may_move_a_pressure_the_worlds_lore_plays_and_no_other() -> None:
     def findings(pressure: str, **sections) -> list[str]:
         canon = _canon(fact_effects=[{"when": {"mill": "burned"}, "pressure": {"id": pressure, "delta": 10}, "told": "x"}],
@@ -433,3 +439,38 @@ def test_a_fact_may_move_a_pressure_the_worlds_lore_plays_and_no_other() -> None
     assert findings("pressure:nothing") == [f"{unknown}nothing"]
     assert not findings("pressure:wolves", pressures=_PRESSURES)
     assert findings("pressure:roads:vale", pressures=_PRESSURES) == [f"{unknown}roads:vale"]
+
+
+def test_a_regions_roads_are_as_dangerous_as_what_roams_them() -> None:
+    """The playtest: the world's worst creature, kept to its lair, set the danger of every district's roads."""
+    from app.apps.rpg.genesis.worlds.published_pressures import derived_pressures
+
+    canon = _canon(
+        regions=[{"id": "region:vale", "name": "The Vale"}, {"id": "region:deep", "name": "The Deep"},
+                 {"id": "region:court", "name": "The Court"}],
+        bestiary=[{"id": "monster:rat", "name": "Rat", "threat": "low", "regions": ["region:vale"]},
+                  {"id": "monster:troll", "name": "Troll", "threat": "high", "region_ids": ["region:deep"]},
+                  {"id": "monster:dragon", "name": "Dragon", "threat": "legendary", "unique": True}])
+    roads = {row.pressure_id: row for row in derived_pressures(canon)}
+    assert set(roads) == {"pressure:roads:vale", "pressure:roads:deep"}  # nothing roams the court
+    assert roads["pressure:roads:vale"].severity < roads["pressure:roads:deep"].severity
+    assert [lever.action for lever in roads["pressure:roads:vale"].levers] == ["defeat:monster:rat"]
+
+
+def test_a_quest_with_written_steps_still_eases_the_pressure_its_lore_names_and_a_fact_may_press_on_it() -> None:
+    """The playtest: once a lore world wrote its quests' steps, no quest eased any of its crises any more."""
+    from app.apps.rpg.genesis.worlds.published_pressures import world_pressures
+
+    canon = _canon(quests=[{"id": "quest:gate", "title": "The Meridian Gate"}],
+                   fact_effects=[{"when": {"fact": "fact:gate", "value": "shut"}, "told": "The gate is shut.",
+                                  "pressure": {"id": "pressure:fog", "delta": -10}}])
+    canon["entities"] = {
+        "pressure:fog": {"id": "pressure:fog", "kind": "pressure", "name": "The Fog", "region_id": "region:vale",
+                         "intensity": 3},
+        "quest:gate": {"id": "quest:gate", "kind": "quest", "name": "The Meridian Gate", "pressure_ids": ["pressure:fog"]}}
+    fog = next(row for row in world_pressures(canon) if row.pressure_id == "pressure:fog")
+    assert "quest:quest:gate" in [lever.action for lever in fog.levers]
+    known = {"location_ids": {"loc:hearth"}, "region_ids": {"region:vale"}}
+    assert not [finding for finding in play_section_findings(canon, **known) if "fact_effects" in finding]
+    canon["fact_effects"][0]["pressure"]["id"] = "pressure:nowhere"
+    assert "play_section_unknown_pressure:fact_effects:pressure:nowhere" in play_section_findings(canon, **known)

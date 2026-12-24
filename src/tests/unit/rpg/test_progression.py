@@ -36,7 +36,7 @@ def test_one_curve_levels_the_hero_grows_their_pools_and_gives_two_points_a_leve
     assert (reached.level, reached.xp, reached.points_gained, reached.unspent_points) == (3, 110, 4, 5)
     # Two levels: health and stamina 5 + con +2 each, mana 5 + the better of int (+1) and wis (-1).
     assert (reached.max_hp_gain, reached.max_stamina_gain, reached.max_mana_gain) == (14, 14, 12)
-    assert lines[-1] == progression.GROWTH_HINT and "5 waiting" in lines[-2]
+    assert lines[-1] == progression.growth_hint(_hero(document)) and "5 waiting" in lines[-2]
     after, _ = reduce(document, changes)
     assert _hero(after)["unspent_points"] == 5 and after["state"]["player"]["unspent_points"] == 5  # the sheet too
 
@@ -147,3 +147,17 @@ def test_growth_choices_are_what_the_points_buy_now() -> None:
         "skill:stealth", "attribute:strength", "attribute:dexterity", "attribute:constitution",
         "attribute:intelligence", "attribute:wisdom", "attribute:charisma"]
     assert progression.growth_choices(_document(points=0)) == []
+
+
+def test_two_points_put_into_one_thing_are_both_spent_as_far_as_they_may_be() -> None:
+    """"I put 2 points into strength" spent one of them."""
+    document = _document(level=3, points=3)
+    before = _hero(document)["stats"]["strength"]
+    grown = progression.spend_times(document, "attribute:strength", 2)
+    assert [change.value for change in grown.changes] == [before + 1, before + 2] and not grown.refused
+    after, _ = reduce(document, grown.changes)
+    assert _hero(after)["unspent_points"] == 1 and _hero(after)["stats"]["strength"] == before + 2
+    # +1 for each level gained: a third is not to be had, and is said so
+    more = progression.spend_times(document, "attribute:strength", 3)
+    assert len(more.changes) == 2 and len(more.lines) == 3 and not more.refused
+    assert len(progression.spend_times(document, "attribute:strength", None).changes) == 1

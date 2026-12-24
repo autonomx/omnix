@@ -32,6 +32,7 @@ def _bloc(row: Mapping[str, Any]) -> dict[str, Any]:
             "public": {_s(key): max(-2, min(2, _int(value))) for key, value in sorted(_d(row.get("public")).items())},
             "leanings": {_s(key): max(-2, min(2, _int(value))) for key, value in sorted(_d(row.get("leanings")).items())},
             **({"name": _s(row.get("name"))} if _s(row.get("name")) else {}),
+            **({"members": members} if (members := sorted({_s(npc) for npc in _l(row.get("members"))} - {""})) else {}),
             **({"devout": True} if row.get("devout") is True else {})}  # belief-and-culture.md, 10.2
 
 
@@ -41,7 +42,9 @@ def _office(office_id: str, row: Mapping[str, Any], kit: K.Kit) -> dict[str, Any
             "holder": _s(row.get("holder")),
             "succession": _s(row.get("succession")) if _s(row.get("succession")) in SUCCESSIONS else kit.succession,
             "eligibility": _s(row.get("eligibility")) if _s(row.get("eligibility")) in ELIGIBILITY else kit.eligibility,
-            **({"bloc": _s(row.get("bloc"))} if _s(row.get("bloc")) else {})}
+            **({"bloc": _s(row.get("bloc"))} if _s(row.get("bloc")) else {}),
+            # an office its author leaves open: succession fills it, or the hero may serve or stand (section 19)
+            **({"vacant": True} if row.get("vacant") is True and not _s(row.get("holder")) else {})}
 
 
 def authored(faction: Mapping[str, Any], *, era: str = "") -> dict[str, Any]:
@@ -148,6 +151,12 @@ def checks(polities: Mapping[str, Any], vassalages: Mapping[str, Any], *, places
             holder = _s(_d(office).get("holder"))
             if holder and holder != "hero" and holder not in people:
                 found.append(f"{pid}: {oid} is held by no one the world knows ({holder})")
+        for bid, bloc in sorted(blocs.items()):
+            found += [f"{pid}: {bid} has a member no one in the world knows ({npc})"
+                      for npc in _l(_d(bloc).get("members")) if _s(npc) not in people]
+        for holder in sorted(_d(row.get("shares"))):  # blocs, polities or people may hold shares
+            if holder not in blocs and holder not in polities and holder not in people and holder != "hero":
+                found.append(f"{pid}: shares are held by no one the world knows ({holder})")
     for place, region in sorted(_d(regions).items()):
         inner, outer = held.get(place, ""), held.get(_s(region), "")
         if inner and outer and inner != outer and lieges.get(inner) != outer and lieges.get(outer) != inner:

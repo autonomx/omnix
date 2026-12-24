@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `60dd5da17e2f609ad82da130d45934206d11a4d3adc541c1a5c447359759d483`
+Bundle SHA-256: `c6456cdaeab80cfb4cd338390628992e36726e35135822519547f36468de78bd`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -28,12 +28,16 @@ Liora Fen's profile (who she is apart from her job: real-people.md, 1) is her au
 
 What makes its people ill (disease-and-medicine.md, section 13): `play-sections.json`'s `illnesses` names echo fever, moonwell flux and echo-bite, which an Echo Wolf's bite carries, and its pressure *Echo fever in the March* breaks out in a settlement of the Starfall March once it grows bad enough. Naia of the Open Hand treats the sick (`heals`), and every bloc with a polity has a leaning on sickness, which decides whether its council shuts a stricken settlement (both in `lore-additions.json`). All of it is Claude's, and waits for the owner's review.
 
+Its atlas (`lore-additions.json`'s `map_atlas`) says what each of its places is, as its lore does: Valecourt a city, Cinderhold a town, Starfall Village a village, and the Wayfarers' Guild a hall of that village, which can therefore burn and be repaired (building-and-places.md, section 12). The rest of its towns' houses are no places of their own.
+
 The sections are written in the way a world author writes them, by the world library's own lifecycle: `author_play_sections.py` imports the bundle into a disposable database, saves and publishes the sections (a new world revision, each opening pinned to it), exports the world, and writes its `world.json` into the source parts, the checksum above and this README.
 
 ```bash
 OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \
     python resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate/author_play_sections.py --allow-database <disposable db>
 ```
+
+What its people make (professions.md; `professions` in `play-sections.json`, the things and trades in `lore-additions.json`): smithing and carpentry can each be followed to a master's piece. Hollis Brask is a master smith and Elyra Moonroot an able carpenter; the makings of the skybridge crossbow and the Cloudspine longbow are in the Bridge-bowyer's Roll, sold at the Wayfarers' Guild. Skybridge Pass and Starfall Grove bear metal, which no market in Aurelia deals in. Three things were added for it: the Foundry Row Sword, the Cloudspine Longbow and the roll. The recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
 
 ## Production artwork
 

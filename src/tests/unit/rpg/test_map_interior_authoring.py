@@ -29,7 +29,7 @@ class _Store:
         self.redesigns: list[tuple] = []
         self.undone: list[tuple] = []
 
-    def claim(self, context, scope, location_id, *, world_id, campaign_id):
+    def claim(self, context, scope, location_id, *, world_id, campaign_id, instructions=""):
         self.claims.append((scope, location_id, world_id, campaign_id))
         return f"claim:{len(self.claims)}" if self.claimable else None
 

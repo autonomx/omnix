@@ -17,13 +17,15 @@ AUTHORED_CANON = "published_world"
 # they like and don't, whom they owe and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
 # What a being can do and what hurts it, whom a power is learned from (powers.md, 9): also learned in play, by asking.
 _OF_POWERS = frozenset({"power_user", "powers", "harm", "teaches_powers", "wards"})
+# What somebody could show the hero the making of: learned by asking them (professions.md, 11).
+_OF_TRADES = frozenset({"teaches_patterns"})
 # Who is held, by whom and where is learned in play too (stealth-and-intrigue.md, 17).
 # These in no part of the bible at all, whose places' entities go to the model whole (runtime_lore_materialization.py):
 # a ward's row says what it holds, and from whom it may be had (powers.md, 10).
-_LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "wards", "captive"})
+_LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "teaches_patterns", "wards", "captive"})
 _LEARNED_BY_ASKING = frozenset({"guise", "freed"})  # a quest's conditions (stealth-and-intrigue.md, 7 and 15)
 _NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "captive", "owes",
-                              "roams"}) | _OF_POWERS
+                              "roams"}) | _OF_POWERS | _OF_TRADES
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -133,6 +135,12 @@ def project_published_canon(
     if existing_documents:
         # Without a sentence of any secret outside the secrets' own fields (rules/secrets.py; the review: a world
         # compiled from lore kept each hidden truth in its facts and descriptions, and the lore panel showed them).
+        # Its people, places and things are the author's as a structured canon's are: without the mark, each newcomer
+        # got a built-in dossier over their own entry, and a place added after the lore a settlement's history.
+        bible["entities"] = {
+            entity_id: {**entity, "canon_source": AUTHORED_CANON} if isinstance(entity, Mapping) else entity
+            for entity_id, entity in _mapping(bible.get("entities")).items()
+        }
         return public_canon(bible)
 
     revision = int(bible["canon_revision"])

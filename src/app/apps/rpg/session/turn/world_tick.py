@@ -10,7 +10,7 @@ Events join here as their mechanics move onto the pipeline (RQ-4.3, RQ-4.4).
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Collection, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.safe_values import copy_state
@@ -28,6 +28,7 @@ from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.economy import carrying
 from app.apps.rpg.rules.economy.world import economy_day
 from app.apps.rpg.rules.later import FactPass, landings
+from app.apps.rpg.rules.places.aftermath import aftermath
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
 from app.apps.rpg.foundation.state import access as _sections
@@ -77,11 +78,32 @@ CAUSAL_TICKS_PER_DAY = 24
 SURFACED_PER_TURN = 2  # how many of the world's turns of fortune reach the hero in one turn (living world, RQ-4.4)
 _WORD = {"pressure_escalated": "grows worse", "pressure_contained": "is held in check",
          "pressure_resolved": "is at an end", "pressure_reactivated": "stirs again"}
+EASED_HOURS = 24  # a pressure someone eased is not said to stir again this soon after
+WORD_HOURS = 24  # word of one pressure comes round once in this many hours; its end is told whenever it comes
+
+
+def _eased_lately(runtime: Mapping[str, Any], pressure_id: str) -> bool:
+    """Whether a deed eased this pressure within ``EASED_HOURS``: easing one the world held in check takes it below
+    where it counts as stirring, and "stirs again" an hour after the hero ended a strike was no news (the playtest)."""
+    since = int(runtime.get("last_tick") or 0) - EASED_HOURS
+    return any(event.get("event_type") == "lever_pulled" and int(event.get("tick") or 0) > since
+               and any(_d(delta).get("target_id") == pressure_id and _d(delta).get("operation") == "decrease"
+                       for delta in event.get("deltas") or ())
+               for event in map(_d, runtime.get("events") or ()))
+
+
+def _word_is_due(pressure_id: str, hours: Collection[int]) -> bool:
+    """Whether one of the turn's hours is the pressure's own hour for word of it. A rising pressure turns three times
+    in ten hours, so ten of them told as they turned had "Word comes: ..." in nearly every turn: one trouble worse at
+    five o'clock and held in check at six (the playtest)."""
+    from app.apps.rpg.foundation.core.determinism import stable_sub_index
+
+    return any((hour - stable_sub_index(pressure_id)) % WORD_HOURS == 0 for hour in hours)
 
 
 def _word(event_ids: list[str], runtime: Mapping[str, Any], region: str) -> list[str]:
     """What reaches the hero of the world's pressures turning (escalated, contained, resolved, stirring again): word of
-    it, the hero's region first, at most ``SURFACED_PER_TURN``. A pressure that turned more than once in the turn's
+    it once in ``WORD_HOURS``, the hero's region first, at most ``SURFACED_PER_TURN``. A pressure that turned more than once in the turn's
     hours is told where it ended (the playtest: "grows worse" and "is held in check" in one night's word)."""
     plan: dict[Any, dict[str, Any]] = {_d(row).get("pressure_id"): _d(row) for row in _d(runtime.get("pressure_plan")).get("pressures") or ()}
     last: dict[str, str] = {}
@@ -90,9 +112,14 @@ def _word(event_ids: list[str], runtime: Mapping[str, Any], region: str) -> list
         for pressure_id in plan:
             if f":{pressure_id}:" in event_id and kind in _WORD:
                 last[pressure_id] = kind
+    hours = {int(part) for event_id in event_ids for part in event_id.split(":")[3:4] if part.isdecimal()}
     heard = []
     for pressure_id, kind in last.items():
         row = plan[pressure_id]
+        if kind != "pressure_resolved" and not _word_is_due(pressure_id, hours):
+            continue
+        if kind == "pressure_reactivated" and _eased_lately(runtime, pressure_id):
+            continue
         local = _d(row.get("next_tick_delta")).get("target_id") == region
         heard.append((not local, f"Word comes: {row.get('name') or pressure_id} {_WORD[kind]}."))
     return [line for _, line in sorted(heard, key=lambda item: item[0])][:SURFACED_PER_TURN]
@@ -131,9 +158,11 @@ class _Working:
             self.facts.note(changes)
         self.lines.extend(lines)
 
-    def lead_on(self) -> None:
+    def lead_on(self, hero_at: str | None = None) -> None:
         """What the facts changed since the last pass lead to, that day (delayed-consequences.md, 3)."""
-        self.fold(*facts_lead_on(self.facts, self.simulation))
+        made, said = facts_lead_on(self.facts, self.simulation)
+        self.fold(made, said)
+        self.fold(*aftermath(self.simulation, made, routines.clock(self.simulation), hero_at=hero_at))
 
 
 def facts_lead_on(facts: FactPass, simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
@@ -143,19 +172,27 @@ def facts_lead_on(facts: FactPass, simulation: Mapping[str, Any]) -> tuple[list[
     return facts.run(simulation, pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls, cause=cause))
 
 
+def _public_lots(work: _Working, made: list[StateChange]) -> None:
+    """A lot of the town's map for each public work a council has just opened (building-and-places.md, 10.1)."""
+    from app.apps.rpg.session.turn.plots import public_lots
+
+    work.fold(public_lots(work.document, made))
+
+
 def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: the facts left for this
     day, what they lead to, then people's goals a beat at a time, each with what it led to (delayed-consequences.md, 3;
     ``hero_at``: ``""`` while the hero is on the road, at no place); the story
-    threads' clocks, the party's wages, every market's day with its inputs as they stand today, the brokers' boards
+    threads' clocks, the party's wages, every market's day with its inputs as they stand today, what became of the
+    world's buildings (building-and-places.md, 6.5), the brokers' boards
     (guilds-and-fixers.md, 7), then the animals; last, the day's word (news-and-reputation.md, section 13)."""
     before, after = (day - 1) * routines.MINUTES_PER_DAY, day * routines.MINUTES_PER_DAY
     for made, said in landings(lambda: work.simulation, day, hero_at=hero_at):
         work.fold(made, said)
-    work.lead_on()
+    work.lead_on(hero_at)
     for made, said in routines.daily_beats(lambda: work.simulation, day, hero_at=hero_at):
         work.fold(made, said)
-        work.lead_on()
+        work.lead_on(hero_at)
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(work.document)) or 0)
     work.fold(*arc_day(work.simulation, before=before, after=after, revision=revision))
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
@@ -164,6 +201,12 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     work.fold(*captives_day(work.simulation, day, hero_at=hero_at))  # who is held, and until when (stealth, 15)
     market_days, told = economy_day(work.simulation, before=before, after=after)
     work.fold(market_days, told)
+    from app.apps.rpg.rules.places.works import places_day
+
+    made, said = places_day(work.simulation, day, hero_at=hero_at)  # building-and-places.md, 6.5
+    work.fold(made, said)
+    _public_lots(work, made)
+    work.fold(*aftermath(work.simulation, made, day * routines.MINUTES_PER_DAY, hero_at=hero_at))
     _undertakings_day(work, day)
     from app.apps.rpg.rules.brokers.board import brokers_day
 
@@ -179,7 +222,7 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     from app.apps.rpg.rules.health.outbreaks import daily as health_daily
 
     work.fold(*health_daily(work.simulation, day=day))  # the sick towns' day (disease-and-medicine.md, 10)
-    work.lead_on()
+    work.lead_on(hero_at)
 
 
 def _undertakings_day(work: _Working, day: int) -> None:
@@ -336,7 +379,10 @@ def world_tick(
         from app.apps.rpg.rules.undertakings import day as undertakings
 
         work.fold(undertakings.wake(work.simulation, (segment_end - 1) // per_day))  # the hero's settlement (4)
-        work.fold(undertakings.steps_due(work.simulation, before=segment_start, after=segment_end))  # (section 11)
+        from app.apps.rpg.rules.undertakings.finding import noticed
+
+        taken = undertakings.steps_due(work.simulation, before=segment_start, after=segment_end)  # (section 11)
+        work.fold(taken, noticed(work.simulation, taken))  # what the hero saw of it is told (section 8)
         _windows(work, segment_start, segment_end, road_until=before + max(0, on_road))
         _peace_hours(work, segment_start, segment_end, road_until=before + max(0, on_road))
         work.fold(undertakings.others_due(work.simulation, before=segment_start, after=segment_end))  # others' law
@@ -365,20 +411,32 @@ def world_tick(
             # the close of the day that ends here, then the next day's turn-over: one guarded unit (section 10)
             from app.apps.rpg.rules.politics.day import close
 
-            work.fold(*close(work.simulation, day=turned - 1))
+            hero_at = "" if segment_end < before + max(0, on_road) else None
+            sat, told = close(work.simulation, day=turned - 1, hero_at=hero_at)
+            work.fold(sat, told)
+            _public_lots(work, sat)
             from app.apps.rpg.rules.belief.day import prune as belief_prune
 
             work.fold(belief_prune(work.simulation, day=turned))  # the belief section's bounds (belief, 15)
             work.fold([DayBegan(day=turned)])
-            _turn_over(work, turned, hero_at="" if segment_end < before + max(0, on_road) else None)
+            _turn_over(work, turned, hero_at=hero_at)
+            from app.apps.rpg.rules.places.known import learned
+
+            work.fold(learned(start, work.simulation, work.changes, hero_at))  # (building-and-places.md, 3.5)
     seen: list[str] = []
     final = work.simulation
     at, present = routines.present_now(final)
     if here_at_start and at == here_at_start == last_at and present != present_at_start:
         from app.apps.rpg.rules.intrigue.captives import unknown_place
 
-        seen = routines.comings_and_goings(_d(_sections.world_model_of(final)), present_at_start, present, moved,
-                                          unknown_place(final))
+        world = _d(_sections.world_model_of(final))
+        if any(_d(_d(world.get("npcs")).get(npc)).get("light") is True for npc in present if npc not in present_at_start):
+            # Made people written while the hero stood here were here already: they are found, and never arrive
+            # ("24 traders come and set up here", in the middle of a fight).
+            stood = routines.whereabouts(start, before)
+            present_at_start = [*present_at_start, *(npc for npc in present if npc not in present_at_start
+                                                     and npc in stood and stood[npc].location_id == at)]
+        seen = routines.comings_and_goings(world, present_at_start, present, moved, unknown_place(final))
     seen = [*seen, *work.lines]
     if events:
         place = _d(_d(_d(_sections.world_model_of(final)).get("locations")).get(routines.hero_location(final)))

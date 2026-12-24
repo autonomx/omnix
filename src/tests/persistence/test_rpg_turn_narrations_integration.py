@@ -112,4 +112,10 @@ def test_a_turn_waits_for_the_campaigns_turn_in_progress_and_gives_up_after_the_
     with turn_order.campaign_turn(f"{campaign_id}:other"):  # another campaign never waits on it
         pass
     assert order == ["first", "second"]
+    # Its connections wait for the lock as long as a turn may, not as long as the database lets a statement run (30 s):
+    # a second turn used to fail with a server error there.
+    waits = [connection for idle in turn_order._IDLE.values() for connection in idle if not connection.closed]
+    assert waits and all(connection.execute("SHOW statement_timeout").fetchone()[0] == "0" for connection in waits)
+    for connection in waits:
+        connection.rollback()
 

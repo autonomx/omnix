@@ -21,6 +21,7 @@ from app.apps.rpg.rules.intrigue.seen_as import knows_whom
 
 PREFIX = "guise:"
 OFF = "guise:off"
+NONE = "guise:none"  # a way to cover oneself that the pack has nothing for
 MINUTES = {B.COVERED: 1, B.DRESSED: 5, B.MADE_UP: 20, B.BOTH: 25}
 DIFFICULTY = {B.DRESSED: 10, B.MADE_UP: 13, B.BOTH: 13}
 FACE_SLOTS = frozenset({"head", "cloak"})
@@ -200,7 +201,7 @@ def _spend(simulation: Mapping[str, Any], kit: Mapping[str, Any]) -> list[StateC
 def _off(simulation: Mapping[str, Any]) -> Done:
     look = S.worn(simulation)
     if not look:
-        return _refused("You wear no guise.")
+        return _refused("You wear nothing that hides who you are.")
     seen, told = _watched(simulation, [look])
     return Done([*seen, GuiseDropped(look=look, reason="taken_off")], ["You show your own face again.", *told], minutes=1)
 
@@ -211,6 +212,9 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str = "") ->
 
     if target_id == OFF:
         return _off(simulation)
+    if target_id == NONE:
+        return _refused("You carry nothing that would do for that: a hood, a mask, somebody else's clothes, or what "
+                        "it takes to make up a face.")
     way, _, item_id = target_id.removeprefix(PREFIX).partition(":")
     covers, dress, kits = _things(simulation)
     among = {B.COVERED: covers, B.DRESSED: dress, B.BOTH: dress, B.MADE_UP: kits}.get(way)
@@ -257,7 +261,7 @@ def _tried(simulation: Mapping[str, Any], way: str, look: str, turn_key: str) ->
     """The one check of a dress and a made-up face; the two together hold one band better."""
     from app.apps.rpg.rules.checks import check
 
-    rolled = check(simulation, "deceive", "", turn_key=turn_key, difficulty=DIFFICULTY[way], subject=look)
+    rolled = check(simulation, "deceive", "", turn_key=turn_key, difficulty=DIFFICULTY[way], subject=look, bare=True)
     band = rolled.band
     if way == B.BOTH and band in B.HOLDS:
         band = B.HOLDS[max(0, B.HOLDS.index(band) - 1)]
@@ -346,5 +350,5 @@ def passes_for(simulation: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(_s(one) for one in _l(S.guise(simulation, S.worn(simulation)).get("passes_for")))
 
 
-__all__ = ["DIFFICULTY", "Done", "MINUTES", "OFF", "PREFIX", "act", "choices", "ended", "ends", "fought", "group_name",
+__all__ = ["DIFFICULTY", "Done", "MINUTES", "NONE", "OFF", "PREFIX", "act", "choices", "ended", "ends", "fought", "group_name",
            "item_gone", "look_id", "passes_for", "passing_words", "referred", "slept", "uses_left", "watchers"]

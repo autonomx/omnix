@@ -169,8 +169,10 @@ _MARKS = frozenset({"stolen_from", "stolen_owner", "act_id", "owner"})
 
 
 def _as_added(stack: dict[str, Any]) -> dict[str, Any]:
-    """A pack's stack as a strongbox keeps its things (an ``ItemAdded``'s fields), its marks and stolen id gone."""
-    return {"item_id": str(stack.get("item_id") or stack.get("id") or "").split("!", 1)[0],
+    """A pack's stack as a strongbox keeps its things (an ``ItemAdded``'s fields), its marks and stolen id gone. An
+    ending that isn't a theft's stays: the piece made for an order is told by it (professions.md, 9)."""
+    item_id = str(stack.get("item_id") or stack.get("id") or "")
+    return {"item_id": item_id.split("!", 1)[0] if stack.get("act_id") else item_id,
             "name": str(stack.get("name") or stack.get("item_id") or "thing"), "quantity": max(1, _quantity(stack)),
             **({"category": stack["category"]} if stack.get("category") else {}),
             **({"definition_id": stack["definition_id"]} if stack.get("definition_id") else {}),

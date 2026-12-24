@@ -53,7 +53,7 @@ def test_what_is_hidden_is_found_without_a_roll_and_once_a_day_here() -> None:
     document, made = _folded(_full(_wild()), {**SITE, "difficulty": 30})
     after, used = _use(document, _power(_clue("hidden_route"), _clue("hidden_context")))
     assert [change.location_id for change in used.changes if isinstance(change, c.SiteFound)] == [made[0].entry_id]
-    assert used.lines == ["You use Sight.", "You find Rootfall Hollow."] and _paid(used) == 5
+    assert used.lines == ["You use Sight.", "You find the way to Rootfall Hollow."] and _paid(used) == 5
     assert not exploration.hidden_here(after["simulation_state"])
     # Something else hidden here the same day: the place was read, and nothing is paid.
     after["simulation_state"]["world_model"]["locations"][made[0].entry_id]["hidden"] = True

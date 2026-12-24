@@ -169,6 +169,11 @@ rate.
   identity hash without `scene_so_far`; the prompt golden (`src/tests/unit/prompts/prompt_golden.json`) updated; the
   before/after (Checking).
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- In a fight the writer is told which foes are people, by name and how hurt they look (`people_fought`), so none is
+  "it".
+
 ### 2. A person's answer is one scene (Q-149)
 
 The dialogue prompt (`rpg.ai_compact_dialogue.plan` v24 → v25) asks for the answer as a small scene in which the

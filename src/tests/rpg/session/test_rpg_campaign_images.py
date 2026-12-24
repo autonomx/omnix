@@ -19,7 +19,7 @@ pytestmark = pytest.mark.skipif(
 def _document(campaign_id: str, world_id: str, *, wolf: str = "A grey wolf of the hills.") -> dict:
     return {
         "manifest": {"id": campaign_id, "world_id": world_id},
-        "metadata": {"genre": "fantasy"},
+        "setup_payload": {"genre": "fantasy"},
         "state": {"player": {"inventory": [{"item_id": "i1", "name": "Short Sword", "gear": {"kind": "blade"}}]}},
         "simulation_state": {
             "ecology": {"bestiary": {"creature:wolf": {"met": 1}}},

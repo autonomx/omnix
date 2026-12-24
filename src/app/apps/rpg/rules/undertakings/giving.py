@@ -101,7 +101,7 @@ def _sum(simulation: Mapping[str, Any], money: str, needed: int) -> int:
     """The coin the line names, "all of it" being what is still needed; 0 when it names none."""
     from app.apps.rpg.rules.economy import credit
 
-    return needed if credit.whole_sum(money) else credit.sum_named(simulation, money)
+    return needed if credit.whole_sum(money) else credit.money_of(simulation, money)
 
 
 def move(simulation: Mapping[str, Any], name: str, *, trouble_id: str, target: str = "", money: str = "",

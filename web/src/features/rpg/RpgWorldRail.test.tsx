@@ -217,6 +217,7 @@ describe('RpgWorldRail', () => {
       people: ['Brother Static', 'Nadi Vale'], exits: [],
       talkTo: [{ id: 'npc:static', name: 'Brother Static', remembers: [
         { id: 'memory:9:npc:static:said0', day: 4, text: 'The hero promised to find my brother.', promise: 'open' },
+        { id: 'memory:3:npc:static:said0', day: 2, text: 'The hero promised me a sword.', promise: 'void' },
         { id: 'memory:2:npc:static:gift', day: 1, text: 'The hero gave me Lantern Bread.' },
       ] }, { id: 'npc:nadi', name: 'Nadi Vale' }],
     };
@@ -225,6 +226,7 @@ describe('RpgWorldRail', () => {
     const list = screen.getByRole('list', { name: 'What Brother Static remembers of you' });
     expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Day 4The hero promised to find my brother. (promise still open)',
+      'Day 2The hero promised me a sword. (promise came to nothing)',
       'Day 1The hero gave me Lantern Bread.',
     ]);
     expect(within(list).queryByRole('button')).not.toBeInTheDocument();

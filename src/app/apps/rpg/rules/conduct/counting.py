@@ -120,6 +120,9 @@ class _Turn:
         elif kind == "theft_poor":
             if change.outcome == "done" and change.taken:
                 self.add("stole_from_poor", target, once=change.act_id, place=change.place_id)
+        elif kind == "arson":
+            if change.outcome == "done":
+                self.add("set_fire", target, once=change.act_id, place=change.place_id)
         elif kind == "shared_theft":
             if self.knew(change):
                 self.add(_book.STOLE, once=change.undertaking_id)
@@ -256,6 +259,9 @@ class _Turn:
                 if any(_s(row.get("give")) in named and _s(row.get("target")) in {"", change.to_npc}
                        for row in conditions if row.get("give")):
                     return True
+                if (any(_s(row.get("hold")) in named for row in conditions if row.get("hold"))
+                        and any(_s(row.get("talk")) == change.to_npc for row in conditions)):
+                    return True  # brought to them, as the step has it (``quest/progress.py``)
         return False
 
     def promise(self, npc_id: str, change: Any) -> None:
@@ -276,9 +282,9 @@ class _Turn:
 
     def story(self, quest_id: str) -> None:
         """A companion's own story, taken on before this turn and seen through with them still along."""
-        from app.apps.rpg.rules.party.stories import personal_of
+        from app.apps.rpg.rules.party.stories import whose
 
-        npc_id = personal_of(self.quests.get(quest_id, {}))
+        npc_id = whose(self.simulation, self.quests.get(quest_id, {}))
         if npc_id and npc_id in _members(self.simulation) and _s(
                 _quests(self.before).get(quest_id, {}).get("status")) in _RUNNING:
             self.add("companion_story", npc_id)

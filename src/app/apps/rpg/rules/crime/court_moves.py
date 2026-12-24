@@ -182,7 +182,7 @@ def _speak(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, *, 
     from app.apps.rpg.rules.checks import check
 
     strictness = L.strictness(L.world_of(simulation), _s(row.get("law_id")))
-    tried = check(simulation, kind, turn_key=turn_key, difficulty=DIFFICULTY + STRICT.get(strictness, 0))
+    tried = check(simulation, kind, turn_key=turn_key, difficulty=DIFFICULTY + STRICT.get(strictness, 0), bare=True)
     change = OFF.get(tried.band, 1)
     lied = kind == "deceive" and change < 0
     said = ("The court is swayed." if change < 0 else "The court hears you out, and is not moved." if not change else

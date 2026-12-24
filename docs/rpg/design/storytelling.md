@@ -80,6 +80,11 @@ twice: "letting the bass rolling up through the floorboards settle into your che
 recur, and both answers passed the validator. Trade-off: an invented detail about the cited subject itself now
 passes the claim check, as it largely did under two shared words before.
 
+**The turn's own outcome (2026-12-22).** Its evidence is about the people and creatures it names
+(`shadow.runtime_evidence`, `_told_of`), so what happened to them is matched by subject too; an outcome that names no
+one keeps the wording check. A claim about the turn may name where it happens, and those the turn is about are no
+strangers to any other claim.
+
 The place and the people present go to the narrator as **source material**, and it is asked for a second-person
 scene in its own words. Claims are checked **by subject** (it may say the Undertone is a nightclub in a pump
 chamber, in any words) rather than by wording. Secrets stay out of the prompt, as now (owner decision Q-12).
@@ -106,7 +111,8 @@ outcome facts), not as narrator turns. The chat reads as continuous fiction; the
   A clarification asks only what the line leaves open and never supposes a thing not in the scene is here (the
   2026-12-06 playtest: "Do you want to eat the broth Brother Static slid over…?", broth no one had).
 - A free action (what no rule decides) is told as an attempt with what is here and what the hero carries
-  (`session/turn/resolution.py`, `FREE_ACTION_TOLD`): nothing neither here nor in the pack comes to hand. It was
+  (`session/turn/resolution.py`, `FREE_ACTION_TOLD`), named by the player's own line, so a telling of the attempt is
+  held to something: nothing neither here nor in the pack comes to hand, and no wound, goods or mind changes. It was
   told "You do so. … nothing comes of it that the world keeps", and the narrator served a meal of that broth and
   added "the world keeps no record of the moment".
 - Proof: after the first step of *A Clean Signal*, the chat has the person's line and no quest notice; the card has

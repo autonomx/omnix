@@ -47,6 +47,7 @@ def known_view(document: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.direction import wishes
     from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
+    from app.apps.rpg.rules.places.known import described
     from app.apps.rpg.rules.routines import companions, hero_location, present_now
     from app.apps.rpg.rules.secrets import for_the_model
 
@@ -61,6 +62,9 @@ def known_view(document: Mapping[str, Any]) -> dict[str, Any]:
     met = {entry_id: {"how": how, **{key: entries[entry_id].get(key) for key in view_of[entries[entry_id]["family"]]
                                      if entries[entry_id].get(key)}}
            for entry_id, how in known.items() if entry_id in entries}
+    for place_id, row in met.items():  # as the hero knows each place to stand (building-and-places.md, 3.5)
+        if entries[place_id]["family"] == "place" and row.get("description"):
+            row["description"] = described(simulation, place_id, _s(row["description"]))
     told = [_s(_d(fact).get("text")) for row in _l(world.get("knowledge")) for fact in _l(_d(row).get("facts"))
             if _s(_d(fact).get("fact_id")) in {str(fact_id) for ids in _d(_d(simulation.get("dialogue")).get(
                 "known_facts")).values() for fact_id in _l(ids)}]

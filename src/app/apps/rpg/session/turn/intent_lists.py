@@ -1,0 +1,71 @@
+"""One line that takes up, or puts down, several things at once. The model reads each as its own reading, and two of
+equal weight are otherwise asked between ("Do you mean the page or the receipt?"), though the line named both. Read by
+``session/turn/intent.py`` between the model's readings and the choice among them."""
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import replace
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.economy.wares import copper
+from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+
+_LISTS = re.compile(r",|&|\b(?:and|both|as well|along with|together with)\b", re.IGNORECASE)
+_BY_PRICE = re.compile(r"\b(?:cheapest|least expensive|(?P<dear>dearest|priciest|most expensive))\b", re.IGNORECASE)
+_CHOOSES = re.compile(r"\bor\b", re.IGNORECASE)
+
+
+def all_at_once(readings: list[IntentCandidate], text: str, *, sure: float) -> list[IntentCandidate]:
+    """The readings, with several things taken (or put down) by a line that lists them made one act on all of them.
+    A line that names one thing two of the scene could be, or that offers a choice, is still asked about."""
+    if not readings or readings[0].family not in {"take", "drop"} or not _LISTS.search(text) or _CHOOSES.search(text):
+        return readings
+    first = readings[0]
+    rest = {row.target_id: row for row in readings[1:]
+            if row.family == first.family and row.target_kind == first.target_kind == "item" and row.confidence >= sure
+            and not row.asks and row.target_id and row.target_id != first.target_id}
+    if first.asks or not rest:
+        return readings
+    also = tuple((item, row.slots.quantity or 0) for item, row in rest.items())
+    return [replace(first, slots=first.slots.model_copy(update={"also": also})),
+            *(row for row in readings[1:] if row.family != first.family or row.target_id not in {*rest, first.target_id})]
+
+
+def by_price(readings: list[IntentCandidate], text: str, simulation: Mapping[str, Any]) -> list[IntentCandidate]:
+    """The readings, with purchases the line tells apart by price alone ("I buy the cheapest and eat it") made the one
+    meant: which of the noodle bowl and the dough twists was asked back, with both prices just told."""
+    asked = _BY_PRICE.search(text)
+    if asked is None or len(readings) < 2 or any(row.family != "buy" or row.asks or not row.target_id for row in readings):
+        return readings
+    offers = _d(_d(_sections.world_model_of(simulation)).get("offers"))
+    prices = {_s(offer.get("offer_id")): copper(_d(offer.get("price"))) for rows in offers.values() for offer in map(_d, _l(rows))}
+    if any(row.target_id not in prices for row in readings):
+        return readings
+    pick = max if asked["dear"] else min
+    meant = pick(readings, key=lambda row: prices[row.target_id or ""])
+    return [replace(meant, confidence=max(1.0, meant.confidence))]
+
+
+_WITH_WHAT = re.compile(r"\bwith (?:my|the|a|an) (?P<what>[^,.;!?]+)", re.IGNORECASE)
+
+
+def weapon_first(readings: list[IntentCandidate], text: str, simulation: Mapping[str, Any]) -> list[IntentCandidate]:
+    """The readings, with a blow struck "with my hook-pole", which is in the pack, made the taking of it in hand: the
+    knife already there struck instead, and nobody said so."""
+    first, how = readings[0] if readings else None, _WITH_WHAT.search(text)
+    if first is None or first.family != "attack" or first.asks or how is None:
+        return readings
+    pack = _d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation))))
+    held = {_s(item) for item in _d(pack.get("equipment")).values()}
+    said = f" {' '.join(re.findall(r'[a-z0-9]+', how['what'].lower()))} "
+    named = [_s(item.get("item_id")) for item in map(_d, _l(pack.get("items"))) if _s(item.get("category")) == "weapon"
+             and f" {' '.join(re.findall(r'[a-z0-9]+', _s(item.get('name')).lower()))} " in said]
+    if not named or held & set(named):
+        return readings
+    return [replace(first, family="equip", target_id=named[0], target_kind="item", second_target_id=None, slots=ReadingSlots())]
+
+
+__all__ = ["all_at_once", "by_price", "weapon_first"]

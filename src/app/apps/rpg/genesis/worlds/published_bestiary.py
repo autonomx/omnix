@@ -168,6 +168,8 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             "source": "published_world_bestiary",
         }
         creature = creatures[creature_id]
+        if seen := clean_text(row.get("summary")):  # what it is to anyone who meets it, for the narrator
+            creature["summary"] = seen
         # What it is (enemies.md, 6), its company by it (12), then how it fights and the levels it is met at (6, 7).
         named = getattr(play, "kind", None) or matched_kind(creature["name"], creature["tags"])
         creature.update(creature_ecology(row, play, behaviour=creature["behaviour"], kind=named))

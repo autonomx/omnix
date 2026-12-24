@@ -72,6 +72,54 @@ def test_a_weakness_used_stuns_the_foe_and_is_told() -> None:
     assert not any(row.get("kind") == "weakness" for row in document["simulation_state"]["combat_state"]["combat_log"])
 
 
+def test_a_weakness_tried_is_told_when_the_blow_misses_or_fells() -> None:
+    def struck(**foe: int) -> list[str]:
+        document, _ = _turn(_document(), "attack", "creature:wight", 0)
+        for row in document["simulation_state"]["combat_state"]["participants"].values():
+            if row.get("side") == "enemy":
+                row.update(foe)
+        return _turn(document, "attack", "creature:wight", 1, weakness="raw iron")[1].lines
+
+    assert any(line == "You try for its weakness, raw iron, and it comes to nothing." for line in struck(defense=400))
+    assert any(line == "You use its weakness as you strike: raw iron." for line in struck(defense=-40, hp=1))
+
+
+def test_a_beaten_foe_searched_has_nothing_more() -> None:
+    from app.apps.rpg.rules.combat.aftermath import beaten_here
+
+    document, _ = _turn(_document(), "attack", "creature:wight", 0)
+    assert beaten_here(document["simulation_state"], "creature:wight") == ""  # still on its feet
+    for row in document["simulation_state"]["combat_state"]["participants"].values():
+        if row.get("side") == "enemy":
+            row.update(defense=-40, hp=1)
+    document, _ = _turn(document, "attack", "creature:wight", 1)
+    told = beaten_here(document["simulation_state"], "creature:wight")
+    assert told.startswith("You took what the ") and told.endswith("There is nothing more to find on it.")
+    assert beaten_here(document["simulation_state"], "creature:other") == ""
+
+
+def test_a_blow_at_a_kind_just_beaten_here_calls_up_no_other() -> None:
+    document, _ = _turn(_document(), "attack", "creature:wight", 0)
+    for row in document["simulation_state"]["combat_state"]["participants"].values():
+        if row.get("side") == "enemy":
+            row.update(defense=-40, hp=1)
+    document, _ = _turn(document, "attack", "creature:wight", 1)
+    assert document["simulation_state"]["combat_state"]["active"] is False
+    _, again = _turn(document, "attack", "creature:wight", 2)
+    assert again.refused and again.lines == ["The Lesser Glass Wight is already down. To fight another of its kind, hunt for one."]
+    _, other = _turn(document, "attack", "creature:echo", 2)
+    assert not other.refused
+    _, later = _turn(document, "attack", "creature:wight", 20)
+    assert not later.refused
+    # A quest for three of them: the next is as near as the last, until the count is full.
+    quest = {"quest_id": "quest:wights", "status": "active", "steps": [{"id": "clear", "all_of": [
+        {"defeat": "creature:wight", "count": 3}]}], "progress": {"counts": {"creature:wight": 1}}}
+    document["simulation_state"]["quest_state"] = {"quests": [quest]}
+    assert not _turn(document, "attack", "creature:wight", 2)[1].refused
+    quest["progress"]["counts"]["creature:wight"] = 3
+    assert _turn(document, "attack", "creature:wight", 2)[1].refused
+
+
 def test_what_a_foe_resists_blunts_a_weapon_of_that_material() -> None:
     document, turn = _turn(_document(weapon=SWORD), "attack", "creature:echo", 0)
     blows = [row for row in document["simulation_state"]["combat_state"]["combat_log"]

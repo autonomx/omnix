@@ -46,10 +46,12 @@ def merge_authored_play_sections(
     approved: Mapping[str, Mapping[str, Any]] | None = None,
     *,
     priced: bool = False,
+    world: Mapping[str, Any] | None = None,
 ) -> tuple[WorldRevisionDocument, WorldReleaseDocument]:
     """The revision and release with the author's play sections written in, and the inventions they approved from
     their campaigns' review (EV-0, part 2: each a lore entity with its play data, ``session/lore_review.py``).
-    ``priced`` (``names_prices``) writes the mark in, and what it asks for is checked here with the rest."""
+    ``priced`` (``names_prices``) writes the mark in, and what it asks for is checked here with the rest. ``world``:
+    the world, whose atlas its places' ground is read from."""
     if draft is None and not approved and not priced:
         return world_revision, world_release
     canon = with_play_sections(world_revision.canon, draft) if draft is not None else dict(world_revision.canon)
@@ -75,7 +77,7 @@ def merge_authored_play_sections(
         provenance={**dict(world_revision.provenance), "authored_play_sections": play_sections_hash(draft)},
     )
     findings = ((*unknown_creatures(world_revision.canon, draft),) if draft is not None else ()) \
-        + tuple(play_section_release_findings(revision))
+        + tuple(play_section_release_findings(revision, world))
     if findings:
         raise ValueError("world_play_sections_invalid:" + ",".join(findings[:5]))
     release = compile_world_release(

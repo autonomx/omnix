@@ -184,6 +184,15 @@ Wait and sleep step time the same way, with `stop_at`. A wait stops at a stage c
 parched."): critical, wear starting, the other attributes starting, health drain starting, death; not at each worn
 point. A sleep stops only when the health drain would begin (not when it already has) or at death; a night cut short
 gives its fatigue relief and health share in proportion to the hours slept, without a full rest's effects.
+A line read as both a wait and a sleep ("I sleep until morning") is a sleep. A sleep may run to an hour the player
+names, 16 hours at most.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- **Where to sleep** is answered by who lets a bed here, at other hours too. With no keeper awake or no coin, the
+  refusal says the hero can sleep rough, and "I sleep rough until six" does.
+- **Nights on a journey over several roads** are told as on one road: how many, and what was eaten and drunk from the
+  pack.
 
 ### Foraging, filling and boiling (Q-76)
 
@@ -213,7 +222,8 @@ One new turn, `provision` (a `PipelineMechanic` owned by `rules/survival.py`, it
   Success yields `foraged_food` (plain, a meal) or water into the waterskin (a cup without one). A failure still costs
   the time.
 - **Fill**: where water fills freely, 10 minutes, no roll; anywhere in a settlement, inside its buildings too (the
-  well is the settlement's, as the stall is).
+  well is the settlement's, as the stall is). A hero who is thirsty (60 or more) drinks their fill as well, as many
+  draughts as it takes; with no waterskin, drinking is all it is.
 - **Boil**: 30 minutes anywhere outside a fight (the hero makes a fire): the waterskin's water becomes clean.
 - What the table reads: the world model's places carry `kind`, `site`, `size`, `setting`, `terrain` and
   `settlement`, copied at launch from the world's adopted atlas (read in genesis, where `map_atlas_source` reads it for the
@@ -221,6 +231,11 @@ One new turn, `provision` (a `PipelineMechanic` owned by `rules/survival.py`, it
   new public function in `world/map_atlas` that runs `derive_atlas` on a graph built from the document's world model
   (deterministic; session sits above world in `layers.toml`), given the campaign's genre from `setup_payload` (without
   it every world reads as a village and no district is found). Rules read the world model, never the atlas.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- "I drink my fill" where water is free slakes thirst whole, with or without a waterskin. Where there is none, the
+  game says so instead of telling a drink.
 
 ### Going without (Q-78)
 
@@ -306,8 +321,8 @@ not the population fold's (a fold is a model proposal that may never run: popula
   Each place of the world model carries `settlement`, the id of the unit it belongs to (a building its town's, a
   venue its district's, none outside), computed as if hidden places were shown, so a place found later has its own; a
   place added in play (an invention, a site's room) takes its host's or its site's fields, and a place with none of
-  the six fields reads as its region's terrain; the stall stands at the unit's anchor (the town, or the district's first
-  venue) and is "here" for every place of its settlement, inside buildings too. It is the first provider that is not a
+  the six fields reads as its region's terrain; the stall stands at the unit's anchor (the town, or the district's
+  place with the most sellers, then the most people, and it stays where it once stood) and is "here" for every place of its settlement, inside buildings too. It is the first provider that is not a
   person: a provider flag `always_present` makes `trade._providers_here` (and `scene.py`'s check of what is here) keep
   it whoever else is present and wherever in its settlement the hero stands (today a provider counts only at its exact
   location), and a look
@@ -331,7 +346,10 @@ not the population fold's (a fold is a model proposal that may never run: popula
   default: a meal 6, a ration 12, a snack 3, a drink 3, a hearty meal 18, a waterskin 60 copper. A road day's food is
   about a ration and a snack. Checked against the economy balance's purse band: the balance simulation's player (`scripts/
   rpg_balance_sim.py`) learns to eat, drink, stock up and confirm journeys, and counts starving from critical (85).
-- **Bought by the count.** Goods up to `MOST_AT_ONCE` (10) an offer a turn. A meal or a drink taken at the counter is
+- **Bought by the count.** Goods up to `MOST_AT_ONCE` (10) an offer a turn. Meals and drinks at the counter are one for
+  each who is there: "three hot meals" feeds three of the hero and the companions with them, whoever is hungriest
+  first, each paid for; one bought for a named companion is theirs; more than there are mouths is not served, and the
+  line says so. A meal or a drink taken at the counter is
   eaten at once with its size and quality (trade's own `RELIEF` retires into sizes); a counter meal is plain unless
   its price is at least twice the median meal (good) or four times (fine). An unnamed "buy" with several sellers
   here lists what each sells (today it says no one sells that unless there is one). The stall's hearty meal is how a
@@ -365,7 +383,7 @@ not the population fold's (a fold is a model proposal that may never run: popula
   - `sick` (spoiled food 40%, foul water 30%; purpose `sickness|<turn>`): −2 Strength and Constitution, thirst 1.5
     times, healing halved, 24 hours.
   One well-fed effect at a time: a better one replaces it, the same one refreshes it. A gained or ended effect writes
-  `MaximumsChanged` with it.
+  `MaximumsChanged` with it. What wears off is told by name; a good meal wearing off is not the hero turning hungry.
 
 ## State it changes
 
@@ -426,3 +444,14 @@ subject (Q-14), as other claims are. Nothing it says changes them.
 Companions' and other people's needs; other sources of food (hospitality from a friendly person, provisions in
 quest rewards, a beast's meat), each a question for the owner first; food spoiling with time; places that forbid fire; climate (heat raising
 thirst); body weight (Q-79).
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+- Members drink where the hero drinks, when they are thirsty. What the road took is told: food from the pack, or only
+  the waterskin.
+- "I eat a meal and drink some water" does the first of the two instead of asking which. Eating with nothing to eat says
+  so, and who sells food here.
+- "We drink some water and set off for the market" is the walk, with the drink had on it. "We sleep rough here" is a camp,
+  though a bed is let nearby. "What can we eat here?" lists the meals on sale.
+- A rest or a wait lasts as long as the words say, minutes included; a rest of two hours is no night's sleep. A sleep
+  cut short names the hour it ended at.

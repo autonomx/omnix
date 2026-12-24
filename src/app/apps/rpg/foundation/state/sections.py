@@ -534,6 +534,19 @@ class LaterFactsSection(Section):
         return cls(later_facts=_mapping(read_path(document, ("simulation_state", "later_facts"))))
 
 
+class PlaceWorksSection(Section):
+    """The world's buildings since the campaign began (docs/rpg/design/building-and-places.md, section 14); written by
+    its changes alone (``foundation/state/places_book.py``)."""
+
+    PATHS = (("simulation_state", "place_works"),)
+
+    place_works: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> PlaceWorksSection:
+        return cls(place_works=_mapping(read_path(document, ("simulation_state", "place_works"))))
+
+
 class DirectionSection(Section):
     """The game master's bookkeeping (EV-0): the last meaningful event's turn, its events by day, the scenes that had
     a complication, the player's wishes for the story, and the directions they gave it (game-master-directions.md:
@@ -825,6 +838,19 @@ class HomesSection(Section):
         return cls(homes=_mapping(read_path(document, ("simulation_state", "homes"))))
 
 
+class CraftsSection(Section):
+    """The hero's trades (docs/rpg/design/professions.md, section 10): levels, patterns, what was made, the grounds worked
+    (``foundation/state/crafts_book.py``). Absent until first used."""
+
+    PATHS = (("simulation_state", "crafts"),)
+
+    crafts: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> "CraftsSection":
+        return cls(crafts=_mapping(read_path(document, ("simulation_state", "crafts"))))
+
+
 class IntrigueSection(Section):
     """What the hero hides (docs/rpg/design/stealth-and-intrigue.md, section 16): the looks they wear, what each person
     made of them and whom each takes them for (``foundation/state/intrigue_book.py``). Absent until first used. Never
@@ -919,8 +945,10 @@ SECTIONS: dict[str, type[Section]] = {
     "homes": HomesSection,
     "conduct": ConductSection,
     "intrigue": IntrigueSection,
+    "crafts": CraftsSection,
     "characters": CharactersSection,
     "later_facts": LaterFactsSection,
+    "place_works": PlaceWorksSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

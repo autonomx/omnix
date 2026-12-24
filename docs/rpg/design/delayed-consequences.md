@@ -430,7 +430,7 @@ the fact" asks this function: a claim, the keeping of a word, what an effect say
 
 Beats have the first leak today (Q-885).
 
-**What an effect says of itself** ("The guild now regards you as...") is said on the day only if the hero knows the
+**What an effect says of itself** ("The guild now regards you warily.") is said on the day only if the hero knows the
 fact, and all of them if it waits on several. Otherwise it isn't said, and the fact's own line tells it in time. **The
 reason for a price** keeps this rule too. `price_factor` and `waived` give the effect's `why`, and the seller says it
 with the price. The price is what it is, but its reason would tell of a fact the hero hasn't heard. For `price_factor`

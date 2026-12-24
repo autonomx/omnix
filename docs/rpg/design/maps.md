@@ -66,6 +66,10 @@ holds only what the lore decides and the code cannot guess:
 Positions, coastlines, terrain cells, roads and every building's look are worked out by code from the atlas and the
 world's seed, so the atlas stays small and the same atlas always draws the same maps.
 
+A bundle's author may write it by hand (the world's `metadata.map_atlas`; Vesper-9's `map-atlas.json`), and one whose
+`economy.settlements` names towns or districts should: a derived atlas reads a town from its lore's words, so a word
+edited out of a description can cost a town its market, its stall and its work.
+
 **With no atlas** a world still gets all four levels. The code derives a plan from the lore it has: the `maps`
 topic's level for each place (`settlement` → town, `interior` → building, `encounter`/`dungeon` → site), a short
 route (15 minutes or less) from a building to a town as "inside that town", region terrain from keywords in the
@@ -121,6 +125,9 @@ never empty.
   are no club). A venue with no town to stand in stays where it is on its
   district's map as a site that keeps its role (`AtlasPlace.role`): it has its own inside
   (`interior:generated:{place}`, under the district), which opens like any room, once the hero has been in it.
+  A place whose author wrote its `site_kind` (a sewer under a market) is that site and no venue, whatever its lore says.
+  A site of a kind no role reads as (a port, a mine, a cave) that also has a role, as docks with their stores, keeps its
+  own open ground: the role says only what business is done there (`AtlasPlace.ground`).
   Its role is read from its name first (a night market whose lore mentions a shrine is a market). A venue's own
   rooms (`{venue}:interior` and anything under it, `map_atlas.venue_of_part`) are inside it, in a derived or a
   checked atlas alike: a hero there is in the venue, whose map opens. Its outskirts, or a place whose id merely

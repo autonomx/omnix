@@ -304,13 +304,13 @@ def join(simulation: Mapping[str, Any], npc_id: str, *, revision: int = 0) -> Re
             came, line = _comes(simulation, npc_id)
             return RequestOutcome([*closed, *came], [line])
         if held:  # willing, and the wage stands as asked
-            return _asking(name, held, [])
+            return _asking(simulation, name, held, [])
         terms = recruit_terms(simulation, npc_id, waives=True)
-        return _asking(name, {"ways": terms}, asks.made(simulation, npc_id, subject, terms, revision=revision))
+        return _asking(simulation, name, {"ways": terms}, asks.made(simulation, npc_id, subject, terms, revision=revision))
     if decision.ask:  # an open ask keeps its terms
-        return _asking(name, decision.ask, [])
+        return _asking(simulation, name, decision.ask, [])
     terms = recruit_terms(simulation, npc_id)
-    return _asking(name, {"ways": terms}, asks.made(simulation, npc_id, subject, terms, revision=revision))
+    return _asking(simulation, name, {"ways": terms}, asks.made(simulation, npc_id, subject, terms, revision=revision))
 
 
 def _refused(name: str, why: str) -> RequestOutcome:
@@ -318,16 +318,20 @@ def _refused(name: str, why: str) -> RequestOutcome:
     return RequestOutcome(lines=[f"{name} won't join you: {REFUSALS[why]}."])
 
 
-def _asking(name: str, row: Mapping[str, Any], made: list[StateChange]) -> RequestOutcome:
-    from app.apps.rpg.rules.dialogue.asks import describe
+def _asking(simulation: Mapping[str, Any], name: str, row: Mapping[str, Any],
+            made: list[StateChange]) -> RequestOutcome:
+    """Their terms, said in the world's own money: what coin buys is a day of theirs, and the next is a wage too."""
     from app.apps.rpg.rules.economy.trade import coins
 
     ways = _d(row.get("ways"))
+    wage_said = f"{coins(int(ways.get('wage') or ways.get('coin') or 0), simulation)} a day"
     if ways.get("waives"):
-        line = (f"{name} will come, for a wage of {coins(int(ways.get('wage') or 0))} a day, unless you can talk "
-                "them out of it.")
+        line = f"{name} will come, for a wage of {wage_said}, unless you can talk them out of it."
     else:
-        line = f"{name} would come, on terms: {describe(row)}."
+        favour = _s(_d(ways.get("favour")).get("name"))
+        said = [f"for a wage of {wage_said}", *([f"if you bring them {favour}"] if favour else []),
+                *(["if you can convince them"] if _d(ways.get("checks")) else [])]
+        line = f"{name} would come with you {', or '.join(said)}."
     return RequestOutcome(made, [line])
 
 

@@ -17,6 +17,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state.places_book import OUT_OF_USE
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     ActNoticed,
@@ -32,6 +33,7 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.places.condition import condition_of
 from app.apps.rpg.rules.powers import wards
 from app.apps.rpg.rules.routines import hero_location
 
@@ -76,7 +78,8 @@ def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", a
     from app.apps.rpg.rules.intrigue import doors
 
     world = L.world_of(simulation)
-    closing = (arrives is not None and P.access(world, place_id) == "shop"
+    condition = condition_of(simulation, place_id)
+    closing = (arrives is not None and P.access(world, place_id) == "shop" and condition not in OUT_OF_USE
                and not P.open_at(world, place_id, arrives, days=P.days_now(simulation))
                and not P.let_in(simulation, place_id))
     ward = wards.bar(simulation, place_id, minute=arrives) if place_id != hero_location(simulation) else None
@@ -95,7 +98,7 @@ def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", a
         return Entry([f"{name} {said}. You would have to pick the lock first."], name=name)
     if entering in ENTERING:
         return None
-    return Entry([f"This is {P.described(world, place_id)}. Go in anyway?"], ask=True, name=name)
+    return Entry([f"This is {P.described(world, place_id, condition)}. Go in anyway?"], ask=True, name=name)
 
 
 def leaving(simulation: Mapping[str, Any], target_id: str = "") -> list[StateChange]:

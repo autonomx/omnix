@@ -24,6 +24,7 @@ resolved through here.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -189,21 +190,83 @@ def offers(simulation: Mapping[str, Any]) -> list[Offer]:
     return out
 
 
+_NAMED = {"scarcity": r"food|hunger|hungry|famine|starv\w+|rations?|shortages?|scarcity",
+          "crime": r"crimes?|gangs?|thie(?:f|ves)|theft|robber\w*|watch patrols?",
+          "beasts": r"beasts?|monsters?|creatures?|wolves|vermin",
+          "treasury": r"treasury|budget|spending|debts?|tax(?:es|ation)?",
+          "trade": r"trade|customs|tariffs?|embargo\w*",
+          "order": r"unrest|riots?|curfew|disorder"}
+
+
+# A post asked for is asked of the one who gives it.
+_ASKED_FOR = re.compile(r"^(?!.*\b(?:what|how|why|when|who)\b[^.!?]*\?).*\b(?:would|could|can|will|may|might|let)\b.{0,24}"
+                        r"\b(?:give|grant|name|appoint|make|take|have|hold|serve|trust)\b", re.IGNORECASE | re.DOTALL)
+
+
+def office_asked_for(target_id: str, text: str) -> bool:
+    """Whether a question about a post on offer is the asking for it ("Would you give me the post?"), which is how it
+    is taken: what its ruler offers the hero is what they would answer."""
+    return target_id.startswith(("politics:serve:", "politics:grant:")) and bool(_ASKED_FOR.search(text))
+
+
+def petition_meant(target_id: str, text: str) -> str:
+    """The petition a line asks for, by the one matter its own words name: "about the food shortages" was put as one on
+    the treasury, the nearest on offer, and nothing said so. ``act`` says when the matter named isn't pressing."""
+    head, _, issue = target_id.rpartition(":")
+    if not target_id.startswith(f"{PREFIX}petition:") or issue not in I.ISSUES:
+        return target_id
+    named = [key for key, words in _NAMED.items() if re.search(rf"\b(?:{words})\b", text, re.IGNORECASE)]
+    return f"{head}:{named[0]}" if len(named) == 1 else target_id
+
+
+def _petition_unlisted(simulation: Mapping[str, Any], target_id: str, day: int) -> Offer | Acted:
+    """A petition not among the few shown: on offer when its matter presses at all, else why not and what does."""
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS
+
+    head, _, issue = target_id.rpartition(":")
+    shown = [offer for offer in offers(simulation) if offer.kind == "petition" and offer.id.rpartition(":")[0] == head]
+    if not shown:
+        return Acted(lines=["That isn't open to you here and now."], refused=True)
+    pid, npc = shown[0].polity, shown[0].person
+    row = S.polity(simulation, pid)
+    name = _s(row.get("name")) or pid
+    words = ISSUE_WORDS.get(issue, issue)
+    if _s(_d(row.get("matter")).get("issue")) == issue:
+        return Acted(lines=[f"{name[:1].upper()}{name[1:]} sits on {words} already."], refused=True)
+    if I.signals(simulation, pid, day).get(issue, 0) > 0:
+        return Offer(target_id, "", "petition", pid, npc, shown[0].office, issue)
+    pressing = " and ".join([", ".join(ISSUE_WORDS.get(o.issue, o.issue) for o in shown[:-1]),
+                             ISSUE_WORDS.get(shown[-1].issue, shown[-1].issue)]) if len(shown) > 1 else \
+        ISSUE_WORDS.get(shown[0].issue, shown[0].issue)
+    return Acted(lines=[f"{name[:1].upper()}{name[1:]} counts {words} as no pressing matter now. "
+                        f"What presses on it: {pressing}."], refused=True)
+
+
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The ``politics`` entities on offer now: (id, name)."""
     return [(offer.id, offer.name) for offer in offers(simulation)]
 
 
-def _roll(simulation: Mapping[str, Any], purpose: str, bonus: int) -> tuple[bool, dict[str, Any]]:
+def rolled(purpose: str, label: str, bonus: int, against: int = AGAINST, *, chosen: bool = True,
+           ) -> tuple[bool, dict[str, Any]]:
+    """A d20 of the hero's under ``purpose``: whether it made it, and its die as the play screen shows it (a row of
+    another shape failed the reply of every petition, bribe and battle, after the turn was saved)."""
     from app.apps.rpg.foundation.core.d20 import roll_d20
+    from app.apps.rpg.rules.dice import die
 
-    die = roll_d20(purpose).natural
-    return die + bonus >= AGAINST, {"purpose": purpose, "die": die, "bonus": bonus, "against": AGAINST}
+    natural = roll_d20(purpose).natural
+    won = natural + bonus >= against
+    return won, die(label, natural, bonus=bonus, against=against, result="success" if won else "failure", chosen=chosen)
 
 
 def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: int) -> Acted:
     """The ``politics`` mechanic's turn: the chosen act on offer, refused when it isn't."""
     offer = next((offer for offer in offers(simulation) if offer.id == target_id), None)
+    if offer is None and target_id.startswith(f"{PREFIX}petition:"):
+        found = _petition_unlisted(simulation, target_id, day)
+        if isinstance(found, Acted):
+            return found
+        offer = found
     if offer is None:
         return Acted(lines=["That isn't open to you here and now."], refused=True)
     kind, pid, npc, office_id = offer.kind, offer.polity, offer.person, offer.office
@@ -236,11 +299,19 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
                      [f"You let it be known you stand behind {name} for {title}."], minutes=MINUTES)
     if kind == "petition":
         issue = offer.issue
-        heard, roll = _roll(simulation, f"politics:petition:{turn_key}:{npc}", 2 * _trust_points(simulation, npc))
+        from app.apps.rpg.rules.politics.day import ISSUE_WORDS
+
+        heard, roll = rolled(f"politics:petition:{turn_key}:{npc}", f"Petition · {name}",
+                             2 * _trust_points(simulation, npc))
+        asked = f"You petition {name} on {ISSUE_WORDS.get(issue, issue)}."
         if not heard:
-            return Acted(lines=[f"{name} hears you out and promises nothing."], minutes=MINUTES, rolls=(roll,))
+            return Acted(lines=[asked, f"{name} hears you out and promises nothing."], minutes=MINUTES, rolls=(roll,))
         return Acted([PoliticalActDone(polity_id=pid, act="petition", subject=issue, day=day, until=until)],
-                     [f"{name} agrees to put it before {_s(row.get('name')) or pid}."], minutes=MINUTES, rolls=(roll,))
+                     [asked, f"{name} agrees to put it before {_s(row.get('name')) or pid}"
+                      # One petition waits on a sitting: a later one takes its place, and nothing said so.
+                      + (f", in place of your petition on {ISSUE_WORDS.get(before, before)}."
+                         if (before := _s(_d(row.get("petition")).get("issue"))) and before != issue else ".")],
+                     minutes=MINUTES, rolls=(roll,))
     proposal = _sitting_open(row)
     if kind == "favour":
         return Acted([RegardChanged(npc_id=npc, name=name, delta=-FAVOUR_COST, reason="politics:favour"),
@@ -268,8 +339,8 @@ def _bribe(simulation: Mapping[str, Any], pid: str, npc: str, office_id: str, pr
     name = _name(simulation, npc)
     if purse(simulation) < cost:
         return Acted(lines=[f"{name}'s vote would take {coins(cost, simulation)}, more than you carry."], refused=True)
-    taken, roll = _roll(simulation, f"politics:bribe:{turn_key}:{npc}",
-                        2 * (_trait(simulation, npc, "greed") - _trait(simulation, npc, "candour")))
+    taken, roll = rolled(f"politics:bribe:{turn_key}:{npc}", f"Bribe · {name}",
+                         2 * (_trait(simulation, npc, "greed") - _trait(simulation, npc, "candour")))
     if taken:
         account = (market_trade.household_of_person(simulation, npc, "sink:bribes")
                    if market_trade.active(simulation) else "sink:bribes")
@@ -291,4 +362,4 @@ def _bribe(simulation: Mapping[str, Any], pid: str, npc: str, office_id: str, pr
                  rolls=(roll,))
 
 
-__all__ = ["PREFIX", "Acted", "Offer", "act", "choices", "holders_here", "offers", "price"]
+__all__ = ["PREFIX", "Acted", "Offer", "act", "choices", "holders_here", "offers", "petition_meant", "price", "rolled"]

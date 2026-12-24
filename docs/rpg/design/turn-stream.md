@@ -36,6 +36,13 @@ A stream that no process holds (another replica, expired) answers `error: turn_s
 still holds what happened: reading it fills each recent turn's narration from the response table
 (`narration_timing.with_narrations`).
 
+A reply over its size budget keeps the game's own account of the turn while the storyteller still writes
+(`turn_response_budget.py`). Before 2026-12-22 every streamed turn of a campaign with a long journal opened with a line
+saying that its presentation was shortened, until the storyteller's text came.
+
+A second turn sent while one runs waits for it, up to 120 s. The wait was cut at 30 s by the statement timeout, and
+the turn failed (`turn_order.py`).
+
 ## Open
 
 - A crash between the commit and the narration's insert leaves the turn without the writer's prose. Its interaction

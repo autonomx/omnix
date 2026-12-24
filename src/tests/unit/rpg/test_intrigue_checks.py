@@ -241,5 +241,6 @@ def test_who_is_held_stays_off_the_page_and_needs_the_newest_install() -> None:
 def test_a_word_tried_on_nobody_in_particular_sways_nobody() -> None:
     from app.apps.rpg.rules.checks import _consequence
 
-    assert _consequence({}, "persuade", "success", "", "", {}) == ([], [], 0)
-    assert _consequence({}, "deceive", "failure", "", "", {}) == ([], [], 0)
+    # what the roll came to is told (the Vesper-9 playthrough: a success with nothing said was made up), and moves nobody
+    assert _consequence({}, "persuade", "success", "", "", {}) == ([], ["You put it to them. They are won over."], 0)
+    assert _consequence({}, "deceive", "failure", "", "", {}) == ([], ["You put it to them. They do not believe you."], 0)

@@ -106,7 +106,7 @@ def _hidden(simulation: Mapping[str, Any]) -> Found:
     here = _here(simulation)
     if place_row(simulation, here).get("hidden") is True:
         return Found(refused="You have read this place for hidden things already today.")
-    told = [f"You find {row['name']}." for row in hidden]
+    told = [f"You find the way to {row['name']}." for row in hidden]
     return Found([*(SiteFound(location_id=row["id"], told=line) for row, line in zip(hidden, told, strict=True)),
                   PlaceRead(place_id=here, day=_day(simulation), hidden=True)], told)
 

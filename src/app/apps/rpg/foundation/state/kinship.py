@@ -284,6 +284,12 @@ def stage_of(simulation: Mapping[str, Any], person: str, day: int | None = None)
     return band_and_stage(simulation, person, day)[1]
 
 
+def wordless(simulation: Mapping[str, Any], person: str) -> bool:
+    """A babe in arms: they make sounds and no words, so no line is ever theirs (a one-day-old answered its naming
+    with "a name that fits a street like that will do")."""
+    return bool(person) and person != HERO and stage_of(simulation, person) == "infant"
+
+
 def is_minor(simulation: Mapping[str, Any], person: str) -> bool:
     return bool(person) and person != HERO and band_of(simulation, person) in MINOR_BANDS
 
@@ -339,5 +345,5 @@ def shields_of(simulation: Mapping[str, Any], person: str, authored: Any = ()) -
 __all__ = ["AGES", "BANDS", "CURRENT", "GUARDIAN_AS", "HERO", "KINDS", "MINOR_BANDS", "PACES", "PARENT_BY",
            "PARTNER_STATES", "STAGES", "age_years", "alive", "band_and_stage", "band_of", "born_in_play", "born_of",
            "close_kin", "current_partner", "customs", "family_of", "grief_of", "is_minor", "kept_stall", "minors", "other_end", "pace",
-           "partner_free", "partner_tie", "partner_ties", "people", "shields_of", "stage_of", "tie_from_view", "ties",
+           "partner_free", "partner_tie", "partner_ties", "people", "shields_of", "stage_of", "wordless", "tie_from_view", "ties",
            "ties_of", "today", "world_ties", "year_days", "years_may_be_said"]

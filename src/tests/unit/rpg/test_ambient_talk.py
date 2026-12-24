@@ -140,6 +140,23 @@ def test_news_needs_a_local_and_is_heard_as_overheard() -> None:
         ("toll", "overheard")]
 
 
+def test_news_is_not_told_to_the_one_it_is_about() -> None:
+    from app.apps.rpg.rules.word import records as R
+
+    document = _room()
+    simulation = _sim(document)
+    simulation["world_model"]["knowledge"] = []
+    speakers = list(_heard(_step(document)).plan["speakers"])
+    for about in speakers:
+        told = _room()
+        _sim(told)["world_model"]["knowledge"] = []
+        word, _ = R.told(_sim(told), "plan", "A plan is under way.", ["location:aurelia:starfall-village"],
+                         source="rumour", hero_hears=False)
+        told = _apply(told, word)
+        _sim(told)["word"]["words"]["plan"]["subjects"] = [about]
+        assert not [row for row in _step(told) if isinstance(row, c.WordHeard)]
+
+
 def test_overheard_word_keeps_where_it_happened() -> None:
     """The line the hero keeps is the telling the speakers were given: the word's own place, not the talk's."""
     from app.apps.rpg.rules.word import records as R
@@ -407,7 +424,7 @@ def test_the_upgrade_adds_an_empty_section_and_writes_no_setting() -> None:
     simulation["campaign_rules"] = {"settings": {"weather": "off"}}
     document["manifest"]["schema_version"] = 50
     upgraded = upcast_campaign_document(document)
-    assert upgraded["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 74
+    assert upgraded["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 76
     assert upgraded["simulation_state"]["ambient_talk"] == {"open": {}, "heard": [], "recent": [], "said": {},
                                                             "passed": {}, "last": {}}
     assert upgraded["simulation_state"]["campaign_rules"]["settings"] == {"weather": "off"}

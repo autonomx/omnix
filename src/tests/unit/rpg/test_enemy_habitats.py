@@ -135,6 +135,24 @@ def test_a_regions_play_is_kept_only_as_its_author_wrote_it() -> None:
                                                    "master": {"creature": "creature:alpha", "lair": "loc:den"}}}
 
 
+def test_a_creature_looked_for_where_none_is_is_not_put_there_by_the_look() -> None:
+    """The 2026-12-22 playthrough: "I look around for the scrubber drones" was answered "You study the Scrubber
+    Drone.", and the narrator told of one; the attack that followed found none."""
+    from app.apps.rpg.session.turn.planning import PlannedAction
+    from app.apps.rpg.session.turn.resolution import _resolve_turn
+
+    look = PlannedAction(mechanic="look", target_id=WOLF["definition_id"], reason="model_reading")
+    away = _resolve_turn(look, _document(WOLF, here="loc:road"), "I look around for the wolf")
+    assert away.refused and not away.told and away.minutes == 0
+    assert away.lines == ["No Wolf is here. It keeps to the fields and the forest."]
+    wood = _document(WOLF, here="loc:wood")
+    near = _resolve_turn(look, wood, "I look around for the wolf")
+    assert near.refused and near.lines[0].startswith("You see no Wolf yet.")
+    met = fight(_sim(wood), action="attack", target_ref="wolf", turn_key="0")
+    fought, _ = reduce(wood, met.changes)
+    assert _resolve_turn(look, fought, "I look at the wolf").lines == ["You study the Wolf."]
+
+
 def test_a_creature_named_where_it_does_not_live_is_refused_naming_its_habitat_and_no_turn_is_taken() -> None:
     refused = fight(_sim(_document(WOLF, here="loc:road")), action="attack", target_ref="wolf", turn_key="0")
     assert refused.refused and refused.minutes == 0 and not refused.changes
@@ -142,7 +160,15 @@ def test_a_creature_named_where_it_does_not_live_is_refused_naming_its_habitat_a
     met = fight(_sim(_document(WOLF, here="loc:wood")), action="attack", target_ref="wolf", turn_key="0")
     assert not met.refused and met.report["reason"] == "combat_started"
     in_town = fight(_sim(_document(WOLF, here="loc:town")), action="attack", target_ref="wolf", turn_key="0")
-    assert in_town.lines == ["No Wolf is here. The world's creatures keep to the wild, where no one lives."]
+    keeps = "The world's creatures keep to the wild, where no one lives."
+    assert in_town.lines == [f"No Wolf is here. {keeps} It keeps to the fields and the forest."]
+    # Named on a hunt in town, it says the same, and a place the hero knows where it lives.
+    document = _document(WOLF, here="loc:town")
+    document["simulation_state"]["visited_locations"] = ["loc:town", "loc:wood", "loc:road"]
+    name = document["simulation_state"]["world_model"]["locations"]["loc:wood"]["name"]
+    assert hunt(_sim(document), "wolf", turn=1).lines == [
+        f"There is nothing to hunt here: {keeps[0].lower()}{keeps[1:]} The Wolf: it keeps to the fields and the forest; "
+        f"you know of {name}."]
 
 
 def test_a_unique_creature_with_a_lair_is_met_only_there_until_then_where_it_lives() -> None:

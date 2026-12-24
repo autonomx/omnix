@@ -103,8 +103,9 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         from app.apps.rpg.rules.intrigue.tie import arrest_look, read_by
 
         named = ". They will write down who you are" if arrest_look(simulation, law_id) else ""
-        out = [(PREFIX + "go_quietly", ARREST_CHOICES["go_quietly"] + named)]
-        if _hears(simulation, law_id):
+        hearing = _hearing(simulation, law_id)  # one that comes unasked is said, so that asking for it is read as this
+        out = [(PREFIX + "go_quietly", ARREST_CHOICES["go_quietly"] + (", to a hearing" if hearing == "set" else "") + named)]
+        if hearing == "asked":
             out.append((PREFIX + "ask_hearing", ARREST_CHOICES["ask_hearing"] + named))
         dropped = bribe.offence_to_drop(read_by(simulation, law_id), law_id)
         if bribe.guard_to_bribe(simulation, law_id, guards) and dropped and purse(simulation) >= bribe.price(dropped):
@@ -134,6 +135,26 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     return out
 
 
+def readable(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """What a typed line can ask of the law: the choices on offer, and, where nobody of the watch is here, what waits
+    for one of them. The turn refuses that with the reason (``deal``); the screen offers only ``choices``."""
+    return [*choices(simulation), *_nobody_here(simulation)]
+
+
+def _nobody_here(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
+    from app.apps.rpg.rules.crime import cells, perjury, reach
+
+    law_id = L.law_at(simulation)
+    if (not law_id or cells.held(simulation) or _d(_sections.combat_state_of(simulation)).get("active") is True
+            or reach.here_now(simulation, law_id)):
+        return []
+    status = L.legal_status(simulation, law_id)
+    out = [(PREFIX + "pay", POST_CHOICES["pay"])] if status.fine_due > 0 else []
+    if unconfessed(simulation, law_id) or perjury.lies(simulation, law_id) or status.warrant == "wanted":
+        out.append((PREFIX + "confess", POST_CHOICES["confess"]))
+    return out
+
+
 def _held_choices(simulation: Mapping[str, Any], stay: Mapping[str, Any]) -> list[tuple[str, str]]:
     """In the cells, or before the court: one escape try a day, and once tried only waiting; bail or a hearing where
     there is one to be had."""
@@ -156,15 +177,15 @@ def _held_choices(simulation: Mapping[str, Any], stay: Mapping[str, Any]) -> lis
     return out
 
 
-def _hears(simulation: Mapping[str, Any], law_id: str) -> bool:
-    """Whether going quietly may come with asking for a hearing: a court of that law can sit, none is set, and there
-    wouldn't be one anyway."""
+def _hearing(simulation: Mapping[str, Any], law_id: str) -> str:
+    """What going quietly comes to before a court of that law: "set", a hearing whether asked for or not; "asked", one
+    the hero may ask for; "" for none."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime import court
     from app.apps.rpg.rules.intrigue.tie import read_by
 
     chosen = court.set_for(read_by(simulation, law_id), law_id, at=routines.hero_location(simulation), asked=True)
-    return chosen is not None and chosen.asked
+    return "" if chosen is None else "asked" if chosen.asked else "set"
 
 
 def _appearing(simulation: Mapping[str, Any]) -> int:
@@ -234,6 +255,9 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
 
     choice = choice_of(target_id)
     offered = {key for key, _ in choices(simulation)}
+    if target_id not in offered and target_id in {key for key, _ in _nobody_here(simulation)}:
+        what = "take your fines" if choice == "pay" else "give yourself up to"
+        return Dealt(lines=[f"There is nobody of the watch here to {what}."], refused=True)
     if target_id not in offered:
         return Dealt(lines=["That isn't something you can do with the law here and now."], refused=True)
     if court.standing_for(simulation):
@@ -326,4 +350,4 @@ def _confess(simulation: Mapping[str, Any], *, turn_key: str) -> Dealt:
 
 
 __all__ = ["ARREST_CHOICES", "CELL_CHOICES", "COURT_CHOICES", "HUNTER_CHOICES", "POST_CHOICES", "WANTED_CHOICES", "PREFIX", "Dealt", "chest_back", "choice_of", "choices", "deal",
-           "reclaimable", "unconfessed"]
+           "readable", "reclaimable", "unconfessed"]

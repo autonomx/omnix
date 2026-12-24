@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.state import changes as c
-from app.apps.rpg.rules.dialogue import disposition
+from app.apps.rpg.rules.dialogue import asks, disposition
 from app.apps.rpg.rules.dialogue.plan import build_plan, plan_changes, speaker_topics
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest.asking import early_fact
@@ -93,6 +93,24 @@ def test_an_idea_is_no_bargain_but_the_question_is() -> None:
     plan, after = say(document, w.WITNESS, f"ask|{w.QUEST}|who")
     assert [row["terms"] for row in plan.asking] == ["2 silver"]
     assert found(after) == set()
+
+
+def test_a_thing_paid_for_changes_hands_with_the_coin() -> None:
+    """A hero who had paid for a reel was told that they had only to ask for it, and stood there without it."""
+    for thing in ({"clue": "thing:reel", "item_id": "item:reel", "name": "cut reel", "qty": 1}, {}):
+        document = share(w.world(), "who", "seen", shares="for_price", price={"silver": 2})
+        share(document, "who", "owl", shares="never")
+        if thing:
+            next(row for row in L.clues_of(w.layer(document, "who")) if row["id"] == "seen")["gives"] = thing
+        _, after = say(document, w.WITNESS, f"ask|{w.QUEST}|who")
+        row = asks.payable_asks(after["simulation_state"], w.WITNESS)[0]
+        paid = c.PurseChanged(delta_copper=-20, reason=f"{asks.PAY_REASON}{row['ask_id']}")
+        after, changes, _ = w.play(after, paid)
+        held = [c.AskMet, c.AskGranted] if thing else [c.AskMet]
+        assert [type(change) for change in changes if isinstance(change, (c.AskMet, c.AskGranted, c.AskClosed))] == held
+        assert found(after) == ({"seen"} if thing else set())
+        bag = after["simulation_state"]["player_state"]["inventory_state"]["items"]
+        assert ["cut reel" for item in bag if item.get("name") == "cut reel"] == (["cut reel"] if thing else [])
 
 
 def test_somebody_who_would_never_tell_can_be_pressed() -> None:

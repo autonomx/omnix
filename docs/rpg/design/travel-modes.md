@@ -473,6 +473,9 @@ the weather's wet and cold axes apply (weather 2.3). They do not decide each oth
   `fuel_minutes_used` reaches `hours_per_unit × 60`, `fuel_units` falls by one and the minutes over carry into the
   next unit. With `fuel_units` at 0 the tank is empty and `fuel_minutes_used` is 0: the last unit's last minute is the
   last minute the ride runs, and minutes over are not carried into nothing. A save and load keeps both numbers.
+- **Handed over full.** A powered ride bought or hired comes with its tank full. One named for a journey with an empty
+  tank is refused with a card that fills it where its fuel is sold ("Fill the e-bike's tank here"), and "I fill the
+  bike's tank" with no cans in the pack buys the fuel from that seller.
 - **Running low is asked first**, as a pack that will not see the hero through is (`travel._asked_first`: "Fill up
   here" / "Go on anyway"). The card says what going on means ("The bike runs dry near the ford; you walk on from
   there").
@@ -553,6 +556,16 @@ refused with the amount owed. A
   let go, sold elsewhere, or returned from hire.
 - **In this version rides are never hurt, broken, killed or stolen** (Q-328). Theft by others and breakdowns are
   phase 3; the place each ride keeps is what they will need.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- **A building only passed through strands no ride.** The hero goes in by one door and out by the other on a longer
+  way, and the ride is brought round (`travel._brought_round`). Going into a building to stay still leaves it at the
+  door.
+- **"Where is my bike?"** is answered by the status: each ride, where it stands, and a hire's last day. A hire that
+  ends says where the ride was left.
+- **Who mends one:** a repairer in this town, else one the hero knows of, with the whole price
+  (`ride_acts.menders_told`, `price_to_mend`). The repairer, asked, names the same price.
 
 ## 10. Hired passage: services, trips and the ride
 
@@ -656,7 +669,9 @@ trip ends. A place on the way is reached by choosing it as the destination befor
 
 **A cab** (`on_demand`) needs no timetable: it comes in `called_minutes` (still, `awake`), goes by the quickest way on
 its way within `range` hops (its pace, the campaign's time pace not applied), and carries no event. Its trip opens and
-closes in the same turn; its fare is reckoned the same way.
+closes in the same turn; its fare is reckoned the same way. A place past its range gets no card, and a refusal says how
+far it does go on the way there ("Black Rain Station is further than the autocab goes; on the way there it goes as far
+as the Null Chapel.": `passage_ride._cab_way`, 2026-12-22).
 
 ### The trip's life (the `passage` tick)
 
@@ -758,6 +773,12 @@ The first version adds what the rules need for these two, and nothing else (Q-33
   fuel.
 - **On the map,** lines are drawn on the world and region maps in SVG (`rpg-maps-svg-only` decision): water and air lines
   dashed, rail as rail. Parked rides show at their place.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- "Where is X?", "how far?" and "how do I get to X?" tell the time by the party's means and the first place on the
+  way, and no time passes (`travel.way_told`).
+- A town or district by name is its nearest place; "my room" or "home" is the hero's own.
 
 ## 12. Acts and their owners
 

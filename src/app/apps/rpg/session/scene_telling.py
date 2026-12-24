@@ -15,8 +15,16 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
 from app.apps.rpg.rules.dialogue.scene import SMALL_TALK
 from app.apps.rpg.rules.noticing import may_have
+from app.apps.rpg.rules.wording import health_words
 
 logger = logging.getLogger(__name__)
+
+CREATURES_TOLD = 4  # the kinds of creature one turn's telling is described at most
+
+
+def _plain(text: str) -> str:
+    return " ".join("".join(letter if letter.isalnum() else " " for letter in text.casefold()).split())
+
 
 SO_FAR = 2  # the interactions before this one the writer is shown
 SO_FAR_CHARS = 1_200  # each one's text, at most
@@ -106,16 +114,87 @@ def _label(speaker: str) -> str:
     return words[:1].upper() + words[1:] if words else ""
 
 
-def moment(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The part of the day and whether the hero is indoors, so ambient detail fits them (no sun at midnight, no wind
-    in a cellar)."""
-    from app.apps.rpg.rules import routines
+PLACE_CHARS = 400  # what the writer is told a place looks like, at most
+
+
+def moment(simulation: Mapping[str, Any], setup: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """The part of the day, whether the hero is indoors, where they are and what kind of world it is, so ambient detail
+    fits them: no sun at midnight, no wind in a cellar, no ale and tallow in a nightclub of 2099. Of the place, what it
+    is at first sight: the first paragraph of its description, for the later ones may tell what the hero doesn't
+    know."""
+    from app.apps.rpg.rules import routines, weather
     from app.apps.rpg.rules.dialogue.scene import part_of_day
-    from app.apps.rpg.rules.survival import BUILDINGS, land_of
+    from app.apps.rpg.rules.places.condition import described
 
-    place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(routines.hero_location(simulation)))
-    return {"part_of_day": part_of_day(routines.clock(simulation)),
-            "indoors": _s(land_of(place).get("kind")) in BUILDINGS}
+    here = routines.hero_location(simulation)
+    row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(here))
+    first = _s(row.get("description")).strip().split("\n\n", 1)[0]
+    looks = first if len(first) <= PLACE_CHARS else first[:PLACE_CHARS].rsplit(" ", 1)[0]
+    looks = described(simulation, here, looks)  # and how it is now (building-and-places.md, 3.1)
+    place = {key: value for key, value in (("name", _s(row.get("name"))), ("what_it_is", looks)) if value}
+    world = ", ".join(text for key in ("genre", "tone") if (text := _s(_d(setup).get(key)).strip()))[:PLACE_CHARS]
+    return {"part_of_day": part_of_day(routines.clock(simulation)), "indoors": weather.sheltered(simulation, here),
+            **({"place": place} if place else {}), **({"kind_of_world": world} if world else {})}
 
 
-__all__ = ["SO_FAR", "moment", "scene_so_far", "told_why", "witnesses_of"]
+def creatures_told(simulation: Mapping[str, Any], outcome: str) -> list[dict[str, Any]]:
+    """The world's creatures the turn's outcome names, each with what it is to anyone who meets it, so a frost of
+    escaped machines is not told as a plant for its name: its line in the world's lore, its kind and its traits; and,
+    in a fight, how hurt it stands, so one worn half down is not told as untouched."""
+    hurt = _hurt(simulation)
+    said = f" {_plain(outcome)} "
+    told = []
+    for row in _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures")).values():
+        creature = _d(row)
+        name = _plain(_s(creature.get("name")))
+        if name and (f" {name} " in said or f" {name}s " in said):
+            told.append({key: value for key, value in (
+                ("name", _s(creature.get("name"))), ("what_it_is", _s(creature.get("summary"))),
+                ("kind", _s(creature.get("kind"))), ("traits", [_s(tag) for tag in _l(creature.get("tags"))][:6]),
+                ("how_it_stands", ", ".join(hurt.get(name, ()))),
+            ) if value})
+    return told[:CREATURES_TOLD]
+
+
+def people_fought(simulation: Mapping[str, Any], outcome: str) -> list[dict[str, Any]]:
+    """The foes of the fight the outcome names who are people, with how hurt each stands: the outcome gives only names,
+    and a person of a hired crew was told as a machine."""
+    hurt = _hurt(simulation)
+    said = f" {_plain(outcome)} "
+    told: dict[str, dict[str, Any]] = {}
+    for row in map(_d, _d(_d(_sections.combat_state_of(simulation)).get("participants")).values()):
+        name = _plain(_s(row.get("name")))
+        if (_s(row.get("side")) == "enemy" and _s(row.get("kind")) == "person" and name and name not in told
+                and f" {name} " in said):
+            told[name] = {"name": _s(row.get("name")),
+                          **({"how_they_stand": ", ".join(hurt[name])} if name in hurt else {})}
+    return list(told.values())[:CREATURES_TOLD]
+
+
+def _hurt(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
+    """How hurt each foe still up in the fight looks, by its name as ``_plain`` gives it."""
+    hurt: dict[str, list[str]] = {}
+    for row in map(_d, _d(_d(_sections.combat_state_of(simulation)).get("participants")).values()):
+        full = int(row.get("max_hp") or 0)
+        if _s(row.get("side")) != "enemy" or _s(row.get("status")) != "active" or full <= 0:
+            continue
+        words = health_words(int(row.get("hp") or 0), full)
+        hurt.setdefault(_plain(_s(row.get("name"))), []).append(words)
+    return hurt
+
+
+def fighting_with(session: Mapping[str, Any], outcome: str) -> dict[str, Any]:
+    """What the hero fights with, for the writer: the weapons in their hands, and each ability of theirs the outcome
+    names with what it is, so an ability called a needle is not told as a needle gun."""
+    from app.apps.rpg.rules import ability_use
+    from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
+
+    simulation = _d(_sections.simulation_state_of(session))
+    said = f" {_plain(outcome)} "
+    held = [piece["name"] for piece in worn_pieces(simulation) if "hand" in piece["slot"] and piece["name"]]
+    used = [{"name": _s(row.get("name")), "what_it_is": what} for row in ability_use.known(session)
+            if (what := _s(row.get("description") or row.get("summary"))) and f" {_plain(_s(row.get('name')))} " in said]
+    return {"hero_fights_with": {key: value for key, value in (("in_hand", held), ("abilities", used)) if value}}
+
+
+__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "scene_so_far", "told_why", "witnesses_of"]

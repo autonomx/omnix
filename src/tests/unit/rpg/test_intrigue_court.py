@@ -86,6 +86,24 @@ def _points(doc: dict) -> dict[str, int]:
     return court.points(_sim(doc), court.hearing(_sim(doc)))
 
 
+def test_an_arrest_says_when_going_quietly_is_to_a_hearing_and_offers_one_otherwise() -> None:
+    from app.apps.rpg.rules.crime.arrest import open_arrest
+
+    from .test_crime_reach import ALDRIC as GUARD
+
+    def offered(kind: str, *, bench: bool = True) -> dict[str, str]:
+        doc = _at(SQUARE, present=(GUARD,))
+        doc = _did(_bench(doc) if bench else doc, (MIRA, "report_later"), kind=kind)
+        opened = open_arrest(_sim(doc), TOWN, [GUARD], turn_key="t-arrest")
+        assert opened is not None
+        return dict(dealings.choices(_sim(reduce(doc, opened[0])[0])))
+
+    small, severe = offered("theft"), offered("assault")
+    assert small["law:go_quietly"] == "Go quietly" and "law:ask_hearing" in small
+    assert severe["law:go_quietly"] == "Go quietly, to a hearing" and "law:ask_hearing" not in severe
+    assert offered("assault", bench=False)["law:go_quietly"] == "Go quietly"
+
+
 # -- scenario 9: who saw it, and who says so --------------------------------------------------------------------------
 
 

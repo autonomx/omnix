@@ -63,7 +63,7 @@ def test_one_time_effects_fire_when_their_condition_comes_to_hold_and_a_band_cha
     after, made, lines = _decided(_document(effects), 0)
     assert c.StandingChanged(group_id=CROWN, delta=30, source="engine") in made
     assert any(isinstance(change, c.QuestOffered) and change.quest_id == "quest:later" for change in made)
-    assert "The Crown now regards you as respected." in lines
+    assert "The Crown now regards you with respect." in lines
     assert after["simulation_state"]["group_standing"] == {CROWN: 30}
     _, again, _ = _led(after, [])
     assert again == []  # nothing new holds: nothing fires again

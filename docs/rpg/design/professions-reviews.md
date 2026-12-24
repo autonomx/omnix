@@ -315,3 +315,77 @@ It didn't check: what `attainable` and `_view` cost; the size of the goldens; ot
 Taken as well: the slot `with` is a reserved word in Python and needs an alias (10).
 
 It advises the recommended answer on Q-963, Q-964 and Q-972. Not checked: whether the byte-for-byte launch test passes on the shipped worlds, the time `_view` takes with the new notes, the cost of `attainable`, the size of the goldens, and sections 3.3 to 5, 7 to 9 and 13 this time.
+
+## The build, 2026-12-23
+
+The code of all ten steps was reviewed by three Claude agents, each with a part of it. They read the code and ran small trials of their own.
+
+### Round 1
+
+| Part | Verdict |
+|---|---|
+| A. The hero's trades, making, the turn, the upgrade, what the narrator is told | Not satisfied: 4 major, 6 minor |
+| B. Gathering, orders, the economy | Satisfied, 7 minor |
+| C. Worlds, World Forge, the web | Satisfied, 5 minor |
+
+| Point | What was done |
+|---|---|
+| A1, major. Reading a book of making took none of the day's hours | It takes its hour, and is refused when none is left |
+| A2, major. Of two people who teach a pattern the first by id was taken, at their price | The hero is asked which, with a card for each |
+| A3, major. A pattern from before the trades could make a thing finer than it is | It can't |
+| A4, major. A worn or hired thing could go into a piece, and one a quest asks for without a question | Neither goes in; an exact thing that is asked for is asked about |
+| A5. Giving up a trade missed recipes that name their trade | They are set back too |
+| A6. A person named beside a making was taken for a material | Left out |
+| A7. The author's note of a recipe was never said | It is, with the piece |
+| A8. A unit counted twice, by name and for its group | Once |
+| A9. A favour was used up on what costs nothing | It isn't |
+| A10. A recipe's input without an id asked for nothing by name | Left out |
+| B1. Something sold at a counter that somebody else keeps now was remembered by the one who left | Whoever keeps it remembers |
+| B2. Each room of a mine was a mine of its own | One ground |
+| B3. No room for what the first house holds ended the fetching | The other houses are asked too |
+| B4. Stolen goods without a value of their own were worth nothing | Worth their base price |
+| B5. Scenario 21 said two things about the gem mine | One |
+| B6, B7. Scenarios 21, 41 and 45 had no test | They have |
+| C1. The trades page offered cards in a fight | Each says why not |
+| C2. One who teaches nobody stood on the page as a way to a pattern | Not any more |
+| C3. An author could ask for more hours than a day has | Ten at most |
+| C4. Teaching a thing nobody has to learn went unsaid | A note says so |
+| C5. A bundle whose `teaches_patterns` had the wrong shape was taken for an older one | It is version 5 |
+
+Found while mending: of alike things in one row of the pack, the one in use stays out and the others can go in. Four tests elsewhere still named document version 72.
+
+### Round 2
+
+The first two reviewers read the changes of round 1 again; the second of them read the third's points too.
+
+| Part | Verdict |
+|---|---|
+| A. The hero's trades, making, the turn | Satisfied, 3 minor |
+| B and C. Gathering, orders, the economy, worlds, the web | Satisfied, 3 minor and one wording |
+
+| Point | What was done |
+|---|---|
+| A pattern asked of somebody who isn't here was taught, for coin, by somebody else who is | The refusal says they aren't here |
+| The question between teachers offered one who takes the hero for a stranger, and was put when the day was used up or the pattern beyond the hero | Only those who can teach it today are offered; the reason is said at once otherwise |
+| A special material the hero has on was said not to be carried | It is said to be on them. Trade goods that are worn stay out as well |
+| A room of a site shared its stand, but not what its author wrote that it bears and hides | Both |
+| A person's or a book's `teaches_patterns` written as one id or one row was not checked at a release | It is refused when the thing is unknown |
+| More hours than ten were dropped at a release and cut to ten in a campaign | Ten in both |
+| "Which stays there", of a thing in the other house | "Which stays where it is" |
+
+These last changes are covered by tests and have had no review of their own.
+
+Settled without a change: gathering, making and handing over an order are refused in a fight (`session/turn/planning.py`), and a stall the hero owns gives them no orders.
+
+## Merged with building and changing places, 2026-12-23
+
+The branch was merged after building and changing places, on top of stealth, life stories and the Vesper-9 playthrough's fixes. No agent has
+reviewed the merge. The campaign's document is version 75: a campaign gets the `place_works` part first, then `crafts`.
+
+| Where | What was settled |
+|---|---|
+| A ruined or shut forge | Nobody rents its station or gives an order there, by building's own rule of who is open; the hero's own workshop can't be worked in either |
+| "Make" with nothing named, or a thing that can't be made | The refusal says what the hero could make here with what they carry, up to six things. It came from the Vesper-9 playthrough and now asks the hero's trades and patterns too |
+| The intent prompt | Version 59, and 5 with people's plans: every side had changed it |
+| Two files that passed 1,000 lines | What a line trades is in `session/turn/intent_deals.py`, the words of a property in `rules/economy/property_words.py`. Nothing in them changed |
+| The Aurelia bundle | Exported again from both sides' sections: 42 revisions |

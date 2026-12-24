@@ -137,6 +137,13 @@ def hero_look(sheet: Mapping[str, Any], *, style: str) -> dict[str, Any]:
                        key=f"player:{_s(sheet.get('name'))}", style=style)
 
 
+# The words of a line that say who someone is ("your mother"), pronouns among them: only a beard hangs on them.
+_FEMININE = frozenset({"she", "her", "hers", "herself", "woman", "mother", "grandmother", "wife", "widow", "sister",
+                       "daughter", "aunt"})
+_MASCULINE = frozenset({"he", "him", "his", "himself", "man", "father", "grandfather", "husband", "widower", "brother",
+                        "son", "uncle"})
+
+
 def _choices(style: str) -> dict[str, tuple[str, ...]]:
     return {"skin": V.SKINS, "hair": V.HAIR_STYLES[style], "hair_colour": V.HAIR_COLOURS[style], "beard": V.BEARDS,
             "build": V.PERSON_BUILDS, "age": V.AGES, "outfit": V.OUTFITS[style], "colour": V.COLOURS[style],
@@ -159,8 +166,7 @@ def _derived(person: Mapping[str, Any], *, key: str, style: str) -> dict[str, An
     hair = ("bald" if words & {"bald", "shaven", "shaved"} else
             pick(V.HAIR_STYLES[style][1:], key, "hair") if roll(key, "bald") > (0.25 if age == "old" else 0.06)
             else "bald")
-    feminine, masculine = bool(words & {"she", "her", "hers", "herself"}), bool(words & {"he", "him", "his",
-                                                                                         "himself"})
+    feminine, masculine = bool(words & _FEMININE), bool(words & _MASCULINE)
     beard = ("full" if words & {"bearded", "beard"} else "none" if feminine and not masculine or age == "young"
              else pick(V.BEARDS, key, "beard") if masculine or roll(key, "beard-chance") < 0.4 else "none")
     build = ("heavy" if words & {"fat", "stout", "portly", "heavy", "big"} else

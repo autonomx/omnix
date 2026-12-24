@@ -54,6 +54,19 @@ def test_a_carer_is_hired_and_let_go():
     assert "npc:fay" not in _after(after, let_go.changes)["family"].get("carers", {})
 
 
+def test_somebody_unnamed_is_hired_to_look_after_the_child_a_line_names():
+    sim = _with_child()
+    sim["world_model"]["npcs"][CHILD]["name"] = "Marrow Okoro"
+    for line in ("I want to hire someone to look after Marrow while we are away. Who would mind a child here?",
+                 "I hire a nanny for Marrow", "Could I pay somebody to watch the baby?"):
+        assert acts.carer_sought(sim, line) == CHILD, line
+    for line in ("I hire someone to guard me on the road", "I look after Marrow", "I pay Fay for the meal"):
+        assert acts.carer_sought(sim, line) == "", line
+    assert acts.carer_sought(_simulation(), "I hire a nanny") == ""  # nobody to look after
+    hired = acts.act(sim, CHILD, "hire_carer")
+    assert [change.carer_id.split(":")[:2] for change in hired.changes] == [["carer", "hand"]]
+
+
 def test_a_dead_carer_leaves_the_set():
     sim = _with_child(carers={"npc:gil": {"since": 1, "wage": 6, "settlement": ""}})
     sim["world_model"]["npcs"]["npc:gil"]["dead"] = True

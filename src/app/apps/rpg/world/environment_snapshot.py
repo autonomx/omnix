@@ -126,7 +126,8 @@ def _weather_label(condition: str, intensity: str) -> str:
     label = condition.replace('_', ' ').title()
     if condition in _CONDITIONS_WITHOUT_INTENSITY:
         return label
-    return f"{intensity.replace('_', ' ').title()} {label}"
+    # "trace" is the rules' word for the least of it; nobody says "Trace Rain".
+    return f"{'Slight' if intensity == 'trace' else intensity.replace('_', ' ').title()} {label}"
 
 
 def _context_label(exposure: str, scene: dict[str, Any]) -> str:

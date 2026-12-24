@@ -38,7 +38,8 @@ def atlas_inputs_from_revision(document: Mapping[str, Any], *,
                    if _text(row.get("id"))}
     levels: dict[str, str] = {}
     place_text: dict[str, str] = {}
-    for row in lore_location_rows(canon, topology):
+    places = lore_location_rows(canon, topology)
+    for row in places:
         if _text(row.get("id")):
             place_text[_text(row["id"])] = ". ".join(filter(None, (_text(row.get("name")), _text(row.get("description")))))
     for row in document.get("blueprint_requirements") or ():
@@ -55,6 +56,9 @@ def atlas_inputs_from_revision(document: Mapping[str, Any], *,
         capital = _text(row.get("capital"))
         if capital:
             levels.setdefault(capital, "settlement")
+    for row in places:  # a sewer or a ruin its author says it is (enemies.md, 1) is no venue, whatever stands near it
+        if _text(row.get("id")) and _text(row.get("site_kind")):
+            levels.setdefault(_text(row["id"]), "dungeon")
     minutes = {_text(row.get("id")): parsed for row in topology.get("routes") or () if isinstance(row, Mapping)
                and (parsed := travel_minutes(row.get("travel_time"))) is not None}
     genre = " ".join(filter(None, (_text(genre), _text(canon.get("summary")), " ".join(_text(item) for item in canon.get("themes") or ()),

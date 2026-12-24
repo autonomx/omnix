@@ -107,6 +107,18 @@ def _settling(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Ma
     return {"note": NOT_YET} if set(missing.values()) - {"never"} else {}
 
 
+def answers_told(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[str]:
+    """Asked how the hero stands: each question they have the answer to and haven't settled, and what they can do."""
+    lines = []
+    for layer in L.layers_of(quest):
+        now = _settling(simulation, quest, layer)
+        ways = "; ".join(_s(button.get("label")) for button in _l(now.get("settle")))
+        if now:
+            lines.append(f"You have the answer to: {_s(layer.get('question'))} "
+                         + (f"What you can do about it: {ways}." if ways else _s(now.get("note")).removeprefix("You know. ")))
+    return lines
+
+
 def _loose_row(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any]) -> dict[str, Any]:
     end, state = _d(layer.get("loose_end")), L.loose_state(layer)
     if kept_short(simulation) or state not in {SHOWN, TAKEN, COLD}:
@@ -249,5 +261,5 @@ def unmarked(applied: StateChange) -> StateChange:
     return applied.model_copy(update=plain) if plain else applied
 
 
-__all__ = ["HINT_AFTER", "MEANS_TO", "NOBODY_HERE", "NOT_YET", "ONE_TRY", "PRIVATE", "SENT", "change", "current",
-           "hints", "objective", "row", "unmarked"]
+__all__ = ["HINT_AFTER", "MEANS_TO", "NOBODY_HERE", "NOT_YET", "ONE_TRY", "PRIVATE", "SENT", "answers_told",
+           "change", "current", "hints", "objective", "row", "unmarked"]

@@ -169,3 +169,16 @@ def test_a_journey_set_out_for_a_place_further_off_is_a_move_to_that_place() -> 
     assert meant == {"family": "move", "target_ref": "ent:places:undertone"}  # arrived on the way there
     moved = intent.observed_reading(found, {"family": "talk", "target_ref": None}, {})
     assert moved == {"family": "move", "target_ref": "ent:places:null-chapel"}
+
+
+def test_a_scenes_people_are_stood_where_the_corpus_has_them() -> None:
+    catalog = intent.Catalog({"scenes": {}, "entities": {
+        "ent:actors:juno": {"names": ["Juno"]}, "ent:actors:kade": {"names": ["Kade"], "alias_ids": ["npc:kade"]}}})
+    session = {"simulation_state": {"world_model": {"npcs": {"ent:actors:juno": {}, "npc:kade": {}}},
+                                    "present_npc_state": {"location_id": "docks", "present_npc_ids": ["ent:actors:juno"]}}}
+    missing = intent.people_in_place(
+        session, catalog, {"present": ["ent:actors:juno", "ent:actors:kade", "ent:actors:nobody"]})
+    assert missing == ["ent:actors:nobody"]
+    assert session["simulation_state"]["present_npc_state"] == {
+        "location_id": "docks", "present_npc_ids": ["ent:actors:juno", "npc:kade"]}
+    assert session["runtime_state"]["current_scene"]["present_npc_ids"] == ["ent:actors:juno", "npc:kade"]

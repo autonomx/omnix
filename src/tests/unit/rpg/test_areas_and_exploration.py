@@ -73,7 +73,7 @@ def test_a_hidden_place_is_found_by_a_seeded_search_and_joins_the_roads() -> Non
         searched = exploration.explore(document)
         if searched.changes:
             break
-    assert searched is not None and searched.changes == [c.SiteFound(location_id=site_id, told="You find Rootfall Hollow.")]
+    assert searched is not None and searched.changes == [c.SiteFound(location_id=site_id, told="You find the way to Rootfall Hollow.")]
     found, _ = reduce(document, searched.changes)
     world = found["simulation_state"]["world_model"]
     assert world["locations"][GROVE]["exits"]["rootfall hollow"] == site_id

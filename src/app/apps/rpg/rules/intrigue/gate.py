@@ -19,10 +19,11 @@ GATE: dict[str, str] = {
     "check": PART, "trade": PART, "quest": PART, "undertaking": PART, "broker": PART, "settle": PART,
     "party": NO, "romance": NO, "kin": NO, "lend": NO, "own": NO, "politics": NO, "rite": NO, "growth_service": NO,
     "learn_power": NO,
+    "burn": YES, "build": NO,
     "order": NOBODY, "wait": NOBODY, "clarify": NOBODY, "travel": NOBODY, "drop": NOBODY, "take": NOBODY,
     "rest": NOBODY, "practice": NOBODY, "status": NOBODY, "equip": NOBODY, "unequip": NOBODY, "let_go": NOBODY,
     "hotbar": NOBODY, "grow": NOBODY, "rewind": NOBODY, "act": NOBODY, "note_preference": NOBODY, "explore": NOBODY,
-    "settings": NOBODY, "provision": NOBODY, "story_arc": NOBODY, "craft": NOBODY, "work": NOBODY,
+    "settings": NOBODY, "provision": NOBODY, "story_arc": NOBODY, "craft": PART, "work": NOBODY,
     "life_story": NOBODY,  # the player follows a story: nothing is asked of the one it is about
 }
 REFUSED: dict[str, frozenset[str]] = {
@@ -31,6 +32,7 @@ REFUSED: dict[str, frozenset[str]] = {
     "quest": frozenset({"main", "deep"}),
     "undertaking": frozenset({"ask_in", "turn", "advise", "answer_need", "gift", "lend_for", "name_one", "carry",
                               "speak_for", "bring_together", "take_side", "pass_on"}),
+    "craft": frozenset({"lesson", "pattern"}),  # what a person teaches the hero
     "settle": frozenset({"settle", "take"}),  # an ending told to somebody, and coin for leaving a question alone
     "broker": frozenset({"join", "take"}),  # ``take``: a job for members only; open work is given to a stranger
 }
@@ -50,12 +52,13 @@ FINDERS: dict[str, tuple[str, ...]] = {
     "ride": ("rules.ride_acts.repairer_in",),
     "give": ("rules.interactions.items.give_item",),
     "check": ("rules.checks._target", "rules.dialogue.disposition.aim"),
-    "trade": ("rules.economy.trade.sellers_here", "rules.economy.trade.pay_ask"),
+    "trade": ("rules.economy.trade.sellers_here", "rules.economy.asked_coin.pay_ask"),
     "quest": ("rules.player.requests.accept_quest", "rules.player.requests.manage_quest"),
     "undertaking": ("rules.undertakings.moves._member_here", "rules.undertakings.giving.move",
                     "rules.undertakings.wishing.move", "rules.undertakings.peacing.move"),
     "treat": ("rules.health.treat.may_ask",),
     "settle": ("rules.quest.settling.settle", "rules.quest.minding.offers"),
+    "craft": ("rules.crafts.teachers.why_not",),
     "broker": ("rules.brokers.world.keeper_here",),
     "party": ("rules.party.join.join",),
     "romance": ("rules.party.romance.ask", "rules.party.romance.part"),
@@ -66,6 +69,8 @@ FINDERS: dict[str, tuple[str, ...]] = {
     "rite": ("rules.belief.acts.officiant_here",),
     "growth_service": ("rules.player.services.provider_here",),
     "learn_power": ("rules.powers.learning.teacher_here",),
+    "burn": ("rules.crime.arson.burn",),
+    "build": ("rules.places.plots.asked_of",),
 }
 
 

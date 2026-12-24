@@ -486,6 +486,7 @@ class Elapsed:
     minutes: int = 0
     stopped: str = ""
     died: str = ""
+    said: list[str] = field(default_factory=list)  # what the members ate and drank before it
 
 
 def _stage(need: str, bar: int, minutes: int, span_minutes: int, never: bool) -> int:
@@ -743,7 +744,7 @@ def body_words(simulation: Mapping[str, Any]) -> list[str]:
     if any(worn_points(body).values()):
         words.append("weakened")
     kinds = {row["kind"] for row in effects_now(simulation, routines.clock(simulation))}
-    if kinds & set(WELL_FED):
+    if kinds & set(WELL_FED) and int(body["hunger"]) < NEED_WARNING_AT:  # "hungry ... and well fed" said both at once
         words.append("well fed")
     if "sick" in kinds:
         words.append("sick")

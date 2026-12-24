@@ -7,6 +7,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.rules.wording import listed
 
 HOLDS = {B.STRONG: "It looks right from every side.", B.SUCCESS: "It holds, if nobody looks long.",
          B.COST: "It holds from a distance."}
@@ -22,6 +23,9 @@ def hidden_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
     now = concealed(simulation)
     return {"how": HIDDEN.get(now.band, HIDDEN[B.COST])} if now else {}
+
+
+NAMED = 4  # of those who saw through a look, how many are told by name
 
 
 def told_name(simulation: Mapping[str, Any], npc_id: str) -> str:
@@ -44,6 +48,22 @@ def told_name(simulation: Mapping[str, Any], npc_id: str) -> str:
 def on_card(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     name = told_name(simulation, npc_id)
     return {"told_name": name} if name else {}
+
+
+def told(simulation: Mapping[str, Any]) -> list[str]:
+    """The guise card in words, for a hero who asks how they stand with people; nothing for one who goes as themself."""
+    card = guise_card(simulation)
+    if not card:
+        return []
+    look, name = _s(card.get("look")), _s(card.get("name"))
+    said = [f"You go as {look}" + (f", by the name of {name}." if name else ".") if look else
+            f"Somebody here has you down as {name}: that is the name you gave them."]
+    said += [_s(card["holds"])] if card.get("holds") else []
+    said += [f"As that, you are looked for here: {', '.join(card['wanted'])}."] if card.get("wanted") else []
+    seen = list(card.get("seen_through") or [])
+    if len(seen) > NAMED + 1:  # a whole platform watched it put on: a few by name, and how many more
+        seen = [*seen[:NAMED], f"{len(seen) - NAMED} others"]
+    return said + ([f"{listed(seen)} {'have' if len(seen) > 1 else 'has'} seen through it."] if seen else [])
 
 
 def _wanted(simulation: Mapping[str, Any]) -> list[str]:

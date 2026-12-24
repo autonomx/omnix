@@ -1,8 +1,11 @@
 """The trade rule (RQ-2.3): buying from and selling to the people who trade where the hero stands."""
 from __future__ import annotations
 
+import json
+from types import SimpleNamespace
+
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.economy.trade import coins, stock_left
+from app.apps.rpg.rules.economy.trade import buy, buys_line, coins, sell, stock_left, swap
 from tests.support.rpg_reading import bought, sold
 
 OFFERS = {
@@ -73,6 +76,9 @@ def test_what_cannot_be_bought_is_refused_and_an_unnamed_purchase_lists_the_offe
     simulation = _campaign(purse=20)["simulation_state"]
     assert bought(simulation, "I buy a Healing Potion from Brindle.").lines == [
         "You cannot afford Healing Potion: it costs 3 silver and you have 2 silver."]
+    from app.apps.rpg.rules.economy.trade import _in_line
+
+    assert [_in_line(label) for label in ("A plain meal", "Snack", "Aurelian Coat")] == ["a plain meal", "Snack", "Aurelian Coat"]
     listed = bought(simulation, "I buy supplies from Brindle Gearwing.")
     assert listed.kind == "listed" and listed.changes == []
     assert listed.lines == ["Brindle Gearwing offers: Healing Potion (3 silver). Nothing is sold until you name one."]
@@ -81,6 +87,139 @@ def test_what_cannot_be_bought_is_refused_and_an_unnamed_purchase_lists_the_offe
     sold_out["simulation_state"]["trade"] = {"stock": {"npc:orik:night": 0}}
     assert bought(sold_out["simulation_state"], "I rent a room from Orik.").lines == ["A night's lodging is sold out."]
     assert bought({"world_model": {}}, "buy bread") is None  # no economy section: the older path's
+
+
+def test_what_is_on_sale_here_is_told_seller_by_seller_when_asked_of_no_one() -> None:
+    """The playtest: "What food can I buy here?" was told as counters whose shelves could not be made out."""
+    from app.apps.rpg.rules.player.requests import status
+
+    simulation = _campaign()["simulation_state"]
+    assert status(simulation, ("wares",)).lines == [
+        "Orik Stonewake offers: A night's lodging (5 silver), A hot meal (8 copper).",
+        "Brindle Gearwing offers: Healing Potion (3 silver)."]
+    simulation["trade"] = {"stock": {"npc:orik:night": 0}}
+    assert status(simulation, ("wares",)).lines[0] == "Orik Stonewake offers: A hot meal (8 copper)."
+    assert status(_campaign(here="loc:grove")["simulation_state"], ("wares",)).lines == [
+        "No one here has anything for sale now."]
+
+
+def test_a_question_naming_goods_on_sale_is_told_what_is_sold(monkeypatch) -> None:
+    """The Vesper-9 playthrough: "What can I get to eat here for a few credits?", read by the dishes' ids, was told the
+    hero's health and pack."""
+    from app.apps.rpg.foundation import llm_app_gateway
+    from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn.scene import scene_view
+
+    campaign = _campaign()
+    for goods, told in ((["npc:orik:meal"], ("food",)), (["npc:orik:night"], ("beds",)),
+                        (["npc:orik:meal", "npc:brindle:healing-potion"], ("wares",)), (["npc:orik:gone"], ())):
+        row = {"family": "status", "confidence": 0.9, "asks": True, "slots": {"topics": goods}}
+        gateway = SimpleNamespace(generate=lambda *_a, _row=row, **_k: json.dumps({"readings": [_row]}))
+        monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda _gateway=gateway: _gateway)
+        reading = intent.read_with_model(campaign, scene_view(campaign["simulation_state"]), "What can I get to eat here for a few credits?").reading
+        assert reading is not None and (reading.family, reading.slots.status) == ("status", told)
+
+
+def test_what_there_is_to_eat_is_told_alone_and_a_street_of_sellers_by_what_they_sell(monkeypatch) -> None:
+    """"Is there anywhere to eat here?" in a street of twenty sellers told every ride, crate and round on sale."""
+    from app.apps.rpg.rules.economy import trade, wares
+    from app.apps.rpg.rules.player.requests import status
+
+    simulation = _campaign()["simulation_state"]
+    street = [({"provider_id": f"npc:{index}", "provider_name": name}, [offer]) for index, (name, offer) in enumerate((
+        ("Dane", {"offer_id": "o:rope", "label": "Rope", "service_kind": "shop_goods"}),
+        ("Ede", {"offer_id": "o:stew", "label": "Stew", "service_kind": "meal"}),
+        ("Finn", {"offer_id": "o:cot", "label": "Cot", "service_kind": "lodging"}),
+        ("Gro", {"offer_id": "o:tea", "label": "Tea", "service_kind": "drink"}),
+        ("Hale", {"offer_id": "o:cup", "label": "Cup", "service_kind": "shop_goods"}),
+        ("Ina", {"offer_id": "o:pin", "label": "Pin", "service_kind": "shop_goods"}),
+        ("Jory", {"offer_id": "o:hat", "label": "Hat", "service_kind": "shop_goods"})))]
+    cost = {"o:rope": 5, "o:stew": 3, "o:cot": 9, "o:tea": 1, "o:cup": 2, "o:pin": 1, "o:hat": 4}
+    for module in (trade, wares):
+        monkeypatch.setattr(module, "sellers_here", lambda _: [seller for seller, _offers in street])
+        monkeypatch.setattr(module, "_offers", lambda _, seller: next(rows for row, rows in street if row is seller))
+        monkeypatch.setattr(module, "stock_left", lambda *_: None)
+        monkeypatch.setattr(module, "price_of", lambda _sim, _seller, offer: (cost[offer["offer_id"]], []))
+        monkeypatch.setattr(module, "_seen", lambda *_: ())
+    food = "Food and drink: Tea (1 copper from Gro), Stew (3 copper from Ede)."
+    beds = "Beds for the night: Cot (9 copper from Finn)."
+    assert status(simulation, ("food",)).lines == [food] and status(simulation, ("beds",)).lines == [beds]
+    assert status(simulation, ("wares",)).lines == [food, beds, "Goods and services: Pin (1 copper from Ina), Cup (2 "
+                                                    "copper from Hale), Hat (4 copper from Jory), Rope (5 copper from Dane)."]
+    del street[1:4]
+    assert status(simulation, ("food",)).lines == ["No one here has food or drink for sale now."]
+    # Past midnight on a street of six who let beds by day, "I look for a bed" was told only that no one here had one.
+    world = simulation["world_model"]
+    here = simulation["player_state"]["location_id"]
+    world.setdefault("npcs", {})["npc:nan"] = {"name": "Nan"}
+    world.setdefault("offers", {})["npc:nan"] = [{"label": "Bunk", "service_kind": "lodging"}]
+    world.setdefault("locations", {})[here] = {}
+    world.setdefault("routines", []).append({"npc_id": "npc:nan", "schedule": [{"location_id": here, "from_hour": 7}]})
+    assert status(simulation, ("beds",)).lines == ["No one here has a bed for the night. At other hours: Nan (from 07:00)."]
+
+
+def test_a_seller_asked_for_what_only_another_here_sells_says_who_does() -> None:
+    simulation = _campaign()["simulation_state"]
+    potion = next(row["offer_id"] for row in simulation["world_model"]["offers"]["npc:brindle"]
+                  if row["offer_id"].endswith("potion"))
+    asked = buy(simulation, potion, "npc:orik")
+    assert asked is not None and asked.refused and asked.changes == []
+    assert asked.lines == ["Orik Stonewake doesn't sell Healing Potion. Brindle Gearwing, here too, sells it for 3 silver."]
+
+
+def test_a_seller_away_from_their_counter_is_said_to_be_and_when_they_are_back() -> None:
+    """The cook, at the market until two, was told as a name nobody in the place traded under."""
+    simulation = _campaign()["simulation_state"]
+    simulation["present_npc_state"] = {"present_npc_ids": ["npc:brindle"]}
+    simulation["world_model"] = {**simulation["world_model"], "locations": {"loc:village": {}, "loc:market": {}},
+                                 "npcs": {"npc:orik": {"name": "Orik Stonewake"}}, "routines": [
+        {"npc_id": "npc:orik", "schedule": [
+            {"from_hour": 7, "to_hour": 14, "location_id": "loc:market", "activity": "buying greens"},
+            {"from_hour": 14, "to_hour": 24, "location_id": "loc:village", "activity": "cooking", "kind": "work"}]}]}
+    away = "Orik Stonewake is not here now: their day here begins at 14:00."
+    assert buy(simulation, "npc:orik:meal", "npc:orik").lines == [away]
+    assert buy(simulation, "npc:orik:meal").lines == [away]
+    assert buy(simulation, "", "npc:nobody").lines == ["No one here by that name sells anything."]
+
+
+def test_a_dealer_who_is_elsewhere_is_said_to_be_and_no_time_passes() -> None:
+    """The Vesper-9 playthrough: a swap asked of a dealer two places away took ten minutes, told as his stall
+    turning the hero down with the dealer behind the counter."""
+    from app.apps.rpg.foundation.state.changes import TimeAdvanced
+    from app.apps.rpg.session.turn.trade import ABSENT, resolve_trade
+
+    document = _campaign(here="loc:grove", purse=50)
+    simulation = document["simulation_state"]
+    simulation["present_npc_state"] = {"present_npc_ids": []}
+    world = simulation["world_model"]
+    world["npcs"] = {"npc:brindle": {"name": "Brindle Gearwing"}}
+    world["locations"] = {"loc:grove": {"name": "The Grove"}, "loc:village": {"name": "The Village"}}
+    offer = world["offers"]["npc:brindle"][0]["offer_id"]
+    asked = buy(simulation, offer, "npc:brindle")
+    assert (asked.lines, asked.kind) == (["Brindle Gearwing is not here."], ABSENT)
+    simulation["hero_knowledge"] = {"entries": {"npc:brindle": {"kind": "met"}, "loc:village": {"kind": "visited"}}}
+    for party in ("npc:brindle", ""):
+        dealt = resolve_trade(document, offer, party)
+        assert dealt is not None and dealt.lines == ["Brindle Gearwing is not here: they trade at the Village."]
+        assert dealt.minutes == 0 and not any(isinstance(change, TimeAdvanced) for change in dealt.changes)
+
+
+def test_a_dealer_asleep_is_told_as_woken() -> None:
+    """The Vesper-9 playthrough: a dealer "asleep behind the shutter" at midnight traded as if at the counter."""
+    from app.apps.rpg.session.turn.trade import resolve_trade
+
+    document = _campaign()
+    world = document["simulation_state"]["world_model"]
+    world["npcs"] = {"npc:brindle": {"name": "Brindle Gearwing"}}
+    world["locations"] = {"loc:village": {"name": "The Village"}}
+    world["routines"] = [{"npc_id": "npc:brindle", "schedule": [
+        {"location_id": "loc:village", "from_hour": 8, "to_hour": 22, "activity": "at the counter"},
+        {"location_id": "loc:village", "from_hour": 22, "to_hour": 8, "activity": "asleep", "state": "asleep"}]}]
+    offer = world["offers"]["npc:brindle"][0]["offer_id"]
+    woken = "Brindle Gearwing was asleep, and wakes to deal with you."
+    for hour, told in ((12, False), (23, True)):
+        document["simulation_state"]["environment"] = {"absolute_minutes": hour * 60}
+        assert (resolve_trade(document, offer, "npc:brindle").lines[0] == woken) is told
 
 
 def test_what_sold_out_comes_back_with_the_days() -> None:
@@ -115,6 +254,23 @@ def test_selling_pays_half_for_the_shops_own_goods_a_share_of_its_worth_for_othe
     assert sold(simulation, "I sell my Wayfarer Sigil to Brindle.").lines == [
         "Brindle Gearwing will not buy the Wayfarer Sigil: it was earned, not bought."]
     assert sold(simulation, "I sell my crown.").lines == ["You carry nothing by that name to sell."]
+
+
+def test_a_thing_given_for_a_thing_on_offer_is_one_deal_and_a_deal_that_falls_short_changes_nothing() -> None:
+    """The Vesper-9 playthrough: "I trade my rain cloak to Pell for a stim patch" was asked back as a sale or a purchase."""
+    cloak = {"item_id": "cloak", "name": "Fine Cloak", "quantity": 1, "gear": {"kind": "clothing", "value": 40}}
+    campaign = _campaign(purse=10, items=[cloak])  # half of 40, and 10 in hand: the potion's 30
+    done = swap(campaign["simulation_state"], "cloak", "npc:brindle:healing-potion", "npc:brindle")
+    assert done.kind == "bought" and done.lines == [
+        "You sell the Fine Cloak to Brindle Gearwing for 2 silver.",
+        "You pay 3 silver to Brindle Gearwing for Healing Potion. The transaction is complete."]
+    player = _after(campaign, done)["player_state"]
+    assert [item["name"] for item in player["inventory_state"]["items"]] == ["Healing Potion"]
+    assert player["currency"] == {"gold": 0, "silver": 0, "copper": 0}
+    short = swap(_campaign(purse=5, items=[cloak])["simulation_state"], "cloak", "npc:brindle:healing-potion", "npc:brindle")
+    assert short.refused and not short.changes and short.lines == [
+        "You cannot afford Healing Potion: it costs 3 silver and you have 2 silver, 5 copper.",
+        "What you offer would bring 2 silver, counted in what you have. Nothing changes hands."]
 
 
 def test_coins_read_as_the_play_screen_shows_them() -> None:
@@ -170,7 +326,7 @@ def test_goods_are_bought_by_the_count_asked_as_far_as_stock_and_purse_go() -> N
     outcome = bought(poor["simulation_state"], "I buy 3 Healing Potions from Brindle Gearwing.")
     assert potions(_after(poor, outcome)) == 2 and outcome.lines[-1] == "That is all you can afford of Healing Potion."
     meal = bought(campaign["simulation_state"], "I buy two hot meals from Orik.")  # a meal is one, eaten now
-    assert meal.lines[0] == "You pay 8 copper to Orik Stonewake for A hot meal. The transaction is complete."
+    assert meal.lines[0] == "You pay 8 copper to Orik Stonewake for a hot meal. The transaction is complete."
 
 
 def test_a_price_or_a_measure_is_no_count() -> None:
@@ -258,7 +414,15 @@ def test_a_shop_buys_back_only_the_kinds_of_things_it_names() -> None:
     campaign["simulation_state"]["world_model"]["providers"]["npc:rhea"]["buys"] = {"item_types": ["weapon", "armor"]}
     campaign["simulation_state"]["world_model"]["providers"]["npc:brindle"]["buys"] = {"item_types": ["material"]}
     simulation = campaign["simulation_state"]
-    assert sold(simulation, "I sell my Healing Potion to Rhea.").lines == ["Captain Rhea does not buy the Healing Potion."]
+    assert sold(simulation, "I sell my Healing Potion to Rhea.").lines == ["Captain Rhea does not buy the Healing Potion; Brindle Gearwing does."]
+    simulation["world_model"]["providers"]["npc:rhea"]["buys"] = {"item_types": ["potion"]}
+    simulation["world_model"]["providers"]["npc:rhea"]["location_id"] = "loc:tower"
+    simulation["world_model"].setdefault("locations", {})["loc:tower"] = {"name": "The Watchtower"}
+    assert buys_line(simulation, "npc:rhea") == "of the hero: potion, for 50% of its price, only at The Watchtower"
+    simulation["present_npc_state"] = {**simulation.get("present_npc_state", {}), "present_npc_ids": ["npc:rhea", "npc:brindle"]}
+    simulation["world_model"].setdefault("npcs", {})["npc:rhea"] = {"name": "Captain Rhea"}
+    away = sell(simulation, "healing_potion", "npc:rhea", 1)
+    assert away.refused and away.lines == ["Captain Rhea trades at the Watchtower, not here."]
     # Brindle buys his own goods back, and the materials he names; the captain neither.
     assert sold(simulation, "I sell my Healing Potion.").lines[0].startswith("You sell the Healing Potion to Brindle")
     assert sold(simulation, "I sell my Aether Shard.").lines == ["You sell the Aether Shard to Brindle Gearwing for 2 silver."]
@@ -276,7 +440,7 @@ def test_a_buyer_is_named_by_any_word_of_their_name_and_one_who_buys_nothing_ref
     simulation = campaign["simulation_state"]
     assert sold(simulation, "sell the Aether Shard to Rhea").lines == [
         "You sell the Aether Shard to Captain Rhea Sunward for 2 silver."]
-    assert sold(simulation, "sell the Aether Shard to Orik").lines == ["Orik Stonewake does not buy the Aether Shard."]
+    assert sold(simulation, "sell the Aether Shard to Orik").lines == ["Orik Stonewake does not buy the Aether Shard; Brindle Gearwing does."]
 
 
 def test_a_count_reaches_past_a_hyphen_and_an_of() -> None:
@@ -301,7 +465,7 @@ def test_a_companion_spoken_to_is_no_buyer_and_a_names_own_number_no_count() -> 
     simulation["present_npc_state"]["present_npc_ids"].append("npc:liora")
     for text in ("Liora, I'll sell the Aether Shard", "sell the Aether Shard, Liora"):
         assert sold(simulation, text).lines[0].startswith("You sell the Aether Shard to Brindle Gearwing"), text
-    assert sold(simulation, "Liora, sell the Aether Shard to Orik").lines == ["Orik Stonewake does not buy the Aether Shard."]
+    assert sold(simulation, "Liora, sell the Aether Shard to Orik").lines == ["Orik Stonewake does not buy the Aether Shard; Brindle Gearwing does."]
     assert wanted_count("buy 50 feet of rope", "50 Feet of Rope") == 1
     assert wanted_count("buy ten days of rations", "Ten Days of Rations") == 1
     assert wanted_count("buy two days of rations", "Ten Days of Rations") == 2
@@ -349,3 +513,70 @@ def test_the_thirteenth_reviews_sales_and_counts() -> None:
     simulation["world_model"]["npcs"] = {"npc:rhea": {"name": "Captain Rhea"}, "npc:brindle": {"name": "Brindle Gearwing"}}
     assert sold(simulation, "go to Rhea and sell the Aether Shard to Brindle").lines[0].startswith(
         "You sell the Aether Shard to Brindle Gearwing")
+
+
+def _with_company(purse=100, **hungers):
+    campaign = _campaign(purse=purse)
+    campaign["simulation_state"]["player_state"]["party_state"] = {"companions": [
+        {"npc_id": f"npc:{name}", "name": name.title(), "status": "active", "needs": {"hunger": hunger, "thirst": 0, "fatigue": 0}}
+        for name, hunger in hungers.items()]}
+    return campaign
+
+
+def test_meals_bought_for_so_many_feed_the_companions_too_whoever_is_hungriest_first() -> None:
+    from app.apps.rpg.rules.party.members import active_members
+
+    campaign = _with_company(dace=20, ines=60)
+    both = buy(campaign["simulation_state"], "npc:orik:meal", quantity=3)
+    assert both.lines[0].startswith("You pay 2 silver, 4 copper to Orik Stonewake for 3 × ")
+    assert "Ines and Dace eat one with you." in both.lines
+    after = _after(campaign, both)
+    assert after["survival"]["hunger"] < 50
+    hunger = {row["npc_id"]: row["needs"]["hunger"] for row in active_members(after)}
+    assert hunger["npc:dace"] < 20 and hunger["npc:ines"] < 60
+    two = buy(campaign["simulation_state"], "npc:orik:meal", quantity=2)
+    assert "Ines eats one with you." in two.lines  # the hungrier of the two
+    alone = buy(campaign["simulation_state"], "npc:orik:meal")
+    assert not any("with you" in line for line in alone.lines)
+
+
+def test_a_meal_bought_for_a_companion_is_theirs_and_one_who_has_eaten_lets_the_hungry_eat() -> None:
+    from app.apps.rpg.rules.party.members import active_members
+
+    campaign = _with_company(dace=20, ines=60)
+    theirs = buy(campaign["simulation_state"], "npc:orik:meal", "npc:dace")
+    assert "Dace eats it." in theirs.lines and not any("eases your" in line for line in theirs.lines)
+    after = _after(campaign, theirs)
+    assert after["survival"]["hunger"] == 50
+    assert [row["needs"]["hunger"] for row in active_members(after)] == [7, 60]
+    campaign["simulation_state"]["survival"]["hunger"] = 5
+    both = buy(campaign["simulation_state"], "npc:orik:meal", quantity=2)
+    assert "Ines and Dace eat one each." in both.lines
+    assert _after(campaign, both)["survival"]["hunger"] == 5
+    # "One for Dace and one for me": the hero eats, though Ines is hungrier; two companions named are the two who eat.
+    mine = buy(campaign["simulation_state"], "npc:orik:meal", "npc:dace", quantity=2)
+    assert "Dace eats one with you." in mine.lines and _after(campaign, mine)["survival"]["hunger"] < 5
+    named = buy(campaign["simulation_state"], "npc:orik:meal", "npc:dace", quantity=2, eaters=("npc:dace", "npc:ines"))
+    assert "Dace and Ines eat one each." in named.lines
+
+
+def test_a_room_bought_for_the_hero_and_a_companion_is_had_of_who_lets_it() -> None:
+    campaign = _with_company(dace=20)
+    room = buy(campaign["simulation_state"], "npc:orik:night", "npc:dace")
+    assert not room.refused and "to Orik Stonewake for" in room.lines[0]
+
+
+def test_more_meals_than_mouths_are_not_served_and_the_line_says_so() -> None:
+    outcome = buy(_campaign()["simulation_state"], "npc:orik:meal", quantity=3)
+    assert outcome.lines[0].startswith("You pay 8 copper to Orik Stonewake for")
+    assert outcome.lines[-1] == ("A meal here is one for each of you at the counter, so 1 is served and paid for, not 3.")
+
+
+def test_a_counter_meal_is_not_sold_for_the_road() -> None:
+    from app.apps.rpg.rules.economy.trade import eaten_here
+
+    simulation = _campaign()["simulation_state"]
+    for line in ("I buy a stew for the road.", "I buy a stew to take with me.", "I get a meal for later."):
+        assert "is served to be eaten here, not to carry off." in eaten_here(simulation, "npc:orik:meal", line), line
+    assert eaten_here(simulation, "npc:orik:meal", "I buy a stew.") == ""
+    assert eaten_here(simulation, "npc:orik:nothing", "I buy it for the road.") == ""

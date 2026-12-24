@@ -191,20 +191,27 @@ def _semantic_support(claim: ClaimAssertion, supporting: Sequence[EvidenceRecord
     """Whether a claim is about what its cited evidence is about, matched by subject, not wording (owner decision
     2026-12-05, docs/rpg/design/storytelling.md, 3): the narrator may tell the Undertone as a nightclub in a pump
     chamber in any words. A claim that names someone or somewhere its evidence is not about, and does not mention,
-    is refused; a claim with no subject in its evidence is held to the wording, as before."""
+    is refused. An outcome that names no one is about the hero ("You use Ping.", "You cannot afford a meal: it costs 6
+    credits"); any other claim with no subject in its evidence is held to the wording, as before."""
     claim_tokens = _tokens(claim.text)
     if not claim_tokens:
         return False
     cited = {ref for record in supporting for ref in record.entity_refs}
-    if not cited:
+    heros = not cited and any(record.authority is AuthorityClass.CONFIRMED_TURN for record in supporting)
+    if not cited and not heros:
         return _wording_support(claim_tokens, supporting)
-    cited_words = set().union(*(_subject_words(ref) for ref in cited))
+    cited_words = set().union(set(), *(_subject_words(ref) for ref in cited))
     mentioned = _tokens(" ".join(record.content for record in supporting))
-    others = {ref for record in evidence for ref in record.entity_refs}.difference(cited)
+    mentioned |= {word.removesuffix("'s").rstrip("'") for word in mentioned}  # "Black Rain Station's" names the station
+    # Those the turn is about, and where it happens, are no strangers: a claim of either may name the other.
+    turn = {AuthorityClass.CONFIRMED_TURN}
+    if turn & {record.authority for record in supporting}:
+        turn = turn | {AuthorityClass.SCENE_OBSERVATION}
+    others = {ref for record in evidence if record.authority not in turn for ref in record.entity_refs}.difference(cited)
     other_words = set().union(set(), *(_subject_words(ref) for ref in others)).difference(cited_words, mentioned)
     if _named(claim.text) & other_words:
         return False  # it speaks of someone or somewhere its evidence is not about
-    if claim_tokens & cited_words or len(cited) == 1:
+    if heros or claim_tokens & cited_words or len(cited) == 1:
         return True  # it names its subject, or its evidence has one subject: the scene it tells
     return _wording_support(claim_tokens, supporting)
 
@@ -287,7 +294,7 @@ def validate_claims(
             if explicit and not _semantic_support(claim, supporting, evidence):
                 issues.append(ValidationIssue(
                     "unsupported_claim_text",
-                    "Claim text is not semantically supported by its cited evidence.",
+                    f"Claim text is not semantically supported by its cited evidence: {claim.text[:160]!r}.",
                     block.block_id,
                 ))
 

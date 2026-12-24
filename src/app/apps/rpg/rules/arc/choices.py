@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.state.changes import (
     ArcRecorded,
     ArcSequelAnswered,
     ArcSequelOffered,
+    ArcStalled,
     ArcStarted,
     StateChange,
 )
@@ -60,7 +61,11 @@ def choose(simulation: Mapping[str, Any], thread_id: str, choice: str, *, revisi
         wanted = _d(row.get("wanted"))
         job = "start" if "start" in wanted else "act"
         act = int(_d(wanted.get(job)).get("act") or _threads.act_number(row) + 1)
-        return Chosen([ArcJobWanted(thread_id=thread_id, job=job, act=act, revision=revision, minute=now)],  # type: ignore[arg-type]
+        # One failure short of the choice, so a second press cannot set aside what is being written: it is offered
+        # again if this try fails too.
+        return Chosen([ArcJobWanted(thread_id=thread_id, job=job, act=act, revision=revision, minute=now),  # type: ignore[arg-type]
+                       ArcStalled(thread_id=thread_id, failed_days=_threads.STALL_CHOICE_DAYS - 1, minute=now,
+                                  refused=_s(row.get("refused")))],
                       ["The game master takes up the story again."])
     if choice == "let_go":
         return Chosen([ArcRecorded(thread_id=thread_id, entry={"kind": "faded", "reason": "let_go", "minute": now}),

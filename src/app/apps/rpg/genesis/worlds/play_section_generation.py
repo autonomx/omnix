@@ -55,6 +55,7 @@ from .world_play_sections import (
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.eras import era_of
+from app.apps.rpg.rules.crafts.words import era_words as trade_words
 from app.apps.rpg.rules.word.kit import era_words
 
 # A pressure's words name the region dimension it wears down; anything else unsettles who governs.
@@ -327,8 +328,12 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
     draft["watch"] = written["watch"] if "watch" in authored else _watch(canon, model, revision, world or {"genre": genre})
     # who answers for which group as written (a broker's people among them), and the drafted broker's keeper
     draft["group_members"] = [*written["group_members"], *members]
+    era = era_of({**canon, "genre": genre or canon.get("genre")})
     # its words for word as written; none written, World Forge drafts its era's (news-and-reputation.md, 12)
-    draft["word"] = written["word"] if "word" in authored else era_words(era_of({**canon, "genre": genre or canon.get("genre")}))
+    draft["word"] = written["word"] if "word" in authored else era_words(era)
+    # its recipes and trades as written; none written, its era's words for the trades and no recipe (professions.md, 11)
+    if "professions" in authored or trade_words(era):
+        draft["professions"] = written.get("professions") or {"trade_words": trade_words(era)}
     return PlaySectionsDraft.model_validate(draft).model_dump(mode="json", exclude_none=True)
 
 

@@ -115,9 +115,11 @@ def test_milestones_fall_on_their_seeded_day_once():
     family = {"born": {"npc:hal": {"day": 0, "exact": True, "in_play": True}},
               "care": {"npc:hal": {"state": "cared", "since": 0, "home": "loc:home"}}}
     sim = _simulation(family=family, day=40)
-    reached, lines = home.milestones_day(sim, 40)
+    last = max(day for day in range(1, 400) if home.K.stage_of(sim, "npc:hal", day) == "infant")
+    assert home.milestones_day(sim, last // 2) == ([], [])  # a newborn doesn't walk or talk
+    reached, lines = home.milestones_day(sim, last)
     assert {change.kind for change in reached} == {"first_word", "first_steps"} and lines
-    assert home.milestones_day(_after(sim, reached), 41)[0] == []
+    assert home.milestones_day(_after(sim, reached), last)[0] == []
 
 
 def test_a_home_whose_holding_ends_is_lost_and_the_keeper_takes_the_children():

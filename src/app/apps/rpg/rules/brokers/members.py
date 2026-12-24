@@ -10,7 +10,7 @@ reputed one). Rejoining starts a grade below what the kept renown reaches.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -107,6 +107,28 @@ def voucher(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
                  and trust(simulation, npc) >= FRIEND_TRUST), "")
 
 
+def vouching(simulation: Mapping[str, Any], npc_id: str, broker_ids: Iterable[str]) -> str:
+    """What someone asked to vouch for the hero with a broker can do about it, as the introduction rule stands: one of
+    its group who trusts the hero as a friend vouches by being there when the hero joins; no roll makes anyone else
+    able to. Empty for its keeper, who does the taking on, and where no introduction is asked."""
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
+    for broker_id in broker_ids:
+        row = W.broker(simulation, broker_id)
+        if (not row or npc_id in W.keepers(row) or S.is_member(simulation, broker_id)
+                or not _d(row.get("joining")).get("introduction") or introduced(simulation, broker_id)):
+            continue
+        title, word = W.name(row), W.word(row, "join")
+        if group_of(simulation).get(npc_id) != _s(row.get("group_id")):
+            return f"Not one of {title}'s own people, so their word counts for nothing there: only one of those can vouch for the hero."
+        if fooled(simulation, npc_id):
+            return f"One of {title}'s own people, but vouches for nobody they don't know."
+        if trust(simulation, npc_id) < FRIEND_TRUST:
+            return f"One of {title}'s own people, but does not trust the hero enough yet to vouch for them; a friend would."
+        return f"One of {title}'s own people and a friend: vouches for the hero gladly, by being with them when they ask to {word}."
+    return ""
+
+
 def joining_asks(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]:
     """What joining still asks of the hero, in words ([] when nothing does)."""
     from app.apps.rpg.rules.ecology import hero_level
@@ -151,7 +173,7 @@ def join(simulation: Mapping[str, Any], broker_id: str) -> Done:
     if S.expelled(simulation, broker_id, day):
         return refused(f"{title} won't have you back yet.")
     if not W.at_post(simulation, row) or (W.channel(row) != "message" and not W.keeper_here(simulation, row)):
-        return refused(f"You need to see the {W.word(row, 'keeper')} of {title} to {W.word(row, 'join')}.")
+        return refused(f"You need to see the {W.word(row, 'keeper')} of {title} to {W.word(row, 'join')} them.")
     if stranger := W.stranger_to(simulation, row):
         return refused(stranger)
     rival = rival_holding(simulation, row)
@@ -159,7 +181,7 @@ def join(simulation: Mapping[str, Any], broker_id: str) -> Done:
         return refused(f"{title} won't take one of {W.name(W.broker(simulation, rival))}'s: leave them first.")
     missing = joining_asks(simulation, row)
     if missing:
-        return refused(f"To {W.word(row, 'join')} with {title} you need " + ", and ".join(missing) + ".")
+        return refused(f"To {W.word(row, 'join')} {title} you need " + ", and ".join(missing) + ".")
     changes: list[StateChange] = []
     asks = _d(row.get("joining"))
     if asks.get("introduction") and not introduced(simulation, broker_id):
@@ -178,7 +200,7 @@ def join(simulation: Mapping[str, Any], broker_id: str) -> Done:
     changes.append(BrokerMembershipChanged(broker_id=broker_id, member=True, why="rejoined" if again else "joined",
                                            grade=L.grade_id(row, index) if W.certified(row) else "",
                                            renown=renown, day=day))
-    lines = [f"You {W.word(row, 'join')} with {title}: {W.word(row, 'grade')} {L.label(row, index)}."]
+    lines = [f"You {W.word(row, 'join')} {title}: {W.word(row, 'grade')} {L.label(row, index)}."]
     return Done(changes, lines)
 
 
@@ -261,5 +283,5 @@ def take_promotion(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tup
 
 
 __all__ = ["Done", "EXPELLED_DAYS", "FRIEND_TRUST", "abandon_jobs", "expulsion", "for_a_rival", "join",
-           "joining_asks", "leave", "meal", "rejoin_grade", "reserve_account", "rival_holding", "take_promotion",
+           "joining_asks", "leave", "meal", "rejoin_grade", "reserve_account", "rival_holding", "take_promotion", "vouching",
            "today", "trust", "voucher"]

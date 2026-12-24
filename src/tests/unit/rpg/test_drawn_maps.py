@@ -745,3 +745,33 @@ def test_a_buildings_design_that_asks_for_the_open_air_is_drawn_walled() -> None
     drawn = _designed_maps(designs={"loc:tavern": design}, design_key="open").repository.get(INTERIOR_PREFIX + "loc:tavern")
     rows = "".join(drawn.terrain.rows)  # type: ignore[union-attr]
     assert "#" in rows and "=" not in rows
+
+
+def test_a_place_its_author_calls_a_sewer_is_no_venue_whatever_stands_above_it():
+    """A cistern under a market was read as the market, and its district's townspeople were given rooms in it."""
+    from app.apps.rpg.genesis.worlds.map_atlas_source import atlas_inputs_from_revision
+    from app.apps.rpg.world.world_graph import RpgLocationNode, RpgRegionGraph
+
+    def read(**place) -> object:
+        row = {"id": "place:cistern", "name": "the Cistern", "region_id": "region:deep",
+               "description": "It lies under the night market.", **place}
+        _, lore = atlas_inputs_from_revision(
+            {"canon": {"themes": ["cyberpunk"], "regions": [{"id": "region:deep", "name": "Deep", "summary": "A city district."}]},
+             "topology": {"locations": [row]}})
+        graph = RpgRegionGraph(locations={row["id"]: RpgLocationNode(id=row["id"], name=row["name"],
+                                                                     region_id=row["region_id"])}, routes=())
+        return derive_atlas(graph, lore).place("place:cistern")
+
+    assert read().role == "market"
+    assert (read(site_kind="sewer").kind, read(site_kind="sewer").role) == ("site", "")
+
+
+def test_docks_with_a_store_are_still_a_port_in_the_open():
+    """Vesper-9's docks, given a role so that their district has a venue, were drawn as a walled storehouse."""
+    from app.apps.rpg.world.map_atlas import AtlasPlace
+
+    assert AtlasPlace("place:docks", site="port", role="storehouse").ground == "port"
+    assert AtlasPlace("place:old", site="ruin").ground == "ruin" and AtlasPlace("place:stone").ground == "landmark"
+    assert AtlasPlace("place:club", site="landmark", role="inn").ground == ""
+    assert AtlasPlace("place:station", site="tower", role="hall").ground == ""
+    assert AtlasPlace("place:shop", kind="building", role="smithy").ground == ""

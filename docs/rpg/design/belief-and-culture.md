@@ -427,6 +427,9 @@ an officiant is wanted and present, and a child is a naming's beneficiary, never
 | `confession` | the hero's own creed, with an unforgiven `profaned` record of the hero's against it | an officiant | 30 minutes | — | the penance offered (section 6.2) |
 | `pilgrimage` | the hero's own creed, no pilgrimage under way | begun anywhere; ends at the creed's place marked `pilgrimage` | the journey | — | `PilgrimageBegun`; on arrival (`course.py`), `RiteObserved` and `PilgrimageEnded` |
 
+Each act the hero may choose says what it needs: a service names its day, its hours and who leads it, so a person asked
+or a reader of a line knows when it is held.
+
 **`renounced`** is a word kind of its own (weight 1, no trait), apart from `profaned`: leaving a creed is no
 sacrilege, and nobody's regard moves for seeing it. Its creed's standing reads it once (section 7.4).
 
@@ -753,7 +756,8 @@ the day ends. Attending is offered on the funeral's day only. Not attending, or 
 ## 13. Authoring and the World Forge
 
 - **Bundles.** `creeds` and `cultures` blocks validated at import (sections 3 and 5.2's checks, the bounds of
-  section 8). A release finding, not a refusal, for a creed with no observance place in the world.
+  section 8). A release finding, not a refusal, for a creed with no observance place in the world, and
+  for one with a service, an initiation or a confession and no `officiant_roles` (nobody could ever lead them).
 - **The editor.** A Belief page (creeds, cultures, the settlements' shares), as the editor's Polities page does.
 - **The World Forge** extends what it has. The `cultures` node also writes the closed `cultures` block; the
   `pantheon` node, renamed "Creeds and Beliefs", writes the `creeds` block and gains `calendar` among its

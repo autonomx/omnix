@@ -68,12 +68,13 @@ def clue_met(quest: Mapping[str, Any], layer: Mapping[str, Any], clue: Mapping[s
 # -- the turn ----------------------------------------------------------------------------------------------------------
 
 
-def _told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
-    """The clues people told the hero this turn."""
-    changes: list[StateChange] = []
+def _told(simulation: Mapping[str, Any], applied: Sequence[StateChange], whom: Any = None
+          ) -> tuple[list[StateChange], list[str]]:
+    """The clues people told the hero this turn, or handed over for what they asked."""
+    changes: list[StateChange] = _handed_over(simulation, applied, whom)
     lines: list[str] = []
     seen: set[str] = set()
-    for shared in applied:
+    for shared in [*applied, *changes]:
         if not isinstance(shared, KnowledgeShared) or shared.fact_id in seen:
             continue
         seen.add(shared.fact_id)
@@ -93,6 +94,24 @@ def _told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tupl
             changes.append(change)
             lines.append(line)
     return changes, lines
+
+
+def _handed_over(simulation: Mapping[str, Any], applied: Sequence[StateChange], whom: Any = None) -> list[StateChange]:
+    """What a person asked a price for and the turn met, when it is a thing: it changes hands at once. A hero who had
+    paid for a reel was told that they had only to ask for it, and stood there without it. What somebody only knows is
+    told on the next line, as ever."""
+    from app.apps.rpg.rules.dialogue import asks
+
+    shared: list[StateChange] = []
+    for ask_id in asks.met_by(simulation, applied, whom):
+        row = asks.ask(simulation, ask_id)
+        fact_id = _s(row.get("subject")) if row.get("kind") == "fact" else ""
+        quest_id, layer_id, clue_id = clue_named(simulation, fact_id) or ("", "", "")
+        layer = L.layer_named(L.quest_named(simulation, quest_id), layer_id)
+        if any(_s(clue.get("id")) == clue_id and _d(clue.get("gives")) and not L.found(clue) and _s(layer.get("state"))
+               for clue in L.clues_of(layer)):
+            shared.append(KnowledgeShared(npc_id=_s(row.get("npc_id")), fact_id=fact_id))
+    return shared
 
 
 def _taken_above(quest: Mapping[str, Any], layer: Mapping[str, Any]) -> bool:
@@ -251,9 +270,11 @@ def judged(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]
     return changes, lines
 
 
-def layer_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
-    """What the turn did to the hero's deep quests, before they are judged: see ``judged``."""
-    found, lines = _told(simulation, applied)
+def layer_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange], whom: Any = None
+               ) -> tuple[list[StateChange], list[str]]:
+    """What the turn did to the hero's deep quests, before they are judged: see ``judged``. ``whom``: whom each person
+    took the hero for."""
+    found, lines = _told(simulation, applied, whom)
     return [*_killed(simulation, applied), *found], lines
 
 

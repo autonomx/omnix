@@ -35,7 +35,7 @@ REASONS = ("stall", "scene_ended", "returned", DIRECTED)
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent", "gm_economic_event")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "11",
+    "rpg.game_master.direction", "13",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
@@ -48,7 +48,9 @@ _PROMPT = prompt_template(
     "failed, told is what is said on that day, without saying why (code adds the cause's own line), and told_at is "
     "\"hero\" for what reaches the hero wherever they are, or a list of the one place id where people tell it; "
     "STATE.waiting is what you left for a later day already: never propose one of those again, now or later; gm_complication {{\"told\"}}; gm_quest_offer {{\"quest_id\"}}; gm_move_person "
-    "{{\"npc_id\", \"location_id\", \"activity\"}}; gm_encounter {{\"creature_id\"}}; gm_beat {{\"npc_id\", "
+    "{{\"npc_id\", \"location_id\", \"activity\"}}, the activity a short phrase that follows their name, such as "
+    "waiting by the well, and only what can be seen (a letter or a message for the hero that no quest or word of "
+    "yours holds leads nowhere); gm_encounter {{\"creature_id\"}}; gm_beat {{\"npc_id\", "
     "\"goal_id\"}}; gm_rumour {{\"location_id\", \"told\"}}; gm_invent, only when the story needs someone or "
     "something WORLD lacks, {{\"family\": person|place|item|creature|quest, \"name\", \"description\", \"play\"}} "
     "with play as BUDGETS bounds it: a person {{\"location_id\", \"role\", \"schedule\", \"knowledge\"}}, a place "
@@ -56,7 +58,7 @@ _PROMPT = prompt_template(
     "\"seller_id\" and \"price_copper\", \"points\"}} (" + POINTS_RULE + "), a creature (a kind that lives where the hero is) {{\"kind\", "
     "\"archetype\", \"group\", \"traits\", \"weakness\", \"terrains\"}} with no number (code makes them), a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. Propose nothing when nothing "
     "should happen. gm_economic_event, only when CONTEXT has ECONOMY, starts one of its event_kinds at one of its places or regions "
-    "(an id): {{\"kind\", \"place\", \"told\"}}; code sets how long it runs and what it does. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
+    "(an id): {{\"kind\", \"place\", \"told\"}}; code sets how long it runs and what it does; a fire may name \"building_id\", a place id of that town where it starts. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
     "rule. Answer one when the world allows, only through KINDS and only with what the hero knows, and mark each "
     "proposal that answers one with \"answers\": its id and \"fulfils\": true when that proposal completes it. For a "
     "direction you cannot answer now, add {{\"direction\": its id, \"could_not\": why, in a short plain sentence "
@@ -101,8 +103,12 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
     from app.apps.rpg.rules.aspirations.view import text_goals
+    from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules.party.stories import reserved
+    from app.apps.rpg.rules.places.telling import place_read
     from app.apps.rpg.rules.routines import goals, next_beat
 
+    own = reserved(simulation)  # someone's own story: theirs to ask, at friend (party.md, 7)
     view = {
         "people": {npc_id: {**{key: _d(row).get(key) for key in ("name", "role", "location_id")},
                             "goals": text_goals(simulation, _s(npc_id), _d(row).get("goals"))
@@ -112,14 +118,17 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
                    "next": _s(next_beat(simulation, npc_id, goal).get("id"))}
                   for npc_id, goal in goals(simulation)
                   if goal.get("hidden") is not True and next_beat(simulation, npc_id, goal)],  # a story's opposition is its own
-        "places": {place_id: {key: _d(row).get(key) for key in ("name", "description", "region_name")}
+        "places": {place_id: place_read(simulation, place_id, row, ("name", "description", "region_name"))
                    for place_id, row in _d(world.get("locations")).items()},
         "quests": {quest_id: {key: _d(row).get(key) for key in ("title", "objective", "giver_id")}
-                   for quest_id, row in _d(world.get("quests")).items()},
+                   for quest_id, row in _d(world.get("quests")).items() if quest_id not in own},
         "creatures": {creature_id: {"name": _s(_d(row).get("name")), "level": _d(row).get("level")}
                       for creature_id, row in creatures.items()
                       if not _d(row).get("boss") and encounter_fits(simulation, [_d(row)], level)},
     }
+    if currency.units(world) != currency.MEDIEVAL:  # its text says the world's money; its numbers stay in copper
+        view["money"] = (f"{currency.told(world)}. Every price and sum in a field counts units worth 1, whatever the field is "
+                         "called; no text names any other coin for money.")
     return for_the_model(view, secrets)
 
 

@@ -217,6 +217,8 @@ rewind past the fold), the published-world golden, F2, and the model-dependent g
 - Tests: `tests/unit/rpg/test_population.py`, `tests/rpg/playthrough/test_population.py` (the five playthroughs of
   the gate list, the atlas units of the starter town and Vesper-9's Sump Levels, people at home on the town map, a
   switched-off world, a failed town made anew), `RpgWorldPopulationPanel.test.tsx`.
+- Light people past three at the same thing are told as a number, and so are more than two made traders who come or go
+  at once (`routines.who_is_here`, `TRADERS_NAMED`, 2026-12-22).
 
 ## Open questions
 

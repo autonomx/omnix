@@ -13,6 +13,9 @@ STALE_CLAIM_SECONDS = 600
 MAX_ATTEMPTS = 2
 # and not before this long after it failed, so a model out for a while (an account limit) does not use them up at once.
 RETRY_AFTER_SECONDS = 900
+# Where a place's instructions name the rooms added to it by then (building-and-places.md, 9.1): a design is asked for
+# once more when it has one that isn't among them.
+ROOMS_NOTE = r"\[rooms: [^]]*\]$"
 
 
 class PostgresRpgMapInteriorDesignRepository:
@@ -43,18 +46,18 @@ class PostgresRpgMapInteriorDesignRepository:
                 for row in rows}
 
     def claim(self, context: TenantContext, scope: str, location_id: str, *, world_id: str | None,
-              campaign_id: str | None) -> Any | None:
+              campaign_id: str | None, instructions: str = "") -> Any | None:
         """Mark a place pending for this caller, returning the claim (its ``claimed_at``) to finish it with: when it
         was not designed, failed with attempts left and is due another try, or its claim went stale. ``None`` when
         another holds it, it is designed, or its try is not due."""
         row = self.connection.execute(
             """
             INSERT INTO omnix_rpg_map_interior_designs (workspace_id, scope, location_id, world_id, campaign_id,
-                                                        status, attempts)
-            VALUES (%s, %s, %s, %s, %s, 'pending', 1)
+                                                        status, attempts, instructions)
+            VALUES (%s, %s, %s, %s, %s, 'pending', 1, %s)
             ON CONFLICT (workspace_id, scope, location_id) DO UPDATE
                SET status = 'pending', error = '', attempts = omnix_rpg_map_interior_designs.attempts + 1,
-                   claimed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                   instructions = EXCLUDED.instructions, claimed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
              WHERE (omnix_rpg_map_interior_designs.status = 'failed'
                     AND omnix_rpg_map_interior_designs.attempts < %s
                     AND omnix_rpg_map_interior_designs.updated_at
@@ -63,8 +66,8 @@ class PostgresRpgMapInteriorDesignRepository:
                     AND omnix_rpg_map_interior_designs.claimed_at < CURRENT_TIMESTAMP - make_interval(secs => %s))
             RETURNING claimed_at
             """,
-            (context.workspace_id, scope, location_id, world_id, campaign_id, MAX_ATTEMPTS, RETRY_AFTER_SECONDS,
-             STALE_CLAIM_SECONDS),
+            (context.workspace_id, scope, location_id, world_id, campaign_id, instructions[:400], MAX_ATTEMPTS,
+             RETRY_AFTER_SECONDS, STALE_CLAIM_SECONDS),
         ).fetchone()
         return row[0] if row is not None else None
 
@@ -120,16 +123,17 @@ class PostgresRpgMapInteriorDesignRepository:
         return row[0] if row is not None else None
 
     def undo(self, context: TenantContext, scope: str, location_id: str) -> bool:
-        """Put back the design shown before the last redesign; false when there is none to go back to."""
+        """Put back the design shown before the last redesign; false when there is none to go back to. The note of the
+        rooms it was asked for with stays (``ROOMS_NOTE``), so what the player undid isn't asked for again."""
         cursor = self.connection.execute(
             """
             UPDATE omnix_rpg_map_interior_designs
-               SET design = previous_design, previous_design = NULL, instructions = '', error = '',
-                   updated_at = CURRENT_TIMESTAMP
+               SET design = previous_design, previous_design = NULL, error = '', updated_at = CURRENT_TIMESTAMP,
+                   instructions = COALESCE(substring(instructions from %s), '')
              WHERE workspace_id = %s AND scope = %s AND location_id = %s AND status = 'ready'
                AND previous_design IS NOT NULL
             """,
-            (context.workspace_id, scope, location_id),
+            (ROOMS_NOTE, context.workspace_id, scope, location_id),
         )
         return bool(getattr(cursor, "rowcount", 0))
 

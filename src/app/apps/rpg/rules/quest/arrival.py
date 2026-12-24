@@ -124,6 +124,11 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
 
         settled, hauled = supplied(simulation_state, quest)
         changes += settled
+    elif isinstance(quest.get("order"), Mapping):  # a piece made for whoever ordered it (professions.md, 9)
+        from app.apps.rpg.rules.crafts.orders import delivered as order_delivered
+
+        settled, hauled = order_delivered(simulation_state, quest)
+        changes += settled
     items = _reward_items(simulation_state, quest, rewards, given)
     changes.extend(items)
     named = _reward_xp(quest)

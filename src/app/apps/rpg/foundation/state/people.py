@@ -29,10 +29,13 @@ TITLES = frozenset({"dr", "doctor", "inspector", "captain", "sergeant", "command
 
 def called(name: str) -> str:
     """What someone goes by in passing: the first word of their name after any title ("Dr. Selene Kade": Selene;
-    "Princess Seraphine Valecourt": Seraphine)."""
+    "Princess Seraphine Valecourt": Seraphine); a name that is no name, "The challenger", stays whole: called "The",
+    every line with the word in it named them."""
     words = [word for word in str(name or "").split() if word]
     while len(words) > 1 and words[0].casefold().rstrip(".") in TITLES:
         words = words[1:]
+    if len(words) > 1 and words[0].casefold() in {"the", "a", "an"}:
+        return " ".join(words)
     return words[0] if words else ""
 
 

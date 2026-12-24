@@ -110,8 +110,9 @@ def _forgotten(quest: Mapping[str, Any], npc: str) -> list[StateChange]:
 
 
 def _effects(simulation: Mapping[str, Any], quest: Mapping[str, Any], outcome: Mapping[str, Any],
-             cause: str) -> list[StateChange]:
-    """What an ending does to the people it names, for those who are there to feel it."""
+             cause: str, label: str) -> list[StateChange]:
+    """What an ending does to the people it names, for those who are there to feel it. Whoever thinks better or worse
+    of the hero for it remembers why, whether or not its author wrote them a line for it."""
     from app.apps.rpg.rules.people_memory import MAX_TEXT, today
     from app.apps.rpg.rules.settings import memory_per_person
 
@@ -136,6 +137,13 @@ def _effects(simulation: Mapping[str, Any], quest: Mapping[str, Any], outcome: M
                     npc_id=npc, memory_id=f"{cause}:{npc}:{n}"[:200], day=today(simulation), kind=_s(row.get("kind")) or "did",  # type: ignore[arg-type]
                     subject="hero", event=cause[:200], text=_s(row["line"])[:MAX_TEXT], importance=4,
                     keep=memory_per_person(simulation)))
+    # Sefa was given her night back and, asked an hour later how she was, had nothing of it to go on.
+    remembering = {change.npc_id for change in changes if isinstance(change, MemoryNoted)}
+    told = f'The hero did this, in the matter of "{_s(quest.get("title"))}": {label}.'
+    changes += [MemoryNoted(npc_id=npc, memory_id=f"{cause}:{npc}"[:200], day=today(simulation), kind="did", subject="hero",
+                            event=cause[:200], text=told[:MAX_TEXT], importance=4, keep=memory_per_person(simulation))
+                for npc in dict.fromkeys(change.npc_id for change in changes if isinstance(change, RegardChanged))
+                if label and npc not in remembering]
     return changes
 
 
@@ -211,14 +219,14 @@ def settle(simulation: Mapping[str, Any], quest_id: str, layer_id: str, ending_i
     given_up = _given_up(simulation, ending)
     if failed and _s(outcome.get("as")) == "shut":
         changes.append(EndingShut(quest_id=quest_id, layer_id=layer_id, ending_id=ending_id, label=label, told=told))
-        return Settled([*changes, *given_up, *_effects(simulation, quest, outcome, cause)], [*lines, *([told] if told else [])],
+        return Settled([*changes, *given_up, *_effects(simulation, quest, outcome, cause, label)], [*lines, *([told] if told else [])],
                        minutes=MINUTES, rolls=rolls)
     served = outcome.get("served") is not False
     changes.append(LayerSettled(quest_id=quest_id, layer_id=layer_id, ending_id=ending_id, label=label, told=told,
                                 band=band, failed=failed, served=served))
     pay, pay_lines = paid(simulation, quest, _s(outcome.get("pays")) or "full")
     changes += [*given_up, *finished(simulation, {**quest, "served": served}, served=served), *pay,
-                *_effects(simulation, quest, outcome, cause)]
+                *_effects(simulation, quest, outcome, cause, label)]
     return Settled(changes, [*lines, *([told] if told else []), *pay_lines], minutes=MINUTES, rolls=rolls)
 
 

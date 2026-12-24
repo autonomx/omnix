@@ -73,7 +73,7 @@ def test_one_who_sees_the_hero_hide_asks_and_it_costs_once_a_day() -> None:
 
 def test_there_is_nothing_to_hide_behind_by_day_unless_nobody_looks() -> None:
     got = hiding.hide(_sim(there(SQUARE, 10)), turn_key="k")
-    assert got.refused and got.lines == [hiding.NOTHING_TO_HIDE_BEHIND] and not got.changes
+    assert got.refused and got.lines[0].startswith(hiding.NOTHING_TO_HIDE_BEHIND[:-1]) and not got.changes
     alone = tried(_at(SQUARE, 10), lambda one: one.hidden)
     assert alone.lines[-1] == "You are hidden."
 

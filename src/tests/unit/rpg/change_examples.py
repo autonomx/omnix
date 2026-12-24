@@ -8,6 +8,7 @@ import json
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 
+from .craft_examples import craft_examples
 from .intrigue_examples import intrigue_examples
 
 A_POWER = {"ability_id": "a:sting", "name": "Sting", "power": "spark", "told": {"harm": "sparks"}}
@@ -351,6 +352,7 @@ def _examples(doc: dict) -> list:
         *_travel_examples(doc),
         *_talk_examples(doc),
         *_health_examples(doc, npc),
+        *_places_examples(doc, here),
         *_belief_examples(doc, npc),
         *_broker_examples(doc, npc),
         *_family_examples(doc, npc),
@@ -359,6 +361,7 @@ def _examples(doc: dict) -> list:
         (c.WorkChanged(npc_id=npc, row=None), reduce(doc, [c.WorkChanged(
             npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
         *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
+        *craft_examples(doc, here, npc),
         *intrigue_examples(doc, npc),
         *_deep_quest_examples(),
     ]
@@ -809,6 +812,34 @@ def _health_examples(doc: dict, npc: str) -> list:
         (c.OutbreakPeopled(outbreak_id=outbreak["id"], basis=60, cases=1), begun),
         (c.OutbreakEnded(outbreak_id=outbreak["id"], day=22), begun),
         (c.HealthDayKept(day=3, outbreaks={outbreak["id"]: {"cases": 1, "ill": 1, "last_day": 3}}, people={npc: []}), begun),
+    ]
+
+
+def _places_examples(doc: dict, here: str) -> list:
+    """The condition of the world's buildings, and what the hero knows of it (building-and-places.md, section 3)."""
+    burnt = c.PlaceConditionChanged(place_id=here, condition="damaged", cause="fire", day=3)
+    row = {"kind": "repair", "place_id": here, "settlement": "t", "payer": "treasury:t", "for": "", "state": "open",
+           "cost": 40, "needs": {"hands": 20, "goods": {}}, "done": 0, "brought": {}, "paid": 0, "given": {}, "crew": 4,
+           "opened": 3, "bee": False, "adds": "", "outside": 0, "what": ""}
+    opened = c.BuildingOpened(work_id="work:t:1", row=row)
+    under_way = reduce(doc, [opened])[0]
+    raised = c.PlaceRaised(place_id="built:t:1", beside=here, lot=4, work_id="work:t:1", row={
+        "name": "The New House", "description": "", "land": {"kind": "building", "settlement": "t"},
+        "access": "private", "owner_id": "player", "exits": {}, "built": {"day": 3, "work": "work:t:1", "lot": 4}})
+    stands = reduce(doc, [raised])[0]
+    holding = {"kind": "house", "tenure": "own", "settlement": "t", "place_id": "built:t:1", "price": 40}
+    return [
+        (raised, doc),
+        (c.HoldingChanged(holding_id="holding:house:t:3", record={**holding, "state": "held"}), stands),
+        (c.HoldingChanged(holding_id="holding:house:t:3", record={**holding, "state": "sold"}), stands),
+        (c.PlaceCleared(place_id="built:t:1", day=9), stands),
+        (opened, doc),
+        (c.BuildingGiven(work_id="work:t:1", by="hero", hours=2, worth=5), under_way),
+        (c.BuildingRevised(work_id="work:t:1", row={**row, "payer": "households:t"}), under_way),
+        (c.BuildingClosed(work_id="work:t:1", row={**row, "state": "abandoned", "closed": 4}), under_way),
+        (burnt, doc),
+        (c.PlaceConditionChanged(place_id=here, condition="sound", cause="repair", day=9), reduce(doc, [burnt])[0]),
+        (c.PlaceConditionKnown(places={here: {"condition": "damaged", "minute": 4400}}, left={"x": 4300}), doc),
     ]
 
 

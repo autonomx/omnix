@@ -222,9 +222,10 @@ def test_a_gift_is_one_deed_and_a_loan_is_none_of_that_kind() -> None:
 
 # -- coin toward a step --------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize(("money", "paid"), [("7 copper", 7), ("", 28), ("all of it", 28), ("some", None),
+@pytest.mark.parametrize(("money", "paid"), [("7 copper", 7), (None, 28), ("all of it", 28), ("", None), ("some", None),
                                              ("9000 copper", None)])
 def test_coin_toward_a_plan_is_the_sum_named_or_all_that_is_wanted(money, paid) -> None:
+    """The card's button (None) says what it gives; a typed line that names no sum is asked how much."""
     document = _apply(_known(_begun(pot=12)), [c.HeroPartChanged(undertaking_id=U, part="taking_part", by=TOMAS, day=2)])
     made = moves.help_step(_at(document), "s1", money)
     given = [-change.delta_copper for change in made.changes if isinstance(change, c.PurseChanged)]

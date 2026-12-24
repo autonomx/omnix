@@ -234,6 +234,21 @@ describe('RpgMapSurface', () => {
     expect(marker?.querySelector('.rpg-map-marker-shut-shackle')).toBeInTheDocument();
   });
 
+  it('marks a building the hero knows is not whole, in words the mark carries', async () => {
+    const burnt = [{ id: 'marker:damaged:obj:smithy', kind: 'damaged', x: 500, y: 300, object_id: null, label: 'In ruins' }];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const path = requestPath(input);
+      if (path.includes('/api/rpg/maps/')) return Response.json({ ok: true, map_id: definition.map_id, definition_revision: definition.definition_revision, definition });
+      if (path.includes('/overlay')) {
+        return Response.json({ ok: true, map_id: definition.map_id, definition_revision: definition.definition_revision, overlay_revision: 2, session_turn_index: 5, overlay: { ...overlay(), markers: burnt } });
+      }
+      return new Response('not found', { status: 404 });
+    }));
+    const view = renderMap();
+    await screen.findByRole('img', { name: 'In ruins damaged marker' });
+    expect(view.container.querySelector('.rpg-map-marker-damaged-crack')).toBeInTheDocument();
+  });
+
   it('shows a map without an art style over its parchment, undrawn', async () => {
     installFetch();
     const view = renderMap();

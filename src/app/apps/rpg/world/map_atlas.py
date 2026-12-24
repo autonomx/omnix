@@ -87,6 +87,9 @@ _SIZE_WORDS = (("city", ("city", "capital", "metropol", "megacity")), ("hamlet",
 _TOWN_TAGS = {"settlement", "town", "village", "city", "hamlet", "outpost"}
 _TERRAIN_SETTING = {"mountain": "hills", "forest": "forest", "desert": "desert", "swamp": "swamp", "coast": "coast"}
 
+_ROLE_SITE = {"shrine": "shrine", "hall": "tower", "stable": "camp", "storehouse": "ruin"}  # else a landmark
+_ROLE_SITES = frozenset({*_ROLE_SITE.values(), "landmark", ""})
+
 
 @dataclass(frozen=True)
 class AtlasRegion:
@@ -104,6 +107,12 @@ class AtlasPlace:
     role: str = ""  # a building's; a site with one is a venue with no town around it, and has an inside
     site: str = ""  # a site's kind
     setting: str = "plain"
+
+    @property
+    def ground(self) -> str:
+        """The kind of a site's own ground, or ``""`` for a place with an inside. No role reads as a port or a mine
+        (``_role_site``): one that has a role too (docks with their stores) is that ground, and the role its business."""
+        return (self.site or "landmark") if self.kind == "site" and (not self.role or self.site not in _ROLE_SITES) else ""
 
 
 @dataclass(frozen=True)
@@ -389,7 +398,7 @@ def _role(node: RpgLocationNode, text: str, *, city: bool = False) -> str:
 
 
 def _role_site(role: str) -> str:
-    return {"shrine": "shrine", "hall": "tower", "stable": "camp", "storehouse": "ruin"}.get(role, "landmark")
+    return _ROLE_SITE.get(role, "landmark")
 
 
 def _style(genre: str) -> str:

@@ -19,7 +19,7 @@ from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, hero_turn, lost_turns, nerve, points, shots
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE, strike, weakness_of
 from app.apps.rpg.rules.combat.exchange_lines import fighter_name
-from app.apps.rpg.rules.combat.fighters import blow_price, power_dice, power_terms, rearmed, weapon_skill
+from app.apps.rpg.rules.combat.fighters import ALLY, blow_price, power_dice, power_terms, rearmed, weapon_skill
 from app.apps.rpg.rules.combat.others import settle, strikes_early
 from app.apps.rpg.rules.combat.tactics import guard_of
 from app.apps.rpg.rules.interactions.gear import kind_of
@@ -27,7 +27,7 @@ from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.powers import harm, risk
 from app.apps.rpg.rules.powers.blow import WEAKNESS, PowerBlow
 from app.apps.rpg.rules.powers.contract import Power
-from app.apps.rpg.rules.combat.runtime_core import default_target_for_actor, living_enemy_ids, living_party_ids, participant
+from app.apps.rpg.rules.combat.runtime_core import default_target_for_actor, living_actor_ids, living_enemy_ids, living_party_ids, participant
 
 WHOLE_TURN = "That takes your whole turn, and you have already used some of it: do something smaller, or end your turn."
 PINNED = "You are pinned where you stand, and can't move until this turn is over."
@@ -88,12 +88,14 @@ def meant(combat: Mapping[str, Any], target_ref: str) -> list[str]:
             or [foe for foe, name in names.items() if name in wanted or wanted in name])
 
 
-def ally_named(combat: Mapping[str, Any], target_ref: str) -> str:
-    """The companion standing in the fight that ``target_ref`` names (by id or name); "" for none."""
+def ally_named(combat: Mapping[str, Any], target_ref: str, *, beside: bool = False) -> str:
+    """The companion standing in the fight that ``target_ref`` names (by id or name), or with ``beside`` anyone who
+    fights beside the hero ("I use Triage on Marit", of the ferry hand the hero had joined); "" for none."""
     wanted = target_ref.casefold().strip()
     if not wanted:
         return ""
-    return next((actor for actor in living_party_ids(dict(combat)) if actor != "player"
+    standing = [*living_party_ids(dict(combat)), *(living_actor_ids(dict(combat), ALLY) if beside else [])]
+    return next((actor for actor in standing if actor != "player"
                  and wanted in {actor.casefold(), _s(participant(dict(combat), actor).get("name")).casefold()}), "")
 
 
@@ -106,22 +108,28 @@ def called(combat: Mapping[str, Any], actor_id: str, *, subject: bool = False) -
     return fighter_name(dict(combat), actor_id, subject=subject)
 
 
+def _them(combat: Mapping[str, Any], actor_id: str) -> str:
+    """A foe in a word: "them" for a person, "it" for a creature."""
+    return "them" if _s(participant(dict(combat), actor_id).get("kind")) == "person" else "it"
+
+
 # -- whom a blow gets to -------------------------------------------------------------------------------------------------
 def gets_there(scene: Scene, target: str, *, ranged: bool, squares: int = 0) -> tuple[str, int]:
     """Why a blow can't get to a foe from where the hero stands, and what its cover adds to its defence: by hand, one
     within reach; a shot or an ability of so many ``squares``, one in sight and no farther than that."""
     combat, name = scene.combat, called(scene.combat, target, subject=True)
+    them = _them(combat, target)
     if distance.waiting(combat, target):
         return f"{name} has found no room to come at you yet.", 0
     if not ranged and not (squares and scene.on_map) and not distance.in_reach(combat, target):
-        return f"{name} is not within your reach: close in on it, or charge it.", 0
+        return f"{name} is not within your reach: close in on {them}, or charge {them}.", 0
     if not scene.on_map:
         return "", 0
     aim = scene.ground.aim(combat, target)
     if aim is None or not aim.seen:
         return f"You can't see {called(combat, target)} from where you stand.", 0
     if squares and aim.squares > squares:
-        return f"{name} is {aim.squares} squares off, and that reaches {squares}.", 0
+        return f"{name} is {aim.squares} squares off, and that reaches {squares}: get nearer first, or close in.", 0
     return "", aim.cover
 
 
@@ -226,7 +234,9 @@ def _blow(scene: Scene, target: str, *, how: Manner, price: int, cover: int = 0,
     scene.rolls.extend(blow.pop("dice", ()))
     scene.struck = True
     scene.report.update(blow)
-    scene.did(blow)
+    held = shots.in_hand(scene.simulation, combat)
+    # A blow told as what it was: a shot, never a swing. A thrown weapon and a bomb are neither.
+    scene.did({**blow, "shot": True} if how.ranged and not bomb and held.shoots and not held.thrown else blow)
     if blow["hit"] and not bomb:
         hero_turn.landed(combat, weapon_skill(wielding))
     if how.uses:
@@ -261,11 +271,13 @@ def _weakness(scene: Scene, target: str, weakness: str) -> tuple[dict[str, Any] 
 def _weakened(scene: Scene, target: str, used: dict[str, Any], weakness: str, blow: Mapping[str, Any]) -> None:
     """What a weakness struck does, beyond the damage."""
     combat, tag = scene.combat, _s(used.get("trigger_tag"))
-    if not blow["hit"]:
+    if not blow["hit"]:  # what the player tried is told, so that the narrator can tell it too
+        scene.said.append(f"You try for its weakness, {weakness or tag}, and it comes to nothing.")
         return
     scene.report["weakness_struck"] = tag  # learned, whether or not it fell (13b)
     struck = participant(combat, target)
     if int(struck.get("hp") or 0) <= 0:
+        scene.said.append(f"You use its weakness as you strike: {weakness or tag}.")
         return
     effect = _s(used.get("effect")) or "stun"
     if effect == "morale" and not struck.get("boss"):
@@ -282,9 +294,10 @@ def _standing(scene: Scene, target: str) -> bool:
     return distance.in_the_fight(participant(scene.combat, target))
 
 
-def attack(scene: Scene, target_ref: str, *, weakness: str = "", keep: bool = False) -> str:
+def attack(scene: Scene, target_ref: str, *, weakness: str = "", keep: bool = False, blows: int = 0) -> str:
     """A blow or a shot with what is in hand; ``keep``: as many as the points pay for, each as if asked for alone,
-    until the foe falls, flees, can't be reached any more or (a boss) enters a new phase (Q-665)."""
+    until the foe falls, flees, can't be reached any more or (a boss) enters a new phase (Q-665), and no more than
+    ``blows`` when the hero said how many."""
     combat, target = scene.combat, target_for(scene, target_ref)
     if not target:
         return NONE_IN_REACH
@@ -295,6 +308,7 @@ def attack(scene: Scene, target_ref: str, *, weakness: str = "", keep: bool = Fa
     refusal = refusal or hero_turn.refusal(combat, price)
     if refusal:
         return refusal
+    struck = 0
     while True:
         phase = participant(combat, target).get("phase")
         used, once = _weakness(scene, target, weakness)
@@ -302,7 +316,8 @@ def attack(scene: Scene, target_ref: str, *, weakness: str = "", keep: bool = Fa
         if used:
             _weakened(scene, target, used, weakness, blow)
         _after(scene)
-        if (not keep or scene.ended or not _standing(scene, target) or hero_turn.left(combat) < price
+        struck += 1
+        if (not keep or struck == blows or scene.ended or not _standing(scene, target) or hero_turn.left(combat) < price
                 or participant(combat, target).get("phase") != phase
                 or manner(scene, target) != how  # the last shot is gone, or the weapon wants reloading
                 or gets_there(scene, target, ranged=how.ranged, squares=how.squares)[0]):
@@ -325,7 +340,12 @@ def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, pr
         return "One ability that strikes is all a turn holds: strike, or use another kind."
     if effect.aimed and effect.power and effect.power.own:
         return _own_power(scene, target_ref, effect, effect.power, name=name, price=price, to=to)
-    mended = ally_named(combat, target_ref) if effect.heal or effect.clears else ""
+    mended = ally_named(combat, target_ref, beside=True) if effect.heal or effect.clears else ""
+    if (effect.heal and target_ref not in {"", "player"} and not mended and not effect.strikes and not effect.aimed
+            and not effect.hinder and not meant(combat, target_ref)):
+        # Meant for someone it can't mend: never spent on the hero instead. A foe is only the one a fight's card names
+        # with every ability, so the hero mends.
+        return f"{name} mends only you and those who fight beside you."
     target = target_for(scene, "" if mended else target_ref, effect)
     how = manner(scene, target, effect) if effect.strikes else Manner()
     if hero_turn.times(combat, f"ability:{name}") >= max(1, effect.a_turn):
@@ -600,7 +620,7 @@ def close_in(scene: Scene, target_ref: str) -> str:
     if distance.waiting(combat, target):
         return gets_there(scene, target, ranged=False)[0]
     if distance.in_reach(combat, target):
-        return f"You can reach {called(combat, target)} from here: strike it."
+        return f"You can reach {called(combat, target)} from here: strike {_them(combat, target)}."
     if held_fast(scene):
         return PINNED
     if not scene.on_map:
@@ -646,7 +666,7 @@ def charge(scene: Scene, target_ref: str, *, weakness: str = "") -> str:
         if way is None:
             return f"There is no way to {called(combat, target)}."
         if way.cost > points.CHARGE_SQUARES:
-            return f"{called(combat, target, subject=True)} is too far off to charge: close in on it first."
+            return f"{called(combat, target, subject=True)} is too far off to charge: close in on {_them(combat, target)} first."
         refusal = _walks(scene, way.path)
         if refusal:
             return refusal

@@ -72,7 +72,7 @@ def test_an_author_writes_how_the_world_plays_and_the_next_campaign_plays_it(tmp
     assert not first["saved"] and first["published_revision"] is not None
     lore = {"economy": "authored", "routines": "authored", "knowledge": "authored", "pressures": "authored",
             "bestiary": "authored", "quests": "authored", "fact_effects": "authored", "group_members": "authored",
-            "budgets": "derived", "deed_facts": "derived"}
+            "budgets": "derived", "deed_facts": "derived", "place_works": "derived"}
     # Aurelia's author wrote every section: its shops, its people's days and what they know, its pressures, its
     # creatures' numbers and its quests' steps.
     assert first["readiness"]["published"] == lore
@@ -125,3 +125,43 @@ def test_an_author_writes_how_the_world_plays_and_the_next_campaign_plays_it(tmp
         work.rollback()
     release = WorldReleaseDocument.model_validate(max(releases, key=lambda row: int(row["release"]))["document"])
     assert release_launch_findings(revision, release) == ()
+
+
+def test_a_worlds_professions_are_kept_while_another_section_is_changed(tmp_path, monkeypatch) -> None:
+    """professions.md, section 11: written and published, then a save of another section and a draft from before."""
+    from app.apps.rpg.genesis.worlds.play_section_authoring import (
+        publish_play_sections, read_play_sections, save_play_sections)
+    from app.apps.rpg.genesis.worlds.play_section_publication import PLAY_SECTIONS_KEY
+    from app.apps.rpg.genesis.worlds.world_adoption import adopt_shared_world
+    from app.apps.rpg.genesis.worlds.world_bundle_import import import_world_bundle
+
+    monkeypatch.setenv("OMNIX_RESOURCES_DIR", str(tmp_path))
+    world_id = f"world:aurelia-trades-{uuid.uuid4().hex[:10]}"
+    adopt_shared_world(world_id, bundle_sha256=import_world_bundle(_aurelia_bundle(), target_world_id=world_id)["bundle_sha256"])
+    first = read_play_sections(world_id)
+    place, bow = first["references"]["places"][0]["id"], next(
+        row["id"] for row in first["references"]["items"] if "crossbow" in row["name"].lower())
+    section = {
+        "trade_words": {"carpentry": "bowyery"},
+        "recipes": [{"makes": {"item_id": bow}, "goods": [{"group": "timber", "share": 1000}], "note": "Seasoned a year."}],
+        "yields": [{"place": place, "goods": [{"good": "timber"}]}],
+        "finds": [{"place": place, "things": [{"item_id": bow, "weight": 2, "once": True}]}]}
+    saved = save_play_sections(world_id, expected_content_hash=first["content_hash"],
+                               document={**first["document"], "professions": section})
+    assert saved["findings"] == [] and saved["unpublished"]
+    published = publish_play_sections(world_id)
+    written = published["document"]["professions"]
+    assert not published["unpublished"] and written["recipes"][0]["note"] == "Seasoned a year."
+
+    other = save_play_sections(world_id, expected_content_hash=published["content_hash"],
+                               document={**published["document"], "routines": published["document"]["routines"][1:]})
+    assert other["unpublished"] and other["document"]["professions"] == written
+    # A draft from before there was such a section, with one recipe added in the editor: the others are still there.
+    with unit_of_work() as work:
+        world = work.world_scenarios.get_world(current_tenant(), world_id)
+        metadata = dict(world["metadata"])
+        older = {key: value for key, value in metadata[PLAY_SECTIONS_KEY]["document"].items() if key != "professions"}
+        work.world_scenarios.replace_world_metadata(current_tenant(), world_id, {**metadata, PLAY_SECTIONS_KEY: {"document": older}})
+        work.commit()
+    opened = read_play_sections(world_id)
+    assert opened["document"]["professions"] == written and opened["findings"] == []

@@ -112,6 +112,7 @@ def validate_release_bindings(
 def release_launch_findings(
     world_revision: WorldRevisionDocument,
     release: WorldReleaseDocument,
+    world: Mapping[str, Any] | None = None,
 ) -> tuple[str, ...]:
     bound = {binding.map_id for binding in release.map_bindings}
     findings: list[str] = []
@@ -124,13 +125,15 @@ def release_launch_findings(
         readiness = str(requirement.get("simulation_readiness") or "semantic")
         if readiness in {"stub", "semantic", "failed"} or map_id not in bound:
             findings.append(f"map_not_launch_ready:{map_id}")
-    findings.extend(play_section_release_findings(world_revision))
+    findings.extend(play_section_release_findings(world_revision, world))
     return tuple(sorted(set(findings)))
 
 
-def play_section_release_findings(world_revision: WorldRevisionDocument) -> tuple[str, ...]:
+def play_section_release_findings(world_revision: WorldRevisionDocument,
+                                  world: Mapping[str, Any] | None = None) -> tuple[str, ...]:
     """How the world says it plays (economy, routines, knowledge, pressures, bestiary) must be valid and refer to
-    people, places and items it has (RQ-2.0); a world without those sections is played from its lore."""
+    people, places and items it has (RQ-2.0); a world without those sections is played from its lore. ``world``: the
+    world the revision is of, whose atlas its settlements' grounds are read from."""
     from app.apps.rpg.rules.lines import findings as line_findings
 
     from .intrigue_checks import intrigue_findings
@@ -155,7 +158,28 @@ def play_section_release_findings(world_revision: WorldRevisionDocument) -> tupl
         locations=locations,
     ) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
                                 regions) + _kin_findings(canon) + ward_findings(canon, locations) + intrigue_findings(
-                                    canon, parse_play_sections(canon)[0], locations, routes)
+                                    canon, parse_play_sections(canon)[0], locations, routes) + _place_works_findings(world_revision, world)
+
+
+def _place_works_findings(world_revision: WorldRevisionDocument, world: Mapping[str, Any] | None) -> tuple[str, ...]:
+    """Its buildings and works (building-and-places.md, section 12), against the ground a launch gives its places."""
+    section = dict(world_revision.canon or {}).get("place_works")
+    if not section:
+        return ()
+    from app.apps.rpg.rules.places import authored
+
+    from .published_opening_state import grounded_world
+
+    return authored.findings(section, grounded_world(world_revision, world or {}))
+
+
+def place_works_release_notes(world_revision: WorldRevisionDocument, world: Mapping[str, Any]) -> tuple[str, ...]:
+    """What a release reports of its buildings and works without refusing (building-and-places.md, section 12)."""
+    from app.apps.rpg.rules.places import authored
+
+    from .published_opening_state import grounded_world
+
+    return authored.notes(dict(world_revision.canon or {}).get("place_works"), grounded_world(world_revision, world))
 
 
 def belief_release_notes(world_revision: WorldRevisionDocument) -> tuple[str, ...]:
@@ -201,10 +225,11 @@ def certify_world_release(
     world_revision: WorldRevisionDocument,
     release: WorldReleaseDocument,
     definitions: Mapping[str, GridMapDefinition],
+    world: Mapping[str, Any] | None = None,
 ) -> WorldReleaseDocument:
     release = refresh_release_runtime_artifacts(world_revision, release)
     validate_release_bindings(world_revision, release, definitions)
-    findings = release_launch_findings(world_revision, release)
+    findings = release_launch_findings(world_revision, release, world)
     certification = dict(release.certification)
     existing = [str(item) for item in certification.get("missing_requirements") or ()]
     missing = sorted(set((*existing, *findings)))

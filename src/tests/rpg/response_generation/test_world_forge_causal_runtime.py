@@ -17,7 +17,7 @@ def _planning_topics(trend: str = "escalating"):
         "present_day_state": {
             "state": {
                 "ent:regions:001": {
-                    "political_stability": 60,
+                    "political_stability": 80,
                     "trade_access": 50,
                     "resource_access": 70,
                     "population_index": 55,
@@ -72,7 +72,7 @@ def test_runtime_tick_emits_aggregate_and_propagated_status_event() -> None:
     assert advanced["last_tick"] == 1
     assert advanced["pressure_statuses"] == {"pressure:001": "escalated"}
     assert advanced["state"]["cells"]["pressure:001"]["values"]["pressure_severity"] == 33
-    assert advanced["state"]["cells"]["ent:regions:001"]["values"]["political_stability"] == 56
+    assert advanced["state"]["cells"]["ent:regions:001"]["values"]["political_stability"] == 76
 
 
 def test_escalation_event_is_not_repeated_on_later_ticks() -> None:
@@ -157,3 +157,16 @@ def test_a_long_running_world_keeps_its_recent_history_and_still_replays() -> No
     assert runtime["initial_state"] != bootstrap_causal_runtime(_planning_topics())["initial_state"]  # rolled forward
     replayed = replay_causal_events(runtime["initial_state"], runtime["events"])
     assert replayed["state_hash"] == runtime["state"]["state_hash"]
+
+
+def test_a_governed_worlds_history_replays_and_stays_bounded() -> None:
+    """Politics' stability drift is its own revision of the state: replayed as one batch with the pressures' changes,
+    no history added up, so a played campaign kept every event it had (a thousand, six megabytes)."""
+    from app.apps.rpg.world.causal_runtime import MAX_KEPT_EVENTS
+
+    runtime = bootstrap_causal_runtime(_planning_topics())
+    for tick in range(1, 40):
+        runtime, _ = advance_causal_runtime(runtime, tick=tick, stability_targets={"ent:regions:001": 90.0})
+    assert len(runtime["events"]) <= MAX_KEPT_EVENTS
+    assert any(delta["source_kind"] == "politics" for event in runtime["events"] for delta in event["deltas"])
+    assert replay_causal_events(runtime["initial_state"], runtime["events"]) == runtime["state"]

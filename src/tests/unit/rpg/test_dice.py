@@ -47,6 +47,16 @@ def test_a_checks_die_is_its_record() -> None:
     assert shown["label"] == "Climb" and shown["chosen"] is True
 
 
+def test_talking_a_crowd_round_tells_what_the_crowd_does() -> None:
+    from tests.unit.rpg.test_trade_rule import _campaign
+
+    simulation = _campaign()["simulation_state"]
+    tried = [check(simulation, kind, "", turn_key=str(key)) for kind in ("persuade", "intimidate", "deceive")
+             for key in range(12)]
+    assert all(done.lines[1].startswith("You put it to them. They ") for done in tried)
+    assert not any("the them" in line.casefold() for done in tried for line in done.lines)
+
+
 def test_a_forages_die_is_the_roll_its_line_tells() -> None:
     from tests.unit.rpg.test_needs_over_time import _campaign
 

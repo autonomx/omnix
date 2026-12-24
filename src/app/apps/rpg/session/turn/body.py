@@ -89,15 +89,11 @@ def body_step(document: dict[str, Any], *, spans: list[tuple[int, str]], turn_ke
     for index, (minutes, activity) in enumerate(spans):
         simulation = _d(_sections.simulation_state_of(document))
         if not fighting and not away:  # the members eat from the pack as they need to (party.md, 4)
-            meals: list[tuple[str, str]] = []
-            fed, _used = survival.provisions(simulation, minutes=minutes, activity=activity, now=now + ran,
-                                             roll_key=f"{turn_key}:members{index}", hero=False, fed_members=meals)
-            if fed:
-                document, _ = reduce(document, fed)
-                changes += fed
-                said += [f"{who} eats {what} from your pack." if what != "waterskin"
-                         else f"{who} drinks from your waterskin." for who, what in meals]
-                simulation = _d(_sections.simulation_state_of(document))
+            document, fed, words = members_fed(document, minutes=minutes, activity=activity, now=now + ran,
+                                               roll_key=f"{turn_key}:members{index}")
+            changes += fed
+            said += words
+            simulation = _d(_sections.simulation_state_of(document))
         lived = survival.elapse(simulation, now=now + ran, minutes=minutes, activity=activity, turn_key=turn_key,
                                 segment=f"body{index}", in_fight=fighting)
         document, _ = reduce(document, lived.changes)
@@ -113,6 +109,22 @@ def body_step(document: dict[str, Any], *, spans: list[tuple[int, str]], turn_ke
         if slept.changes:
             return BodyStep([*changes, *slept.changes], [*said, *slept.lines], minutes=slept.minutes, died=slept.died)
     return BodyStep(changes, said)
+
+
+def members_fed(document: dict[str, Any], *, minutes: int, activity: str, now: int, roll_key: str
+                ) -> tuple[dict[str, Any], list[StateChange], list[str]]:
+    """The members with the hero eat and drink from the pack as a stretch of ``minutes`` asks (party.md, 4): the
+    document after it, the changes and their words."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+
+    meals: list[tuple[str, str]] = []
+    fed, _used = survival.provisions(_d(_sections.simulation_state_of(document)), minutes=minutes, activity=activity,
+                                     now=now, roll_key=roll_key, hero=False, fed_members=meals)
+    if not fed:
+        return document, [], []
+    said = [f"{who} eats {what} from your pack." if what != "waterskin" else f"{who} drinks from your waterskin."
+            for who, what in dict.fromkeys(meals)]
+    return reduce(document, fed)[0], fed, said
 
 
 def forced_sleep(document: dict[str, Any], *, now: int, turn_key: str, stop_at: str = "") -> BodyStep:
@@ -156,8 +168,32 @@ def body_said(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
     if now == was:
         return []
     if not now:
-        return ["You are no longer hungry, thirsty or tired."]
+        # what went, by name: a good meal wearing off said "no longer hungry, thirsty or tired", close to its opposite
+        eased = [word for word in was if word != "well fed"]
+        return [f"You are no longer {' or '.join(', '.join(eased).rsplit(', ', 1))}." if eased
+                else "The good of your last meal has worn off."]
     return [f"You are {_listed(now)}."]
+
+
+_GOING = {"hunger": ("food", "eat"), "thirst": ("water", "drink")}
+
+
+def drained_said(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
+    """What going without took of the hero's health, when it is a tenth of it or has just begun: a night's sleep took 66
+    of 145 beside a town's free water, told as "parched and weakened"."""
+    from app.apps.rpg.rules.combat.fighters import hero_hp
+    from app.apps.rpg.rules.routines import hero_location
+
+    was, now = (_d(_sections.simulation_state_of(document)) for document in (before, after))
+    stages, had = survival.stages(now), survival.stages(was)
+    need = next((need for need in ("thirst", "hunger") if stages[need] == 4), "")
+    lost, most = hero_hp(was)[0] - hero_hp(now)[0], max(1, hero_hp(now)[1])
+    if not need or lost <= 0 or (had[need] == 4 and lost * 10 < most):
+        return []
+    what, do = _GOING[need]
+    free = need == "thirst" and survival.fills_freely(now, hero_location(now))
+    return [f"Going without {what} is eating at your health: {do} soon, or you will die of it."
+            + (" There is water here for the taking." if free else "")]
 
 
 def members_said(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
@@ -178,5 +214,5 @@ def _listed(words: list[str]) -> str:
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
 
-__all__ = ["ACTIVITY", "BodyStep", "body_said", "body_step", "forced_sleep", "in_fight", "lived_through",
-           "members_said", "spans"]
+__all__ = ["ACTIVITY", "BodyStep", "body_said", "body_step", "drained_said", "forced_sleep", "in_fight",
+           "lived_through", "members_fed", "members_said", "spans"]

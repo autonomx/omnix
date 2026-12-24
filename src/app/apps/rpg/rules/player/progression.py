@@ -33,8 +33,6 @@ DISCOVERY_XP = 15  # the first visit to a named place
 QUEST_STEP_XP = 50  # a quest that names no experience pays this for each of its places (tuned, RQ-5.3)
 CHECK_XP = ((22, 35), (16, 20), (13, 10), (0, 5))  # a check passed: by difficulty, heroic to easy
 ATTRIBUTES = _tree.ATTRIBUTES
-GROWTH_HINT = ('You have points to spend: a skill\'s rank ("put a point in stealth"), an ability ("learn Aimed Shot"), '
-               'or an attribute ("raise strength"). The growth tree shows them all.')
 
 
 @dataclass(frozen=True)
@@ -43,6 +41,16 @@ class Growth:
     lines: list[str]
     refused: bool = False
     detail: dict[str, Any] = field(default_factory=dict)
+
+
+def growth_hint(player: Mapping[str, Any]) -> str:
+    """How points are spent, in the words that spend them, with a skill of the hero's own as the example (the
+    playtest: "put a point in stealth" was offered to a hero whose world has no such skill, and refused)."""
+    skills = [(_tree.hero_rank(_d(row)), _s(_d(row).get("name")) or _s(skill_id).replace("_", " "))
+              for skill_id, row in _d(player.get("skills")).items()]
+    example = f' ("put a point in {max(skills, key=lambda row: row[0])[1]}")' if skills else ""
+    return (f'Points are spent on a skill\'s rank{example}, an ability ("learn" and its name), or an attribute '
+            '("raise strength"). The growth tree shows them all.')
 
 
 def xp_to_next(level: int) -> int:
@@ -104,7 +112,7 @@ def gain(simulation: Mapping[str, Any], amount: int) -> tuple[list[StateChange],
             unspent_skill_points=int(player.get("unspent_skill_points") or 0), points_gained=points,
             max_hp_gain=risen * growth["hp"], max_stamina_gain=risen * growth["stamina"],
             max_mana_gain=risen * growth["mana"]))
-        lines += [f"You reach level {level}, and gain {points} points to spend ({waiting} waiting).", GROWTH_HINT]
+        lines += [f"You reach level {level}, and gain {points} points to spend ({waiting} waiting).", growth_hint(player)]
         from app.apps.rpg.rules.party.growth import levelled
 
         grown, said = levelled(simulation, level)  # the members follow, one level behind (party.md, 5)
@@ -256,6 +264,39 @@ def attribute_pools(player: Mapping[str, Any], stats_after: Mapping[str, Any]) -
     return {pool: gained * (after[pool] - before[pool]) for pool in before}
 
 
+def spend_times(document: Mapping[str, Any], choice: str, times: int | None) -> Growth:
+    """The same buy as many times as the line says ("I put 2 points into strength"), each on what the last left, up to
+    the first the hero cannot have, which says what it still needs. Several choices joined by "+" are bought in turn:
+    one that can't be had says so, and the others are bought."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+
+    if "+" in _s(choice):
+        each = _s(choice).split("+")
+        every: list[Growth] = []
+        for one in each:
+            every.append(spend_times(document, one, times))
+            if every[-1].changes:
+                document, _applied = reduce(document, every[-1].changes)
+        had = [row for row in every if not row.refused]
+        return Growth([change for row in every for change in row.changes], [line for row in every for line in row.lines],
+                      refused=not had, detail=(had or every)[-1].detail)
+
+    grown = spend(document, choice)
+    if grown.refused or _s(choice).partition(":")[0] not in {"skill", "attribute"}:
+        return grown
+    changes, lines, detail = list(grown.changes), list(grown.lines), grown.detail
+    after = document
+    for _ in range(min(int(times or 1), 20) - 1):
+        after, _applied = reduce(after, grown.changes)
+        grown = spend(after, choice)
+        lines += grown.lines
+        if grown.refused:
+            break
+        changes += grown.changes
+        detail = grown.detail
+    return Growth(changes, lines, detail=detail)
+
+
 def spend(document: Mapping[str, Any], choice: str) -> Growth:
     """Points spent as the reading (or the tree view) names it: "skill:<id>" its next rank, "ability:<id>",
     "attribute:<name>" +1. Refused, with what it still needs, when it cannot be bought now."""
@@ -311,7 +352,7 @@ def spend(document: Mapping[str, Any], choice: str) -> Growth:
                       [f"You spend a point: your {value} rises to {raised}."
                        + (f" For the levels you have gained: {grew}." if grew else "")],
                       detail={"choice": "attribute", "attribute": value})
-    return Growth([], [GROWTH_HINT], refused=True)
+    return Growth([], [growth_hint(player)], refused=True)
 
 
 def growth_choices(document: Mapping[str, Any]) -> list[str]:
@@ -324,7 +365,32 @@ def growth_choices(document: Mapping[str, Any]) -> list[str]:
             *(f"attribute:{name}" for name in ATTRIBUTES if not attribute_needs(player, name))]
 
 
-__all__ = ["ATTRIBUTES", "DISCOVERY_XP", "GROWTH_HINT", "QUEST_STEP_XP", "SKILL_RANK_MAX", "Growth", "ability_needs",
+def points_buy(document: Mapping[str, Any]) -> str:
+    """What the hero's points buy now, by name, for the answer to "what can I learn?"; "" when nothing."""
+    tree, player, _state = _sheet(document)
+    skills, abilities = _d(player.get("skills")), _tree.abilities(tree)
+    said: dict[str, list[str]] = {"skill": [], "ability": [], "attribute": []}
+    for choice in growth_choices(document):
+        kind, _, value = choice.partition(":")
+        if kind == "skill":
+            row = _d(skills.get(value))
+            said[kind].append(f"{_s(row.get('name')) or value} rank {_tree.hero_rank(row) + 1}")
+        elif kind == "ability":
+            row = _d(abilities.get(value))
+            cost = _tree.ability_cost(row)
+            said[kind].append(f"{_s(row.get('name')) or value} ({cost} point{'' if cost == 1 else 's'})")
+        else:
+            said["attribute"].append(value)
+    parts = [", ".join(said["skill"]), "the abilit" + ("ies " if len(said["ability"]) > 1 else "y ")
+             + ", ".join(said["ability"]) if said["ability"] else "",
+             "+1 to " + ", ".join(said["attribute"]) if said["attribute"] else ""]
+    if not any(parts):
+        return ""
+    waiting = "" if said["skill"] or not skills else " No skill has the practice for its next rank yet: use one to earn it."
+    return f"Your points buy now: {'; '.join(part for part in parts if part)}.{waiting}"
+
+
+__all__ = ["ATTRIBUTES", "DISCOVERY_XP", "QUEST_STEP_XP", "SKILL_RANK_MAX", "Growth", "ability_needs",
            "attribute_pools",
-           "attribute_needs", "check_xp", "gain", "growth_choices", "growth_of", "level_growth", "modifier", "practice",
-           "practiced_to", "skill_needs", "spend", "xp_to_next"]
+           "attribute_needs", "check_xp", "gain", "growth_choices", "growth_hint", "growth_of", "points_buy", "level_growth", "modifier", "practice",
+           "practiced_to", "skill_needs", "spend", "spend_times", "xp_to_next"]

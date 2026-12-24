@@ -49,9 +49,11 @@ manipulation of the scene). Skills: persuasion (persuade, deceive), intimidation
 athletics (climb), investigation (recall lore, search, notice); attributes charisma, strength, dexterity,
 intelligence, wisdom (modifier (score - 10) // 2). A target's difficulty is its world record's `check_difficulty`
 (a label or a number, or one per kind). Consequences: persuade +10 / +5 / +2 / -5 regard by band; intimidate 0 / -3
-/ -5 / -10; deceive 0 / 0 / -2 / -15; sneak or a lock that fails costs those present 5 or 2 regard; a climb at a
+/ -5 / -10; deceive 0 / 0 / -2 / -15 (aimed at a crowd or a group, whoever of it is here gives way or does not,
+and no one's regard moves); sneak or a lock that fails costs those present 5 or 2 regard; a climb at a
 cost or failed costs 3 or 6 health; recalled lore tells a creature's tags and, on a success, its weakness; a search
-or notice tells what lies here. Each check takes 10 minutes (20 where it says so). `CheckResolved` keeps the last 20
+or notice tells what lies here, and a notice among people overhears the word going about (news-and-reputation.md,
+section 7). What gives a clumsy try away is seen by the awake only. Each check takes 10 minutes (20 where it says so). `CheckResolved` keeps the last 20
 checks (`simulation_state.checks`), which a retry is judged against. Not yet: the shopkeeper's discount, the
 pressure a noise raises, lore as `KnowledgeShared`, the outcome card's roll (RQ-7.2).
 

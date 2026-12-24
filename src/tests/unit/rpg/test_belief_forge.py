@@ -62,6 +62,7 @@ def test_a_forged_draft_is_kept_to_what_the_import_holds() -> None:
     _faith(canon, "faith:ember", {
         "kind": "faith", "tenets": {"mercy": "for", "honesty": "against", "greed": "for"},
         "taboos": ["work_on_rest_day", "kill_in_sacred_place"], "rites": ["service", "confession", "dance"],
+        "officiant_roles": ["Flamekeeper"],
         "penances": ["pilgrimage"], "rest_day": {"weekday": 2, "name": "Emberday"},
         "observance_places": [{"location": places[0], "primary": False, "pilgrimage": False},
                               {"location": "place:nowhere", "primary": True}],
@@ -74,6 +75,7 @@ def test_a_forged_draft_is_kept_to_what_the_import_holds() -> None:
     ember = next(row for row in belief["creeds"] if row["id"] == "faith:ember")
     # a taboo no no-work day triggers, a confession with no penance it can set: mended, not refused
     assert ember["taboos"] == ["kill_in_sacred_place"] and "confession" not in ember["rites"]
+    assert ember["officiant_roles"] == ["Flamekeeper"]
     assert ember["observance_places"] == [{"location": places[0], "primary": True, "pilgrimage": False}]
     ash = next(row for row in belief["creeds"] if row["id"] == "faith:sect")
     assert ash["observance_places"] == [] and ash["relations"] == [{"heresy_of": "faith:ember"}]  # the place is Ember's

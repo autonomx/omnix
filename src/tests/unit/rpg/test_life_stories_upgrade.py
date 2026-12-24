@@ -1,4 +1,4 @@
-"""Version 74 of a saved game (docs/rpg/design/life-stories-next.md, section 7): the stories of an older one get the
+"""Version 76 of a saved game (docs/rpg/design/life-stories-next.md, section 7): the stories of an older one get the
 thing they are about, and what their turning points mean for it."""
 from __future__ import annotations
 

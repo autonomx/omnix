@@ -101,8 +101,23 @@ def _to_v73_life_stories(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
-def _to_v74_a_storys_concern(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 74 (docs/rpg/design/life-stories-next.md, section 7): what each life story is about now, and what the
+def _to_v74_place_works(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 74 (docs/rpg/design/building-and-places.md, section 14): the world's buildings, all of them sound
+    (``session/upgrades/place_works.py``)."""
+    from app.apps.rpg.session.upgrades.place_works import upgrade_place_works
+
+    return upgrade_place_works(document)
+
+
+def _to_v75_trades(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 75 (docs/rpg/design/professions.md, section 10.1): the hero's trades (``session/upgrades/trades.py``)."""
+    from app.apps.rpg.session.upgrades.trades import upgrade_trades
+
+    return upgrade_trades(document)
+
+
+def _to_v76_a_storys_concern(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 76 (docs/rpg/design/life-stories-next.md, section 7): what each life story is about now, and what the
     turning points no chapter has told mean for it (``session/upgrades/life_stories.py``)."""
     from app.apps.rpg.session.upgrades.life_stories import upgrade_life_stories
 
@@ -122,7 +137,9 @@ SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (71, _to_v71_deep_quests),
     (72, _to_v72_intrigue),
     (73, _to_v73_life_stories),
-    (74, _to_v74_a_storys_concern),
+    (74, _to_v74_place_works),
+    (75, _to_v75_trades),
+    (76, _to_v76_a_storys_concern),
 )
 
 __all__ = ["SINCE_62"]

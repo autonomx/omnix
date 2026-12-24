@@ -386,7 +386,8 @@ def _publish_repaired_world(
         from .approved_inventions import approved_inventions
 
         revision, release = merge_authored_play_sections(revision, release, authored_play_sections(world),
-                                                         approved_inventions(world), priced=names_prices(world))
+                                                         approved_inventions(world), priced=names_prices(world),
+                                                         world=world)
         compiled = WorldGenerationPublication(
             world_revision=revision,
             world_release=release,

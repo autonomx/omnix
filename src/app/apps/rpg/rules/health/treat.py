@@ -39,6 +39,7 @@ TREATMENTS = (DRESS, SET, NURSE, DOSE, EXAMINE)
 WHICH = "Do you dress a wound, set a limb, nurse, give a remedy, or look them over?"
 DIFFICULTY = {DRESS: 10, SET: 13, NURSE: 12, EXAMINE: 10}
 NURSE_GRAVE = 14
+INFIRMARY = 2  # easier, for the hero and a healer alike, in a settlement with one (building-and-places.md, 10.1)
 MINUTES = {DRESS: 15, SET: 30, NURSE: 60, DOSE: 5, EXAMINE: 10}
 SUPPLY = {DRESS: BANDAGE, SET: SPLINT}
 HEALER_BONUS = 6 + 2  # their craft, and the kit every healer carries
@@ -50,6 +51,7 @@ _WORST = {C.GRAVE: 0, C.SICK: 1, C.RECOVERING: 2}
 # Other words for a kind than the world's own name for it and its plain one. A symptom ("a cough") names none.
 _ALSO = {"fever": ("fever",), "cough": ("consumption",), "enteric": ("flux", "dysentery", "bloody flux"),
          "rot": ("rot",), "bite": ("rabies",), "infection": ("infection", "infected wound", "blood poisoning")}
+_FEVER = "fever"
 _Row = Mapping[str, Any]
 _Changed = tuple[_Row, "_Row | None"]  # a row as it was and as it is; None: gone
 
@@ -186,6 +188,17 @@ def _ill_with(who: _Patient, treatment: str, named: str, now: int) -> tuple[dict
     return (waiting, "") if waiting is not None else (None, _nothing(who, living, now))
 
 
+def _meant(simulation: _Row, who: _Patient, ailment: str, now: int) -> str:
+    """The kind of illness some words name for this patient. A "fever" is also what most of them feel like: one whose
+    illness is known to be another is nursed for that one ("treat Rhee's fever", of a wound found to have festered)."""
+    named = kind_named(simulation, ailment)
+    showing = [course for course in _living(who.rows, now) if _shows(course, now)]
+    if (named != _FEVER or _phrase(ailment) != _FEVER or not showing
+            or any(course.get("known") is not True or course.get("illness") == _FEVER for course in showing)):
+        return named
+    return ""
+
+
 def _limb(who: _Patient, ailment: str) -> tuple[dict[str, Any] | None, str]:
     """The limb one setting sets, or why none: the one named, else the earliest taken that can be set."""
     broken = [row for row in injuries.held(who.rows) if injuries.INJURIES[row["kind"]].limb]
@@ -215,14 +228,27 @@ def _wound(who: _Patient) -> tuple[dict[str, Any] | None, str]:
 
 def _aim(simulation: _Row, who: _Patient, treatment: str, ailment: str, now: int
          ) -> tuple[dict[str, Any] | None, str, int]:
-    """What a rolled treatment goes to, why it goes to nothing, and how hard it is."""
+    """What a rolled treatment goes to, why it goes to nothing, and how hard it is: less in a settlement with an
+    infirmary."""
+    target, why, difficulty = _aimed(simulation, who, treatment, ailment, now)
+    return target, why, max(0, difficulty - _infirmary(simulation))
+
+
+def _infirmary(simulation: _Row) -> int:
+    from app.apps.rpg.rules.places import standing
+
+    return INFIRMARY if standing.stands_at(simulation, routines.hero_location(simulation), standing.INFIRMARY) else 0
+
+
+def _aimed(simulation: _Row, who: _Patient, treatment: str, ailment: str, now: int
+           ) -> tuple[dict[str, Any] | None, str, int]:
     if treatment == DRESS:
         return *_wound(who), DIFFICULTY[DRESS]
     if treatment == SET:
         return *_limb(who, ailment), DIFFICULTY[SET]
     if treatment == EXAMINE:
         return None, "", DIFFICULTY[EXAMINE]
-    target, why = _ill_with(who, NURSE, kind_named(simulation, ailment), now)
+    target, why = _ill_with(who, NURSE, _meant(simulation, who, ailment, now), now)
     if target is None and who.hero and C.flux(simulation, now) and not any(_shows(row, now) for row in C.courses(who.rows)):
         return None, "It is bad food or water, and will be gone within the day.", 0
     if target is not None and C.stage(target, now) == C.WAITING:
@@ -381,7 +407,7 @@ def _which_remedy(simulation: _Row, course: _Row | None, named: str) -> tuple[di
 
 def _dose(simulation: _Row, who: _Patient, ailment: str, now: int, item: _Row | None) -> Treated:
     """A remedy by the hero's own hand (section 5): no roll, and what it did is said only if it can be seen."""
-    named = made_for(simulation, item) if item is not None else kind_named(simulation, ailment)
+    named = made_for(simulation, item) if item is not None else _meant(simulation, who, ailment, now)
     course, why = _ill_with(who, DOSE, named, now)
     flux = who.hero and C.flux(simulation, now)
     if course is None and not flux:
@@ -542,7 +568,7 @@ class _Asked:
 def _asked_dose(ask: _Asked, ailment: str) -> Treated:
     """A healer's dose: a look that finds everything, then one remedy, or none (section 6's table)."""
     simulation, who, now = ask.simulation, ask.who, ask.now
-    living, remedies, named = _living(who.rows, now), _remedies(simulation), kind_named(simulation, ailment)
+    living, remedies, named = _living(who.rows, now), _remedies(simulation), _meant(simulation, who, ailment, now)
 
     def takes(course: _Row) -> bool:
         return C.stage(course, now) == C.WAITING or _takes(course, DOSE, now)
@@ -566,7 +592,7 @@ def _asked_dose(ask: _Asked, ailment: str) -> Treated:
     dose_fee, look_fee = fee(simulation, ask.healer, DOSE), fee(simulation, ask.healer, EXAMINE)
     if refused := ask.barred(dose_fee if known else max(dose_fee, look_fee)):
         return refused
-    band, figures = ask.roll(EXAMINE, DIFFICULTY[EXAMINE])
+    band, figures = ask.roll(EXAMINE, DIFFICULTY[EXAMINE] - _infirmary(simulation))
     found = _known(who, now)
     lines = [f"{ask.name} looks {who.says('you', '{}')} over ({figures}).", _seen(simulation, who, _after(who, found), now)]
     minutes, notes, supply = _took(EXAMINE, band), [], ""

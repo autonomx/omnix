@@ -75,3 +75,23 @@ def test_an_offers_line_written_without_its_mark_is_still_the_reading_never_thei
     assert answer.strip() == "Sit, then." and reading == [{"thing": "a seat", "holds": 1}]
     assert dialogue._spoken('He nods. "Fine."\n{"off') == 'He nods. "Fine."'  # never shown as it grows
     assert dialogue._spoken('He nods. "Fine."') == 'He nods. "Fine."'
+
+
+def test_asked_about_their_own_trouble_they_ask_for_the_help_they_want() -> None:
+    """The Vesper playthrough: Juno Rask told of the shift nobody worked, and never asked for help finding out."""
+    from app.apps.rpg.rules.dialogue.plan import build_plan
+    from .test_dialogue_plan import ORIK, _simulation
+
+    simulation = _simulation()
+    world = simulation["world_model"]
+    world["knowledge"] = [{"npc_id": ORIK, "facts": [
+        {"fact_id": "orik-barge", "text": "A barge came in unlogged.", "shares": "freely", "topics": ["barge", "night log"]},
+        {"fact_id": "orik-ale", "text": "The ale is thin.", "shares": "freely", "topics": ["ale", "barge"]}]}]
+    world["quests"] = {"quest:barge": {"quest_id": "quest:barge", "title": "The Barge Nobody Saw", "giver_id": ORIK,
+                                       "objective": "Find out who struck it from the night log"}}
+    asked = build_plan(simulation, ORIK, "What about that barge?", topics=("orik-barge",))
+    assert asked is not None and asked.quest_offer["quest_id"] == "quest:barge"
+    assert build_plan(simulation, ORIK, "How is the ale?", topics=("orik-ale",)).quest_offer == {}  # one word shared
+    assert build_plan(simulation, ORIK, "Good evening.").quest_offer == {}
+    world["quests"]["quest:barge"]["giver_id"] = "npc:somebody_else"
+    assert build_plan(simulation, ORIK, "And the barge?", topics=("orik-barge",)).quest_offer == {}  # another's to ask

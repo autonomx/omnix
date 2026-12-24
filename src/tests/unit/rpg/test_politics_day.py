@@ -165,11 +165,37 @@ def test_a_crackdown_steps_the_law_up_and_sets_a_curfew_at_night_out_of_doors() 
     minute = (document["runtime_state"]["day_turned"] * DAY) + 23 * 60
     if here and curfew_at(simulation, here):
         acts = out_after_curfew(simulation, minute=minute)
-        from app.apps.rpg.rules import ways
+        from app.apps.rpg.rules import weather
 
-        outdoors = not ways.indoors(simulation["world_model"], here)
+        outdoors = not weather.sheltered(simulation, here)
         assert bool(acts) == outdoors
     assert out_after_curfew(simulation, minute=minute - 12 * 60) == []  # by day
+
+
+def test_a_place_its_world_says_is_indoors_is_indoors_for_the_curfew_and_the_narrator() -> None:
+    """A club authored ``exposure: indoor`` on no building land: the weather kept off it, but the narrator told wind and
+    morning light there, and a curfew would have caught whoever sat in it."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime.curfew import out_after_curfew
+    from app.apps.rpg.rules.politics.day import _policies
+    from app.apps.rpg.rules.politics.effective import curfew_at
+    from app.apps.rpg.session.scene_telling import moment
+
+    document = _governed()
+    square = I.law_places(document["simulation_state"], COUNCIL)[0]
+    document, _ = reduce(document, [c.PolicyDecided(
+        polity_id=COUNCIL, day=1, decision={"outcome": "passed", "proposal": "crackdown"},
+        policies=_policies(document["simulation_state"], COUNCIL, I.PROPOSALS["crackdown"]), legitimacy=60,
+        next_sitting=8)])
+    simulation = document["simulation_state"]
+    simulation["player_state"]["location_id"] = square
+    assert routines.hero_location(simulation) == square and curfew_at(simulation, square)
+    minute = document["runtime_state"]["day_turned"] * DAY + 23 * 60
+    place = simulation["world_model"]["locations"][square]
+    place["environment"] = {"exposure": "outdoor"}
+    assert moment(simulation)["indoors"] is False and out_after_curfew(simulation, minute=minute)
+    place["environment"] = {"exposure": "indoor"}
+    assert moment(simulation)["indoors"] is True and out_after_curfew(simulation, minute=minute) == []
 
 
 def test_the_region_stability_drifts_a_step_toward_its_target() -> None:

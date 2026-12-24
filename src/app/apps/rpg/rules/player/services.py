@@ -61,15 +61,21 @@ def _words(text: Any) -> set[str]:
     return set(re.findall(r"[a-z0-9]+", _s(text).casefold()))
 
 
-def provider_here(simulation: Mapping[str, Any], kinds: list[str]) -> tuple[str, str]:
-    """Someone here whose role (or name) says they are of one of ``kinds`` (the world's words: "ripperdoc",
-    "sea witch"): (their id, their name), or ("", ""). One who knows the hero comes before one who takes them for
-    somebody else (stealth-and-intrigue.md, 7)."""
+def provider_here(simulation: Mapping[str, Any], kinds: list[str], *, only: str = "", asked: str = "") -> tuple[str, str]:
+    """Someone here (``only`` that one, when given) whose role (or name) says they are of one of ``kinds`` (the
+    world's words: "ripperdoc", "sea witch"): (their id, their name), or ("", ""). One who knows the hero comes before
+    one who takes them for somebody else (stealth-and-intrigue.md, 7); then the one the hero ``asked`` comes first, and
+    someone of the hero's own party last: "Oren, take my skills apart" was priced by a companion."""
     from app.apps.rpg.rules.intrigue.gate import known_first
+    from app.apps.rpg.rules.party.members import active_members
 
+    party = {_s(_d(row).get("npc_id")) for row in active_members(simulation)}
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     wanted = [_words(kind) for kind in kinds if _words(kind)]
-    for npc_id in known_first(simulation, sorted(routines.present_now(simulation)[1])):
+    by_who = sorted(routines.present_now(simulation)[1], key=lambda who: (who != asked, who in party, who))
+    for npc_id in known_first(simulation, by_who):
+        if only and npc_id != only:
+            continue
         person = _d(people.get(npc_id))
         said = _words(f"{person.get('role')} {person.get('occupation')} {person.get('name')}")
         if any(kind <= said for kind in wanted):
@@ -129,7 +135,7 @@ def _paid(simulation: Mapping[str, Any], provider_id: str) -> str:
     return payee(simulation, provider_id, "sink:service")
 
 
-def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
+def install(document: Mapping[str, Any], ref: str, *, asked: str = "") -> ServiceOutcome:
     """An augment installed by someone here of the world's installer kind."""
     from app.apps.rpg.rules.intrigue.gate import only_knows
 
@@ -142,7 +148,7 @@ def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
     if augment_id in installed:
         return _refused(f"Your {name} is already installed.", choice="install", augment_id=augment_id)
     kinds = _l(_d(tree.get("augment_rules")).get("installer"))
-    who_id, who = provider_here(simulation, kinds)
+    who_id, who = provider_here(simulation, kinds, asked=asked)
     if not who_id:
         return _refused(f"Installing {name} needs a {_s((kinds or ['specialist'])[0])} here.", choice="install",
                         augment_id=augment_id, needs="installer")
@@ -170,7 +176,7 @@ def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
                           detail={"choice": "install", "augment_id": augment_id, "provider_id": who_id})
 
 
-def remove(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
+def remove(document: Mapping[str, Any], ref: str, *, asked: str = "") -> ServiceOutcome:
     """An installed augment taken out by someone here of the installer kind; its item back in the pack."""
     from app.apps.rpg.rules.intrigue.gate import only_knows
 
@@ -180,7 +186,7 @@ def remove(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
     if not augment or augment_id not in progression.growth_of(player)["augments"]:
         return _refused(f"You have no {name} installed.", choice="remove")
     kinds = _l(_d(tree.get("augment_rules")).get("installer"))
-    who_id, who = provider_here(simulation, kinds)
+    who_id, who = provider_here(simulation, kinds, asked=asked)
     if not who_id:
         return _refused(f"Taking out {name} needs a {_s((kinds or ['specialist'])[0])} here.", choice="remove",
                         augment_id=augment_id, needs="installer")
@@ -235,13 +241,13 @@ def respec_price(tree: Mapping[str, Any], player: Mapping[str, Any], points: int
     return rate * points * max(1, int(player.get("level") or 1))
 
 
-def respec(document: Mapping[str, Any]) -> ServiceOutcome:
+def respec(document: Mapping[str, Any], *, asked: str = "") -> ServiceOutcome:
     """Every point spent given back by someone here of the world's respec kind, for money and an evening."""
     from app.apps.rpg.rules.intrigue.gate import only_knows
 
     tree, simulation, player = _parts(document)
     kinds = _l(_d(tree.get("respec")).get("service"))
-    who_id, who = provider_here(simulation, kinds)
+    who_id, who = provider_here(simulation, kinds, asked=asked)
     if not who_id:
         return _refused(f"Retraining needs a {_s((kinds or ['trainer'])[0])} here.", choice="respec", needs="trainer")
     if stranger := only_knows(simulation, who_id):
@@ -261,18 +267,65 @@ def respec(document: Mapping[str, Any]) -> ServiceOutcome:
         minutes=RESPEC_MINUTES, detail={"choice": "respec", "points": refunded.points, "provider_id": who_id})
 
 
-def resolve(document: Mapping[str, Any], choice: str) -> ServiceOutcome:
-    """The service the reading (or the tree view) names: "install:<augment>", "remove:<augment>" or "respec"."""
+def resolve(document: Mapping[str, Any], choice: str, *, asked: str = "") -> ServiceOutcome:
+    """The service the reading (or the tree view) names: "install:<augment>", "remove:<augment>" or "respec", of the
+    one ``asked`` when it is their work."""
     kind, _, value = _s(choice).partition(":")
     if not _tree.is_growth_tree(_parts(document)[0]):
         return _refused("Your growth tree is not ready yet.")
     if kind == "install":
-        return install(document, value.strip())
+        return install(document, value.strip(), asked=asked)
     if kind == "remove":
-        return remove(document, value.strip())
+        return remove(document, value.strip(), asked=asked)
     if kind == "respec":
-        return respec(document)
+        return respec(document, asked=asked)
     return _refused("That is not a service anyone offers.")
+
+
+def asked_told(document: Mapping[str, Any], speaker_id: str, choice: str) -> str:
+    """What ``speaker_id``, asked about a service ("could you take back what I learned?"), can say of it: that they do
+    it, for how much and how long; who here does; or that nobody here does. "" for what is no service. The Vesper 9
+    playthrough's Oren Pike, who retrains the hero for a price, said he sold no fresh starts."""
+    tree, simulation, player = _parts(document)
+    kind, _, ref = _s(choice).partition(":")
+    if kind not in {"install", "remove", "respec"} or not _tree.is_growth_tree(tree):
+        return ""
+    if kind == "install" and not ref:
+        return _fits(document, speaker_id)
+    augment = _augment(tree, ref) if ref else {}
+    if kind != "respec" and not augment:
+        return ""
+    name = _s(augment.get("name"))
+    work = {"respec": "retraining the hero", "install": f"installing {name}", "remove": f"taking out {name}"}[kind]
+    kinds = _l(_d(tree.get("respec")).get("service") if kind == "respec" else _d(tree.get("augment_rules")).get("installer"))
+    if not provider_here(simulation, kinds, only=speaker_id)[0]:
+        other = provider_here(simulation, kinds)[1]
+        return f"{work} is not their work; " + (f"here it is {other}'s" if other else f"it takes a {_s((kinds or ['specialist'])[0])}")
+    if kind == "respec":
+        back = refund(document)
+        if back is None:
+            return "they retrain people for a price, but the hero has spent no points to take back"
+        return (f"they do it: all {back.points} points the hero spent on ranks, abilities and attributes come back to "
+                f"spend again, for {coins(respec_price(tree, player, back.points), simulation)} and an evening's work; "
+                "the hero has only to say they want it done")
+    supplied = 0 if kind == "remove" or _carried(player, _s(augment.get("augment_id")), name) else int(augment.get("value") or 0)
+    return (f"they do it: {work} costs {coins(price_to_install(tree, augment) + supplied, simulation)}"
+            + (" with the thing itself" if supplied else "") + " and takes an hour; the hero has only to say they want it done")
+
+
+def _fits(document: Mapping[str, Any], speaker_id: str) -> str:
+    """What one who installs augments could fit the hero with, and for how much; "" for anyone else. Asked what she
+    could fit and what it cost, Vesper 9's Dr. Kade would name nothing."""
+    tree, simulation, player = _parts(document)
+    installed = progression.growth_of(player)["augments"]
+    rows = [(augment_id, row) for augment_id, row in _tree.augments(tree).items() if augment_id not in installed]
+    if not rows or not provider_here(simulation, _l(_d(tree.get("augment_rules")).get("installer")), only=speaker_id)[0]:
+        return ""
+    priced = [(row, price_to_install(tree, row) + (0 if _carried(player, augment_id, _s(row.get("name"))) else int(row.get("value") or 0)))
+              for augment_id, row in rows]
+    listed = "; ".join(f"{_s(row.get('name'))}, {coins(price, simulation)}" for row, price in priced)
+    return (f"they fit augments, an hour's work each, these for the hero, the thing and the work together: {listed}; the "
+            f"hero has room for {capacity(tree, player)} in all and {len(installed)} fitted, and has only to say which")
 
 
 def service_choices(document: Mapping[str, Any]) -> list[str]:
@@ -290,5 +343,5 @@ def service_choices(document: Mapping[str, Any]) -> list[str]:
     return offered
 
 
-__all__ = ["INSTALL_MINUTES", "RESPEC_MINUTES", "ServiceOutcome", "capacity", "install", "price_to_install",
+__all__ = ["INSTALL_MINUTES", "RESPEC_MINUTES", "ServiceOutcome", "asked_told", "capacity", "install", "price_to_install",
            "provider_here", "refund", "remove", "resolve", "respec", "respec_price", "service_choices"]

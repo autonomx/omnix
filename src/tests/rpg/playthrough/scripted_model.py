@@ -164,6 +164,15 @@ def _addressee(call: ModelCall, wanted: str) -> dict[str, Any]:
     return present[0]
 
 
+def _what_they_have_to_tell(prompt: str) -> str:
+    """The facts a person's plan has them share on this line, in their own words as written; "" with none."""
+    held = list(re.finditer(r'"may_reveal":\s*\[', prompt))
+    if not held:
+        return ""
+    facts, _ = json.JSONDecoder().raw_decode(prompt[held[-1].end() - 1:])
+    return " ".join(str(fact).replace('"', "'") for fact in facts)
+
+
 class ScriptedRoleModel:
     """A provider whose every call is answered by role; records the role of each call it saw."""
 
@@ -228,6 +237,8 @@ class ScriptedRoleModel:
                 return json.dumps({"speaker": str(npc.get("name") or speaker or ""), "text": line, "kind": "statement"})
             if call.template_id.startswith("rpg.npc_dialogue_intelligence."):
                 return json.dumps({"line": line})
+            if line == DEFAULT_LINE and call.template_id.startswith("rpg.ai_compact_dialogue."):
+                return _what_they_have_to_tell(call.text) or line  # a storyteller tells what the plan has them tell
             return str(line)
         if call.role is Role.NARRATION:
             prose = str(self._scripted(call, DEFAULT_NARRATION))

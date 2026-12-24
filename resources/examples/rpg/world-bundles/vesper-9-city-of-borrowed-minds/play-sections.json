@@ -28,6 +28,13 @@
   },
   "economy": {
     "currency": {"units": [{"id": "credit", "name": "credit", "plural": "credits", "worth": 1}]},
+    "settlements": [
+      {"settlement": "ent:places:lantern-street", "wealth": "common", "makes": ["cloth", "medicine", "luxury"]},
+      {"settlement": "ent:regions:forge-quarter", "wealth": "common", "makes": ["tools", "medicine", "luxury"]},
+      {"settlement": "ent:regions:sump-levels", "wealth": "poor", "makes": ["cloth", "tools", "medicine"]},
+      {"settlement": "ent:regions:glassline-corridor", "wealth": "prosperous", "makes": ["cloth", "medicine", "luxury"]},
+      {"settlement": "ent:regions:crown-spires", "wealth": "prosperous", "makes": ["cloth", "medicine", "luxury"]}
+    ],
     "providers": [
       {
         "provider_id": "ent:actors:pell-sato",
@@ -39,10 +46,12 @@
            "description": "A dense bar that eases hunger for a shift.", "price": {"copper": 4}, "stock": 10, "restock_per_day": 10},
           {"offer_key": "dive-manual", "service": "shop_goods", "name": "Burned Dive Manual", "item_id": "ent:equipment_vehicles:burned-dive-manual",
            "description": "Paper. It leaves no trail.", "price": {"silver": 6}, "stock": 1, "restock_per_day": 0},
+          {"offer_key": "filter-hood", "service": "shop_goods", "name": "Filter Hood", "item_id": "ent:equipment_vehicles:filter-hood",
+           "description": "Keeps the rain off, and the cameras.", "price": {"silver": 1}, "stock": 6, "restock_per_day": 3},
           {"offer_key": "overlay-notes", "service": "shop_goods", "name": "Coroner's Overlay Notes", "item_id": "ent:equipment_vehicles:coroners-overlay-notes",
            "description": "How to read a room in layers, in a night coroner's hand.", "price": {"silver": 6}, "stock": 1, "restock_per_day": 0}
         ],
-        "buys": {"item_types": ["potion", "food", "equipment", "consumable", "tool"], "price_fraction": 0.5}
+        "buys": {"item_types": ["potion", "food", "equipment", "consumable", "tool", "material"], "price_fraction": 0.5}
       },
       {
         "provider_id": "ent:actors:dex-marlowe",
@@ -58,7 +67,7 @@
         "provider_id": "ent:actors:brother-static",
         "location_id": "ent:places:undertone",
         "sells": [
-          {"offer_key": "repair", "service": "repair", "name": "Gear repair", "description": "Repair work on worn equipment.",
+          {"offer_key": "repair", "service": "repair", "name": "Ride repair", "description": "A bike or a cab that broke down on the road, brought in and set running again.",
            "price": {"silver": 4}}
         ]
       },
@@ -76,10 +85,26 @@
            "description": "Caseless, untagged.", "price": {"copper": 6}},
           {"offer_key": "rifle-rounds", "service": "shop_goods", "name": "Bundle of 20 rifle rounds", "item_id": "ammo:heavy_round",
            "description": "Long and heavy, in a strip.", "price": {"copper": 6}},
+          {"offer_key": "duty-jacket", "service": "shop_goods", "name": "Kestrel Duty Jacket", "item_id": "ent:equipment_vehicles:kestrel-duty-jacket",
+           "description": "Contractor grey. The name strip is your problem.", "price": {"silver": 5}, "stock": 2, "restock_per_day": 1},
+          {"offer_key": "courier-slicker", "service": "shop_goods", "name": "Courier Slicker", "item_id": "ent:equipment_vehicles:courier-slicker",
+           "description": "Nobody looks at a courier twice.", "price": {"silver": 2}, "stock": 3, "restock_per_day": 2},
+          {"offer_key": "skinprint-kit", "service": "shop_goods", "name": "Skinprint Kit", "item_id": "ent:equipment_vehicles:skinprint-kit",
+           "description": "Three faces in a tin.", "price": {"silver": 6}, "stock": 2, "restock_per_day": 1},
           {"offer_key": "ghosthand-notes", "service": "shop_goods", "name": "Ghosthand Field Notes", "item_id": "ent:equipment_vehicles:ghosthand-field-notes",
            "description": "Exact until the page where they stop.", "price": {"silver": 10}, "stock": 1, "restock_per_day": 0}
         ],
-        "buys": {"item_types": ["weapon"], "price_fraction": 0.5}
+        "buys": {"item_types": ["weapon", "material", "trophy"], "price_fraction": 0.5}
+      },
+      {
+        "provider_id": "ent:actors:selene-kade",
+        "location_id": "ent:places:halcyon-memory-clinic",
+        "sells": [
+          {"offer_key": "stim-patch", "service": "shop_goods", "name": "Stim Patch", "item_id": "ent:equipment_vehicles:stim-patch",
+           "description": "The clinic's own strip, and it does not itch.", "price": {"silver": 1}, "stock": 4, "restock_per_day": 2},
+          {"offer_key": "clinic-ampoule", "service": "shop_goods", "name": "Clinic Ampoule", "item_id": "ent:equipment_vehicles:clinic-ampoule",
+           "description": "Written off last quarter. It works as well as it did.", "price": {"silver": 5}, "stock": 2, "restock_per_day": 1}
+        ]
       },
       {
         "provider_id": "ent:actors:tamsin-rho",
@@ -91,7 +116,34 @@
       }
     ]
   },
+  "professions": {
+    "recipes": [
+      {"makes": {"item_id": "ent:equipment_vehicles:stim-patch"}, "trade": "healing", "known": true,
+       "goods": [{"group": "medicine", "share": 700}, {"group": "materials", "share": 300}],
+       "note": "The gel goes on in two coats, and the second one is what makes it itch."},
+      {"makes": {"item_id": "ent:equipment_vehicles:second-pulse"}, "trade": "healing", "hours": 3,
+       "goods": [{"group": "medicine", "share": 850}, {"group": "materials", "share": 150}],
+       "note": "She mixes it by hand after the ward lights go down, and labels it by hand as well."},
+      {"makes": {"item_id": "ent:equipment_vehicles:coldfeed-pistol"}, "trade": "smithing", "hours": 6,
+       "goods": [{"group": "metal", "share": 800}, {"group": "materials", "share": 200}],
+       "note": "The feed is cut last, with the pump running, so that nobody upstairs hears it."}
+    ],
+    "yields": [
+      {"place": "ent:places:tidebreak-docks", "goods": [{"good": "metal", "rich": "rich"}, {"good": "timber", "rich": "fair"}, {"good": "materials", "rich": "fair"}]},
+      {"place": "ent:places:black-rain-station", "goods": [{"good": "metal", "rich": "poor"}, {"good": "materials", "rich": "poor"}]},
+      {"place": "ent:places:null-chapel", "goods": [{"good": "materials", "rich": "fair"}, {"good": "medicine", "rich": "poor"}]}
+    ],
+    "finds": [
+      {"place": "ent:places:tidebreak-docks", "things": [{"item_id": "ent:equipment_vehicles:ration-bar", "weight": 3}, {"item_id": "ent:equipment_vehicles:stim-patch", "weight": 1}]}
+    ],
+    "trade_words": {"smithing": "fabrication", "healing": "medtech", "fine_work": "microwork"}
+  },
   "routines": [
+    {"npc_id": "ent:actors:halden-ferris", "schedule": [
+      {"from_hour": 0, "to_hour": 7, "location_id": "ent:places:black-rain-station", "activity": "asleep in a capsule bunk in the dead corridors", "kind": "home"},
+      {"from_hour": 7, "to_hour": 19, "location_id": "ent:places:black-rain-station", "activity": "hearing cases behind the closed ticket window", "kind": "work"},
+      {"from_hour": 19, "to_hour": 24, "location_id": "ent:places:black-rain-station", "activity": "reading tomorrow's files over noodles", "kind": "leisure"}],
+      "goals": []},
     {"npc_id": "ent:actors:dell-lomax", "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:tidebreak-docks", "activity": "asleep in the crew bunks", "kind": "home"}, {"from_hour": 7, "to_hour": 19, "location_id": "ent:places:tidebreak-docks", "activity": "standing the picket under crane four", "kind": "work"}, {"from_hour": 19, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "over a bowl in the union shed, going back through last night", "kind": "leisure"}], "goals": []},
     {"npc_id": "ent:actors:wil-tarrow", "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:tidebreak-docks", "activity": "on the night picket, over a lamp", "kind": "work"}, {"from_hour": 7, "to_hour": 14, "location_id": "ent:places:tidebreak-docks", "activity": "asleep in the crew bunks", "kind": "home"}, {"from_hour": 14, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "in the union shed, keeping count of the crew", "kind": "leisure"}], "goals": []},
     {"npc_id": "ent:actors:sefa-hask", "schedule": [{"from_hour": 0, "to_hour": 6, "location_id": "ent:places:tidebreak-docks", "activity": "asleep in a net loft under the seawall", "kind": "home"}, {"from_hour": 6, "to_hour": 18, "location_id": "ent:places:tidebreak-docks", "activity": "sorting salvage below the seawall", "kind": "work"}, {"from_hour": 18, "to_hour": 24, "location_id": "ent:places:tidebreak-docks", "activity": "mending gloves at the far end of the shed", "kind": "leisure"}], "goals": []},
@@ -103,7 +155,7 @@
                {"goal_id": "brother-static-teaches", "summary": "Teach somebody to mend a body without hiding the repair", "priority": 2, "aspires": "pass_it_on", "of": {"trade": "healing"}, "shares": "freely"}]},
     {"npc_id": "ent:actors:dex-marlowe",
      "schedule": [{"from_hour": 0, "to_hour": 6, "location_id": "ent:places:black-rain-station", "activity": "asleep in the bunkhouse office", "kind": "home"}, {"from_hour": 6, "to_hour": 22, "location_id": "ent:places:black-rain-station", "activity": "keeping the bunkhouse ledger in the dead corridors", "kind": "work"}, {"from_hour": 22, "to_hour": 24, "location_id": "ent:places:black-rain-station", "activity": "eating noodles over the night's bunk count", "kind": "leisure"}],
-     "goals": [{"goal_id": "dex-marlowe-goal-1", "summary": "Keep the bunkhouse off every map", "priority": 4, "beats": [{"id": "word-of-it", "chance": 0.3, "after_day": 1, "rumour": "Dex Marlowe is said to be working to keep the bunkhouse off every map."}]}]},
+     "goals": [{"goal_id": "dex-marlowe-goal-1", "summary": "Keep the bunkhouse off every map", "hire": {"pay": 10, "level": 1, "done_when": {"kind": "defeat", "subject": "ent:threats:scrubber-drone", "count": 2}}, "priority": 4, "beats": [{"id": "word-of-it", "chance": 0.3, "after_day": 1, "rumour": "Dex Marlowe is said to be working to keep the bunkhouse off every map."}]}]},
     {"npc_id": "ent:actors:ilya-sorn",
      "job": {"for": "ent:actors:ilya-sorn"},
      "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:null-chapel", "activity": "asleep on a pallet in the crypt", "kind": "home"}, {"from_hour": 7, "to_hour": 21, "location_id": "ent:places:null-chapel", "activity": "working on shielded terminals in the chapel's crypt", "kind": "work"}, {"from_hour": 21, "to_hour": 24, "location_id": "ent:places:null-chapel", "activity": "reading by a shielded lamp", "kind": "leisure"}],
@@ -127,7 +179,7 @@
      "goals": [{"goal_id": "oren-pike-goal-1", "summary": "Remain indispensable without being owned", "priority": 4, "beats": [{"id": "word-of-it", "chance": 0.3, "after_day": 1, "rumour": "Oren Pike is said to be working to remain indispensable without being owned."}]}]},
     {"npc_id": "ent:actors:pell-sato",
      "schedule": [{"from_hour": 0, "to_hour": 6, "location_id": "ent:places:black-rain-station", "activity": "asleep behind the kiosk shutter", "kind": "home"}, {"from_hour": 6, "to_hour": 22, "location_id": "ent:places:black-rain-station", "activity": "minding the kiosk", "kind": "work"}, {"from_hour": 22, "to_hour": 24, "location_id": "ent:places:black-rain-station", "activity": "smoking at the platform's edge", "kind": "leisure"}],
-     "goals": [{"goal_id": "pell-sato-goal-1", "summary": "Keep the kiosk open through the next corporate sweep", "priority": 4, "beats": [{"id": "word-of-it", "chance": 0.3, "after_day": 1, "rumour": "Pell Sato is said to be working to keep the kiosk open through the next corporate sweep."}]},
+     "goals": [{"goal_id": "pell-sato-goal-1", "summary": "Keep the kiosk open through the next corporate sweep", "hire": {"pay": 12, "level": 3, "done_when": {"kind": "defeat", "subject": "ent:threats:debt-collectors"}}, "priority": 4, "beats": [{"id": "word-of-it", "chance": 0.3, "after_day": 1, "rumour": "Pell Sato is said to be working to keep the kiosk open through the next corporate sweep."}]},
                {"goal_id": "pell-sato-hands-on", "summary": "Show somebody younger how to run a counter, so the kiosk outlasts its keeper", "priority": 2, "aspires": "pass_it_on", "of": {"trade": "shopkeeping"}, "shares": "freely"}]},
     {"npc_id": "ent:actors:selene-kade",
      "schedule": [{"from_hour": 0, "to_hour": 7, "location_id": "ent:places:halcyon-memory-clinic", "activity": "asleep in the on-call room", "kind": "home"}, {"from_hour": 7, "to_hour": 20, "location_id": "ent:places:halcyon-memory-clinic", "activity": "on rounds at the clinic", "kind": "work"}, {"from_hour": 20, "to_hour": 24, "location_id": "ent:places:halcyon-memory-clinic", "activity": "off rounds, drinking tea in the staff room", "kind": "leisure"}],
@@ -155,14 +207,17 @@
                {"fact_id": "burned-reel", "text": "The reel that Null Chapel's index lists as burned was never burned. Tamsin and Ilya put a blank one in the fire, and the real one is still in the stacks under a wrong label.", "shares": "never", "topics": ["archive", "reel", "tape", "index", "fire"]}]},
     {"npc_id": "ent:actors:nadi-vale",
      "facts": [{"fact_id": "nadi-vale-warrants", "text": "She keeps paper warrants outside the official systems, because files on the net change.", "shares": "freely", "topics": ["warrants", "paper", "evidence"]},
-               {"fact_id": "nadi-vale-closure", "text": "Her superiors want the memory-theft cases closed as unrelated, and she is sure they are coordinated.", "shares": "freely", "topics": ["thefts", "cases", "superiors", "closure"], "hook": true}]},
+               {"fact_id": "nadi-vale-closure", "text": "Her superiors want the memory-theft cases closed as unrelated, and she is sure they are coordinated.", "shares": "freely", "topics": ["thefts", "cases", "superiors", "closure"], "hook": true},
+               {"fact_id": "nadi-vale-seat", "text": "The Continuity Council's seat for the lower wards stands empty. Whoever the Public Advocates back may stand for it, and the Advocates listen to her.", "shares": "freely", "topics": ["council", "seat", "office", "advocates", "authority"]}]},
     {"npc_id": "ent:actors:juno-rask",
      "facts": [{"fact_id": "juno-rask-lomax", "text": "Dell Lomax, her crane hand, swears he ran last night's shift on crane four. The slate in the cab says nobody did, and so does his crew.", "shares": "freely", "topics": ["lomax", "crane four", "shift", "log", "job"]},
                {"fact_id": "juno-rask-claims", "text": "She remembers every injury claim on the docks and treats solidarity as practical discipline.", "shares": "freely", "topics": ["docks", "injuries", "union", "red knives"]},
-               {"fact_id": "juno-rask-provocation", "text": "Kestrel is preparing something to break the strike: extra security crews were seen rehearsing at the cranes.", "shares": "freely", "topics": ["kestrel", "strike", "cranes", "security"], "hook": true}]},
+               {"fact_id": "juno-rask-provocation", "text": "Kestrel is preparing something to break the strike: extra security crews were seen rehearsing at the cranes.", "shares": "freely", "topics": ["kestrel", "strike", "cranes", "security"], "hook": true},
+               {"fact_id": "juno-rask-steward", "text": "The Red Knives have had no cargo steward since the last one was hurt at the cranes. She will give the post only to someone she trusts with the strike fund.", "shares": "freely", "topics": ["steward", "office", "post", "union", "red knives"]}]},
     {"npc_id": "ent:actors:selene-kade",
      "facts": [{"fact_id": "selene-kade-care", "text": "She reduces trauma for patients who cannot pay, and has made compromises to keep that care funded.", "shares": "freely", "topics": ["clinic", "patients", "trauma", "funding"]},
-               {"fact_id": "selene-kade-acquisition", "text": "Acquisition officers are replacing her team at the clinic one by one, and the new staff keep their own records.", "shares": "freely", "topics": ["halcyon", "clinic", "acquisition", "staff"], "hook": true}]},
+               {"fact_id": "selene-kade-acquisition", "text": "Acquisition officers are replacing her team at the clinic one by one, and the new staff keep their own records.", "shares": "freely", "topics": ["halcyon", "clinic", "acquisition", "staff"], "hook": true},
+               {"fact_id": "selene-kade-shares", "text": "She holds ten founder's shares in Helix Meridian, enough for one seat on its board, and would rather sell them to someone who will speak there than lose them to the Acquisition Office.", "shares": "when_trusted", "topics": ["shares", "board", "helix", "office", "stake"]}]},
     {"npc_id": "ent:actors:brother-static",
      "facts": [{"fact_id": "brother-static-repairs", "text": "He teaches that repaired systems should show their repairs, because hidden damage serves sellers and tyrants.", "shares": "freely", "topics": ["repairs", "saints", "machines"]},
                {"fact_id": "brother-static-melody", "text": "His followers have started calling the melody in the static a prophecy, and he does not know how to stop them.", "shares": "freely", "topics": ["melody", "static", "followers", "prophecy"], "hook": true}]},
@@ -174,9 +229,11 @@
                {"fact_id": "tamsin-rho-records", "text": "Messages addressed to her have been turning up inside private records no one should be able to write to.", "shares": "freely", "topics": ["messages", "records", "moth"], "hook": true},
                {"fact_id": "burned-reel", "text": "The reel that Null Chapel's index lists as burned was never burned. Tamsin and Ilya put a blank one in the fire, and the real one is still in the stacks under a wrong label.", "shares": "never", "topics": ["archive", "reel", "tape", "index", "fire"]}]},
     {"npc_id": "ent:actors:ines-okoro",
-     "facts": [{"fact_id": "ines-okoro-routes", "text": "She knows which stairwells flood at high tide, which checkpoints take bribes, and which ones log them.", "shares": "freely", "topics": ["routes", "stairwells", "checkpoints", "tide"]}]},
+     "facts": [{"fact_id": "ines-okoro-routes", "text": "She knows which stairwells flood at high tide, which checkpoints take bribes, and which ones log them.", "shares": "freely", "topics": ["routes", "stairwells", "checkpoints", "tide"]},
+               {"fact_id": "ines-okoro-certified-day", "text": "A certified day of someone's life fetches about 40 credits from a broker, twice a bunk; commuters ask her where to sell theirs, and someone has been buying ordinary days by the dozen.", "shares": "freely", "weight": 3, "topics": ["certified day", "voucher", "worth", "day", "price"]}]},
     {"npc_id": "ent:actors:pell-sato",
      "facts": [{"fact_id": "pell-sato-prices", "text": "Pell's prices are fair until a train is late.", "shares": "freely", "topics": ["prices", "kiosk", "trains"]},
+               {"fact_id": "pell-sato-certified-day", "text": "A certified day of someone's life fetches about 40 credits from a broker, twice a bunk; someone has been buying ordinary days by the dozen, and Pell would like to know what for.", "shares": "freely", "weight": 3, "topics": ["certified day", "voucher", "worth", "day", "price"]},
                {"fact_id": "pell-sato-kiosk", "text": "Helix wants the kiosk's spot on the platform for a clinic kiosk, and has sent someone twice to ask nicely.", "shares": "freely", "topics": ["helix", "kiosk", "platform"], "hook": true},
                {"fact_id": "pell-sato-bench", "text": "The night the stranger died, the station cleaners kept everyone away from the third bench on the eastbound platform, and something was pushed under it before Kestrel Dynamics' security came.", "shares": "freely", "weight": 3, "topics": ["body", "stranger", "bench", "cleaners", "coldcase"]},
                {"fact_id": "bunkhouse-back-stair", "text": "When Kestrel locks the platforms down, one way out of Black Rain Station still opens: a back stair behind Pell's kiosk shutter. Dex has the only key.", "shares": "when_trusted", "trust_needed": 40, "topics": ["lockdown", "stair", "key", "platforms", "way out"]}]},
@@ -198,7 +255,8 @@
        {"id": "back-to-static", "summary": "Bring the frame back to Brother Static at the Undertone",
         "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:undertone"},
                                  {"kind": "hold", "subject": "ent:equipment_vehicles:clean-licence-frame"},
-                                 {"kind": "talk", "subject": "ent:actors:brother-static", "about": ["frame", "licence", "license"]}]}]}
+                                 {"kind": "talk", "subject": "ent:actors:brother-static", "about": ["frame", "licence", "license"]}],
+                  "sets": [{"fact": "static_licence", "value": "clean", "told": "Your day licence reads clean, on a frame Brother Static will vouch for."}]}]}
      ]},
     {"id": "ent:quests:contract-zero", "giver_id": "ent:actors:oren-pike",
      "steps": [
@@ -220,10 +278,20 @@
        {"id": "decide", "summary": "Tell Oren Pike what becomes of the dead identity",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:oren-pike", "about": ["erase", "erased", "delete", "wipe", "free"]}],
                   "told": "The identity is gone. Oren's pension stops haunting him, and he hands over the charter route, but the drones have lost their only peaceful override.",
-                  "sets": [{"fact": "contract_zero", "value": "erased", "told": "The dead medic's identity was erased: Oren Pike is free, and the Pale Choir drones can no longer be stood down peacefully."}]},
+                  "sets": [{"fact": "contract_zero", "value": "erased", "told": "The dead medic's identity was erased: Oren Pike is free, and the Pale Choir drones can no longer be stood down peacefully."},
+                          {"id": "choir-uncalled", "fact": "pale_choir", "value": "uncalled", "told": "The Pale Choir drones answer to nobody now, and they have started stopping trains.", "after_days": [4, 9], "told_at": ["ent:places:black-rain-station", "ent:places:undertone"], "because": "You had the dead medic's identity erased, and the drones lost the one voice they obeyed.", "hint": "Somewhere under the station, a calm voice breaks off in the middle of a sentence."}]},
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:oren-pike", "about": ["keep", "kept", "preserve", "spare", "evidence", "person"]}],
                   "told": "Oren swears, then laughs, then agrees: the legal ghost stays on the books, his pension with it, and the drone override with it.",
-                  "sets": [{"fact": "contract_zero", "value": "preserved", "told": "The dead medic's identity was preserved: the drone override and the charter key survive, and Oren still carries his ghost."}]}]}
+                  "sets": [{"fact": "contract_zero", "value": "preserved", "told": "The dead medic's identity was preserved: the drone override and the charter key survive, and Oren still carries his ghost."},
+                          {"id": "choir-stood-down", "fact": "pale_choir", "value": "stood_down", "told": "Someone has used an old override, and the Pale Choir drones stand folded along the wall like coats.", "after_days": [5, 10], "told_at": ["ent:places:black-rain-station", "ent:places:undertone"], "because": "You kept the dead medic's identity on the books, and her override still works."}]},
+                 {"conditions": [{"kind": "talk", "subject": "ent:actors:oren-pike", "about": ["a cut", "my share", "pay me", "make it worth", "buy my silence"]}],
+                  "told": "Oren laughs without enjoying it and slides a coilwire blade across the counter. The ghost stays on the books, and so does what it cost him to keep you quiet.",
+                  "sets": [{"fact": "contract_zero", "value": "preserved", "told": "The dead medic's identity was preserved, and Oren Pike paid you for saying nothing about it."},
+                          {"id": "choir-stood-down-too", "fact": "pale_choir", "value": "stood_down", "told": "Someone has used an old override, and the Pale Choir drones stand folded along the wall like coats.", "after_days": [5, 10], "told_at": ["ent:places:black-rain-station", "ent:places:undertone"], "because": "You kept the dead medic's identity on the books, and her override still works."}],
+                  "needs": "item",
+                  "arranged": true,
+                  "gives": ["ent:equipment_vehicles:coilwire-blade"],
+                  "conduct": {"generosity": "grasping"}}]}
      ]},
     {"id": "ent:quests:borrowed-face", "giver_id": "ent:actors:nadi-vale",
      "steps": [
@@ -240,20 +308,28 @@
        {"id": "creator", "summary": "Learn at the Null Chapel who built your duplicate",
         "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:null-chapel"},
                                  {"kind": "talk", "subject": "ent:actors:tamsin-rho", "about": ["duplicate", "face", "copy", "identity", "creator", "built"]}],
-                  "told": "Tamsin reads the duplicate's records against yours: it was built to test whether the Civic Mesh would prefer a more useful version of you.",
+                  "told": "Tamsin reads the duplicate's records against yours. Helix built it, to test whether the Civic Mesh would prefer a more useful version of you.",
                   "needs": "work", "weight": 2},
                  {"conditions": [{"kind": "reach", "subject": "ent:places:null-chapel"}, {"kind": "check", "subject": "recall_lore"}],
-                  "told": "Away from the Mesh, the pattern is plain: the duplicate was a test, built to see whether the city would prefer a more useful version of you."}]},
-       {"id": "custody", "summary": "Decide who keeps the evidence: Nadi Vale, Mara Vey or Tamsin Rho",
+                  "told": "Away from the Mesh, the pattern is plain. The duplicate was Helix's test, built to see whether the city would prefer a more useful version of you."}]},
+       {"id": "custody", "summary": "Decide who keeps the evidence: Nadi Vale, Mara Vey or Tamsin Rho, or Dr. Selene Kade for Helix",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:nadi-vale", "about": ["evidence", "hand over", "give", "custody", "record"]}],
                   "told": "Nadi logs the evidence under her own name; for once the CCA cannot call it a billing error.",
-                  "sets": [{"fact": "borrowed_face_evidence", "value": "cca", "told": "Inspector Nadi Vale holds the evidence of your duplicate, and the CCA defines who you are."}]},
+                  "sets": [{"fact": "borrowed_face_evidence", "value": "cca", "told": "Inspector Nadi Vale holds the evidence of your duplicate, and the CCA defines who you are."},
+                          {"id": "hearing-called", "fact": "duplicate_hearing", "told": "The CCA has called a hearing on your duplicate, and Helix has been told to bring its records.", "after_days": [6, 12], "told_at": "hero", "because": "You handed Inspector Vale the evidence of your duplicate.", "needs_alive": "ent:actors:nadi-vale", "hint": "Nadi writes a date on the back of her hand, looks at it, and pulls down her sleeve."}]},
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:mara-vey", "about": ["evidence", "keep", "hide", "custody", "coldcase"]}],
                   "told": "Mara seals the coldcase in her courier's kit; no institution will hold it while she does.",
-                  "sets": [{"fact": "borrowed_face_evidence", "value": "courier", "told": "Mara Vey keeps the coldcase, off every institution's books."}]},
+                  "sets": [{"fact": "borrowed_face_evidence", "value": "courier", "told": "Mara Vey keeps the coldcase, off every institution's books."},
+                          {"id": "coldcase-sought", "fact": "coldcase_sought", "told": "Two polite strangers are asking along the platforms for a courier with a cold case.", "after_days": [5, 10], "told_at": ["ent:places:black-rain-station"], "because": "You left the coldcase with Mara Vey.", "needs_alive": "ent:actors:mara-vey"}]},
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:tamsin-rho", "about": ["evidence", "archive", "ghostline", "custody", "keep"]}],
                   "told": "Tamsin files the evidence among Ghostline's contradictory records, where it can be argued over rather than buried.",
-                  "sets": [{"fact": "borrowed_face_evidence", "value": "ghostline", "told": "Ghostline holds the evidence of your duplicate."}]}]}
+                  "sets": [{"fact": "borrowed_face_evidence", "value": "ghostline", "told": "Ghostline holds the evidence of your duplicate."},
+                          {"id": "duplicate-argued", "fact": "duplicate_argued", "told": "Half the city's channels are arguing about whether a copied person is a person.", "after_days": [4, 9], "told_at": ["ent:places:null-chapel", "ent:places:undertone"], "because": "You gave Ghostline the evidence of your duplicate, and they published the argument with it."}]},
+                 {"conditions": [{"kind": "talk", "subject": "ent:actors:selene-kade", "about": ["sell", "offer", "buy", "deal", "what would helix"]}],
+                  "told": "Dr. Kade signs for the coldcase with a name neither of you has heard before. By the time you reach the lift, the visit has gone from the clinic's log.",
+                  "sets": [{"fact": "borrowed_face_evidence", "value": "helix", "told": "Helix has the evidence of your duplicate, and says there was never a duplicate."},
+                          {"id": "duplicate-seen", "fact": "duplicate_walks", "told": "Someone with your face has been seen buying noodles at Black Rain Station.", "after_days": [6, 12], "told_at": ["ent:places:black-rain-station"], "because": "You sold Helix the only proof that it had copied you.", "hint": "In the lift's mirrored wall, you check your own face, once, for no reason."}],
+                  "conduct": {"loyalty": "faithless"}}]}
      ]},
     {"id": "ent:quests:last-honest-backup", "giver_id": "ent:actors:tamsin-rho",
      "steps": [
@@ -267,7 +343,10 @@
                   "told": "A borrowed technician's badge and a bored voice carry you through the clinic and into the lower vault."},
                  {"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"},
                                  {"kind": "talk", "subject": "ent:actors:selene-kade", "about": ["vault", "backup", "archive", "ethics", "purge"]}],
-                  "told": "Dr. Selene Kade hears you out, looks at the purge order, and walks you down to the vault herself."}]},
+                  "told": "Dr. Selene Kade hears you out, looks at the purge order, and walks you down to the vault herself."},
+                 {"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "talk", "subject": "ent:actors:selene-kade", "about": ["the truth", "who sent me", "tamsin sent", "ghostline sent", "why i am here"]}],
+                  "told": "You tell Dr. Kade who sent you and what you mean to take. She is quiet for a while, then logs the visit under both your names and opens the service stair.",
+                  "conduct": {"honesty": "plain-dealing"}}]},
        {"id": "authenticate", "summary": "Bring the backup to Tamsin Rho at the Null Chapel to prove it is genuine",
         "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:null-chapel"},
                                  {"kind": "talk", "subject": "ent:actors:tamsin-rho", "about": ["authenticate", "verify", "genuine", "proof", "backup"]}],
@@ -275,13 +354,16 @@
        {"id": "terms", "summary": "Choose the terms of the backup's release",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:tamsin-rho", "about": ["release", "publish", "public", "everyone"]}],
                   "told": "Tamsin puts the backup on Ghostline's open channels. By morning the whole city is reading it.",
-                  "sets": [{"fact": "last_honest_backup", "value": "public", "told": "The last honest backup was released to the public."}]},
+                  "sets": [{"fact": "last_honest_backup", "value": "public", "told": "The last honest backup was released to the public."},
+                          {"id": "vaults-opened", "fact": "helix_vaults", "value": "opened", "told": "Halcyon's lower vault stands open, and families are queuing for what was taken from them.", "after_days": [3, 7], "told_at": ["ent:places:halcyon-memory-clinic", "ent:places:undertone"], "because": "You had the backup put where the whole city could read it."}]},
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:selene-kade", "about": ["confront", "donors", "authorizations", "backup", "mara"]}],
                   "told": "Selene reads her own signature on the authorizations and does not deny it. What she does next is hers to answer for.",
-                  "sets": [{"fact": "last_honest_backup", "value": "confronted", "told": "You confronted Dr. Selene Kade with the backup's proof."}]},
+                  "sets": [{"fact": "last_honest_backup", "value": "confronted", "told": "You confronted Dr. Selene Kade with the backup's proof."},
+                          {"id": "kade-testifies", "fact": "kade_testimony", "told": "Dr. Selene Kade has given evidence against her own clinic, under her own name.", "after_days": [5, 10], "told_at": ["ent:places:halcyon-memory-clinic", "ent:places:undertone"], "because": "You put the authorizations in front of her and let her answer for them.", "needs_alive": "ent:actors:selene-kade"}]},
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:tamsin-rho", "about": ["leverage", "hold", "sealed", "keep it"]}],
                   "told": "Tamsin seals the backup where only the two of you can reach it, leverage for the day Helix comes asking.",
-                  "sets": [{"fact": "last_honest_backup", "value": "leverage", "told": "The last honest backup is sealed and held as leverage against Helix."}]}]}
+                  "sets": [{"fact": "last_honest_backup", "value": "leverage", "told": "The last honest backup is sealed and held as leverage against Helix."},
+                          {"id": "helix-asks", "fact": "helix_asks", "told": "Helix has asked, very politely, what you would want for the backup.", "after_days": [8, 14], "told_at": "hero", "because": "You kept the backup sealed, as something to hold over Helix."}]}]}
      ]},
     {"id": "ent:quests:strikebreaker-protocol", "giver_id": "ent:actors:juno-rask",
      "steps": [
@@ -303,10 +385,17 @@
        {"id": "violence", "summary": "Stop the staged violence at Tidebreak Docks before it is filmed",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["proof", "evidence", "expose", "show", "plan"]}],
                   "told": "Juno puts the proof in front of every crew on the docks. The provocation has no one left to provoke.",
-                  "sets": [{"fact": "strikebreaker_protocol", "value": "exposed", "told": "Kestrel's staged attack was exposed before it could be filmed."}]},
+                  "sets": [{"fact": "strikebreaker_protocol", "value": "exposed", "told": "Kestrel's staged attack was exposed before it could be filmed."},
+                          {"id": "kestrel-talks", "fact": "kestrel_and_the_strike", "value": "talks", "told": "Kestrel has sat down at a table with the Red Knives, with lawyers where the squad used to stand.", "after_days": [4, 8], "told_at": ["ent:places:tidebreak-docks", "ent:places:undertone"], "because": "You showed the docks Kestrel's plan before it could be filmed."}]},
                  {"conditions": [{"kind": "reach", "subject": "ent:places:tidebreak-docks"}, {"kind": "check", "subject": "persuade"}],
                   "told": "You talk the angriest crew down before the first blow, and Kestrel's cameras record nothing but a quiet picket.",
-                  "sets": [{"fact": "strikebreaker_protocol", "value": "defused", "told": "The staged attack was defused on the docks without a blow."}]}]}
+                  "sets": [{"fact": "strikebreaker_protocol", "value": "defused", "told": "The staged attack was defused on the docks without a blow."},
+                          {"id": "kestrel-returns", "fact": "kestrel_and_the_strike", "value": "tries_again", "told": "Kestrel has new carriers at the dock gates, and new cameras on them.", "after_days": [7, 14], "told_at": ["ent:places:tidebreak-docks"], "because": "The staged attack was stopped quietly, and nobody outside the docks ever saw the plan."}]},
+                 {"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["let them go", "no blood", "walk away", "unharmed", "spare"]}],
+                  "told": "Juno has the provocateurs walked to the gate between two silent rows of dockers, their cameras still running and not a hand laid on them.",
+                  "sets": [{"fact": "strikebreaker_protocol", "value": "defused", "told": "Kestrel's provocateurs were walked off the docks without a blow, and filmed themselves leaving."},
+                          {"id": "kestrel-returns-too", "fact": "kestrel_and_the_strike", "value": "tries_again", "told": "Kestrel has new carriers at the dock gates, and new cameras on them.", "after_days": [7, 14], "told_at": ["ent:places:tidebreak-docks"], "because": "The staged attack was stopped quietly, and nobody outside the docks ever saw the plan."}],
+                  "conduct": {"mercy": "merciful"}}]}
      ]},
     {"id": "ent:quests:city-beneath-tide", "giver_id": "ent:actors:nadi-vale",
      "steps": [
@@ -326,13 +415,16 @@
        {"id": "custody", "summary": "Choose who holds the charter, and when it comes out",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:nadi-vale", "about": ["charter", "court", "hand over", "law", "release"]}],
                   "told": "Nadi files the charter with the CCA. The law changes overnight, and the Spires start to panic.",
-                  "sets": [{"fact": "city_beneath_tide_charter", "value": "cca", "told": "The CCA holds the charter, and its sunset clause is now law in waiting."}]},
+                  "sets": [{"fact": "city_beneath_tide_charter", "value": "cca", "told": "The CCA holds the charter, and its sunset clause is now law in waiting."},
+                          {"id": "titles-frozen", "fact": "flood_titles", "value": "frozen", "told": "The CCA has frozen every title in the Spires that rests on a flood seizure.", "after_days": [10, 20], "told_at": ["ent:places:tidebreak-docks", "ent:places:undertone", "ent:places:saint-voltage-market"], "because": "You gave the charter to Inspector Vale to file."}]},
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["charter", "union", "workers", "publish", "release"]}],
                   "told": "Juno reads the charter aloud on the docks. The union has its proof, and the city its flood fight.",
-                  "sets": [{"fact": "city_beneath_tide_charter", "value": "union", "told": "The Red Knives Union made the charter public."}]},
+                  "sets": [{"fact": "city_beneath_tide_charter", "value": "union", "told": "The Red Knives Union made the charter public."},
+                          {"id": "charter-marches", "fact": "charter_marches", "told": "The docks are marching with the charter painted on bedsheets, and the seawall crews are marching with them.", "after_days": [3, 6], "told_at": ["ent:places:tidebreak-docks", "ent:places:undertone"], "because": "You let the union read the charter aloud."}]},
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:tamsin-rho", "about": ["charter", "hold", "wait", "storm", "later"]}],
                   "told": "Tamsin agrees to hold the charter until the storm has passed and the evacuations are done.",
-                  "sets": [{"fact": "city_beneath_tide_charter", "value": "held", "told": "Ghostline holds the charter until the flood threat has passed."}]}]}
+                  "sets": [{"fact": "city_beneath_tide_charter", "value": "held", "told": "Ghostline holds the charter until the flood threat has passed."},
+                          {"id": "charter-released", "fact": "charter_released", "told": "The charter is out, now that the lower streets are empty and dry-shod.", "after_days": [12, 20], "told_at": ["ent:places:null-chapel", "ent:places:tidebreak-docks", "ent:places:undertone"], "because": "You asked for the charter to be held until the evacuations were done."}]}]}
      ]},
     {"id": "ent:quests:choir-in-static", "giver_id": "ent:actors:brother-static",
      "steps": [
@@ -352,42 +444,93 @@
         "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:undertone"}, {"kind": "check", "subject": "persuade"}],
                   "told": "You talk the believers back from the speaker stacks before the crush starts, and the vigil stays a vigil."},
                  {"conditions": [{"kind": "reach", "subject": "ent:places:undertone"}, {"kind": "check", "subject": "intimidate"}],
-                  "told": "You hold the doors against the containment team until they back off, and nobody is trampled."}]},
+                  "told": "You hold the doors against the containment team until they back off, and nobody is trampled."},
+                 {"conditions": [{"kind": "reach", "subject": "ent:places:undertone"}, {"kind": "talk", "subject": "ent:actors:brother-static", "about": ["clear the floor", "clear them out", "throw them out", "cut the power"]}],
+                  "told": "Static cuts the power himself, and the bouncers empty the floor in the dark. Nobody is trampled. Several people are crying, and none of them look at you.",
+                  "conduct": {"mercy": "hard-handed"}}]},
        {"id": "channel", "summary": "Choose how the city answers Moth",
         "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:brother-static", "about": ["contact", "answer", "open", "speak", "vigil"]}],
                   "told": "Brother Static opens the Undertone's speakers to the melody, and for one long minute the whole club listens to Moth.",
-                  "sets": [{"fact": "choir_channel", "value": "contact", "told": "The Undertone opened a channel to Moth."}]},
+                  "sets": [{"fact": "choir_channel", "value": "contact", "told": "The Undertone opened a channel to Moth."},
+                          {"id": "moth-answers", "fact": "moth_answers", "told": "Doors across the Sumps have begun to open for people the city has no record of.", "after_days": [2, 5], "told_at": ["ent:places:undertone", "ent:places:black-rain-station"], "because": "You had the Undertone's speakers opened to Moth.", "hint": "The bass stops a beat late, as if something were waiting for the club to go on."}]},
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:ilya-sorn", "about": ["contain", "shut", "seal", "close", "containment"]}],
                   "told": "Ilya seals the Chorus Node. The melody falls silent, and Orison's containment teams stand down.",
-                  "sets": [{"fact": "choir_channel", "value": "contained", "told": "The Chorus Node was sealed and the melody contained."}]},
+                  "sets": [{"fact": "choir_channel", "value": "contained", "told": "The Chorus Node was sealed and the melody contained."},
+                          {"id": "melody-returns", "fact": "melody_returns", "told": "The melody is back, in the pumps this time, and nobody can find the node it comes from.", "after_days": [10, 18], "told_at": ["ent:places:undertone", "ent:places:black-rain-station"], "because": "You had the Chorus Node sealed, and something found another way round."}]},
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:tamsin-rho", "about": ["ghostline", "independent", "channel", "veil", "own"]}],
                   "told": "Tamsin builds a Ghostline channel no corporation owns, and Moth gets a voice no one can repossess.",
-                  "sets": [{"fact": "choir_channel", "value": "ghostline", "told": "Ghostline built an independent channel to Moth."}]}]}
+                  "sets": [{"fact": "choir_channel", "value": "ghostline", "told": "Ghostline built an independent channel to Moth."},
+                          {"id": "moth-veil", "fact": "moth_veil", "told": "Ghostline's couriers walk through scanners that no longer see them.", "after_days": [5, 9], "told_at": ["ent:places:null-chapel", "ent:places:undertone"], "because": "You asked Ghostline to build Moth a channel nobody owns."}]}]}
      ]},
     {"id": "ent:quests:a-day-for-a-bunk", "giver_id": "ent:actors:dex-marlowe",
      "steps": [
        {"id": "voucher", "summary": "Hear Dex Marlowe out about the voucher he was paid with", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:dex-marlowe", "about": ["voucher", "day", "bunk", "guest", "payment", "paid", "job"]}]}]},
-       {"id": "worth", "summary": "Find out what a certified day is worth (Pell at his kiosk, or Ines the guide)", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:pell-sato", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}]}, {"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}]}]},
-       {"id": "answer", "summary": "Tell Dex what the voucher is worth", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:dex-marlowe", "about": ["voucher", "worth", "price", "day", "value"]}]}]}
+       {"id": "worth", "summary": "Find out what a certified day is worth (Pell at his kiosk, or Ines the guide)", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:pell-sato", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}], "told": "A certified day fetches about 40 credits from a broker, twice the price of a bunk, and someone in the city has been buying ordinary ones by the dozen."}, {"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}], "told": "A certified day fetches about 40 credits from a broker, twice the price of a bunk, and someone in the city has been buying ordinary ones by the dozen."}]},
+       {"id": "answer", "summary": "Tell Dex what the voucher is worth", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:dex-marlowe", "about": ["voucher", "worth", "price", "day", "value"]}],
+                  "sets": [{"fact": "dex_voucher", "value": "priced", "told": "Dex Marlowe knows what a stranger's certified day is worth."}]},
+                 {"conditions": [{"kind": "talk", "subject": "ent:actors:dex-marlowe", "about": ["cover", "slate", "on me", "my treat", "pay for his bunk"]}],
+                  "told": "You tell Dex to put the guest's bunk on your slate and to keep the voucher safe for the day its owner wants it back. He writes it down twice, as if it might change.",
+                  "sets": [{"fact": "dex_voucher", "value": "covered", "told": "Dex Marlowe keeps a stranger's day safe in the noodle tin, and the bunk is on your slate."}],
+                  "conduct": {"generosity": "open-handed"}}]}
      ]},
     {"id": "ent:quests:a-shift-nobody-worked", "giver_id": "ent:actors:juno-rask"},
     {"id": "ent:quests:okoro-debt", "giver_id": "ent:actors:ines-okoro",
      "steps": [
        {"id": "hear", "summary": "Hear from Ines what her sister owes, at Black Rain Station", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:black-rain-station"}, {"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["sister", "debt", "helix", "owe"]}], "told": "Ines turns her rate placard over and shows you the running total, crossed out and rewritten smaller every month."}]},
        {"id": "account", "summary": "Find the account at Halcyon Memory Clinic", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "check", "subject": "deceive"}], "told": "A patient's-relative voice and a borrowed visitor tag get you onto the billing floor and in front of the Okoro account."}, {"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "talk", "subject": "ent:actors:selene-kade", "about": ["debt", "billing", "account", "okoro", "sister"]}], "told": "Dr. Selene Kade reads the account twice, goes quiet, and prints it for you without being asked."}]},
-       {"id": "tell", "summary": "Bring Ines what the ledger says", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["ledger", "account", "debt", "sister", "billing"]}], "told": "Ines counts the lines on the printout out loud, the way she counts exits, and then folds it into her jacket without a word."}]}
+       {"id": "tell", "summary": "Bring Ines what the ledger says", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["ledger", "account", "debt", "sister", "billing"]}], "told": "Ines counts the lines on the printout out loud, the way she counts exits, and then folds it into her jacket without a word.",
+                  "sets": [{"fact": "okoro_debt", "value": "known", "told": "Ines Okoro has the ledger of her sister's debt, line by line."},
+                          {"id": "sister-writes", "fact": "okoro_sister", "value": "writes", "told": "Ines's sister has written: Halcyon has struck three lines off the account, and wants the printout back.", "after_days": [7, 12], "told_at": "hero", "because": "You brought Ines what the ledger said.", "needs_alive": "ent:actors:ines-okoro"}]},
+                 {"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["together", "with you", "not alone", "stand by", "come along"]}],
+                  "told": "You tell Ines that when she goes up to Halcyon with the ledger, she will not go alone. She counts the exits in the room, twice, and then nods.",
+                  "sets": [{"fact": "okoro_debt", "value": "shared", "told": "Ines Okoro has the ledger, and your word that she won't face Halcyon alone."},
+                          {"id": "sister-freed", "fact": "okoro_sister", "value": "out", "told": "Ines's sister is out of the clinic, with the account closed and a bag of someone else's clothes.", "after_days": [7, 12], "told_at": "hero", "because": "You stood beside Ines when she took the ledger to Halcyon.", "needs_alive": "ent:actors:ines-okoro"}],
+                  "conduct": {"loyalty": "loyal"}}]}
      ]}
+  ],
+  "bestiary": [
+    {"id": "ent:threats:cerberus-squad", "kind": "humanoid", "archetype": "striker", "group": "pack", "behaviour": "calls_allies", "terrains": ["ruin"], "site_kinds": ["ruin"], "regions": ["ent:regions:forge-quarter", "ent:regions:glassline-corridor"], "encounter_weight": 1, "levels": {"low": 4, "high": 5}, "family": "kestrel security", "champion_names": ["Cerberus Lead"], "weakness_effect": "morale", "loot": [{"item_id": "ent:equipment_vehicles:stim-patch", "chance": 0.5}, {"item_id": "ent:equipment_vehicles:kestrel-m12", "chance": 0.1}]},
+    {"id": "ent:threats:debt-collectors", "kind": "humanoid", "archetype": "brute", "group": "pair", "behaviour": "fights", "terrains": ["ruin", "underground"], "regions": ["ent:regions:sump-levels", "ent:regions:crown-spires"], "encounter_weight": 3, "levels": {"low": 2, "high": 3}, "family": "collector", "champion_names": ["the Senior Collector"], "weakness_effect": "morale", "loot": [{"item_id": "ent:equipment_vehicles:stim-patch", "chance": 0.35}]},
+    {"id": "ent:threats:echo-sick", "kind": "humanoid", "archetype": "skirmisher", "group": "solitary", "behaviour": "flees_when_hurt", "terrains": ["ruin", "underground"], "regions": ["ent:regions:sump-levels", "ent:regions:glassline-corridor"], "encounter_weight": 1, "levels": {"low": 1, "high": 2}, "family": "echo-sick", "champion_names": ["the One Who Knows Your Name"], "weakness_effect": "morale"},
+    {"id": "ent:threats:glass-wasps", "kind": "construct", "archetype": "swarm", "group": "swarm", "behaviour": "ambushes", "terrains": ["ruin", "water"], "site_kinds": ["ruin"], "regions": ["ent:regions:glassline-corridor", "ent:regions:drowned-ward", "ent:regions:forge-quarter"], "encounter_weight": 6, "levels": {"low": 2, "high": 4}, "family": "glass wasp", "champion_names": ["the Resin Queen"], "weakness_effect": "stun"},
+    {"id": "ent:threats:pale-choir-drones", "kind": "construct", "archetype": "ranged", "group": "solitary", "behaviour": "guards", "terrains": ["ruin", "underground"], "site_kinds": ["ruin"], "regions": ["ent:regions:glassline-corridor"], "encounter_weight": 1, "levels": {"low": 3, "high": 4}, "family": "pale choir", "champion_names": ["the Matron"], "weakness_effect": "stun", "loot": [{"item_id": "ent:equipment_vehicles:stim-patch", "chance": 0.6}]},
+    {"id": "ent:threats:nullborn", "kind": "humanoid", "archetype": "skirmisher", "group": "pair", "behaviour": "guards", "terrains": ["water", "ruin"], "regions": ["ent:regions:drowned-ward"], "encounter_weight": 1, "levels": {"low": 3, "high": 3}, "family": "nullborn", "champion_names": ["the Uncounted"], "weakness_effect": "morale"},
+    {"id": "ent:threats:scrubber-drone", "kind": "construct", "archetype": "swarm", "group": "swarm", "behaviour": "calls_allies", "terrains": ["underground"], "site_kinds": ["sewer"], "regions": ["ent:regions:sump-levels"], "encounter_weight": 10, "levels": {"low": 1, "high": 2}, "family": "scrubber", "champion_names": ["Unit Nine"]},
+    {"id": "ent:threats:sludge-mender", "kind": "aberration", "archetype": "guardian", "group": "solitary", "behaviour": "guards", "terrains": ["underground", "water"], "site_kinds": ["sewer"], "regions": ["ent:regions:sump-levels"], "encounter_weight": 3, "levels": {"low": 2, "high": 3}, "family": "mender", "champion_names": ["the Great Seal"]},
+    {"id": "ent:threats:hollowed-courier", "kind": "humanoid", "archetype": "brute", "group": "pair", "behaviour": "fights", "terrains": ["ruin", "underground"], "site_kinds": ["ruin"], "regions": ["ent:regions:glassline-corridor", "ent:regions:sump-levels"], "encounter_weight": 3, "levels": {"low": 2, "high": 3}, "family": "hollowed", "champion_names": ["the Woman Who Was Asked"], "weakness_effect": "morale", "loot": [{"item_id": "ent:equipment_vehicles:stim-patch", "chance": 0.25}, {"item_id": "ent:equipment_vehicles:ration-bar", "chance": 0.3}]},
+    {"id": "ent:threats:lockdown-warden", "kind": "construct", "archetype": "guardian", "group": "solitary", "behaviour": "guards", "terrains": ["ruin"], "site_kinds": ["tower", "ruin"], "regions": ["ent:regions:forge-quarter", "ent:regions:glassline-corridor"], "encounter_weight": 3, "levels": {"low": 3, "high": 5}, "family": "warden", "champion_names": ["Warden of Nothing"], "resists": ["plain steel"], "loot": [{"item_id": "ent:equipment_vehicles:stim-patch", "chance": 0.4}]},
+    {"id": "ent:threats:grey-bloom", "kind": "construct", "archetype": "swarm", "group": "swarm", "behaviour": "fights", "terrains": ["ruin", "coast"], "site_kinds": ["ruin"], "regions": ["ent:regions:forge-quarter"], "encounter_weight": 6, "levels": {"low": 3, "high": 4}, "family": "bloom", "champion_names": ["the Frost That Eats"]},
+    {"id": "ent:threats:vat-hound", "kind": "beast", "archetype": "striker", "group": "pack", "behaviour": "calls_allies", "terrains": ["water", "ruin"], "site_kinds": ["ruin"], "regions": ["ent:regions:drowned-ward"], "encounter_weight": 6, "levels": {"low": 3, "high": 5}, "family": "vat hound", "champion_names": ["Specimen One"]},
+    {"id": "ent:threats:the-quorum", "kind": "aberration", "archetype": "guardian", "group": "solitary", "behaviour": "calls_allies", "terrains": ["ruin"], "site_kinds": ["tower"], "unique": true, "regions": ["ent:regions:crown-spires"], "encounter_weight": 1, "levels": {"low": 9, "high": 9}, "family": "quorum", "signature": "the Quorum's Last Voice", "weakness_effect": "morale", "entrance": "Every screen on the floor lights with a different face, and all of them say your name at once."}
+  ],
+  "deed_facts": [
+    {"id": "let-one-walk", "deed": "spared", "sets": [{"id": "spared-word", "fact": "let_one_walk", "told": "They say in the Undertone that you let someone walk who had already given up.", "after_days": [2, 5], "told_at": ["ent:places:undertone", "ent:places:tidebreak-docks"], "because": "You let someone go who had yielded to you."}]},
+    {"id": "killed-the-beaten", "deed": "killed_yielded", "sets": [{"id": "killed-word", "fact": "killed_the_beaten", "told": "The docks are saying you killed someone who had already given up.", "after_days": [1, 4], "told_at": ["ent:places:undertone", "ent:places:tidebreak-docks"], "because": "You killed someone who had yielded to you."}]},
+    {"id": "robbed-pell", "deed": "stole", "who": "ent:actors:pell-sato", "sets": [{"id": "pell-dear", "fact": "pell_robbed", "value": "dear", "told": "Pell Sato has put the kiosk's prices up, and a mirror over the counter.", "after_days": [1, 2], "told_at": ["ent:places:black-rain-station"], "because": "You stole from Pell's kiosk."}, {"id": "pell-usual", "fact": "pell_robbed", "value": "usual", "told": "Pell Sato's prices are back where they were. The mirror has stayed.", "after_days": [18, 25], "told_at": ["ent:places:black-rain-station"], "because": "Nothing more went missing from the kiosk."}]},
+    {"id": "helped-ines", "deed": "gave", "who": "ent:actors:ines-okoro", "sets": [{"id": "ines-repays", "fact": "ines_helped", "told": "Ines Okoro has spoken to Dex Marlowe, and there is a bunk with your name on it.", "after_days": [2, 4], "told_at": ["ent:places:black-rain-station"], "because": "You gave Ines something and asked for nothing.", "needs_alive": "ent:actors:ines-okoro"}]}
   ],
   "watch": [
     {"location_id": "ent:places:saint-voltage-market", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority",
      "forbids": ["technology"], "licence": {"name": "Mesh-work Permit", "price": 20000}},
-    {"location_id": "ent:places:black-rain-station", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority", "jail_id": "ent:places:black-rain-station"}
+    {"location_id": "ent:places:black-rain-station", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority", "jail_id": "ent:places:black-rain-station",
+     "court_id": "ent:places:black-rain-station", "judge_id": "ent:actors:halden-ferris", "court_name": "the Continuity Window"}
   ],
   "group_members": [
-    {"group_id": "ent:groups:ghostline-collective", "members": ["ent:actors:nell-kessick"]}
+    {"group_id": "ent:groups:ghostline-collective", "members": ["ent:actors:nell-kessick", "ent:actors:tamsin-rho"]}
   ],
   "brokers": [
-    {"id": "broker:vesper:kessick", "name": "Nell Kessick's book", "group_id": "ent:groups:ghostline-collective", "keeper_ids": ["ent:actors:nell-kessick"], "channel": "message", "ladder": {"kind": "reputed", "story_from": "known", "grades": [{"id": "unknown", "label": "unknown", "renown": 0, "level": 1}, {"id": "a-name", "label": "a name", "renown": 10, "level": 3}, {"id": "known", "label": "known", "renown": 25, "level": 6}, {"id": "respected", "label": "respected", "renown": 50, "level": 9}, {"id": "legend", "label": "legend", "renown": 90, "level": 12}]}, "joining": {"introduction": true}, "cut": 15, "words": {"broker": "fixer", "keeper": "fixer", "job": "gig", "jobs": "gigs", "board": "gig list", "grade": "street cred", "renown": "cred", "join": "get on the books with", "member": "on the books", "report": "ping"}, "sources": {"authored": 2, "pressure": 3, "master": 1, "shortage": 1, "haul": 1, "wanted": 3, "person": 3, "story": 2}}
+    {"id": "broker:vesper:kessick", "name": "Nell Kessick's book", "group_id": "ent:groups:ghostline-collective", "keeper_ids": ["ent:actors:nell-kessick"], "channel": "message", "serves": ["ent:regions:sump-levels", "ent:regions:glassline-corridor", "ent:regions:drowned-ward", "ent:regions:forge-quarter", "ent:regions:crown-spires"], "ladder": {"kind": "reputed", "story_from": "known", "grades": [{"id": "unknown", "label": "unknown", "renown": 0, "level": 1}, {"id": "a-name", "label": "a name", "renown": 10, "level": 3}, {"id": "known", "label": "known", "renown": 25, "level": 6}, {"id": "respected", "label": "respected", "renown": 50, "level": 9}, {"id": "legend", "label": "legend", "renown": 90, "level": 12}]}, "joining": {"introduction": true}, "cut": 15, "words": {"broker": "fixer", "keeper": "fixer", "job": "gig", "jobs": "gigs", "board": "gig list", "grade": "street cred", "renown": "cred", "join": "sign on with", "member": "on the books", "report": "report back"}, "sources": {"authored": 2, "pressure": 3, "master": 1, "shortage": 1, "haul": 1, "wanted": 3, "person": 3, "story": 2}, "jobs": [
+      {"id": "wrong-pipe", "title": "Scrubbers in the wrong pipe", "notice": "Two scrubber drones have wandered out of the cistern and started cleaning a stairwell people sleep in. Break them, then ping me.", "grade": "unknown", "conditions": [{"kind": "defeat", "subject": "ent:threats:scrubber-drone", "count": 2}], "pay": 20, "lapse_days": 10},
+      {"id": "watched-drop", "title": "Is the drop watched?", "notice": "Somebody left a parcel in a locker at Black Rain Station and doesn't like the feel of it. Stand on the platform, see who else is standing there, and tell me.", "grade": "unknown", "conditions": [{"kind": "reach", "subject": "ent:places:black-rain-station"}, {"kind": "check", "subject": "notice"}], "pay": 12},
+      {"id": "name-under-paint", "title": "The name under the paint", "notice": "A shop sign on Lantern Street has been painted over and a family wants to know what it said before. Go and find it. They're paying in small change, so be kind.", "grade": "unknown", "conditions": [{"kind": "reach", "subject": "ent:places:lantern-street"}, {"kind": "check", "subject": "search"}], "pay": 14, "lapse_days": 12},
+      {"id": "crane-four", "title": "Twelve words for crane four", "notice": "Juno Rask doesn't take calls and doesn't trust paper. Tell the strike committee, to Juno's face, that the harbour cameras are being serviced on Thursday.", "grade": "a-name", "conditions": [{"kind": "reach", "subject": "ent:places:tidebreak-docks"}, {"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["cameras", "harbour", "serviced", "thursday"]}], "pay": 18},
+      {"id": "grey-stairs", "title": "Frost on the stairs", "notice": "Grey bloom has got from the scrap into somebody's stairwell. It eats handrails now and it'll eat slippers next. Burn it back.", "grade": "a-name", "conditions": [{"kind": "defeat", "subject": "ent:threats:grey-bloom"}], "pay": 40, "lapse_days": 9},
+      {"id": "visitors-book", "title": "The clinic's visitors' book", "notice": "Halcyon keeps a paper book at the desk for guests who don't want a record. I want to know whether one name is in it. Nobody sees you look.", "grade": "a-name", "conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "check", "subject": "sneak"}], "pay": 36, "quiet": true},
+      {"id": "walking-courier", "title": "The courier who won't stop walking", "notice": "A courier's body is still on its round and there's nobody left in it. The mother has asked for it to be stopped. Do it cleanly.", "grade": "a-name", "conditions": [{"kind": "defeat", "subject": "ent:threats:hollowed-courier"}], "pay": 44, "lapse_days": 10},
+      {"id": "patent-dogs", "title": "Dogs with a patent", "notice": "Vat hounds have come up as far as the tideline doors. Helix says they don't exist, so nobody will mind if there are two fewer.", "grade": "known", "conditions": [{"kind": "defeat", "subject": "ent:threats:vat-hound", "count": 2}], "pay": 80, "lapse_days": 10},
+      {"id": "polite-voice", "title": "The voice on the sealed floors", "notice": "A warden on the Sealed Floors is still arresting people for a lockdown that ended before I was born. Somebody's sister is on the wrong side of it.", "grade": "known", "conditions": [{"kind": "reach", "subject": "ent:places:sealed-floors"}, {"kind": "defeat", "subject": "ent:threats:lockdown-warden"}], "pay": 90, "lapse_days": 12},
+      {"id": "off-the-books", "title": "Five contractors, no contract", "notice": "A Cerberus squad is working the Dead Mile without a client, which means somebody is paying who shouldn't be. Send them home, whichever way they'll go.", "grade": "respected", "conditions": [{"kind": "reach", "subject": "ent:places:dead-mile"}, {"kind": "defeat", "subject": "ent:threats:cerberus-squad"}], "pay": 150, "lapse_days": 14},
+      {"id": "one-story", "title": "A hundred witnesses", "notice": "There's something on the Sealed Floors that remembers what Helix did, and it can't agree on who it is. It has started coming down the stairs. End it, or don't come back and tell me it's sad.", "grade": "legend", "conditions": [{"kind": "reach", "subject": "ent:places:sealed-floors"}, {"kind": "defeat", "subject": "ent:threats:the-quorum"}], "pay": 300, "lapse_days": 21}]}
   ],
   "word": {"levels": {"heard_of": "a blip on the feeds", "known": "trending", "famous": "a headline"}, "traits": {"brave": "no-flinch", "deadly": "lethal", "cruel": "cold-wired", "merciful": "soft code", "outlaw": "flagged", "generous": "a free-pour", "helpful": "a fixer's friend", "trustworthy": "clean signal", "oathbreaker": "a broken handshake", "liar": "bad data"}, "crier": "a feed booster", "means": {"name": "the feeds", "divisor": 10, "coverage": "all", "bypass": true}},
   "travel": {
@@ -404,7 +547,7 @@
         "pace": 150,
         "capacity": 4,
         "fare": 800,
-        "range": 3,
+        "range": 6,
         "called_minutes": 10
       }
     ]
@@ -422,6 +565,7 @@
           "loyalty": "for",
           "freedom": "against"
         },
+        "officiant_roles": ["inspector"],
         "rites": [
           "initiation"
         ],
@@ -448,6 +592,7 @@
           "theft_from_sacred_place",
           "burial_disturbed"
         ],
+        "officiant_roles": ["archivist"],
         "rites": [
           "offering",
           "service",

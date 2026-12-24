@@ -14,6 +14,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
     ClueFound,
+    ChildBorn,
+    ChildExpected,
+    CarerSet,
+    ChildNamed,
+    HomeSet,
     CombatAdvanced,
     ConditionsChanged,
     EndingShut,
@@ -34,15 +39,25 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStatusChanged,
     QuestStepCompleted,
     RegardChanged,
+    PatternLearned,
+    RomanceEnded,
+    RomanceStageChanged,
     StateChange,
+    TradeChanged,
+    TradeLeft,
+    Wed,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.crafts import trades
 from app.apps.rpg.rules.economy import currency
 from app.apps.rpg.rules.health import course, words as health_words
+from app.apps.rpg.rules.health.effects import rows_of
+from app.apps.rpg.rules.party.members import member
 from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.rules.interactions import ammunition
 
 FactKind = Literal["coin", "item", "health", "condition", "experience", "level", "quest", "offer", "check", "regard",
-                   "fight"]
+                   "fight", "craft"]
 Tone = Literal["gain", "loss", "neutral"]
 _BANDS = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
 
@@ -97,9 +112,55 @@ def _item_names(document: Mapping[str, Any]) -> dict[str, str]:
     simulation = _d(_sections.simulation_state_of(document))
     carried = _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))
     known = _l(_d(_sections.world_model_of(simulation)).get("items"))
-    names = {_s(_d(row).get("id")): _s(_d(row).get("name")) for row in known}
+    names = {key: _s(row.get("name")) for key, row in ammunition.definitions(simulation).items()}
+    names.update({_s(_d(row).get("id")): _s(_d(row).get("name")) for row in known})
     names.update({_s(_d(row).get("item_id")): _s(_d(row).get("name")) for row in carried})
     return {key: value for key, value in names.items() if key and value}
+
+
+def _family_fact(change: StateChange, simulation: Mapping[str, Any]) -> OutcomeFact | None:
+    """A moment of the hero's own family or romance, which moves no coin and no number (a wedding's card told only
+    what its feast cost)."""
+    from app.apps.rpg.foundation.state import kinship
+
+    people = kinship.people(simulation)
+
+    def name(npc_id: str) -> str:
+        return _s(_d(people.get(npc_id)).get("name")) or "them"
+
+    if isinstance(change, RomanceStageChanged):
+        said = {"courting": "are courting", "together": "are together", "committed": "are bound by a vow"}.get(change.stage)
+        return OutcomeFact(kind="regard", text=f"You and {name(change.npc_id)} {said}", tone="gain") if said else None
+    if isinstance(change, RomanceEnded):
+        return OutcomeFact(kind="regard", text=f"You and {name(change.npc_id)} have parted", tone="loss")
+    if isinstance(change, Wed):
+        tie = _d(kinship.ties(simulation).get(change.tie_id))
+        if kinship.HERO not in (tie.get("a"), tie.get("b")):
+            return None
+        return OutcomeFact(kind="regard", text=f"You and {name(kinship.other_end(tie, kinship.HERO))} are wed", tone="gain")
+    if isinstance(change, ChildExpected) and kinship.HERO in _l(change.expecting.get("parents")):
+        days = int(change.expecting.get("due") or 0) - int(change.expecting.get("day") or 0)
+        return OutcomeFact(kind="regard", text="You are expecting a child" + (f", in {days} days" if days > 0 else ""),
+                           tone="gain")
+    if isinstance(change, ChildBorn) and any(kinship.HERO in (_d(tie).get("a"), _d(tie).get("b")) for tie in change.ties):
+        return OutcomeFact(kind="regard", text="Your child is born", tone="gain")
+    if isinstance(change, ChildNamed):
+        return OutcomeFact(kind="regard", text=f"Your child is named {change.name}", tone="gain")
+    if isinstance(change, HomeSet):
+        # Who keeps it, where that is what the turn settled; else that the hero has a home now.
+        keeper = _s(change.home.get("keeper"))
+        return OutcomeFact(kind="regard", text=f"{name(keeper)} keeps your home" if keeper else "You have a home here",
+                           tone="gain")
+    if isinstance(change, CarerSet):
+        who = name(change.carer_id) if change.carer.get("named") else "A hand of the town"
+        wage = int(change.carer.get("wage") or 0)
+        coin = f", for {_coins(wage, _sections.world_model_of(simulation))} a week" if wage else ""
+        return OutcomeFact(kind="regard", text=f"{who} looks after your children{coin}", tone="gain")
+    return None
+
+
+def _simulation(document: Mapping[str, Any] | None) -> Mapping[str, Any]:
+    return _d(_sections.simulation_state_of(_d(document)))
 
 
 def _said_of_hero(document: Mapping[str, Any] | None) -> tuple[list[str], bool]:
@@ -119,7 +180,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
     ails, grave = _said_of_hero(before)
     document = _d(document)
     simulation = _d(_sections.simulation_state_of(document))
-    titles, items = _quest_titles(document), _item_names(document)
+    titles, items = _quest_titles(document), {**_item_names(_d(before)), **_item_names(document)}
     world = _sections.world_model_of(_d(_sections.simulation_state_of(document)))
     # A game master's story never offered (dynamic-quests.md, 4) is not shown, even as it expires; its offer is the
     # offer's own fact.
@@ -131,12 +192,22 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
     taken_now = {change.quest_id for change in changes if isinstance(change, QuestStatusChanged)
                  and change.status == "active" and change.quest_id not in finished}
 
-    def item(item_id: str) -> str:
-        return items.get(item_id) or item_id.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ")
+    def item(item_id: str, definition_id: str = "") -> str:
+        """A piece's name; one gone from the pack by its definition's: a piece's own id is that and a mark, or names an
+        order or a theft."""
+        kind = definition_id or item_id.split("~", 1)[0].split("!", 1)[0]
+        return items.get(item_id) or items.get(kind) or kind.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ")
 
     def quest(quest_id: str) -> str:
         return titles.get(quest_id) or quest_id
 
+    # A person's regard moves for several reasons in a turn, one of them the turn's own limit taking some back
+    # (party.md, 2): told once, as the turn leaves it.
+    regards: dict[str, int] = {}
+    for change in changes:
+        if isinstance(change, RegardChanged):
+            regards[change.npc_id] = regards.get(change.npc_id, 0) + change.delta
+    held_by: dict[str, list[str]] = {}
     facts: list[OutcomeFact] = []
     for change in changes:
         if isinstance(change, PurseChanged) and change.delta_copper:
@@ -149,7 +220,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
         elif isinstance(change, ItemPickedUp):
             facts.append(OutcomeFact(kind="item", text=f"+{item(change.item_id)}", tone="gain"))
         elif isinstance(change, (ItemRemoved, ItemDropped)):
-            facts.append(OutcomeFact(kind="item", text=f"-{item(change.item_id)}"
+            facts.append(OutcomeFact(kind="item", text=f"-{item(change.item_id, _s(getattr(change, 'definition_id', '')))}"
                                      + (f" x{change.quantity}" if change.quantity > 1 else ""), tone="loss"))
         elif isinstance(change, HpChanged) and change.delta:
             facts.append(OutcomeFact(kind="health", text=f"{'+' if change.delta > 0 else ''}{change.delta} health",
@@ -162,8 +233,25 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                 facts.append(OutcomeFact(kind="condition", text=", ".join(kinds).capitalize() if kinds else "Recovered",
                                          tone="gain" if eased else "loss"))
             ails, grave = kinds, abed
+        elif isinstance(change, ConditionsChanged) and (name := _s(_d(member(simulation, change.actor_id)).get("name"))):
+            held = held_by.get(change.actor_id)  # a companion's, told by what is new ("Rhee Calloway: ill with ...")
+            if held is None:
+                held = health_words.told(_simulation(before), rows_of(_simulation(before), change.actor_id), clock(_simulation(before)))
+            kinds = held_by[change.actor_id] = health_words.told(simulation, change.conditions, clock(simulation))
+            if fresh := [said for said in kinds if said not in held]:
+                facts.append(OutcomeFact(kind="condition", text=f"{name}: {', '.join(fresh)}",
+                                         tone="gain" if len(kinds) < len(held) else "loss" if len(kinds) > len(held) else "neutral"))
+            elif kinds != held:
+                facts.append(OutcomeFact(kind="condition", text=f"{name}: {', '.join(kinds) or 'recovered'}", tone="gain"))
         elif isinstance(change, ExperienceGained) and change.amount:
             facts.append(OutcomeFact(kind="experience", text=f"+{change.amount} experience", tone="gain"))
+        elif isinstance(change, PatternLearned):
+            facts.append(OutcomeFact(kind="craft", text=f"You can make now: {item(change.definition_id)}", tone="gain"))
+        elif isinstance(change, TradeChanged) and change.reached:
+            facts.append(OutcomeFact(kind="craft", text=f"{change.reached.capitalize()} in {trades.word(simulation, change.trade)}",
+                                     tone="gain"))
+        elif isinstance(change, TradeLeft):
+            facts.append(OutcomeFact(kind="craft", text=f"Given up: {trades.word(simulation, change.trade)}", tone="loss"))
         elif isinstance(change, LevelReached):
             facts.append(OutcomeFact(kind="level", text=f"Level {change.level}", tone="gain"))
         elif isinstance(change, QuestOffered):
@@ -183,6 +271,8 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                                      tone="loss" if change.status == "failed" else "gain"))
         elif isinstance(change, ClueFound):  # a deep quest's (deep-quests.md, 4): what the log now holds
             facts.append(OutcomeFact(kind="quest", text=f"{quest(change.quest_id)}: something new in your log", tone="gain"))
+            if change.gives.get("name") and not change.at:  # a thing somebody handed over with it
+                facts.append(OutcomeFact(kind="item", text=f"+{change.gives['name']}", tone="gain"))
         elif isinstance(change, QuestionAnswered):
             facts.append(OutcomeFact(kind="quest", text=f"Answered: {change.question}", tone="gain"))
         elif isinstance(change, QuestionOpened) and change.quest_id not in taken_now:
@@ -211,8 +301,12 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
             facts.append(OutcomeFact(kind="regard", text=f"{change.name} thinks {'more' if change.delta > 0 else 'less'} of {whom}",
                                      tone="gain" if change.delta > 0 else "loss"))
         elif isinstance(change, RegardChanged) and change.delta:
-            facts.append(OutcomeFact(kind="regard", text=f"{change.name} trusts you {'more' if change.delta > 0 else 'less'}",
-                                     tone="gain" if change.delta > 0 else "loss"))
+            moved = regards.pop(change.npc_id, 0)
+            if moved:
+                facts.append(OutcomeFact(kind="regard", text=f"{change.name[:1].upper()}{change.name[1:]} trusts you {'more' if moved > 0 else 'less'}",
+                                         tone="gain" if moved > 0 else "loss"))
+        elif family := _family_fact(change, _d(_sections.simulation_state_of(document))):
+            facts.append(family)
         elif isinstance(change, CombatAdvanced) and change.combat_state.get("active") is True:
             # A fight going on: each foe's health as the turn leaves it, once (the playtest: the card told only the
             # hero's wounds, so eight rounds against the Rootbound Knight read as eight misses).

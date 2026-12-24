@@ -668,7 +668,7 @@ class CombatAdvanced(_Change):
 
 
 MemoryKind = Literal["confided", "promised", "lied", "asked", "did", "saw", "heard"]  # heard: kin's news (family.md, 5)
-MemoryStatus = Literal["", "open", "kept", "broken"]
+MemoryStatus = Literal["", "open", "kept", "broken", "void"]  # void: it came to nothing, and nobody broke it
 
 
 class MemoryNoted(_Change):

@@ -85,7 +85,7 @@ def test_a_campaign_begun_before_there_was_any_finding_asks_for_none() -> None:
 def test_a_power_not_yet_found_is_refused_however_many_points_there_are() -> None:
     document = _document(SAGE)
     assert progression.spend(document, "ability:quell").refused
-    assert _needs(document)["found"] == "finding first: somebody in Moor teaches this"
+    assert _needs(document)["found"] == "a source to learn it from (somebody in Moor teaches this)"
 
 
 # -- a teacher ---------------------------------------------------------------------------------------------------------------
@@ -201,6 +201,19 @@ def test_people_say_what_they_know_and_no_more(monkeypatch: pytest.MonkeyPatch) 
     assert said[0]["hours"] == 2
 
 
+def test_asked_what_they_could_teach_with_no_power_named_a_teacher_names_theirs_and_its_price() -> None:
+    document = _document(SAGE, {"id": "near", "name": "Near", "location_id": "hill"})
+    assert learning.topics(_sim(document), "sage")[0][0] == learning.ANY
+    said, _ = learning.told_by(_sim(document), "sage", [learning.ANY])
+    assert said == learning.told_by(_sim(document), "sage", [learning.TOPIC + "quell"])[0] and said[0]["you_teach_it_for"]
+    # one power asked for by name beside the general question is told once
+    assert learning.told_by(_sim(document), "sage", [learning.ANY, learning.TOPIC + "quell"])[0] == said
+    # asked of somebody else with the teacher in the room, they point to the teacher
+    assert "Orla, who is here" in learning.told_by(_sim(document), "near", [learning.ANY])[0][0]["you_know"]
+    nobody = _document({"id": "near", "name": "Near", "location_id": "hill"})
+    assert "say so" in learning.told_by(_sim(nobody), "near", [learning.ANY])[0][0]["you_know"]
+
+
 # -- bonds -------------------------------------------------------------------------------------------------------------------
 def _bonded(monkeypatch: pytest.MonkeyPatch, *, standing: bool = True, trust: int = 0) -> None:
     from app.apps.rpg.rules.belief import acts, creeds
@@ -273,3 +286,16 @@ def test_a_path_sets_out_with_its_tool_and_the_first_stall_always_sells_one(asks
     bought = trade.bought_items(sold, offers[0]["effects"]["items_added"][0], label="one", count=1, offer_copper=5)[0]
     assert things.is_it({"definition_id": bought.definition_id, "gear": bought.gear}, asked)
     assert with_things(world, tree, path_id="another", known=[], pack=[])[1] == []
+
+
+def test_a_writing_looked_over_or_sold_says_what_it_teaches() -> None:
+    from app.apps.rpg.session.turn.resolvers import _looked_at
+
+    document = _document(shop=_shop(), wares=(NOTES,))
+    simulation, world = _sim(document), _sim(document)["world_model"]
+    offer = world["offers"]["bookman"][0]
+    assert learning.offered_writing(simulation, offer) == "how Quell is done"
+    assert learning.offered_writing(simulation, {"effects": {"items_added": [{"item_id": "item:bread"}]}}) == ""
+    simulation["player_state"]["inventory_state"]["items"] = [{"item_id": "item:notes", "name": "Quelling Notes", "quantity": 1}]
+    assert _looked_at(simulation, world, "item:notes") == (
+        "You look over your Quelling Notes. It teaches how Quell is done, to whoever reads it through (an hour).")

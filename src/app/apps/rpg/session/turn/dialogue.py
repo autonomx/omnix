@@ -20,12 +20,14 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.model_records import ModelCallRecord, attach_outcome, model_call, settle_records, take_up
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.kinship import wordless
 from app.apps.rpg.foundation.state.changes import MANNERS, ConversationJoined, DialogueExchanged, StateChange
 from app.apps.rpg.narration.narration_drafts import narration_draft_active, no_draft, publish_narration_draft
 from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
-from app.apps.rpg.rules.dialogue.plan import (DialoguePlan, build_plan, line_keeps_the_plan, line_names_a_wrong_price,
-                                              line_names_the_wares, plan_changes)
+from app.apps.rpg.rules.dialogue.plan import (SERVICE, WARES, DialoguePlan, build_plan, line_keeps_the_plan, line_names_a_wrong_price,
+                                              line_names_the_quest, line_names_the_wares, plan_changes,
+                                              untold, without_untold)
 from app.apps.rpg.rules.dialogue.names import hears_hero_name, names_the_hero, unnamed
 from app.apps.rpg.rules.dialogue.scene import SMALL_TALK, scene_context
 from app.apps.rpg.rules.dialogue.small_talk import forgets, own_topics, shown_to
@@ -35,15 +37,17 @@ from app.apps.rpg.rules.dialogue.replies import offered_replies, read_replies
 from app.apps.rpg.rules.contracts import read_memories, remembered
 from app.apps.rpg.rules.hero_knowledge import heard_of
 from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
+from app.apps.rpg.rules.ride_acts import mending_offered
 from app.apps.rpg.session.chatter_join import overheard
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "33",
+    "rpg.ai_compact_dialogue.plan", "49",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
-    "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
+    "LENGTH below, in the present tense and the third person (outside their words the hero is \"you\", never \"the "
+    "hero\"): what they do as they answer, the words they say in "
     "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
     "look, what their hands are busy with, the room around them). Every double-quoted part is their words; quote "
     "anyone else they repeat in single quotes. Their gestures are small and show what they feel without naming it; "
@@ -82,33 +86,70 @@ _LINE_PROMPT = prompt_template(
     "they ask that first, in their own words, at the price its terms give and no other (never another amount, item "
     "or task of their own as the price of helping), and do not give it yet. will_not_tell is what they will not "
     "tell the hero: they refuse it in their own way, and may let it show that trust would change it. "
+    "on_what_the_hero_asks is how they take what the hero asked: they answer so in their own words, and what they would "
+    "rather not speak of they put aside, never saying that they know nothing of it. "
     "When hero_speaks_of_what_they_never_told is set, the hero speaks of something this person has never told "
     "anybody: they ask where the hero has it from, and say nothing of whether it is so. "
     "gives_for_what_was_met is what they now tell or do, because the hero met what they asked: they give it "
     "gladly or grudgingly, as they are, in this line, and ask nothing more for it: it is paid. "
     "When brushes_the_hero_off is set, they will not talk to the hero today: "
-    "a short brush-off, nothing more. right_now is how they are at the moment (busy, at ease, worried): let it show. "
+    "a short brush-off, nothing more. right_now is how they are at the moment (busy, at ease, worried, just woken): let it show. "
+    "travels_with_the_hero, when set, means they are one of the hero's own party, on the road with them: \"we\" is the "
+    "party, how_they_are is how they are in body now, and others_in_the_party how the rest are; asked how they or "
+    "the party are, they answer from it, as one of them, and never as someone at work here. "
     "how_the_hero_came_across is how the hero's manner just landed with them: let them answer it. "
     "between_them_and_the_hero is where a romance with the hero stands: let it show in how they are with the hero, "
     "and go no further than it says (no new feelings declared, no vow, no ending it does not name). When "
     "expects_the_hero_sent_by names someone, that person sent the hero: they expect the hero and don't ask who they "
-    "are, though what wants_first holds still stands. Share what "
-    "may_reveal holds, offer what offers_quest holds, and name each of wares with its price as written, only "
-    "when asked what they sell. weather_ahead is how the sky looks to them, as one who lives here: they tell it in "
+    "are, though what wants_first holds still stands. What "
+    "may_reveal holds is true and theirs to tell now: this answer tells it, in their own words, even when they said "
+    "in this_scene that they did not know, were not there or would not say (they may own that they held it back). "
+    "Name each of wares with its price as written, only "
+    "when asked what they sell. sold_here_by_others is what other sellers at this place have: asked for something "
+    "they don't sell themself, they point the hero to who does, and never say there is none here when it lists it. "
+    "asked_what_they_would_pay is their answer, asked what a thing of the hero's is worth to them: say it, with its "
+    "price as written; nothing is sold yet. "
+    "asked_about_work_on_the_hero is the truth of the work they were asked about: they say whether they do it and its "
+    "price as written, in their own words, and never deny it or name another price. "
+    "coin_lent is what stands between them over borrowed coin, the terms they lend at, or that they lend none: asked "
+    "about a loan or a debt they say so and never hint otherwise, and do not bring it up unasked. "
+    "their_own_plan is something the speaker has under way that the hero has found out, and how they are about it: they "
+    "never deny it or call it a someday when it says it is so, and say no more of it than is written. "
+    "bed_the_hero_has is a bed the speaker keeps for the hero, theirs already: they never ask to be paid for it again. "
+    "their_board is the paid work on the board this speaker keeps, as it stands now: asked "
+    "for work, they name what is open there and what it pays, in their own words, and never say there is none when it "
+    "lists some; the hero takes one by saying which. asked_to_vouch is what the speaker can do for the hero's name "
+    "with those who take people on: they answer just that, and neither promise nor do more. "
+    "day_labour_here_today is who takes on hands for pay here: asked for such work they say so, with its hours and pay "
+    "as written, and never that there is none. powers_asked_about is what they know of learning a power: what "
+    "they teach themself, with its price and hours, they offer as theirs to teach at that price, never as something "
+    "not for sale; of the rest they say what they know and no more. weather_ahead is how the sky looks to them, as one who lives here: they tell it in "
     "their own words, never surer, sooner or worse than it says, with no hour or number. "
-    "Never point the hero at a task they did not ask about. "
+    "When offers_quest is set, this answer puts it to the hero: in their own words, what it is about and what they want "
+    "done, never only hinted at or held back, for the game counts it as offered now. "
+    "Never point the hero at any other task they did not ask about. "
     "past_trades_with_hero is what the hero bought from them or sold them before: they may recall it as one who was "
     "there, never as a new offer, a debt or a promise, and never with a price it does not give. "
     "remembers_of_hero is what they remember of the hero from before, each with its day: they may bring it up in their "
     "own words when it bears on the talk, and ask after a promise still open, as one who remembers it, never as "
     "something new; they remember nothing of the hero it does not hold. Asked what to "
     "do or how, point to heros_quests: where each goes on, in the speaker's own words, never quoting a quest's title "
-    "(one that is done is done: do not send them back to it). Asked of a place or person, they may tell what "
-    "common_knowledge holds, in their own way. When what_these_words_do names a step, the hero's words do it now: "
-    "answer as one to whom it has just been done, never asking for it again or for it to be done elsewhere. "
+    "(one that is done is done: do not send them back to it). One marked asked_by_them is what the speaker themself "
+    "asked of the hero: asked about it, they tell the hero what_they_asked in their own words, whatever else they keep "
+    "close, and what they want done and where it goes on, and never disown it. "
+    "Asked of a place, a person or a sickness, they may tell what "
+    "common_knowledge holds, in their own way: asked where a person is, they say found_at, and now_gone_to when it is "
+    "there, however grudgingly, and never that they don't know. When what_these_words_do names a step, the hero's words do it now: "
+    "answer as one to whom it has just been done, never asking for it again or for it to be done elsewhere. Its "
+    "what_follows is what happens next and is told right after your words: speak and act as one going along with it, "
+    "never doubting or refusing it nor asking a price, a favour or a condition for it, and leave its telling to the game. It is true from this line on, whatever they said "
+    "before in this_scene: asked what it answers, they never say they do not know, nor send the hero to ask elsewhere. "
     "Speak to and of the hero as hero names them, with no gendered address (lass, lad, sir, madam) their pronouns "
-    "do not call for. When hero holds no name, the speaker has never heard it: they speak to the hero as to someone "
+    "do not call for, and speak of anyone else as they, unless WORLD_DATA calls them he or she. When hero holds no name, the speaker has never heard it: they speak to the hero as to someone "
     "whose name they do not know, never call them by any name, and may ask it when it comes naturally. "
+    "hero's to_them, when it is there, is what the hero is to the speaker by blood or marriage (\"their child\"): the two "
+    "have known each other all along, and they speak to the hero as such a one does, in keeping with stance and "
+    "mood, never as to a stranger or as if the hero had to be told who they are. "
     "When hero has looks_like, that is what the speaker sees and all they know of who the hero is: they take them for "
     "that, and a hidden face they may ask to see. "
     "When hero has goes_as, the hero goes under that look or name now and the speaker knows who it is all the same; with "
@@ -177,13 +218,22 @@ _AGAIN_HERO_NAME = prompt_template(
     "\nAGAIN: your last answer called the hero by a name this speaker has not been told. Write the whole answer again: "
     "they know the hero only as the PLAN's hero says.")
 _AGAIN_ODD = prompt_template(
-    "rpg.ai_compact_dialogue.again_odd", "2",
+    "rpg.ai_compact_dialogue.again_odd", "4",
     "\nAGAIN: your last answer told what told_but_not_so lists: a sign, an event or a hint the PLAN does not hold, "
     "which the player would look into, and there is nothing behind it. Write the whole answer again without it and "
-    "without another in its place: asked about such a thing, they know nothing of it and say so, with no word of where "
-    "they were or what they did then.")
-_AGAIN = {"hero_name": _AGAIN_HERO_NAME, "no_words": _AGAIN_NO_WORDS, "kept": _AGAIN_KEPT, "offers": _AGAIN_OFFERS, "wares": _AGAIN_WARES,
-          "price": _AGAIN_PRICE, "odd": _AGAIN_ODD}
+    "without another in its place: they still tell what may_reveal holds, and asked about a thing the PLAN does not "
+    "hold, they know nothing of it and say so, with no word of where they were or what they did then; but what "
+    "on_what_the_hero_asks says they would rather not speak of, they put aside, and never say they know nothing of it.")
+_AGAIN_QUEST = prompt_template(
+    "rpg.ai_compact_dialogue.again_quest", "1",
+    "\nAGAIN: your last answer left out what offers_quest holds. Write the whole answer again: in their own words they "
+    "tell the hero what it is about and what they want done.")
+_AGAIN_REVEAL = prompt_template(
+    "rpg.ai_compact_dialogue.again_reveal", "1",
+    "\nAGAIN: your last answer left out what may_reveal holds. Write the whole answer again: in their own words they "
+    "tell the hero that, all that matters in it, whatever they said of it before.")
+_AGAIN = {"hero_name": _AGAIN_HERO_NAME, "reveal": _AGAIN_REVEAL, "quest": _AGAIN_QUEST, "no_words": _AGAIN_NO_WORDS, "kept": _AGAIN_KEPT,
+          "offers": _AGAIN_OFFERS, "wares": _AGAIN_WARES, "price": _AGAIN_PRICE, "odd": _AGAIN_ODD}
 MAX_LINE = 800  # the spoken words
 MAX_SCENE = 2000  # the whole answer: what they do, then their words
 _LINE_OPTIONS = {"temperature": 0.55, "chat_template_kwargs": {"enable_thinking": False}}  # max_tokens: the style's
@@ -389,9 +439,10 @@ def speaker_for(simulation: Mapping[str, Any], runtime: Mapping[str, Any], targe
     focus = _s(_d(runtime.get("dialogue_focus")).get("target_id"))
     if target_id:
         return ""
+    # Spoken to no one in particular, with one person here who has words: they are the one who answers.
+    present = {who for who in present if not wordless(simulation, who)}
     if focus in present:
         return focus
-    # Spoken to no one in particular, with one person here: they are the one who answers.
     return next(iter(present)) if len(present) == 1 else ""
 
 
@@ -500,10 +551,10 @@ def hold_reply(session: Mapping[str, Any], text: str, *, addressee: str = "") ->
     reply to ``text`` from their topic-free plan, beside the intent call; the turn uses it only when its own plan
     matches (``take_held_reply``)."""
     speaker_id = addressee or under_way(session)
-    if not speaker_id:
+    simulation = _d(_sections.simulation_state_of(session))
+    if not speaker_id or wordless(simulation, speaker_id):
         _HELD.set(None)
         return None
-    simulation = _d(_sections.simulation_state_of(session))
     hero = _sections.hero_of(session)
     plan = _joined(simulation, build_plan(
         simulation, speaker_id, text, hero=hero, topics=_joined_topics(speaker_id, ()),
@@ -621,6 +672,10 @@ def _fault(plan: DialoguePlan, written: str, words: str,
     beyond = offered_beyond(reading, holdings(plan)) if reading is not None else ()
     if beyond:
         return "offers", beyond
+    if not line_names_the_quest(plan, words):  # the game counts it as offered: the player must hear of what
+        return "quest", ()
+    if untold(plan, written):  # the game counts it as told, and the log says so
+        return "reveal", ()
     return ("" if line_names_the_wares(plan, words) else "wares"), ()
 
 
@@ -693,11 +748,11 @@ def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str 
         tries.append((fault, shown))
         if not fault:
             break
-    for allowed in ("", "odd", "wares", "offers"):
+    for allowed in ("", "odd", "wares", "reveal", "quest", "offers"):
         for fault, shown in reversed(tries):  # the second answer, told why, before the first
             if fault != allowed:
                 continue
-            if fault in {"wares", "offers"}:  # not read yet
+            if fault in {"wares", "reveal", "offers"}:  # not read yet
                 shown = _less_odd(plan, shown, odd_in(shown))
             if shown.shown:
                 return shown
@@ -738,6 +793,15 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
         if speaker_id else None)
     if plan is None:
         return None
+    # Asked what they sell, one whose work is fitting augments says those.
+    if service := next((topic.removeprefix(SERVICE) for topic in topics if topic.startswith(SERVICE)),
+                       "install" if WARES in topics else ""):
+        from app.apps.rpg.rules.player.services import asked_told
+
+        plan = replace(plan, service=asked_told(session, plan.speaker_id, service))
+    if not plan.service and (mending := mending_offered(simulation, plan.speaker_id, text)):
+        # "Static, can you mend my broken e-bike?" was answered with no price, and then a price was "agreed to".
+        plan = replace(plan, service=mending)
     scene = _scene_as_known(simulation, session, plan, hero)
     taken, held = take_held_reply(plan)  # written beside the intent call for this same plan (EV-9)
     # A deep quest's scene is read once more before it is shown, so no draft of it is (deep-quests.md, 6).
@@ -748,6 +812,8 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     if not keeps:  # the plan's own line: nothing proposed with it, and no replies
         line, proposed = plan.fallback_line(), []
         scene_text = quoted_scene(line)
+    if line:  # told twice to tell it, and still not said: it isn't known, and they still have it to tell
+        plan = without_untold(plan, f"{scene_text} {line}")
     told = [f"{plan.speaker_name} answers ({plan.stance}).", *met.lines]
     if plan.brushed:
         told.append("They will not talk with the hero today.")
@@ -764,6 +830,12 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     told.extend(plan.question_lines)
     if plan.quest_offer:
         told.append(f"They offer the quest {plan.quest_offer.get('title')}.")
+    if plan.board:
+        told.append(f"They tell what is on their board: {' '.join(plan.board)}")
+    if plan.hands_wanted:
+        told.append(f"They say who takes on hands: {' '.join(plan.hands_wanted)}")
+    if plan.vouching:
+        told.append(f"Asked to vouch for the hero: {plan.vouching}")
     if plan.wares:
         told.append(f"They sell {', '.join(plan.wares)}.")
     # Who hears the hero's name in this exchange, and knows it from now on (Q-128).

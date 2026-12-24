@@ -33,6 +33,7 @@ from app.apps.rpg.rules.undertakings import figures as F
 from app.apps.rpg.rules.undertakings.steps import ON_THE_ROAD
 
 DAY = 1440
+SCHOOLED_K = 800  # of those days, where there is a school
 TO_ABLE = 30
 TO_MASTER = 60  # more days of practice, with a master, take one already able to master (npc-lives.md, step 5)
 LAPSE_DAYS = 90
@@ -215,9 +216,10 @@ def arrangement(simulation: Mapping[str, Any], *, teacher: str, pupil: str, trad
     six days of the week by the seed; None when they share no free hour."""
     from app.apps.rpg.rules.aspirations.nature import roll
     from app.apps.rpg.rules.occupation import free_hours
+    from app.apps.rpg.rules.places.condition import out_of_use
 
     common = sorted(set(free_hours(simulation, teacher)) & set(free_hours(simulation, pupil)))
-    if not common or not place:
+    if not common or not place or out_of_use(simulation, place):
         return None
     hour = next((one for one in common if 17 <= one <= 21), common[0])
     pick = roll(simulation, "lesson_days", f"{teacher}|{pupil}", day)
@@ -239,15 +241,29 @@ def _work_of_trade(simulation: Mapping[str, Any], npc_id: str, trade: str) -> An
 
 
 def _together_at_work(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[int]:
-    """Two minutes in the hours both work the same place at work of the lesson's trade, or []."""
+    """Two minutes in the hours both work the same place at work of the lesson's trade, or []: none at a workplace
+    that is shut or ruined (building-and-places.md, 3.2)."""
     from app.apps.rpg.rules.occupation import work_of
+    from app.apps.rpg.rules.places.condition import out_of_use
 
     trade = _s(row.get("trade"))
     theirs, mine = _work_of_trade(simulation, _s(row.get("teacher")), trade), work_of(simulation, _s(row.get("pupil")))
-    if theirs is None or mine is None or mine.guessed or mine.place != theirs.place:
+    if theirs is None or mine is None or mine.guessed or mine.place != theirs.place or (
+            out_of_use(simulation, theirs.place)):
         return []
     hours = [hour for hour in range(24) if theirs.covers(hour + 0.5) and mine.covers(hour + 0.5)]
     return hours[:WORK_TOGETHER_HOURS] if len(hours) >= WORK_TOGETHER_HOURS else []
+
+
+def days_to(simulation: Mapping[str, Any], teacher: str, level: str) -> int:
+    """The days of practice to a level: a fifth fewer with a teacher of a settlement that has a school
+    (building-and-places.md, 10.1)."""
+    from app.apps.rpg.rules.places import standing
+    from app.apps.rpg.rules.word.reputation import person_settlement
+
+    days = TO_MASTER if level == "master" else TO_ABLE
+    schooled = standing.stands(simulation, person_settlement(simulation, teacher), standing.SCHOOL)
+    return -(-days * SCHOOLED_K // 1000) if schooled else days
 
 
 def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -256,6 +272,7 @@ def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.aspirations.wish_steps import broken_off, halfway
+    from app.apps.rpg.rules.places.condition import stand_in
 
     ended_day = day - 1
     rows = lessons(simulation)
@@ -267,7 +284,8 @@ def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
             continue
         if _on(row, ended_day):
             start = ended_day * DAY + int(row.get("hour") or 0) * 60
-            looks[lesson_id] = [(start + offset, _s(row.get("at"))) for offset in (0, 30, 59)]
+            at = stand_in(simulation, _s(row.get("at")))  # held elsewhere while its place can't be used
+            looks[lesson_id] = [(start + offset, at) for offset in (0, 30, 59)]
         else:
             hours = _together_at_work(simulation, row) if ended_day > int(row.get("since") or 0) else []
             if hours:
@@ -286,7 +304,7 @@ def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         last = ended_day if lesson_id in practised else int(row.get("last") or 0)
         if lesson_id in over:
             out += broken_off(simulation, lesson_id, row, "gone", day)
-        elif days >= (needed := TO_MASTER if _s(row.get("to")) == "master" else TO_ABLE):
+        elif days >= (needed := days_to(simulation, teacher, _s(row.get("to")))):
             level = "master" if _s(row.get("to")) == "master" else "able"
             out += [TradeLevelMoved(npc_id=pupil, trade=trade, level=level, why={"teacher": teacher, "days": days},
                                     day=day),

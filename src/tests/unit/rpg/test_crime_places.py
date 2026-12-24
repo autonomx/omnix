@@ -230,6 +230,19 @@ def test_an_owned_floor_is_the_owners_but_what_the_hero_drops_stays_the_heros() 
     assert [row.get("owner") for row in ground] == ["hero"]  # the hero's own still lies there
 
 
+def test_one_line_takes_several_things_and_says_which_it_could_not() -> None:
+    from app.apps.rpg.rules.interactions.items import each_of, pick_up
+
+    doc = _at(SMITHY, hour=10, present=(HILDE,))
+    doc["simulation_state"].setdefault("world_items", {}).setdefault("by_location", {})[SMITHY] = [
+        {"item_id": f"item:{name.lower()}", "name": name, "qty": 3, "value": 30, **owner}
+        for name, owner in (("Page", {"owner": "hero"}), ("Receipt", {"owner": "hero"}), ("Tongs", {}))]
+    took = each_of(pick_up, _sim(doc), "item:page", (("item:receipt", 2), ("item:tongs", 0)))
+    assert [(row.item_id, row.quantity) for row in _of(took.changes, c.ItemPickedUp)] == [("item:page", 1), ("item:receipt", 2)]
+    assert not took.refused and len(took.lines) == 3 and "Tongs" in took.lines[-1]
+    assert each_of(pick_up, _sim(doc), "item:tongs", (("item:nothing", 0),)).refused
+
+
 def test_an_unseen_break_in_is_found_when_the_owner_comes_home_anonymous() -> None:
     doc = _at(SQUARE, hour=10)
     act = c.ActCommitted(act_id="act:2:0", law_id=TOWN, kind="break_in", place_id=HOME, victim_id=ORIK,
@@ -268,7 +281,7 @@ def test_the_law_section_keeps_its_phase_three_parts() -> None:
 def test_the_town_map_marks_a_home_and_a_shut_shop_with_their_locks() -> None:
     from types import SimpleNamespace
 
-    from app.apps.rpg.world.map_drawn import shut_markers
+    from app.apps.rpg.world.map_condition import shut_markers
 
     objects = [SimpleNamespace(id=f"obj:{n}", x=100 * n, y=100, location_id=place)
                for n, place in enumerate((HOME, SMITHY, SQUARE), 1)]
@@ -307,3 +320,19 @@ def test_an_unseen_act_from_before_word_is_found_as_the_towns_talk_not_the_heros
     found, _ = discover.discoveries(_sim(doc), before=18 * 60 + 50, after=19 * 60 + 10)
     word = _of(found, c.WordMade)[0].word  # an upgraded campaign: no word for the past (news-and-reputation.md, 15)
     assert word["actor"] == "" and word["act"] == "told" and not word["incident"] and not _of(found, c.WordTransmitted)
+
+
+def test_a_clumsy_try_costs_the_trust_of_the_awake_only() -> None:
+    from app.apps.rpg.rules.checks import check
+
+    def noticed(doc: dict, kind: str) -> tuple[list[str], str]:
+        for key in range(200):
+            tried = check(_sim(doc), kind, turn_key=f"t{key}", difficulty=30)
+            if tried.band == "failure":
+                return [change.npc_id for change in tried.changes if isinstance(change, c.RegardChanged)], tried.lines[-1]
+        raise AssertionError("no failure in 200 keys")
+
+    for kind in ("pick_lock", "sneak"):
+        assert noticed(_at(SQUARE, hour=12, present=(ORIK,)), kind)[0] == [ORIK]
+        assert noticed(_at(HOME, hour=27, present=(ORIK,)), kind)[0] == []  # asleep: nothing seen
+    assert "no one here is awake" in noticed(_at(HOME, hour=27, present=(ORIK,)), "sneak")[1]

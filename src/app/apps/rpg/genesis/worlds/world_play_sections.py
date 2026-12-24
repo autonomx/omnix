@@ -48,10 +48,9 @@ from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
-
 from .lore_sections import lore_location_rows, lore_rows
 from .play_sections_groups import (
-    _word_dump, Broker, ConductLabel, ECONOMY_GROUPS, EconomyFair, GroupMembers, Watch, WordWords,
+    _word_dump, Broker, ConductLabel, ECONOMY_GROUPS, EconomyFair, EconomySettlement, GroupMembers, Watch, WordWords,
 )
 from .play_sections_people import (
     _CONDITION_KINDS as _CONDITION_KINDS, _FACT_ID, _Section, DeedFacts, EconomyLaw, FactWrite as FactWrite,
@@ -59,13 +58,14 @@ from .play_sections_people import (
     PressureLever as PressureLever, Price as Price, ProviderEconomy, QuestCondition, RoutineStep, ShopOffer,
     sleep_state as sleep_state, WorldCurrency, WorldPressure,
 )
+from .play_sections_professions import Professions
 from .play_sections_quests import (
     _attacks_hold, BestiaryPlay, CharacterEffect as CharacterEffect, CreatureAttack, CreatureHarm, CreaturePhase,
     CreaturePower, CreatureStats, FactEffect, LevelRange, LootDrop, PowerSource, QuestPlay, QuestStep, QuestWay,
 )
 
 SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "deed_facts",
-            "group_members", "budgets")
+            "group_members", "budgets", "place_works")
 
 
 class WorldPlaySections(_Section):
@@ -74,6 +74,7 @@ class WorldPlaySections(_Section):
     laws: tuple[EconomyLaw, ...] = ()
     seasonal: tuple[str, ...] | None = None  # the groups made by the seasons; None: the genre's default
     fairs: tuple[EconomyFair, ...] | None = None  # None: two a year in each city
+    settlements: tuple[EconomySettlement, ...] = ()  # each place's class and wares; the rest as their size makes them
     routines: tuple[NpcRoutine, ...] = ()
     knowledge: tuple[NpcKnowledge, ...] = ()
     pressures: tuple[WorldPressure, ...] = ()
@@ -90,6 +91,8 @@ class WorldPlaySections(_Section):
     conduct: ConductLabel | None = None  # its own scale for the hero's conduct (conduct-and-character.md, 5)
     belief: dict[str, Any] | None = None  # its creeds and cultures (belief-and-culture.md, 13), checked by rules/belief
     illnesses: dict[str, Any] | None = None  # its kinds of illness in its words (disease-and-medicine.md, 13), by kind
+    place_works: dict[str, Any] | None = None  # its buildings and public works (building-and-places.md, 12)
+    professions: Professions = Field(default_factory=Professions)  # its recipes, what its ground gives, its words for trades (professions.md, 11)
     authored: tuple[str, ...] = ()
 
 
@@ -178,6 +181,9 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     fairs = _mapping(canon.get("economy")).get("fairs")
     if isinstance(fairs, list):
         parsed["fairs"] = parse("economy.fairs", EconomyFair, _rows(fairs))
+    settled = _rows(_mapping(canon.get("economy")).get("settlements"))
+    if settled:
+        parsed["settlements"] = parse("economy.settlements", EconomySettlement, settled)
     for section, model in (("routines", NpcRoutine), ("knowledge", NpcKnowledge), ("pressures", WorldPressure)):
         rows = _rows(canon.get(section))
         if rows:
@@ -216,6 +222,13 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
             authored.append("conduct")
         except ValidationError as error:
             findings.append(f"play_section_invalid:conduct:{_error_code(error)}")
+    professions = canon.get("professions")
+    if professions:  # recipes, special materials, what places give, finds and words (professions.md, section 11)
+        try:
+            parsed["professions"] = Professions.model_validate(professions)
+            authored.append("professions")
+        except ValidationError as error:
+            findings.append(f"play_section_invalid:professions:{_error_code(error)}")
     belief = canon.get("belief")
     if isinstance(belief, Mapping) and belief:  # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
         parsed["belief"] = dict(belief)  # checked against the world's places by ``play_section_findings``
@@ -224,6 +237,10 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     if illnesses:  # checked by ``play_section_findings``, with the kits' own rule
         parsed["illnesses"] = dict(_mapping(illnesses))
         authored.append("illnesses")
+    place_works = canon.get("place_works")
+    if place_works:  # checked against the world's grounded places by ``semantic_validation``
+        parsed["place_works"] = dict(_mapping(place_works))
+        authored.append("place_works")
     return WorldPlaySections(**parsed, authored=tuple(authored)), tuple(findings)
 
 
@@ -255,13 +272,6 @@ def group_ids_of(canon: Mapping[str, Any]) -> set[str]:
     return (_ids(canon, "groups") | {str(_mapping(row).get("id") or "") for row in _rows(canon.get("factions"))}) - {""}
 
 
-def _lore_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
-    """The pressures a world with no section of its own plays, its lore's: a fact may move those too."""
-    from .published_pressures import world_pressures
-
-    return world_pressures(canon)
-
-
 def play_section_findings(
     canon: Mapping[str, Any],
     *,
@@ -272,6 +282,7 @@ def play_section_findings(
     """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
     from .play_section_later import later_findings
+    from .profession_checks import profession_findings
 
     sections, findings = parse_play_sections(canon)
     canon = _mapping(canon)
@@ -328,7 +339,10 @@ def play_section_findings(
              "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"), "freed": (npc_ids, "person"),
              "member": ({broker.id for broker in sections.brokers}, "broker")}
     group_ids = group_ids_of(canon)
-    pressure_ids = {pressure.pressure_id for pressure in sections.pressures or _lore_pressures(canon)}
+    # The pressures it plays: its section's, else its lore's and its roads' (published_pressures.py).
+    from .published_pressures import world_pressures
+
+    pressure_ids = {pressure.pressure_id for pressure in sections.pressures or world_pressures(canon)}
     for effect in sections.fact_effects:
         seller = next((getattr(effect, kind).provider for kind in ("price", "waive", "closes")
                        if getattr(effect, kind) is not None and getattr(effect, kind).provider), "")
@@ -363,6 +377,7 @@ def play_section_findings(
             unknown.append(f"play_section_unknown_group:watch:{watch.group_id}")
     unknown += people_findings(canon, sections, npc_ids=npc_ids, item_ids=item_ids, group_ids=group_ids,
                                 location_ids=location_ids)
+    unknown += profession_findings(canon, sections, location_ids=location_ids)
     unknown += broker_findings(sections, known=known, npc_ids=npc_ids, group_ids=group_ids, place=place)
     for quest in sections.quests:
         if quest.id not in quest_ids:
@@ -411,6 +426,8 @@ def authorship(sections: WorldPlaySections) -> dict[str, str]:
 class EconomyDraft(_Section):
     currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
+    # What its settlements are to its trade (world-economy.md, 25); None leaves the canon's, empty removes them.
+    settlements: tuple[EconomySettlement, ...] | None = None
 
 
 class CreaturePlay(_Section):
@@ -483,6 +500,10 @@ class PlaySectionsDraft(_Section):
     belief: dict[str, Any] | None = None
     # Its illnesses in its own words, by kind (disease-and-medicine.md, 13); None leaves the canon's, empty removes them.
     illnesses: dict[str, Any] | None = None
+    # Its buildings and public works (building-and-places.md, 12); None leaves the canon's, empty removes them.
+    place_works: dict[str, Any] | None = None
+    # Its recipes and its trades (professions.md, 11); None leaves the canon's as they are, empty removes them.
+    professions: Professions | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -515,7 +536,8 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
                 continue
     return {
         "economy": {**({"currency": _dump(sections.currency)} if sections.currency else {}),
-                    "providers": [_dump(row) for row in sections.providers]},
+                    "providers": [_dump(row) for row in sections.providers],
+                    **({"settlements": [_dump(row) for row in sections.settlements]} if sections.settlements else {})},
         "routines": [_dump(row) for row in sections.routines],
         "knowledge": [_dump(row) for row in sections.knowledge],
         "pressures": [_dump(row) for row in sections.pressures],
@@ -532,6 +554,8 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         **({"conduct": _dump(sections.conduct)} if sections.conduct else {}),
         **({"belief": dict(sections.belief)} if sections.belief else {}),
         **({"illnesses": dict(sections.illnesses)} if sections.illnesses else {}),
+        **({"place_works": dict(sections.place_works)} if sections.place_works else {}),
+        **({"professions": sections.professions.kept()} if sections.professions.written() else {}),
     }
 
 
@@ -549,6 +573,10 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
         economy["currency"] = _dump(draft.economy.currency)
     if draft.economy.providers:
         economy["providers"] = [_dump(row) for row in draft.economy.providers]
+    if draft.economy.settlements is not None:
+        economy.pop("settlements", None)
+        if draft.economy.settlements:
+            economy["settlements"] = [_dump(row) for row in draft.economy.settlements]
     if economy:
         canon["economy"] = economy
     else:
@@ -588,11 +616,17 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["belief"] = dict(draft.belief)
         else:
             canon.pop("belief", None)
-    if draft.illnesses is not None:  # the world's illnesses (disease-and-medicine.md, section 13)
-        if draft.illnesses:
-            canon["illnesses"] = dict(draft.illnesses)
+    for section in ("illnesses", "place_works"):  # disease-and-medicine.md, 13; building-and-places.md, 12
+        written = getattr(draft, section)
+        if written:
+            canon[section] = dict(written)
+        elif written is not None:
+            canon.pop(section, None)
+    if draft.professions is not None:  # the world's recipes and trades (professions.md, section 11)
+        if draft.professions.written():
+            canon["professions"] = draft.professions.kept()
         else:
-            canon.pop("illnesses", None)
+            canon.pop("professions", None)
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

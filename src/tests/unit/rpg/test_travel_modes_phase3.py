@@ -286,6 +286,54 @@ def test_a_broken_ride_cannot_be_taken_and_is_mended_and_brought_in_by_a_repaire
     assert ride_acts.take(at_spot["simulation_state"], "").refused
 
 
+def test_a_repair_bought_mends_a_broken_ride_and_costs_nothing_when_none_is() -> None:
+    """Gear repair sold for 43 credits did nothing: gear does not wear out (the Vesper-9 playthrough)."""
+    from app.apps.rpg.rules.economy.trade import buy
+
+    document = _repairer(_with(_campaign(copper=100_000), "car"))
+    simulation = document["simulation_state"]
+    simulation["world_model"]["offers"] = {"smith:town": [{
+        "offer_id": "smith:town:repair", "service_kind": "repair", "label": "Repairs", "price": {"silver": 4}, "effects": {}}]}
+    simulation["present_npc_state"] = {"present_npc_ids": ["smith:town"]}
+    nothing = buy(simulation, "smith:town:repair")
+    assert nothing.refused and not nothing.changes and "nothing that needs mending" in nothing.lines[0]
+    assert "a tenth of the ride's price" in buy(simulation).lines[0]
+    broken = reduce(document, [RideMoved(item_id="carry:car:1", place="parked", place_id="town"),
+                               RideMarked(item_id="carry:car:1", marks={"broken": True})])[0]
+    mended = buy(broken["simulation_state"], "smith:town:repair")
+    assert not mended.refused and mended.minutes == 60, mended.lines
+    assert _row(reduce(broken, mended.changes)[0], "carry:car:1")["broken"] is False
+
+
+def test_who_mends_a_broken_ride_is_told_of_the_people_the_hero_knows() -> None:
+    """The Vesper-9 playthrough: "Who around here could mend my broken e-bike?" only told who was in the room."""
+    from app.apps.rpg.rules import ride_acts
+
+    whole = _with(_campaign(copper=100_000), "car")
+    broken = reduce(whole, [RideMoved(item_id="carry:car:1", place="parked", place_id="town"),
+                            RideMarked(item_id="carry:car:1", marks={"broken": True})])[0]
+    ask = "Who around here could mend my broken car?"
+    assert ride_acts.menders_told(whole["simulation_state"]) == ""
+    assert not ride_acts.asks_who_mends(whole["simulation_state"], ask)
+    assert ride_acts.asks_who_mends(broken["simulation_state"], ask)
+    assert not ride_acts.asks_who_mends(broken["simulation_state"], "Who fixed the election?")
+    assert "No one you know of" in ride_acts.menders_told(broken["simulation_state"])
+    here = _repairer(deepcopy(broken))["simulation_state"]
+    here["world_model"].setdefault("npcs", {})["smith:town"] = {"name": "Ilse", "location_id": "town"}
+    assert ride_acts.menders_told(here).startswith("Ilse does repairs in this town: mending the")
+    paid = next(change for change in ride_acts.repair(here, "").changes if change.type == "purse_changed")
+    offered = ride_acts.mending_offered(here, "smith:town", "Ilse, can you mend my car?")
+    from app.apps.rpg.rules.economy.trade import coins
+
+    assert coins(-paid.delta_copper, here) in offered and coins(-paid.delta_copper, here) in ride_acts.menders_told(here)
+    assert ride_acts.mending_offered(here, "smith:town", "Ilse, how is trade?") == ""
+    assert ride_acts.mending_offered(here, "someone-else", "Can you mend my car?") == ""
+    here["world_model"]["providers"]["smith:town"].update(location_id="far", settlement="far")
+    assert "No one you know of" in ride_acts.menders_told(here)
+    here["hero_knowledge"] = {"entries": {key: {"kind": "met"} for key in ("smith:town", "far")}}
+    assert "Ilse does repairs, at Far: " in ride_acts.menders_told(here)
+
+
 # -- theft (Q-340) ----------------------------------------------------------------------------------------------------
 def test_a_ride_left_on_the_road_may_be_stolen_and_found_again_for_nothing(monkeypatch) -> None:
     from app.apps.rpg.rules import ride_acts

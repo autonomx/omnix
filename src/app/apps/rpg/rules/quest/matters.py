@@ -96,7 +96,7 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, confirm
     ending = next((row for row in L.endings_of(layer) if _s(row.get("id")) == ending_id), {})
     said = warning(simulation, quest, layer, ending) if ending else ""
     if said and not confirmed and not L.missing_for(simulation, quest, layer, ending):
-        return Settled(lines=[f"{_s(ending.get('label'))}: {said}"], refused=True, asks=_s(ending.get("label")))
+        return Settled(lines=[f"{_s(ending.get('label'))}? {said}"], refused=True, asks=_s(ending.get("label")))
     return settle(simulation, quest_id, layer_id, ending_id, turn_key=turn_key)
 
 

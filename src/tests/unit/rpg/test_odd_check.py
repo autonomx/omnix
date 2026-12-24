@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -18,7 +19,7 @@ from app.apps.rpg.narration.narrative_engine import (
 )
 from app.apps.rpg.narration.narrative_engine.idempotent_service import _PRESENTATION_CONTEXT
 from app.apps.rpg.narration.odd_check import odd_things, without
-from app.apps.rpg.rules.dialogue.plan import DialoguePlan
+from app.apps.rpg.rules.dialogue.plan import DialoguePlan, plan_changes, without_untold
 from app.apps.rpg.rules.quest import telling
 from app.apps.rpg.session.turn import dialogue
 from tests.support.narrative_evidence_fixtures import bran_fixture_evidence
@@ -289,6 +290,30 @@ def test_an_answer_odd_twice_is_shown_without_it(monkeypatch, second) -> None:
     shown = dialogue._answer(PLAN, {}, "who was here?", ODD_LINE, {"looked_into": {}})
     assert shown.shown and shown.words == "I sell bolts." and shown.scene == 'Juno shrugs. "I sell bolts." She turns.'
     assert shown.replies == ()
+
+
+CLUE = "Nobody was up four last night. We had the picket right under it till dawn, and Lomax was on it with us."
+TELLS = DialoguePlan(speaker_id="npc:wil", speaker_name="Wil Tarrow", reveals=(CLUE,), revealed_ids=("clue:picket",),
+                     revealed_texts=(CLUE,))
+DENIES = 'Wil shrugs. "I was asleep before the bell, so I don\'t know."'
+OWNS = 'Wil looks up. "All right. We held the picket till dawn, right under the crane, and nobody went up."'
+
+
+def test_what_they_have_to_tell_is_asked_for_when_the_answer_leaves_it_out(monkeypatch) -> None:
+    asked = _answers(monkeypatch, OWNS)
+    assert dialogue._answer(TELLS, {}, "who was up there?", DENIES).words.startswith("All right.")
+    assert [row["again"] for row in asked] == ["reveal"]
+    assert without_untold(TELLS, OWNS) is TELLS
+
+
+def test_what_is_never_said_is_not_told(monkeypatch) -> None:
+    _answers(monkeypatch, DENIES)
+    shown = dialogue._answer(TELLS, {}, "who was up there?", DENIES)
+    assert shown.shown and shown.words.startswith("I was asleep")
+    left = without_untold(TELLS, shown.words)
+    assert not left.reveals and not left.revealed_ids and not plan_changes(left)
+    paid = replace(TELLS, granted=("the picket",))  # what an ask met bought is theirs, however it was put
+    assert without_untold(paid, shown.words) is paid
 
 
 def test_an_answer_that_was_only_odd_is_not_shown(monkeypatch) -> None:

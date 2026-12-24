@@ -20,10 +20,12 @@ MAX_OFFERS = 6  # a reading that lists more is read no further
 
 def holdings(plan: DialoguePlan) -> list[str]:
     """What the plan holds for the speaker to offer the hero, as the reader is shown it (numbered from 1): what they
-    sell (with its price when it was asked about), what they tell for a price, the quest they offer."""
+    sell (with its price when it was asked about), what they tell for a price, the work on the board they
+    keep, the quest they offer."""
     priced = {name: ware for name, ware in zip(plan.ware_names, plan.wares)}
     held = [f"for sale: {priced.get(name, name)}" for name in plan.sells]
     held += [f"to tell, for a price: {told}" for told in plan.for_a_price]
+    held += [f"work on their board: {line}" for line in plan.board[1:]]
     if plan.quest_offer.get("title"):
         held.append(f"a quest: {plan.quest_offer['title']}")
     return held

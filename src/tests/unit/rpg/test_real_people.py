@@ -29,7 +29,8 @@ from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.dialogue import asks, disposition, threats
 from app.apps.rpg.rules.dialogue.plan import build_plan, line_keeps_the_plan, line_names_a_wrong_price, plan_changes
 from app.apps.rpg.rules.dialogue.profiles import checked_profile, fold_person_profile, profile_of, told
-from app.apps.rpg.rules.economy.trade import coins, pay_ask
+from app.apps.rpg.rules.economy.asked_coin import pay_ask
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.people_memory import witnessed
 from app.apps.rpg.rules.quest.marks import marks_problem
 
@@ -118,6 +119,19 @@ def test_warmth_and_trust_make_someone_give_and_a_cold_guarded_one_refuse() -> N
     assert disposition.decide(cold, PELL, disposition.fact_subject(cold, PELL, fact)).answer == "refuse"
 
 
+def test_no_price_is_put_on_what_the_same_line_s_quest_step_tells() -> None:
+    told = "The depot floods at the night tide, all of it."
+    steps = [{"id": "meet", "summary": "Meet Brother Static", "all_of": [{"talk": STATIC}]},
+             {"id": "ask", "summary": "Ask about the depot", "any_of": [{"told": told, "all_of": [{"talk": PELL}]}]}]
+    simulation = _simulation(quest_steps=steps)
+    simulation["world_model"]["knowledge"][0]["facts"][0]["topics"] = ["depot", "night tide"]
+    plan = build_plan(simulation, PELL, "What of the depot?", topics=(DEPOT,), step=f"{QUEST}|ask|0", revision=7)
+    assert (plan.asking, plan.reveals) == ((), ("The depot floods at the night tide.",))
+    assert not [change for change in plan_changes(plan) if isinstance(change, AskMade)]
+    steps[1]["any_of"][0]["told"] = "Pell shrugs."  # the step tells nothing of it: the ask stands
+    assert build_plan(simulation, PELL, "What of the depot?", topics=(DEPOT,), step=f"{QUEST}|ask|0", revision=7).asking
+
+
 def test_a_profile_is_read_at_three_until_one_arrives() -> None:
     simulation = _simulation()
     assert all(profile_of(simulation, PELL).trait(trait) == 3 for trait in ("warmth", "caution", "greed"))
@@ -140,6 +154,27 @@ def test_the_plan_makes_one_ask_and_reuses_it_at_the_same_terms() -> None:
     assert again.asking == plan.asking
 
 
+def test_an_ask_is_shown_by_its_price_and_what_it_is_for() -> None:
+    """"I buy a clean licence frame from Oren" was read as talk: the scene listed only "what Oren Pike wants"."""
+    names = asks.ask_name(_simulation(), {"npc_id": PELL, "about": "Get a clean licence frame.",
+                                          "ways": {"coin": 600, "checks": {"persuade": "fair"}}})
+    assert names[0].startswith("pay Pell Okafor ") and names[0].endswith("for: Get a clean licence frame")
+    assert "or convincing" in names[0] and "what Pell Okafor wants" in names
+
+
+def test_a_haggle_won_brings_the_price_of_what_they_know_down_for_the_day() -> None:
+    from app.apps.rpg.rules import routines
+
+    simulation = _simulation()
+    held = _apply(simulation, plan_changes(build_plan(simulation, PELL, "The depot?", topics=(DEPOT,), revision=7)))
+    ask_id = asks.payable_asks(held, PELL)[0]["ask_id"]
+    held.setdefault("checks", {})["history"] = [
+        {"kind": "haggle", "target_id": PELL, "band": "success", "minute": routines.clock(held)}]
+    assert pay_ask(held, ask_id).changes[0].delta_copper == -16  # 18, less a tenth
+    again = build_plan(held, PELL, "The depot?", topics=(DEPOT,), revision=8)
+    assert "1 silver, 6 copper" in again.asking[0]["terms"]
+
+
 def test_paying_meets_the_ask_and_the_next_line_grants_it() -> None:
     simulation = _simulation()
     plan = build_plan(simulation, PELL, "The depot?", topics=(DEPOT,), revision=7)
@@ -149,8 +184,9 @@ def test_paying_meets_the_ask_and_the_next_line_grants_it() -> None:
     assert not paid.refused and paid.changes == [PurseChanged(delta_copper=-18, reason=f"ask:{ask_id}",
                                                                      counterparty="sink:ask")]
     after = _apply(held, paid.changes)
-    met, _ = asks.ask_consequences(after, paid.changes, revision=8)
+    met, said = asks.ask_consequences(after, paid.changes, revision=8)
     assert [type(change) for change in met] == [AskMet]
+    assert len(said) == 1 and said[0].startswith("Pell Okafor has what they asked for") and "only to ask" in said[0]
     met_state = _apply(after, met)
     assert pay_ask(met_state, ask_id).refused  # no coin taken twice
     grant = build_plan(met_state, PELL, "Well?", revision=9)
@@ -544,6 +580,18 @@ def test_someone_selling_where_they_work_is_busy_and_otherwise_at_ease() -> None
     assert build_plan(_simulation(), PELL, "Hello.", revision=7).context()["right_now"] == "at ease"
 
 
+def test_someone_the_heros_words_woke_is_told_as_woken() -> None:
+    simulation = _trader(_simulation())
+    here = next(iter(simulation["world_model"]["locations"]))
+    simulation["world_model"]["routines"] = [{"npc_id": PELL, "schedule": [
+        {"from_hour": 23, "to_hour": 6, "location_id": here, "state": "asleep", "activity": "asleep"},
+        {"from_hour": 6, "to_hour": 23, "location_id": here, "activity": "at the stall"}]}]
+    simulation["environment"] = {"absolute_minutes": 60}
+    assert disposition.state_of_mind(simulation, PELL) == "asleep until the hero's words woke them"
+    simulation["environment"] = {"absolute_minutes": 12 * 60}
+    assert disposition.state_of_mind(simulation, PELL) != "asleep until the hero's words woke them"
+
+
 # -- version 2: a threat that goes wrong (Q-137) ----------------------------------------------------------------------
 
 
@@ -761,3 +809,30 @@ def test_the_profile_writer_is_offered_only_the_worlds_own_ids() -> None:
     digest = person_digest(simulation, PELL)
     named = [*digest["people_ids"], *digest["place_ids"], *digest["item_ids"]]
     assert PELL in named and "item:stim" in named and not [entry for entry in named if entry.startswith("gm:")]
+
+
+def test_a_dealing_spoken_to_someone_makes_them_who_the_hero_is_talking_with() -> None:
+    from app.apps.rpg.session.turn.scene import scene_view
+
+    simulation = _simulation(profile=_profile())
+    name = simulation["world_model"]["npcs"][PELL]["name"]
+    before = {"dialogue_focus": {"target_id": "npc:someone-else"}}
+    assert scene_view(simulation, before).focus_id == ""  # not here
+    dealt = {**before, "last_interaction": {"action_type": "broker", "player_input": f"{name}, the job's done."}}
+    assert scene_view(simulation, dealt).focus_id == PELL
+    talked = {**dealt, "last_interaction": {**dealt["last_interaction"], "speaker_id": "npc:someone-else"}}
+    assert scene_view(simulation, talked).focus_id == ""
+    # Of two people named, the one the line opens with: "Brother Static, my friend Rhee is burning up".
+    simulation["world_model"]["npcs"]["npc:friend"] = {"name": "Rhee Calloway"}
+    simulation["present_npc_state"]["present_npc_ids"].append("npc:friend")
+    two = {**before, "last_interaction": {"action_type": "treat", "player_input": f"{name}, my friend Rhee Calloway is ill."}}
+    assert scene_view(simulation, two).focus_id == PELL
+
+
+def test_a_search_for_someone_standing_here_finds_them_at_once() -> None:
+    """"I look for Sefa" was ten minutes of poking about with Sefa beside the hero."""
+    from app.apps.rpg.session.turn.planning import PlannedAction
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    done = resolve_turn(PlannedAction(mechanic="check", target_id=PELL, reason="search"), _document(_simulation()), "")
+    assert done.refused and "is right here" in done.lines[0] and not done.rolls

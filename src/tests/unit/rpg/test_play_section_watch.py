@@ -45,7 +45,7 @@ def test_a_town_has_one_row_and_its_cells_where_the_first_of_them_works() -> Non
 def test_a_district_has_a_row_for_each_place_they_guard_and_one_jail() -> None:
     model = _model({place: "ward" for place in "abcdefgh"}, {f"npc:{place}": ("patrol", place) for place in "bcdefg"})
     everybody = tuple(f"npc:{place}" for place in "bcdefg")
-    assert _drafted(model) == [(place, everybody, "faction:watch", "b") for place in "abcde"]  # its first, and four more
+    assert _drafted(model) == [(place, everybody, "faction:watch", "b") for place in "bcdef"]  # its busiest, and four more
     assert law.row_for({**model, "watch": draft_watch(CANON, model, dict.fromkeys(everybody, "faction:watch"))}, "h") == {}
 
 

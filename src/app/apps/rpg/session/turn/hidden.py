@@ -206,7 +206,7 @@ def _arrived_behind(waited: Mapping[str, Any], went: Resolution, leg: following.
     count = next_turn(waited).turn_count
     tried = hiding.hide(arrived, turn_key=str(count), turn=count, minute=L.now(arrived) + went.minutes, band=leg.band,
                         but=(npc_id,))
-    said = [PLAIN_SIGHT] if tried.lines == [hiding.NOTHING_TO_HIDE_BEHIND] else tried.lines
+    said = [PLAIN_SIGHT] if tried.lines[:1] and tried.lines[0].startswith(hiding.NOTHING_TO_HIDE_BEHIND[:-1]) else tried.lines
     return replace(went, changes=[*went.changes, *tried.changes], lines=[*went.lines, *said])
 
 

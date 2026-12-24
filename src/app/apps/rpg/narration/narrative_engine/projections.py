@@ -1,6 +1,9 @@
 """Boundary projections derived from canonical narrative blocks."""
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from .authority import BeatKind, BeatPurpose
@@ -13,6 +16,37 @@ SCENE_SOURCE = "compact_grounded_dialogue_v1"
 
 def _blocks(response: CanonicalNarrativeResponse) -> tuple[NarrativeBlock, ...]:
     return ordered_blocks(response.blocks)
+
+
+def with_speaker_names(response: CanonicalNarrativeResponse, names: Mapping[str, str]) -> CanonicalNarrativeResponse:
+    """``response`` with each spoken block's speaker called by name: a block knows its speaker's id alone, and a world's
+    ids are not names (the playtest: "ent:actors:ines-okoro" was shown as who spoke). So is anyone the prose calls by
+    their id ("ent:actors:ines-okoro hangs back by the wall")."""
+    blocks = tuple(
+        replace(block, metadata={**block.metadata, "speaker_name": names[block.speaker_id]})
+        if block.kind is BeatKind.DIALOGUE and block.speaker_id and names.get(block.speaker_id) else block
+        for block in (_people_named(block, names) for block in response.blocks))
+    return response if blocks == response.blocks else replace(response, blocks=blocks, content_hash="").with_content_hash()
+
+
+def _people_named(block: NarrativeBlock, names: Mapping[str, str]) -> NarrativeBlock:
+    """``block`` with each id in its text the name of whom it is, and its quotes' places moved to match."""
+    called = sorted((npc_id for npc_id, name in names.items() if name and ":" in npc_id and npc_id in block.text),
+                    key=len, reverse=True)
+    if not called:
+        return block
+    found = list(re.finditer("|".join(rf"{re.escape(npc_id)}(?![\w:-])" for npc_id in called), block.text))
+
+    def moved(at: int) -> int:
+        return at + sum(len(names[match[0]]) - len(match[0]) for match in found if match.end() <= at)
+
+    text = re.sub("|".join(rf"{re.escape(npc_id)}(?![\w:-])" for npc_id in called), lambda match: names[match[0]], block.text)
+    quotes = block.metadata.get("quotes")
+    if isinstance(quotes, (list, tuple)):
+        quotes = [{**row, "start": moved(row["start"]), "end": moved(row["end"])} if isinstance(row, Mapping)
+                  and isinstance(row.get("start"), int) and isinstance(row.get("end"), int) else row for row in quotes]
+        return replace(block, text=text, metadata={**block.metadata, "quotes": quotes})
+    return replace(block, text=text)
 
 
 def block_quotes(block: NarrativeBlock) -> list[dict[str, Any]]:
@@ -116,6 +150,7 @@ def legacy_response_projection(response: CanonicalNarrativeResponse) -> dict[str
         {
             "block_id": block.block_id,
             "speaker_id": block.speaker_id or "",
+            **({"speaker": str(block.metadata["speaker_name"])} if block.metadata.get("speaker_name") else {}),
             "text": str(block.metadata.get("words") or "").strip() if in_scene(block) else block.text.strip(),
             "sequence": block.sequence,
             **({"in_scene": True} if in_scene(block) else {}),
@@ -125,7 +160,7 @@ def legacy_response_projection(response: CanonicalNarrativeResponse) -> dict[str
     npc = {}
     if len(dialogue_payload) == 1:
         npc = {
-            "speaker": dialogue_payload[0]["speaker_id"],
+            "speaker": dialogue_payload[0].get("speaker") or dialogue_payload[0]["speaker_id"],
             "line": dialogue_payload[0]["text"],
         }
     plain_text = CanonicalNarrativeRenderer().render(response).text
@@ -144,7 +179,7 @@ def legacy_response_projection(response: CanonicalNarrativeResponse) -> dict[str
             "messages": [
                 {
                     "kind": "npc_dialogue" if item.get("in_scene") else "npc",
-                    "speaker": item["speaker_id"],
+                    "speaker": item.get("speaker") or item["speaker_id"],
                     "speaker_id": item["speaker_id"],
                     "text": item["text"],
                     "block_id": item["block_id"],

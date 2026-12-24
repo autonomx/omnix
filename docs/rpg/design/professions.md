@@ -1,7 +1,7 @@
 # Professions: a trade to learn, recipes to find, and ground that gives what it has
 
-Status: sixteenth draft, 2026-12-22. Not built. Checked against `main` at document version 69 by reading the code; nothing here was run.
-Reviews: [professions-reviews.md](professions-reviews.md); the Claude agent was satisfied with the twelfth draft. It then read the next three against the web side, World Forge and the world bundles, and was satisfied with the fifteenth; this one takes its last four minor points. The owner's questions Q-939 to Q-949, Q-963, Q-964 and Q-972 (section 17) were decided on 2026-12-22, all as recommended.
+Status: built 2026-12-23 on branch `rpg-professions`, all ten steps (section 15); on `main` since that day, document version 75 (73 on the branch). Where a thing was built otherwise than first planned, the section says what was built. What is owed: `docs/rpg/current-state.md`.
+Reviews: [professions-reviews.md](professions-reviews.md); the Claude agent was satisfied with the twelfth draft. It then read the next three against the web side, World Forge and the world bundles, and was satisfied with the fifteenth; this one takes its last four minor points. The build was reviewed by three agents, satisfied in the second round (the same file). The owner's questions Q-939 to Q-949, Q-963, Q-964 and Q-972 (section 17) were decided on 2026-12-22, all as recommended.
 
 The owner asked for deeper professions: "crafting uses one generic recipe per type of gear, with no recipes to discover. Gathering is one
 check per site per day." Q-235 (world-economy.md) has already settled where recipes come from: the code's shapes, the world's named
@@ -74,7 +74,7 @@ Seven of the ten trades of `aspirations_book.TRADE_LIST` make something the hero
 | cooking | food, drink | the kitchen hearth | — |
 | masonry | nothing carried; the hands of a work (building-and-places.md, 6) | none | stone |
 
-These are the engine's four stations (`crafting.FORGE`, `WORKBENCH`, `TABLE`, `HEARTH`), and no trade brings a fifth. A piece's station is its shape's, or its named recipe's (5.1).
+These are the engine's four stations (`crafting.FORGE`, `WORKBENCH`, `TABLE`, `HEARTH`), and no trade brings a fifth. A piece's station is its shape's, or its named recipe's (5.1). A table is for rent from an apothecary and from whoever the world says treats the sick (`heals`).
 
 **A book** is the one exception to the rule that a curio can't be made. By its type alone the engine reads it as a curio (`gear._TYPES` has no `book`); a definition whose author gave it the `kind` `book` is a tool of that kind
 (`gear.KINDS`) and is made as one, as long as it teaches nothing (4.2). A book without the `kind` stays a curio.
@@ -246,7 +246,10 @@ A person teaches the patterns:
 
 `will_teach` for the hero (3.4) decides whether they will. The price is a quarter of the thing's value at the hero's level. It takes one hour for an uncommon thing, two for a rare one, three for an epic and four for a
 legendary one. **A favour** instead of coin: the first pattern is free from a `friend` (40), and from anybody whose quest the hero has finished. The debt is counted per person
-(`favours`, section 10), so ten patterns don't come from one quest, and a friend gives one for nothing, not all they know.
+(`favours`, section 10), so ten patterns don't come from one quest, and a friend gives one for nothing, not all they know. What costs nothing anyway uses up no favour.
+No pattern takes longer to teach than a day's ten hours. When several people here would teach the same pattern and the line named none of them, the
+hero is asked which, with what each one asks and a card for each: of those who would teach them, and whose lesson the day still holds. A line that names
+somebody who isn't here is told so; nobody else teaches it instead.
 
 The hero needs the trade's level first. Hesta says so: "You'd only spoil good metal."
 
@@ -267,7 +270,7 @@ The hero takes apart a thing they carry, at the station it is made at.
 
 - Only a made thing of a kind that can be made; not a unique, not a quest's item in use, not what is lent, hired, pledged or worn.
 - It takes half the hours the thing takes to make. The piece is gone.
-- **What comes back:** units of the groups of its recipe worth 30% of its value at base prices, rounded down for each. A cheap thing gives nothing. What the hero has no room for (8.2) is left
+- **What comes back:** units of the groups of its recipe worth 30% of its value at base prices, rounded down for each. Where a shop of the world asks less for one than its value, 30% of that: a cheap thing gives nothing. What the hero has no room for (8.2) is left
   behind and lost, and they are asked before they begin (6.1).
 - **The pattern:** a check, as in making it, one difficulty lower. Failed, the piece has still shown something: from the **second** piece of the same definition on, taking
   one apart always teaches it. The hero's level has to be high enough for the thing, or taking it apart teaches nothing, which is said before it is done; one who took two apart too early learns from the next, once they have the level.
@@ -295,12 +298,16 @@ An author can write a recipe for a definition; it replaces the code's shape for 
 | `known` | true: nobody has to learn it |
 | `note` | a line of the author's about it, shown with it and told to the narrator |
 
-An exact input is what makes a recipe a reason to go somewhere: "the horn of a marsh stag".
+An exact input is what makes a recipe a reason to go somewhere: "the horn of a marsh stag". It is never what the hero has on, nor what is hired; when
+all there is of it is what they have on, the refusal says so. A unit of goods counts once, as an exact input or for its group. One that a quest or an upgrade here
+asks for is asked about first, as creatures' parts are (5.2).
 
 **How much it takes** is the code's to say, because a thing's worth grows with the hero's level and a number written once would be too little at one level and too
 much at another:
 
 1. The inputs are to be worth `RECIPE_INPUT_K` (80%) of everything that comes out, at the hero's level, as for the code's shapes. That is the band of principle 4.
+   Where the cheapest shop of the world asks more for the thing than its value, what comes out counts at that price: a shop buys at a share of its own price, and a potion worth 40 that
+   one sells for 300 could otherwise be brewed for 32 and sold for 150 (found by the measuring of step 7).
 2. The exact items count at what the ones given are worth, piece by piece (`gear_items.value_of`). A blade of the hero's first days is a cheap blade, whatever their level now.
 3. The goods make up the rest by their shares, rounded up, at least one unit of each group. When the exact items alone are worth the 80% or more, the rest is nothing and each group
    takes its one unit. Such a piece costs more than it need, never less: it can't leave the band on the side that matters. The release warns when the inputs are worth more than
@@ -338,6 +345,10 @@ A special material stands in for a group and leaves its mark on the piece.
   refused before anything is spent.
 - Worlds without a list derive one row for each elemental creature part (spirit and elemental `essence`) and for a dragon's scale: a resistance to the
   element its creature is of, on armour, shields and cloaks. A creature of no element gives nothing.
+- A property that code only picked to make up a piece's number (gear-and-items.md, section 5) gives way to the mark; one its author wrote or its own words name doesn't.
+- The element of a creature is what its author wrote it untouched by or resistant to, else the harm of its own powers, else what its name and tags say. The mark is the
+  property `resists:<kind of harm>`: its wearer, the hero or a companion, takes half of that harm in a fight, as a creature that resists it does.
+- Such a derived row stands in for the group the piece takes most of. A special material never stands in for more units than it is worth, so the band of 5.1 holds.
 - Its worth counts among the inputs like an exact item's (5.1). Nothing in the engine gives a thing a higher price for a property or a material (`gear.value_at` knows slot, level and place), so the piece
   sells for what it would without the mark, and the band holds. The mark is for the one who carries it.
 - The mark is in the made row (`gear_items.made_from` reads `material` and `properties` from the definition's row, which `craft` passes to it changed). So it is in the
@@ -396,7 +407,7 @@ these acts:
   | the plan of a piece: station, hours, rent, goods, the odds, and the number when it isn't the one named (5.4) | `plan:<definition>:<number>` | 1 |
   | giving up a trade (3.2) | `leave:<trade>` | 1 |
   | what comes out of a thing taken apart, what of it can't be carried, and when it can teach nothing (4.3) | `apart:<item id>` | 1 |
-  | the last of its kind (3.2) | `last:<definition>` | 1; from step 6 on also for an exact input, from step 8 on also for an improvement |
+  | the last of its kind (3.2) | `last:<definition>` | 1; from step 6 on also for an exact input. An improvement takes goods and creatures' parts alone, so it loses nothing that is the last of its kind; `part:` asks about the parts |
   | more than 20% lost to rounding (5.2) | `rounding` | 6 |
   | a part that a quest or an upgrade offer names (5.2) | `part:<definition>` | 6 |
   | an own improvement: hours, rent, goods and the numbers it changes (7) | `improve:<item id>` | 8 |
@@ -495,13 +506,16 @@ Units don't grow with the hero's level. They are goods, and goods have the marke
 
 | Good | A full stand, in units: poor / fair / rich | A plain go's units come back in |
 |---|---|---|
-| timber | 24 / 48 / 72 | 6 days |
-| materials | 9 / 15 / 24 | 3 days |
-| medicine | 2 / 4 / 6 | 3 days in spring and summer; 6 in early spring, early autumn and late autumn; not in winter |
-| stone | 60 / 100 / 160 | 4 days |
-| metal | 8 / 16 / 24 | 6 days |
-| fuel | 60 / 120 / 180 | 6 days |
-| luxury | 1 / 2 / 3 | 20 days |
+| timber | 12 / 24 / 36 | 9 days |
+| materials | 6 / 9 / 15 | 6 days |
+| medicine | 2 / 3 / 5 | 5 days in spring and summer; 10 in early spring, early autumn and late autumn; not in winter |
+| stone | 30 / 50 / 80 | 6 days |
+| metal | 4 / 8 / 12 | 10 days |
+| fuel | 30 / 60 / 90 | 9 days |
+| luxury | 1 / 1 / 2 | 30 days |
+
+These are about half of what the plan first had. The measuring of step 7 found that a village whose one ground bears four goods paid a gatherer half as much again as a day's
+work, for five hours of it.
 
 - **How rich a ground is:** `fair`, unless the author says otherwise. The map gives a size to towns only, so it can't say. A row of `yields` is a good with, if the author
   likes, `rich: poor, fair or rich`. Nothing else about a stand is the author's.
@@ -509,7 +523,7 @@ Units don't grow with the hero's level. They are goods, and goods have the marke
   has come back since is worked out when it is read, never past full, and only whole units can be taken; the sixtieths are kept, so going often doesn't lose any. A row that is
   full again is dropped the next time the place is gathered at. No tick runs for it.
 - **What comes back** is a day's share for each day after the row's day up to today: a plain go's units over the days of the table, by the season that day was in. In sixtieths every share is a whole number:
-  timber and materials 60, stone and fuel 150, metal 20, luxury 3, medicine 20 or 10 or 0. So six days bring back two metal exactly.
+  timber 40, materials 30, stone and fuel 100, metal 12, luxury 2, medicine 12 or 6 or 0. So ten days bring back two metal exactly.
   The seasons are the six of `foundation/core/seasons.py` with the world's own lengths (`season_on` on its calendar): so many days of each between the two dates, whole
   years by their sum. A season the world gives no days adds nothing. Only medicine asks for the season; for the rest every day is the same.
 - The weather's effect on foraging (weather-and-seasons.md) applies to medicine on the check, as it does for food.
@@ -556,7 +570,7 @@ A shopkeeper who sells a trade's things and **knows that the hero is able in tha
     hero has made before (its definition has a row in `made`, also one with 0; nothing in a pack says who made a thing, so what they learn is that the hero makes such things, which is true); and to one who taught the hero in that trade.
   - **Word** is the deed of a master's piece (section 12), once it has reached the settlement and names the hero there. Often there is none: a piece made with nobody outside the party there stays a record that never travels (`word/deeds._Maker.make`), the word may not know the hero's name, and it is dropped 60 days after it last arrived somewhere.
     So it is a bonus, and the memory is the road to rely on. A shopkeeper who makes an offer because of the word alone gets the memory with it, in the same turn, so they don't forget it when the word is gone.
-  - One function, `orders.knows_craft(simulation, npc, trade)`, asks for both. Somebody who saw the hero as a learner knows nothing of the kind yet, and a memory that was crowded out by weightier ones is made anew the next time they see it. The player can bring it
+  - One function, `repute.knows_craft(simulation, npc, trade)`, asks for both. Somebody who saw the hero as a learner knows nothing of the kind yet, and a memory that was crowded out by weightier ones is made anew the next time they see it. The player can bring it
     about: sell the good piece to the shop from which the orders are to come.
 - **What:** a definition they sell, or one of the world's of a kind they sell, that the hero knows of, knows the pattern of or could learn here, and that is to be had in play (3.2); rare if the hero is a master, else
   uncommon.
@@ -600,7 +614,7 @@ A shopkeeper who sells a trade's things and **knows that the hero is able in tha
   - The mark goes where the row goes: dropped and picked up, or improved (the new id takes the same ending). A strongbox takes the ending off an id today
     (`reducer._as_added`, for stolen things); it does so from now on only for a row with an `act_id`.
 - **Delivered** by giving it to them. The quest's `give` step names the quest beside the definition (`made_for`), and `progress._is_given` then asks that the id of what was given ends in it.
-  One without the mark is a gift like any other, and the hero is asked before it goes (6.1): "That isn't of your making. Give it all the same?"
+  One without the mark is a gift like any other, and the hero is asked before it goes (6.1): "That isn't the piece they ordered: it has to be of your own making, for them. Give it all the same?"
 - When the order is over without its piece handed in, the mark means nothing any more. The piece is sold or worn as it is.
 - **Where the quest's code has to know it.** A haul is told by its own row on the quest, and each step asks for that row. An order gets a row of the same kind, `order`, and a branch beside each: the taking
   (`rules/player/requests.py`: `orders.taken` puts the coin aside, or refuses, or, when the shop hasn't got it, returns the end of the offer as its change, which `accept_quest` passes on without starting the quest), the payment (`rules/quest/arrival.py`: `orders.delivered`, beside `haul` and `shortage`; the quest writes no reward of its own beside it), and
@@ -684,7 +698,7 @@ that of section 6, the step up stops at the rarity of the thing itself, and one 
 **What they carry.** Goods of the ground that weighed nothing so far weigh from now on (8.1). The upgrade writes the snapshot of each such row anew from its definition, so that old and new units lie in one pile. Nothing is taken from a hero who is over the limit by it: they walk and ride on as they are, and can sell, use or lay down goods.
 They can't take up, fetch, gather, buy or steal more goods until there is room (8.4), and to leave a ride or a wagon behind whose room is needed is refused with that reason, as it is today (`session/turn/travel.py`, `rules/ride_acts.py`).
 
-What a hero made years ago isn't on record, so it can't be more exact than that (Q-939). The first turn after says in one line what has changed.
+What a hero made years ago isn't on record, so it can't be more exact than that (Q-939). The first turn after says in one line what has changed. A new campaign runs the upgrade too; with no turn played it is left as it is: no trade, no pattern, no line.
 
 ### 10.2 What a turn costs
 
@@ -776,7 +790,7 @@ The warnings ask the same function as the page does, with everything in view, fo
 It can't go the way the creeds and polities are meant to go. Their contracts are put into the request by `_payload` (`world_forge_foundation.py`), and the providers that run today replace that part whole by the contract made from the topic's own fields (`generation_first_pass_provider.py`, `generation_recovering_provider.py`); an answer with any other key is refused.
 So nothing of those three reaches the model now. That is a fault of its own, outside this plan, and it should be mended.
 
-1. **What the model may write.** Four fields of the topic `equipment_vehicles`, beside `item_kind` and `rarity` (`_ITEM_FIELDS`, `world_forge_profile_graph.py`), all of kinds the topics already have:
+1. **What the model may write.** Five fields of the topic `equipment_vehicles`, beside `item_kind` and `rarity` (`_ITEM_FIELDS`, `world_forge_profile_graph.py`), all of kinds the topics already have:
 
    | Field | Value | What the model is told |
    |---|---|---|
@@ -786,17 +800,17 @@ So nothing of those three reaches the model now. That is a fault of its own, out
    | `teaches_making_ids` | up to three things of the same topic | Only for a plan, a manual or a notebook |
 
    Each item is written by a call of its own, which can't count the world's recipes, so the rule is one for a single item and no number is asked for. It can name things that aren't written yet, since the list of the topic's things is settled before the first is written, and every call may refer to it.
-2. **What code makes of it.** `forged_professions(canon, topology)` runs in `generation_publication.py` after `forged_polities`. An item whose `made_by` isn't `usual` gets a recipe: that trade, 700 parts of the main good and 300 of the second, or 1000 of the one that is named, or the shape's own when neither is; one of each of `made_with_ids`; station, hours and level by the rules.
-   `teaches_making_ids` becomes `teaches_patterns`. Each is held to the import's own checks, the value band at levels 1 to 30 among them, and one that fails is dropped with a note, never repaired by guessing. At most twelve recipes are kept: those with an exact input first, then the rarer, then by id. No model is asked at this point.
-   The four fields are then taken off the item's row in the canon, so the section and `teaches_patterns` are the only place where it stands, and an author who changes one has changed it.
-3. **What code adds.** `trade_words` by the world's genre. Special materials, yields and teachers are left out: the engine derives them (4.1, 5.3, 8.1), and an author can write them.
+2. **What code makes of it.** `forged_professions(canon, world)` runs in `generation_publication.py` after `forged_polities`. An item whose `made_by` isn't `usual` gets a recipe: that trade, 700 parts of the main good and 300 of the second, or 1000 of the one that is named, or the shape's own when neither is; one of each of `made_with_ids`; station, hours and level by the rules.
+   `teaches_making_ids` becomes `teaches_patterns`. Each is held to the import's own checks, the value band at levels 1 to 30 among them, and one that fails is dropped with a note, never repaired by guessing: the publication's provenance lists each as `<item>:<why>` (`makings_dropped`), and the World Editor shows it among the notes until the thing has a recipe, or the writing teaches something. At most twelve recipes are kept: those with an exact input first, then the rarer, then by id. No model is asked at this point.
+   The five fields are then taken off the item's row in the canon, so the section and `teaches_patterns` are the only place a rule reads, and an author who changes one has changed it. The canon's facts keep them, as they keep every field of a topic: they are the record of what World Forge wrote, and no rule of the trades reads them.
+3. **What code adds.** `trade_words` by the world's era, which its period or genre names (`rules/crafts/words.py`); a world before industry keeps the plain words. Special materials, yields and teachers are left out: the engine derives them (4.1, 5.3, 8.1), and an author can write them.
 4. **For a world that has none,** "draft from lore" (`play_section_generation.generate_play_sections`, which asks no model) returns the section as it was written, and otherwise the trade words alone. It
    invents no recipes. Such a world plays by the code's shapes.
 
 A trade that a settlement lives by and that has no named recipe is a note of the release, not a refusal.
 
-The test runs a world through the providers that generation uses, with a model that is played by the test, and reads the four fields in the request it gets and the recipes in the world that is published. The new fields change the topic's prompt, so its golden changes, and step 10 says in its commit what becomes of a world whose items were written before: nothing in one that is published,
-and in one that is still being written the topic counts as out of date, if that is what the staleness rule makes of a changed prompt.
+The test runs a world through the providers that generation uses, with a model that is played by the test, and reads the five fields in the request it gets and the recipes in the world that is published (`test_world_forge_professions.py`). Nothing becomes of a world whose items were written before: one that is published stays as it is,
+and one that is still being written keeps the topics and the fields it was begun with, since a run stores its own graph; its things then name no making, and it gets the era's words alone.
 
 **The worlds that are shipped.** Worked out by hand from their sources, with the shapes of 5.4 and the grounds of 8.1, and without the people the engine adds at a first arrival:
 
@@ -859,7 +873,7 @@ Added to `scripts/rpg_economy_sim.py`, on every fixture world, at levels 1, 5 an
   off. What is left is at most the level's quest reward a day, for a hero of every trade level with an attribute bonus of +3 and +5. The same for a day of the best mix: the dearest recipe first, then what still fits;
 - a day of gathering and making from what was gathered: under the same figure;
 - gathering for a month round one settlement's grounds: at most a day's paid work a day on average;
-- orders: at most one quest's reward a week;
+- orders: at most one quest's reward a week, the goods paid;
 - taking apart everything a shop sells: always a loss.
 
 **If the second fails** the first figure to change is the trade's bonus on the check, not Q-235's step.
@@ -868,6 +882,14 @@ And one count, by the rules alone on every fixture world, for each trade with at
 give most, of the things to be had there, with the hours of 3.5 and the travelling between teacher, station and goods), and **plainly** (one lesson or one piece a day, whichever comes first). It prints, for both, the days to `able` and to master, how many patterns were
 used, by which of the three ways the last was learned, and where the way to master was closed. A hero who does nothing but their trade and has a teacher is `able` in 8 to 15 days of the calendar when played well and in at most 45 plainly, one without a teacher in no more than 40 when played well (a trade that takes a teacher or a master, by 3.3, is played with one only; where the world has none it is left out of the count and named), and nobody is a master
 in fewer than 40. A trade with nothing to make, which masonry is before there are works, takes the 20 days of lessons alone and isn't counted. **If it fails** the first figure to change is a lesson's 2 points, then the 40 and 160; the limit of 5 a day stays.
+
+**What was measured** (`scripts/rpg_trades_sim.py`, `scripts/rpg_trades_practice.py`; the fixture worlds and the three published ones):
+
+- Every band holds. A bought-in day at the bench pays next to nothing: a made piece sells for about two thirds of what its goods cost, for a master too. What pays is gathering one's own goods first
+  (at most 0.48 of a quest's reward) and gathering alone (at most 0.94 of a day's work, in Aurelia).
+- Three figures were changed for it: a recipe is sized by a shop's price where that is the higher (5.1), a cheap thing gives back no more than it is sold for (4.3), and the stands of 8.3 were halved.
+- `able` takes 8 to 11 days with a teacher and 8 to 39 without; plainly 20 to 22. A master takes 62 or more days where one teaches, and some 255 to 265 alone.
+- Fine work has nothing to make in Aurelia and Vesper-9, and in Market Road only what can't be begun without a teacher. Weaving and cooking stop at `able` in all three, since nothing above common can be made.
 
 ## 15. Build order
 
@@ -900,7 +922,7 @@ Playthrough scenarios (31 to 40 came with the tenth draft, 41 to 45 with the ele
    same numbers. A rare sword that comes out rougher is uncommon and no masterpiece.
 9. A wyrm's scale in a cloak resists fire in the next fight; a second special material is refused before anything is spent.
 10. Parts are used from the cheapest, and one that a quest asks for isn't without asking.
-11. Metal in a mine until the stand is empty; back after six days for one go; herbs in winter don't come back.
+11. Metal in a mine until the stand is empty; back after ten days for one go; herbs in winter don't come back.
 12. A hero on foot in a quarry goes home with two of stone and the rest is still there; with a cart they take the whole go; with a full pack they are told before the two hours. Two hours of gathering that finds nothing and eight for an employer; a tenth hour is the last, and neither work, a go nor a piece can be begun. The next day all can.
 13. An order taken. The same thing bought and handed over is a gift and pays nothing; one made and one bought lie apart in the pack; the made one is paid from the contract, also after it was dropped, picked up and improved.
 14. An own improvement up to the third tier as `able`; the fourth refused.
@@ -912,7 +934,7 @@ Playthrough scenarios (31 to 40 came with the tenth draft, 41 to 45 with the ele
 19. A medicine stand emptied in late autumn, read again through winter and early spring, in a world with the usual year and in one whose winter has no days.
 20. A recipe with an exact horn and metal at levels 1, 10 and 30: more metal each time, the horn once; at level 1, where the horn is worth more than the piece asks, one unit of metal. The same with the
     horn alone: the world isn't released.
-21. A gem mine: one stone on a strong success, two in all, the next after 20 days.
+21. A gem mine: one stone on a strong success, two in all on a rich ground, the next after 30 days.
 22. A weapon with every property its rarity may carry takes a special material that gives `material: silver`, and is silver in the next fight; one that gives a property is refused before anything is spent.
 23. A hero who has worked four hours begins a six-hour piece at eight in the evening: it is done at two, the day before has its ten hours, and the new day begins with ten. Paid work begun at that hour counts the same.
 24. A stolen cloak is taken apart: what comes out has no mark, the theft is still on record, and its value stays owed.

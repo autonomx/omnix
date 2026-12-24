@@ -337,8 +337,9 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
             if speakers is None:
                 continue
             lead, other = speakers
-            # No one talked about in their hearing without a say (the hero, for ``the_hero``, the one exception).
-            if topic.subjects & (people.present - {lead, other}):
+            # No one talked about in their hearing without a say (the hero, for ``the_hero``, the one exception). News
+            # is told in the third person, so it is told neither to the one it is about nor by them.
+            if topic.subjects & (people.present - (set() if kind == "news" else {lead, other})):
                 continue
             said_now: list[str] = []
             if kind == "guarded":  # the roll first: only a talk that was won holds what is said in it

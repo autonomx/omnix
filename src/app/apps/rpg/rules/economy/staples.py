@@ -8,6 +8,7 @@ world's own sellers come first when they sell the same thing (``rules/economy/tr
 """
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from typing import Any
 
@@ -66,14 +67,24 @@ def _coins(total: int) -> dict[str, int]:
 
 
 def settlements(world_model: Mapping[str, Any]) -> dict[str, str]:
-    """Each settlement of the world model and the place its stall stands at: the town itself, else the first of the
-    district's places."""
-    found: dict[str, str] = {}
-    locations = _d(world_model.get("locations"))
+    """Each settlement of the world model and the place its stall stands at: the town itself, else where the stall
+    already stands, else the district's place with the most sellers, then the most people (its market or its docks, not
+    the ruin whose name comes first); never one built since (building-and-places.md, 3.4)."""
+    locations, providers = _d(world_model.get("locations")), _d(world_model.get("providers"))
+    sellers = Counter(_s(_d(row).get("location_id")) for key, row in providers.items() if not is_stall(str(key)))
+    people = Counter(_s(_d(row).get("location_id")) for row in _d(world_model.get("npcs")).values())
+    places: dict[str, list[str]] = {}
     for location_id in sorted(locations):
+        if _d(locations.get(location_id)).get("built"):
+            continue
         settlement = _s(_d(_d(locations.get(location_id)).get(LAND)).get("settlement"))
-        if settlement and settlement not in found:
-            found[settlement] = settlement if settlement in locations else location_id
+        if settlement:
+            places.setdefault(settlement, []).append(location_id)
+    found: dict[str, str] = {}
+    for settlement, ids in places.items():
+        stands = _s(_d(providers.get(f"{STALL_PREFIX}{settlement}")).get("location_id"))
+        found[settlement] = (settlement if settlement in locations else stands if stands in ids
+                             else min(ids, key=lambda place: (-sellers[place], -people[place], place)))
     return found
 
 
@@ -122,13 +133,14 @@ def stall_offers(world_model: Mapping[str, Any], provider_id: str, *, clothes: b
 def with_stalls(world_model: Mapping[str, Any]) -> dict[str, Any]:
     """The world model with a provisions stall in each settlement (any it had are made afresh)."""
     model = dict(world_model)
+    stand = settlements(model)  # a stall that is made afresh stays where it stood
     providers = {key: value for key, value in _d(model.get("providers")).items() if not is_stall(str(key))}
     offers = {key: value for key, value in _d(model.get("offers")).items() if not is_stall(str(key))}
     model["providers"], model["offers"] = providers, offers  # the world's own meals price the staples
     stalls: dict[str, Any] = {}
     stall_offer_rows: dict[str, Any] = {}
     dressed = clothes_sold(model)
-    for settlement, location_id in settlements(model).items():
+    for settlement, location_id in stand.items():
         provider_id = f"{STALL_PREFIX}{settlement}"
         stalls[provider_id] = {"provider_id": provider_id, "provider_name": STALL_NAME, "location_id": location_id,
                                "settlement": settlement, "always_present": True, "service_kinds": [STAPLES_KIND]}

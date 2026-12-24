@@ -149,7 +149,7 @@ def speak(simulation: Mapping[str, Any], choice: str, *, turn_key: str
     if side == SPEAK_AGAINST:
         return [spoke("against")], [f"You tell the court what you saw {name} do. It weighs heavily."], ()
     tried = check(simulation, "deceive", turn_key=turn_key,
-                  difficulty=DIFFICULTY + STRICT.get(L.strictness(L.world_of(simulation), law_id), 0))
+                  difficulty=DIFFICULTY + STRICT.get(L.strictness(L.world_of(simulation), law_id), 0), bare=True)
     if tried.band == "failure":
         return ([*tried.changes, spoke("nothing"), *perjury.offence(simulation, law_id, f"{act_id}:{npc}")],
                 [*tried.lines, "The court knows it for a lie: that is perjury."], tried.rolls)
