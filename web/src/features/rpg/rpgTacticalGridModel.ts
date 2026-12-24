@@ -87,6 +87,19 @@ export interface RpgGridCell {
 
 export const cellKey = ([column, row]: RpgGridPoint): string => `${column},${row}`;
 
+/** Who stands on each square: a big one on every square of its body (docs/rpg/design/fight-tactics.md, 9). */
+export function actorsByCell(actors: RpgGridActor[]): Map<string, RpgGridActor> {
+  const found = new Map<string, RpgGridActor>();
+  for (const actor of actors) {
+    for (let down = 0; down < (actor.footprint_height ?? 1); down += 1) {
+      for (let across = 0; across < (actor.footprint_width ?? 1); across += 1) {
+        found.set(cellKey([actor.cell[0] + across, actor.cell[1] + down]), actor);
+      }
+    }
+  }
+  return found;
+}
+
 export function gridCells(projection: RpgGridProjection): RpgGridCell[][] {
   const palette = new Map(projection.grid.terrain_palette.map((rule) => [rule.code, rule]));
   const visible = new Set(projection.visible_cells.map(cellKey));

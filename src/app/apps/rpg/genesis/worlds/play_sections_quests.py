@@ -6,7 +6,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.apps.rpg.rules.combat.afflictions import KINDS as CONDITIONS, STRENGTH_MOST
+from app.apps.rpg.rules.combat.distance import PACES, REACHES, SIZES
+from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.combat.points import BASE, FOE_LEAST, FOE_MOST, PRICE_LEAST, PRICE_MOST
+from app.apps.rpg.rules.combat.tactics import TACTICS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 from app.apps.rpg.rules.powers.contract import AREA_REACH, OWN_PRICE, REACH_MOST, SOURCES
@@ -30,6 +33,13 @@ class LevelRange(_Section):
 
 PowerSource = Literal[SOURCES]
 PowerCondition = Literal[CONDITIONS]
+# How a creature fights on the map (fight-tactics.md, 6 and 9): how it likes to stand and move, whom it goes for, how many
+# squares a side its body has, how far it strikes by hand, and how fast it walks.
+Moves = Literal[HABITS]
+Tactics = Literal[TACTICS]
+Size = Literal[SIZES]
+Reach = Literal[REACHES]
+Pace = Literal[PACES]
 
 
 class CreatureStats(_Section):
@@ -96,10 +106,7 @@ class CreaturePower(_Section):
 
 
 def _attacks_hold(points: int | None, attacks: tuple[CreatureAttack, ...], powers: tuple[CreaturePower, ...] = ()) -> None:
-    """A creature's attacks are all blows or all shots, for now, and each can be paid for (action-points.md, 6), as
-    each of its powers can."""
-    if len({attack.mode for attack in attacks}) > 1:
-        raise ValueError("creature_attacks_mix_blows_and_shots")
+    """Each of a creature's attacks can be paid for (action-points.md, 6), as each of its powers can."""
     if any(attack.points > (points or BASE) for attack in attacks):
         raise ValueError("creature_attack_dearer_than_its_points")
     if any(power.points > (points or BASE) for power in powers):
@@ -129,7 +136,8 @@ class CreatureHarm(_Section):
 
 class CreaturePhase(_Section):
     """A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its
-    weakness bare; ``told`` is said when it begins."""
+    weakness bare; ``told`` is said when it begins. It may fight another way from then on (fight-tactics.md, 6); what it
+    doesn't name stays."""
 
     at: float = Field(gt=0, lt=1)
     defense_bonus: int = Field(default=0, ge=-10, le=10)
@@ -137,6 +145,9 @@ class CreaturePhase(_Section):
     calls_ally: bool = False
     exposes_weakness: bool = False
     told: str = Field(default="", max_length=300)
+    moves: Moves | None = None
+    tactics: Tactics | None = None
+    pace: Pace | None = None
 
 
 class LootDrop(_Section):
@@ -192,6 +203,12 @@ class BestiaryPlay(BaseModel):
     ammunition: str = Field(default="", max_length=80)
     # The kind of illness its bite may give (disease-and-medicine.md, 13); "none" where its lore says one and it has none.
     carries: Literal["bite", "none"] | None = None
+    # How it fights on the map (fight-tactics.md, 6 and 9): by its archetype and its size when left out.
+    moves: Moves | None = None
+    tactics: Tactics | None = None
+    size: Size | None = None
+    reach: Reach | None = None
+    pace: Pace | None = None
 
     @model_validator(mode="after")
     def _attacks(self) -> "BestiaryPlay":

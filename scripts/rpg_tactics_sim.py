@@ -27,6 +27,7 @@ for path in (ROOT / "src", ROOT / "scripts"):
 from rpg_points_sim import (  # noqa: E402
     Row,
     _blows,
+    _standing,
     _step_clear_by_turns,
     _strike_and_run,
     _walk_away,
@@ -85,13 +86,43 @@ def _hold_and_strike(play: GridFight, turn: int) -> None:
 
 def _shoot_from_afar(play: GridFight, _turn: int) -> None:
     """Shoots, and walks away from whoever stands beside, paying for the blow it draws."""
-    from rpg_points_sim import _standing
-
     if any(max(abs(play.who(foe)["cell"][0] - play.field.hero[0]), abs(play.who(foe)["cell"][1] - play.field.hero[1])) <= 1
            for foe in _standing(play) if play.who(foe).get("cell")):
         _walk_away(play, keep=4)
     if play.active:
         _blows(play)
+
+
+def _narrowest(play: GridFight) -> tuple[int, int]:
+    """Of the squares within three turns' walk, the one that can be stepped to from the fewest others; the nearest of those."""
+    field = play.field
+
+    def beside(cell: tuple[int, int]) -> int:
+        around = ((cell[0] + dx, cell[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
+        return sum(field.open(one) and field.touches(cell, one) for one in around)
+
+    found = field.heros_ways(play.combat, most=30)
+    return min(found, key=lambda cell: (beside(cell), found.cost(cell), cell))
+
+
+def _keep_the_narrowest(play: GridFight, turn: int) -> None:
+    """Goes to the narrowest place near, stays in it, and strikes or shoots whoever can be got at from there."""
+    if turn == 0:
+        play.place = _narrowest(play)  # type: ignore[attr-defined]
+    place = play.place  # type: ignore[attr-defined]
+    this_round = play.combat["round"]
+    while play.active and play.combat["round"] == this_round and play.field.hero != place:
+        way = play.field.way_to(play.combat, place)
+        if way is None:
+            break
+        part = play.field.as_far_as(play.combat, way, play.left)
+        if len(part.path) < 2 or play.do("step", to=part.path[-1], confirmed=tuple(_standing(play))).refused:
+            break
+    struck = False
+    while play.active and play.combat["round"] == this_round and not play.do("attack").refused:
+        struck = True
+    if not struck and play.active and play.combat["round"] == this_round and not play.going:
+        play.do("defend")
 
 
 HABITS: dict[str, tuple[Callable[[GridFight, int], None], bool]] = {  # the habit, and whether it shoots
@@ -102,6 +133,11 @@ HABITS: dict[str, tuple[Callable[[GridFight, int], None], bool]] = {  # the habi
     "stand and shoot": (lambda play, _turn: _blows(play), True),
     "shoot from afar": (_shoot_from_afar, True),
 }
+OF_THE_GROUND: dict[str, tuple[Callable[[GridFight, int], None], bool]] = {  # asked only of the habits: the baseline has none
+    "keep the narrowest place": (_keep_the_narrowest, False),
+    "shoot from the narrowest place": (_keep_the_narrowest, True),
+}
+PLAYERS = {**HABITS, **OF_THE_GROUND}
 
 
 def fight_in(room: str, level: int, members: int, many: int, seed: int, *, shoots: bool, foe: Mapping[str, Any] | None = None) -> GridFight:
@@ -136,7 +172,7 @@ MOVES = ("press", "surround", "hold", "keep_away", "press, with a bow")
 def habit_row(asked: tuple[str, str, str, int, int, int]) -> Row:
     """One fight at level 5 against foes of one habit, by one player."""
     moves, habit, room, members, many, seeds = asked
-    plays, shoots = HABITS[habit]
+    plays, shoots = PLAYERS[habit]
     foe = {"moves": moves.split(",")[0], **(_bow(5, many, members) if moves in ("keep_away", "press, with a bow") else {})}
     runs = [map_fight_by(fight_in(room, 5, members, many, seed, shoots=shoots, foe=foe), plays) for seed in range(seeds)]
     return {"moves": moves, "habit": habit, "room": room, "members": members, "foes": many, **summary(runs),
@@ -145,7 +181,7 @@ def habit_row(asked: tuple[str, str, str, int, int, int]) -> Row:
 
 def _habits(seeds: int) -> list[tuple[Any, ...]]:
     return [(moves, habit, room, members, many, seeds) for moves in MOVES for members, many in ((0, 3), (2, 3))
-            for room in ("open", "doorway") for habit in HABITS]
+            for room in ("open", "doorway") for habit in PLAYERS]
 
 
 def _by_habit(rows: Sequence[Row]) -> None:
@@ -154,10 +190,40 @@ def _by_habit(rows: Sequence[Row]) -> None:
     for moves in MOVES:
         of = [row for row in rows if row["moves"] == moves]
         print(moves)
-        for habit in HABITS:
+        for habit in PLAYERS:
             mine = [row for row in of if row["habit"] == habit]
             won, left, rounds = (sum(row[key] for row in mine) / len(mine) for key in ("won", "left", "rounds"))
-            print(f"    {habit:<28} win {won:.2f}  left {left:.2f}  rounds {rounds:.1f}  longest {max(row['longest'] for row in mine)}")
+            print(f"    {habit:<28} win {won:.2f}  left {left:.2f}  rounds {rounds:.1f}  longest {max(row['longest'] for row in mine)}"
+                  f"   {'  '.join(f'''{row['won']:.2f}/{row['left']:.2f}''' for row in mine)}")
+
+
+WORTH: dict[str, tuple[Row, float]] = {  # what one is, and how much more health it has than the plain one
+    "plain": ({}, 1.0), "tenth more health": ({}, 1.1), "quarter more health": ({}, 1.25), "half more health": ({}, 1.5),
+    "reach 2": ({"reach": 2}, 1.0), "quick": ({"pace": "quick"}, 1.0), "slow": ({"pace": "slow"}, 1.0),
+    "size 2": ({"size": 2}, 1.0), "size 2, reach 2": ({"size": 2, "reach": 2}, 1.0)}
+
+
+def worth_row(asked: tuple[str, str, str, int, int, int, int]) -> Row:
+    """One fight against foes of a size, a reach or a pace, or with so much more health: what each is worth in health."""
+    name, habit, room, level, members, many, seeds = asked
+    plays, shoots = HABITS[habit]
+    more, health = WORTH[name]
+    foe = {**more, "hp": round(foe_of(level, many, members)["hp"] * health)}
+    runs = [map_fight_by(fight_in(room, level, members, many, seed, shoots=shoots, foe=foe), plays) for seed in range(seeds)]
+    return {"moves": name, "habit": habit, "room": room, "members": members, "foes": many, **summary(runs),
+            "longest": max(run["rounds"] for run in runs)}
+
+
+def _worths(seeds: int) -> list[tuple[Any, ...]]:
+    return [(name, habit, room, level, members, many, seeds) for name in WORTH for level in (5, 9) for members, many in ((0, 3), (2, 3))
+            for room in ("open", "cover") for habit in HABITS]
+
+
+def _by_worth(rows: Sequence[Row]) -> None:
+    for name in WORTH:
+        mine = [row for row in rows if row["moves"] == name]
+        won, left, rounds = (sum(row[key] for row in mine) / len(mine) for key in ("won", "left", "rounds"))
+        print(f"    {name:<22} win {won:.3f}  left {left:.3f}  rounds {rounds:.1f}  longest {max(row['longest'] for row in mine)}")
 
 
 def best(rows: Sequence[Row]) -> dict[str, Row]:
@@ -171,8 +237,8 @@ def best(rows: Sequence[Row]) -> dict[str, Row]:
 
 
 TABLES: dict[str, tuple[Callable[[Any], Row], Callable[[int], list[tuple[Any, ...]]]]] = {
-    "bands": (band_row, _bands), "habits": (habit_row, _habits)}
-SHOWN = {"bands": lambda rows: _against_the_baseline(rows), "habits": _by_habit}
+    "bands": (band_row, _bands), "habits": (habit_row, _habits), "worth": (worth_row, _worths)}
+SHOWN = {"bands": lambda rows: _against_the_baseline(rows), "habits": _by_habit, "worth": _by_worth}
 
 
 def measure(name: str, *, seeds: int, jobs: int = 1) -> list[Row]:

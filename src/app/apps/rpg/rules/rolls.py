@@ -54,6 +54,7 @@ EDGES: dict[str, tuple[str, str]] = {
     "flanking": ("Flanking", ADVANTAGE),  # a companion ordered to flank; on the map, two on opposite sides
     "tried_again": ("Tried again", DISADVANTAGE),  # the same check, here, within two hours
     "reeling": ("It is reeling", ADVANTAGE),  # its weakness was struck, until the hero's next turn is over
+    "stooping": ("It stoops", ADVANTAGE),  # one too big for where it stands (fight-tactics.md, 9)
 }
 
 

@@ -120,7 +120,8 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
     worked out with the fight's own rule, at each level it can be met at, before what its build, rank or phase adds
     once a turn. A rank its author gives it, or being a boss, raises the band by that rank's own. One that names no
     attacks isn't checked for that. A power prepared in the open does three times that top at most, and twice at least
-    when its damage is all that has it prepared (powers.md, 7)."""
+    when its damage is all that has it prepared (powers.md, 7). One that is to keep away, always or in a phase, has a
+    shot (fight-tactics.md, 13): its name and its traits count, which stand in its lore."""
     from types import SimpleNamespace
 
     from app.apps.rpg.rules.budgets import budget
@@ -129,9 +130,10 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
     from app.apps.rpg.rules.creature_kinds import levels_of, numbers_at
     from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
 
+    from .fight_checks import keeps_away_without_a_shot, names_moves
     from .published_world_setup import bestiary_mechanics
 
-    named = {row.id for row in sections.bestiary if row.attacks or row.powers}
+    named = {row.id for row in sections.bestiary if row.attacks or row.powers or names_moves(row)}
     if not named:
         return []
     world = {"world_model": {"budgets": [row.model_dump(mode="json") for row in sections.budgets]}}
@@ -141,7 +143,7 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
             continue
         extra = max(0, int(RANK_TABLE[rank_of(row)]["damage"]))
         low, high = levels_of(row)
-        wrong: set[str] = set()
+        wrong = {"creature_keeps_away_without_a_shot"} if keeps_away_without_a_shot(row) else set()
         for level in range(low, high + 1):
             met = {**row, **numbers_at(row, level)}
             top = budget(world, level).creature.damage_max.high + extra

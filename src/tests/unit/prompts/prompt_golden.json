@@ -476,8 +476,8 @@
     "version": "6"
   },
   "rpg.game_master.area": {
-    "sha256": "9a52fd2da0bd4cdf19c90b62222456bfc17379fd3d9c95166713781a14aabe6c",
-    "version": "4"
+    "sha256": "ca9c9259895159050c064e79067efb3d9c1ab016898a36f7b979f198624dfd2a",
+    "version": "5"
   },
   "rpg.game_master.broker_words": {
     "sha256": "afcd39858e7cc76361f3c5570658b4ea0624e43e19787b18136700ed2c1a59df",
@@ -488,8 +488,8 @@
     "version": "5"
   },
   "rpg.game_master.creatures": {
-    "sha256": "972639436ce043113867412721740078f73bd1fe1887d27ea31dfc6de93ee70c",
-    "version": "1"
+    "sha256": "e80795d54e8f48aab42c3add4c314a7c10976e29ed00077ce9e0583ed434f2cc",
+    "version": "2"
   },
   "rpg.game_master.deepen": {
     "sha256": "19b4786b68d41074d4a997669469d5e25d1fcda55a49a5b0cc8b7b60a42701f7",

@@ -30,6 +30,7 @@ def _settle(simulation: dict[str, Any], combat: dict[str, Any], rows: list[dict[
             {**(person if isinstance(person, dict) else {}), "tags": row.get("tags") or []}, foe=row.get("side") == "enemy")
         settled = habits.fitted({**row, **own}, alone=len(foes) == 1 and row is foes[0], later=bool(row.get("called")),
                                 comes_for=bool(combat.get("law") or combat.get("hunters")))
+        # No size, reach or pace: nobody had any before this version, and none starts in the middle of a fight.
         row.update({key: settled[key] for key in ("moves", "archetype") if key in settled})
         if row["moves"] == "hold" and isinstance(row.get("cell"), list):
             row["post"] = list(row["cell"])

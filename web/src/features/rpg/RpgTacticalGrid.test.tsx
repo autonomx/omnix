@@ -240,6 +240,26 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     } as unknown as RpgGridView;
   })();
 
+  it('knows a big foe on every one of its squares (fight-tactics.md, scenario 46)', async () => {
+    const ogre = { actor_id: 'enemy:wolf', cell: [2, 2], facing: 'south', footprint_width: 2, footprint_height: 2, hidden: false };
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue({
+      ...PARTY_FIGHT,
+      projection: { ...PARTY_FIGHT.projection, actors: [PARTY_FIGHT.projection.actors[0]!, ogre] },
+      tactical: { ...PARTY_FIGHT.tactical, beside: ['enemy:wolf'], actor_names: { 'enemy:wolf': 'Ogre' } },
+    } as unknown as RpgGridView);
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={vi.fn()} playerActorId={PLAYER} />);
+    await screen.findByText('Your turn');
+    const chosen = screen.getByRole('region', { name: 'Selected cell' });
+    fireEvent.click(container.querySelector('[data-cell="3,3"]')!);  // the lowest and rightmost of its four
+    expect(within(chosen).getByRole('heading', { name: 'Ogre' })).toBeInTheDocument();
+    fireEvent.click(container.querySelector('[data-cell="4,3"]')!);
+    expect(within(chosen).queryByRole('heading', { name: 'Ogre' })).toBeNull();
+    fireEvent.keyDown(screen.getByRole('img', { name: /grid, 12 by 8/ }), { key: 'ArrowLeft' });
+    expect(within(chosen).getByRole('heading', { name: 'Ogre' })).toBeInTheDocument();
+    expect(container.querySelectorAll('.rpg-grid-token-body')).toHaveLength(1);
+    expect(within(chosen).getByRole('button', { name: /^Step clear/ })).toBeInTheDocument();  // two squares off, its hand gets to them
+  });
+
   it('tells a chosen companion which square to hold, and the hero doesn’t walk meanwhile (fight-tactics.md, scenario 44)', async () => {
     vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(PARTY_FIGHT);
     const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['Moved.'] });

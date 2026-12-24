@@ -7,6 +7,7 @@ import { holdHere, RpgGridAim, RpgGridOrders, useRpgGridMode } from './RpgGridOr
 import { RpgGridKey, RpgGridRoster, RpgGridTurn, type RpgGridAsk } from './RpgGridTurn';
 import {
   actorLabel,
+  actorsByCell,
   cellKey,
   gridCells,
   type RpgGridActor,
@@ -86,8 +87,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const hostile = new Set(tactical.hostile_actor_ids ?? []);
   const allies = new Set(tactical.ally_actor_ids ?? []);
   const actors = view?.projection.actors.filter((actor) => !actor.hidden) ?? [];
-  const actorAt = new Map<string, RpgGridActor>();
-  for (const actor of actors) actorAt.set(cellKey(actor.cell), actor);
+  const actorAt = actorsByCell(actors);
   const nameOf = (actorId: string) => actorLabel(actorId, playerActorId, heroName, tactical.actor_names);
   const player = actors.find((actor) => actor.actor_id === playerActorId);
   const [asked, setAsked] = useState<RpgGridAsk | null>(null);

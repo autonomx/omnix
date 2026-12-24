@@ -6,6 +6,7 @@ from typing import Any
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
 
+from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
 from app.apps.rpg.world.tactical_spatial import fighters_on_grid, grid_turn_summary, people_on_grid
@@ -84,7 +85,7 @@ def _campaign_turn(work: Any, context: Any, campaign_id: str,
 
 def _with_foes(projection: dict[str, Any], definition: GridMapDefinition, snapshot: CampaignMapInstanceSnapshot,
                simulation: dict[str, Any], runtime: dict[str, Any] | None = None) -> dict[str, Any]:
-    """The projection with the fight's foes and the place's people standing in a square the observer sees (the fight
+    """The projection with the fight's foes and the place's people standing in any square the observer sees (the fight
     keeps where its foes stand, and the routines who is here: not the map); in a drawn room, the map's own actors
     where its rule shows them (the hero beside the one they talk to, maps.md "One layout")."""
     combat = raw_combat if isinstance(raw_combat := simulation.get("combat_state"), dict) else {}
@@ -96,7 +97,7 @@ def _with_foes(projection: dict[str, Any], definition: GridMapDefinition, snapsh
     own = [{**actor, "cell": cells.get(str(actor.get("actor_id")), actor.get("cell"))} if isinstance(actor, dict)
            else actor for actor in projection.get("actors") or ()]
     others = [actor.model_dump(mode="json") for actor in standing.actors
-              if actor.actor_id not in on_map and actor.actor_id not in shown and actor.cell in visible]
+              if actor.actor_id not in on_map and actor.actor_id not in shown and not visible.isdisjoint(actor_footprint_cells(actor))]
     return ({**projection, "actors": [*own, *others]} if others or own != list(projection.get("actors") or ())
             else projection)
 

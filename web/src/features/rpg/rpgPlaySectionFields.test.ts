@@ -14,3 +14,11 @@ describe('what a finding about a ward says', () => {
       'The ward ward:gate bars or holds something no one gets at another way (a note: it can be published)');
   });
 });
+
+describe('what a finding about how a creature fights says', () => {
+  it.each(['play_section_creature_keeps_away_without_a_shot:bestiary:creature:wolf',
+    'play_section_creature_too_big_for_its_sites:bestiary:creature:ogre'])('has a sentence of its own for %s', (code) => {
+    expect(describeFinding(code, (id: unknown) => String(id))).toMatch(/creature:(wolf|ogre)/);
+    expect(describeFinding(code, (id: unknown) => String(id))).not.toContain('play_section_');
+  });
+});

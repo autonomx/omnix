@@ -38,6 +38,8 @@ class TacticalEntry(TacticalPosts):
         if not new:
             return placed
         foes = [actor for actor in foes if actor in new]
+        for actor in new:
+            self._stoops_in(combat, rows[actor], actor)
         placed = self._take_their_places(combat, foes, struck) or placed
         coming = sum(1 for actor in foes if cell_of(rows[actor]) is None and "player" in map(_s, _l(rows[actor].get("engaged"))))
         for actor in (one for one in new if one not in foes):
@@ -59,6 +61,12 @@ class TacticalEntry(TacticalPosts):
             distance.leave_the_grid(combat)
             return True
         return placed
+
+    def _stoops_in(self, combat: Mapping[str, Any], row: dict[str, Any], actor: str) -> None:
+        """One too big for every place there is comes in stooping, on one square (section 9)."""
+        row.pop("stooping", None)
+        if distance.size_of(row) > 1 and not self._free(combat, actor, self.bare(self.hero)):
+            row["stooping"] = True
 
     def _stand_where_they_were(self, combat: dict[str, Any], standing: list[str], struck: str) -> bool:
         """People of a drawn room turned foes stand where they stood; one who holds has that for its place."""

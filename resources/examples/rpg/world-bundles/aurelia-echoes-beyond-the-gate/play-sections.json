@@ -1507,7 +1507,10 @@
           "damage_min": 2,
           "damage_max": 4
         }
-      ]
+      ],
+      "moves": "press",
+      "size": 2,
+      "pace": "quick"
     },
     {
       "id": "creature:glass-wight",
@@ -1528,7 +1531,9 @@
           "quantity": 2
         }
       ],
-      "weakness_effect": "damage"
+      "weakness_effect": "damage",
+      "moves": "press",
+      "tactics": "weakest"
     },
     {
       "id": "creature:rootbound-knight",
@@ -1571,7 +1576,9 @@
           "damage_min": 1,
           "damage_max": 3
         }
-      ]
+      ],
+      "moves": "hold",
+      "pace": "slow"
     },
     {
       "id": "creature:hollow-archon",
@@ -1593,7 +1600,8 @@
           "at": 0.75,
           "defense_bonus": 1,
           "damage_bonus": 2,
-          "told": "it splits into conflicting versions of itself, each remembering the fight differently."
+          "told": "it splits into conflicting versions of itself, each remembering the fight differently.",
+          "moves": "surround"
         },
         {
           "at": 0.5,
@@ -1604,9 +1612,13 @@
           "at": 0.25,
           "exposes_weakness": true,
           "damage_bonus": 1,
-          "told": "its versions contradict each other: a shared witnessed truth would bind it now."
+          "told": "its versions contradict each other: a shared witnessed truth would bind it now.",
+          "pace": "slow"
         }
-      ]
+      ],
+      "moves": "press",
+      "size": 2,
+      "reach": 2
     },
     {
       "id": "creature:echo-wolf",
@@ -1620,7 +1632,9 @@
       "resists": [
         "plain steel"
       ],
-      "weakness_effect": "morale"
+      "weakness_effect": "morale",
+      "moves": "surround",
+      "pace": "quick"
     }
   ],
   "quests": [

@@ -24,6 +24,7 @@ class Walk:
     cost: int
     arrives: bool
     strikes: bool
+    stoops: int | None = None  # from which square of the path on they go stooping (section 9)
 
 
 @dataclass(frozen=True)
@@ -35,14 +36,48 @@ class TacticalWalks(TacticalGround):
             known[start] = self.ways(start)
         return known[start]
 
-    def within_hand(self, combat: Mapping[str, Any], actor: str, body: Body) -> Callable[[GridPoint], bool]:
-        """Whether somebody's hand would get to a body from a square."""
-        reach, size = self.reach_of(combat, actor), self.size_of(_d(_d(combat.get("participants")).get(actor)))
+    def within_hand(self, combat: Mapping[str, Any], actor: str, body: Body, *, stoops: bool = False
+                    ) -> Callable[[GridPoint], bool]:
+        """Whether somebody's hand would get to a body from a square, or from there stooping."""
+        reach = self.reach_of(combat, actor)
+        size = 1 if stoops else self.size_of(_d(_d(combat.get("participants")).get(actor)))
         return lambda cell: self.hand_reaches(body_at(cell, size), body, reach)
 
-    def in_sight(self, combat: Mapping[str, Any], actor: str, other: str) -> Callable[[GridPoint], bool]:
-        """Whether somebody would see another from a square."""
-        return lambda cell: self.shot(combat, actor, other, at=cell) is not None
+    def in_sight(self, combat: Mapping[str, Any], actor: str, other: str, *, stoops: bool = False
+                 ) -> Callable[[GridPoint], bool]:
+        """Whether somebody would see another from a square, or from there stooping."""
+        return lambda cell: self.shot(combat, actor, other, at=cell, stoops=stoops) is not None
+
+    def going(self, combat: Mapping[str, Any], actor: str, target: str, *, shoots: bool = False
+              ) -> tuple[Ways, Callable[[GridPoint], bool], bool]:
+        """Somebody's ways, whether they get at another from a square of them, and whether they stoop on those ways: a
+        big one does where no way of its whole body gets it there and one of a single square does (section 9)."""
+        body, size = self.body(combat, target), self._now(combat, actor)
+        gets = self.in_sight(combat, actor, target) if shoots else self.within_hand(combat, actor, body)
+        found = self.ways_of(combat, actor)
+        if size > 1 and not any(gets(cell) for cell in found):
+            stooped = self.stooping_ways(combat, actor, found)
+            so = (self.in_sight(combat, actor, target, stoops=True) if shoots
+                  else self.within_hand(combat, actor, body, stoops=True))
+            if any(so(cell) for cell in stooped):
+                return stooped, so, True
+        return found, gets, False
+
+    def _now(self, combat: Mapping[str, Any], actor: str) -> int:
+        return self.size_of(_d(_d(combat.get("participants")).get(actor)))
+
+    def upright(self, combat: Mapping[str, Any], actor: str, toward: str) -> GridPoint | None:
+        """Where one that stoops stands up as its turn begins (section 9): of the ways its body can lie over its square,
+        all of it on open and free ground, the one nearest the one it goes for; ``None`` where there is no room."""
+        row, at = _d(_d(combat.get("participants")).get(actor)), self.standing(combat).get(actor)
+        if at is None or not row.get("stooping"):
+            return None
+        size = distance.size_of(row)
+        taken = self.taken(combat) - {at}
+        theirs = self.body(combat, toward) or (self.hero,)
+        lies = [cell for dy in range(size) for dx in range(size) for cell in [(at[0] - dx, at[1] - dy)]
+                if all(self.open(one) and one not in taken for one in body_at(cell, size))]
+        return min(lies, key=lambda cell: (self.gap(body_at(cell, size), theirs), cell[1], cell[0]), default=None)
 
     def nearest(self, combat: Mapping[str, Any], actor: str, others: Sequence[str]) -> str:
         """Of ``others``, whom somebody's hand gets to for the fewest points: past those who stand about, or with no way
@@ -57,9 +92,13 @@ class TacticalWalks(TacticalGround):
         if near:
             return near
         found, bare = self.ways_of(combat, actor), self.bare(at)
+        stooped = self.stooping_ways(combat, actor, found) if self._now(combat, actor) > 1 else None
 
         def cost(other: str) -> tuple[int, int]:
             here = min((found.cost(cell) for cell in found if hands[other](cell)), default=None)
+            if here is None and stooped is not None:
+                so = self.within_hand(combat, actor, self.body(combat, other), stoops=True)
+                here = min((stooped.cost(cell) for cell in stooped if so(cell)), default=None)
             if here is not None:
                 return 0, here
             there = standing[other]
@@ -106,18 +145,17 @@ class TacticalWalks(TacticalGround):
         at, there = standing.get(actor), standing.get(target)
         if at is None or there is None:
             return None
-        gets = self.in_sight(combat, actor, target) if shoots else self.within_hand(combat, actor, self.body(combat, target))
-        if gets(at):
+        if (self.in_sight(combat, actor, target) if shoots else self.within_hand(combat, actor, self.body(combat, target)))(at):
             return None
         owed, early = bool(row.get("owed_a_turn")), bool(row.get("struck_early"))
         # A way that makes up for a lost turn is free.
         far = points.comes_after(points.foes(row)) if owed else left if used else points.run(left)
-        found = self.ways_of(combat, actor)
+        found, gets, stooping = self.going(combat, actor, target, shoots=shoots)
 
         def order(cell: GridPoint) -> tuple[int, int, int, int]:
             return found.cost(cell), steps(at, cell), cell[1], cell[0]
 
-        cells = [cell for cell in found if cell != at and gets(cell)]
+        cells = [cell for cell in found if (stooping or cell != at) and gets(cell)]
         best = min(cells, key=order, default=None)
         if far_side and best is not None and not owed and not early:
             within, prefers = [cell for cell in cells if found.cost(cell) + least <= left], self._far_side(combat, actor, target)
@@ -125,9 +163,9 @@ class TacticalWalks(TacticalGround):
         if best is not None:
             way = found.way(best)
             if owed and way.cost <= far:
-                return Walk(best, way.path, 0, True, not early)
+                return Walk(best, way.path, 0, True, not early, way.stoops)
             if not owed and not early and way.cost + least <= left:
-                return Walk(best, way.path, way.cost, True, True)
+                return Walk(best, way.path, way.cost, True, True, way.stoops)
             way = found.as_far(way, far)  # a run: the whole turn
         else:  # those who stand about leave no way: as near as they can come
             toward = self.bare(there)
@@ -137,7 +175,8 @@ class TacticalWalks(TacticalGround):
                 return None
             way = found.way(min(near, key=lambda cell: (toward.cost(cell), *order(cell))))
         cell = way.path[-1]
-        return Walk(cell, way.path, left, gets(cell), False) if cell != at else None
+        arrives = gets(cell) and (way.stoops is not None or not stooping)
+        return Walk(cell, way.path, left, arrives, False, way.stoops) if cell != at or way.stoops is not None else None
 
 
 __all__ = ["TacticalWalks", "Walk"]

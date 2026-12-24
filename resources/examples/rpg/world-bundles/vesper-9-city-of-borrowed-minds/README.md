@@ -69,6 +69,8 @@ Whom its people know, what they can do and what they want from life (social-life
 
 What makes its people ill (disease-and-medicine.md, section 13). `play-sections.json`'s `illnesses` names drift flu, condenser lung, canal gut, the Sump Rot and septic wounds. `lore-additions.json` adds one crisis, the Sump Rot, in the Sump Levels: a sickness that breaks out in a settlement there once it grows bad enough. Brother Static and Dr. Selene Kade treat the sick (`heals`), and every bloc has a leaning on sickness, which decides whether its council shuts a stricken district. No creature here carries an illness in its bite. All of it is Claude's, and waits for the owner's review.
 
+How its creatures fight on the squares (fight-tactics.md, sections 6 and 9; `play-sections.json`'s `bestiary`, which says nothing else of them): a Cerberus Squad works round its target and turns on whoever hurt one of its three; Glass Wasps are quick and come from two sides; a Pale Choir Drone is two squares wide, slow, and holds the ground it patrols; the Nullborn hold theirs too; collectors and the Echo-Sick come straight on. All of it is Claude's, and waits for the owner's review.
+
 ## Included content
 
 The bundle contains all 18 Cyberpunk profile topics shown by the World Profile Preview:

@@ -2018,6 +2018,7 @@
      "id": "creature:market-road:bandit",
      "name": "Bandit",
      "threat": "low",
+     "moves": "press",
      "traits": [
       "desperate",
       "works in groups"
@@ -2043,6 +2044,7 @@
      "id": "creature:market-road:bandit-archer",
      "name": "Bandit Archer",
      "threat": "low",
+     "moves": "keep_away",
      "traits": [
       "keeps her distance"
      ],
@@ -2067,6 +2069,8 @@
      "id": "creature:market-road:bandit-brute",
      "name": "Bandit Brute",
      "threat": "medium",
+     "moves": "press",
+     "tactics": "protect",
      "traits": [
       "leads the mill camp"
      ],
@@ -2091,6 +2095,8 @@
      "id": "creature:market-road:wolf",
      "name": "Wolf",
      "threat": "low",
+     "moves": "surround",
+     "pace": "quick",
      "traits": [
       "hunts in the brush"
      ],
@@ -2109,6 +2115,7 @@
      "id": "creature:market-road:giant-rat",
      "name": "Giant Rat",
      "threat": "low",
+     "moves": "surround",
      "traits": [
       "lives in cellars"
      ],
@@ -2128,6 +2135,8 @@
      "id": "creature:market-road:quarry-husk",
      "name": "Quarry Husk",
      "threat": "medium",
+     "moves": "hold",
+     "pace": "slow",
      "traits": [
       "glows faintly",
       "drawn to the fissure"
@@ -2153,6 +2162,9 @@
      "id": "creature:market-road:icefang-wolf",
      "name": "Icefang Wolf",
      "threat": "high",
+     "moves": "surround",
+     "tactics": "pack",
+     "pace": "quick",
      "traits": [
       "hunts in packs",
       "frost on its breath"
@@ -2181,6 +2193,10 @@
      "id": "creature:market-road:icefang-alpha",
      "name": "Icefang Alpha",
      "threat": "deadly",
+     "moves": "press",
+     "size": 3,
+     "reach": 2,
+     "pace": "quick",
      "traits": [
       "huge",
       "clawed",

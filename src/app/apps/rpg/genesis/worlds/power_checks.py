@@ -91,8 +91,13 @@ def written(value: Any) -> list[Any]:
 def _untouched(canon: Mapping[str, Any], tree: Mapping[str, Any]) -> list[str]:
     from app.apps.rpg.rules.creature_kinds import kind_of
 
+    from .published_bestiary import lore_choices
+
+    # What it is by its author's word, else by World Forge's, else by its name and traits, as a launch has it.
+    creatures = [{**row, "kind": row.get("kind") or lore_choices(row).get("kind"), "tags": _l(row.get("traits"))}
+                 for row in _ids(canon, "bestiary").values()]
     skills = {_s(row.get("skill_id")): row for row in map(_d, _l(tree.get("skills")))}
-    foes = [{**row, "creature_kind": kind} for row in _ids(canon, "bestiary").values()
+    foes = [{**row, "creature_kind": kind} for row in creatures
             if (kind := kind_of(row)) in {"construct", "undead"}]
     found: list[str] = []
     for path in growth_tree.paths(tree):

@@ -168,6 +168,8 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
                       "away": f" steps away from {whom}", "to_cover": " goes behind cover"}.get(safe_str(entry.get("how")), " moves") + f", {_squares(entry)}."
     if kind == "leaves_place":  # one that held gives it up (fight-tactics.md, 6)
         return f"{who} leaves the place it held, and comes on."
+    if kind == "stoops":
+        return f"{who} is too big for the way there, and stoops to go on."
     if kind == "no_way_round":
         return f"{who} finds no way round {fighter_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
     if kind == "order_lapsed":

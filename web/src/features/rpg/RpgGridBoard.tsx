@@ -104,6 +104,9 @@ export function RpgGridTokens({ actors, playerActorId, hostile, allies, chosen, 
         onClick={onPick ? () => onPick(id, actor.cell) : undefined}
         onPointerEnter={onHover ? () => onHover(id === playerActorId ? `${label} (you)` : label) : undefined}>
         <title>{label}</title>
+        {sizeX > CELL || sizeY > CELL ? (  // a big one is there on all its squares, not only where its disc is drawn
+          <rect x={3 - sizeX / 2} y={3 - sizeY / 2} width={sizeX - 6} height={sizeY - 6} rx={8} className="rpg-grid-token-body" />
+        ) : null}
         <circle r={Math.min(sizeX, sizeY) * 0.36} className="rpg-grid-token-disc" />
         <text y={6} className="rpg-grid-token-label">{initials(label)}</text>
       </g>

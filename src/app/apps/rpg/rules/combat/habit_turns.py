@@ -135,7 +135,8 @@ class Walker:
         return participant(self.combat, self.actor_id)
 
     def goes(self, way: Any, told: Callable[[tuple[Any, ...]], dict[str, Any]], *, over: bool = False) -> Walked:
-        path = walking.goes(self.simulation, self.combat, self.conditions, self.ground, self.actor_id, way.path, self.blows)
+        path = walking.goes(self.simulation, self.combat, self.conditions, self.ground, self.actor_id, way.path, self.blows,
+                            stoops=way.stoops)
         ended = self.settle()
         if ended or not distance.in_the_fight(self.row):
             return Walked(0, self.target, ended)

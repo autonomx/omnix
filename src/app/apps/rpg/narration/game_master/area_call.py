@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 AREA_TIMEOUT_SECONDS = 90.0
 MAX_ENTRIES = 24
 _PROMPT = prompt_template(
-    "rpg.game_master.area", "4",
+    "rpg.game_master.area", "5",
     "You are the game master of a role-playing campaign, filling in an area of its world before the hero reaches it. "
     "From the AREA's lore and the world's PALETTE, write what the area holds, at most WANTED of each kind: places "
     "(a building, a district, a landmark), sites (a cave, a ruin, a dungeon, usually hidden, with rooms named and "

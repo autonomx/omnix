@@ -151,12 +151,13 @@ class TacticalField(TacticalHabits):
         stand; and the party, to be told where to stand (fight-tactics.md, 15). ``seen``: the squares in the hero's sight, where a
         foe shows; ``known``: those they have ever seen, the only ones marked."""
         seen, known = set(seen), set(known)
-        foes = {foe: at for foe, at in self.foes(combat).items() if at in seen}
+        foes = {foe: body for foe in self.foes(combat) if not seen.isdisjoint(body := self.body(combat, foe))}
 
         def struck_from(cell: GridPoint) -> list[str]:
             if shoots:
-                return [foe for foe, at in foes.items() if (not reach or apart(cell, at) <= reach) and self.sees(cell, at)]
-            return [foe for foe, at in foes.items() if self.gets_to(cell, at, reach)]
+                return [foe for foe, body in foes.items()
+                        if any((not reach or apart(cell, at) <= reach) and self.sees(cell, at) for at in body)]
+            return [foe for foe, body in foes.items() if any(self.gets_to(cell, at, reach) for at in body)]
 
         beside = {one: self.body(combat, one) for one in distance.beside_own(combat, "player")}
         found = self.heros_ways(combat, most=most)

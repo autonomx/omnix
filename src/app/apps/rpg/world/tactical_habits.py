@@ -102,18 +102,17 @@ class TacticalHabits(TacticalMembers):
         row, at = _d(_d(combat.get("participants")).get(actor)), self.standing(combat).get(actor)
         if at is None or target not in self.standing(combat):
             return InTime(False, False, 0)
-        gets = self.in_sight(combat, actor, target) if shoots else self.within_hand(combat, actor, self.body(combat, target))
-        if gets(at):
+        if (self.in_sight(combat, actor, target) if shoots else self.within_hand(combat, actor, self.body(combat, target)))(at):
             return InTime(True, True, 0)
         left = points.foes(row)
         within = left - points.least_blow(row)
-        found = self.ways_of(combat, actor)
+        found, gets, _ = self.going(combat, actor, target, shoots=shoots)
         best = min((cell for cell in found if gets(cell)), default=None,
                    key=lambda cell: (found.cost(cell), steps(at, cell), cell[1], cell[0]))
         if best is None:
             return InTime(False, False, 0)
         way = found.way(best)
-        free = {one for left_by in self.leaves(combat, way.path, walker=actor) for one in left_by
+        free = {one for left_by in self.leaves(combat, way.path, walker=actor, stoops=way.stoops) for one in left_by
                 if distance.can_react(combat, one)}
         return InTime(way.cost <= within, way.cost <= points.run(left) + within, len(free))
 

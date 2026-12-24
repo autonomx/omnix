@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import heapq
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
@@ -31,6 +31,7 @@ class Way:
 
     path: tuple[GridPoint, ...]
     cost: int
+    stoops: int | None = None  # from which square of the path on a big body goes as one of a single square (section 9)
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,8 @@ class Ways:
     start: GridPoint
     found: Mapping[GridPoint, tuple[int, GridPoint | None]]
     held: frozenset[GridPoint] = frozenset()
+    whole: "Ways | None" = None  # for one that stoops: its ways with all of its body
+    stoops: Mapping[GridPoint, GridPoint] = field(default_factory=dict)  # each square it stoops onto, and from where
 
     def __contains__(self, cell: object) -> bool:
         return cell in self.found and (cell == self.start or cell not in self.held)
@@ -89,14 +92,21 @@ class Ways:
         path = [to]
         while (before := self.found[path[-1]][1]) is not None:
             path.append(before)
-        return Way(tuple(reversed(path)), self.found[to][0])
+        path.reverse()
+        if self.whole is None:
+            return Way(tuple(path), self.found[to][0])
+        upright = self.whole.way(self.stoops[path[0]]).path
+        return Way((*upright, *path), self.found[to][0], len(upright))
 
     def as_far(self, way: Way, most: int) -> Way:
-        """As much of a way as ``most`` pays for, ending on no square one's own people stand on."""
-        path = [cell for cell in way.path if self.found[cell][0] <= most]
-        while len(path) > 1 and path[-1] in self.held:
+        """As much of a way as ``most`` pays for, ending on no square one's own people stand on; nobody stoops at the
+        very end of it."""
+        upright = len(way.path) if way.stoops is None or self.whole is None else way.stoops
+        by = [self if self.whole is None or number >= upright else self.whole for number in range(len(way.path))]
+        path = [cell for ways, cell in zip(by, way.path) if ways.found[cell][0] <= most]
+        while len(path) > 1 and (path[-1] in by[len(path) - 1].held or len(path) == upright + 1):
             path.pop()
-        return Way(tuple(path), self.found[path[-1]][0])
+        return Way(tuple(path), by[len(path) - 1].found[path[-1]][0], upright if len(path) > upright else None)
 
 
 @dataclass(frozen=True)
@@ -151,10 +161,11 @@ class TacticalGround:
             known[shooter, target] = cover_between(self.definition, self.snapshot, shooter, target)[1]
         return int(known[shooter, target])
 
-    def shot(self, combat: Mapping[str, Any], actor: str, other: str, *, at: GridPoint | None = None) -> int | None:
+    def shot(self, combat: Mapping[str, Any], actor: str, other: str, *, at: GridPoint | None = None,
+             stoops: bool = False) -> int | None:
         """What cover adds to the defence of one whom somebody shoots at, from ``at`` or where they stand; ``None``
         when they don't see them."""
-        mine, theirs = self.body(combat, actor, at), self.body(combat, other)
+        mine, theirs = self.body(combat, actor, at, stoops=stoops), self.body(combat, other)
         if not any(self.sees(one, cell) for one in mine for cell in theirs):
             return None
         return self.cover_of(mine, theirs)
@@ -162,15 +173,17 @@ class TacticalGround:
     # -- bodies --------------------------------------------------------------------------------------------------------
     @staticmethod
     def size_of(row: Mapping[str, Any]) -> int:
-        return 1
+        """How many squares a side somebody's body covers now: one for one that stoops (section 9)."""
+        return distance.size_now(row)
 
-    def body(self, combat: Mapping[str, Any], actor: str, at: GridPoint | None = None) -> Body:
-        """The squares somebody covers, from ``at`` or where they stand; none for one without a square."""
+    def body(self, combat: Mapping[str, Any], actor: str, at: GridPoint | None = None, *, stoops: bool = False) -> Body:
+        """The squares somebody covers, from ``at`` or where they stand (``stoops``: the one they would stoop on); none
+        for one without a square."""
         if actor == "player":
             return (at or self.hero,)
         row = _d(_d(combat.get("participants")).get(actor))
         cell = at or cell_of(row)
-        return body_at(cell, self.size_of(row)) if cell is not None else ()
+        return body_at(cell, 1 if stoops else self.size_of(row)) if cell is not None else ()
 
     def standing(self, combat: Mapping[str, Any]) -> dict[str, GridPoint]:
         """The square of each one still in the fight who has one, the hero's first."""
@@ -219,10 +232,13 @@ class TacticalGround:
 
     # -- ways ----------------------------------------------------------------------------------------------------------
     def ways(self, start: GridPoint, blocked: Iterable[GridPoint] = (), *, held: Iterable[GridPoint] = (),
-             most: int | None = None, may: Callable[[GridPoint, GridPoint], bool] | None = None) -> Ways:
+             most: int | None = None, may: Callable[[GridPoint, GridPoint], bool] | None = None, size: int = 1) -> Ways:
         """What it costs to reach each square from ``start`` by the cheapest way (of two as cheap, the shorter), and
         the square before it; never over ``blocked``, nor past a corner one of them or a wall makes. ``held`` is
-        walked through and not stood on. ``may``: which steps they would take."""
+        walked through and not stood on. ``may``: which steps they would take. A body of ``size`` squares a side goes
+        where all of it fits, and each of its squares is the upper-left one of where it stands (section 9)."""
+        if size > 1:
+            return self._big_ways(start, set(blocked), set(held), most, may, size)
         shut, next_to = set(blocked) - {start}, self.kept.setdefault("next_to", {})
         found: dict[GridPoint, tuple[int, int, GridPoint | None]] = {start: (0, 0, None)}
         frontier: list[tuple[int, int, int, GridPoint]] = [(0, 0, 0, start)]
@@ -243,6 +259,47 @@ class TacticalGround:
                 added += 1
                 heapq.heappush(frontier, (spent, gone, added, to))
         return Ways(start, {cell: (cost, before) for cell, (cost, _, before) in found.items()}, frozenset(held) - {start})
+
+    def _big_ways(self, start: GridPoint, blocked: set[GridPoint], held: set[GridPoint], most: int | None,
+                  may: Callable[[GridPoint, GridPoint], bool] | None, size: int) -> Ways:
+        def over(cells: set[GridPoint]) -> set[GridPoint]:
+            """Where a body would lie on one of those squares."""
+            return {(x - dx, y - dy) for x, y in cells for dx in range(size) for dy in range(size)}
+
+        shut, own, next_to = over(blocked) - {start}, over(held) - {start}, self.kept.setdefault(f"next_to_{size}", {})
+        found: dict[GridPoint, tuple[int, int, GridPoint | None]] = {start: (0, 0, None)}
+        frontier: list[tuple[int, int, int, GridPoint]] = [(0, 0, 0, start)]
+        added = 0
+        while frontier:
+            cost, length, _, cell = heapq.heappop(frontier)
+            if (cost, length) != found[cell][:2]:
+                continue
+            if cell not in next_to:
+                next_to[cell] = self._big_steps(cell, size)
+            for to, price, far, corners in next_to[cell]:
+                spent, gone = cost + price, length + far
+                if to in shut or (most is not None and spent > most) or (to in found and (spent, gone) >= found[to][:2]):
+                    continue
+                if any(corner in shut for corner in corners) or may is not None and not may(cell, to):
+                    continue
+                found[to] = (spent, gone, cell)
+                added += 1
+                heapq.heappush(frontier, (spent, gone, added, to))
+        return Ways(start, {cell: (cost, before) for cell, (cost, _, before) in found.items()}, frozenset(own))
+
+    def _big_steps(self, cell: GridPoint, size: int) -> list[tuple[GridPoint, int, int, tuple[GridPoint, ...]]]:
+        """The steps the ground alone allows a big body, as ``_next_to`` has them for one of a single square: each
+        costs what the dearest of the squares it newly covers does."""
+        def fits(at: GridPoint) -> bool:
+            return all(one in self.ground for one in body_at(at, size))
+
+        here, (x, y), out = set(body_at(cell, size)), cell, []
+        for dx, dy in AROUND:
+            to, corners = (x + dx, y + dy), ((x + dx, y), (x, y + dy)) if dx and dy else ()
+            if fits(to) and all(fits(corner) for corner in corners):
+                price = max(self.ground[one] for one in body_at(to, size) if one not in here)
+                out.append((to, price, 14 if dx and dy else 10, corners))
+        return out
 
     def _next_to(self, cell: GridPoint) -> list[tuple[GridPoint, int, int, tuple[GridPoint, ...]]]:
         """The steps the ground alone allows from a square, worked out once: where to, what it costs, how long it is
@@ -267,6 +324,9 @@ class TacticalGround:
         if "player" not in bodies:  # a hero who is down still lies there
             (against if foe else own).add(self.hero)
         start = self.hero if actor == "player" else bodies[actor][0]
+        row = _d(_d(combat.get("participants")).get(actor))
+        size, pace = 1 if actor == "player" else self.size_of(row), "" if actor == "player" else distance.pace_of(row)
+        most = most if most is None else distance.at_pace(pace, most)
         may = None
         if unstruck:
             strikers = [(body, self.reach_of(combat, other)) for other, body in bodies.items()
@@ -282,7 +342,59 @@ class TacticalGround:
 
             def may(cell: GridPoint, to: GridPoint) -> bool:
                 return by(cell) <= by(to)
-        return self.ways(start, against | self.bystanders(), held=own, most=most, may=may)
+        found = self.ways(start, against | self.bystanders(), held=own, most=most, may=may, size=size)
+        return found if not pace else replace(found, found={
+            cell: (distance.paced(pace, cost), before) for cell, (cost, before) in found.found.items()})
+
+    def stooping_ways(self, combat: Mapping[str, Any], actor: str, upright: Ways) -> Ways:
+        """A big body's ways where it must stoop (section 9): whole along ``upright`` to some place, there onto one of
+        the squares it covers, and on as a creature of one square. Of ways as cheap the one with most squares walked
+        whole, then the place and the square it stoops onto, each by the highest and then the leftmost."""
+        row = _d(_d(combat.get("participants")).get(actor))
+        size, pace, foe = self.size_of(row), distance.pace_of(row), distance.is_foe(combat, actor)
+        bodies = {other: body for other, body in self.bodies(combat).items() if other != actor}
+        shut = self.bystanders() | {cell for other, body in bodies.items() if distance.is_foe(combat, other) != foe for cell in body}
+        own = {cell for other, body in bodies.items() if distance.is_foe(combat, other) == foe for cell in body}
+        if "player" not in bodies:
+            (shut if foe else own).add(self.hero)
+        next_to, whole = self.kept.setdefault("next_to", {}), self._unpaced(combat, actor, upright)
+        frontier: list[tuple[Any, ...]] = []
+        for place in upright:
+            walked = len(upright.way(place).path) - 1
+            for cell in body_at(place, size):
+                frontier.append((whole[place], -walked, place[1], place[0], cell[1], cell[0], 0, cell, None))
+        heapq.heapify(frontier)
+        found: dict[GridPoint, tuple[int, GridPoint | None]] = {}
+        stoops: dict[GridPoint, GridPoint] = {}
+        while frontier:
+            cost, walked, py, px, sy, sx, length, cell, before = heapq.heappop(frontier)
+            if cell in found:
+                continue
+            found[cell] = (cost, before)
+            if before is None:
+                stoops[cell] = (px, py)
+            for to, price, far, corners in next_to.get(cell) or self._next_to(cell):
+                if to not in found and to not in shut and not any(corner in shut for corner in corners):
+                    heapq.heappush(frontier, (cost + price, walked, py, px, sy, sx, length + far, to, cell))
+        return Ways(upright.start, {cell: (distance.paced(pace, cost), before) for cell, (cost, before) in found.items()},
+                    frozenset(own), upright, stoops)
+
+    def _unpaced(self, combat: Mapping[str, Any], actor: str, upright: Ways) -> dict[GridPoint, int]:
+        """What each place costs by its squares alone: pace is reckoned once, over the whole way."""
+        size, costs = self.size_of(_d(_d(combat.get("participants")).get(actor))), {upright.start: 0}
+
+        def cost(place: GridPoint) -> int:
+            chain = []
+            while place not in costs:
+                chain.append(place)
+                place = upright.found[place][1] or upright.start
+            for one in reversed(chain):
+                covered = set(body_at(place, size))
+                costs[one] = costs[place] + max(self.ground[cell] for cell in body_at(one, size) if cell not in covered)
+                place = one
+            return costs[place]
+
+        return {place: cost(place) for place in upright}
 
     def area(self, cell: GridPoint) -> int:
         """Which part of the open ground a square lies in: all that can be got to from one another over the ground,
@@ -352,13 +464,15 @@ class TacticalGround:
             return -1 if max(mine) < min(theirs) else 1 if min(mine) > max(theirs) else 0
         return where(0), where(1)
 
-    def leaves(self, combat: Mapping[str, Any], path: Iterable[GridPoint], *, walker: str = "player"
-               ) -> list[tuple[str, ...]]:
-        """For each step of a way, those of the other side whose hand it takes the walker out of (section 5)."""
+    def leaves(self, combat: Mapping[str, Any], path: Iterable[GridPoint], *, walker: str = "player",
+               stoops: int | None = None) -> list[tuple[str, ...]]:
+        """For each step of a way, those of the other side whose hand it takes the walker out of (section 5).
+        ``stoops``: from which square on they go stooping."""
         path, foe = tuple(path), distance.is_foe(combat, walker)
         bodies = {other: body for other, body in self.bodies(combat).items() if distance.is_foe(combat, other) != foe}
         at = [{other for other, body in bodies.items()
-               if self.hand_reaches(body, self.body(combat, walker, cell), self.reach_of(combat, other))} for cell in path]
+               if self.hand_reaches(body, self.body(combat, walker, cell, stoops=stoops is not None and number >= stoops),
+                                    self.reach_of(combat, other))} for number, cell in enumerate(path)]
         return [tuple(other for other in bodies if other in before - after) for before, after in zip(at, at[1:])]
 
 

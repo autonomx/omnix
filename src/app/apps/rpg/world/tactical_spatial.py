@@ -17,6 +17,7 @@ from app.apps.rpg.world.map_grid_ground import DROP, WATER, ground_code
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot, FrozenRuntimeModel
 from app.apps.rpg.world.map_observer_runtime import has_line_of_sight
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat import distance
 
 
 CoverLevel = Literal["none", "half", "full"]
@@ -218,11 +219,12 @@ def _fighters(combat_state: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
 
 def fighters_on_grid(snapshot: CampaignMapInstanceSnapshot, combat_state: Mapping[str, Any]) -> CampaignMapInstanceSnapshot:
     """The map as the fight sees it: everybody still in it standing where the fight put them, companions and foes alike
-    (fight-tactics.md, 3). The fight owns where they stand (``combat_state.participants[*].cell``), so this is never
-    stored on the map."""
+    (fight-tactics.md, 3), over as many squares as they are big (section 9). The fight owns where they stand
+    (``combat_state.participants[*].cell``), so this is never stored on the map."""
     on_map = {actor.actor_id for actor in snapshot.actors}
     standing = tuple(
-        GridActorPlacement(actor_id=actor_id, cell=(int(row["cell"][0]), int(row["cell"][1])))
+        GridActorPlacement(actor_id=actor_id, cell=(int(row["cell"][0]), int(row["cell"][1])),
+                           footprint_width=distance.size_now(row), footprint_height=distance.size_now(row))
         for actor_id, row in sorted(_fighters(combat_state).items())
         if isinstance(row.get("cell"), (list, tuple)) and len(row["cell"]) == 2 and actor_id not in on_map
         and int(row.get("hp") or 0) > 0 and str(row.get("status") or "active") == "active"

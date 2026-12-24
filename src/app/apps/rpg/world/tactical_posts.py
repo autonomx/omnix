@@ -35,10 +35,12 @@ class TacticalPosts(TacticalWalks):
         reach, size = self.reach_of(combat, actor), self.size_of(row)
         those = [cell for one, cell in rows.items() if not distance.is_foe(combat, one)] or [self.hero]
         ways = [self.bare(cell) for cell in those]
-        strikes = points.foes(row) - points.least_blow(row)  # what it can walk and still strike
+        # What it can walk and still strike, by the squares alone: a quick one twice as far (section 9).
+        strikes = distance.at_pace(distance.pace_of(row), points.foes(row) - points.least_blow(row))
 
         def near(cell: GridPoint) -> int:
-            return min(found.cost(cell) if cell in found else _NO_WAY for found in ways)
+            """From the nearest of the squares its body would cover: that much nearer it is."""
+            return min(found.cost(one) if one in found else _NO_WAY for found in ways for one in body_at(cell, size))
 
         free = self._free(combat, actor, self.bare(self.hero))
         # Its way to somebody is theirs to it, less its own square, which it needn't pay for.

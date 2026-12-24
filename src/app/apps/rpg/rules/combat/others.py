@@ -69,7 +69,12 @@ def advance(simulation: Mapping[str, Any], combat: dict[str, Any], blows: list[d
         quickened.hero_turn_over(combat)
     afflictions.turn_over(participant(combat, actor_id), lost=lost)
     combat.pop("last_condition_tick_result", None)
-    combat.update(next_turn(combat, loss=lambda row, amount: _loss(simulation, row, amount)))
+    # The log is only added to, so it isn't copied for every turn of a long fight.
+    passed = next_turn({key: value for key, value in combat.items() if key != "combat_log"},
+                       loss=lambda row, amount: _loss(simulation, row, amount))
+    if logged := passed.pop("combat_log", None):
+        combat.setdefault("combat_log", []).extend(logged)
+    combat.update(passed)
     return _suffered(simulation, combat, blows)
 
 
@@ -344,6 +349,7 @@ def _acts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     actor.pop("struck_by_hand", None)
     if distance.waiting(combat, actor_id):  # the field has no square for it yet
         return ""
+    walking.stands_up(combat, ground, actor_id, target_id)
     if on_map:  # whom, where and in what order is their own (fight-tactics.md, 8)
         return members.turn(simulation, combat, conditions, ground, actor_id, role, blows, after,
                             lambda whom, points_left, shoots: _strikes(simulation, combat, conditions, actor_id, whom, role,
@@ -494,7 +500,7 @@ def _walks(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
                                                    least=_least(simulation, combat, actor_id, target_id, used))
     if walk is None:
         return 0, ""
-    path = walking.goes(simulation, combat, conditions, ground, actor_id, walk.path, blows)
+    path = walking.goes(simulation, combat, conditions, ground, actor_id, walk.path, blows, stoops=walk.stoops)
     ended = settle(combat)
     if ended or not distance.in_the_fight(actor):
         return 0, ended

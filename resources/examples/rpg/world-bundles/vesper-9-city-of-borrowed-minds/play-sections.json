@@ -185,6 +185,14 @@
                {"fact_id": "dex-marlowe-crews", "text": "Maintenance crews have started mapping the dead corridors where the bunkhouse hides.", "shares": "freely", "topics": ["maintenance", "corridors", "bunkhouse", "map"], "hook": true},
                {"fact_id": "bunkhouse-back-stair", "text": "When Kestrel locks the platforms down, one way out of Black Rain Station still opens: a back stair behind Pell's kiosk shutter. Dex has the only key.", "shares": "when_trusted", "trust_needed": 40, "topics": ["lockdown", "stair", "key", "platforms", "way out"]}]}
   ],
+  "bestiary": [
+    {"id": "ent:threats:cerberus-squad", "moves": "surround", "tactics": "avenge"},
+    {"id": "ent:threats:debt-collectors", "moves": "press"},
+    {"id": "ent:threats:echo-sick", "moves": "press", "tactics": "nearest"},
+    {"id": "ent:threats:glass-wasps", "moves": "surround", "pace": "quick"},
+    {"id": "ent:threats:pale-choir-drones", "moves": "hold", "size": 2, "pace": "slow"},
+    {"id": "ent:threats:nullborn", "moves": "hold"}
+  ],
   "quests": [
     {"id": "ent:quests:clean-signal", "giver_id": "ent:actors:brother-static",
      "steps": [

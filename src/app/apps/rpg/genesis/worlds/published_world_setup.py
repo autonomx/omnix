@@ -20,6 +20,7 @@ from typing import Any, Iterable, Mapping
 from .lore_sections import lore_rows
 from .world_play_sections import authorship, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 from app.apps.rpg.rules.powers.contract import SOURCES
 from .published_bestiary import (
@@ -85,6 +86,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "power_user": clean_text(character.get("power_user")) if clean_text(character.get("power_user"))
                 in SOURCES else "",
                 "harm": _stands_to_harm(character.get("harm")),
+                # how they like to stand and move in a fight on the map (fight-tactics.md, 6)
+                "moves": clean_text(character.get("moves")) if clean_text(character.get("moves")) in HABITS else "",
                 **_kin_fields(character, {clean_text(row.get("id")) for row in characters}),
                 # whom they know and their own warmth to them (social-life.md, 3), and the trades they came with
                 # (npc-lives.md, 5): publication refuses a breach

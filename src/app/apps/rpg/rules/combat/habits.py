@@ -16,6 +16,7 @@ from app.apps.rpg.rules.combat import distance
 HABITS = ("press", "surround", "hold", "keep_away")
 BY_ARCHETYPE = {"brute": "press", "striker": "press", "skirmisher": "surround", "swarm": "surround", "guardian": "hold",
                 "ranged": "keep_away"}
+PACE_OF = {"skirmisher": "quick"}  # how fast a kind walks whose author names no pace (section 9); every other ordinary
 _AUTHOR, _CALLING, _KIND = "author", "calling", "kind"
 
 
@@ -24,14 +25,16 @@ def moves_of(row: Mapping[str, Any]) -> str:
     return own if own in HABITS else "press"
 
 
-def of_creature(definition: Mapping[str, Any]) -> dict[str, str]:
-    """A creature's habit as it is made, and where it comes from: its author's word, else its archetype's."""
+def of_creature(definition: Mapping[str, Any]) -> dict[str, Any]:
+    """A creature's habit as it is made, and where it comes from: its author's word, else its archetype's; and its size,
+    its reach and its pace (section 9), as its author gave them."""
     from app.apps.rpg.rules.creature_kinds import archetype_of
 
     own, archetype = _s(definition.get("moves")), archetype_of(definition)
+    body = {key: definition[key] for key in ("size", "reach", "pace") if definition.get(key)}
     if own in HABITS:
-        return {"moves": own, "moves_from": _AUTHOR, "archetype": archetype}
-    return {"moves": BY_ARCHETYPE.get(archetype, "press"), "moves_from": _KIND, "archetype": archetype}
+        return {"moves": own, "moves_from": _AUTHOR, "archetype": archetype, **body}
+    return {"moves": BY_ARCHETYPE.get(archetype, "press"), "moves_from": _KIND, "archetype": archetype, **body}
 
 
 def of_person(person: Mapping[str, Any], *, foe: bool) -> dict[str, str]:
@@ -57,7 +60,18 @@ def fitted(row: Mapping[str, Any], *, alone: bool = False, comes_for: bool = Fal
         moves = "press"
     if moves == "hold" and (later or given_by != _AUTHOR and alone or given_by == _CALLING and comes_for):
         moves = "press"
-    return {**out, "moves": moves}
+    built = _built(out) if _s(row.get("kind")) != "person" else {}
+    return {**out, "moves": moves, **built}
+
+
+def _built(row: dict[str, Any]) -> dict[str, Any]:
+    """A creature's size, reach and pace as a fight has them (section 9): what its author left out by its size and its
+    archetype. What every body has anyway, one square, a reach of one and an ordinary pace, isn't written down."""
+    said = {key: row.pop(key, None) for key in ("size", "reach", "pace")}
+    size = distance.size_of(said)
+    reach = said["reach"] if said["reach"] in distance.REACHES else min(size, 2)
+    pace = distance.pace_of(said) if said["pace"] else PACE_OF.get(_s(row.get("archetype")), "")
+    return {key: value for key, value, usual in (("size", size, 1), ("reach", reach, 1), ("pace", pace, "")) if value != usual}
 
 
 def sight(combat: Mapping[str, Any], ground: Any, actor_id: str) -> bool:

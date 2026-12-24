@@ -115,9 +115,9 @@ def test_the_mark_is_set_as_a_world_is_begun_and_written_in_as_it_is_published()
 
 
 # -- a creature's attacks ------------------------------------------------------------------------------------------------
-def test_a_creatures_attacks_are_all_blows_or_all_shots_it_can_pay_for() -> None:
+def test_a_creature_has_blows_and_shots_together_and_none_it_cannot_pay_for() -> None:
     _, found = parse_play_sections({"bestiary": [_wolf(_bite(), {**_bite(), "name": "Spit", "mode": "shot"})]})
-    assert found == ("play_section_invalid:bestiary[0]:creature_attacks_mix_blows_and_shots",)
+    assert found == ()  # each says which it is (fight-tactics.md, 10)
     _, found = parse_play_sections({"bestiary": [_wolf(_bite(cost=8), points=6)]})
     assert found == ("play_section_invalid:bestiary[0]:creature_attack_dearer_than_its_points",)
     _, found = draft_findings({"bestiary": [{"id": "creature:wolf", "points": 15}]})

@@ -12,7 +12,7 @@ from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
-from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
+from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats, worn_snapshots
 from app.apps.rpg.rules.survival import attribute_modifier, boost
 from app.apps.rpg.rules.party.paths import hit_bonus
 
@@ -131,9 +131,8 @@ def in_fight_size(row: Mapping[str, Any]) -> dict[str, Any]:
 def blow_price(simulation: Mapping[str, Any], actor_id: str = "player") -> int:
     """What a blow or a shot of the hero's or a companion's costs: their weapon's own, else its kind's; bare hands'
     for a hero with none, and four for a companion whose calling has none."""
-    worn = next((_d(piece) for piece in _l(project_equipment_stats(dict(simulation), actor_id=actor_id).get("equipped_items"))
-                 if _s(_d(piece).get("kind")) in points.KIND_PRICES), {})
-    if not worn:
+    worn = next((snap for _, _, snap in worn_snapshots(simulation, actor_id) if _s(snap.get("kind")) in points.KIND_PRICES), None)
+    if worn is None:
         return points.BARE_HANDS if actor_id == "player" else points.FULL
     return points.weapon_price(_s(worn.get("kind")), worn.get("points"))
 
@@ -210,14 +209,18 @@ def weapon_skill(simulation: Mapping[str, Any]) -> str:
     return growth_tree.weapon_skill(skills_of(simulation), words)
 
 
+def _member_weapon(member: Mapping[str, Any]) -> dict[str, Any]:
+    inventory = _d(member.get("inventory"))
+    held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
+    return held.get(_s(_d(inventory.get("equipment")).get("weapon")), {})
+
+
 def member_shoots(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a member of the party holds a weapon that shoots."""
     from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
     from app.apps.rpg.rules.party.members import member
 
-    inventory = _d(_d(member(simulation, npc_id)).get("inventory"))
-    held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
-    weapon = held.get(_s(_d(inventory.get("equipment")).get("weapon")), {})
+    weapon = _member_weapon(_d(member(simulation, npc_id)))
     tags = {*map(_s, _l(weapon.get("tags"))), *map(_s, _l(item_equipment(weapon).get("tags")))} if weapon else set()
     return "ranged" in tags or bool(set(_s(weapon.get("name")).casefold().split()) & {"bow", "crossbow", "sling"})
 
@@ -324,6 +327,7 @@ def person_foe(npc_id: str, person: Mapping[str, Any], *, rank: str = "", side: 
             **({"power_user": _s(person.get("power_user"))} if _s(person.get("power_user")) else {})}  # and 7
 
 
+
 person_in_fight = person_foe  # the wayside rule's strangers in a fight (rules/wayside.py)
 
 
@@ -361,7 +365,9 @@ def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any
         held, called = _d(companion.get("hold_at")), _d(companion.get("comes"))
         post = held.get("cell") if on_grid and not mending and "strike_at" not in row and _s(held.get("encounter")) == encounter else None
         back = int(called.get("round") or 0) if on_grid and _s(called.get("encounter")) == encounter else 0
+        reach = distance.melee_reach(_member_weapon(companion))  # a polearm's is two squares (section 9)
         for key, value in (("power_order", given), ("has_powers", bool(powers_held(companion))),
+                           ("reach", reach if reach > distance.REACH else 0),
                            ("goes_round", on_grid and stance == "flank"), ("post", list(post) if post else None),
                            ("comes_back", back if back != int(row.get("came") or 0) else 0)):
             if value:

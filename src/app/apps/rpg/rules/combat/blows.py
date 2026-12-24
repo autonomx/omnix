@@ -206,6 +206,8 @@ def _causes(combat: dict[str, Any], actor_id: str, target: Mapping[str, Any], *,
         causes += ["flanking"] if distance.opposite(combat, actor_id, _s(target.get("actor_id"))) else []
     if lost_turns.reeling(target):
         causes.append("reeling")
+    if target.get("stooping"):
+        causes.append("stooping")
     if kind in {"attack", "power"} and _s(participant(combat, actor_id).get("side")) == "party" and combat.pop("party_saw_first", False):
         causes.append("saw_first")
     return tuple(causes)

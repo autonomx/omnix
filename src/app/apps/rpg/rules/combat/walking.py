@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.rules.combat import distance, nerve, points
+from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.rules.combat import afflictions, distance, nerve, points
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.runtime_core import participant
 
@@ -65,15 +66,28 @@ def as_it_flees(simulation: Mapping[str, Any], combat: dict[str, Any], condition
 
 
 def goes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Conditions, ground: Any, actor_id: str,
-         path: Iterable[Cell], blows: list[dict[str, Any]]) -> tuple[Cell, ...]:
+         path: Iterable[Cell], blows: list[dict[str, Any]], *, stoops: int | None = None) -> tuple[Cell, ...]:
     """Somebody other than the hero walks over the map. Whoever's reach a step leaves strikes before it is taken: a foe
     makes its next turn's blows, and one of the hero's side gives a free one. A walker brought down lies where they
-    were. How far they came."""
+    were. ``stoops``: from which square on a big one goes stooping (section 9). How far they came."""
     path, row = tuple(path), participant(combat, actor_id)
     foe = distance.is_foe(combat, actor_id)
-    for step, left in enumerate(ground.leaves(combat, path, walker=actor_id), 1):
+
+    def stands(at: int) -> None:
+        row["cell"] = list(path[at])
+        if stoops is not None and at >= stoops and not row.get("stooping"):
+            row["stooping"] = True
+            entry = {"kind": "stoops", "round": int(combat.get("round") or 1), "actor_id": actor_id}
+            combat.setdefault("combat_log", []).append(entry)
+            blows.append(entry)
+
+    def went(to: int) -> tuple[Cell, ...]:
+        """The squares of its way, the one it stooped on once."""
+        return tuple(cell for at, cell in enumerate(path[:to]) if at != stoops or not at or cell != path[at - 1])
+
+    for step, left in enumerate(ground.leaves(combat, path, walker=actor_id, stoops=stoops), 1):
         for other in left:
-            row["cell"] = list(path[step - 1])
+            stands(step - 1)
             if foe:
                 free = reacts(simulation, combat, conditions, other, actor_id)
                 made = [free] if free else []
@@ -85,10 +99,26 @@ def goes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Cond
             blows.extend(nerve.tested(combat))
             if not distance.in_the_fight(row):
                 ground.read(combat)
-                return path[:step]
-    row["cell"] = list(path[-1])
+                return went(step)
+    stands(len(path) - 1)
     ground.read(combat)
-    return path
+    return went(len(path))
 
 
-__all__ = ["as_it_flees", "goes", "reacts", "strikes_early"]
+def stands_up(combat: dict[str, Any], ground: Any, actor_id: str, toward: str) -> None:
+    """One that stoops stands up as its turn begins, for nothing and drawing no blow, where there is room for its body
+    (section 9); else it goes on stooping, and so does one that is held where it is."""
+    row = participant(combat, actor_id)
+    if not row.get("stooping") or ground is None or afflictions.has(row, "pinned"):
+        return
+    cell = ground.upright(combat, actor_id, toward)
+    if cell is None:
+        return
+    if _l(row.get("post")) == _l(row.get("cell")):
+        row["post"] = list(cell)
+    row["cell"] = list(cell)
+    row.pop("stooping")
+    ground.read(combat)
+
+
+__all__ = ["as_it_flees", "goes", "reacts", "stands_up", "strikes_early"]

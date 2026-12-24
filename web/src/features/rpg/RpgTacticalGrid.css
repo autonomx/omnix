@@ -233,6 +233,14 @@
     cursor: pointer;
   }
 
+  .rpg-grid-token-body {
+    fill: var(--rpg-grid-token-ink);
+    fill-opacity: 0.12;
+    stroke: var(--rpg-grid-token-ink);
+    stroke-opacity: 0.6;
+    stroke-width: 1.5;
+  }
+
   .rpg-grid-token-disc {
     stroke: var(--rpg-grid-token-ink);
     stroke-width: 3;

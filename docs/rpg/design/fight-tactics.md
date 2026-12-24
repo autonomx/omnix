@@ -387,7 +387,7 @@ Three fields on a creature's row, all optional. **Nothing guesses them from a na
   - *Standing up.* At the start of its own turn, for nothing and drawing no blows. Its body could lie in 4 ways over the square it stoops on (9 at size 3). Of those whose squares are all open and free it takes the one nearest its target, then the highest, then the leftmost;
     `cell` is then the upper left square of that body. With none it goes on stooping.
 - **People** have size 1 and ordinary pace. Their reach is their weapon's, as the hero's is (`melee_reach`).
-- **What it costs in an encounter's budget.** `ecology.toughness` counts health and blows. Reach 2 and a quick pace make a creature worth more, and what they are worth is measured (section 14) before a number is written, as `POWERS_COST` was.
+- **What it costs in an encounter's budget.** `ecology.toughness` counts health and blows. What reach 2 and a quick pace are worth was measured (section 14) before a number was written, as `POWERS_COST` was: nothing that shows in an ordinary fight, so none is written (section 21, step 6).
 
 ## 10. Shots, sight and cover
 
@@ -639,7 +639,7 @@ So the cost is ten short searches and one field for each goal that lies far off.
 | Do the answers differ? | No single way of playing is the best against all four. This is the edge note's own test, that different fights must call for different choices |
 | Does `keep_away` drag on? | No more than a third more rounds than the same foe fighting by `press` |
 | Does every fight end? | Each habit against each and against each role of a companion, in every room, a wall between them included: none lasts over 40 rounds, and no three rounds running pass without a blow, a shot or a power from anybody while both sides can get at each other |
-| What are reach 2 and a quick pace worth? | The figure goes into `ecology.toughness` |
+| What are reach 2 and a quick pace worth? | The figure goes into `ecology.toughness`. Measured: none is needed (section 21) |
 | What is a summoned creature worth, on the map and in text, where it draws every second foe? | The hero who summons wins no more than 10 in 100 oftener than the same hero using a power that strikes for the same price. If not, it draws every third foe in text, or its maker pays more |
 
 Numbers in sections 6 to 12 are to begin from. The ones that fail are changed, and this note with them.
@@ -872,3 +872,59 @@ About 4 ms at p95 over the three rooms, inside the 5 ms allowed; the companions'
 - A square the grid offers the hero is marked with the worst cover it gives: nothing is marked where no foe shoots, and a square no shooter sees is marked as full cover.
 - A foe's shot is let off by cover as a companion's is, one rule for both (`rules/combat/shooting.py`). A power that goes as shots do counts cover from where the one who casts stands.
 - A creature with both blows and shots that walks to get somebody in sight and ends beside someone uses its blows, on whoever its tactics choose among those beside it.
+
+**Step 5, habits.** What the note left open, and what was taken:
+
+- A creature's public page says nothing of how it fights: everything `BESTIARY_PLAY` adds is hidden there, its archetype and behaviour included. What the hero has seen of it is told in words on its card in the fight and in the hero's own bestiary.
+- `tactics` is one word, never a list.
+- **Three of a kind and more** (`scripts/rpg_tactics_sim.py bands`), against the same fights before the plan. Won, best way of playing:
+
+| Level | Alone, one foe | Alone, three | With two, against two | With two, against four |
+|---|---|---|---|---|
+| 1 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (0.96) | 1.00 (0.95) |
+| 5 | 0.80 (0.80) | 0.99 (0.95) | 0.85 (0.95) | 0.83 (0.86) |
+| 9 | 0.50 (0.50) | 0.80 (0.80) | 0.54 (0.55) | 0.49 (0.66) |
+
+- **A finding for the owner: with companions against four at level 9 the hero wins less often,** 0.42 against 0.48 by standing and striking over 48 fights, and 0.29 against 0.58 by letting them come. The foes' blows are as many and as hard as before. But companions stood nowhere before and couldn't be singled out; now
+  the one in front is met by several and falls earlier (after 9.5 rounds instead of 16), and the party deals less from then on. Tried, and no better than chance: no flanking for foes, companions kept near the hero, companions striking the hero's target or the most hurt. A companion's health at level 9 is 32 and the hero's 78.
+  `MEMBER_HP_PER_LEVEL` (party.md, 5) is the lever, and it would change the fights in text too, so it is left as it is.
+
+**Step 6, size, reach and pace.** What the note left open, and what was taken:
+
+- A row says `size`, `reach` and `pace` only when they are not the usual ones. A companion's reach is worked out again from their weapon with each command; a person among the foes has no known weapon, and a reach of 1.
+- One that is pinned doesn't stand up. One that stands up turns to the target chosen for that turn.
+- The map draws the whole body, and any of its squares can be clicked.
+- What a creature is comes from its author, else from World Forge's word, else from its lore's tags. The check for untouched creatures of a world (`power_checks._untouched`) reads its traits as a launch does.
+- The kinds of site too narrow for size 3 are the cellar and the sewer only: every other plan has room for three by three.
+- What makes a bundle need the higher number is in `genesis/worlds/fight_checks.py`.
+- Of the shipped worlds, five creatures of Aurelia, six of Vesper-9 and those of Market Road got their fields. They are Claude's, and wait for the owner's review; each world's README names them.
+
+**What reach and pace are worth** (levels 5 and 9, three foes against the hero alone and with two companions, open ground and cover, all six ways of playing, 16 times each). The hero won:
+
+| The foes as they are | A tenth more health | A quarter more | Reach 2 | Quick | Slow | Size 2 |
+|---|---|---|---|---|---|---|
+| 0.56 | 0.54 | 0.50 | 0.61 | 0.58 | 0.58 | 0.58 |
+
+None of the four makes the foe harder by as much as a tenth more health does. `ecology.toughness` stays as it is.
+
+**Does each habit have an answer?** (level 5, 24 times each; won, and the health left.) Two players that use the ground were added for this: they go to the narrowest place near and fight from there.
+
+| Against | Stand and strike | The other way that does best |
+|---|---|---|
+| `press` | 0.81, 0.55 | let them come: 0.85, 0.59; alone in the narrowest place 1.00, 0.75 against 0.96, 0.71 |
+| `surround` | 0.83, 0.50 | alone in the narrowest place: 1.00, 0.75 against 0.96, 0.64 |
+| `hold` | 0.81, 0.54 | stand and shoot: 0.90, 0.49 |
+| `keep_away` | 0.96, 0.55 | stand and shoot: 0.98, 0.60; whoever waits for them in a corner loses (0.09) |
+
+- The answers differ, and no way of playing is the best against all four: a corner is the best a lone hero can do against a pack and the worst against those who keep away.
+- The tenth asked for in section 14 is reached against `surround` alone (0.11 of the hero's health) and nearly against `hold` (0.09 more fights won). Against the other two standing and striking is still about as good. **A finding for the owner,** with no number changed: the scripts play one way from start to end, and don't change it as a player does.
+- `keep_away` takes 9.6 rounds where the same foe pressing takes 10.0. No fight is without an end: where both sides can get at each other the longest was 41 rounds, against `hold` by a hero who steps clear every other turn, and that one was a round over the 40.
+
+**The cost, measured again,** both versions in turn on the same machine, in ms (middle, p95):
+
+| | Before the plan | After step 6, not mended | After step 6 | The same with two foes of size 2 |
+|---|---|---|---|---|
+| Open ground | 27, 34 | p95 about 8 over the one before | 17.5, 26.5 | 18, 27 |
+
+It had gone over the 5 ms, and searching was the least of it. Most went into working out worn gear and the points of a level again for every blow, and into copying the fight's record at every turn of the others. All three are mended (`worn_snapshots`, `budgets.derived`, `others.advance`), and a turn is quicker than before the plan. So the searches
+of section 13 need no bound, and there is no scenario 27.

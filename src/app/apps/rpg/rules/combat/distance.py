@@ -77,6 +77,38 @@ def melee_reach(item: Mapping[str, Any]) -> int:
     return max(1, min(2, int(raw))) if isinstance(raw, int) and not isinstance(raw, bool) else 1
 
 
+# -- size, reach and pace (fight-tactics.md, 9) ------------------------------------------------------------------------
+SIZES, REACHES, PACES = (1, 2, 3), (1, 2), ("slow", "ordinary", "quick")
+SIZE_WORDS = {"ordinary": 1, "large": 2, "huge": 3}  # what a creature's build is called where a model chooses it
+
+
+def size_of(row: Mapping[str, Any]) -> int:
+    """How many squares a side somebody's body has: one, but for a big creature."""
+    size = row.get("size")
+    return size if isinstance(size, int) and not isinstance(size, bool) and size in SIZES else 1
+
+
+def size_now(row: Mapping[str, Any]) -> int:
+    """How many it covers now: one while it stoops."""
+    return 1 if row.get("stooping") else size_of(row)
+
+
+def pace_of(row: Mapping[str, Any]) -> str:
+    """``slow`` or ``quick``; "" for an ordinary pace."""
+    pace = _s(row.get("pace"))
+    return pace if pace in {"slow", "quick"} else ""
+
+
+def paced(pace: str, cost: int) -> int:
+    """What a whole way costs at a pace: double for a slow one, half and rounded up for a quick one."""
+    return cost * 2 if pace == "slow" else (cost + 1) // 2 if pace == "quick" else cost
+
+
+def at_pace(pace: str, most: int) -> int:
+    """How dear a way ``most`` points pay for at a pace, by its squares alone."""
+    return most // 2 if pace == "slow" else most * 2 if pace == "quick" else most
+
+
 def ranged_foe(row: Mapping[str, Any]) -> bool:
     """A foe with a shot: its definition's attacks, ``attack`` or tags say so, or its name or role is a shooter's."""
     attacks = [_s(_d(attack).get("mode")) for attack in _l(row.get("attacks"))]
@@ -361,7 +393,8 @@ def everyone_engaged(combat: dict[str, Any]) -> None:
             row["engaged"] = list(party)
 
 
-__all__ = ["CHARGE_DAMAGE", "CHARGE_DEFENCE", "ENGAGED_SHOT", "REACH", "SQUARE_KEYS", "UNENGAGED_BREAK", "against", "begin",
+__all__ = ["CHARGE_DAMAGE", "CHARGE_DEFENCE", "ENGAGED_SHOT", "PACES", "REACH", "REACHES", "SIZES", "SQUARE_KEYS",
+           "UNENGAGED_BREAK", "against", "at_pace", "begin", "pace_of", "paced", "size_now", "size_of",
            "beside_own", "can_react", "can_strike", "comes_nearer", "cut_off", "engage", "engaged", "engaged_with", "everyone_engaged",
            "fall_back", "for_the_hero", "gets_to", "hero_weapon", "in_hand", "in_reach", "in_the_fight", "in_turn_order",
            "is_foe", "leave_the_grid", "melee_reach", "no_back", "on_the_grid", "opposite", "parted", "ranged_foe", "ranged_item", "read_squares",
