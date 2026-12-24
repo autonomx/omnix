@@ -7,7 +7,7 @@ their goods and exact things to be got, and their pattern too.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -96,7 +96,8 @@ def _towns(simulation: Mapping[str, Any], places: Iterable[str]) -> set[str]:
     return {settlement_of(world, place) or place for place in places}
 
 
-def _sources(simulation: Mapping[str, Any], places: set[str], everything: bool) -> tuple[dict[str, list[str]], set[str]]:
+def _sources(simulation: Mapping[str, Any], places: set[str], everything: bool,
+             met: Collection[str]) -> tuple[dict[str, list[str]], set[str]]:
     """({definition: where one is to be had}, the definitions that an offer sells again and again)."""
     found: dict[str, list[str]] = {}
     again: set[str] = set()
@@ -107,6 +108,7 @@ def _sources(simulation: Mapping[str, Any], places: set[str], everything: bool) 
 
     _from_offers(simulation, places, everything, add, again)
     _from_the_ground(simulation, places, everything, add)
+    _from_finds(simulation, places, everything, met, add)
     _from_creatures(simulation, everything, add)
     _from_quests(simulation, everything, add)
     return found, again
@@ -141,6 +143,17 @@ def _from_the_ground(simulation: Mapping[str, Any], places: set[str], everything
         site_id, room = site_room(simulation, place)
         if room and not cleared_room(simulation, site_id, _s(room.get("id"))):
             for one in (_s(room.get("loot_item_id")), _s(_d(room.get("loot")).get("item_id"))):
+                add(one, f"place:{place}")
+
+
+def _from_finds(simulation: Mapping[str, Any], places: set[str], everything: bool, met: Collection[str], add: Any) -> None:
+    """What the author lets a hero come upon while they gather (8.4), and has not been found for good: in play, what
+    they have had in their hands before."""
+    from app.apps.rpg.rules.crafts import stands
+
+    for place in sorted(places):
+        for one in stands.to_be_found(simulation, place):
+            if everything or one in met:
                 add(one, f"place:{place}")
 
 
@@ -238,10 +251,10 @@ def known(simulation: Mapping[str, Any], *, everything: bool = False) -> Seen:
     pack: dict[str, int] = {}
     for row in M.pack(simulation):
         pack[M.definition_of(row)] = pack.get(M.definition_of(row), 0) + M.count_of(row)
-    elsewhere, again = _sources(simulation, places, everything)
-    sold = [one for one, where in elsewhere.items() if any(row.startswith("offer:") for row in where)]
     entries = world_entries(simulation)
     met = {one for one in known_entries(simulation) if _s(_d(entries.get(one)).get("family")) == "item"}
+    elsewhere, again = _sources(simulation, places, everything, met)
+    sold = [one for one, where in elsewhere.items() if any(row.startswith("offer:") for row in where)]
     return Seen(
         simulation, everything, frozenset(places), frozenset(people), pack,
         {one: tuple(where) for one, where in elsewhere.items()}, frozenset(again),
@@ -298,6 +311,11 @@ def _could_make(seen: Seen, candidates: Iterable[str], again: bool) -> set[str]:
                 could.add(one)
                 grew = True
     return could
+
+
+def could_be_made(seen: Seen, extra: Iterable[str] = (), *, again: bool = False) -> set[str]:
+    """Every definition that could be made, of those that come into question and of ``extra``: common ones too."""
+    return _could_make(seen, _asked_for(seen) | set(extra), again)
 
 
 def attainable(simulation: Mapping[str, Any], trade: str, seen: Seen, *, again: bool = False) -> list[str]:
@@ -371,5 +389,5 @@ def names(simulation: Mapping[str, Any], seen: Seen) -> list[str]:
     return sorted(seen.met | set(T.patterns(simulation)) | set(seen.taught) | set(seen.written) | seen.all_ids())
 
 
-__all__ = ["Seen", "attainable", "closed_line", "known", "last_of_its_kind", "masterpiece_of", "masterpiece_rarity",
+__all__ = ["Seen", "attainable", "closed_line", "could_be_made", "known", "last_of_its_kind", "masterpiece_of", "masterpiece_rarity",
            "names", "nothing_finer", "pattern_to_be_had", "with_pattern"]

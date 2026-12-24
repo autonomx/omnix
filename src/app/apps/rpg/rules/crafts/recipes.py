@@ -63,8 +63,8 @@ def named(simulation: Mapping[str, Any], definition_id: str) -> dict[str, Any]:
 
 
 def is_writing(row: Mapping[str, Any]) -> bool:
-    """A thing that teaches: it is written, never copied at a bench (4.2)."""
-    return bool(row.get("teaches_powers") or row.get("teaches_patterns"))
+    """A thing that teaches or permits: it is written, never copied at a bench (4.2)."""
+    return bool(row.get("teaches_powers") or row.get("teaches_patterns") or row.get("permit"))
 
 
 def shots_shape(simulation: Mapping[str, Any], shots: Any) -> Shape:

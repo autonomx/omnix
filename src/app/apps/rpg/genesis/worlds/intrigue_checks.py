@@ -256,15 +256,15 @@ def _unheard(sections: WorldPlaySections) -> list[str]:
 
 # -- the version of a bundle -------------------------------------------------------------------------------------
 
-def _rows_of(value: Any, section: str = "") -> Iterable[tuple[str, Mapping[str, Any]]]:
+def rows_of_data(value: Any, section: str = "") -> Iterable[tuple[str, Mapping[str, Any]]]:
     """Every row of a world's data, however deep it is kept, with the section it is listed under."""
     if isinstance(value, Mapping):
         yield section, value
         for key, child in value.items():
-            yield from _rows_of(child, str(key))
+            yield from rows_of_data(child, str(key))
     elif isinstance(value, (list, tuple)):
         for child in value:
-            yield from _rows_of(child, section)
+            yield from rows_of_data(child, section)
 
 
 def _asks(step: Mapping[str, Any]) -> bool:
@@ -279,7 +279,7 @@ def _asks(step: Mapping[str, Any]) -> bool:
 def uses_intrigue(data: Any) -> bool:
     """Whether a world's exported data has any of what this module checks. It looks in the rows concerned, not for a word
     anywhere: lore may say "covers"."""
-    for section, row in _rows_of(data):
+    for section, row in rows_of_data(data):
         kind = _s(row.get("kind"))
         if (row.get("covers") is True or _s(row.get("passes_for")) or row.get("disguise_kit")) and (
                 section == "items" or _of_kind(kind, _KINDS["items"])):
@@ -295,5 +295,5 @@ def uses_intrigue(data: Any) -> bool:
     return False
 
 
-__all__ = ["CONDITIONS", "grounded_model", "ids", "intrigue_findings", "intrigue_notes", "is_a_trade", "trades",
+__all__ = ["CONDITIONS", "grounded_model", "ids", "intrigue_findings", "intrigue_notes", "is_a_trade", "rows_of_data", "trades",
            "uses_intrigue", "watch_notes"]

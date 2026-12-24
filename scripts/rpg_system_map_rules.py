@@ -91,7 +91,7 @@ RULE_NODES = [
          "The hero's trades (professions.md): trades.py is practice, levels and the day's hours; recipes.py and "
          "materials.py what a thing is made of and what the pack has for it; making.py and apart.py the two works at a "
          "station; patterns.py and teachers.py who teaches what, for coin or as a favour; knowing.py what of the world "
-         "the hero knows of and can still come by; asking.py the questions asked before anything is spent; stands.py "
+         "the hero knows of and can still come by; asking.py the questions asked before anything is spent; writings.py a plan or manual read; stands.py "
          "what the ground gives; acts.py every act by name. rules/economy/crafting.py is the turn's door to them, "
          "rules/interactions/improving.py a piece made a tier better, session/turn/crafts.py the readings and cards, "
          "edge/api/payloads/trades_view.py the page.",
@@ -108,7 +108,7 @@ RULE_NODES = [
                      "What the ground gives is taken once: a stand comes back by the day, and is never read as fuller."],
          tests=["src/tests/unit/rpg/test_crafts_book.py", "src/tests/unit/rpg/test_crafts_making.py",
                 "src/tests/unit/rpg/test_crafts_turn.py", "src/tests/unit/rpg/test_crafts_page.py",
-                "src/tests/unit/rpg/test_crafts_stands.py"],
+                "src/tests/unit/rpg/test_crafts_stands.py", "src/tests/unit/rpg/test_crafts_authoring.py"],
          docs=["docs/rpg/design/professions.md"]),
     node("intrigue", "Unseen, and as somebody else", "rules",
          "Who the hero is taken for, and what is done out of sight (stealth-and-intrigue.md). seen_as.py answers, for "

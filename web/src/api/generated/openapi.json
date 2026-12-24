@@ -27398,6 +27398,56 @@
         "title": "Financials",
         "type": "object"
       },
+      "Finds": {
+        "additionalProperties": false,
+        "description": "What a hero may come upon while they gather (8.4), at one place or on one kind of ground.",
+        "properties": {
+          "ground": {
+            "default": "",
+            "enum": [
+              "",
+              "cave",
+              "coast",
+              "forest",
+              "grove",
+              "hills",
+              "lake",
+              "mine",
+              "mountain",
+              "pass",
+              "plain",
+              "river",
+              "ruin",
+              "swamp",
+              "temperate"
+            ],
+            "title": "Ground",
+            "type": "string"
+          },
+          "place": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Place",
+            "type": "string"
+          },
+          "things": {
+            "items": {
+              "$ref": "#/components/schemas/FoundThing"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Things",
+            "type": "array"
+          }
+        },
+        "required": [
+          "things",
+          "place",
+          "ground"
+        ],
+        "title": "Finds",
+        "type": "object"
+      },
       "FinePaid": {
         "additionalProperties": false,
         "description": "Part or all of what is outstanding on an offence, paid (its coin moves as a ``PurseChanged``).",
@@ -27810,6 +27860,36 @@
           "internal_gap_minutes"
         ],
         "title": "FormalOutcomeBundle",
+        "type": "object"
+      },
+      "FoundThing": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "once": {
+            "default": false,
+            "title": "Once",
+            "type": "boolean"
+          },
+          "weight": {
+            "default": 1,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "weight",
+          "once"
+        ],
+        "title": "FoundThing",
         "type": "object"
       },
       "FreezeDatasetRequest": {
@@ -44113,6 +44193,144 @@
         "title": "LoreRegenerationRequest",
         "type": "object"
       },
+      "Makes": {
+        "additionalProperties": false,
+        "description": "What a recipe makes, and how many: one, up to 20 of a used-up thing, up to 10 bundles of shots.",
+        "properties": {
+          "item_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "quantity"
+        ],
+        "title": "Makes",
+        "type": "object"
+      },
+      "MakingRecipe": {
+        "additionalProperties": false,
+        "description": "A world's own way to make a thing (5.1), in place of the code's: ``known`` true, nobody has to learn it. What is\nleft out is the code's to say; how much of each good it takes always is.",
+        "properties": {
+          "goods": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RecipeGood"
+            },
+            "maxItems": 4,
+            "title": "Goods",
+            "type": "array"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RecipeItem"
+            },
+            "maxItems": 3,
+            "title": "Items",
+            "type": "array"
+          },
+          "known": {
+            "default": false,
+            "title": "Known",
+            "type": "boolean"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "",
+                  "learning",
+                  "able",
+                  "master"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "makes": {
+            "$ref": "#/components/schemas/Makes"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 240,
+            "title": "Note",
+            "type": "string"
+          },
+          "station": {
+            "anyOf": [
+              {
+                "enum": [
+                  "forge",
+                  "workbench",
+                  "table",
+                  "hearth"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station"
+          },
+          "trade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "smithing",
+                  "carpentry",
+                  "weaving",
+                  "fine_work",
+                  "healing",
+                  "cooking"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade"
+          }
+        },
+        "required": [
+          "makes",
+          "goods",
+          "items",
+          "known",
+          "note"
+        ],
+        "title": "MakingRecipe",
+        "type": "object"
+      },
       "MannerLanded": {
         "additionalProperties": false,
         "description": "How the hero's manner landed with a person today (real-people.md, 4, version 2): counted once per approach a\nday, the day's total capped.",
@@ -56291,6 +56509,40 @@
         "title": "PlaceEffect",
         "type": "object"
       },
+      "PlaceGood": {
+        "additionalProperties": false,
+        "properties": {
+          "good": {
+            "enum": [
+              "timber",
+              "metal",
+              "stone",
+              "medicine",
+              "materials",
+              "fuel",
+              "luxury"
+            ],
+            "title": "Good",
+            "type": "string"
+          },
+          "rich": {
+            "default": "fair",
+            "enum": [
+              "poor",
+              "fair",
+              "rich"
+            ],
+            "title": "Rich",
+            "type": "string"
+          }
+        },
+        "required": [
+          "good",
+          "rich"
+        ],
+        "title": "PlaceGood",
+        "type": "object"
+      },
       "PlaceRead": {
         "additionalProperties": false,
         "description": "What a power read of a place (``rules/powers/finding.py``; powers.md, section 6), for the day: that it was read\nfor hidden things, the room whose danger surprises no one now, the creature whose fresh tracks help the next hunt\nhere (``followed``: a hunt used them).",
@@ -56342,6 +56594,33 @@
           "followed"
         ],
         "title": "PlaceRead",
+        "type": "object"
+      },
+      "PlaceYield": {
+        "additionalProperties": false,
+        "description": "What a place's ground gives, in place of the table's goods (8.1); one with no goods bears nothing.",
+        "properties": {
+          "goods": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlaceGood"
+            },
+            "maxItems": 7,
+            "title": "Goods",
+            "type": "array"
+          },
+          "place": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "goods"
+        ],
+        "title": "PlaceYield",
         "type": "object"
       },
       "PlanChanged": {
@@ -56758,6 +57037,16 @@
             },
             "title": "Pressures",
             "type": "array"
+          },
+          "professions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Professions"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "quests": {
             "anyOf": [
@@ -59868,6 +60157,75 @@
           "persisted"
         ],
         "title": "ProactiveDeliveryResponse",
+        "type": "object"
+      },
+      "Professions": {
+        "additionalProperties": false,
+        "properties": {
+          "finds": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Finds"
+            },
+            "maxItems": 200,
+            "title": "Finds",
+            "type": "array"
+          },
+          "materials": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SpecialMaterial"
+            },
+            "maxItems": 60,
+            "title": "Materials",
+            "type": "array"
+          },
+          "recipes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MakingRecipe"
+            },
+            "maxItems": 200,
+            "title": "Recipes",
+            "type": "array"
+          },
+          "trade_words": {
+            "additionalProperties": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "smithing",
+                "carpentry",
+                "weaving",
+                "fine_work",
+                "healing",
+                "cooking",
+                "masonry"
+              ]
+            },
+            "title": "Trade Words",
+            "type": "object"
+          },
+          "yields": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlaceYield"
+            },
+            "maxItems": 400,
+            "title": "Yields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recipes",
+          "materials",
+          "yields",
+          "finds"
+        ],
+        "title": "Professions",
         "type": "object"
       },
       "ProfileExtended": {
@@ -63499,6 +63857,68 @@
           "updated_at"
         ],
         "title": "Recipe",
+        "type": "object"
+      },
+      "RecipeGood": {
+        "additionalProperties": false,
+        "description": "A group of goods, and its share of what the goods are worth, in thousandths.",
+        "properties": {
+          "group": {
+            "enum": [
+              "food",
+              "drink",
+              "fuel",
+              "cloth",
+              "metal",
+              "timber",
+              "stone",
+              "tools",
+              "arms",
+              "armour",
+              "medicine",
+              "luxury",
+              "livestock",
+              "materials"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "share": {
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Share",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group",
+          "share"
+        ],
+        "title": "RecipeGood",
+        "type": "object"
+      },
+      "RecipeItem": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "quantity"
+        ],
+        "title": "RecipeItem",
         "type": "object"
       },
       "RecipeList": {
@@ -73863,13 +74283,41 @@
         "type": "object"
       },
       "RpgPlaySectionsReferences": {
-        "description": "What a section may name: the world's people, places, items, creatures, regions, quests and groups, the types of\nshots a seller may sell, the trades there are, and its governments' offices.",
+        "description": "What a section may name: the world's people, places, items, creatures, regions, quests and groups, the types of\nshots a seller may sell, the trades there are, and its governments' offices; and, for its professions, the trades\nthat make things, the stations, the groups of goods and those a ground bears, the kinds of ground, the kinds of\ngear and what a special material can give one.",
         "properties": {
           "creatures": {
             "items": {
               "$ref": "#/components/schemas/RpgPlaySectionsReference"
             },
             "title": "Creatures",
+            "type": "array"
+          },
+          "gear_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Gear Kinds",
+            "type": "array"
+          },
+          "goods_groups": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Goods Groups",
+            "type": "array"
+          },
+          "ground_goods": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Ground Goods",
+            "type": "array"
+          },
+          "grounds": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Grounds",
             "type": "array"
           },
           "groups": {
@@ -73884,6 +74332,13 @@
               "$ref": "#/components/schemas/RpgPlaySectionsReference"
             },
             "title": "Items",
+            "type": "array"
+          },
+          "making_trades": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Making Trades",
             "type": "array"
           },
           "offices": {
@@ -73907,6 +74362,13 @@
             "title": "Places",
             "type": "array"
           },
+          "properties": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Properties",
+            "type": "array"
+          },
           "quests": {
             "items": {
               "$ref": "#/components/schemas/RpgPlaySectionsReference"
@@ -73928,6 +74390,13 @@
             "title": "Shots",
             "type": "array"
           },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Stations",
+            "type": "array"
+          },
           "trades": {
             "items": {
               "$ref": "#/components/schemas/RpgPlaySectionsReference"
@@ -73946,7 +74415,14 @@
           "shots",
           "groups",
           "trades",
-          "offices"
+          "offices",
+          "making_trades",
+          "stations",
+          "goods_groups",
+          "ground_goods",
+          "grounds",
+          "gear_kinds",
+          "properties"
         ],
         "title": "RpgPlaySectionsReferences",
         "type": "object"
@@ -85507,6 +85983,98 @@
           "end"
         ],
         "title": "SpeakerSampleSpan",
+        "type": "object"
+      },
+      "SpecialMaterial": {
+        "additionalProperties": false,
+        "description": "A thing that stands in for a group of goods and leaves its mark on the piece (5.3): it is worth ``units`` of\n``group``, and ``gives`` a weapon's ``material:<word>`` or a property, on the kinds named.",
+        "properties": {
+          "gives": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Gives",
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "food",
+              "drink",
+              "fuel",
+              "cloth",
+              "metal",
+              "timber",
+              "stone",
+              "tools",
+              "arms",
+              "armour",
+              "medicine",
+              "luxury",
+              "livestock",
+              "materials"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "item_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "on": {
+            "items": {
+              "enum": [
+                "knife",
+                "blade",
+                "heavy",
+                "blunt",
+                "polearm",
+                "bow",
+                "crossbow",
+                "pistol",
+                "rifle",
+                "thrown",
+                "light_armour",
+                "medium_armour",
+                "heavy_armour",
+                "shield",
+                "helm",
+                "cloak",
+                "ring",
+                "amulet",
+                "lockpicks",
+                "rope",
+                "spyglass",
+                "book",
+                "focus",
+                "compass",
+                "light",
+                "healer_kit",
+                "instrument"
+              ],
+              "type": "string"
+            },
+            "maxItems": 27,
+            "minItems": 1,
+            "title": "On",
+            "type": "array"
+          },
+          "units": {
+            "default": 1,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "group",
+          "gives",
+          "on",
+          "units"
+        ],
+        "title": "SpecialMaterial",
         "type": "object"
       },
       "SpeculativeTtsPrefetchRequest": {

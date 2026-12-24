@@ -533,7 +533,7 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                  # its description, and food's and drink's size and quality (needs.md)
                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
                          **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses",
-                                                    "covers", "passes_for", "disguise_kit")
+                                                    "covers", "passes_for", "disguise_kit", "teaches_patterns")
                             if item.get(key)}})
     return [added] if added is not None else []
 

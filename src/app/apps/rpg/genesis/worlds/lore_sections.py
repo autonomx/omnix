@@ -130,7 +130,7 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
            if isinstance(entity.get(key), list)},
         **({"born": dict(entity["born"])} if isinstance(entity.get("born"), Mapping) else {}),
         # The powers they have or teach, and how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them.
-        **{key: entity[key] for key in ("power_user", "harm", "teaches_powers") if entity.get(key)},
+        **{key: entity[key] for key in ("power_user", "harm", "teaches_powers", "teaches_patterns") if entity.get(key)},
     }
 
 
@@ -188,6 +188,8 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"passes_for": passes} if (passes := clean_text(entity.get("passes_for"))) else {}),
             # The powers a writing holds (powers.md, 9).
             **({"teaches_powers": entity["teaches_powers"]} if entity.get("teaches_powers") else {}),
+            # The makings a writing holds (professions.md, 4.2).
+            **({"teaches_patterns": entity["teaches_patterns"]} if entity.get("teaches_patterns") else {}),
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 

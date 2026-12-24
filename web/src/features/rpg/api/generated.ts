@@ -9271,6 +9271,25 @@ export interface components {
             type: "feud_sworn";
         };
         /**
+         * Finds
+         * @description What a hero may come upon while they gather (8.4), at one place or on one kind of ground.
+         */
+        Finds: {
+            /**
+             * Ground
+             * @default
+             * @enum {string}
+             */
+            ground: "" | "cave" | "coast" | "forest" | "grove" | "hills" | "lake" | "mine" | "mountain" | "pass" | "plain" | "river" | "ruin" | "swamp" | "temperate";
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /** Things */
+            things: components["schemas"]["FoundThing"][];
+        };
+        /**
          * FinePaid
          * @description Part or all of what is outstanding on an offence, paid (its coin moves as a ``PurseChanged``).
          */
@@ -9365,6 +9384,21 @@ export interface components {
              * @enum {string}
              */
             type: "forgiven";
+        };
+        /** FoundThing */
+        FoundThing: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Once
+             * @default false
+             */
+            once: boolean;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
         };
         /**
          * FuneralAttended
@@ -12786,6 +12820,55 @@ export interface components {
             document_id: string;
         };
         /**
+         * Makes
+         * @description What a recipe makes, and how many: one, up to 20 of a used-up thing, up to 10 bundles of shots.
+         */
+        Makes: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+        };
+        /**
+         * MakingRecipe
+         * @description A world's own way to make a thing (5.1), in place of the code's: ``known`` true, nobody has to learn it. What is
+         *     left out is the code's to say; how much of each good it takes always is.
+         */
+        MakingRecipe: {
+            /**
+             * Goods
+             * @default []
+             */
+            goods: components["schemas"]["RecipeGood"][];
+            /** Hours */
+            hours?: number | null;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["RecipeItem"][];
+            /**
+             * Known
+             * @default false
+             */
+            known: boolean;
+            /** Level */
+            level?: ("" | "learning" | "able" | "master") | null;
+            makes: components["schemas"]["Makes"];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Station */
+            station?: ("forge" | "workbench" | "table" | "hearth") | null;
+            /** Trade */
+            trade?: ("smithing" | "carpentry" | "weaving" | "fine_work" | "healing" | "cooking") | null;
+        };
+        /**
          * MannerLanded
          * @description How the hero's manner landed with a person today (real-people.md, 4, version 2): counted once per approach a
          *     day, the day's total capped.
@@ -14536,6 +14619,20 @@ export interface components {
             /** Location */
             location: string;
         };
+        /** PlaceGood */
+        PlaceGood: {
+            /**
+             * Good
+             * @enum {string}
+             */
+            good: "timber" | "metal" | "stone" | "medicine" | "materials" | "fuel" | "luxury";
+            /**
+             * Rich
+             * @default fair
+             * @enum {string}
+             */
+            rich: "poor" | "fair" | "rich";
+        };
         /**
          * PlaceRead
          * @description What a power read of a place (``rules/powers/finding.py``; powers.md, section 6), for the day: that it was read
@@ -14572,6 +14669,19 @@ export interface components {
              * @enum {string}
              */
             type: "place_read";
+        };
+        /**
+         * PlaceYield
+         * @description What a place's ground gives, in place of the table's goods (8.1); one with no goods bears nothing.
+         */
+        PlaceYield: {
+            /**
+             * Goods
+             * @default []
+             */
+            goods: components["schemas"]["PlaceGood"][];
+            /** Place */
+            place: string;
         };
         /**
          * PlanChanged
@@ -14656,6 +14766,7 @@ export interface components {
              * @default []
              */
             pressures: components["schemas"]["WorldPressure"][];
+            professions?: components["schemas"]["Professions"] | null;
             /** Quests */
             quests?: components["schemas"]["QuestPlay"][] | null;
             /**
@@ -15198,6 +15309,33 @@ export interface components {
              * @enum {string}
              */
             type: "private_heard";
+        };
+        /** Professions */
+        Professions: {
+            /**
+             * Finds
+             * @default []
+             */
+            finds: components["schemas"]["Finds"][];
+            /**
+             * Materials
+             * @default []
+             */
+            materials: components["schemas"]["SpecialMaterial"][];
+            /**
+             * Recipes
+             * @default []
+             */
+            recipes: components["schemas"]["MakingRecipe"][];
+            /** Trade Words */
+            trade_words?: {
+                [key: string]: string;
+            };
+            /**
+             * Yields
+             * @default []
+             */
+            yields: components["schemas"]["PlaceYield"][];
         };
         /**
          * ProfileExtended
@@ -15877,6 +16015,29 @@ export interface components {
              * @enum {string}
              */
             type: "rebanded_told";
+        };
+        /**
+         * RecipeGood
+         * @description A group of goods, and its share of what the goods are worth, in thousandths.
+         */
+        RecipeGood: {
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "food" | "drink" | "fuel" | "cloth" | "metal" | "timber" | "stone" | "tools" | "arms" | "armour" | "medicine" | "luxury" | "livestock" | "materials";
+            /** Share */
+            share: number;
+        };
+        /** RecipeItem */
+        RecipeItem: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
         };
         /** RedirectUrlResponse */
         RedirectUrlResponse: core["schemas"]["RedirectUrlResponse"];
@@ -19535,27 +19696,43 @@ export interface components {
         /**
          * RpgPlaySectionsReferences
          * @description What a section may name: the world's people, places, items, creatures, regions, quests and groups, the types of
-         *     shots a seller may sell, the trades there are, and its governments' offices.
+         *     shots a seller may sell, the trades there are, and its governments' offices; and, for its professions, the trades
+         *     that make things, the stations, the groups of goods and those a ground bears, the kinds of ground, the kinds of
+         *     gear and what a special material can give one.
          */
         RpgPlaySectionsReferences: {
             /** Creatures */
             creatures: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Gear Kinds */
+            gear_kinds: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Goods Groups */
+            goods_groups: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Ground Goods */
+            ground_goods: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Grounds */
+            grounds: components["schemas"]["RpgPlaySectionsReference"][];
             /** Groups */
             groups: components["schemas"]["RpgPlaySectionsReference"][];
             /** Items */
             items: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Making Trades */
+            making_trades: components["schemas"]["RpgPlaySectionsReference"][];
             /** Offices */
             offices: components["schemas"]["RpgPlaySectionsReference"][];
             /** People */
             people: components["schemas"]["RpgPlaySectionsReference"][];
             /** Places */
             places: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Properties */
+            properties: components["schemas"]["RpgPlaySectionsReference"][];
             /** Quests */
             quests: components["schemas"]["RpgPlaySectionsReference"][];
             /** Regions */
             regions: components["schemas"]["RpgPlaySectionsReference"][];
             /** Shots */
             shots: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Stations */
+            stations: components["schemas"]["RpgPlaySectionsReference"][];
             /** Trades */
             trades: components["schemas"]["RpgPlaySectionsReference"][];
         };
@@ -23267,6 +23444,29 @@ export interface components {
              * @default []
              */
             real: string[];
+        };
+        /**
+         * SpecialMaterial
+         * @description A thing that stands in for a group of goods and leaves its mark on the piece (5.3): it is worth ``units`` of
+         *     ``group``, and ``gives`` a weapon's ``material:<word>`` or a property, on the kinds named.
+         */
+        SpecialMaterial: {
+            /** Gives */
+            gives: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "food" | "drink" | "fuel" | "cloth" | "metal" | "timber" | "stone" | "tools" | "arms" | "armour" | "medicine" | "luxury" | "livestock" | "materials";
+            /** Item Id */
+            item_id: string;
+            /** On */
+            on: ("knife" | "blade" | "heavy" | "blunt" | "polearm" | "bow" | "crossbow" | "pistol" | "rifle" | "thrown" | "light_armour" | "medium_armour" | "heavy_armour" | "shield" | "helm" | "cloak" | "ring" | "amulet" | "lockpicks" | "rope" | "spyglass" | "book" | "focus" | "compass" | "light" | "healer_kit" | "instrument")[];
+            /**
+             * Units
+             * @default 1
+             */
+            units: number;
         };
         /** SpeechModelListResponse */
         SpeechModelListResponse: core["schemas"]["SpeechModelListResponse"];

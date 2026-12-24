@@ -315,6 +315,11 @@ def _listed(simulation: Mapping[str, Any], place_id: str) -> tuple[str, list[dic
     return "", []
 
 
+def to_be_found(simulation: Mapping[str, Any], place_id: str) -> list[str]:
+    """The definitions of its author's list for a place that are still to be found there."""
+    return [_s(one.get("item_id")) for one in _listed(simulation, place_id)[1]]
+
+
 def _find(simulation: Mapping[str, Any], place_id: str, asked: str, *, turn_key: str, taken: int
           ) -> tuple[list[Any], list[str], str]:
     """The one thing more of a natural 20 (8.4): (its changes, what is said, its mark when it is there once).
@@ -355,4 +360,4 @@ def _find(simulation: Mapping[str, Any], place_id: str, asked: str, *, turn_key:
 
 
 __all__ = ["BEARS", "FULL", "GOODS", "PLAIN_GO", "RICH", "bears", "best", "borne", "gather", "ground_of", "has_light",
-           "refusal", "room", "stands", "where_told"]
+           "refusal", "room", "stands", "to_be_found", "where_told"]

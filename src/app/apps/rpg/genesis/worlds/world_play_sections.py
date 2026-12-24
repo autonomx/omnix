@@ -59,6 +59,7 @@ from .play_sections_people import (
     PressureLever as PressureLever, Price as Price, ProviderEconomy, QuestCondition, RoutineStep, ShopOffer,
     sleep_state as sleep_state, WorldCurrency, WorldPressure,
 )
+from .play_sections_professions import Professions
 from .play_sections_quests import (
     _attacks_hold, BestiaryPlay, CharacterEffect as CharacterEffect, CreatureAttack, CreatureHarm, CreaturePhase,
     CreaturePower, CreatureStats, FactEffect, LevelRange, LootDrop, PowerSource, QuestPlay, QuestStep, QuestWay,
@@ -90,6 +91,7 @@ class WorldPlaySections(_Section):
     conduct: ConductLabel | None = None  # its own scale for the hero's conduct (conduct-and-character.md, 5)
     belief: dict[str, Any] | None = None  # its creeds and cultures (belief-and-culture.md, 13), checked by rules/belief
     illnesses: dict[str, Any] | None = None  # its kinds of illness in its words (disease-and-medicine.md, 13), by kind
+    professions: Professions = Field(default_factory=Professions)  # its recipes, what its ground gives, its words for trades (professions.md, 11)
     authored: tuple[str, ...] = ()
 
 
@@ -216,6 +218,13 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
             authored.append("conduct")
         except ValidationError as error:
             findings.append(f"play_section_invalid:conduct:{_error_code(error)}")
+    professions = canon.get("professions")
+    if professions:  # recipes, special materials, what places give, finds and words (professions.md, section 11)
+        try:
+            parsed["professions"] = Professions.model_validate(professions)
+            authored.append("professions")
+        except ValidationError as error:
+            findings.append(f"play_section_invalid:professions:{_error_code(error)}")
     belief = canon.get("belief")
     if isinstance(belief, Mapping) and belief:  # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
         parsed["belief"] = dict(belief)  # checked against the world's places by ``play_section_findings``
@@ -272,6 +281,7 @@ def play_section_findings(
     """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
     from .play_section_later import later_findings
+    from .profession_checks import profession_findings
 
     sections, findings = parse_play_sections(canon)
     canon = _mapping(canon)
@@ -363,6 +373,7 @@ def play_section_findings(
             unknown.append(f"play_section_unknown_group:watch:{watch.group_id}")
     unknown += people_findings(canon, sections, npc_ids=npc_ids, item_ids=item_ids, group_ids=group_ids,
                                 location_ids=location_ids)
+    unknown += profession_findings(canon, sections, location_ids=location_ids)
     unknown += broker_findings(sections, known=known, npc_ids=npc_ids, group_ids=group_ids, place=place)
     for quest in sections.quests:
         if quest.id not in quest_ids:
@@ -483,6 +494,8 @@ class PlaySectionsDraft(_Section):
     belief: dict[str, Any] | None = None
     # Its illnesses in its own words, by kind (disease-and-medicine.md, 13); None leaves the canon's, empty removes them.
     illnesses: dict[str, Any] | None = None
+    # Its recipes and its trades (professions.md, 11); None leaves the canon's as they are, empty removes them.
+    professions: Professions | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -532,6 +545,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         **({"conduct": _dump(sections.conduct)} if sections.conduct else {}),
         **({"belief": dict(sections.belief)} if sections.belief else {}),
         **({"illnesses": dict(sections.illnesses)} if sections.illnesses else {}),
+        **({"professions": sections.professions.kept()} if sections.professions.written() else {}),
     }
 
 
@@ -593,6 +607,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["illnesses"] = dict(draft.illnesses)
         else:
             canon.pop("illnesses", None)
+    if draft.professions is not None:  # the world's recipes and trades (professions.md, section 11)
+        if draft.professions.written():
+            canon["professions"] = draft.professions.kept()
+        else:
+            canon.pop("professions", None)
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

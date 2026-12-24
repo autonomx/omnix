@@ -31,6 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines, survival
 from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.combat.stakes import conditions, healing
+from app.apps.rpg.rules.crafts import writings
 from app.apps.rpg.rules.health.injuries import open_wound
 from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of, value_of
 from app.apps.rpg.foundation.state import access as _sections
@@ -124,9 +125,8 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
                            [" ".join(part for part in ("You drink from your waterskin. It eases your thirst.", said)
                                      if part)], minutes=5)
     used: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=1, definition_id=definition_id_of(item))]
-    if learning.writing_of(simulation, item):  # a writing of a power, read once and used up (powers.md, section 9)
-        read, told = learning.read(simulation, item)
-        return ItemOutcome([*used, *read], told, minutes=learning.READ_MINUTES) if read else ItemOutcome(lines=told, refused=True)
+    if learning.writing_of(simulation, item) or writings.held(simulation, item):
+        return _read(simulation, item, used)
     use = _use_of(simulation, item)
     effect, _, target = _s(use.get("effect")).partition(":")
     if effect in TREATS:  # a bandage, a splint, a remedy: a treatment of the hero's own (disease-and-medicine.md, 5)
@@ -197,6 +197,20 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
     if effect == "throw":  # thrown at someone, in the fight rule's hands (ammunition.md, 8)
         return ItemOutcome(lines=[f"Throw the {name} at whom?"], refused=True)
     return ItemOutcome(lines=[f"The {name} is not something you can use like that."], refused=True)
+
+
+def _read(simulation: Mapping[str, Any], item: Mapping[str, Any], used: list[StateChange]) -> ItemOutcome:
+    """An hour with a writing of powers (powers.md, section 9), of makings (professions.md, 4.2), or of both: used up,
+    unless it has a pattern in it that the hero's level isn't enough for yet."""
+    from app.apps.rpg.rules.powers import learning
+
+    found, of_powers = learning.read(simulation, item) if learning.writing_of(simulation, item) else ([], [])
+    learned, of_makings, left = writings.read(simulation, item, routines.clock(simulation)) if writings.held(
+        simulation, item) else ([], [], False)
+    if not (found or learned):
+        return ItemOutcome(lines=[*of_powers, *of_makings], refused=True)
+    told = [*(of_powers if found else []), *(of_makings if learned or left else [])]
+    return ItemOutcome([*([] if left else used), *found, *learned], told, minutes=learning.READ_MINUTES)
 
 
 def _use_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
@@ -552,7 +566,8 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     if fighting:  # only what a fight allows (Q-648)
         return (*usable, *(("equip",) if slot in {"main_hand", "off_hand"} and not is_worn(simulation, item) else ()))
     wearable = (("unequip",) if is_worn(simulation, item) else ("equip",)) if slot else ()
-    if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)):
+    if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)
+                       or writings.held(simulation, item)):
         usable = ("use",)  # read it
     return (*usable, *wearable, "drop", "sell", *(("take_apart",) if apart.can_be(simulation, item) else ()))
 

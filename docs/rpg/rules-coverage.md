@@ -723,6 +723,10 @@ The reasons are in [professions.md](design/professions.md).
 | `gather.find` | A natural 20 comes upon one thing more; an author's find that is there once is found once | enforced | `rules/crafts/stands.py` | `unit/rpg/test_crafts_stands.py::test_a_natural_twenty_finds_a_thing_once` |  |
 | `gather.room` | No more of a good is gathered or taken up than there is room for | enforced | `rules/economy/carrying.py` | `unit/rpg/test_crafts_stands.py::test_no_more_is_taken_than_there_is_room_for_and_none_is_refused_unspent` |  |
 | `gather.sold` | A good no market knows is sold for half its price, and no price moves | enforced | `rules/economy/ground_trade.py` | `unit/rpg/test_crafts_stands.py::test_a_good_no_market_knows_is_sold_for_half_and_no_price_moves` |  |
+| `pattern.written` | A plan, manual or notebook teaches the patterns the hero is ready for in an hour, and is kept while it has more to give | enforced | `rules/crafts/writings.py` | `unit/rpg/test_crafts_authoring.py::test_a_writing_with_something_left_in_it_is_kept_and_one_with_nothing_new_too` |  |
+| `craft.authored` | A world's own recipes, special materials, yields, finds and trade names are what its campaigns play | enforced | `genesis/worlds/play_sections_professions.py` | `unit/rpg/test_crafts_authoring.py::test_what_an_author_writes_is_what_the_campaign_plays` |  |
+| `craft.released` | A world is not released with a recipe worth more or less than its goods, or of a thing that is not there | enforced | `genesis/worlds/profession_checks.py` | `unit/rpg/test_crafts_authoring.py::test_a_release_refuses` |  |
+| `craft.noted` | An author is told which trades nobody in the world teaches and how far each one goes | enforced | `genesis/worlds/profession_notes.py` | `unit/rpg/test_crafts_authoring.py::test_the_notes_say_how_far_a_trade_goes_and_stop_when_the_world_mends_it` |  |
 
 ## Not our rules
 
