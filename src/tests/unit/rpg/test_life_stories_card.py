@@ -83,6 +83,15 @@ def test_a_plan_is_on_it_only_as_far_as_the_hero_knows_it() -> None:
     assert _cards(document)["stories"][0]["plans"] == []
 
 
+def test_a_plan_of_theirs_stands_on_it_until_the_hero_learns_that_it_is_for_something_else() -> None:
+    document, _ = _turn(_following(), _trouble(of="trouble:other", kind="wants_out", about=""), on=2)
+    document, _ = _turn(document, _begun(of="trouble:other"), on=2)
+    document, _ = _turn(document, _hears(fact="who", value=TOMAS), on=2)
+    assert [plan["id"] for plan in _cards(document)["stories"][0]["plans"]] == [U]
+    document, _ = _turn(document, _hears(value="trouble:other"), on=2)
+    assert _cards(document)["stories"][0]["plans"] == []
+
+
 def test_the_record_itself_is_not_sent() -> None:
     document, _ = _turn(_following(), _begun(), on=2)
     document, _ = _turn(document, _fails(on=5), on=5)  # nobody has told them of it

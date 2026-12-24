@@ -352,8 +352,9 @@ class LifeStoriesKept(_Change):
 class LifeStoryTold(_Change):
     """A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one
     sentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and
-    which of the open things it turns on. ``failed`` for a try that came to nothing: what was written was refused, or no
-    model answered. Never sent: the card shows it."""
+    which of the open things it turns on. ``missing`` are the questions a last chapter leaves without an answer, taken so
+    after enough tries. ``failed`` for a try that came to nothing: what was written was refused, or no model answered.
+    Never sent: the card shows it."""
 
     type: Literal["life_story_told"] = "life_story_told"
     story_id: str = Field(min_length=1)
@@ -364,6 +365,7 @@ class LifeStoryTold(_Change):
     goal: str = ""
     lead: str = ""
     failed: Literal["", "refused", "unreached"] = ""
+    missing: list[str] = Field(default_factory=list)
     day: int = Field(ge=0)
 
 

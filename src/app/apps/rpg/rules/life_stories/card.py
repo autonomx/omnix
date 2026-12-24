@@ -32,8 +32,8 @@ def told(row: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _plans(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The plans under way that the hero knows of and can see are part of it: the person is in them, or the hero knows
-    what they are for. Each with its moves."""
+    """The plans under way that the hero knows of and that are part of it as far as they can see: they know it is for
+    what the story is about, or the person is in it and what it is for they don't know. Each with its moves."""
     from app.apps.rpg.rules.undertakings.card import card
     from app.apps.rpg.rules.undertakings.finding import known
 
@@ -43,7 +43,9 @@ def _plans(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[dict
         facts = [_d(fact) for fact in _l(_d(row).get("facts"))]
         theirs = any(fact.get("fact") == "who" and fact.get("value") == npc for fact in facts)
         why = any(fact.get("fact") == "why" for fact in facts)
-        if not plan or plan.get("end") or not ({undertaking_id, *(E.why_ids(plan) if why else ())} & ids or theirs):
+        if not plan or plan.get("end"):
+            continue
+        if not (theirs and not why or {undertaking_id, *(E.why_ids(plan) if why else ())} & ids):
             continue
         shown = card(simulation, undertaking_id, row)
         out.append({key: shown[key] for key in ("id", "title", "due", "part", "moves") if shown.get(key)})

@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.rules.dialogue import disposition
 from app.apps.rpg.rules.intrigue.reading import read
-from app.apps.rpg.rules.life_stories import learning
+from app.apps.rpg.rules.life_stories import events, learning
 from app.apps.rpg.rules.social import telling, view
 from app.apps.rpg.rules.undertakings import bent, confiding, need
 from tests.unit.rpg.test_intrigue_law import _hooded
@@ -85,6 +85,28 @@ def test_of_a_trouble_the_hero_knew_of_they_say_it_is_over(they, how, said):
     document, lines = _talk(document)
     assert lines[0].endswith(f"{said}.") and learning.learned(event, _sim(document)) == learning.TOLD
     assert view.heard_of(_sim(document), TOMAS) == [] and _talk(document)[1] == []
+
+
+@pytest.mark.parametrize("cause", [{"from": "after", "trouble": DEBT["id"]}, {"from": "after", "undertaking": "u:1"}])
+def test_what_it_left_them_with_is_told_in_the_same_breath_and_nothing_else_of_theirs_is(they, cause, monkeypatch):
+    they["candour"] = 5
+    monkeypatch.setattr(events, "undertaking_of", lambda simulation, uid: {"why": {"trouble": DEBT["id"]}} if uid else {})
+    short = {**DEBT, "id": "trouble:2:left", "kind": "short", "about": "", "since": 2, "cause": cause}
+    other = {**DEBT, "id": "trouble:2:other", "kind": "wants_out", "about": "", "since": 2, "cause": {"from": "ordinary"}}
+    document = _apply(_settled(_talk(_owing())[0], "paid"), [c.TroubleBegan(trouble=other), c.TroubleBegan(trouble=short)])
+    document, [line] = _talk(document)
+    assert line.endswith("what they owed is paid, but they are short of coin now.")
+    assert {"trouble:2:left"} == {row["about"] for row in telling.heard_by(_sim(document), B.HERO) if row["what"] != "over"}
+    they["candour"] = 1  # one who wouldn't tell of it says only that the first is over
+    document = _apply(_settled(_apply(_document(), confided_of(DEBT)), "paid"), [c.TroubleBegan(trouble=short)])
+    assert _talk(document)[1][0].endswith("what they owed is paid.")
+
+
+def confided_of(trouble: dict) -> list:
+    """The trouble, and the hero told of it."""
+    return [c.TroubleBegan(trouble=trouble), c.PrivateHeard(npc_id="hero", day=1, heard={
+        "id": f"private:{trouble['id']}", "about": trouble["id"], "what": trouble["kind"], "subject": TOMAS, "from": TOMAS,
+        "first": TOMAS, "sure": "told", "day": 1, "knows": ["name"]})]
 
 
 def test_the_road_behind_it_is_said_with_it_and_with_its_end(they):

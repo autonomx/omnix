@@ -41,6 +41,18 @@ def named(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[s
     return True
 
 
+def reason_known(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[str]) -> bool:
+    """Whether the hero knows what a plan was for without having found it out: they had a hand in it and know the
+    trouble it answered, or they know what it was and the wish it was for."""
+    from app.apps.rpg.rules.aspirations.view import told_row
+
+    ids = {one for one in _l(event.get("ids")) if one}
+    if _d(event.get("hero")).get("sides") and ids & heard:
+        return True
+    wish = _s(told_row(after, _s((_l(event.get("who")) or [""])[0])).get("aspiration"))
+    return wish in ids and (bool(_d(event.get("hero")).get("sides")) or "what" in facts(after, _s(event.get("of"))))
+
+
 def people_known(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[str]) -> list[str]:
     """Of those a plan was about, whom the hero knows of: those they learned are in it, and whose trouble they know it
     answers."""
@@ -198,4 +210,4 @@ def cause_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
 
 
 __all__ = ["CARD", "COULD", "DID", "HEARD", "NONE", "NOTICED", "SAW", "TOLD", "WAITING", "cause_known", "facts",
-           "learned", "named", "people_known", "said_of", "way"]
+           "learned", "named", "people_known", "reason_known", "said_of", "way"]

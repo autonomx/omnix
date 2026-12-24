@@ -9,9 +9,8 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import kinship as K
-from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.rules.aspirations import turns
-from app.apps.rpg.rules.life_stories import opening
+from app.apps.rpg.rules.life_stories import bearing, opening
 from app.apps.rpg.rules.undertakings.kinds import relocate, sabotage
 from tests.unit.rpg.test_undertakings_law import DEBT, ELARA, MIRI, ORIK, TOMAS, _apply, _document, _sim
 
@@ -56,9 +55,8 @@ def test_a_life_story_s_people_are_found(world) -> None:
     simulation, named = world
     row = {"id": "trouble:1:wrong", "who": named(TOMAS), "kind": "wronged", "about": named(ELARA)}
     story = opening.opened(simulation, named(TOMAS), {"kind": opening.TROUBLE, "id": row["id"], "row": row}, 1, by="hero")
-    assert named(ELARA) in story["base"]["people"]
-    assert len(story["base"]["people"]) <= B.PEOPLE_MOST
-    assert "trouble:1:wrong" in {one["id"] for one in story["opened"]["around"]}
+    assert story["concern"]["about"] == named(ELARA)
+    assert bearing.people(story, simulation) == {named(TOMAS), named(ELARA)}
 
 
 def test_no_rule_asks_how_an_id_begins() -> None:

@@ -6,7 +6,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import life_stories_book as B
-from app.apps.rpg.rules.life_stories import chapters, plain
+from app.apps.rpg.rules.life_stories import bearing, chapters, closing, plain
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.undertakings import giving
 from tests.unit.rpg.test_life_stories_record import (  # noqa: F401 - the fixture is used by its name
@@ -37,7 +37,7 @@ def test_the_first_chapter_says_how_things_stand_and_how_much_is_needed() -> Non
     assert NAMES[TOMAS] in made["text"] and NAMES[ELARA] in made["text"] and "It would take" in made["text"]
 
 
-def test_a_failed_plan_the_hero_knew_only_the_leader_of_says_neither_what_nor_why() -> None:
+def test_a_failed_plan_the_hero_knows_only_the_reason_for_says_whose_it_was_and_not_what() -> None:
     lives = _following(_begun(), _hears(on=1))
     lives.turn(_fails(on=4), on=4)
     text = _text(lives)
@@ -45,17 +45,16 @@ def test_a_failed_plan_the_hero_knew_only_the_leader_of_says_neither_what_nor_wh
 
 
 def test_somebody_in_a_plan_whom_the_hero_does_not_know_of_is_never_named() -> None:
-    lives = _following(_begun(), _hears(on=1, fact="what", value="raise_coin"))
-    lives.turn(_fails(on=4), on=4)
-    [event] = lives.open["chapters"][1]["told"]
-    assert event["who"] == [] and _text(lives).startswith("Someone had set about ")
+    plan = _event(E.PLAN, "failed", of=U, who=(MIRI, TOMAS), what="raise_coin", knows=["what", "why"], known_who=[])
+    told = chapters.told_of(plan)
+    assert told["who"] == [] and _lines(told).startswith("Someone had set about ")
 
 
 def test_who_did_a_wrong_is_not_said_by_the_trouble_nor_by_its_end() -> None:
     lives = _following(_trouble(of="trouble:1:w", kind="wronged", about=ORIK), _heard("trouble:1:w", kind="wronged"))
     row = {**lives.open["chapters"][0]}
-    [wrong] = [one for one in chapters._turns_on({**lives.open, "ids": ["trouble:1:w"]}, lives.sim, [])
-               if one["id"] == "trouble:1:w"]
+    [wrong] = [one for one in chapters._turns_on({**lives.open, "concern": bearing.concern_of(
+        "trouble", "trouble:1:w", {"kind": "wronged", "about": ORIK})}, lives.sim, [])]
     text = plain.chapter_text(lives.sim, lives.open, {**row, "open": [wrong]})["text"]
     assert text.startswith(f"Someone has done {plain.named(lives.sim, TOMAS)} wrong.") and NAMES[ORIK] not in text
     over = chapters.told_of(_event(E.OVER, "answered", who=(TOMAS, ORIK), about=ORIK, what="wronged", named=True))
@@ -119,8 +118,13 @@ def test_a_wish_the_hero_knows_is_said_and_what_a_debt_is_due() -> None:
 
 
 def test_every_end_has_its_words() -> None:
-    ends = {chapters.MOVED, chapters.DIED, chapters.HELD, chapters.SETTLED, chapters.FIFTH, chapters.QUIET, chapters.ROOM}
-    assert set(plain.ENDS) == set(plain.END_TITLES) == ends
+    ends = {chapters.MOVED, chapters.DIED, chapters.HELD, chapters.SETTLED, chapters.FIFTH, chapters.QUIET, chapters.ROOM,
+            chapters.UNSAID}
+    assert set(plain.END_TITLES) == ends
+    lives = _following()
+    for end in ends - {chapters.ROOM}:  # a story that only made room gets no last chapter
+        told = closing.answers(lives.sim, lives.open, {**lives.open["chapters"][0], "end": end, "now": {}})
+        assert set(told) == set(closing.QUESTIONS) and all(told.values()), end
 
 
 def test_an_end_the_hero_knows_only_the_plan_of_is_not_known() -> None:
@@ -142,7 +146,7 @@ def test_the_hero_s_own_coin_is_theirs_to_know_and_a_gift_is_not_a_stake() -> No
 def test_what_an_earlier_chapter_had_is_still_so_and_what_this_one_says_began_is_not_said_twice() -> None:
     lives = _following()
     trouble = {"what": "trouble", "id": "trouble:2:s", "kind": "short", "who": TOMAS, "about": "", "sum": 40, "road": True}
-    first, still, said = (plain.open_line(lives.sim, trouble, TOMAS, 4, **more) for more in ({}, {"still": True}, {"said": True}))
+    first, still, said = (plain.open_line(lives.sim, trouble, TOMAS, 4, **more) for more in ({}, {"still": True}, {"begun": True}))
     assert "is short of coin, because the roads choke trade. It would take" in first
     assert "is still short of coin. It would take" in still and "roads" not in still
     assert said.startswith("It would take")
@@ -159,7 +163,8 @@ def test_the_roads_are_said_only_once_somebody_has_told_the_hero_of_them(monkeyp
     lives = _following(trouble, _heard("trouble:1:s", kind="short"))
 
     def row() -> dict:
-        return next(one for one in chapters._turns_on({**lives.open, "ids": ["trouble:1:s"]}, lives.sim, [])
+        return next(one for one in chapters._turns_on({**lives.open, "concern": bearing.concern_of(
+            "trouble", "trouble:1:s", {"kind": "short"})}, lives.sim, [])
                     if one["id"] == "trouble:1:s")
 
     assert row().get("road")

@@ -1,6 +1,7 @@
 # Life stories, the next step: chapters that carry the story
 
-**Status:** fifth draft, 2026-12-23. A plan: nothing in it is built. A Claude agent reviewed it in four rounds and is
+**Status:** fifth draft, 2026-12-23. Being built on branch `rpg-life-stories` (document version 74): step 1 of section 7
+is done. A Claude agent reviewed it in four rounds and is
 satisfied; Codex had no usage left and read none of it ([what the reviews found](life-stories-next-reviews.md)). The
 fifth draft only takes the last round's three minor points. It builds on [life-stories.md](life-stories.md), whose steps 1
 to 5 are on `main`. The owner decided Q-1012 to Q-1023 on 2026-12-23, all as recommended (section 8). The next free
@@ -52,7 +53,7 @@ change that made the event, never by the model, and is used only once the hero h
 
 | Concern | Brings it nearer | Sets it back | Holds it up | Changes who it depends on | Ends it |
 |---|---|---|---|---|---|
-| **Short of coin** (`short`, `owes`) | coin given toward it; a plan for it that worked in part; a debt owed to them paid | a plan for it failed; coin stolen from them | whoever owes **them** is locked up, or has moved away | it left another behind: they owe somebody else now, the hero included, or are short for having paid | `paid`, `answered`, `forgiven`, `lapsed`, and no new debt or shortage of theirs left behind |
+| **Short of coin** (`short`, `owes`) | coin given toward it; a plan for it that worked in part; a debt owed to them paid | a plan for it failed, their own try at collecting what they are owed included; coin stolen from them | whoever owes **them** is locked up, or has moved away | it left another behind: they owe somebody else now, the hero included, or are short for having paid | `paid`, `answered`, `forgiven`, `lapsed`, and no new debt or shortage of theirs left behind |
 | **A loan** between them and the hero | a part repaid (*new*) | the day it was due is missed (*new*) | the one who owes is locked up | – | repaid, forgiven, `defaulted`, `seized` |
 | **A quarrel** | the other is ready to talk (section 4); one of the two sides has let it go | a try that made it worse; words passed on (section 4) | the other is locked up, or has moved away | – | neither side has it open any more, however it ended |
 | **A wish** | agreed; halfway (section 3); resumed | refused; broken off; set aside | found nobody; a trouble of their own that comes first (below) | another teacher, pupil or place after the first was lost | reached, changed, given up, unfulfilled |

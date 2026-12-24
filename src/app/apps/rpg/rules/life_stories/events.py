@@ -28,6 +28,7 @@ HOME, WORK, CELL, DEATH, CHARACTER, COIN, FOLD = "home", "work", "cell", "death"
 HERO = "hero"
 WISHES = ("reached", "changed", "set_aside", "given_up", "unfulfilled")
 BROKEN = ("defaulted", "seized")
+PART_OF = 4  # a quarter of a loan paid back at once is news, less is not
 GIVING = ("gift", "lend_for", "answer_need")  # their coin is on the trouble itself (``TroubleEased``)
 
 
@@ -169,7 +170,8 @@ class _Turn:
                      [came, came.removeprefix("act:")], {}, was=change.was, now=change.now, because=dict(because))
 
     def loans(self) -> list[dict[str, Any]]:
-        """Each loan with the hero that is new, repaid or broken: not a week's interest, nor a part paid."""
+        """Each loan with the hero that is new, repaid or broken, a good part of it paid back, or its day missed: not
+        a week's interest, nor a few coins of it."""
         from app.apps.rpg.rules.economy.credit import loans
 
         was, now, out = loans(self.before), loans(self.after), []
@@ -180,12 +182,19 @@ class _Turn:
             if not npc or not lent and _s(row.get("borrower")) != HERO:
                 continue
             new = loan_id not in was
+            how, paid = "made" if new else "broken" if state in BROKEN else state, 0
             if not new and state == _s(was[loan_id].get("state")):
-                continue
+                paid = int(was[loan_id].get("owed") or 0) - int(row.get("owed") or 0)
+                if paid > 0 and paid * PART_OF >= int(row.get("principal") or 0):
+                    how = "part"
+                elif _s(row.get("told")) and not _s(was[loan_id].get("told")):
+                    how, paid = "missed", 0
+                else:
+                    continue
             hero = {"sides": [part.FOR], "coins": int(row.get("principal") or 0)} if lent and new else {}
-            out.append(event(LOAN, loan_id, "made" if new else "broken" if state in BROKEN else state, self.day, [npc],
+            out.append(event(LOAN, loan_id, how, self.day, [npc],
                              [loan_id, _s(row.get("trouble"))], {}, hero, by=HERO if lent else npc,
-                             sum=int(row.get("principal") or 0), due=int(row.get("due") or 0)))
+                             sum=paid or int(row.get("principal") or 0), due=int(row.get("due") or 0)))
         return out
 
     def coin(self) -> list[dict[str, Any]]:

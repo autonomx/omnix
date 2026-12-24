@@ -42,7 +42,8 @@ def sided(story: Mapping[str, Any]) -> list[str]:
     events = [_d(event) for row in _l(story.get("chapters")) for event in _l(_d(row).get("told"))]
     events += [_d(one) for event in events for one in _l(event.get("parts"))]
     found = {_s(one) for one in _l(story.get("sides"))}
-    found |= {_s(_d(deed).get("side")) for deed in _l(_d(story.get("opened")).get("deeds"))}
+    found |= {_s(_d(deed).get("side")) for deed in [*_l(_d(story.get("opened")).get("deeds")),
+                                                           *_l(story.get("did"))]}
     found |= {_s(side) for event in events for side in _l(_d(event.get("hero")).get("sides"))}
     return sorted(found - {""})
 

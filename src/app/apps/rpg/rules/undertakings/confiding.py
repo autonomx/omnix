@@ -10,7 +10,8 @@ trust each other: nobody ever told the hero of their own. ``confided`` is a cons
 - **What:** one thing a person each time. Their own open trouble that the hero doesn't know of, unless it is about the
   hero: as an author's ``shares`` says, else to a hero they trust (20 or more, as for what they want from life) or to
   anyone from a candour of 4. Never one an author has them keep, or tell for a price.
-- **That it is over:** of a trouble the hero knew of, and it needs no trust: they told it, or it was talked of.
+- **That it is over:** of a trouble the hero knew of, and it needs no trust: they told it, or it was talked of. What it
+  left them with, another debt or being short for having paid, is told in the same breath, if they would tell that.
 
 What is told is kept as anything private the hero hears is (``rules/social/telling.py``), so every reader of what the
 hero has heard has it. That it is over is a row of its own, ``over``, in place of the trouble's, gone the next day.
@@ -70,13 +71,18 @@ def _over(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[St
     return [], ""
 
 
-def _trouble(simulation: Mapping[str, Any], npc_id: str, day: int, key: str) -> tuple[list[StateChange], str]:
+def _trouble(simulation: Mapping[str, Any], npc_id: str, day: int, key: str, after: str = ""
+             ) -> tuple[list[StateChange], str]:
+    """One open trouble of theirs that the hero doesn't know of; ``after`` for one that this other trouble left."""
+    from app.apps.rpg.rules.life_stories.bearing import came_of
     from app.apps.rpg.rules.undertakings.need import known
 
     knows, roads = known(simulation), telling.roads(simulation)
     said = {_s(row.get("about")) for row in telling.heard_by(simulation, B.HERO)}
     for trouble in T.open_of(simulation, npc_id):
         about, kind = _s(trouble.get("id")), _s(trouble.get("kind"))
+        if after and after not in came_of(trouble, simulation):
+            continue
         # one known only by what a plan of theirs is for still has the road behind it to tell of
         if about in knows and (about in said or about not in roads) or kind not in OPEN or not opens_up(simulation, npc_id, trouble):
             continue
@@ -108,7 +114,10 @@ def confided(simulation: Mapping[str, Any], applied: Sequence[StateChange],
         if npc in minors or not K.is_person(simulation, npc) or takes_for_another(simulation, npc, whom):
             continue
         made, text = _over(simulation, npc, day)
-        if not made:
+        if made:
+            left, more = _trouble(simulation, npc, day, f"{npc}:{day}", after=_s(made[0].heard.get("about")))
+            made, text = [*made, *left], f"{text}, but {more} now" if left else text
+        else:
             made, text = _trouble(simulation, npc, day, f"{npc}:{day}")
         if made:
             out += [*show_first(simulation, npc, whom), *made]

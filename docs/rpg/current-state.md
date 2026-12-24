@@ -480,8 +480,12 @@ The four strict xfails in the playthrough suite:
   shop of the Market Road, now charge more when the roads to them are choked (`rules/economy/access.py`).
   Five agent review rounds of the code, the last satisfied once its points were mended
   ([record](design/life-stories-reviews.md)).
-  Owed: the full suites (the owner's to run), the whole general intent gate with the new prompt (1,200 lines; last run with
-  prompt 34), and the merge to `main`.
+  Owed: the full suites (the owner's to run), and the whole general intent gate with the new prompt (1,200 lines; last run
+  with prompt 34).
+  The next step ([life-stories-next.md](design/life-stories-next.md)) is being built on branch `rpg-life-stories`,
+  document version 74. Built: a story keeps to one concern, an event is in it only if it brings that nearer, sets it
+  back, holds it up, changes or ends it (`rules/life_stories/bearing.py`), and the last chapter says where they ended up,
+  what changed, what is still open and what the hero had to do with it (`closing.py`).
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its

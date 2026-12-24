@@ -426,9 +426,11 @@ RULE_NODES = [
          "days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a "
          "debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and "
          "later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a "
-         "turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each "
-         "(learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes "
-         "(chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting "
+         "turn changed as events (events.py), what each means for the one thing the story is about, which is what lets "
+         "it belong (bearing.py, ties.py), whether the hero knows of each "
+         "(learning.py) and what they did in it (part.py), what one opens on (opening.py) with a picture of how things "
+         "stood (picture.py), when a chapter comes (chapters.py) and the four questions a last one answers "
+         "(closing.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting "
          "(turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), "
          "from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain "
          "words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
@@ -437,6 +439,7 @@ RULE_NODES = [
                     A + "rules/undertakings/settled_life.py", A + "rules/undertakings/need.py",
                     A + "rules/undertakings/giving.py", A + "rules/undertakings/leaves.py",
                     A + "rules/undertakings/confiding.py", A + "rules/life_stories/record.py",
+                    A + "rules/life_stories/bearing.py", A + "rules/life_stories/closing.py",
                     A + "rules/life_stories/turns.py", A + "rules/life_stories/telling.py",
                     A + "rules/life_stories/brief.py", A + "rules/life_stories/card.py",
                     "web/src/features/rpg/RpgLifeStoryCards.tsx"],
@@ -452,9 +455,9 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_life_stories_need.py", "src/tests/unit/rpg/test_life_stories_road.py",
                 "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_life_stories_turns.py",
                 "src/tests/unit/rpg/test_life_stories_card.py", "src/tests/unit/rpg/test_lives_ways.py",
-                "src/tests/unit/rpg/test_life_stories_pace.py", "src/tests/unit/rpg/test_confiding.py",
+                "src/tests/unit/rpg/test_life_stories_upgrade.py", "src/tests/unit/rpg/test_life_stories_pace.py", "src/tests/unit/rpg/test_confiding.py",
                 "src/tests/rpg/playthrough/test_lives_first_act.py"],
-         docs=["docs/rpg/design/life-stories.md"]),
+         docs=["docs/rpg/design/life-stories.md", "docs/rpg/design/life-stories-next.md"]),
     node("social_life", "People with each other", "rules",
          "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each "
          "other (household, neighbours by a seeded block of homes, workmates, one creed's services, and kept words: "
