@@ -1,6 +1,7 @@
-"""What a power leaves on the ground of a fight (docs/rpg/design/fight-tactics.md, 12): a barrier nobody walks through,
-or a hazard that harms whoever stands in it. What its author writes under ``leaves`` is read, checked and told here and
-nowhere else, for a hero's power and a creature's alike. What becomes of it in the fight is ``rules/combat/leftovers.py``'s.
+"""What a power leaves in a fight (docs/rpg/design/fight-tactics.md, 12): a barrier nobody walks through, a hazard that
+harms whoever stands in it, or a creature that fights for its user. What its author writes under ``leaves`` is read,
+checked and told here and nowhere else, for a hero's power and a creature's alike. What becomes of it in the fight is
+``rules/combat/leftovers.py``'s, and of the creature ``rules/combat/summoning.py``'s.
 """
 from __future__ import annotations
 
@@ -10,8 +11,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 
-BARRIER, HAZARD = "barrier", "hazard"
-KINDS = (BARRIER, HAZARD)
+BARRIER, HAZARD, SUMMON = "barrier", "hazard", "summon"
+KINDS = (BARRIER, HAZARD, SUMMON)
 ONE, BURST = "one", "burst"  # how much ground a hazard covers
 TURNS, TURNS_MOST = 3, 5
 LONG, LONG_MOST = 2, 3  # the squares of a barrier
@@ -20,7 +21,8 @@ HARM_LEAST, HARM_MOST, HARM_LIMIT = 1, 4, 8
 PUSH_MOST = 3
 ACROSS, DOWN = "across", "down"  # which way a barrier runs on the grid
 FIELDS = {BARRIER: {"kind", "turns", "squares", "health", "sight"},
-          HAZARD: {"kind", "turns", "squares", "harm", "damage_min", "damage_max"}}
+          HAZARD: {"kind", "turns", "squares", "harm", "damage_min", "damage_max"},
+          SUMMON: {"kind", "creature"}}
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,11 @@ class Leaves:
     harm: str = ""
     least: int = HARM_LEAST
     most: int = HARM_MOST
+    creature: str = ""  # which of the world's creatures it calls
+
+    @property
+    def summons(self) -> bool:
+        return self.kind == SUMMON
 
     @property
     def barrier(self) -> bool:
@@ -65,7 +72,7 @@ def leaves_of(row: Mapping[str, Any]) -> Leaves | None:
     return Leaves(kind, _within(written.get("turns"), 1, TURNS_MOST, TURNS), _within(written.get("squares"), 1, LONG_MOST, LONG),
                   _within(written.get("health"), HEALTH_LEAST, HEALTH_MOST, HEALTH), written.get("sight") is not False,
                   _s(written.get("squares")) == BURST, _s(written.get("harm")), least,
-                  max(least, _within(written.get("damage_max"), 1, HARM_LIMIT, HARM_MOST)))
+                  max(least, _within(written.get("damage_max"), 1, HARM_LIMIT, HARM_MOST)), _s(written.get("creature")))
 
 
 def pushes_of(row: Mapping[str, Any]) -> int:
@@ -85,6 +92,10 @@ def errors(row: Mapping[str, Any], where: str, harms: Collection[str]) -> list[s
         return [*found, f"{where}: leaves names what it puts on the ground: its kind is one of {', '.join(KINDS)}"]
     if strange := set(leaves) - FIELDS[kind]:
         found.append(f"{where}: a {kind} it leaves has no {', '.join(sorted(map(str, strange)))}: only {', '.join(sorted(FIELDS[kind]))}")
+
+    if kind == SUMMON:  # whether the world has it is asked where the world is known (``genesis/worlds/power_checks.py``)
+        return found if _s(leaves.get("creature")) else [
+            *found, f"{where}: a summoning names the creature that comes (creature in leaves), one of the world's own by its id"]
 
     def asked(name: str, least: int, most: int) -> None:
         if leaves.get(name) is not None and not least <= (_number(leaves[name]) or 0) <= most:
@@ -113,10 +124,12 @@ def push_errors(row: Mapping[str, Any], where: str) -> list[str]:
     return [] if pushed is None or 1 <= (_number(pushed) or 0) <= PUSH_MOST else [f"{where}: pushes is from 1 to {PUSH_MOST} squares"]
 
 
-def told(leaves: Leaves | None, harm_name: str = "") -> str:
-    """What a card says a power puts down; "" for one that leaves nothing."""
+def told(leaves: Leaves | None, harm_name: str = "", creature: str = "") -> str:
+    """What a card says a power puts down; "" for one that leaves nothing. ``creature``: the name of the one it calls."""
     if leaves is None:
         return ""
+    if leaves.summons:
+        return f"Calls {f'a creature, {creature},' if creature else 'a creature'} to fight beside its user, one at a time"
     turns = f"{leaves.turns} round{'s' if leaves.turns != 1 else ''}"
     if leaves.barrier:
         squares = "one square" if leaves.squares == 1 else f"up to {leaves.squares} squares in a row"
@@ -131,5 +144,5 @@ def pushed_told(pushes: int) -> str:
     return f"Pushes whoever it hits back {pushes} square{'s' if pushes != 1 else ''}" if pushes else ""
 
 
-__all__ = ["ACROSS", "BARRIER", "BURST", "DOWN", "FIELDS", "HAZARD", "KINDS", "Leaves", "ONE", "PUSH_MOST", "errors", "leaves_of",
+__all__ = ["ACROSS", "BARRIER", "BURST", "DOWN", "FIELDS", "HAZARD", "KINDS", "Leaves", "ONE", "PUSH_MOST", "SUMMON", "errors", "leaves_of",
            "push_errors", "pushed_told", "pushes_of", "told"]

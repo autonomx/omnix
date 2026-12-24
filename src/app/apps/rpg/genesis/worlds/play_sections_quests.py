@@ -79,8 +79,8 @@ class CreatureAttack(_Section):
 
 
 class CreatureLeaves(_Section):
-    """What a creature's power leaves on the ground of a fight (fight-tactics.md, 12). Only a hazard: a barrier is an
-    author's slip, told by its own code (``creature_findings``)."""
+    """What a creature's power leaves on the ground of a fight, or the creature it calls to fight beside it
+    (fight-tactics.md, 12). A barrier is an author's slip, told by its own code (``creature_findings``)."""
 
     kind: Literal[leavings.KINDS]
     turns: int | None = Field(default=None, ge=1, le=leavings.TURNS_MOST)
@@ -90,9 +90,12 @@ class CreatureLeaves(_Section):
     harm: HarmKind | None = None
     damage_min: int | None = Field(default=None, ge=1, le=leavings.HARM_LIMIT)
     damage_max: int | None = Field(default=None, ge=1, le=leavings.HARM_LIMIT)
+    creature: str = Field(default="", max_length=160)  # the one that is called, by its id
 
     @model_validator(mode="after")
-    def _hazard(self) -> "CreatureLeaves":
+    def _by_its_kind(self) -> "CreatureLeaves":
+        if (self.kind == leavings.SUMMON) != bool(self.creature):
+            raise ValueError("creature_summoning_and_whom_it_calls_go_together")
         if self.kind == leavings.HAZARD:
             if self.harm is None:
                 raise ValueError("creature_hazard_names_no_harm")

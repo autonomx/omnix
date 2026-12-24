@@ -1,12 +1,12 @@
-"""A power of the hero's that only leaves something on the ground (docs/rpg/design/fight-tactics.md, 12): where a barrier
-or a hazard would lie, why it can't, and the laying. One that strikes as well is ``hero_acts``', and the ground works out
+"""A power of the hero's that only leaves something in the fight (docs/rpg/design/fight-tactics.md, 12): where a barrier
+or a hazard would lie, why it can't, and the laying, and the calling of a creature. One that strikes as well is ``hero_acts``', and the ground works out
 the squares (``world/tactical_leavings.py``)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import afflictions, distance, hero_acts, hero_turn, laying
+from app.apps.rpg.rules.combat import afflictions, distance, hero_acts, hero_turn, laying, summoning
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
 from app.apps.rpg.rules.powers import harm
 from app.apps.rpg.rules.powers.leavings import ACROSS, DOWN
@@ -50,6 +50,8 @@ def placed(scene: hero_acts.Scene, target_ref: str, effect: FightEffect, *, name
     """The squares it would take from where the hero stands: about the square ``to``, or where it goes by itself, a
     hazard under the foe named or the nearest, a barrier before whoever it shields."""
     leaves, power, combat, ground = effect.leaves, effect.power, scene.combat, scene.ground
+    if leaves is not None and leaves.summons:  # with squares or without: it comes beside the hero
+        return Place(refused=summoning.why_not(scene.simulation, combat, "player", leaves, name, ground if scene.on_map else None))
     if leaves is None or power is None or not scene.on_map:
         return Place(refused=f"There is no ground marked out in this fight for {name} to lie on.")
     if to is not None and not ground.reaches(to, power.squares):

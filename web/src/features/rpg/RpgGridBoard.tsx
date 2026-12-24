@@ -106,15 +106,18 @@ interface TokensProps {
   chosen: string;
   /** Whom the power being aimed reaches. */
   aimed: string[];
+  /** Who was called into the fight, and by whom. */
+  called?: Record<string, string>;
   nameOf: (actorId: string) => string;
   onPick?: (actorId: string, cell: RpgGridPoint) => void;
   onHover?: (caption: string) => void;
 }
 
-export function RpgGridTokens({ actors, playerActorId, hostile, allies, chosen, aimed, nameOf, onPick, onHover }: TokensProps) {
+export function RpgGridTokens({ actors, playerActorId, hostile, allies, chosen, aimed, called, nameOf, onPick, onHover }: TokensProps) {
   return actors.map((actor) => {
     const id = actor.actor_id;
-    const label = nameOf(id);
+    const maker = called?.[id];
+    const label = maker ? `${nameOf(id)}, called by ${nameOf(maker)}` : nameOf(id);
     const sizeX = (actor.footprint_width ?? 1) * CELL;
     const sizeY = (actor.footprint_height ?? 1) * CELL;
     return (
@@ -128,7 +131,8 @@ export function RpgGridTokens({ actors, playerActorId, hostile, allies, chosen, 
           <rect x={3 - sizeX / 2} y={3 - sizeY / 2} width={sizeX - 6} height={sizeY - 6} rx={8} className="rpg-grid-token-body" />
         ) : null}
         <circle r={Math.min(sizeX, sizeY) * 0.36} className="rpg-grid-token-disc" />
-        <text y={6} className="rpg-grid-token-label">{initials(label)}</text>
+        {maker ? <circle r={Math.min(sizeX, sizeY) * 0.44} className="rpg-grid-token-called" /> : null}
+        <text y={6} className="rpg-grid-token-label">{initials(nameOf(id))}</text>
       </g>
     );
   });

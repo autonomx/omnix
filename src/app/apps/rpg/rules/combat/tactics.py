@@ -58,8 +58,9 @@ def _share(row: Mapping[str, Any]) -> float:
 
 def leader(combat: Mapping[str, Any], side: str = "enemy") -> str:
     """A side's leader: the one its encounter marked ``leads``, else a definition marked ``leader``, else the side's
-    highest level (ties by id); a side of one has none."""
-    rows = sorted((actor, row) for actor, row in _rows(combat).items() if _s(row.get("side")) == side)
+    highest level (ties by id); a side of one has none, and a creature somebody called leads nobody."""
+    rows = sorted((actor, row) for actor, row in _rows(combat).items()
+                  if _s(row.get("side")) == side and not row.get("summoned_by"))
     if len(rows) < 2:
         return ""
     for mark in ("leads", "leader"):
@@ -126,15 +127,15 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, 
     from app.apps.rpg.rules.combat import distance
 
     grid = distance.on_the_grid(combat)
-    party = [other for other in distance.against(combat, actor_id) if not distance.waiting(combat, other)] if grid else (
-        living_party_ids(dict(combat)))
+    rows, actor = _rows(combat), participant(dict(combat), actor_id)
+    foe = _s(actor.get("side")) == "enemy"
+    party = [other for other in distance.against(combat, actor_id) if not distance.waiting(combat, other)] if (
+        grid or not foe) else living_party_ids(dict(combat))
     party = [other for other in party if among is None or other in among]
     if not party:
         return ""
-    rows, actor = _rows(combat), participant(dict(combat), actor_id)
-    foe = _s(actor.get("side")) == "enemy"
     ours = frozenset({"enemy"}) if foe else _FOR_THE_HERO
-    theirs = frozenset({"party"}) if not grid else _FOR_THE_HERO if foe else frozenset({"enemy"})
+    theirs = frozenset({"enemy"}) if not foe else _FOR_THE_HERO if grid else frozenset({"party"})
     tactics = tactics_of(actor)
     chosen = ""
     if tactics == "weakest":

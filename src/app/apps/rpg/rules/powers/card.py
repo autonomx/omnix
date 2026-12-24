@@ -10,8 +10,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import ability_use
+from app.apps.rpg.rules.combat import summoning
 from app.apps.rpg.rules.crime import forbidden
-from app.apps.rpg.rules.powers import contract, paying, risk, things, world
+from app.apps.rpg.rules.powers import contract, leavings, paying, risk, things, world
 
 HAD_BY = {contract.STUDY: "Found and studied", contract.GEAR: "Needs what it is worked with", contract.BOND: "Lent, while the bond holds",
           contract.GIFT: "A gift: nobody can teach it"}
@@ -29,10 +30,20 @@ def card(document: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, A
     clash = missed(simulation, contract.working_of(ability)[1])
     held = _s(ability.get("ability_id")) in {_s(row.get("ability_id")) for row in ability_use.known(document)}
     refused = ability_use.gives_nothing(document, ability) if held else ""
+    called = _calls(simulation, ability)
     law = forbidden.known_law(simulation, contract.power_of(ability), _s(_d(_sections.player_state_of(simulation)).get("location_id")))
-    return {**things.carried(simulation, ability), **({"law": law} if law else {}), **({"refused": refused} if refused else {}),
+    return {**things.carried(simulation, ability), **({"puts_down": called} if called else {}), **({"law": law} if law else {}), **({"refused": refused} if refused else {}),
             **({"uses_per": per, "uses_most": most, "uses_left": max(0, most - paying.used(document, ability))} if most else {}),
             **({"clash": clash} if clash else {}), **({"health": health} if health else {}), **({"had_by": said} if said else {}), **({"risks": risks} if risks else {})}
+
+
+def _calls(simulation: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
+    """What a summoning says it does, with the name of the creature that comes, which only the world knows; "" for a
+    power that calls none (fight-tactics.md, 12)."""
+    leaves = leavings.leaves_of(ability)
+    if leaves is None or not leaves.summons:
+        return ""
+    return leavings.told(leaves, creature=summoning.name_of(simulation, leaves.creature))
 
 
 def missed(simulation: Mapping[str, Any], hours: int) -> str:

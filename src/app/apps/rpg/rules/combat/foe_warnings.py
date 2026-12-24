@@ -76,8 +76,9 @@ def announced(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[st
             continue
         row["preparing"]["told"] = True
         who, power = fighter_name(combat, foe_id, subject=True), _s(kept.get("name")) or "a power"
-        lines.append(f"{who} gathers {power}: when its next turn comes, {_where(combat, kept)}. "
-                     f"{_answers(simulation, combat, foe_id, kept)}")
+        lines.append(f"{who} gathers {power}: when its next turn comes, {_where(combat, kept)}."
+                     # Of one the hero's own creature prepares: what it will do, and not how to stop it (12).
+                     + (f" {_answers(simulation, combat, foe_id, kept)}" if distance.is_foe(combat, foe_id) else ""))
     return ([CombatAdvanced(combat_state=combat)], lines) if lines else ([], [])
 
 

@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.rules.combat import distance, leftovers
+from app.apps.rpg.rules.combat import distance, leftovers, summoning
 from app.apps.rpg.rules.combat.runtime_core import participant
 from app.apps.rpg.rules.powers import harm as harms
 from app.apps.rpg.rules.powers.leavings import Leaves
@@ -50,9 +50,13 @@ def shielding(combat: Mapping[str, Any], ground: Any, user: str, leaves: Leaves,
     return found
 
 
-def lays(combat: dict[str, Any], ground: Any, user: str, leaves: Leaves | None, power: str, name: str, cells: Iterable[Cell],
-         entries: list[dict[str, Any]]) -> None:
-    """What the power leaves lies there from now on, and the ground knows it. It harms nobody as it is laid."""
+def lays(simulation: Mapping[str, Any], combat: dict[str, Any], ground: Any, user: str, leaves: Leaves | None, power: str,
+         name: str, cells: Iterable[Cell], entries: list[dict[str, Any]]) -> None:
+    """What the power leaves lies there from now on, and the ground knows it. It harms nobody as it is laid. The creature
+    a power calls comes to the side of its user."""
+    if leaves is not None and leaves.summons:
+        summoning.comes(simulation, combat, ground, user, leaves, name, entries)
+        return
     entry = leftovers.lay(combat, leaves, by=user, power=power, name=name, on=sorted(cells)) if leaves is not None else None
     if entry is not None:
         entries.append(entry)

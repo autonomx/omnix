@@ -139,10 +139,10 @@ def _use(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, n
          target: str, ground: Any = None) -> RequestOutcome:
     """A power of theirs asked for in a fight: used on their next turn, or why it can't be. On the map one that strikes
     must reach from where they stand; one that mends they walk for (fight-tactics.md, 8)."""
-    from app.apps.rpg.rules.combat import afflictions, companion_powers
+    from app.apps.rpg.rules.combat import afflictions, companion_powers, summoning
     from app.apps.rpg.rules.combat.hero_acts import called
     from app.apps.rpg.rules.party import member_powers
-    from app.apps.rpg.rules.powers import things
+    from app.apps.rpg.rules.powers import leavings, things
 
     def refused(line: str) -> RequestOutcome:
         return RequestOutcome([], [line], refused=True, minutes=0)
@@ -166,6 +166,10 @@ def _use(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, n
     if wanting:
         return refused(wanting)
     use = next((use for use in companion_powers.left_to_them(simulation, fight, npc_id) if use.ability_id == ability_id), None)
+    calls = leavings.leaves_of(ability)
+    if use is None and calls is not None and calls.summons:
+        why = summoning.why_not(simulation, fight, npc_id, calls, power)
+        return refused(why or f"{power} does nothing in the middle of a fight.")
     if use is None:
         return refused(f"There is no ground marked out in this fight for {power} to lie on."
                        if only_leaves(ability) else f"{power} does nothing in the middle of a fight.")
@@ -179,6 +183,8 @@ def _use(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, n
                        else f"{name} can't see {who} from there.")
     if use.mends and goes_to and ground is not None and on_the_grid(fight) and not ground.joined(fight, npc_id, goes_to):
         return refused(f"There is no way for {name} to {'you' if goes_to == 'player' else called(fight, goes_to)}.")
+    if use.summons and not goes_to:
+        return refused(f"There is no free square within {summoning.WITHIN} of {name} for {power}.")
     if not goes_to or not use.mends and not companion_powers.on_whom(fight, npc_id, use, target, "", ground):
         whom = called(fight, target) if target else ""
         return refused(f"{power} can do nothing for or to {whom} now." if whom else f"There is nobody {name} could use {power} on now.")

@@ -245,7 +245,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
           send(point);
         }}
         onWalk={compact || busy ? undefined : (destination) => move.mutate({ destination })} />
-      <RpgGridTokens actors={actors} aimed={aim.reaches ?? []} allies={allies} chosen={mode.member?.actor_id ?? mode.target} hostile={hostile}
+      <RpgGridTokens actors={actors} aimed={aim.reaches ?? []} allies={allies} called={tactical.called} chosen={mode.member?.actor_id ?? mode.target} hostile={hostile}
         nameOf={nameOf} playerActorId={playerActorId} onHover={compact ? setHovered : undefined} onPick={compact ? undefined : pick} />
     </>
   );

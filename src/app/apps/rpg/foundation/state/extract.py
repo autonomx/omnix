@@ -105,7 +105,9 @@ def _combat_changes(before: CampaignStateView, after: CampaignStateView) -> list
             if previous is not None and row.hp != previous.hp:
                 changes.append(CombatantHpChanged(actor_id=actor, delta=row.hp - previous.hp))
         if not now.active:
-            enemies = [row for actor, row in now.participants.items() if actor.startswith("enemy:")]
+            # Not whoever was called to fight for somebody: they go with their maker, and nobody has to beat them.
+            enemies = [row for actor, row in now.participants.items()
+                       if actor.startswith("enemy:") and not row.extensions.get("summoned_by")]
             hero = now.participants.get("player")
             if enemies and all(row.hp <= 0 for row in enemies):
                 outcome = "victory"

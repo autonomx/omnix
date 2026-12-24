@@ -60,7 +60,7 @@ def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
         ended = after()
         if ended:
             return ended
-    laying.lays(combat, ground, foe_id, power.leaves, power.ability_id, power.name, lies, blows)
+    laying.lays(simulation, combat, ground, foe_id, power.leaves, power.ability_id, power.name, lies, blows)
     return ""
 
 
@@ -74,7 +74,8 @@ def comes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     number = int(kept.get("power") or 0)
     left = max(0, left - foe_powers.price_of(foe_powers.powers_of(row)[number]))
     middle, lies = kept.get("middle"), [(int(cell[0]), int(cell[1])) for cell in kept.get("lies") or ()]
-    if struck or lies:  # what it leaves lies there with nobody in it as well
+    leaves = leaves_of(foe_powers.powers_of(row)[number])
+    if struck or lies or leaves is not None and leaves.summons:  # what it leaves comes with nobody in it as well
         return left, let_off(simulation, combat, conditions, foe_id, number, struck, blows, after, ground,
                              middle=(int(middle[0]), int(middle[1])) if middle else None, lies=lies)
     foe_powers.rests(combat, foe_id, number)

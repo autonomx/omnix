@@ -27,7 +27,7 @@ RULE_NODES = [
          "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points "
          "(points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
          "and spoils; what a companion does about their own square on a map (members.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow "
-         "pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); "
+         "pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); "
          "abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
          [A + "rules/combat/", A + "rules/ability_use.py", A + "rules/creature_kinds.py", A + "rules/designs.py",
           A + "rules/ecology.py", A + "rules/groups.py", A + "rules/loot.py", A + "rules/ranks.py", A + "rules/wayside.py",

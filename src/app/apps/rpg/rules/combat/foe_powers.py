@@ -11,7 +11,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat import afflictions, distance, laying, points
+from app.apps.rpg.rules.combat import afflictions, distance, laying, points, summoning
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.combat.runtime_core import current_actor_id, deterministic_roll, living_actor_ids, participant
 from app.apps.rpg.rules.powers import harm as harms, leavings, world
 from app.apps.rpg.rules.powers.contract import AREA_REACH, BY_HAND, ITSELF, OWN_PRICE, REACH, Power
@@ -55,8 +56,11 @@ def in_the_open(power: Mapping[str, Any], row: Mapping[str, Any], most: int) -> 
 def joined(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     """A foe as it joins the fight, its powers rested and each known for quick or prepared; one with an explicit mark
     and no power of its own has the mark's. As it was, for anyone with neither."""
-    written = [_d(power) for power in _l(row.get("powers"))]
-    if not written:
+    held = [_d(power) for power in _l(row.get("powers"))]
+    written = [power for power in (_calling(simulation, row, power) for power in held) if power is not None]
+    if written != held:
+        row = {**row, "powers": written}
+    if not held:
         written = _marked(simulation, row)
     if not written or all("prepared" in power for power in written):
         return dict(row)
@@ -69,6 +73,20 @@ def joined(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, A
                        "points": price_of(power), "rest": max(int(prepared), int(power.get("rest") or 0)),
                        "strength": int(power.get("strength") or strength)})
     return {**row, "powers": powers}
+
+
+def _calling(simulation: Mapping[str, Any], row: Mapping[str, Any], power: dict[str, Any]) -> dict[str, Any] | None:
+    """A power as its user has it in this fight (fight-tactics.md, 12): one that only calls a creature is no power of
+    somebody who was called themselves, or where the world hasn't got the creature. How big the creature is goes with
+    it, for whether there is room for it is asked with no world at hand."""
+    leaves = leavings.leaves_of(power)
+    if leaves is None or not leaves.summons:
+        return power
+    called = None if row.get("summoned_by") else campaign_creature_definition(simulation, leaves.creature)
+    if called is not None and _s(called.get("definition_id")) == leaves.creature:
+        size = distance.size_of(called)
+        return {**power, "comes_size": size} if size > 1 else power
+    return {key: value for key, value in power.items() if key != "leaves"} if strikes(power) else None
 
 
 def _marked(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -131,6 +149,9 @@ def _would_do(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: st
     user's own."""
     target, leaves = participant(dict(combat), target_id), leavings.leaves_of(power)
     quick = not power.get("prepared")
+    if not strikes(power) and leaves is not None and leaves.summons:
+        return not summoning.servant_of(combat, foe_id) and summoning.has_room(
+            combat, ground, {"summoned_by": foe_id, "size": int(power.get("comes_size") or 1)})
     if not strikes(power):
         return laying.worth_laying(combat, ground, foe_id, leaves, target_id)
     if quick and laying.on_their_own(combat, ground, foe_id, laying.squares_on(combat, ground, foe_id, leaves, target_id)):
@@ -148,7 +169,9 @@ def _only_moves(combat: Mapping[str, Any], foe_id: str, target: Mapping[str, Any
 def reaches(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, power: Mapping[str, Any]) -> bool:
     """Whether they are in a power's range from where its user stands: by squares and sight on the map, whoever they are;
     in a text fight, beside its user for one by hand and one around them, and any longer one reaches anybody."""
-    shape = _s(power.get("shape")) or "one"
+    shape, leaves = _s(power.get("shape")) or "one", leavings.leaves_of(power)
+    if leaves is not None and leaves.summons and not strikes(power):  # what it calls comes to its own side
+        return True
     squares = AREA_REACH.get(shape) or int(power.get("range") or REACH)
     if distance.on_the_grid(combat):
         return ground is not None and ground.foe_reaches(combat, foe_id, shape, squares, target=target_id)
@@ -195,7 +218,10 @@ def cheapest_beside(combat: Mapping[str, Any], foe_id: str, target_id: str) -> i
 
 
 def before_the_hero(combat: Mapping[str, Any], foe_id: str) -> bool:
-    """Whether the hero has had no turn yet in this fight: nothing is prepared then, for they couldn't answer it."""
+    """Whether the hero has had no turn yet in this fight: nothing is prepared then, for they couldn't answer it. What
+    fights for the hero needn't wait."""
+    if not distance.is_foe(combat, foe_id):
+        return False
     order = [_s(_d(row).get("actor_id")) for row in _l(combat.get("initiative_order"))]
     return (int(combat.get("round") or 1) <= 1 and foe_id in order and "player" in order
             and order.index(foe_id) < order.index("player"))
@@ -218,16 +244,14 @@ def any_prepared(combat: Mapping[str, Any]) -> bool:
     return any(preparing(_d(row)) and distance.in_the_fight(_d(row)) for row in _d(combat.get("participants")).values())
 
 
-def fighting_for_the_hero(combat: Mapping[str, Any]) -> list[str]:
-    """The hero, the companions, and those who fight beside them for a turn (a caravan's guards), still standing."""
-    return distance.for_the_hero(combat)
-
 
 def _named(combat: Mapping[str, Any], foe_id: str, target_id: str, shape: str) -> list[str]:
     """Whom an area will strike where nobody has a square: the one aimed at, and those with them (section 7)."""
-    others = [one for one in fighting_for_the_hero(combat) if one != target_id]
+    others = [one for one in distance.against(combat, foe_id) if one != target_id]
     if shape == "around":
         return [target_id, *(one for one in others if distance.engaged(combat, foe_id, one))]
+    if not distance.is_foe(combat, foe_id):  # a creature the hero called: the foes stand with one another
+        return [target_id, *others[:MORE_NAMED]]
     foes = living_actor_ids(dict(combat), "enemy")
     beside = [foe for foe in foes if distance.engaged(combat, foe, target_id)]
     if beside:
@@ -415,6 +439,6 @@ def off_the_grid(combat: dict[str, Any]) -> None:
 
 
 __all__ = ["AT_LEAST", "AT_MOST", "SCATTERED_AT", "any_prepared", "as_power", "before_the_hero", "begin", "begins",
-           "broke", "cheapest_beside", "fell_back", "fighting_for_the_hero", "first", "hurt", "in_the_open", "joined",
+           "broke", "cheapest_beside", "fell_back", "first", "hurt", "in_the_open", "joined",
            "laid", "lands", "locked", "off_the_grid", "powers_of", "preparing", "price_of", "reaches", "rests",
            "scattered", "strikes", "struck", "struck_when_it_comes", "told_to_stay", "top", "turn_over"]

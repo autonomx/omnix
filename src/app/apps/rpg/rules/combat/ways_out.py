@@ -12,7 +12,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
-from app.apps.rpg.rules.combat import distance, hero_turn
+from app.apps.rpg.rules.combat import distance, hero_turn, summoning
 from app.apps.rpg.rules.combat.hero_acts import PINNED, WHOLE_TURN, Scene, held_fast
 from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.blows import strike
@@ -68,6 +68,7 @@ def _avoid(simulation: Mapping[str, Any], combat: dict[str, Any], *, kind: str, 
     if tried.band == "failure":
         return tried.changes, tried.lines, "", tried.rolls
     ended = "evaded" if kind == "sneak" else "talked_down"
+    summoning.over(combat)
     combat.update(active=False, ended_reason=ended)
     return tried.changes, tried.lines, ended, tried.rolls
 
@@ -93,6 +94,7 @@ def can_pay(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
 
 
 def _ends(scene: Scene, reason: str, ended: str, *, why: str = "") -> None:
+    summoning.over(scene.combat)
     scene.combat.update(active=False, ended_reason=why or ended)
     scene.report["reason"] = reason
     scene.ended = ended
@@ -306,6 +308,7 @@ def break_away(scene: Scene) -> str:
         scene.report.setdefault("parting_blows", []).append({**blow, "parting_blow": True})
     scene.ended = settle(combat) if not living_party_ids(combat) else "fled"
     if scene.ended == "fled":
+        summoning.over(combat)
         combat.update(active=False, ended_reason="party_fled")
     return ""
 

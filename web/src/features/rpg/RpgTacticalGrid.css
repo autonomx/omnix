@@ -275,6 +275,15 @@
     stroke-width: 3;
   }
 
+  /* A creature that was called into the fight has a broken ring about it. */
+  .rpg-grid-token-called {
+    fill: none;
+    pointer-events: none;
+    stroke: var(--rpg-grid-token-ink);
+    stroke-dasharray: 5 4;
+    stroke-width: 2;
+  }
+
   .rpg-grid-token-player .rpg-grid-token-disc,
   .rpg-grid-roster-dot.rpg-grid-token-player { fill: var(--accent-indigo-500); background: var(--accent-indigo-500); }
   .rpg-grid-token-hostile .rpg-grid-token-disc,

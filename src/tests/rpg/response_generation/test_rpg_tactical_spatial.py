@@ -65,7 +65,7 @@ def test_the_grid_shows_whose_turn_it_is_and_who_can_be_attacked() -> None:
         "points_left": 5, "max_points": 8, "from": "8 points", "first": False, "end_defence": 1,
         "prices": {"blow": 3, "square": 1, "hard_square": 2, "open_ground": 10, "step_clear": 4, "close_in": 4},
         "reach": 1, "shoots": False, "ammunition": {}, "off_grid": False, "hostile_actor_ids": ["enemy:wolf:1"], "locked": [], "ground": [],
-        "ally_actor_ids": ["npc:liora"], "beside": [],
+        "ally_actor_ids": ["npc:liora"], "beside": [], "called": {},
         "actor_names": {"enemy:wolf:1": "Echo Wolf", "enemy:wolf:2": "Echo Wolf"}}  # the foes by name, not id
     assert grid_turn_summary(simulation, "s1", "enemy:wolf:1")["your_turn"] is False
     simulation["combat_state"]["participants"]["enemy:wolf:1"]["preparing"] = {"name": "Howl", "squares": [[2, 3], [2, 4]]}

@@ -14,7 +14,7 @@ def fighter_name(combat_state: dict[str, Any], actor_id: str, *, subject: bool) 
     row = participant(combat_state, actor_id)
     name = safe_str(row.get("name")) or "your foe"
     # A creature is one of its kind ("the Echo Wolf"); a companion, a person or a champion goes by its own name.
-    if (safe_str(row.get("side")) == "enemy" and safe_str(row.get("kind")) != "person"
+    if ((safe_str(row.get("side")) == "enemy" or row.get("summoned_by")) and safe_str(row.get("kind")) != "person"
             and safe_str(row.get("rank")) != "champion" and not name.casefold().startswith(("the ", "your "))):
         name = f"the {name}"
     return name[:1].upper() + name[1:] if subject else name
@@ -224,6 +224,12 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
         return "You fall back together, out of reach."
     if kind == "target":  # a foe's tactics turn it on someone new (combat.md, part 1)
         return f"{who} turns on {fighter_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
+    if kind == "summoned":  # a power calls a creature (fight-tactics.md, 12)
+        came = fighter_name(combat_state, safe_str(entry.get("summoned_id")), subject=False)
+        power = safe_str(entry.get("ability")) or "a power"
+        return f"{who} {'use' if who == 'You' else 'uses'} {power}, and {came} comes to fight for {'you' if who == 'You' else 'them'}."
+    if kind == "summon_gone":
+        return f"{who} is gone, as {fighter_name(combat_state, safe_str(entry.get('maker_id')), subject=False)} can keep it here no longer."
     if kind == "foe_call":
         if safe_str(entry.get("ally_id")):
             return f"{who} calls for help, and {fighter_name(combat_state, safe_str(entry.get('ally_id')), subject=False)} joins the fight."

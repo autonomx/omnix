@@ -7727,10 +7727,15 @@ export interface components {
         };
         /**
          * CreatureLeaves
-         * @description What a creature's power leaves on the ground of a fight (fight-tactics.md, 12). Only a hazard: a barrier is an
-         *     author's slip, told by its own code (``creature_findings``).
+         * @description What a creature's power leaves on the ground of a fight, or the creature it calls to fight beside it
+         *     (fight-tactics.md, 12). A barrier is an author's slip, told by its own code (``creature_findings``).
          */
         CreatureLeaves: {
+            /**
+             * Creature
+             * @default
+             */
+            creature: string;
             /** Damage Max */
             damage_max?: number | null;
             /** Damage Min */
@@ -7743,7 +7748,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "barrier" | "hazard";
+            kind: "barrier" | "hazard" | "summon";
             /** Sight */
             sight?: boolean | null;
             /** Squares */
@@ -18092,6 +18097,10 @@ export interface components {
             ammunition?: components["schemas"]["RpgGridAmmunition"];
             /** Beside */
             beside?: string[];
+            /** Called */
+            called?: {
+                [key: string]: string;
+            };
             /** Combat Active */
             combat_active: boolean;
             /** Current Actor Id */

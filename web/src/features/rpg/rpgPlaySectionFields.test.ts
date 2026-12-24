@@ -19,6 +19,10 @@ describe('what a finding about a ward says', () => {
 describe('what a finding about how a creature fights says', () => {
   it.each(['play_section_creature_keeps_away_without_a_shot:bestiary:creature:wolf',
     'play_section_creature_power_leaves_a_barrier:bestiary:creature:ogre',
+    'play_section_summon_unknown_creature:bestiary:creature:ogre',
+    'play_section_summon_summons:bestiary:creature:ogre',
+    'play_section_ability_summons_nobody:bestiary:creature:ogre',
+    'play_section_ability_summons_a_summoner:bestiary:creature:ogre',
     'play_section_creature_too_big_for_its_sites:bestiary:creature:ogre'])('has a sentence of its own for %s', (code) => {
     expect(describeFinding(code, (id: unknown) => String(id))).toMatch(/creature:(wolf|ogre)/);
     expect(describeFinding(code, (id: unknown) => String(id))).not.toContain('play_section_');
@@ -38,5 +42,14 @@ describe('what a power leaves on the ground (fight-tactics.md, 12)', () => {
     const harm = rest.find((field) => field.key === 'leaves_harm')!;
     expect(harm.read?.(harm.edit!(burning, 'cold'))).toBe('cold');
     expect(kind.edit!(burning, null)).toEqual(power);
+  });
+
+  it('may be a creature it calls instead, which the form asks for and nothing else', () => {
+    const [kind, ...rest] = leavesFields([['heat', 'Heat']]);
+    const calling = kind.edit!({ name: 'Call', leaves: null }, 'summon');
+    const shown = rest.filter((field) => field.shown?.(calling));
+    expect(shown.map((field) => field.key)).toEqual(['leaves_creature']);
+    expect(shown[0]!.edit!(calling, 'creature:wolf')).toEqual({ name: 'Call', leaves: { kind: 'summon', creature: 'creature:wolf' } });
+    expect(kind.read?.(calling)).toBe('summon');
   });
 });

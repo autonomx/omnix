@@ -304,7 +304,8 @@ def told(tree: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, Any]:
     aimed = aimed_at_a_foe(ability)
     shape = "" if not aimed else {"one": "One target", "burst": "A square and the eight around it", "line": "A line of up to six squares",
              "around": "Everyone beside you"}[power.shape if power.shape in SHAPES else "one"]
-    reach = ("" if power.shape in AREA_REACH or not aimed and not mends_told(ability) and power.leaves is None
+    lies = power.leaves is not None and not power.leaves.summons  # a creature comes beside its user: it has no reach
+    reach = ("" if power.shape in AREA_REACH or not aimed and not mends_told(ability) and not lies
              else "as far as your weapon" if not power.own
              else "within reach of your hand" if power.squares == 1 else f"{power.squares} squares")
     skill = _d(next((row for row in map(_d, _l(tree.get("skills"))) if _s(row.get("skill_id")) == power.rolls_with), {}))

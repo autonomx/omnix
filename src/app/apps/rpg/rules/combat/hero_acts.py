@@ -258,8 +258,8 @@ def leaves_there(scene: Scene, effect: FightEffect, name: str, cells: Iterable[t
     """What an ability leaves lies there, told with the rest of the turn (fight-tactics.md, 12)."""
     entries: list[dict[str, Any]] = []
     if not scene.ended:
-        laying.lays(scene.combat, scene.ground, "player", effect.leaves, effect.power.ability_id if effect.power else name,
-                    name, cells, entries)
+        laying.lays(scene.simulation, scene.combat, scene.ground, "player", effect.leaves,
+                    effect.power.ability_id if effect.power else name, name, cells, entries)
     for entry in entries:
         scene.did(entry)
 

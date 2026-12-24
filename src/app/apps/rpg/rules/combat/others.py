@@ -37,6 +37,7 @@ from app.apps.rpg.rules.combat import (
     points,
     quickened,
     shooting,
+    summoning,
     walking,
 )
 from app.apps.rpg.foundation.state import access as _sections
@@ -168,14 +169,18 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
 def settle(combat: dict[str, Any]) -> str:
     """Whether the fight is over: '' while both sides stand. No foe still fighting: a victory if one fell or
     yielded (combat.md, 2: experience only for the creatures down), else the foes fled."""
+    summoning.dismissed(combat)  # the last foe's servant keeps no fight open (fight-tactics.md, 12)
     if not living_enemy_ids(combat):
-        foes = [_d(row) for row in _d(combat.get("participants")).values() if _s(_d(row).get("side")) == "enemy"]
+        foes = [_d(row) for row in _d(combat.get("participants")).values()
+                if _s(_d(row).get("side")) == "enemy" and not _d(row).get("summoned_by")]
+        summoning.over(combat)
         if not any(int(row.get("hp") or 0) <= 0 or _s(row.get("status")) == "yielded" for row in foes):
             combat.update(active=False, ended_reason="enemy_fled")
             return "foe_fled"
         combat.update(active=False, ended_reason="enemy_side_defeated")
         return "victory"
     if not living_party_ids(combat):
+        summoning.over(combat)
         combat.update(active=False, ended_reason="party_side_defeated")
         return "defeat"
     return ""
@@ -203,6 +208,7 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
         if actor_id == "player" and not distance.in_the_fight(actor):
             ended = settle(combat)
             if not ended and down >= DOWN_ROUNDS:
+                summoning.over(combat)
                 combat.update(active=False, ended_reason="party_fled")
                 blows.append({"kind": "carried_off", "actor_id": "player"})
                 ended = "fled"
@@ -253,7 +259,7 @@ def _nothing_to_do(simulation: Mapping[str, Any], combat: dict[str, Any], actor_
         return False
     if actor.get("breaking"):
         return True
-    foe, party = _s(actor.get("side")) == "enemy", _s(actor.get("side")) == "party"
+    foe, party = _by_its_row(actor), _s(actor.get("side")) == "party"
     role = member_role_of(simulation, actor_id) if party else ""
     if role == "keeps_back" or _shoots(combat, actor_id, role) and shooting.seen(combat, ground, actor_id):
         return False
@@ -265,6 +271,12 @@ def _nothing_to_do(simulation: Mapping[str, Any], combat: dict[str, Any], actor_
     return not foe or not foe_powers.preparing(actor) and not _within_its_powers(combat, ground, actor_id, points.foes(actor))
 
 
+def _by_its_row(row: Mapping[str, Any]) -> bool:
+    """Whether they fight with what their row says, its powers among it: a foe, and a creature somebody called, on
+    whichever side (fight-tactics.md, 3)."""
+    return _s(row.get("side")) == "enemy" or bool(row.get("summoned_by"))
+
+
 def _powered(combat: dict[str, Any], ground: Any, foe_id: str, target_id: str, left: int) -> bool:
     """Whether a foe has a rested power it could use on them, or begin, from where it stands."""
     if participant(combat, foe_id).get("struck_early"):
@@ -274,8 +286,8 @@ def _powered(combat: dict[str, Any], ground: Any, foe_id: str, target_id: str, l
 
 
 def _within_its_powers(combat: dict[str, Any], ground: Any, foe_id: str, left: int) -> str:
-    """The first, in the party's order, whom a foe's rested powers reach; "" for nobody."""
-    return next((one for one in distance.for_the_hero(combat) if _powered(combat, ground, foe_id, one, left)), "")
+    """The first of the other side, in the order of the fight, whom a foe's rested powers reach; "" for nobody."""
+    return next((one for one in distance.against(combat, foe_id) if _powered(combat, ground, foe_id, one, left)), "")
 
 
 def _shoots(combat: Mapping[str, Any], actor_id: str, role: str) -> bool:
@@ -285,7 +297,7 @@ def _shoots(combat: Mapping[str, Any], actor_id: str, role: str) -> bool:
         return role == "ranged"
     row = participant(dict(combat), actor_id)
     side = _s(row.get("side"))
-    return (side == "enemy" or side == ALLY and distance.on_the_grid(combat)) and distance.shoots_now(combat, actor_id)
+    return (_by_its_row(row) or side == ALLY and distance.on_the_grid(combat)) and distance.shoots_now(combat, actor_id)
 
 
 def _gets_at(combat: Mapping[str, Any], ground: Any, actor_id: str, target_id: str, shoots: bool) -> bool:
@@ -295,11 +307,11 @@ def _gets_at(combat: Mapping[str, Any], ground: Any, actor_id: str, target_id: s
 
 
 def _by_their_own(combat: Mapping[str, Any], actor_id: str) -> bool:
-    """Whether they strike with the attacks and prices written on them: a foe, and on the map a guard who has some.
-    Everyone else strikes with their weapon."""
+    """Whether they strike with the attacks and prices written on them: a foe, a creature somebody called, and on the map
+    a guard who has some. Everyone else strikes with their weapon."""
     row = participant(dict(combat), actor_id)
     side = _s(row.get("side"))
-    return side == "enemy" or side == ALLY and distance.on_the_grid(combat) and bool(points.attacks_of(row))
+    return _by_its_row(row) or side == ALLY and distance.on_the_grid(combat) and bool(points.attacks_of(row))
 
 
 def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
@@ -327,7 +339,7 @@ def _acts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     early = actor.pop("struck_early", False) is True  # its blows of this turn are spent, also when the turn is lost
     if not distance.in_the_fight(actor):
         return ""
-    foe = _s(actor.get("side")) == "enemy"
+    foe, called = _by_its_row(actor), bool(actor.get("summoned_by"))  # one that was called flees from nobody and calls no one
     role = member_role_of(simulation, actor_id) if _s(actor.get("side")) == "party" else ""
     on_map = bool(role) and ground is not None and distance.on_the_grid(combat)
     target_id = "" if on_map else _aimed(combat, actor_id, role, ground, quiet=missed is not None, blows=blows)
@@ -374,7 +386,7 @@ def _acts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     if not target_id:
         actor["unspent"] = points.unspent(left, most)  # every point held back
         return ""
-    if foe and not used:
+    if foe and not used and not called:
         acted = _behaves(simulation, combat, conditions, actor_id, blows)
         if acted is not None:
             blows.extend(nerve.tested(combat))
@@ -384,7 +396,7 @@ def _acts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     if pinned and not _gets_at(combat, ground, actor_id, target_id, shoots) and not (
             casts and _powered(combat, ground, actor_id, target_id, left)):  # whoever is in reach, or no one
         reached = distance.in_hand(combat, actor_id)
-        target_id = next((one for one in distance.for_the_hero(combat) if one in reached or casts and
+        target_id = next((one for one in distance.against(combat, actor_id) if one in reached or casts and
                           _powered(combat, ground, actor_id, one, left)), "") if foe else next(iter(reached), "")
         if not target_id:
             return ""
@@ -396,7 +408,7 @@ def _acts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     if not role and not stays and distance.on_the_grid(combat):  # what lies on the ground (fight-tactics.md, 12)
         left = ground_turns.steps_out(simulation, combat, conditions, ground, actor_id, target_id, left, shoots, blows)
         shoots = _shoots(combat, actor_id, role)
-        if foe and not _gets_at(combat, ground, actor_id, target_id, shoots) and not (
+        if distance.is_foe(combat, actor_id) and not _gets_at(combat, ground, actor_id, target_id, shoots) and not (
                 casts and _powered(combat, ground, actor_id, target_id, left)):
             broke = ground_turns.breaks_through(simulation, combat, conditions, ground, actor_id, left, early, blows, after)
             if broke is not None:
@@ -487,7 +499,7 @@ def _least(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str,
         return blow_price(simulation, actor_id)
     shoots = _shoots(combat, actor_id, "") if shoots is None else shoots
     blow = points.least_blow(actor, shoots=shoots)
-    power = 0 if shoots or used or actor.get("struck_early") or not distance.is_foe(combat, actor_id) else (
+    power = 0 if shoots or used or actor.get("struck_early") or not _by_its_row(actor) else (
         foe_powers.cheapest_beside(combat, actor_id, target_id))
     return min(blow, power) if power else blow
 
@@ -580,7 +592,8 @@ def _strikes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
 def target_of(combat: dict[str, Any], actor_id: str, ground: Any = None) -> str:
     """Whom an actor strikes. On the map a foe and a guard of the road alike choose by their tactics from the squares
     (fight-tactics.md, 3). In a text fight: the first foe standing; a foe beside others turns every other one of them on
-    those fighting beside the hero (a caravan's guards are struck too, not the hero alone). One with blows as well as
+    those fighting beside the hero (a caravan's guards are struck too, not the hero alone), and every third when it is a
+    creature somebody called: at every second it was worth too much (section 14). One with blows as well as
     shots strikes somebody it stands beside, and one who shoots chooses among those it sees while it sees anyone
     (fight-tactics.md, 10)."""
     row = participant(combat, actor_id)
@@ -591,10 +604,13 @@ def target_of(combat: dict[str, Any], actor_id: str, ground: Any = None) -> str:
         return foe_target(combat, actor_id, ground=ground, among=habit_turns.among(combat, ground, actor_id) or among or None)
     if shot and _s(row.get("side")) == "enemy" and not distance.shoots_now(combat, actor_id):
         return foe_target(combat, actor_id, among=distance.in_hand(combat, actor_id))
+    if row.get("summoned_by") and _s(row.get("side")) == ALLY:  # beside every foe, it goes by its tactics as they do
+        return foe_target(combat, actor_id)
     if _s(participant(combat, actor_id).get("side")) == "enemy":
         allies = living_actor_ids(combat, ALLY)
         foes = living_actor_ids(combat, "enemy")
-        if allies and actor_id in foes and foes.index(actor_id) % 2 == 1:
+        every = 3 if allies and participant(combat, allies[0]).get("summoned_by") else 2
+        if allies and actor_id in foes and (foes.index(actor_id) + 1) % every == 0:
             return allies[0]
         return foe_target(combat, actor_id)  # by its tactics, chosen at each of its turns (combat.md, part 1)
     aimed = _s(participant(combat, actor_id).get("strike_at"))

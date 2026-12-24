@@ -1244,7 +1244,7 @@ A last test, played by a person, is in section 19.
 - Gods or spirits acting by any rule. Miracles.
 - Barriers and hazards on the grid, and pushing: built later, as [fight-tactics.md](fight-tactics.md), 12 has them (`leaves` and `pushes` on an
   ability and on a creature's power).
-- Summoned creatures and drones: the same section, its step 9. Disarming (section 5).
+- Summoned creatures and drones: built later too, as the same section has them (its step 9). Disarming (section 5).
 - A network or spirit world with rooms of its own.
 - Powers that control a person's will, erase a memory or read a secret. What a power may do to a person outside a fight is what a check could.
 - Bringing back the dead.

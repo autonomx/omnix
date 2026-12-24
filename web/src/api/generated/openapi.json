@@ -19040,8 +19040,14 @@
       },
       "CreatureLeaves": {
         "additionalProperties": false,
-        "description": "What a creature's power leaves on the ground of a fight (fight-tactics.md, 12). Only a hazard: a barrier is an\nauthor's slip, told by its own code (``creature_findings``).",
+        "description": "What a creature's power leaves on the ground of a fight, or the creature it calls to fight beside it\n(fight-tactics.md, 12). A barrier is an author's slip, told by its own code (``creature_findings``).",
         "properties": {
+          "creature": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Creature",
+            "type": "string"
+          },
           "damage_max": {
             "anyOf": [
               {
@@ -19106,7 +19112,8 @@
           "kind": {
             "enum": [
               "barrier",
-              "hazard"
+              "hazard",
+              "summon"
             ],
             "title": "Kind",
             "type": "string"
@@ -19155,7 +19162,8 @@
           }
         },
         "required": [
-          "kind"
+          "kind",
+          "creature"
         ],
         "title": "CreatureLeaves",
         "type": "object"
@@ -70627,6 +70635,13 @@
             },
             "title": "Beside",
             "type": "array"
+          },
+          "called": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Called",
+            "type": "object"
           },
           "combat_active": {
             "title": "Combat Active",

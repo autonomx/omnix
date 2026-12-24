@@ -8,18 +8,20 @@ tree that has any. ``tree_notes`` refuses nothing: what an author should know of
 from __future__ import annotations
 
 from collections.abc import Mapping
+from types import SimpleNamespace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.interactions import gear, gear_items
 from app.apps.rpg.rules.player import tree as growth_tree
-from app.apps.rpg.rules.powers import bond, contract, harm, learning
+from app.apps.rpg.rules.powers import bond, contract, harm, learning, leavings
 
 from .lore_sections import lore_rows, polity_rows
 from .world_play_sections import WorldPlaySections
 
 TREE_NOTES = ("play_section_unknown_source", "play_section_unknown_power", "play_section_nobody_teaches",
-              "play_section_path_cannot_touch")  # they refuse nothing
+              "play_section_path_cannot_touch", "play_section_ability_summons_nobody",
+              "play_section_ability_summons_a_summoner")  # they refuse nothing
 
 # What the tree may ask for, as a model or an author is offered it.
 TOOLS = tuple(name for name, kind in gear.KINDS.items() if kind.family == gear.TOOL)
@@ -36,9 +38,24 @@ def creeds_of(canon: Mapping[str, Any]) -> dict[str, str]:
             if _s(row.get("id"))}
 
 
+def summonable(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The creatures a drafted power is offered to call (fight-tactics.md, 13): each kind of the world's, with its levels,
+    but one there is only one of, one with phases, and one that calls others itself."""
+    from app.apps.rpg.rules.creature_kinds import levels_of
+
+    from .play_section_checks import called_by
+    from .published_bestiary import bestiary_mechanics
+
+    creatures = bestiary_mechanics(SimpleNamespace(canon=canon, revision=1)).get("creatures", {})
+    return [{"id": creature, "name": _s(row.get("name"))[:80], "levels": list(levels_of(row))}
+            for creature, row in sorted(creatures.items())
+            if not called_by(row) and not row.get("unique") and not row.get("phases")]
+
+
 def tree_findings(canon: Mapping[str, Any], tree: Mapping[str, Any]) -> list[str]:
     """What a tree asks for that its world hasn't got: a tool, a supply or a device that is neither a kind of thing nor
-    one of its things; a tool there is only one of; a device that holds no uses; a creed or a patron nobody knows."""
+    one of its things; a tool there is only one of; a device that holds no uses; a creed or a patron nobody knows; a
+    creature it hasn't got, or one that calls others itself (fight-tactics.md, 12)."""
     items, people, creeds = _ids(canon, "items"), _ids(canon, "characters"), creeds_of(canon)
     world = {"gear_words": _d(canon.get("gear_words"))}
     errors: list[str] = []
@@ -59,14 +76,33 @@ def tree_findings(canon: Mapping[str, Any], tree: Mapping[str, Any]) -> list[str
             errors.append(f"{where}: its creed \"{creed}\" is not one of the world's")
         if (patron := bond.patron_of(row)) and patron not in people:
             errors.append(f"{where}: its patron \"{patron}\" is not one of the world's people")
+    for ability_id, creature, known in _summonings(canon, tree):
+        errors.append(f"ability {ability_id}: the creature it calls, \"{creature}\", " + (
+            "calls others by a power of its own: name one that doesn't" if known else "is not one of the world's: name one by its id"))
     return errors
+
+
+def _summonings(canon: Mapping[str, Any], tree: Mapping[str, Any]) -> list[tuple[str, str, bool]]:
+    """Each ability that calls a creature which can't come (fight-tactics.md, 12): the world hasn't got it, or, with the
+    mark, it has and that one can call others itself."""
+    from .play_section_checks import called_by
+    from .published_bestiary import bestiary_mechanics
+
+    calls = [(ability_id, leaves.creature) for ability_id, row in growth_tree.abilities(tree).items()
+             if (leaves := leavings.leaves_of(row)) is not None and leaves.summons and leaves.creature]
+    if not calls:
+        return []
+    creatures = bestiary_mechanics(SimpleNamespace(canon=canon, revision=1)).get("creatures", {})
+    return [(ability_id, creature, creature in creatures) for ability_id, creature in calls
+            if creature not in creatures or called_by(creatures[creature])]
 
 
 def tree_notes(canon: Mapping[str, Any], sections: WorldPlaySections, tree: Mapping[str, Any]) -> list[str]:
     """A watch that forbids, or a polity that distrusts, a source the tree doesn't have (the law then bars nothing); a
     teacher or a writing of a power it doesn't have, or one that has no finding; a power that has to be found and that
     nobody teaches or sells a writing of (play sells a plain one at the nearest stall); a path that fights by its powers
-    alone, none of which can touch a machine or an undead the world has."""
+    alone, none of which can touch a machine or an undead the world has; a power that calls a creature the world no
+    longer has, or one that now calls others (fight-tactics.md, 13)."""
     sources, abilities = set(contract.sources(tree)), growth_tree.abilities(tree)
     found = [f"play_section_unknown_source:watch:{row.location_id}" for row in sections.watch if set(row.forbids) - sources]
     found += [f"play_section_unknown_source:polity:{_s(row.get('id'))}" for row in polity_rows(canon)
@@ -80,6 +116,8 @@ def tree_notes(canon: Mapping[str, Any], sections: WorldPlaySections, tree: Mapp
             found += [f"play_section_unknown_power:{section}:{row_id}"] if held - set(abilities) else []
             ways |= held if section == "people" or row_id in sold else set()
     found += [f"play_section_nobody_teaches:progression:{ability_id}" for ability_id in sorted(wanted - ways)]
+    found += [f"play_section_ability_summons_{'a_summoner' if known else 'nobody'}:progression:{ability_id}"
+              for ability_id, _, known in _summonings(canon, tree)]
     return [*found, *_untouched(canon, tree)]
 
 
@@ -110,4 +148,4 @@ def _untouched(canon: Mapping[str, Any], tree: Mapping[str, Any]) -> list[str]:
     return found
 
 
-__all__ = ["SUPPLIES", "TOOLS", "TREE_NOTES", "creeds_of", "tree_findings", "tree_notes", "written"]
+__all__ = ["SUPPLIES", "TOOLS", "TREE_NOTES", "creeds_of", "summonable", "tree_findings", "tree_notes", "written"]

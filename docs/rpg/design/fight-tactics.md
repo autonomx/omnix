@@ -162,7 +162,7 @@ So for this side a calling never gives `hold`; only an author's `moves` does, an
 | `casts`, `foe_casting` | no: powers.md gives a guard none | its powers, against the foes. `foe_powers.joined` fits it out, and `fighting_for_the_hero` in `_turn_of`, `foe_powers` and `foe_casting` becomes "the other side" of whoever casts |
 | `_behaves`: fleeing, calling | no | no: it doesn't flee, and calls nobody |
 
-In a text fight a guard of the road does what they do today, roll for roll (scenario 15). Scenario 29. A creature summoned for the hero counts there as such a guard does: it is beside every foe (`distance.engaged`), and every second foe goes for the first of them (`others.target_of`). That is meant. Standing between is what a servant is for, and text has no other way to say it. Section 14 measures what it is worth.
+In a text fight a guard of the road does what they do today, roll for roll (scenario 15). Scenario 29. A creature summoned for the hero counts there as such a guard does: it is beside every foe (`distance.engaged`), and every third foe goes for the first of them, where every second one goes for a guard (`others.target_of`). That is meant. Standing between is what a servant is for, and text has no other way to say it. Section 14 measured what it is worth: with every second foe it was too much.
 
 **In a text fight** there is no `reaches`, `company` or `opposite`: a hand gets to whoever is `engaged`, which `engage`, `parted` and `fall_back` go on writing as they do now, and guarding and
 the flanking order work as they do today.
@@ -220,7 +220,7 @@ The list stays. On the map its words mean this:
 | `weakest`, `caster`, `avenge`, `protect` | The same one as today. But it leaves those beside it for them only if it can strike them this very turn and no more than one of the party would get a free blow; else it takes the nearest |
 | `pack` | The first of its kind still standing chooses, and the others follow. It chooses the one who stands **most alone**: the fewest of their own side within 2 squares, then the lowest share of health, then the party's order. One that can't get at that one by its next turn, or would draw more than one free blow on the way, takes the nearest |
 
-"The party" in this table is everyone who fights for the hero, the road's guards among them. The rule that every second foe goes for the first guard stays for text fights (section 3).
+"The party" in this table is everyone who fights for the hero, the road's guards among them. The rule that every second foe goes for the first guard, and every third for what the hero summoned, stays for text fights (section 3).
 
 ### Where: a habit
 
@@ -640,7 +640,7 @@ So the cost is ten short searches and one field for each goal that lies far off.
 | Does `keep_away` drag on? | No more than a third more rounds than the same foe fighting by `press` |
 | Does every fight end? | Each habit against each and against each role of a companion, in every room, a wall between them included: none lasts over 40 rounds, and no three rounds running pass without a blow, a shot or a power from anybody while both sides can get at each other |
 | What are reach 2 and a quick pace worth? | The figure goes into `ecology.toughness`. Measured: none is needed (section 21) |
-| What is a summoned creature worth, on the map and in text, where it draws every second foe? | The hero who summons wins no more than 10 in 100 oftener than the same hero using a power that strikes for the same price. If not, it draws every third foe in text, or its maker pays more |
+| What is a summoned creature worth, on the map and in text, where it draws some of the foes? | The hero who summons wins no more than 10 in 100 oftener than the same hero using a power that strikes for the same price. If not, it draws fewer foes in text, or its maker pays more. Measured: every third foe, not every second (section 21) |
 
 Numbers in sections 6 to 12 are to begin from. The ones that fail are changed, and this note with them.
 
@@ -754,7 +754,7 @@ Step 5 brings `moves` into the fight from the archetype alone. What an author, W
 12. A foe called in the middle of a fight, and no square free: it waits, and comes when one is.
 13. A fight on the map open since before the change, with a companion, a creature that holds and one that shoots: the upgrade gives the foes their habits and leaves their squares; the companion has a square when the next turn begins; the holder's place is where it stood; nobody loses a turn. Upgrading twice changes nothing more.
 14. The map can't be had any longer, with a barrier up and a summoned creature about: every fighter's square and the barrier go, the creature stays, and the fight goes on in text.
-15. A fight without a map: the same rolls and the same end as before this plan. A power that leaves a hazard is refused there and costs nothing; one that strikes and pushes strikes; one that summons summons, and every second foe goes for what was summoned.
+15. A fight without a map: the same rolls and the same end as before this plan. A power that leaves a hazard is refused there and costs nothing; one that strikes and pushes strikes; one that summons summons, and every third foe goes for what was summoned.
 16. A barrier of 10 health in a corridor, made in round 2: struck for 6 and then 5 it is gone; in another run left alone it is gone as round 5 begins, though its maker fell in round 3. A foe that can't get out of a fire without leaving the hero's reach stands in it through two of its turns: it is harmed twice, and not a third time when it is pushed about inside it.
 17. The last foe but its servant falls: the servant is gone and the fight is won.
 18. The hero opens a fight on the map with a sword blow at somebody right beside them: they stand where they stood. At somebody four squares off: they are walked up to them, once.
@@ -957,3 +957,22 @@ of section 13 need no bound, and there is no scenario 27.
 - **On the grid.** `harm` on a square is the most the first hazard on the way could take, as the campaign sets the damage the hero takes. A power's `wants` has a third word, `way`, for a barrier, and the squares for it come twice, once for each way. A card that only leaves something opens the aiming when the story shows the grid, and is sent as it is without one.
 - New kinds of entry in a fight's record: `ground_laid`, `ground_gone`, `ground_harm`, `barrier_struck` and `pushed`.
 - The growth tree's prompt is at version 9 with this step, and at 10 with the next.
+
+**Step 9, summoned creatures.** What the note left open, and what was taken:
+
+- **What it is worth**, measured as section 14 asks: the four standard fights at levels 1, 5 and 9, the hero using the power up to three times, 100 fights of each kind. The creature that is called has a third or a half of the health and harm of one that would be a match for the hero, or is that match.
+
+  | The hero wins, in 100 fights | On the map | In text |
+  |---|---|---|
+  | with a power that strikes, for the same price | 78 | 81 |
+  | calling one worth a third | 85 | 86 |
+  | calling one worth a half | 87 | 88 |
+  | calling a match | 92 | 90 |
+
+  In text the first try, where every second foe went for it, came to 11 above the power that strikes for a third, and 15 for a match. So **every third foe goes for it**. A guard of the road still draws every second.
+- **A finding for the owner:** a creature that is itself a match for the hero is worth 13 in 100 on the map, over the bound of 10. A dearer power hardly changes that: at 6 points instead of 4 it is 12. So the price stays, and the growth tree's prompt asks for a creature weaker than a hero of the tier. Nothing refuses a stronger one, since a world may want one.
+- A companion who is a scholar may learn to summon, as they may learn a power that harms an area.
+- Where several reasons keep a power from being used, "already used this turn" is said before "one at a time".
+- One whose maker is gone leaves with them, whether they fell, fled or yielded, and it never keeps a fight open. It leaves no spoils and no experience, teaches the bestiary nothing, and leads nobody.
+- One for whom no square is free waits off the map: it isn't struck, and comes beside its maker when a square is.
+- **On the grid** it has a broken ring, and its title says who called it ("Bram, called by Mira"). The view has `called` for that, from the creature to its maker.

@@ -194,9 +194,11 @@ def in_hand(combat: Mapping[str, Any], actor_id: str) -> list[str]:
 
 def shoots_now(combat: Mapping[str, Any], actor_id: str) -> bool:
     """Whether one who strikes with attacks of their own shoots from where they stand: beside somebody they use their
-    blows, if they have any, and otherwise their shots (fight-tactics.md, 10)."""
+    blows, if they have any, and otherwise their shots (fight-tactics.md, 10). A creature that fights for the hero in a
+    text fight stands beside every foe (12)."""
     row = participant(dict(combat), actor_id)
-    return ranged_foe(row) and not (strikes_too(row) and in_hand(combat, actor_id))
+    beside = row.get("summoned_by") and not on_the_grid(combat) and not is_foe(combat, actor_id)
+    return ranged_foe(row) and not (strikes_too(row) and (beside or in_hand(combat, actor_id)))
 
 
 def in_reach(combat: Mapping[str, Any], actor_id: str) -> bool:

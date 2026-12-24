@@ -3,19 +3,19 @@ their turn, or by the hero's order, on whom, and what comes of it. One a turn, e
 their row), paid for in points; what an area catches goes by who stands beside whom. On the map (``ground``) a power goes
 as far as its range and their sight from the square they stand on (fight-tactics.md, 8), and an area by its squares
 (11); who walks for one is ``members``'. One that leaves something lies on squares, so it is for a map (12): fire they
-lay by themselves, a barrier only when the hero tells them to.
+lay by themselves, a barrier only when the hero tells them to. A creature they call comes on the map and off it.
 
 What they may have is ``rules/party/member_powers``'; the blow is the fight's own (``blows``)."""
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import MemberPowerUsed, StateChange
 from app.apps.rpg.rules import ability_use, rolls
-from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, ground_harm, laying, shooting
+from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, ground_harm, laying, shooting, summoning
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import blow_price, member_accuracy, member_power_dice, member_shoots
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, living_party_ids, participant
@@ -38,6 +38,12 @@ class Use:
     effect: ability_use.FightEffect
     price: int
     shoots: bool = False  # the weapon that would carry it is one that shoots
+    servant: Mapping[str, Any] | None = None  # the creature it calls, as it would come
+
+    @property
+    def summons(self) -> bool:
+        """Whether calling a creature to fight for them is all it does."""
+        return self.effect.only_leaves and self.effect.leaves is not None and self.effect.leaves.summons
 
     @property
     def ability_id(self) -> str:
@@ -74,13 +80,23 @@ def left_to_them(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor
         return []
     spent, weapon = set(map(_s, _l(row.get("powers_used")))), blow_price(simulation, actor_id)
     simulation, shoots = as_paid(simulation, combat), member_shoots(simulation, actor_id)
-    uses = [Use(ability, ability_use.in_fight(ability), ability_use.price(ability, weapon), shoots)
+    uses = [_with_servant(simulation, combat, actor_id, Use(ability, ability_use.in_fight(ability), ability_use.price(ability, weapon), shoots))
             for ability in member_powers.held(simulation, actor_id)
             if not member_powers.turned_on_them(simulation, actor_id, _s(ability.get("ability_id")))
             and not things.missing(simulation, ability, actor_id)]
     squares = distance.on_the_grid(combat)
-    return [use for use in uses if use.ability_id not in spent and (use.aimed or use.mends or use.lays and squares)
+    return [use for use in uses if use.ability_id not in spent
+            and (use.aimed or use.mends or (use.servant is not None if use.summons else use.lays and squares))
             and (points is None or use.price <= points)]
+
+
+def _with_servant(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id: str, use: Use) -> Use:
+    """A power that calls a creature, with the one that would come; as it is while one of theirs still stands, or where
+    the world has none (fight-tactics.md, 12)."""
+    if not use.summons or summoning.servant_of(combat, actor_id):
+        return use
+    leaves = use.effect.leaves
+    return replace(use, servant=summoning.made(simulation, combat, actor_id, leaves.creature) if leaves else None)
 
 
 def as_paid(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -174,8 +190,9 @@ def _by_themselves(combat: Mapping[str, Any], actor_id: str, role: str, target_i
     preparing = [foe for foe in foes if foe_powers.preparing(participant(dict(combat), foe))]
     strikes = [use for use in uses if use.aimed and use.effect.strikes]
     others = [use for use in uses if use.aimed and not use.effect.strikes]
-    fires = [use for use in uses if use.lays and not use.barrier]
+    fires = [use for use in uses if use.lays and not use.barrier and not use.summons]
     yield from ((use, hurt) for use, hurt in mending(combat, uses) if not out_of_range(combat, actor_id, hurt, use, ground))
+    yield from ((use, actor_id) for use in uses if use.summons and on_whom(combat, actor_id, use, "", "", ground))
     for use in strikes:
         power = use.effect.power
         if power and power.area and target_id in foes and can_strike(combat, actor_id, target_id, use, ground):
@@ -213,6 +230,8 @@ def on_whom(combat: Mapping[str, Any], actor_id: str, use: Use, named: str, targ
     that mends is walked for (``members``), so how far off its one stands is not asked here."""
     if use.barrier:  # before whom, or against which foe
         return (named or "player") if shields(combat, actor_id, use, named, ground)[0] else ""
+    if use.summons:  # it comes to their own side, whoever is named
+        return actor_id if use.servant is not None and summoning.has_room(combat, ground, use.servant) else ""
     if use.mends:
         party = living_party_ids(dict(combat))
         if named:
@@ -307,7 +326,7 @@ def act(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[
         ended = _let_off(simulation, combat, conditions, actor_id, whom, use, blows, after, ground)
         if ended:
             return left, True, ended
-    laying.lays(combat, ground, actor_id, use.effect.leaves, use.ability_id, log["ability"], lies, blows)
+    laying.lays(simulation, combat, ground, actor_id, use.effect.leaves, use.ability_id, log["ability"], lies, blows)
     return left, True, ""
 
 

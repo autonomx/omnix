@@ -6,9 +6,10 @@ by players who differ in one habit each. The scripts have no rules of their own:
 rule, so a table says how the game plays as it is today. ``rpg_tactics_baseline.json`` holds what the game before that
 plan gave; ``bands`` shows each fight beside it, by the habit that did best.
 
-``habits`` puts each way foes have of moving (section 6) before each player.
+``habits`` puts each way foes have of moving (section 6) before each player, ``worth`` asks what a size, a reach and a
+pace are worth, and ``called`` what a creature is that the hero calls (section 12), beside a power that strikes.
 
-    python scripts/rpg_tactics_sim.py [seeds] [table ...]     # tables: bands habits
+    python scripts/rpg_tactics_sim.py [seeds] [table ...]     # tables: bands habits worth called
     python scripts/rpg_tactics_sim.py [seeds] --write-baseline
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ from __future__ import annotations
 import json
 import sys
 from collections.abc import Callable, Mapping, Sequence
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +27,7 @@ for path in (ROOT / "src", ROOT / "scripts"):
         sys.path.insert(0, str(path))
 
 from rpg_points_sim import (  # noqa: E402
+    FOE,
     Row,
     _blows,
     _standing,
@@ -35,9 +38,14 @@ from rpg_points_sim import (  # noqa: E402
     grid_fight,
     map_fight_by,
     summary,
+    text_fight,
     weapon,
 )
 
+from app.apps.rpg.foundation.state import reduce  # noqa: E402
+from app.apps.rpg.rules import ability_use  # noqa: E402
+from app.apps.rpg.rules.combat import summoning  # noqa: E402
+from app.apps.rpg.rules.combat.fight import fight  # noqa: E402
 from tests.support.rpg_grid import GridFight  # noqa: E402
 
 BASELINE = Path(__file__).with_name("rpg_tactics_baseline.json")
@@ -226,6 +234,88 @@ def _by_worth(rows: Sequence[Row]) -> None:
         print(f"    {name:<22} win {won:.3f}  left {left:.3f}  rounds {rounds:.1f}  longest {max(row['longest'] for row in mine)}")
 
 
+# -- a creature the hero calls -------------------------------------------------------------------------------------------
+CALLED = "creature:called"
+USES = 3  # what a pool pays for in one fight, at the prices the shipped trees ask
+# What the shipped trees' powers that strike do at a level (section 13), and how many turns go by until the next.
+STRIKES = {1: (-14, 2), 5: (-20, 3), 9: (-32, 6)}
+# How much of what stands against a hero of the level the called one is: one of three of a kind, one of two, a match.
+CALLS = {"a third": 3, "a half": 2, "a match": 1}
+HELPS = ("nothing", "strikes", *CALLS)
+
+
+def _power(help_: str, level: int) -> Row:
+    row = {"ability_id": "power:sim", "name": "Power", "kind": "active", "power": "magic", "cooldown_turns": STRIKES[level][1], "points": 4}
+    if help_ == "strikes":
+        return {**row, "harm": "heat", "carried_by": "itself", "effect_ops": [
+            {"op": "resource_delta", "resource": "hp", "target": "enemy", "amount": STRIKES[level][0]}]}
+    return {**row, "effect_ops": [], "leaves": {"kind": "summon", "creature": CALLED}}
+
+
+def called_row(asked: tuple[str, str, int, int, int, int]) -> Row:
+    """One standard fight, on open ground or in text, by a hero who strikes, and first uses their power when it is ready:
+    one that strikes, one that calls a creature, or none."""
+    help_, where, level, members, many, seeds = asked
+    power = _power(help_, level)
+    command = {"ability": ability_use.in_fight(power), "ability_name": "Power", "cost": 4}
+
+    def ready(combat: Mapping[str, Any], turn: int, used: list[int]) -> bool:
+        return (help_ != "nothing" and len(used) < USES and (not used or turn - used[-1] >= STRIKES[level][1] + 1)
+                and (help_ == "strikes" or not summoning.servant_of(combat, "player")))
+
+    def one(seed: int) -> Row:
+        used: list[int] = []
+        made = document(level, foe_of(level, many, members), weapon(4), members=members)
+        made["simulation_state"]["campaign_mechanics"]["creatures"][CALLED] = {
+            **foe_of(level, CALLS.get(help_, 1), 0), "definition_id": CALLED, "name": "Called"}
+        if where == "map":
+            def plays(play: GridFight, turn: int) -> None:
+                if ready(play.combat, turn, used):
+                    nearest = min(_standing(play), key=lambda foe: max(abs(a - b) for a, b in zip(play.who(foe)["cell"], play.field.hero, strict=True)))
+                    if not play.do("ability", nearest if help_ == "strikes" else "", **command).refused:
+                        used.append(turn)
+                _blows(play)
+            return map_fight_by(grid_fight(made, seed, FOES_AT[:many], rows=ROOMS["open"], hero=HERO_AT), plays)
+
+        def says(combat: Mapping[str, Any], turn: int) -> Sequence[Row]:
+            if not ready(combat, turn, used):
+                return ()
+            used.append(turn)
+            return ({"action": "ability", **command},)
+        return text_fight(_met_in_text(made, seed, many), seed, says)
+
+    runs = [one(seed) for seed in range(seeds)]
+    return {"help": help_, "where": where, "level": level, "members": members, "foes": many, **summary(runs)}
+
+
+def _met_in_text(made: Row, seed: int, many: int) -> Row:
+    """A fight without squares that has just begun, against ``many`` of the kind."""
+    met = fight(made["simulation_state"], action="confront", target_ref=FOE, turn_key=f"{seed}")
+    assert met is not None
+    made, _ = reduce(made, met.changes)
+    combat = made["simulation_state"]["combat_state"]
+    first = next(key for key, row in combat["participants"].items() if row.get("side") == "enemy")
+    for index in range(2, many + 1):
+        name = f"{first.rsplit(':', 1)[0]}:{index}"
+        combat["participants"][name] = {**deepcopy(combat["participants"][first]), "actor_id": name}
+        combat["initiative_order"].append({"actor_id": name, "initiative": -index, "roll": 1, "bonus": 0})
+    return made
+
+
+def _called(seeds: int) -> list[tuple[Any, ...]]:
+    return [(help_, where, level, members, many, seeds) for help_ in HELPS for where in ("map", "text") for level in LEVELS
+            for members, many in STANDARD]
+
+
+def _by_help(rows: Sequence[Row]) -> None:
+    """What each help is worth on the map and in text: fights won, and the hero's health left."""
+    for where in ("map", "text"):
+        for help_ in HELPS:
+            mine = [row for row in rows if (row["where"], row["help"]) == (where, help_)]
+            won, left = (sum(row[key] for row in mine) / len(mine) for key in ("won", "left"))
+            print(f"    {where:<5} {help_:<9} win {won:.3f}  left {left:.3f}   {'  '.join(f'''{row['won']:.2f}''' for row in mine)}")
+
+
 def best(rows: Sequence[Row]) -> dict[str, Row]:
     """The habit that won most often in each standard fight, by its name."""
     found: dict[str, Row] = {}
@@ -237,8 +327,9 @@ def best(rows: Sequence[Row]) -> dict[str, Row]:
 
 
 TABLES: dict[str, tuple[Callable[[Any], Row], Callable[[int], list[tuple[Any, ...]]]]] = {
-    "bands": (band_row, _bands), "habits": (habit_row, _habits), "worth": (worth_row, _worths)}
-SHOWN = {"bands": lambda rows: _against_the_baseline(rows), "habits": _by_habit, "worth": _by_worth}
+    "bands": (band_row, _bands), "habits": (habit_row, _habits), "worth": (worth_row, _worths),
+    "called": (called_row, _called)}
+SHOWN = {"bands": lambda rows: _against_the_baseline(rows), "habits": _by_habit, "worth": _by_worth, "called": _by_help}
 
 
 def measure(name: str, *, seeds: int, jobs: int = 1) -> list[Row]:

@@ -23,19 +23,21 @@ class TacticalEntry(TacticalPosts):
               struck: str = "") -> bool:
         """A square for each one of the fight who has none yet: first the foes that hold a place, each its own, and
         before them the leader they hold it for; then those who fight for the hero, about them; then the foes that stand
-        beside somebody, beside them; then the other foes, where they can't walk up and strike this turn. The one the
-        hero ``struck`` by hand stays beside them, whatever its habit. One that finds none waits. ``leaving``: at the end
-        of a turn, when no foe is on the field and none can be given a square, the fight leaves the map for good. Whether
-        it changed."""
+        beside somebody, beside them; then the other foes, where they can't walk up and strike this turn; and last
+        whoever was called, near whoever called them (section 12). The one the hero ``struck`` by hand stays beside
+        them, whatever its habit. One that finds none waits. ``leaving``: at the end of a turn, when no foe is on the
+        field and none can be given a square, the fight leaves the map for good. Whether it changed."""
         if combat.get("off_grid"):
             return False
         rows = _d(combat.get("participants"))
         fighting = [actor for actor in distance.in_turn_order(combat) if actor != "player"
                     and distance.in_the_fight(_d(rows.get(actor)))]
+        called = [actor for actor in fighting if _s(rows[actor].get("summoned_by")) and cell_of(rows[actor]) is None]
+        fighting = [actor for actor in fighting if actor not in called]
         new = [actor for actor in fighting if cell_of(_d(rows.get(actor))) is None]
         foes = [actor for actor in fighting if distance.is_foe(combat, actor)]
         placed = self._stand_where_they_were(combat, [actor for actor in foes if actor not in new], struck)
-        if not new:
+        if not new and not called:
             return placed
         foes = [actor for actor in foes if actor in new]
         for actor in new:
@@ -55,12 +57,27 @@ class TacticalEntry(TacticalPosts):
         for actor in foes:
             if cell_of(rows[actor]) is None:
                 placed = self._put(rows[actor], self._out_of_reach(combat, actor)) or placed
+        for actor in called:
+            self._stoops_in(combat, rows[actor], actor)
+            placed = self._put(rows[actor], self.near_its_maker(combat, rows[actor])) or placed
         if self.foes(combat):
             combat["on_grid"] = True
         elif leaving:
             distance.leave_the_grid(combat)
             return True
         return placed
+
+    def near_its_maker(self, combat: Mapping[str, Any], row: Mapping[str, Any], *, within: int = 0) -> GridPoint | None:
+        """The free square a creature somebody called would stand on: the nearest to them by way, however far that is, or
+        none while they have no square. ``within``: only one so many squares from them (section 12)."""
+        maker, actor = self.bodies(combat).get(_s(row.get("summoned_by"))), _s(row.get("actor_id"))
+        if not maker:
+            return None
+        there = {**combat, "participants": {**_d(combat.get("participants")), actor: row}}
+        toward, size = self.bare(maker[0]), self.size_of(row)
+        cells = [cell for cell in self._free(there, actor, toward)
+                 if not within or self.gap(body_at(cell, size), maker) <= within]
+        return self._nearest(cells, toward.cost, maker[0])
 
     def _stoops_in(self, combat: Mapping[str, Any], row: dict[str, Any], actor: str) -> None:
         """One too big for every place there is comes in stooping, on one square (section 9)."""

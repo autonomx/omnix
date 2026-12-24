@@ -128,19 +128,21 @@ def beaten(simulation: Mapping[str, Any], combat: Mapping[str, Any], drops: Mapp
 def learned(combat: Mapping[str, Any], log_start: int,
              report: Mapping[str, Any]) -> list[StateChange]:
     """What the hero's blows this turn taught of a kind (enemies.md, 13b): a weakness struck, a material resisted.
-    A boss's phase laying its weakness bare teaches nothing by itself."""
+    A boss's phase laying its weakness bare teaches nothing by itself, and one that was called (fight-tactics.md, 12)
+    teaches nothing at all."""
     notes: dict[str, dict[str, Any]] = {}
     for entry in map(_d, _l(combat.get("combat_log"))[log_start:]):
         target = participant(dict(combat), _s(entry.get("target_id")))
         kind = _s(target.get("definition_id"))
-        if not kind or _s(entry.get("actor_id")) != "player" or _s(target.get("side")) != "enemy":
+        if (not kind or _s(entry.get("actor_id")) != "player" or _s(target.get("side")) != "enemy"
+                or target.get("summoned_by")):
             continue
         if _s(entry.get("kind")) == "weakness" and _s(entry.get("weakness")):
             notes.setdefault(kind, {})["learned"] = _s(entry["weakness"])
         if entry.get("resisted") is True and _s(entry.get("material")):
             notes.setdefault(kind, {})["resisted"] = [_s(entry["material"])]
     target = participant(dict(combat), _s(report.get("target_id")))
-    if _s(report.get("weakness_struck")) and _s(target.get("definition_id")):  # a weakness that felled it, too
+    if _s(report.get("weakness_struck")) and _s(target.get("definition_id")) and not target.get("summoned_by"):  # a weakness that felled it, too
         notes.setdefault(_s(target["definition_id"]), {})["learned"] = _s(report["weakness_struck"])
     return [EcologyAdvanced(bestiary=notes)] if notes else []
 

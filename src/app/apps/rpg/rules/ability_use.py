@@ -343,7 +343,13 @@ def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> st
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
     combat = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(document))))
     fighting = combat.get("active") is True
-    if contract.only_leaves(ability) and not (fighting and distance.on_the_grid(combat)):
+    leaves = leavings.leaves_of(ability) if contract.only_leaves(ability) else None
+    if leaves is not None and leaves.summons:  # it needs a fight, and no squares; whether there is room is the turn's to ask
+        from app.apps.rpg.rules.combat import summoning
+
+        return (summoning.why_not(_d(_sections.simulation_state_of(document)), combat, "player", leaves, _s(ability.get("name")))
+                if fighting else f"There is no fight to use {_s(ability.get('name'))} in.")
+    if leaves is not None and not (fighting and distance.on_the_grid(combat)):
         name = _s(ability.get("name"))
         return f"There is no ground marked out in this fight for {name} to lie on." if fighting else f"There is no fight to use {name} in."
     if fighting and (waits := waits_for_peace(ability)):

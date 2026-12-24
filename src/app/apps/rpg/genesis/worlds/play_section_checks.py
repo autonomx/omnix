@@ -115,6 +115,14 @@ def power_notes(sections: WorldPlaySections, tree: Mapping[str, Any]) -> list[st
     return found
 
 
+def called_by(creature: Mapping[str, Any]) -> list[str]:
+    """The creatures one's powers call to fight beside it (fight-tactics.md, 12)."""
+    from app.apps.rpg.rules.powers import leavings
+
+    leaves = [leavings.leaves_of(power) for power in map(_mapping, _rows(creature.get("powers")))]
+    return [left.creature for left in leaves if left is not None and left.summons]
+
+
 def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
     """A creature whose attacks, in its worst whole turn, do more than its level's band holds (action-points.md, 6):
     worked out with the fight's own rule, at each level it can be met at, before what its build, rank or phase adds
@@ -122,7 +130,8 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
     attacks isn't checked for that. A power prepared in the open does three times that top at most, and twice at least
     when its damage is all that has it prepared (powers.md, 7). One that is to keep away, always or in a phase, has a
     shot (fight-tactics.md, 13): its name and its traits count, which stand in its lore. None of its powers leaves a
-    barrier: no creature puts one up (Q-961)."""
+    barrier: no creature puts one up (Q-961). One it calls to fight beside it is a creature of the world, and calls
+    none of its own (12)."""
     from types import SimpleNamespace
 
     from app.apps.rpg.rules.budgets import budget
@@ -140,7 +149,8 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
         return []
     world = {"world_model": {"budgets": [row.model_dump(mode="json") for row in sections.budgets]}}
     found: list[str] = []
-    for creature_id, row in bestiary_mechanics(SimpleNamespace(canon=canon, revision=1)).get("creatures", {}).items():
+    creatures = bestiary_mechanics(SimpleNamespace(canon=canon, revision=1)).get("creatures", {})
+    for creature_id, row in creatures.items():
         if creature_id not in named:
             continue
         extra = max(0, int(RANK_TABLE[rank_of(row)]["damage"]))
@@ -148,6 +158,9 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
         wrong = {"creature_keeps_away_without_a_shot"} if keeps_away_without_a_shot(row) else set()
         if any((left := leavings.leaves_of(power)) and left.barrier for power in map(_mapping, _rows(row.get("powers")))):
             wrong.add("creature_power_leaves_a_barrier")
+        for called in called_by(row):
+            wrong |= {"summon_unknown_creature"} if called not in creatures else (
+                {"summon_summons"} if called_by(creatures[called]) else set())
         for level in range(low, high + 1):
             met = {**row, **numbers_at(row, level)}
             top = budget(world, level).creature.damage_max.high + extra

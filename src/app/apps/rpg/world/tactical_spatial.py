@@ -132,6 +132,11 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
         # (fight-tactics.md, 15): the screen works out neither.
         "ally_actor_ids": [actor_id for actor_id in for_the_hero(combat) if actor_id != "player"],
         "beside": [foe for foe in living_enemy_ids(dict(combat)) if gets_to(combat, foe, "player")],
+        # Who was called into the fight, by whom: their mark on the map (fight-tactics.md, 12).
+        "called": {
+            str(actor_id): hero if row["summoned_by"] == "player" else str(row["summoned_by"])
+            for actor_id, row in participants.items() if isinstance(row, Mapping) and row.get("summoned_by")
+        },
         "locked": _locked(participants),  # be off them by then
         "ground": _ground(combat),
         # The fight's foes by name: their ids are the fight's own ("enemy:creature-echo-wolf:1").

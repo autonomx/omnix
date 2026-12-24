@@ -129,6 +129,7 @@ class RpgGridTacticalBody(_PointsFrom, total=False):
     hostile_actor_ids: list[str]
     ally_actor_ids: list[str]
     beside: list[str]
+    called: dict[str, str]
     locked: list[RpgGridLocked]
     ground: list[RpgGridGround]
     squares: list[RpgGridSquareBody]

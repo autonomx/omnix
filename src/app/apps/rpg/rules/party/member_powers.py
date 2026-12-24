@@ -30,7 +30,7 @@ FITS: dict[str, frozenset[str]] = {
 
 def does(ability: Mapping[str, Any]) -> frozenset[str]:
     """What a power does, of the things a calling may learn: ``shields`` is a barrier it leaves on a fight's ground and
-    ``leaves`` a hazard (fight-tactics.md, 12)."""
+    ``leaves`` a hazard, or a creature it calls (fight-tactics.md, 12)."""
     power = contract.power_of(ability)
     if power is None:
         return frozenset()
@@ -39,7 +39,7 @@ def does(ability: Mapping[str, Any]) -> frozenset[str]:
     found = {"strikes": power.strikes, "weakens": contract.aimed_at_a_foe(ability) and not power.strikes,
              "finds": bool(power.finds), "opens": bool(power.opens), "mends": heals or bool(contract.clears(ability)),
              "shields": power.leaves is not None and power.leaves.barrier,
-             "leaves": power.leaves is not None and power.leaves.hazard}
+             "leaves": power.leaves is not None and not power.leaves.barrier}
     return frozenset(name for name, does_it in found.items() if does_it)
 
 

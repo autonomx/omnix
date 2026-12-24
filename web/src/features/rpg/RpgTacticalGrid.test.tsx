@@ -241,6 +241,16 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     } as unknown as RpgGridView;
   })();
 
+  it('marks a creature that was called into the fight, and says who called it', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue({
+      ...PARTY_FIGHT, tactical: { ...PARTY_FIGHT.tactical, called: { 'npc:bram': 'npc:mira' } },
+    } as unknown as RpgGridView);
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={vi.fn()} playerActorId={PLAYER} />);
+    await screen.findByText('Your turn');
+    expect(container.querySelectorAll('.rpg-grid-token-called')).toHaveLength(1);
+    expect(container.querySelector('[data-actor="npc:bram"] title')).toHaveTextContent('Bram, called by Mira');
+  });
+
   it('knows a big foe on every one of its squares (fight-tactics.md, scenario 46)', async () => {
     const ogre = { actor_id: 'enemy:wolf', cell: [2, 2], facing: 'south', footprint_width: 2, footprint_height: 2, hidden: false };
     vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue({
