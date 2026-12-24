@@ -26,14 +26,14 @@ RULE_NODES = [
     node("combat", "Combat & creatures", "rules",
          "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points "
          "(points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
-         "and spoils; "
+         "and spoils; what a companion does about their own square on a map (members.py); "
          "abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
          [A + "rules/combat/", A + "rules/ability_use.py", A + "rules/creature_kinds.py", A + "rules/designs.py",
           A + "rules/ecology.py", A + "rules/groups.py", A + "rules/loot.py", A + "rules/ranks.py", A + "rules/wayside.py",
           A + "rules/wayside_cards.py"],
          key_files=[A + "rules/combat/fight.py", A + "rules/combat/points.py", A + "rules/ability_use.py", A + "rules/wayside.py"],
-         tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_encounters.py"],
-         docs=["docs/rpg/design/combat.md", "docs/rpg/design/action-points.md", "docs/rpg/design/ammunition.md", "docs/rpg/design/edge-reactions-and-sustain.md",
+         tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_companions_on_the_grid.py", "src/tests/unit/rpg/test_encounters.py"],
+         docs=["docs/rpg/design/combat.md", "docs/rpg/design/fight-tactics.md", "docs/rpg/design/action-points.md", "docs/rpg/design/ammunition.md", "docs/rpg/design/edge-reactions-and-sustain.md",
                "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md"]),
     node("powers", "Powers", "rules",
          "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is "

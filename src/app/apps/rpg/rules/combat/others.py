@@ -28,6 +28,7 @@ from app.apps.rpg.rules.combat import (
     foe_powers,
     hero_turn,
     lost_turns,
+    members,
     nerve,
     points,
     quickened,
@@ -35,7 +36,14 @@ from app.apps.rpg.rules.combat import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.blows import phase_entered, strike
-from app.apps.rpg.rules.combat.fighters import ALLY, PERSON_NUMBERS, blow_price, calling_numbers, in_fight_size
+from app.apps.rpg.rules.combat.fighters import (
+    ALLY,
+    PERSON_NUMBERS,
+    blow_price,
+    calling_numbers,
+    in_fight_size,
+    member_shoots,
+)
 
 
 # A creature acting as its kind does (encounters.md): one that flees when hurt tries once, below this share of its
@@ -250,7 +258,7 @@ def _nothing_to_do(simulation: Mapping[str, Any], combat: dict[str, Any], actor_
         return False
     if party:
         return companion_powers.chosen(simulation, combat, actor_id, role, member_target(combat, actor_id, role),
-                                       points.foes(actor, least=blow_price(simulation, actor_id))) is None
+                                       points.foes(actor, least=blow_price(simulation, actor_id)), ground=ground) is None
     return not foe or not foe_powers.preparing(actor) and not _within_its_powers(combat, ground, actor_id, points.foes(actor))
 
 
@@ -297,22 +305,29 @@ def _turn_of(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
         return ""
     foe = _s(actor.get("side")) == "enemy"
     role = member_role_of(simulation, actor_id) if _s(actor.get("side")) == "party" else ""
-    target_id = _aimed(combat, actor_id, role, ground, quiet=missed is not None, blows=blows)
+    on_map = bool(role) and ground is not None and distance.on_the_grid(combat)
+    target_id = "" if on_map else _aimed(combat, actor_id, role, ground, quiet=missed is not None, blows=blows)
     pinned = afflictions.has(actor, "pinned")
+
+    def after() -> str:
+        blows.extend(nerve.tested(combat))
+        return settle(combat)
+
     if missed is not None:
         blows.append(missed)
         return ""
     actor.pop("reacted", None)
+    actor.pop("struck_by_hand", None)
     if distance.waiting(combat, actor_id):  # the field has no square for it yet
         return ""
+    if on_map:  # whom, where and in what order is their own (fight-tactics.md, 8)
+        return members.turn(simulation, combat, conditions, ground, actor_id, role, blows, after,
+                            lambda whom, points_left, shoots: _strikes(simulation, combat, conditions, actor_id, whom, role,
+                                                                       points_left, shoots, blows, ground))
     if actor.get("breaking") and not pinned:  # its nerve broke: it tries to flee (combat.md, 2)
         blows.extend(walking.as_it_flees(simulation, combat, conditions, actor_id))
         if distance.in_the_fight(actor):
             blows.append(nerve.flee(combat, actor_id, unengaged=not distance.engaged_with(combat, actor_id)))
-        blows.extend(nerve.tested(combat))
-        return settle(combat)
-
-    def after() -> str:
         blows.extend(nerve.tested(combat))
         return settle(combat)
 
@@ -526,18 +541,11 @@ def target_of(combat: dict[str, Any], actor_id: str, ground: Any = None) -> str:
 def member_role_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """A member's role this turn (combat.md, part 1): from their calling and the weapon they hold. One with a power that
     mends uses it before their role is asked (``companion_powers``), and acts by their weapon's role otherwise."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-    from app.apps.rpg.rules.party.members import member
-
     person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
     numbers = calling_numbers(person)
     rank = next(name for name, row in PERSON_NUMBERS.items() if row is numbers)
-    inventory = _d(_d(member(simulation, npc_id)).get("inventory"))
-    held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
-    weapon = held.get(_s(_d(inventory.get("equipment")).get("weapon")), {})
-    tags = {*map(_s, _l(weapon.get("tags"))), *map(_s, _l(item_equipment(weapon).get("tags")))} if weapon else set()
-    ranged = "ranged" in tags or bool(set(_s(weapon.get("name")).casefold().split()) & {"bow", "crossbow", "sling"})
-    return member_role({**person, "role": person.get("role") or ""}, ranged=ranged, heals=False, numbers_rank=rank)
+    return member_role({**person, "role": person.get("role") or ""}, ranged=member_shoots(simulation, npc_id), heals=False,
+                       numbers_rank=rank)
 
 
 __all__ = ["CALL_CHANCE", "CALL_SHARE", "DOWN_ROUNDS", "FLEE_SHARE", "SCAVENGER_FLEE_SHARE", "advance", "flee_below",

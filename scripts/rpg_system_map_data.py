@@ -417,12 +417,14 @@ NODES = [
          "grounds), session-scoped map definitions from the world graph, grid map instances and their events, map "
          "actions, observers and fog, overlays, the ground a fight stands on: who has which square and who comes on "
          "(tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), everyone else's walks "
-         "(tactical_walks.py) and the hero's own (tactical_field.py).",
+         "(tactical_walks.py), where a companion may be sent and what they walk for (tactical_members.py), and the "
+         "hero's own (tactical_field.py).",
          [A + "world/map_*", A + "world/tactical_*", A + "world/grid_runtime_performance*", A + "world/persistence/"],
          key_files=[A + "world/map_world_integration.py", A + "world/map_drawn.py", A + "world/map_atlas.py",
                     A + "world/map_instance_runtime.py", A + "world/map_actions.py", A + "world/tactical_spatial.py"],
          tests=["src/tests/unit/rpg/test_drawn_maps.py", "src/tests/unit/rpg/test_interior_grid.py",
-                "src/tests/unit/rpg/test_fight_on_the_grid.py", "src/tests/unit/rpg/test_fight_squares.py"],
+                "src/tests/unit/rpg/test_fight_on_the_grid.py", "src/tests/unit/rpg/test_fight_squares.py",
+                "src/tests/unit/rpg/test_grid_orders.py"],
          docs=["docs/rpg/design/maps.md", "docs/rpg/design/fight-tactics.md"]),
     node("environment", "Time, weather & seasons", "world",
          "The one in-game clock (the simulation's environment) and its narration guardrails; the weather as rules "

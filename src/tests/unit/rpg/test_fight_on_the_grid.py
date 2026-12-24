@@ -208,8 +208,8 @@ def test_the_grid_marks_each_square_with_its_price_a_blow_from_it_and_the_blows_
     play = _grid((5, 4), (6, 4))
     squares, targets = _marked(play)
     assert targets == [T1] and (5, 4) not in squares and (6, 4) not in squares
-    assert squares[(5, 5)] == {"cell": [5, 5], "cost": 1, "strikes": True, "blows": 0}  # still beside it
-    assert squares[(2, 4)] == {"cell": [2, 4], "cost": 3, "strikes": False, "blows": 1}
+    assert squares[(5, 5)] == {"cell": [5, 5], "cost": 1, "strikes": True, "blows": 0, "leaves_guard": []}  # still beside it
+    assert squares[(2, 4)] == {"cell": [2, 4], "cost": 3, "strikes": False, "blows": 1, "leaves_guard": []}
     for cell, row in squares.items():  # what it says is what the fight does
         asked = _grid((5, 4), (6, 4)).do("step", to=cell)
         assert len(asked.asks) == row["blows"] and (asked.asks or not asked.refused)

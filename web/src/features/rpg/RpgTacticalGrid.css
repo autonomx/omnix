@@ -151,6 +151,31 @@
     stroke-width: 2;
   }
 
+  /* Where the chosen companion may be sent to hold, who is chosen, and whom a power reaches (fight-tactics.md, 15). */
+  .rpg-grid-hold {
+    fill: color-mix(in srgb, var(--c-green-650) 34%, transparent);
+    pointer-events: none;
+    stroke: var(--c-green-650);
+    stroke-width: 2;
+  }
+
+  .rpg-grid-token-aimed .rpg-grid-token-disc {
+    stroke: var(--c-green-650);
+    stroke-width: 5;
+  }
+
+  .rpg-grid-token-chosen .rpg-grid-token-disc {
+    stroke: var(--c-amber-670);
+    stroke-width: 6;
+  }
+
+  .rpg-grid-orders {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
   .rpg-grid-draws {
     fill: var(--c-red-560);
     font-size: 15px;

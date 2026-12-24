@@ -146,6 +146,15 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     if kind == "approach":
         target = fighter_name(combat_state, safe_str(entry.get("target_id")) or "player", subject=False)
         return f"{who} runs at {target}, {_squares(entry)} nearer."
+    if kind == "step" and who != "You":  # a companion over the map (fight-tactics.md, 8)
+        whom = fighter_name(combat_state, safe_str(entry.get("target_id")), subject=False) if entry.get("target_id") else ""
+        return who + {"beside": f" goes to stand by {whom}", "to_mend": f" makes for {whom}", "post": " makes for the place they hold",
+                      "back": " draws back"}.get(safe_str(entry.get("how")), " moves") + f", {_squares(entry)}."
+    if kind == "no_way_round":
+        return f"{who} finds no way round {fighter_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
+    if kind == "order_lapsed":
+        power = safe_str(entry.get("ability")) or "a power"
+        return f"{who} was told to use {power}, and can't now."
     if kind == "step":  # the hero over the map
         if entry.get("clear"):
             return f"You step clear of them, {_squares(entry)}, out of reach."

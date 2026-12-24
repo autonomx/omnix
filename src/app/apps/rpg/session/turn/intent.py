@@ -142,7 +142,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "42",
+    "rpg.turn_intent.readings", "43",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -159,6 +159,8 @@ _PROMPT = prompt_template(
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
     "until_hour (0-23) with tomorrow, rest (while, sleep or camp), status (of STATUS_TOPICS), order (of ORDERS, or the "
     "order HERO lists for a companion's power the line asks them to use: \"Ines, put them out\"), "
+    "place (only with PLACES given, for an order to stay, hold or stand somewhere in the fight: the key of PLACES the "
+    "line names, or elsewhere when it names a place that is none of them; leave it out when it names none), "
     "parting (true: leaving the party), choice (of LEVEL_CHOICES), topics (the ids of what a line asks the person "
     "about: their topics in SCENE, or a place, group, person or thing in SCENE), step (from the person's steps in "
     "SCENE, only when the line plainly does what that step asks), pledge (true only when the hero plainly promises "
@@ -364,9 +366,13 @@ def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:
             about if about in FAMILIES else "")
 
 
-def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: list[str] | None) -> ReadingSlots:
-    """The slots a reading names that the scene and the rules can take; each other one is dropped."""
+def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: list[str] | None,
+           places: Mapping[str, str] | None = None) -> ReadingSlots:
+    """The slots a reading names that the scene and the rules can take; each other one is dropped. ``places``: what the
+    words of the line may name to hold (fight-tactics.md, 8); a square is a card's or a click's alone, and dropped
+    from what a model read."""
     from app.apps.rpg.rules.party.orders import ORDERS, POWER
+    from app.apps.rpg.session.turn.companion_orders import ELSEWHERE
 
     kept: dict[str, Any] = {}
     raw = {**raw, **({"status": [topic for topic in _l(raw.get("status")) if topic in STATUS_TOPICS]}
@@ -379,6 +385,12 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
         kept[key] = value
     if kept.get("order") and kept["order"] not in ORDERS and not kept["order"].startswith(POWER):
         kept.pop("order")
+    if places is not None:
+        kept.pop("square", None)
+        if kept.get("place") and kept["place"] not in places:
+            kept["place"] = ELSEWHERE
+    if not places or kept.get("order") != "stay":
+        kept.pop("place", None)
     if kept.get("status"):
         kept["status"] = tuple(topic for topic in kept["status"] if topic in STATUS_TOPICS)
     if kept.get("choice") and choices is not None and kept["choice"] not in choices:
@@ -398,10 +410,11 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
     return ReadingSlots(**{key: value for key, value in kept.items() if value not in (None, "", ())})
 
 
-def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
-                   choices: list[str] | None = None) -> list[IntentCandidate]:
+def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: list[str] | None = None,
+                   places: Mapping[str, str] | None = None) -> list[IntentCandidate]:
     """The readings the planner can carry out, best first: a family it runs, aimed at a thing really in the scene of a
-    kind that family takes, with the slots the rules can take."""
+    kind that family takes, with the slots the rules can take. ``places``: given for a model's reading, what an order
+    to hold may name; a card has none."""
     kinds = {entity.entity_id: entity.kind for entity in scene.entities}
     here = {entity.entity_id for entity in scene.entities if entity.here}
     kept: list[IntentCandidate] = []
@@ -449,7 +462,7 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         except (TypeError, ValueError):
             confidence = 0.0
         slots = _slots(_d(row.get("slots")), target=target, scene=scene,
-                       choices=list(choices) if choices is not None else None)
+                       choices=list(choices) if choices is not None else None, places=places)
         if slots.claim and family == "talk" and kind == "person" and row.get("asks") is not True:
             family, reason = "check", "check:deceive"  # a claim is tested (stealth-and-intrigue.md, 6)
         elif slots.claim and reason != "check:deceive":
@@ -501,16 +514,18 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     """The intent call's reading of ``text`` in ``scene``; no reading without a model, or past its time."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.rules.party.orders import ORDERS
+    from app.apps.rpg.session.turn.companion_orders import places_to_hold
 
     gateway = build_app_llm_gateway()
     if gateway is None:
         return ModelReading(unavailable=True)
     simulation = _d(_sections.simulation_state_of(document))
     choices = _level_choices(simulation, document)
-    held = _hero_rows(simulation)
+    held, places = _hero_rows(simulation), places_to_hold(document)
     context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()}, "SCENE": _scene_rows(scene),
                "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": dict(ORDERS),
                **({"LEVEL_CHOICES": choices} if choices else {}), **({"HERO": held} if held else {}),
+               **({"PLACES": places} if places else {}),
                **({"talking_with": scene.focus_id} if scene.focus_id else {}),
                "location": _s(_d(_sections.player_state_of(simulation)).get("location_id"))}
     prompt = world_prompt(_PROMPT, context, names={"v0": "player_input"}, v0=text[:500])
@@ -522,7 +537,7 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
         logger.warning("rpg_turn_intent_failed", exc_info=True)
         return ModelReading(unavailable=True)
     rows, question, about = _parse(_s(raw))
-    readings = valid_readings(rows, scene, choices=choices)
+    readings = valid_readings(rows, scene, choices=choices, places=places)
     if readings or question:
         attach_outcome("accepted")
     else:

@@ -210,6 +210,18 @@ def weapon_skill(simulation: Mapping[str, Any]) -> str:
     return growth_tree.weapon_skill(skills_of(simulation), words)
 
 
+def member_shoots(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether a member of the party holds a weapon that shoots."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+    from app.apps.rpg.rules.party.members import member
+
+    inventory = _d(_d(member(simulation, npc_id)).get("inventory"))
+    held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
+    weapon = held.get(_s(_d(inventory.get("equipment")).get("weapon")), {})
+    tags = {*map(_s, _l(weapon.get("tags"))), *map(_s, _l(item_equipment(weapon).get("tags")))} if weapon else set()
+    return "ranged" in tags or bool(set(_s(weapon.get("name")).casefold().split()) & {"bow", "crossbow", "sling"})
+
+
 def calling_numbers(person: Mapping[str, Any]) -> dict[str, int]:
     """Someone's fighting numbers by what they do (a guard fights as a fighter, a guide as the hardy)."""
     words = set(_s(f"{person.get('role')} {person.get('name')}").casefold().replace("-", " ").split())
@@ -314,33 +326,57 @@ def person_foe(npc_id: str, person: Mapping[str, Any], *, rank: str = "", side: 
 person_in_fight = person_foe  # the wayside rule's strangers in a fight (rules/wayside.py)
 
 
-def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any]]) -> None:
+def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any]], *,
+            encounter: str = "", on_grid: bool = False) -> None:
     """A companion's standing order in a fight (EV-2): guarding the hero, or the one of the party they were told to
     guard (party.md, 3), takes the blows aimed at them; flanking strikes truer; a foe named for their next blow is
     struck this turn (``strike_at``, one turn), and a power they were told to use is used (``power_order``, one turn).
-    Whether they have powers at all is marked, for what silences them."""
+    Whether they have powers at all is marked, for what silences them.
+
+    On the map (``on_grid``, in the fight ``encounter``; fight-tactics.md, 8) one told to flank goes round their foe
+    and has no more by the order itself; one told to hold a square has it as their ``post``, but for the turn they are
+    sent at a foe; one called back comes beside the hero, once; and an order to mend, kept until it is carried out,
+    lifts the post and the guard."""
     for companion in companions(simulation):
         row = participants.get(_s(companion.get("npc_id")))
         if not row:
             continue
-        stance = _s(companion.get("stance"))
-        if stance == "guard":
+        stance, given = _s(companion.get("stance")), _d(companion.get("power_order"))
+        if on_grid and given and _s(given.get("encounter")) not in {"", encounter}:
+            given = {}  # an earlier fight's: nobody mends by it here
+        mending = on_grid and bool(given) and power_mends(companion, _s(given.get("power")))
+        if stance == "guard" and not mending:
             ward = _s(companion.get("guards"))
             row["guards"] = ward if ward and ward in participants and ward != _s(companion.get("npc_id")) else "player"
             row["ordered_guard"] = True  # the order names the ward; their role does not move it (combat.md, part 1)
         elif row.pop("ordered_guard", None):
             row.pop("guards", None)
-        row["flanking"] = stance == "flank"
+        row["flanking"] = stance == "flank" and not on_grid
         aimed = _s(companion.get("strike_at"))
         if aimed and _s(_d(participants.get(aimed)).get("side")) == "enemy" and int(_d(participants.get(aimed)).get("hp") or 0) > 0:
             row["strike_at"] = aimed
         else:
             row.pop("strike_at", None)
-        for key, value in (("power_order", _d(companion.get("power_order"))), ("has_powers", bool(powers_held(companion)))):
+        held, called = _d(companion.get("hold_at")), _d(companion.get("comes"))
+        post = held.get("cell") if on_grid and not mending and "strike_at" not in row and _s(held.get("encounter")) == encounter else None
+        back = int(called.get("round") or 0) if on_grid and _s(called.get("encounter")) == encounter else 0
+        for key, value in (("power_order", given), ("has_powers", bool(powers_held(companion))),
+                           ("goes_round", on_grid and stance == "flank"), ("post", list(post) if post else None),
+                           ("comes_back", back if back != int(row.get("came") or 0) else 0)):
             if value:
                 row[key] = value
             else:
                 row.pop(key, None)
 
 
-__all__ = ["ALLY", "MEMBER_AT_WORST", "MEMBER_HIT_EVERY", "MEMBER_HP_PER_LEVEL", "PERSON_NUMBERS", "calling_numbers", "companions", "conditions_of", "hero_accuracy_terms", "hero_hp", "hero_of", "hero_parts", "known_person", "member_accuracy", "member_health", "member_level", "member_power_dice", "numbers_of", "rearmed", "person_foe", "person_here", "person_in_fight", "skills_of", "stances", "weapon_skill", "worn_armor"]
+def power_mends(companion: Mapping[str, Any], ability_id: str) -> bool:
+    """Whether a power of a member's is one that mends, and strikes nobody."""
+    from app.apps.rpg.rules import ability_use
+
+    ability = next((row for row in powers_held(companion) if _s(_d(row).get("ability_id")) == ability_id), None)
+    effect = ability_use.in_fight(ability) if ability else None
+    return effect is not None and not (effect.power is not None and (effect.strikes or effect.aimed)) and bool(
+        effect.heal or effect.clears)
+
+
+__all__ = ["ALLY", "MEMBER_AT_WORST", "MEMBER_HIT_EVERY", "MEMBER_HP_PER_LEVEL", "PERSON_NUMBERS", "calling_numbers", "companions", "conditions_of", "hero_accuracy_terms", "hero_hp", "hero_of", "hero_parts", "known_person", "member_accuracy", "member_health", "member_level", "member_power_dice", "member_shoots", "numbers_of", "rearmed", "person_foe", "person_here", "person_in_fight", "skills_of", "power_mends", "stances", "weapon_skill", "worn_armor"]

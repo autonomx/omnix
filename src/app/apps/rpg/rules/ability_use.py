@@ -60,6 +60,7 @@ class FightEffect:
     power: contract.Power | None = None  # the power it is, with its own sums, kind of harm and shape (powers.md)
     clears: tuple[str, ...] = ()  # the conditions it ends on whoever it mends (powers.md, 6)
     aimed: bool = False  # a power for someone unwilling: once a turn, and rolled to hit
+    mends_to: int = 0  # how many squares off, on the map, it mends one of the party (``mends_as_far_as``)
 
 
 def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -262,7 +263,18 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
                        squares=squares, power=power, aimed=contract.aimed_at_a_foe(ability),
                        a_turn=AS_POINTS_ALLOW if power and power.plain else max(1, int(ability.get("a_turn") or 1)),
                        quickens=quickens, clears=contract.clears(ability),
-                       restores=restores, powered=powered(ability))
+                       restores=restores, powered=powered(ability), mends_to=mends_as_far_as(ability))
+
+
+def mends_as_far_as(ability: Mapping[str, Any]) -> int:
+    """How many squares an ability that mends goes on the map (fight-tactics.md, 8): the range it names; for a power
+    that names none a power's own, and for anything else as far as a hand."""
+    named, power = ability.get("range"), contract.power_of(ability)
+    if isinstance(named, int) and not isinstance(named, bool) and named > 0:
+        return named
+    if power is not None:
+        return power.squares or contract.REACH
+    return contract.REACH if _s(named) == "ranged" else contract.BY_HAND
 
 
 def powered(ability: Mapping[str, Any]) -> bool:
@@ -482,6 +494,6 @@ def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
 
 
 __all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "health_owed", "in_fight", "known",
-           "needs_a_shooter", "not_ready",
+           "mends_as_far_as", "needs_a_shooter", "not_ready",
            "out_of_fight", "pools", "powered", "price", "restored", "restored_words",
            "set_hotbar", "spend"]

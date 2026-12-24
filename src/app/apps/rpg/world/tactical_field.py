@@ -17,14 +17,14 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.rules.combat import afflictions, distance
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, GridPoint
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
-from app.apps.rpg.world.tactical_entry import TacticalEntry
 from app.apps.rpg.world.tactical_ground import AROUND, Aim, Way, Ways, apart, steps
+from app.apps.rpg.world.tactical_members import TacticalMembers
 from app.apps.rpg.world.tactical_spatial import evaluate_cover, fighters_on_grid, hero_on_map, people_on_grid
 from app.apps.rpg.world.tactical_walks import Walk
 
 
 @dataclass(frozen=True)
-class TacticalField(TacticalEntry):
+class TacticalField(TacticalMembers):
     # -- the hero's ways -----------------------------------------------------------------------------------------------
     def heros_ways(self, combat: Mapping[str, Any], *, most: int | None = None) -> Ways:
         if afflictions.has(_d(_d(combat.get("participants")).get("player")), "pinned"):
@@ -137,9 +137,10 @@ class TacticalField(TacticalEntry):
     def choices(self, combat: Mapping[str, Any], *, most: int, blow: int, reach: int, shoots: bool,
                 seen: Iterable[GridPoint], known: Iterable[GridPoint]) -> dict[str, Any]:
         """What the hero's grid marks (action-points.md, 8), from the fight's own sums: each square their points walk
-        to, with its cost, whether they could still strike from there and how many foes would strike as they go; and
-        the foes a blow gets to from where they stand. ``seen``: the squares in the hero's sight, where a foe shows;
-        ``known``: those they have ever seen, the only ones marked."""
+        to, with its cost, whether they could still strike from there, how many foes would strike as they go and
+        who of their own side they would no longer have beside them; the foes a blow gets to from where they stand; and
+        the party, to be told where to stand (fight-tactics.md, 15). ``seen``: the squares in the hero's sight, where a
+        foe shows; ``known``: those they have ever seen, the only ones marked."""
         seen, known = set(seen), set(known)
         foes = {foe: at for foe, at in self.foes(combat).items() if at in seen}
 
@@ -148,6 +149,7 @@ class TacticalField(TacticalEntry):
                 return [foe for foe, at in foes.items() if (not reach or apart(cell, at) <= reach) and self.sees(cell, at)]
             return [foe for foe, at in foes.items() if self.gets_to(cell, at, reach)]
 
+        beside = {one: self.body(combat, one) for one in distance.beside_own(combat, "player")}
         found = self.heros_ways(combat, most=most)
         squares = []
         for cell in sorted(found, key=lambda one: (one[1], one[0])):
@@ -157,21 +159,25 @@ class TacticalField(TacticalEntry):
             left = {foe for foes_left in self.leaves(combat, found.way(cell).path) for foe in foes_left
                     if distance.can_react(combat, foe)}
             squares.append({"cell": list(cell), "cost": cost, "strikes": cost + blow <= most and bool(struck_from(cell)),
-                            "blows": len(left)})
-        return {"squares": squares, "targets": struck_from(self.hero)}
+                            "blows": len(left),
+                            "leaves_guard": [one for one, body in beside.items() if not self.beside((cell,), body)]})
+        return {"squares": squares, "targets": struck_from(self.hero), "party": self.party(combat, seen)}
 
 
 def field_of(definition: GridMapDefinition, snapshot: CampaignMapInstanceSnapshot, simulation: Mapping[str, Any],
-             combat: Mapping[str, Any], runtime: Mapping[str, Any] | None = None) -> TacticalField | None:
+             combat: Mapping[str, Any], runtime: Mapping[str, Any] | None = None, *,
+             known: Iterable[GridPoint] | None = None) -> TacticalField | None:
     """A campaign's map as the fight on it may ask about it: the hero and the place's people standing where the map
-    shows them, everybody in the fight left to the fight; ``None`` for a map the hero isn't on."""
+    shows them, everybody in the fight left to the fight; ``None`` for a map the hero isn't on. ``known``: the squares
+    the hero has ever seen."""
     hero = hero_on_map(snapshot.campaign_id)
     if hero not in {actor.actor_id for actor in snapshot.actors}:
         return None
     shown = people_on_grid(definition, fighters_on_grid(snapshot, combat), {**simulation, "combat_state": dict(combat)}, runtime)
     fighting = set(_d(combat.get("participants"))) - {hero}
     return TacticalField(definition, shown.model_copy(update={
-        "actors": tuple(actor for actor in shown.actors if actor.actor_id not in fighting)}), hero)
+        "actors": tuple(actor for actor in shown.actors if actor.actor_id not in fighting)}), hero,
+        known=frozenset(known) if known is not None else None)
 
 
 __all__ = ["Aim", "TacticalField", "Walk", "Way", "Ways", "field_of"]

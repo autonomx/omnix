@@ -1,0 +1,145 @@
+/** What the tactical grid draws and says of its squares and of who stands on them: the cells with their marks, the
+ * tokens, and the card of the selected cell. What each mark means is the server's word (action-points.md, 8;
+ * fight-tactics.md, 15). */
+import type { PointerEvent } from 'react';
+import { pointsWords, pricePointer } from './RpgActionPoints';
+import { drawsWords, initials, titleCase, toneOf } from './RpgGridTurn';
+import { cellKey, terrainFamily, type RpgGridActor, type RpgGridCell, type RpgGridPoint, type RpgGridSquare } from './rpgTacticalGridModel';
+import type { DrawnThing } from './RpgTacticalGridArt';
+
+export const CELL = 56;
+
+export function mapName(mapId: string): string {
+  return titleCase(mapId.slice(mapId.lastIndexOf(':') + 1));
+}
+
+interface CellsProps {
+  cells: RpgGridCell[][];
+  drawn: boolean;
+  thingAt: (cell: RpgGridCell) => DrawnThing | null;
+  /** The squares the hero's points reach: none while something else is being chosen. */
+  reachable: ReadonlyMap<string, RpgGridSquare>;
+  /** The squares the chosen companion may be sent to hold. */
+  holdable: ReadonlySet<string>;
+  threatened: ReadonlyMap<string, string>;
+  selectedKey: string;
+  onCell?: (point: RpgGridPoint) => void;
+  /** A double click on a square the hero can walk to. */
+  onWalk?: (point: RpgGridPoint) => void;
+  onHover?: (cell: RpgGridCell) => void;
+}
+
+function squarePointer(square: RpgGridSquare | undefined): { onPointerEnter?: (event: PointerEvent) => void; onPointerLeave?: () => void } {
+  if (!square) return {};
+  const { onPointerEnter, onPointerLeave } = pricePointer(square.cost);
+  return { onPointerEnter, onPointerLeave } as ReturnType<typeof squarePointer>;
+}
+
+export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, threatened, selectedKey, onCell, onWalk, onHover }: CellsProps) {
+  return cells.flat().map((cell) => {
+    const key = cellKey(cell.point);
+    const family = terrainFamily(cell.terrain);
+    const thing = thingAt(cell);
+    const square = reachable.get(key);
+    // Over a drawing the squares are outlines: open floor framed, the rest left to the art; fog darkens.
+    const terrainClass = !drawn ? `rpg-grid-terrain rpg-grid-terrain-${family}`
+      : `rpg-grid-terrain-over${family === 'unknown' ? ' rpg-grid-terrain-over-unknown' : cell.terrain?.walkable ? '' : ' rpg-grid-terrain-over-solid'}`;
+    return (
+      <g key={key} transform={`translate(${cell.point[0] * CELL} ${cell.point[1] * CELL})`}
+        className="rpg-grid-cell" data-cell={key}
+        onClick={onCell ? () => onCell(cell.point) : undefined}
+        {...(onHover ? { onPointerEnter: () => onHover(cell) } : squarePointer(square))}
+        onDoubleClick={square && onWalk ? () => onWalk(cell.point) : undefined}>
+        {thing ? <title>{thing.label}</title> : null}
+        <rect width={CELL} height={CELL} className={terrainClass}
+          fill={!drawn && family === 'unknown' ? 'url(#rpg-grid-unknown)' : undefined} />
+        {cell.terrain && !cell.visible ? <rect width={CELL} height={CELL} className={drawn ? 'rpg-grid-remembered-over' : 'rpg-grid-remembered'} /> : null}
+        {cell.zone && !drawn ? <rect width={CELL} height={CELL} className="rpg-grid-zone" /> : null}
+        {holdable.has(key) ? <rect x={3} y={3} width={CELL - 6} height={CELL - 6} rx={6} className="rpg-grid-hold" /> : null}
+        {square ? (
+          <rect x={3} y={3} width={CELL - 6} height={CELL - 6} rx={6}
+            className={`rpg-grid-reachable${square.strikes ? ' rpg-grid-strikes' : ''}`} />
+        ) : null}
+        {threatened.has(key) ? <rect x={1} y={1} width={CELL - 2} height={CELL - 2} className="rpg-grid-threatened"><title>{threatened.get(key)} strikes here next</title></rect> : null}
+        {square?.blows ? (
+          <text x={CELL - 8} y={17} className="rpg-grid-draws"><title>{drawsWords(square.blows)}</title>⚔{square.blows}</text>
+        ) : null}
+        {cell.portal ? <text x={CELL / 2} y={CELL / 2 + 7} className="rpg-grid-portal" aria-hidden="true">⇲</text> : null}
+        {key === selectedKey ? <rect x={1.5} y={1.5} width={CELL - 3} height={CELL - 3} rx={5} className="rpg-grid-selected" /> : null}
+      </g>
+    );
+  });
+}
+
+interface TokensProps {
+  actors: RpgGridActor[];
+  playerActorId: string;
+  hostile: ReadonlySet<string>;
+  allies: ReadonlySet<string>;
+  /** The companion being told what to do, or the one a power is aimed at. */
+  chosen: string;
+  /** Whom the power being aimed reaches. */
+  aimed: string[];
+  nameOf: (actorId: string) => string;
+  onPick?: (actorId: string, cell: RpgGridPoint) => void;
+  onHover?: (caption: string) => void;
+}
+
+export function RpgGridTokens({ actors, playerActorId, hostile, allies, chosen, aimed, nameOf, onPick, onHover }: TokensProps) {
+  return actors.map((actor) => {
+    const id = actor.actor_id;
+    const label = nameOf(id);
+    const sizeX = (actor.footprint_width ?? 1) * CELL;
+    const sizeY = (actor.footprint_height ?? 1) * CELL;
+    return (
+      <g key={id} data-actor={id}
+        className={`rpg-grid-token rpg-grid-token-${toneOf(id, playerActorId, hostile, allies)}${id === chosen ? ' rpg-grid-token-chosen' : ''}${aimed.includes(id) ? ' rpg-grid-token-aimed' : ''}`}
+        transform={`translate(${actor.cell[0] * CELL + sizeX / 2} ${actor.cell[1] * CELL + sizeY / 2})`}
+        onClick={onPick ? () => onPick(id, actor.cell) : undefined}
+        onPointerEnter={onHover ? () => onHover(id === playerActorId ? `${label} (you)` : label) : undefined}>
+        <title>{label}</title>
+        <circle r={Math.min(sizeX, sizeY) * 0.36} className="rpg-grid-token-disc" />
+        <text y={6} className="rpg-grid-token-label">{initials(label)}</text>
+      </g>
+    );
+  });
+}
+
+interface SelectedProps {
+  cell: RpgGridCell;
+  /** Who stands there, by name. */
+  who: string;
+  thing: DrawnThing | null;
+  square: RpgGridSquare | null;
+  threat: string | undefined;
+  shoots: boolean;
+  nameOf: (actorId: string) => string;
+  /** Walks the hero there; absent when they can't now. */
+  onWalk?: () => void;
+}
+
+/** The selected cell: what it is, and what walking there costs the hero, draws and loses. */
+export function RpgGridSelectedCell({ cell, who, thing, square, threat, shoots, nameOf, onWalk }: SelectedProps) {
+  const { terrain, portal } = cell;
+  return (
+    <>
+      <h4>{who || (thing ? thing.label : terrain ? titleCase(terrain.terrain_id) : 'Unexplored')}</h4>
+      <dl>
+        <div><dt>Cell</dt><dd>{cell.point[0] + 1}, {cell.point[1] + 1}</dd></div>
+        {terrain ? <div><dt>Terrain</dt><dd>{titleCase(terrain.terrain_id)}{terrain.walkable ? ` · cost ${terrain.movement_cost}` : ' · impassable'}{terrain.blocks_sight ? ' · blocks sight' : ''}</dd></div> : null}
+        {thing ? <div><dt>Here</dt><dd>{thing.description || thing.label}</dd></div> : null}
+        {cell.zone ? <div><dt>Area</dt><dd>{cell.zone.name}</dd></div> : null}
+        {portal ? <div><dt>Exit</dt><dd>To {mapName(portal.target.map_id)}{portal.state && portal.state !== 'open' ? ` (${portal.state})` : ''}</dd></div> : null}
+        {square ? <div><dt>To walk there</dt><dd>{pointsWords(square.cost)}{square.strikes ? `, with enough left to ${shoots ? 'shoot' : 'strike'}` : ''}</dd></div> : null}
+        {threat !== undefined ? <div><dt>Danger</dt><dd>{threat} strikes here on its user's next turn</dd></div> : null}
+        {square?.blows ? <div><dt>As you go</dt><dd>{drawsWords(square.blows)}</dd></div> : null}
+        {square?.leaves_guard.length ? <div><dt>Once there</dt><dd>{square.leaves_guard.map(nameOf).join(' and ')} won't be beside you</dd></div> : null}
+      </dl>
+      {square && onWalk ? (
+        <button type="button" className="rpg-grid-action" aria-label={`Move here, ${pointsWords(square.cost)}`} onClick={onWalk} {...pricePointer(square.cost)}>
+          Move here · {square.cost}
+        </button>
+      ) : null}
+    </>
+  );
+}

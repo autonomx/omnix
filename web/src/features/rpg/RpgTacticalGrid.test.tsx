@@ -16,7 +16,7 @@ const PRICES = { blow: 4, square: 1, hard_square: 2, open_ground: 10, step_clear
 const YOUR_TURN: RpgGridView['tactical'] = {
   combat_active: true, round: 1, current_actor_id: PLAYER, your_turn: true, points_left: 8, max_points: 9, first: true,
   end_defence: 2, prices: PRICES, shoots: false, hostile_actor_ids: ['npc:liora-fen'], targets: ['npc:liora-fen'], beside: ['npc:liora-fen'],
-  squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0 }, { cell: [4, 1], cost: 3, strikes: false, blows: 1 }],
+  squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0, leaves_guard: [] }, { cell: [4, 1], cost: 3, strikes: false, blows: 1, leaves_guard: [] }],
 };
 
 function view(tactical: RpgGridView['tactical']): RpgGridView {
@@ -219,6 +219,93 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     fireEvent.click(within(minimap).getByRole('button', { name: 'Show the whole map' }));
     expect(transform()).toBe('matrix(1 0 0 1 0 0)');
     expect(screen.queryByRole('heading', { name: 'Who is here' })).toBeNull();  // still the compact card, no side panel
+  });
+
+  // Three companions in the grove; the second may hold the square north of the hero, and one is out of sight.
+  const PARTY_FIGHT = (() => {
+    const seen = fixture.observe as unknown as RpgGridView;
+    const at = (actor_id: string, cell: [number, number]) => ({ actor_id, cell, facing: 'south', footprint_width: 1, footprint_height: 1, hidden: false });
+    return {
+      ...seen,
+      projection: { ...seen.projection, actors: [at(PLAYER, [5, 3]), at('npc:mira', [6, 3]), at('npc:bram', [4, 4]), at('enemy:wolf', [5, 2])] },
+      tactical: {
+        ...YOUR_TURN, hostile_actor_ids: ['enemy:wolf'], ally_actor_ids: ['npc:mira', 'npc:bram', 'npc:ossa'], targets: [], beside: [],
+        actor_names: { 'npc:mira': 'Mira', 'npc:bram': 'Bram', 'npc:ossa': 'Ossa', 'enemy:wolf': 'Wolf' },
+        squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0, leaves_guard: ['npc:mira'] }],
+        party: [{ actor_id: 'npc:mira', cell: [6, 3], may_hold: [[7, 3]] }, { actor_id: 'npc:bram', cell: [4, 4], may_hold: [[4, 3], [3, 4]] }, { actor_id: 'npc:ossa', may_hold: [[4, 3]] }],
+        powers: [{ id: 'mend', name: 'Mending Word', price: 4, wants: 'somebody' }],
+      },
+    } as unknown as RpgGridView;
+  })();
+
+  it('tells a chosen companion which square to hold, and the hero doesn’t walk meanwhile (fight-tactics.md, scenario 44)', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(PARTY_FIGHT);
+    const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['Moved.'] });
+    const onCommand = vi.fn();
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={onCommand} playerActorId={PLAYER} />);
+    await screen.findByText('Your turn');
+    const square = () => container.querySelector('[data-cell="4,3"]')!;
+
+    fireEvent.click(container.querySelector('[data-actor="npc:bram"]')!);
+    const orders = screen.getByRole('region', { name: 'Orders for Bram' });
+    expect(container.querySelectorAll('.rpg-grid-hold')).toHaveLength(2);
+    expect(container.querySelectorAll('.rpg-grid-reachable')).toHaveLength(0);
+    fireEvent.click(square());
+    fireEvent.doubleClick(square());
+    expect(onCommand).toHaveBeenCalledExactlyOnceWith('Bram, hold that spot.', { family: 'order', target_id: 'npc:bram', slots: { order: 'stay', square: '4,3' } });
+    expect(move).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /^Move here/ })).toBeNull();
+    fireEvent.click(within(orders).getByRole('button', { name: 'Go round Wolf' }));
+    expect(onCommand).toHaveBeenLastCalledWith('Bram, go round Wolf.', { family: 'order', target_id: 'npc:bram', second_target_id: 'enemy:wolf', slots: { order: 'flank' } });
+
+    fireEvent.keyDown(screen.getByRole('img', { name: /grid, 12 by 8/ }), { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Orders for Bram' })).toBeNull();
+    expect(screen.getByText("Mira won't be beside you")).toBeInTheDocument();  // what the hero's own step there loses
+    fireEvent.doubleClick(square());
+    await waitFor(() => expect(move).toHaveBeenCalledOnce());
+  });
+
+  it('does the same by the keyboard, for a companion out of sight as well', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(PARTY_FIGHT);
+    const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['Moved.'] });
+    const onCommand = vi.fn();
+    renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={onCommand} playerActorId={PLAYER} />);
+    await screen.findByText('Your turn');
+    const board = screen.getByRole('img', { name: /grid, 12 by 8/ });
+    const press = (...keys: string[]) => keys.forEach((key) => fireEvent.keyDown(board, { key }));
+
+    press('ArrowLeft', 'ArrowDown', 'Enter');  // from the hero to Bram
+    expect(screen.getByRole('region', { name: 'Orders for Bram' })).toBeInTheDocument();
+    press('ArrowUp', 'Enter');
+    expect(onCommand).toHaveBeenCalledExactlyOnceWith('Bram, hold that spot.', expect.objectContaining({ slots: { order: 'stay', square: '4,3' } }));
+    press('Escape', 'Enter');
+    await waitFor(() => expect(move).toHaveBeenCalledOnce());
+
+    fireEvent.click(await screen.findByRole('button', { name: /Ossa/ }));
+    expect(screen.getByRole('region', { name: 'Orders for Ossa' })).toHaveTextContent('out of your sight');
+    expect(board).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('region', { name: 'Orders for Ossa' })).toBeNull();
+  });
+
+  it('aims a mending power at one it reaches, and spends nothing when it is let go', async () => {
+    const observe = vi.spyOn(rpgTacticalGridClient, 'observe').mockImplementation(async (_map, _actor, aiming) => (aiming
+      ? { ...PARTY_FIGHT, tactical: { ...PARTY_FIGHT.tactical, aim: { power: aiming, reaches: [PLAYER, 'npc:mira'] } } } : PARTY_FIGHT));
+    const onCommand = vi.fn();
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={onCommand} playerActorId={PLAYER} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Aim Mending Word/ }));
+    await waitFor(() => expect(container.querySelectorAll('.rpg-grid-token-aimed')).toHaveLength(2));
+    expect(observe).toHaveBeenLastCalledWith(MAP, PLAYER, 'mend');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCommand).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Aim Mending Word/ }));
+    await waitFor(() => expect(container.querySelectorAll('.rpg-grid-token-aimed')).toHaveLength(2));
+    fireEvent.click(container.querySelector('[data-actor="npc:bram"]')!);  // out of its range: not to be chosen
+    expect(screen.getByRole('button', { name: /^Use it here/ })).toBeDisabled();
+    fireEvent.click(container.querySelector('[data-actor="npc:mira"]')!);
+    fireEvent.click(screen.getByRole('button', { name: /^Use it here/ }));
+    expect(onCommand).toHaveBeenCalledExactlyOnceWith('I use Mending Word on Mira.', { family: 'ability', target_id: 'mend', second_target_id: 'npc:mira' });
   });
 
   it('names whoever the pointer is over, and the hero as you', async () => {

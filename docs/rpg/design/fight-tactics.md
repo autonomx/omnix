@@ -844,3 +844,25 @@ six ways of playing, 60 times each, and keeps the best way's figures in `scripts
 | 9 | 0.54 | 0.54 | 0.54 | 0.55 | 16 |
 
 The room made no difference, which is the plan's point. Standing and striking was the best way in 24 of the 48 fights, letting them come in 17, shooting in 6.
+
+**Step 2, a square for everybody.** Document version 73. A row says whose square it holds by `cell`; a companion's row has the side `party`, a road guard's `ally`. Two fights that were under way in text at the upgrade go on in text: a
+fight comes onto the map when it begins or when the hero's next command finds the ground (section 3).
+
+**Step 3, companions on the map.** What the note left open, and what was taken:
+
+- A **run** (twice the points) is only for a whole turn's walk, as for the hero: whoever has done anything before it walks on what is left. The walk back to a post costs the turn's points, and a walk to mend somebody may be a run.
+- A companion **sent at a foe** still mends one who is badly hurt within reach first, as in a text fight.
+- The words that send a companion to a square name it only through choices the engine gives to the reading: beside somebody, by a way out, in a part of the place. The engine picks the square. Intent prompt version 43.
+- **On the grid** a companion is chosen from their square or from the list "Who is here", which also holds those out of sight. They stay chosen after an order until Escape, a second pick of them, Done or the end of the turn, so that a
+  double click can't walk the hero.
+- A foe's square of one who strikes by hand is marked (`struck_by_hand`) until its own next turn, for the edge of standing opposite, which is had once a turn.
+
+**The cost,** a hero and three companions against six on 30 by 22 squares, the command that ends the hero's turn, in ms:
+
+| Room | Before: middle, p95 | After step 3: middle, p95 |
+|---|---|---|
+| Open | 26.2, 31.4 | 29.9, 36.6 |
+| Doorway | 25.4, 29.1 | 29.8, 35.9 |
+| Cover | 26.6, 33.8 | 29.3, 34.0 |
+
+About 4 ms at p95 over the three rooms, inside the 5 ms allowed; the companions' and foes' own searches are most of it. Measured again after step 6.

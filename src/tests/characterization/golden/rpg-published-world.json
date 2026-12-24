@@ -3705,7 +3705,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:dc264b999435932ec0591be0d3ca09e1b132b24503220ebbfe71328d09896673",
+      "document_hash": "sha256:86560fede28b7da6a4f9ddb93c81c8c93c6363eb916b1f2ae578bed81c6a1c6e",
       "facts": {
         "combat": {
           "active": true,
@@ -3850,7 +3850,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:82f26dc3225da386f37e06a7ffb1d1ea6275ff40380aaafb7435a90fe0cb9d32",
+      "document_hash": "sha256:624b7e18505baad786e5d342894da946f48368bfb4cee286d17b95011f01e864",
       "facts": {
         "combat": {
           "active": true,
@@ -3972,7 +3972,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:b1e080d341e421a90e1b8b1b3c699208c5088a5ace171714345fe1c39b0600c4",
+      "document_hash": "sha256:78162a3cfa98186989aeaeb6a56f98e4e874121cbfa02b9dee22efe3cdd009b2",
       "facts": {
         "combat": {
           "active": true,
@@ -4106,7 +4106,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:00f1ff8414de024a8870bb34c3ce3db566b9675eac00e110bdb1061f63f21664",
+      "document_hash": "sha256:e2fa59f39a995042e402b3dcab82da6cdd71bf9719f7ca3f82a60290cfb749bd",
       "facts": {
         "combat": {
           "active": true,
@@ -4249,7 +4249,7 @@
         },
         "hp": -2
       },
-      "document_hash": "sha256:4215a17f3a1648365908007d8729c71a4129cb06dc2950dfe50eb64b7d031b64",
+      "document_hash": "sha256:524956d5e9f54c2250d5bbcb254d7f1a9590815682987e415ce85c33e3838073",
       "facts": {
         "combat": {
           "active": true,
@@ -4412,7 +4412,7 @@
           }
         }
       },
-      "document_hash": "sha256:f9ecf2f16fe16d998f5d45e57bd8279b1636e7c83c0c62d6f7e9fcc8dd3d93d4",
+      "document_hash": "sha256:d36ec99ac313baf657e31d5780589dfdbdfb2883237d3991b0436320d0fa89b7",
       "facts": {
         "combat": {
           "active": true,
@@ -4549,7 +4549,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:42a0c893dd288fa7ec5374d605f3dccc1bda54a13cd8edf2fc316c91e59c2d42",
+      "document_hash": "sha256:ef3d5a58e5f33fcb4c2d1134bf1912d630fe4602ccc74465d1db90d922c3f0fe",
       "facts": {
         "combat": {
           "active": true,
@@ -4698,7 +4698,7 @@
           }
         }
       },
-      "document_hash": "sha256:0674ba247d301f21d4dec355c47f6c1ec02963557e2b3e8b778f140fee1b4b50",
+      "document_hash": "sha256:592030f9327d787b90b06412f0c8989675e70ab6226215f71532b2c2a18bb23a",
       "facts": {
         "combat": {
           "active": true,
@@ -4866,7 +4866,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:c63bfdff3a1d091e69371c2221f9f2614ba188b16eb177ab9a4537d034b45042",
+      "document_hash": "sha256:3d9395e552869f84341be13ea0144157576b28c7581f77db83c78df63adca432",
       "facts": {
         "combat": {
           "active": false,
@@ -5024,7 +5024,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:83fa7a6a2892ab5a2eb1f19d3df89db908250f40a173e6cc039e77597d99edc3",
+      "document_hash": "sha256:212f38c5383e6f73a93990029969a2406dab79ed6ea4a897f7aa11596cb11032",
       "facts": {
         "combat": {
           "active": false,
@@ -5179,7 +5179,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:f23b55521b29f97171cebb88b9703fb23d7ac30ae73e3b1655aab1825244b4ba",
+      "document_hash": "sha256:16fc5bb40adc37bfba7531fe846c4e1198e9e93e0fb4ea1f1b867f69c29bb01a",
       "facts": {
         "combat": {
           "active": false,
@@ -5382,7 +5382,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:2e6e2c94ae96b03f87bbcf9e9c9002eb953e448c06d91d1bd534afc9616b1f75",
+      "document_hash": "sha256:cb036aecffafa608db16f4de639070bad5f5b6ebd942ad891e380b10e5f57d1e",
       "facts": {
         "combat": {
           "active": false,
@@ -5574,7 +5574,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:8644246422828323636b4073a27ec3c75470a2565d644f12b037c5f09ae2e775",
+      "document_hash": "sha256:d0f09f0d53dbaea3fcabc3d301c5abada8868ad68c08e50f062316dd6a3eaa8a",
       "facts": {
         "combat": {
           "active": false,

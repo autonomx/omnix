@@ -7224,9 +7224,21 @@ export interface components {
          *     (party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the
          *     foe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the
          *     same with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no
-         *     power clears it).
+         *     power clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used
+         *     (fight-tactics.md, 8). ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their
+         *     standing order too (no ``cell`` lets go of it); any other standing order takes the square away.
          */
         CompanionOrdered: {
+            /** Cell */
+            cell?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Encounter
+             * @default
+             */
+            encounter: string;
             /** Npc Id */
             npc_id: string;
             /** Order */
@@ -7236,6 +7248,11 @@ export interface components {
              * @default
              */
             power: string;
+            /**
+             * Round
+             * @default 0
+             */
+            round: number;
             /**
              * Since
              * @default 0
@@ -17809,6 +17826,16 @@ export interface components {
             token: string;
         };
         /**
+         * RpgGridAim
+         * @description Where the power being aimed may go: whom it reaches.
+         */
+        RpgGridAim: {
+            /** Power */
+            power: string;
+            /** Reaches */
+            reaches: string[];
+        };
+        /**
          * RpgGridAmmunition
          * @description What the weapon in hand has left to shoot (ammunition.md, 9); empty for one that uses nothing up.
          */
@@ -17841,6 +17868,25 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * RpgGridPartyMember
+         * @description A companion to be ordered about: where they stand, while the hero sees them, and the squares they may be told to
+         *     hold.
+         */
+        RpgGridPartyMember: {
+            /** Actor Id */
+            actor_id: string;
+            /** Cell */
+            cell?: [
+                number,
+                number
+            ];
+            /** May Hold */
+            may_hold: [
+                number,
+                number
+            ][];
+        };
         /** RpgGridPerformanceProfileRequestBody */
         RpgGridPerformanceProfileRequestBody: {
             /** Budget */
@@ -17865,6 +17911,21 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * RpgGridPower
+         * @description One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, or a
+         *     ``square``.
+         */
+        RpgGridPower: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /** Wants */
+            wants: string;
+        };
         /** RpgGridPrices */
         RpgGridPrices: {
             /** Blow */
@@ -17882,8 +17943,8 @@ export interface components {
         };
         /**
          * RpgGridSquareBody
-         * @description A square the hero's points walk to: its price, whether they could still strike from it, and how many foes would
-         *     strike them as they go.
+         * @description A square the hero's points walk to: its price, whether they could still strike from it, how many foes would
+         *     strike them as they go, and who of their own side they would no longer have beside them.
          */
         RpgGridSquareBody: {
             /** Blows */
@@ -17895,6 +17956,8 @@ export interface components {
             ];
             /** Cost */
             cost: number;
+            /** Leaves Guard */
+            leaves_guard: string[];
             /** Strikes */
             strikes: boolean;
         };
@@ -17907,6 +17970,7 @@ export interface components {
             actor_names?: {
                 [key: string]: string;
             };
+            aim?: components["schemas"]["RpgGridAim"];
             /** Ally Actor Ids */
             ally_actor_ids?: string[];
             ammunition?: components["schemas"]["RpgGridAmmunition"];
@@ -17930,8 +17994,12 @@ export interface components {
             max_points?: number;
             /** Off Grid */
             off_grid?: boolean;
+            /** Party */
+            party?: components["schemas"]["RpgGridPartyMember"][];
             /** Points Left */
             points_left?: number;
+            /** Powers */
+            powers?: components["schemas"]["RpgGridPower"][];
             prices?: components["schemas"]["RpgGridPrices"];
             /** Reach */
             reach?: number;
@@ -19287,6 +19355,8 @@ export interface components {
         };
         /** RpgObserveMapRequestBody */
         RpgObserveMapRequestBody: {
+            /** Aiming */
+            aiming?: string | null;
             /** Detection Radius */
             detection_radius?: number | null;
             /** Expected Knowledge Revision */

@@ -4,14 +4,15 @@ names is whoever it strikes. Pure."""
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import areas, hero_acts
+from app.apps.rpg.rules.combat import areas, distance, hero_acts, hero_turn, offers
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids
 from app.apps.rpg.rules.powers.contract import Power
 
@@ -48,6 +49,30 @@ def ways_to_aim(simulation: Mapping[str, Any], effect: FightEffect, ground: Any 
     return best or tried[:1]
 
 
+def on_the_grid(document: Mapping[str, Any], ground: Any, seen: Collection[tuple[int, int]], aiming: str = "") -> dict[str, Any]:
+    """What the hero's grid shows of their own powers (docs/rpg/design/fight-tactics.md, 15): each one there is something
+    to aim with, that they can pay for now, and what it wants; and, for the one being aimed, whom it reaches of those in
+    the squares they see."""
+    simulation = _d(_sections.simulation_state_of(document))
+    combat, prices = _d(_sections.combat_state_of(simulation)), offers.ability_prices(document)
+    rows = {_s(row.get("ability_id")): row for row in ability_use.known(document) if _s(row.get("ability_id")) in prices}
+    effects = {key: ability_use.in_fight(row) for key, row in rows.items()}
+    powers = {key: {"id": key, "name": _s(rows[key].get("name")), "price": prices[key], "wants": wants}
+              for key, effect in effects.items() if not hero_turn.refusal(combat, prices[key]) and (wants := _wants(effect))}
+    shown: dict[str, Any] = {"powers": list(powers.values())}
+    if aiming in powers:
+        standing = ground.standing(combat)
+        shown["aim"] = {"power": aiming, "reaches": [
+            ground.hero_id if one == "player" else one for one in distance.for_the_hero(combat)
+            if standing.get(one) in seen and hero_acts.mendable(ground, combat, one, effects[aiming]) == ""]}
+    return shown
+
+
+def _wants(effect: FightEffect) -> str:
+    """What a power is aimed at on the grid: ``somebody`` it mends; "" for one the cards aim."""
+    return "somebody" if (effect.heal or effect.clears) and not effect.strikes and not effect.aimed else ""
+
+
 def _worth(caught: areas.Caught) -> int:
     """How much of it lands: two for the one aimed at, one for each other."""
     return 2 * bool(caught.aimed) + len(caught.others)
@@ -71,4 +96,4 @@ def _names(combat: Mapping[str, Any], foes: tuple[str, ...]) -> str:
     return rows[0] if len(rows) == 1 else f"{', '.join(rows[:-1])} and {rows[-1]}" if rows else ""
 
 
-__all__ = ["Aim", "caught_words", "ways_to_aim"]
+__all__ = ["Aim", "caught_words", "on_the_grid", "ways_to_aim"]

@@ -1055,7 +1055,7 @@
       "id": "maps",
       "label": "Maps & grids",
       "layer": "world",
-      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: who has which square and who comes on (tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), everyone else's walks (tactical_walks.py) and the hero's own (tactical_field.py).",
+      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: who has which square and who comes on (tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), everyone else's walks (tactical_walks.py), where a companion may be sent and what they walk for (tactical_members.py), and the hero's own (tactical_field.py).",
       "paths": [
         "src/app/apps/rpg/world/map_*",
         "src/app/apps/rpg/world/tactical_*",
@@ -1074,7 +1074,8 @@
         "src/tests/unit/rpg/test_drawn_maps.py",
         "src/tests/unit/rpg/test_interior_grid.py",
         "src/tests/unit/rpg/test_fight_on_the_grid.py",
-        "src/tests/unit/rpg/test_fight_squares.py"
+        "src/tests/unit/rpg/test_fight_squares.py",
+        "src/tests/unit/rpg/test_grid_orders.py"
       ],
       "docs": [
         "docs/rpg/design/maps.md",
@@ -1200,7 +1201,7 @@
       "id": "combat",
       "label": "Combat & creatures",
       "layer": "rules",
-      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
+      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; what a companion does about their own square on a map (members.py); abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
       "paths": [
         "src/app/apps/rpg/rules/combat/",
         "src/app/apps/rpg/rules/ability_use.py",
@@ -1221,10 +1222,12 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_fight.py",
+        "src/tests/unit/rpg/test_companions_on_the_grid.py",
         "src/tests/unit/rpg/test_encounters.py"
       ],
       "docs": [
         "docs/rpg/design/combat.md",
+        "docs/rpg/design/fight-tactics.md",
         "docs/rpg/design/action-points.md",
         "docs/rpg/design/ammunition.md",
         "docs/rpg/design/edge-reactions-and-sustain.md",

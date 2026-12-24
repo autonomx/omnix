@@ -57,7 +57,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     pressed = distance.ENGAGED_SHOT if ranged and kind != "early_blow" and distance.engaged_with(combat, actor_id) else 0
     numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + pressed}
     target = participant(combat, target_id)
-    causes = _causes(combat, actor_id, target, kind=kind, given=causes)
+    causes = _causes(combat, actor_id, target, kind=kind, given=causes, ranged=ranged)
     nth = (number,) if number > 1 else ()
 
     def seed(what: str) -> str:
@@ -193,11 +193,18 @@ def _two_handed(simulation: Mapping[str, Any], actor_id: str, rows: Sequence[Map
 
 
 def _causes(combat: dict[str, Any], actor_id: str, target: Mapping[str, Any], *, kind: str,
-            given: Sequence[str]) -> tuple[str, ...]:
+            given: Sequence[str], ranged: bool = False) -> tuple[str, ...]:
     """What gives this blow an edge (``rolls.EDGES``; edge-reactions-and-sustain.md, 2.2): what the blow is
-    (``given``), a companion ordered to flank, a target reeling from its weakness, and, for the first attack the hero or a companion makes, having
-    seen the foe first, which that attack spends."""
-    causes: list[str] = [*given, *(["flanking"] if participant(combat, actor_id).get("flanking") else [])]
+    (``given``), a companion ordered to flank in a text fight and on the map one who stands opposite another of their
+    side (fight-tactics.md, 7: their turn's first blow by hand), a target reeling from its weakness, and, for the first
+    attack the hero or a companion makes, having seen the foe first, which that attack spends."""
+    causes: list[str] = list(given)
+    if not distance.on_the_grid(combat):
+        causes += ["flanking"] if participant(combat, actor_id).get("flanking") else []
+    elif kind in {"attack", "power"} and not ranged and not participant(combat, actor_id).get("struck_by_hand"):
+        participant(combat, actor_id)["struck_by_hand"] = True
+        if not distance.is_foe(combat, actor_id) and distance.opposite(combat, actor_id, _s(target.get("actor_id"))):
+            causes.append("flanking")
     if lost_turns.reeling(target):
         causes.append("reeling")
     if kind in {"attack", "power"} and _s(participant(combat, actor_id).get("side")) == "party" and combat.pop("party_saw_first", False):

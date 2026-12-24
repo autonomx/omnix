@@ -8,7 +8,7 @@ what the squares say to the one writer (``distance.read_squares``).
 from __future__ import annotations
 
 import heapq
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -198,15 +198,11 @@ class TacticalGround:
 
     # -- ways ----------------------------------------------------------------------------------------------------------
     def ways(self, start: GridPoint, blocked: Iterable[GridPoint] = (), *, held: Iterable[GridPoint] = (),
-             most: int | None = None) -> Ways:
+             most: int | None = None, may: Callable[[GridPoint, GridPoint], bool] | None = None) -> Ways:
         """What it costs to reach each square from ``start`` by the cheapest way (of two as cheap, the shorter), and
         the square before it; never over ``blocked``, nor past a corner one of them or a wall makes. ``held`` is
-        walked through and not stood on."""
-        shut = set(blocked) - {start}
-
-        def free(cell: GridPoint) -> bool:
-            return cell not in shut and self.open(cell)
-
+        walked through and not stood on. ``may``: which steps they would take."""
+        shut, next_to = set(blocked) - {start}, self.kept.setdefault("next_to", {})
         found: dict[GridPoint, tuple[int, int, GridPoint | None]] = {start: (0, 0, None)}
         frontier: list[tuple[int, int, int, GridPoint]] = [(0, 0, 0, start)]
         added = 0
@@ -214,21 +210,34 @@ class TacticalGround:
             cost, length, _, cell = heapq.heappop(frontier)
             if (cost, length) != found[cell][:2]:
                 continue
-            for dx, dy in AROUND:
-                to = (cell[0] + dx, cell[1] + dy)
-                if not free(to) or (dx and dy and not (free((cell[0] + dx, cell[1])) and free((cell[0], cell[1] + dy)))):
+            for to, price, far, corners in next_to.get(cell) or self._next_to(cell):
+                spent, gone = cost + price, length + far
+                if to in shut or (most is not None and spent > most) or (to in found and (spent, gone) >= found[to][:2]):
                     continue
-                spent, gone = cost + self.price(to), length + (14 if dx and dy else 10)
-                if (most is not None and spent > most) or (to in found and (spent, gone) >= found[to][:2]):
+                if corners and (corners[0] in shut or corners[1] in shut):
+                    continue
+                if may is not None and not may(cell, to):
                     continue
                 found[to] = (spent, gone, cell)
                 added += 1
                 heapq.heappush(frontier, (spent, gone, added, to))
         return Ways(start, {cell: (cost, before) for cell, (cost, _, before) in found.items()}, frozenset(held) - {start})
 
-    def ways_of(self, combat: Mapping[str, Any], actor: str, *, most: int | None = None) -> Ways:
+    def _next_to(self, cell: GridPoint) -> list[tuple[GridPoint, int, int, tuple[GridPoint, ...]]]:
+        """The steps the ground alone allows from a square, worked out once: where to, what it costs, how long it is
+        (ten, and fourteen across a corner), and the two squares a corner's step goes between."""
+        x, y = cell
+        found = self.kept.setdefault("next_to", {})[cell] = [
+            ((x + dx, y + dy), self.ground[x + dx, y + dy], 14 if dx and dy else 10,
+             ((x + dx, y), (x, y + dy)) if dx and dy else ())
+            for dx, dy in AROUND
+            if (x + dx, y + dy) in self.ground and not (dx and dy and not ((x + dx, y) in self.ground
+                                                                           and (x, y + dy) in self.ground))]
+        return found
+
+    def ways_of(self, combat: Mapping[str, Any], actor: str, *, most: int | None = None, unstruck: bool = False) -> Ways:
         """Somebody's ways from where they stand: through their own side's people, never through the other side's or a
-        bystander."""
+        bystander. ``unstruck``: only over steps that take them out of nobody's reach (section 5)."""
         bodies = self.bodies(combat)
         foe = distance.is_foe(combat, actor)
         against = {cell for other, body in bodies.items() if distance.is_foe(combat, other) != foe for cell in body}
@@ -237,7 +246,22 @@ class TacticalGround:
         if "player" not in bodies:  # a hero who is down still lies there
             (against if foe else own).add(self.hero)
         start = self.hero if actor == "player" else bodies[actor][0]
-        return self.ways(start, against | self.bystanders(), held=own, most=most)
+        may = None
+        if unstruck:
+            strikers = [(body, self.reach_of(combat, other)) for other, body in bodies.items()
+                        if distance.is_foe(combat, other) != foe]
+            within: dict[GridPoint, frozenset[int]] = {}
+
+            def by(cell: GridPoint) -> frozenset[int]:
+                if cell not in within:
+                    walker = self.body(combat, actor, cell)
+                    within[cell] = frozenset(number for number, (body, reach) in enumerate(strikers)
+                                             if self.hand_reaches(body, walker, reach))
+                return within[cell]
+
+            def may(cell: GridPoint, to: GridPoint) -> bool:
+                return by(cell) <= by(to)
+        return self.ways(start, against | self.bystanders(), held=own, most=most, may=may)
 
     def area(self, cell: GridPoint) -> int:
         """Which part of the open ground a square lies in: all that can be got to from one another over the ground,

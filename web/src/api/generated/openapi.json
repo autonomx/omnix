@@ -16382,8 +16382,34 @@
       },
       "CompanionOrdered": {
         "additionalProperties": false,
-        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the\nsame with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no\npower clears it).",
+        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the\nsame with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no\npower clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used\n(fight-tactics.md, 8). ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their\nstanding order too (no ``cell`` lets go of it); any other standing order takes the square away.",
         "properties": {
+          "cell": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell"
+          },
+          "encounter": {
+            "default": "",
+            "title": "Encounter",
+            "type": "string"
+          },
           "npc_id": {
             "minLength": 1,
             "title": "Npc Id",
@@ -16398,6 +16424,12 @@
             "default": "",
             "title": "Power",
             "type": "string"
+          },
+          "round": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Round",
+            "type": "integer"
           },
           "since": {
             "default": 0,
@@ -16435,7 +16467,9 @@
           "waiting_at",
           "since",
           "target",
-          "power"
+          "power",
+          "encounter",
+          "round"
         ],
         "title": "CompanionOrdered",
         "type": "object"
@@ -69829,6 +69863,28 @@
         "title": "RpgGitHubTokenRequestBody",
         "type": "object"
       },
+      "RpgGridAim": {
+        "description": "Where the power being aimed may go: whom it reaches.",
+        "properties": {
+          "power": {
+            "title": "Power",
+            "type": "string"
+          },
+          "reaches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reaches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "power",
+          "reaches"
+        ],
+        "title": "RpgGridAim",
+        "type": "object"
+      },
       "RpgGridAmmunition": {
         "description": "What the weapon in hand has left to shoot (ammunition.md, 9); empty for one that uses nothing up.",
         "properties": {
@@ -69897,6 +69953,52 @@
         "title": "RpgGridGathering",
         "type": "object"
       },
+      "RpgGridPartyMember": {
+        "description": "A companion to be ordered about: where they stand, while the hero sees them, and the squares they may be told to\nhold.",
+        "properties": {
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "cell": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Cell",
+            "type": "array"
+          },
+          "may_hold": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "May Hold",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actor_id",
+          "may_hold"
+        ],
+        "title": "RpgGridPartyMember",
+        "type": "object"
+      },
       "RpgGridPerformanceProfileRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -69940,6 +70042,35 @@
         "title": "RpgGridPerformanceProfileResponse",
         "type": "object"
       },
+      "RpgGridPower": {
+        "description": "One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, or a\n``square``.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "wants": {
+            "title": "Wants",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price",
+          "wants"
+        ],
+        "title": "RpgGridPower",
+        "type": "object"
+      },
       "RpgGridPrices": {
         "properties": {
           "blow": {
@@ -69979,7 +70110,7 @@
         "type": "object"
       },
       "RpgGridSquareBody": {
-        "description": "A square the hero's points walk to: its price, whether they could still strike from it, and how many foes would\nstrike them as they go.",
+        "description": "A square the hero's points walk to: its price, whether they could still strike from it, how many foes would\nstrike them as they go, and who of their own side they would no longer have beside them.",
         "properties": {
           "blows": {
             "title": "Blows",
@@ -70003,6 +70134,13 @@
             "title": "Cost",
             "type": "integer"
           },
+          "leaves_guard": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Leaves Guard",
+            "type": "array"
+          },
           "strikes": {
             "title": "Strikes",
             "type": "boolean"
@@ -70012,7 +70150,8 @@
           "cell",
           "cost",
           "strikes",
-          "blows"
+          "blows",
+          "leaves_guard"
         ],
         "title": "RpgGridSquareBody",
         "type": "object"
@@ -70026,6 +70165,9 @@
             },
             "title": "Actor Names",
             "type": "object"
+          },
+          "aim": {
+            "$ref": "#/components/schemas/RpgGridAim"
           },
           "ally_actor_ids": {
             "items": {
@@ -70086,9 +70228,23 @@
             "title": "Off Grid",
             "type": "boolean"
           },
+          "party": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridPartyMember"
+            },
+            "title": "Party",
+            "type": "array"
+          },
           "points_left": {
             "title": "Points Left",
             "type": "integer"
+          },
+          "powers": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridPower"
+            },
+            "title": "Powers",
+            "type": "array"
           },
           "prices": {
             "$ref": "#/components/schemas/RpgGridPrices"
@@ -73363,6 +73519,18 @@
       "RpgObserveMapRequestBody": {
         "additionalProperties": true,
         "properties": {
+          "aiming": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aiming"
+          },
           "detection_radius": {
             "anyOf": [
               {

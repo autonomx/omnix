@@ -188,10 +188,18 @@ def apply_companions(writer: _Writer, change: StateChange) -> bool:  # noqa: C90
                 return {**kept, "strike_at": change.target} if change.target else kept
             if change.stance == "power":  # one turn's power, as one turn's target (powers.md, 8)
                 kept = {key: value for key, value in row.items() if key != "power_order"}
-                return {**kept, "power_order": {"power": change.power, "target": change.target}} if change.power else kept
-            kept = {key: value for key, value in row.items() if key != "guards"}
+                given = {"encounter": change.encounter, "round": change.round} if change.encounter else {}  # fight-tactics.md, 8
+                return ({**kept, "power_order": {"power": change.power, "target": change.target, **given}}
+                        if change.power else kept)
+            if change.stance == "hold":  # a square of this fight's; the standing order stays (fight-tactics.md, 8)
+                kept = {key: value for key, value in row.items() if key != "hold_at"}
+                return ({**kept, "hold_at": {"encounter": change.encounter, "cell": list(change.cell)}}
+                        if change.cell is not None else kept)
+            kept = {key: value for key, value in row.items() if key not in ("guards", "hold_at", "comes")}
             guards = {"guards": change.target} if change.stance == "guard" and change.target else {}
-            return {**kept, "orders": change.order, "stance": change.stance or row.get("stance", ""), **waits, **guards}
+            comes = ({"comes": {"encounter": change.encounter, "round": change.round}}  # called back, in a fight on the map
+                     if change.stance == "follow" and change.encounter else {})
+            return {**kept, "orders": change.order, "stance": change.stance or row.get("stance", ""), **waits, **guards, **comes}
 
         party["companions"] = [ordered(row) if row.get("npc_id") == change.npc_id else row for row in companions]
         writer.set(_PLAYER + ("party_state",), party)

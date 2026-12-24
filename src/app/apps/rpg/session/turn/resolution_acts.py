@@ -121,15 +121,15 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
              *([ability_use.STORY_ONLY] if held_abilities.uses(ability).story else []), *held_abilities.told(spent)]
     done = fought(session, "ability", after=paid, spent=spent, said=begun, target_ref=planned.second_target_id,
                   ability=effect, ability_name=_s(ability.get("name")), cost=ability_use.price(ability, blow_price(simulation)),
-                  to=_square(planned.slots.square))
+                  to=square_said(planned.slots.square))
     if done is None:  # aimed at something that cannot be fought
         return Resolution([next_turn(session)], [f"There is nothing here to aim {_s(ability.get('name'))} at."],
                           refused=True, told=False)
     return done[1]
 
 
-def _square(said: str) -> tuple[int, int] | None:
-    """The square a card's burst is centred on (``ReadingSlots.square``)."""
+def square_said(said: str) -> tuple[int, int] | None:
+    """The square of the map a card or a click names (``ReadingSlots.square``)."""
     column, _, row = said.partition(",")
     return (int(column), int(row)) if row else None
 

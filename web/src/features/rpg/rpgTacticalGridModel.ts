@@ -67,6 +67,9 @@ export type RpgGridSquare = Schemas['RpgGridSquareBody'];
 /** The observer's turn in combat, as the server tells it (`grid_contracts.py`); the tactical commands check it again. */
 export type RpgGridTactical = Schemas['RpgGridTacticalBody'];
 
+/** One of the hero's powers to aim on the grid, its price and what it wants. */
+export type RpgGridPower = Schemas['RpgGridPower'];
+
 export interface RpgGridView {
   projection: RpgGridProjection;
   campaign_revision: number | null;

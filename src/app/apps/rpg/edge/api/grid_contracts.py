@@ -29,13 +29,40 @@ class RpgGridAmmunition(TypedDict, total=False):
 
 
 class RpgGridSquareBody(TypedDict):
-    """A square the hero's points walk to: its price, whether they could still strike from it, and how many foes would
-    strike them as they go."""
+    """A square the hero's points walk to: its price, whether they could still strike from it, how many foes would
+    strike them as they go, and who of their own side they would no longer have beside them."""
 
     cell: GridCell
     cost: int
     strikes: bool
     blows: int
+    leaves_guard: list[str]
+
+
+class RpgGridPartyMember(TypedDict, total=False):
+    """A companion to be ordered about: where they stand, while the hero sees them, and the squares they may be told to
+    hold."""
+
+    actor_id: Required[str]
+    cell: GridCell
+    may_hold: Required[list[GridCell]]
+
+
+class RpgGridPower(TypedDict):
+    """One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, or a
+    ``square``."""
+
+    id: str
+    name: str
+    price: int
+    wants: str
+
+
+class RpgGridAim(TypedDict):
+    """Where the power being aimed may go: whom it reaches."""
+
+    power: str
+    reaches: list[str]
 
 
 class RpgGridGathering(TypedDict):
@@ -74,6 +101,9 @@ class RpgGridTacticalBody(_PointsFrom, total=False):
     gathering: list[RpgGridGathering]
     squares: list[RpgGridSquareBody]
     targets: list[str]
+    party: list[RpgGridPartyMember]
+    powers: list[RpgGridPower]
+    aim: RpgGridAim
 
 
 __all__ = ["RpgGridTacticalBody"]

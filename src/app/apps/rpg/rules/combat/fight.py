@@ -58,6 +58,7 @@ from app.apps.rpg.rules.combat.fighters import (
     hero_of,
     hero_parts,
     in_fight_size,
+    power_mends,
     known_person,
     person_foe,
     person_here,
@@ -342,7 +343,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                 name_used=_s(enemy.get("name")) if listed else ""))
     else:
         combat = _party_as_it_stands(simulation, deepcopy(existing))
-        stances(simulation, _d(combat.get("participants")))
+        stances(simulation, _d(combat.get("participants")), encounter=_s(combat.get("encounter_id")),
+                on_grid=distance.on_the_grid(combat))
         if rearms:
             rearmed(simulation, combat)
         reason = ""
@@ -486,8 +488,13 @@ def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | 
     if action in {"defend", "end_turn"}:
         ward = hero_acts.ally_named(combat, target_ref) if action == "defend" else ""
         hero = participant(combat, "player")
+        refusal = hero_acts.goes_beside(scene, ward) if ward and scene.on_map else ""
+        if refusal:
+            return refusal
         if ward:  # guarding another of the party: the hero takes the blows aimed at them (EV-2), for the whole turn
             hero["guards"] = ward
+            if scene.on_map:
+                participant(combat, ward)["stays_by"] = True  # their next turn (fight-tactics.md, 7)
             hero_turn.pay_whole(combat)
             scene.report.update(reason="combat_guarded", guarded_id=ward)
             guards.append(GuardSet(guard_id="player", guarded_id=ward))
@@ -597,6 +604,7 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
     hp_now = int(participant(combat, "player").get("hp") or 0)
     if hp_now != start_hp:
         changes.append(HpChanged(delta=hp_now - start_hp))
+    fell_back = report.get("reason") == "combat_fell_back"
     for companion in companions(simulation):
         npc_id = _s(companion.get("npc_id"))
         row = participant(combat, npc_id)
@@ -606,8 +614,11 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
             row.pop("strike_at", None) if row else None
             changes.append(CompanionOrdered(npc_id=npc_id, order="strike at", stance="strike"))
         if _d(companion.get("power_order")) and not still_open:  # as is a power they were told to use (powers.md, 8)
-            row.pop("power_order", None) if row else None
-            changes.append(CompanionOrdered(npc_id=npc_id, order="use a power", stance="power"))
+            changes.append(_power_order_after(combat, companion, row, lasts=not fell_back))
+        if combat.get("active") is not True or fell_back:  # the square they held is given up (fight-tactics.md, 8)
+            row.pop("post", None) if row else None
+            if _d(companion.get("hold_at")):
+                changes.append(CompanionOrdered(npc_id=npc_id, order="hold here", stance="hold"))
     conditions_before = conditions_of(simulation)
     changes.extend(ConditionsChanged(actor_id=actor_id, conditions=tuple(rows))
                    for actor_id, rows in conditions.items() if rows != conditions_before.get(actor_id, []))
@@ -648,6 +659,22 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
     report.update(open=still_open, hero_turn=hero_turn.view(combat))
     return FightTurn(changes, lines, minutes=minutes, ended=ended, report=report, open=still_open and not standing,
                      path=tuple(getattr(scene.ground, "walked", ()) or ()))
+
+
+def _power_order_after(combat: Mapping[str, Any], companion: Mapping[str, Any], row: dict[str, Any], *,
+                       lasts: bool) -> CompanionOrdered:
+    """What becomes of a power a companion was told to use, once their turn is over: it was for one turn, but on the
+    map one that mends stays until they have come to where it reaches, for the one it was for, unless the party has
+    fallen back (``lasts``; fight-tactics.md, 8)."""
+    npc_id, told, now = _s(companion.get("npc_id")), _d(companion["power_order"]), _d(row.pop("power_order", None))
+    power = _s(told.get("power"))
+    if (lasts and combat.get("active") is True and now and distance.on_the_grid(combat) and power_mends(companion, power)
+            and power not in _l(row.get("powers_used")) and distance.in_the_fight(row)):
+        row["power_order"] = now
+        return CompanionOrdered(npc_id=npc_id, order="use a power", stance="power", power=power,
+                                target=_s(now.get("target")), encounter=_s(combat.get("encounter_id")),
+                                round=int(told.get("round") or 0))
+    return CompanionOrdered(npc_id=npc_id, order="use a power", stance="power")
 
 
 _WEAKNESS_TOLD = {"stun": "reels", "held": "is ready for it this time", "damage": "is hurt deeply", "morale": "loses its nerve"}

@@ -215,5 +215,16 @@ def member_target(combat: dict[str, Any], actor_id: str, role: str) -> str:
     return struck if struck in foes else foes[0]
 
 
-__all__ = ["HURT_SHARE", "ROLES", "TACTICS", "foe_target", "guard_of", "heros_target", "last_striker", "leader",
+def front_targets(combat: dict[str, Any]) -> list[str]:
+    """Whom one in front goes for, the first of them first (fight-tactics.md, 8): whoever goes for the one of the party
+    worst hurt, the hero's own target, and the first in the fight's order."""
+    from app.apps.rpg.rules.combat.distance import waiting
+
+    foes = [foe for foe in living_enemy_ids(combat) if not waiting(combat, foe)]
+    hurt = most_hurt(combat)
+    named = [last_striker(combat, at={hurt}, side="enemy") if hurt else "", heros_target(combat), *foes[:1]]
+    return [foe for foe in dict.fromkeys(named) if foe in foes]
+
+
+__all__ = ["HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "heros_target", "last_striker", "leader",
            "member_role", "member_target", "most_hurt", "tactics_of"]

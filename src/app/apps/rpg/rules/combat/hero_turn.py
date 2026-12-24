@@ -37,7 +37,7 @@ def parts(simulation: Mapping[str, Any], combat: Mapping[str, Any] | None = None
 def begin(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
     """The hero's turn comes round: their points, worked out once; what their last turn left them is over."""
     hero = participant(combat, "player")
-    for name in ("unspent", "guarding", "charging", "reacted"):
+    for name in ("unspent", "guarding", "charging", "reacted", "struck_by_hand"):
         hero.pop(name, None)
     made_of = parts(simulation, combat)
     less = points.slowed(hero, sum(amount for _, amount in made_of), blow_price(simulation))
