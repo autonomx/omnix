@@ -24,7 +24,7 @@ _DONE = (  # nothing follows but who, when and please: "the food shipment" and "
     r"(?=\s*(?:$|[.!?;:\u2014-]|,(?!\s*(?!please)[\w'\u2019-]+(?:\s+[\w'\u2019-]+){0,2}\s*(?:,|\band\b))|"  # "food, medicine and blankets"
     rf"(?:please|now|today|tonight|here|first|to spare|(?:left|and (?:a |some |something |somewhere )*(?:bed|drink|water|sleep|rest|to sleep|to drink))|"
     rf"(?:that )?(?:i|we) (?:can|could) (?:eat|have)|for (?:{_ME}|myself|ourselves|tonight|today|now|the night)|"
-    rf"with {_YOU}|from {_YOU}|if you)\b))")
+    rf"(?:with|from) {_YOU}(?!\s+(?!(?:please|now|today|tonight|here|first|and|if|when|at)\b)\w)|if you)\b))")  # not "with her son"
 _MAY = (r"(?:(?:can|could|may|might) (?:i|we)|(?:do|would) you mind if (?:i|we)|do you think (?:i|we) (?:can|could|may|might)) "
         r"(?:please |possibly |maybe )?")
 _WOULD = r"(?:can|could|would|will) you (?:please |possibly |maybe )?"
@@ -91,6 +91,10 @@ _ASKS_NOW = re.compile(
     r"humbly| quietly| politely| then| go and| must)*|(?:^|[,;] ?)(?:please|then)?|\b(?:can|could|may|might) (?:i|we)(?: please)?|"
     r"^(?:i|we)\b.*\b(?:and|then))\s*$", re.IGNORECASE)
 _NOT_YET = re.compile(r"\b(?:should|shall|did|do|does|must|why|when|whether|if|unless|before|after) (?:i|we)\s*$", re.IGNORECASE)
+_LATER = re.compile(r"\b(?:tomorrow|later|some ?(?:day|time)|(?:next|last|one) (?:\w+day|day|night|week|month|time|morning|evening)|yesterday|"
+                    r"(?:i|we)\b[^,:]*\b(?:asked|said|told|wondered|begged)\b[^,:]*[,:]?\s*$)", re.IGNORECASE)  # asked for another day, or told of one
+_OTHERS_NEED = re.compile(r"^\W*(?!(?:i|we)\b)(?:the|they|these|those|our|his|her|their|people|everyone)\b.*\s*$", re.IGNORECASE)
+_OF_THAT = re.compile(r"^\s*(?:here |now |today |tonight )?(?:that|which|who|whom)\b(?! (?:i|we) (?:can|could)\b)", re.IGNORECASE)
 _LOOKED = re.compile(r"\b(?:look|search|open|check|rummage|peer)(?:s|ing)?\b", re.IGNORECASE)
 
 
@@ -101,6 +105,9 @@ def _is_asked(said: str, found: re.Match[str], earlier: str) -> bool:
     if re.search(r"\b(?:why|when|how)\s*$", before, re.IGNORECASE) or _NOT.search(words) or _NOT.search("" if own else _CLAUSE.split(before)[-1]):
         return False
     if re.match(r"(?:ask|beg)\b", words, re.IGNORECASE) and (_NOT_YET.search(before) or not _ASKS_NOW.search(before)):
+        return False
+    if _LATER.search(before) or _OF_THAT.search(said[found.end():]) or re.match(r"and (?:i|we)\b.*\bneed\b", words, re.IGNORECASE) \
+            and _OTHERS_NEED.search(before):
         return False
     return not (words.casefold().startswith("is there") and _LOOKED.search(f"{earlier} {before}"))
 
@@ -123,6 +130,8 @@ def asked_for(text: str) -> str:
 _ASKED = re.compile(r"\b(?:ask|beg) ((?:(?!for\b|if\b|to\b|not\b)[\w'\u2019-]+ ){1,3})(?:for|if|to)\b|"
                     r"\b(?:eat|food|meal|bite|supper|dinner|breakfast|lunch) with ((?:my )?[\w'\u2019-]+)", re.IGNORECASE)
 _CALLED = re.compile(r"(?:^|, ?)(?:dear )?(?:my )?(\w+)(?=,|[.?!]*$)", re.IGNORECASE)
+_TRADES = frozenset("innkeeper barkeep barkeeper bartender barman barmaid landlord landlady publican waiter waitress cook baker butcher "
+                    "shopkeeper shopkeep merchant trader vendor keeper".split())
 _NOBODY = frozenset("you her him them me us again once more nicely please kindly just my the dear friend friends family folks host".split())
 
 
@@ -132,8 +141,10 @@ def whom(text: str) -> tuple[str, str]:
     line = " ".join(text.split()).strip("\"\u201c\u201d ")
     said = " ".join(" ".join(filter(None, found.groups())) for found in _ASKED.finditer(line)).casefold()
     words = [word for word in said.split() if word not in _NOBODY and not word.endswith("ly")]
-    ties = [TIES[word] for word in (*words, *(found[1].casefold() for found in _CALLED.finditer(line))) if word in TIES]
-    return (ties[0], "") if ties else ("", " ".join(words))
+    if words:  # "I'll have dinner with Oskar tonight, mother" is with Oskar
+        return next(((TIES[word], "") for word in words if word in TIES), ("", " ".join(words)))
+    calls = [found[1].casefold() for found in _CALLED.finditer(line)]
+    return next(((TIES[word], "") for word in calls if word in TIES), ("", next((word for word in calls if word in _TRADES), "")))
 
 
 def meal_now(simulation: Mapping[str, Any], npc_id: str) -> bool:

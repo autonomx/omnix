@@ -237,6 +237,11 @@ ALONE = SceneView(entities=(SceneEntity(entity_id=MOTHER, kind="person", names=(
     ("Why won't you give me some food?", ""), ("Why would you give me food?", ""),
     ("Do you have any food to spare?", "meal"), ("Do you have anything I could eat?", "meal"), ("Would you cook me a meal?", "meal"),
     ("I'd like something to eat.", "meal"), ("Do you think I could have some food?", "meal"), ("I ask mother for food and a bed.", "meal"),
+    ("Last night I asked: could I have some food?", ""), ("Next week can I join you for dinner?", ""), ("Innkeeper, could I have some food?", ""),
+    ("I ask her if I can have dinner with her daughter.", ""), ("The refugees are hungry and we need food.", ""),
+    ("Is there food here that the soldiers missed?", ""), ("I'll have dinner with Oskar tonight, mother.", ""),
+    ("We are hungry and we need food.", "meal"), ("I'll have dinner with you tonight, mother.", "meal"), ("Is there any food here that I could eat?", "meal"),
+    ("You asked about the road, but could I have some food?", "meal"),
     ("Do you mind if I sleep here tonight?", "bed"), ("I need a place to stay tonight.", "bed"), ("Can I sleep by the fire tonight?", "bed"),
     ("Can I sleep in your spare room?", "bed"), ("Is there a bed free tonight?", "bed")])
 def test_who_is_asked_and_whether_it_is_asked_at_all(line: str, kin: str) -> None:
@@ -261,6 +266,43 @@ def test_another_act_the_model_is_sure_of_stands() -> None:
     assert not read(home, "move", 0.95) and not read(home, "steal", 0.6)
     assert read(home, "move", 0.3) and read(home, "talk", 0.95) and read(home, "buy", 0.9)
     assert read(home, "rest", 0.9, "Can I sleep here tonight?")
+
+
+def test_an_innkeepers_guest_is_not_fed_by_the_brother_standing_by() -> None:
+    """The build's third review: a line that names nobody is put to whom the model says, and a meal the purse covers is
+    bought; a line that names the brother, or a purse too light, is his."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate
+
+    def asked(line: str, reading: IntentCandidate, *, coin: int = 500, focus: str | None = None) -> bool:
+        doc = _family(coin=coin)
+        _sim(doc)["world_model"].setdefault("providers", {})["npc:marta"] = {"id": "npc:marta", "name": "Marta", "active": True}
+        _sim(doc)["world_model"].setdefault("offers", {})["npc:marta"] = [
+            {"offer_id": f"offer:{kind}", "label": kind, "service_kind": kind, "price": {"copper": 20}} for kind in ("meal", "lodging")]
+        scene = SceneView((SceneEntity(BROTHER, "person", ("Tomas",), here=True), SceneEntity("npc:marta", "person", ("Marta",), here=True),
+                           SceneEntity("offer:meal", "offer", ("Stew",), here=True)), focus_id=focus)
+        return help_asked(_sim(doc), scene, line, sure=0.5, readings=[reading]) is not None
+
+    stew, room, other = (IntentCandidate(family="buy", target_id=target, target_kind="offer", confidence=0.95)
+                         for target in ("offer:meal", "offer:lodging", "offer:rope"))
+    said = IntentCandidate(family="talk", target_id="npc:marta", target_kind="person", confidence=0.95)
+    for line, reading in (("Could I have a meal, please?", stew), ("Can I get some supper?", stew), ("I'd like a bed for the night.", room),
+                          ("Do you have a bed for the night?", room), ("Could I have some food?", said),
+                          ("I sit at the counter and ask for a bed for the night.", said), ("Barkeep, do you have any food?", said)):
+        assert not asked(line, reading), line
+    assert asked("Could I have a meal, please?", stew, coin=0) and asked("Could I have a meal, please?", other)
+    assert asked("Tomas, could I have a meal?", stew) and asked("Tomas, could I have a meal?", said)
+    assert asked("Could I have a meal, please?", stew, focus=BROTHER)
+
+
+def test_the_heros_own_meal_eaten_at_home_is_their_own() -> None:
+    from app.apps.rpg.rules.intent.reading import IntentCandidate
+
+    def asked(line: str, target: str | None) -> bool:
+        row = IntentCandidate(family="use_item", target_id=target, target_kind="item" if target else None, confidence=0.95)
+        return help_asked(_sim(_family()), ALONE, line, sure=0.5, readings=[row]) is not None
+
+    assert not asked("I eat the meal.", "item:ration") and not asked("I eat the supper", "item:ration")
+    assert asked("I eat the meal.", None) and asked("I eat your supper", "item:ration") and asked("I eat with her.", "item:ration")
 
 
 def test_the_cards_of_a_hero_in_need() -> None:

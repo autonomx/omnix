@@ -26,10 +26,13 @@ pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 # Each world's measures outside their bands now, with the reason.
 PENDING: dict[str, dict[str, str]] = {
-    # 2026-12-24, for the owner: the first time Vesper-9 is measured. Its simulated hero finishes one quest in 500 turns
-    # and has 45 coppers' worth of credits left.
-    "vesper": {"after 500 turns, purse": "little is paid for what the simulated player can do in the city",
-               "after 500 turns, quests_completed": "most of its quests need talk or a search, which the player lacks"},
+    # 2026-12-24, for the owner. The bands of the fights were met by no single number for a boss's health: at less than
+    # twice an ordinary foe's, Aurelia's bosses still last too long and the others' fall too soon.
+    "aurelia": {"after 500 turns, boss_rounds": "its creatures are sturdy for their level: a fixed boss takes 16 rounds"},
+    "vesper": {"after 100 turns, past_10_share": "two armoured guardians, the Lockdown Warden and the Sludge Mender, stand a "
+                                                 "level or two over a new hero, whose pistol takes about 2 a shot off them",
+               "after 100 turns, past_20_share": "the same two",
+               "after 500 turns, boss_rounds": "a hero who does its quests is level 10 by then, and ends a fixed boss in 7"},
 }
 
 

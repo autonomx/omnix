@@ -364,6 +364,16 @@ The playthrough suite has no expected failures left.
 
 ## Open engineering work
 
+- **After the Vesper-9 playtest** (`improvements-after-vesper-9.md`; every recommendation taken, owner 2026-12-24; all nine
+  steps built on branch `rpg-after-vesper` with fight tactics merged in, document version 77, not on `main`; `main` has a
+  version 77 of its own since, so this one's is renumbered when it is merged). A line's second act is named and offered; an
+  opening puts a weapon in the hand; a fight going nowhere is said; every fight is counted by how it ended; a poor hero
+  gets through ten days, with family who feed them; five jobs stand in for an introduction to a crew; the storyteller is
+  told pronouns, who can be reached, what is still open and what is worn out, and nothing an Undo took back; companions'
+  orders do what they say and they eat and drink in time; an occupation can be worked against. Two agents reviewed the
+  build ([record](improvements-after-vesper-9-reviews.md)). Outside their bands: Vesper-9's long early fights, the boss
+  fights of Aurelia and of a strong Vesper-9 hero (`test_balance.py`'s pending list), repeated scenery. Owed: the full
+  unit and playthrough suites (the owner's), the latency gate, and the gates "As built" in the note calls not run.
 - **Fight tactics** (`design/fight-tactics.md`; every recommendation taken, owner 2026-12-22; all nine steps built on branch
   `rpg-fight-tactics`, merged into `rpg-after-vesper` 2026-12-24 as document version 76 (73 on its own branch), not on `main`). Everybody in a fight on the map has a square, companions included; foes press, surround, hold a
   place or keep away; guarding, flanking, cover and areas go by where people stand; creatures have a size, a reach and a pace;

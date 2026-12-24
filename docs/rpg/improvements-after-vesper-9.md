@@ -296,6 +296,38 @@ unclear lines none was. The three wrong answers and the clock are played as whol
   fewer than 20 boss fights (a first value) it says "not measured", which isn't a pass. Few are met in 100 turns, so a
   fixed set of boss fights, with a hero of the level that point expects, makes up the number and is reported apart.
 
+**As built (2026-12-24).** All five items, measured again with the fight tactics branch merged in
+([figures](../measurements/rpg-fight-pace-2026-12-24.json), 28 campaigns a world). Every opening of the three shipped
+worlds puts a well-made weapon of its world in the hero's hand. Vesper-9's lowest street foes may now be level 1, where
+a new hero from the docks met only foes above them.
+
+| After 100 / 500 turns | Before | Now | Goal |
+|---|---|---|---|
+| Aurelia: rounds of an ordinary fight | 6 / 5 | 5 / 3 | 3 to 5 |
+| Aurelia: resolved favourably | 84 / 88% | 92 / 96% | |
+| Aurelia: a fixed boss, rounds | 15.5 / 13 | **14 / 16** | 8 to 12 |
+| Vesper-9: rounds of an ordinary fight | 6 / 5 | 4 / 3 | 3 to 5 |
+| Vesper-9: resolved favourably | 60 / 57% | 93 / 95% | |
+| Vesper-9: past 10 rounds | 14 / 8% | **13** / 6% | 10% |
+| Vesper-9: past 20 rounds | 0.5 / 0.2% | **6.4 / 1.3%** | 1% |
+| Vesper-9: a fixed boss, rounds | 15.5 / 13 | 12 / **7** | 8 to 12 |
+| Starter: rounds of an ordinary fight | 4 / 4 | 4 / 4 | 3 to 5 |
+| Starter: a fixed boss, rounds | 12 / 6 | 12 / 11 | 8 to 12 |
+
+The figures in bold miss their goal. They are on the pending list of `test_balance.py`, which fails when one comes right:
+- *Vesper-9's long fights.* Two armoured guardians, the Lockdown Warden and the Sludge Mender, stand a level or two over
+  a new hero, whose pistol takes about 2 a shot off them. Most of the rise since "before" is the simulated player's: it
+  now makes the skill checks its quests ask for, goes further into the city and stays in fights it used to leave (it got
+  away from 34% of them before, and from 3% now). With the older player no fight ran past 20 at 100 turns.
+- *Boss fights.* No one number for a boss's health mends both worlds: 2.0, 1.7 and 1.5 times an ordinary foe's were
+  tried. Aurelia's creatures are sturdy for their level, and a Vesper-9 hero who does its quests is level 10 by turn
+  500. Mending it is a change to single creatures, which is left to the owner.
+- *The hero's losses* rose a little in the starter world: from none to 1.6% of fights at 100 turns, and from 0.6 to 2.0%
+  at 500. They fell in Vesper-9 (2.9 to 0.1%), and Aurelia has none.
+
+The simulated player never made a skill check before, which is why Vesper-9's quests and purse looked so poor. Now it
+ends turn 500 with 17 quests done and 1,865 coppers' worth.
+
 **Watch for:** the fight tactics branch is changing how foes and companions move and strike. Items 1 to 5 can go first.
 Tune foes only after it merges, against a new baseline.
 
@@ -487,6 +519,28 @@ on abilities first misses either, the note says by how much and why. A hero with
 friend in it can join without hand edits. One with four completed and one failed can't, and neither can one with four
 and a passed test.
 
+**As built (2026-12-24).** The three ways of spending are measured with `scripts/rpg_pacing_measure.py`
+([figures](../measurements/rpg-progress-2026-12-24.json): 20 campaigns each of 2,500 turns, a hero who mostly fights).
+Every measured campaign that spent on skills first or evenly reached rank 4 by level 8.
+
+| World, way of spending | Rank 4 bought (turn, level) | Rank 4 by level 8 | Last ability open at 9 | And could be paid for |
+|---|---|---|---|---|
+| Vesper-9, skills first | 377, level 4 | all of 20 | 20 | **1** |
+| Vesper-9, evenly | 1,086, level 6 | all of 20 | 19 of 19 | 15 |
+| Starter, skills first | 392, level 4 | all of 20 | 20 | **8** |
+| Starter, evenly | 1,117, level 6 | all of 20 | 19 of 20 | 19 |
+| Either, abilities first | never bought by turn 2,500 | not measured | not measured | |
+AURELIA_PACE
+
+- *Skills first misses "paid for",* usually by one point: two wait where the last ability asks for three. It comes at the
+  next level. That is a price of the order chosen, and nothing was changed for it.
+- *Abilities first never gets there.* Every point goes to an ability before a skill is bought, so the weapon skill stays
+  at rank 1 and the hero at level 5 or 6 after 2,500 turns.
+- Rank 4 is not too far off: it is bought at level 4 to 6. What a hero loses is practice past a full bar while no point
+  waits, over seven tenths of it. The perks branch builds the carry-over for that (Q-1049), and it is on `main` since.
+- Five completed jobs stand in for the introduction to a crew (`rules/brokers/members.py`), with the cases above as tests.
+- The ordinary player, who fights less, has not been measured over 2,500 turns.
+
 ## 5. The storytelling
 
 **Seen in play**
@@ -589,6 +643,16 @@ measurement was never rerun on Haiku or on the systems added since; only a small
   nothing the undone turns told is shown to the storyteller or to a person who speaks, and what came before them still
   is, as far as it is kept. On a line that counts again, its turns are shown again. A witness who missed a turn, and a
   cause or disguise that was hidden, are still left out of the older tellings.
+
+**As built (2026-12-24).** All eight items. Pronouns, reachability, open endings, two foes of one name and Undo are tests,
+with a case for each source and each kind of return. Where it is more than the proposal, or less:
+- *Worn-out details are named to the writer.* Telling it not to repeat scenery did nothing measurable: the most repeated
+  detail came up in 12 to 26 of 50 tellings before, and in 14 to 23 after. So code now counts the things and gestures
+  told of a place and hands over those told twice in the last ten tellings or three times in the last thirty, to be left
+  out (`ease.worn_details`).
+- SCENERY_RESULT
+- NARRATION_RESULT
+- *Found and left alone:* in 4 of 641 recorded answers what a speaker does is told as the hero's own act.
 
 ## 6. Companions
 

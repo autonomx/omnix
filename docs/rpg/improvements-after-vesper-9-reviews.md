@@ -344,3 +344,14 @@ for the first two, whose fixes went wrong another way. Every point was checked i
 
 Asked in round 2 and looked into: a job of the resistance can't be stopped for good by a kidnapping outside a war. The
 hero can free whoever is held, and a companion gets away after 14 days.
+
+**Round 3, at `03ef049422`.** Verdict: neither satisfied, for one major point each. The rest of round 2 is closed. Every
+point was checked in the code first, and all held.
+
+| Review point | What was done |
+|---|---|
+| B1-10, major. A sale and a purchase could still become one trade: "I sell my knife to Pell and give Mira 2 silver for a stew", "I give Pell my knife for repair and buy a stew" | The rule is turned round. The two acts stay two unless "for" joins the two things in one of three plain shapes, and never when each half is with somebody else. Nine more such lines are in the test |
+| B2-10, major. At an inn, "Could I have a meal, please?" was put to a brother standing by and not to the innkeeper | A line that names nobody is put to whom the model says. A meal or bed on sale there that the purse covers is bought. The brother is asked when the line names him, when he is the one talked with, or when the purse can't cover it |
+| B2-11, minor. A few lines were still read wrongly as a request: "Last night I asked: could I have some food?", "Next week can I join you for dinner?", "dinner with her daughter" | None is a request now |
+| B2-12, minor. "I eat the meal" at home, of a meal the hero carries, became the family's | It is the hero's own, unless the line says whose or with whom |
+| Seen in passing: "the stew" wasn't known for "Hot stew" in a trade | It is |

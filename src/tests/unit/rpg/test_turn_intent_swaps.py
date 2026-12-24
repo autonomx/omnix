@@ -58,6 +58,16 @@ def test_a_sale_and_a_purchase_with_a_for_of_another_kind_are_two_acts_and_no_sw
                  "I offer my rope for a hot supper", "I give Bran my rope for something to eat", "I trade Bran my rope for a silver ring"):
         made = swap({}, [sold, got], line, scene)
         assert made is not None and (made.target_id, made.slots.swap) == ("offer:lamp", "item:rope"), line
+    # The third review: two acts are two unless "for" joins the two things in the line's own shape.
+    for line in ("I sell my rope to Bran and give Mira 2 silver for a lamp", "I trade my rope to Bran for twenty and buy a lamp from Mira",
+                 "I take a lamp from Mira for one silver and offer Bran my rope", "I give Bran my rope for repair and buy a lamp",
+                 "I offer Bran my rope for his son and buy a lamp", "I sell my rope, and for my supper I buy a lamp",
+                 "I sell my rope to Bran. I pay Mira for a lamp.", "I pay Mira for a lamp and sell Bran my rope", "I sell my rope and pay for the lamp"):
+        assert swap({}, [sold, got], line, scene) is None, line
+    elsewhere = IntentCandidate(family="buy", target_id="offer:lamp", second_target_id="npc:mira", confidence=0.6)
+    assert swap({}, [sold, elsewhere], "I trade my rope for a lamp", scene) is None  # each half with somebody else
+    oil = SceneView((*SCENE.entities, SceneEntity("offer:lamp", "offer", ("Oil lamp",), here=True)))
+    assert swap({}, [sold, got], "I'll take the lamp for my rope", oil) is not None  # "the lamp", of an oil lamp
     # The model's own mark of a second act decides nothing here: two acts stay two, and a real swap stays one.
     marked = ('{"readings": [{"family": "sell", "target_id": "item:rope", "second_target_id": "npc:bran", "confidence": 0.7}, '
               '{"family": "buy", "target_id": "offer:lamp", "confidence": 0.6}], '
