@@ -13,7 +13,7 @@ from app.apps.rpg.rules.player import tree as _tree
 TOP = _tree.CAPSTONE_TIER
 # What each perk of the checks can act on, by the rules that ask for a check (4.2): care of the sick is health's own
 # rule, which lets neither of the first two act. Any other kind has a plain check, where both do.
-_NEVER = {"second_chance": frozenset({"medicine"}), "quick_work": frozenset({"medicine"})}
+NEVER = {"second_chance": frozenset({"medicine"}), "quick_work": frozenset({"medicine"})}
 
 
 def wrong(tree: Mapping[str, Any], ability: Mapping[str, Any]) -> list[str]:
@@ -54,7 +54,7 @@ def _through(skill: Mapping[str, Any], keeps: str, where: str) -> list[str]:
         checks = {_s(kind) for kind in _l(skill.get("checks"))}
         if role != "check" or not checks:
             return [f"{where}: {keeps} hangs on a skill for checks, and {name} is none"]
-        if checks <= _NEVER.get(keeps, frozenset()):
+        if checks <= NEVER.get(keeps, frozenset()):
             return [f"{where}: {keeps} would never act on what {name} covers ({', '.join(sorted(checks))})"]
         return []
     if needs == perks.HELD and role == "defense":
@@ -72,7 +72,7 @@ def works(tree: Mapping[str, Any], ability: Mapping[str, Any]) -> bool:
     return bool(_s(ability.get("keeps"))) and not wrong(tree, ability)
 
 
-def _before(known: Mapping[str, Mapping[str, Any]], ability: Mapping[str, Any]) -> set[str]:
+def before(known: Mapping[str, Mapping[str, Any]], ability: Mapping[str, Any]) -> set[str]:
     """Every ability that has to be had before this one."""
     found: set[str] = set()
     waiting = [_s(parent) for parent in _l(ability.get("prerequisites"))]
@@ -97,7 +97,7 @@ def errors(tree: Mapping[str, Any]) -> list[str]:
             continue
         plain = [row for row in rows if row.get("stronger") is not True]
         strong = [row for row in rows if row.get("stronger") is True]
-        if len(plain) != 1 or len(strong) != 1 or _s(plain[0].get("ability_id")) not in _before(known, strong[0]):
+        if len(plain) != 1 or len(strong) != 1 or _s(plain[0].get("ability_id")) not in before(known, strong[0]):
             found.append(f"skill {skill_id}: {keeps} twice does nothing more, unless the second is its stronger form and "
                          "builds on the first (prerequisites)")
     for path in _tree.paths(tree):
@@ -109,4 +109,4 @@ def errors(tree: Mapping[str, Any]) -> list[str]:
     return found
 
 
-__all__ = ["errors", "works", "wrong"]
+__all__ = ["NEVER", "before", "errors", "works", "wrong"]

@@ -24,7 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import perks
-from app.apps.rpg.rules.player import perk_check
+from app.apps.rpg.rules.player import perk_check, styles
 from app.apps.rpg.rules.player import tree as _tree
 
 XP_PER_LEVEL = 100
@@ -270,6 +270,13 @@ def ability_needs(document: Mapping[str, Any], ability_id: str) -> list[tuple[st
     return needs
 
 
+def closed_by(document: Mapping[str, Any], ability_id: str) -> str:
+    """The style whose mastery closes this ability to the hero, or "". It is no need (``ability_needs``): nothing the
+    hero does would meet it but retraining (perks-and-styles.md, 5.2)."""
+    tree, _player, state = _sheet(document)
+    return styles.closed(tree, _tree.abilities(tree).get(ability_id, {}), map(_s, _l(state.get("unlocked"))))
+
+
 def attribute_needs(player: Mapping[str, Any], attribute: str) -> list[tuple[str, str]]:
     """What stands between the hero and +1 to an attribute: a point, and no more than +1 for each level gained."""
     if attribute not in ATTRIBUTES:
@@ -368,6 +375,10 @@ def spend(document: Mapping[str, Any], choice: str) -> Growth:
             (row for row in _tree.abilities(tree).values() if _s(row.get("name")).casefold() == value.casefold()), None)
         ability_id = _s(_d(ability).get("ability_id")) or value
         name = _s(_d(ability).get("name")) or value
+        master = closed_by(document, ability_id)
+        if master:
+            return Growth([], [f"{name} is closed to you. {styles.closed_words(master)}"], refused=True,
+                          detail={"choice": "ability", "ability_id": ability_id, "needs": ["closed"]})
         needs = ability_needs(document, ability_id)
         if needs:
             return Growth([], [_needs_line(name, needs)], refused=True,
@@ -402,7 +413,8 @@ def growth_choices(document: Mapping[str, Any]) -> list[str]:
     if not _tree.is_growth_tree(tree) or int(player.get("unspent_points") or 0) <= 0:
         return []
     return [*(f"skill:{skill_id}" for skill_id in sorted(_d(player.get("skills"))) if not skill_needs(player, skill_id)),
-            *(f"ability:{ability_id}" for ability_id in _tree.abilities(tree) if not ability_needs(document, ability_id)),
+            *(f"ability:{ability_id}" for ability_id in _tree.abilities(tree)
+              if not closed_by(document, ability_id) and not ability_needs(document, ability_id)),
             *(f"attribute:{name}" for name in ATTRIBUTES if not attribute_needs(player, name))]
 
 
@@ -433,5 +445,5 @@ def points_buy(document: Mapping[str, Any]) -> str:
 
 __all__ = ["ATTRIBUTES", "DISCOVERY_XP", "QUEST_STEP_XP", "SKILL_RANK_MAX", "Growth", "ability_needs",
            "attribute_pools",
-           "attribute_needs", "check_xp", "gain", "growth_choices", "growth_hint", "growth_of", "points_buy", "level_growth", "modifier", "practice",
+           "attribute_needs", "check_xp", "closed_by", "gain", "growth_choices", "growth_hint", "growth_of", "points_buy", "level_growth", "modifier", "practice",
            "practiced_to", "skill_needs", "spend", "spend_times", "xp_to_next"]

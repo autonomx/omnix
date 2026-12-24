@@ -90,6 +90,10 @@ the checker decides.
 - **Perks:** a passive ability with `keeps`, one name of a closed list, changes how the hero does something and works
   by itself ([perks-and-styles.md](perks-and-styles.md), 4; `rules/perks.py`). It hangs on a skill, costs nothing to
   use and can't be used by hand. `rules/player/perk_check.py` says what a tree may not write of one.
+- **Styles:** a skill may have two or three lines of three or four abilities, each asking for the one before, that end
+  in a mastery ([perks-and-styles.md](perks-and-styles.md), 5; `rules/player/styles.py`). A hero with one mastery of a
+  skill can't buy another of the same skill; everything else stays open, and retraining opens it again. A path holds
+  3 to 14 abilities (8 before the styles), and a world with styles, perks or a longer path is a version 6 file.
 - **Fights:** the weapon's skill is the tree's `weapon` skill whose words match the weapon (else the hero's best
   weapon skill, else none); its rank effects apply. This replaces the hard-coded word list in `rules/combat/fight.py`.
 - **Augments:** an augment node needs its item installed. Install: a turn with a person of the installer role, the

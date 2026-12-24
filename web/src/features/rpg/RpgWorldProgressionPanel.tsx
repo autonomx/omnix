@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   rpgWorldProgressionClient,
   type RpgGrowthTreeDocument,
+  type RpgTreeAbility,
   type RpgTreeRankEffect,
   type RpgWorldProgressionState,
 } from './api/rpgWorldProgressionClient';
@@ -46,7 +47,13 @@ function statusLine(state: RpgWorldProgressionState): string {
   return 'This world has no tree of its own yet, so its campaigns grow on the generic tree shown here.';
 }
 
-function TreeView({ tree }: { tree: RpgGrowthTreeDocument }) {
+/** What an ability is in the tree: its tier, and a perk, a mastery or a step of a style. */
+function kindWords(ability: RpgTreeAbility, style: string): string {
+  const place = ability.mastery ? 'mastery' : ability.tier >= 4 ? 'capstone' : `tier ${ability.tier}`;
+  return [place, ability.keeps ? 'perk' : '', style].filter(Boolean).join(' · ');
+}
+
+function TreeView({ tree, perks }: { tree: RpgGrowthTreeDocument; perks: RpgWorldProgressionState['perks'] }) {
   const skills = new Map((tree.skills ?? []).map((skill) => [skill.skill_id, skill]));
   const power = tree.pools?.power?.label ?? 'Power';
   const stamina = tree.pools?.stamina?.label ?? 'Stamina';
@@ -80,6 +87,17 @@ function TreeView({ tree }: { tree: RpgGrowthTreeDocument }) {
                       </li>
                     ))}
                   </ol>
+                  {skill.styles?.length ? (
+                    <ul className="rpg-world-tree-styles" aria-label={`Styles of ${skill.name}`}>
+                      {skill.styles.map((style) => (
+                        <li key={style.style_id}>
+                          <strong>{style.name}</strong> {style.summary}{' '}
+                          <small>{abilities.filter((ability) => ability.style === style.style_id && ability.requires_skill?.skill_id === skill.skill_id)
+                            .map((ability) => ability.name).join(' → ')}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -92,13 +110,16 @@ function TreeView({ tree }: { tree: RpgGrowthTreeDocument }) {
                 ].filter(Boolean);
                 const cost = Object.entries(ability.resource_cost ?? {}).filter(([, amount]) => amount > 0)
                   .map(([pool, amount]) => `${amount} ${poolName(pool)}`).join(', ');
+                const style = skills.get(ability.requires_skill?.skill_id ?? '')?.styles?.find((row) => row.style_id === ability.style)?.name ?? '';
+                const perk = ability.keeps ? perks[ability.keeps] : undefined;
                 return (
                   <li className={ability.tier >= 4 ? 'rpg-world-tree-capstone' : undefined} key={ability.ability_id}>
                     <span className="rpg-world-tree-icon" aria-hidden="true">{ability.icon ?? '✦'}</span>
                     <span>
-                      <strong>{ability.name}</strong> <small>{ability.tier >= 4 ? 'capstone' : `tier ${ability.tier}`}</small>
+                      <strong>{ability.name}</strong> <small>{kindWords(ability, style)}</small>
                       <span className="rpg-world-tree-line">{ability.description}</span>
-                      <small>{[ability.power ? `${tree.powers?.find((row) => row.source === ability.power)?.name ?? ability.power}${ability.harm ? `, ${harmName(ability.harm)}` : ''}${ability.shape && ability.shape !== 'one' ? `, ${ability.shape}` : ''}` : '', cost || 'no cost', needs.length ? `needs ${needs.join(', ')}` : 'free with the path'].filter(Boolean).join(' · ')}</small>
+                      {perk ? <span className="rpg-world-tree-line rpg-world-tree-perk">{(ability.stronger && perk.stronger) || perk.words}</span> : null}
+                      <small>{[ability.power ? `${tree.powers?.find((row) => row.source === ability.power)?.name ?? ability.power}${ability.harm ? `, ${harmName(ability.harm)}` : ''}${ability.shape && ability.shape !== 'one' ? `, ${ability.shape}` : ''}` : '', ability.keeps ? 'always at work' : cost || 'no cost', needs.length ? `needs ${needs.join(', ')}` : 'free with the path'].filter(Boolean).join(' · ')}</small>
                     </span>
                   </li>
                 );
@@ -188,7 +209,7 @@ export function RpgWorldProgressionPanel({ worldId }: { worldId: string }) {
               <ul>{proposal.findings.map((finding) => <li key={finding}>{finding}</li>)}</ul>
             </details>
           ) : null}
-          {shown ? <TreeView tree={shown} /> : null}
+          {shown ? <TreeView tree={shown} perks={state.perks ?? {}} /> : null}
         </>
       ) : null}
     </section>

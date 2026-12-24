@@ -14619,6 +14619,11 @@
         "additionalProperties": false,
         "description": "A check outside a fight (checks.md): the roll against the difficulty, and its band.",
         "properties": {
+          "about": {
+            "default": "",
+            "title": "About",
+            "type": "string"
+          },
           "ask_id": {
             "default": "",
             "title": "Ask Id",
@@ -14652,6 +14657,18 @@
               "disadvantage"
             ],
             "title": "Edge",
+            "type": "string"
+          },
+          "first_band": {
+            "default": "",
+            "enum": [
+              "",
+              "strong",
+              "success",
+              "cost",
+              "failure"
+            ],
+            "title": "First Band",
             "type": "string"
           },
           "kind": {
@@ -14690,6 +14707,17 @@
               }
             ],
             "title": "Other"
+          },
+          "perks": {
+            "default": [],
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Perks",
+            "type": "array"
           },
           "skill": {
             "default": "",
@@ -14738,8 +14766,11 @@
           "minute",
           "ask_id",
           "subject",
+          "about",
           "treatment",
-          "edge"
+          "edge",
+          "first_band",
+          "perks"
         ],
         "title": "CheckResolved",
         "type": "object"
@@ -56319,6 +56350,28 @@
         "title": "PenanceSet",
         "type": "object"
       },
+      "PerkUsed": {
+        "additionalProperties": false,
+        "description": "A second chance taken (perks-and-styles.md, 4.2): one more on ``day``, counted from the campaign's start.",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "perk_used",
+            "default": "perk_used",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "type"
+        ],
+        "title": "PerkUsed",
+        "type": "object"
+      },
       "PersistenceInventory": {
         "properties": {
           "diagnostics": {
@@ -58024,6 +58077,18 @@
             "minimum": 0,
             "title": "Max Stamina Gain",
             "type": "integer"
+          },
+          "perk": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perk"
           },
           "points": {
             "minimum": 1,
@@ -82457,7 +82522,7 @@
       },
       "RpgWorldProgressionTreeResponse": {
         "additionalProperties": true,
-        "description": "The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the\ngeneric tree a world without its own plays.",
+        "description": "The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the\ngeneric tree a world without its own plays, with what each kind of perk does (its plain form and its stronger one).",
         "properties": {
           "adopted": {
             "anyOf": [
@@ -82479,6 +82544,16 @@
           "ok": {
             "title": "Ok",
             "type": "boolean"
+          },
+          "perks": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Perks",
+            "type": "object"
           },
           "proposal": {
             "anyOf": [
@@ -82502,7 +82577,8 @@
           "world_id",
           "adopted",
           "proposal",
-          "generic"
+          "generic",
+          "perks"
         ],
         "title": "RpgWorldProgressionTreeResponse",
         "type": "object"
@@ -86418,7 +86494,7 @@
       },
       "SkillProgressed": {
         "additionalProperties": false,
-        "description": "A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and\na full bar marks that rank practised (``practiced``); only points buy a rank (``PointsSpent``).",
+        "description": "A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and\na full bar marks that rank practised (``practiced``) and starts the next, up to two beyond the rank bought\n(perks-and-styles.md, 3.2); only points buy a rank (``PointsSpent``).",
         "properties": {
           "level": {
             "minimum": 0,
@@ -100215,6 +100291,7 @@
                   "penance_done": "#/components/schemas/PenanceDone",
                   "penance_lapsed": "#/components/schemas/PenanceLapsed",
                   "penance_set": "#/components/schemas/PenanceSet",
+                  "perk_used": "#/components/schemas/PerkUsed",
                   "person_born": "#/components/schemas/PersonBorn",
                   "person_course_changed": "#/components/schemas/PersonCourseChanged",
                   "person_deepened": "#/components/schemas/PersonDeepened",
@@ -100664,6 +100741,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/PointsSpent"
+                },
+                {
+                  "$ref": "#/components/schemas/PerkUsed"
                 },
                 {
                   "$ref": "#/components/schemas/RevisionRestored"

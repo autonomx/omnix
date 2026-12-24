@@ -141,7 +141,8 @@ def _abilities(session: Mapping[str, Any]) -> list[tuple[dict[str, Any], list[tu
                   key=lambda row: (_s(row.get("path_id")) != own, int(row.get("level_required") or 1),
                                    _s(row["ability_id"])))
     found = [(row, progression.ability_needs(session, _s(row["ability_id"]))) for row in rows]
-    return [(row, needs) for row, needs in found if not any(need == "owned" for need, _ in needs)]
+    return [(row, needs) for row, needs in found if not any(need == "owned" for need, _ in needs)
+            and not progression.closed_by(session, _s(row["ability_id"]))]
 
 
 def main_skill(session: Mapping[str, Any]) -> str:

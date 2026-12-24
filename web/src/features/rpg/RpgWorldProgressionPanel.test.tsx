@@ -20,8 +20,13 @@ const tree: RpgGrowthTreeDocument = {
   respec: { service: ['fixer'] },
 };
 
+const perks = {
+  answer: { words: 'You strike back, for half damage.', stronger: 'You strike back, for whole damage.' },
+  try_again: { words: 'Trying again is no harder.', stronger: '' },
+};
+
 function state(overrides: Partial<RpgWorldProgressionState>): RpgWorldProgressionState {
-  return { ok: true, world_id: 'world:1', adopted: null, proposal: null, generic: tree, ...overrides } as RpgWorldProgressionState;
+  return { ok: true, world_id: 'world:1', adopted: null, proposal: null, generic: tree, perks, ...overrides } as RpgWorldProgressionState;
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -44,6 +49,28 @@ describe('the World Forge growth tree page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Adopt this tree' }));
     await waitFor(() => expect(adopt).toHaveBeenCalledWith('world:1'));
     expect(await screen.findByText('Adopted: campaigns made from now on grow on this tree.')).toBeInTheDocument();
+  });
+
+  it('shows a skill’s styles, their masteries and what each perk does', async () => {
+    const step = { path_id: 'netrunner', description: 'A step.' };
+    const styled: RpgGrowthTreeDocument = {
+      ...tree,
+      skills: [{ ...tree.skills![0]!, styles: [{ style_id: 'cold', name: 'The Cold Hand', summary: 'Wait for them.' }] }],
+      abilities: [
+        { ...step, ability_id: 'a', name: 'Reply', tier: 2, keeps: 'answer', style: 'cold', requires_skill: { skill_id: 'netcraft', rank: 2 } },
+        { ...step, ability_id: 'b', name: 'Feint', tier: 3, style: 'cold', requires_skill: { skill_id: 'netcraft', rank: 3 }, prerequisites: ['a'] },
+        { ...step, ability_id: 'c', name: 'Full Reply', tier: 4, keeps: 'answer', stronger: true, mastery: true, style: 'cold', requires_skill: { skill_id: 'netcraft', rank: 4 }, prerequisites: ['b'] },
+      ],
+    };
+    vi.spyOn(rpgWorldProgressionClient, 'state').mockResolvedValue(state({ adopted: styled }));
+    renderWithProviders(<RpgWorldProgressionPanel worldId="world:1" />);
+
+    expect(await screen.findByRole('list', { name: 'Styles of Netcraft' })).toHaveTextContent('The Cold Hand Wait for them. Reply → Feint → Full Reply');
+    expect(screen.getByText('tier 2 · perk · The Cold Hand')).toBeInTheDocument();
+    expect(screen.getByText('mastery · perk · The Cold Hand')).toBeInTheDocument();
+    expect(screen.getByText('You strike back, for half damage.')).toBeInTheDocument();
+    expect(screen.getByText('You strike back, for whole damage.')).toBeInTheDocument();
+    expect(screen.getByText('always at work · needs Netcraft 2')).toBeInTheDocument();
   });
 
   it('keeps a draft the checker still faults from being adopted, and says why', async () => {

@@ -7,10 +7,15 @@
  */
 import { firstNumber, firstString, recordValue } from './rpgAbilityOverview';
 
-export type GrowthNodeState = 'owned' | 'buy' | 'locked';
+/** `closed`: another style's mastery rules it out until the hero retrains (perks-and-styles.md, 5.2). */
+export type GrowthNodeState = 'owned' | 'buy' | 'locked' | 'closed';
+
+export const GROWTH_STATE_WORDS: Record<GrowthNodeState, string> = {
+  owned: 'Owned', buy: 'Can buy', locked: 'Locked', closed: 'Closed',
+};
 
 export interface GrowthNeed {
-  /** missing, max, level, practice, point, rank, parent, augment, owned. */
+  /** missing, max, level, practice, point, rank, parent, augment, owned, closed. */
   need: string;
   words: string;
 }
@@ -20,6 +25,23 @@ export interface GrowthRank {
   state: GrowthNodeState;
   effects: string;
   needs: GrowthNeed[];
+  /** The ranks and points still between the hero and it, for a rank beyond the next. */
+  way?: GrowthWay;
+}
+
+/** One line of abilities on a skill that ends in a mastery (perks-and-styles.md, 5). */
+export interface GrowthStyle {
+  id: string;
+  name: string;
+  summary: string;
+}
+
+/** The whole way to an ability from where the hero is: what is still to learn, the ranks it asks for, the points. */
+export interface GrowthWay {
+  steps: string[];
+  ranks: Array<{ name: string; rank: number }>;
+  level: number;
+  points: number;
 }
 
 export interface GrowthSkill {
@@ -31,6 +53,7 @@ export interface GrowthSkill {
   /** The ranks earned and waiting for a point, and the bar toward the next rank to earn; `maxed`: none is left. */
   practice: { waiting: number; toward: number; earned: number; needed: number; maxed: boolean; canPractise: boolean };
   ranks: GrowthRank[];
+  styles: GrowthStyle[];
 }
 
 export interface GrowthPower {
@@ -58,6 +81,10 @@ export interface GrowthAbility {
   kind: string;
   tier: number;
   capstone: boolean;
+  /** The style it is a step of, and whether it is that style's mastery. */
+  style?: string;
+  mastery: boolean;
+  way?: GrowthWay;
   levelRequired: number;
   points: number;
   skill?: { skillId: string; rank: number };
@@ -195,7 +222,7 @@ function list(value: unknown): unknown[] {
 }
 
 function nodeState(value: unknown): GrowthNodeState {
-  return value === 'owned' || value === 'buy' ? value : 'locked';
+  return value === 'owned' || value === 'buy' || value === 'closed' ? value : 'locked';
 }
 
 function needs(value: unknown): GrowthNeed[] {
@@ -230,8 +257,29 @@ function parseSkill(raw: unknown): GrowthSkill {
     },
     ranks: list(skill.ranks).map((row) => {
       const rank = recordValue(row) ?? {};
-      return { rank: firstNumber(rank.rank) ?? 0, state: nodeState(rank.state), effects: firstString(rank.effects) ?? '', needs: needs(rank.needs) };
+      return { rank: firstNumber(rank.rank) ?? 0, state: nodeState(rank.state), effects: firstString(rank.effects) ?? '', needs: needs(rank.needs), way: growthWay(rank.way) };
     }),
+    styles: list(skill.styles).map((row) => {
+      const style = recordValue(row) ?? {};
+      const id = firstString(style.style_id) ?? '';
+      return { id, name: firstString(style.name) ?? id, summary: firstString(style.summary) ?? '' };
+    }).filter((style) => style.id),
+  };
+}
+
+function growthWay(raw: unknown): GrowthWay | undefined {
+  const way = recordValue(raw);
+  const steps = list(way?.steps).map(String).filter(Boolean);
+  const ranks = list(way?.ranks).map((row) => {
+    const rank = recordValue(row) ?? {};
+    return { name: firstString(rank.name, rank.skill_id) ?? '', rank: firstNumber(rank.rank) ?? 1 };
+  });
+  if (!way || !(steps.length || ranks.length)) return undefined;
+  return {
+    steps,
+    ranks,
+    level: firstNumber(way.level) ?? 1,
+    points: firstNumber(way.points) ?? 0,
   };
 }
 
@@ -252,6 +300,9 @@ function parseAbility(raw: unknown): GrowthAbility {
     kind: firstString(ability.kind) ?? 'active',
     tier: firstNumber(ability.tier) ?? 1,
     capstone: ability.capstone === true,
+    style: firstString(ability.style),
+    mastery: ability.mastery === true,
+    way: growthWay(ability.way),
     levelRequired: firstNumber(ability.level_required) ?? 1,
     points: firstNumber(ability.points) ?? 2,
     skill: skill ? { skillId: firstString(skill.skill_id) ?? '', rank: firstNumber(skill.rank) ?? 1 } : undefined,
@@ -384,11 +435,22 @@ export function freeHotbarSlot(tree: GrowthTree): string | undefined {
   return Array.from({ length: 10 }, (_, index) => String(index + 1)).find((slot) => !held.has(slot));
 }
 
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
 /** A cost in the world's words: "6 Stamina · 1 turn cooldown". */
 export function abilityCostLine(ability: GrowthAbility): string {
   const paid = Object.entries(ability.cost).map(([pool, amount]) => `${amount} ${pool}`);
   if (ability.cooldown > 0) paid.push(`${ability.cooldown} turn${ability.cooldown === 1 ? '' : 's'} cooldown`);
   return paid.join(' · ') || 'No cost';
+}
+
+/** The whole way there: "Blades rank 4, Patient Feint, The Open Door, from level 9: 8 points in all". */
+export function wayLine(way: GrowthWay): string {
+  const asked = [...way.ranks.map((row) => `${row.name} rank ${row.rank}`), ...way.steps];
+  const level = way.level > 1 ? `, from level ${way.level}` : '';
+  return `${asked.join(', ')}${level}: ${way.points} point${way.points === 1 ? '' : 's'} in all`;
 }
 
 /** How the ability helps and for how long, and which of it is the story's alone. */

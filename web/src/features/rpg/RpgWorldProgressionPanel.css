@@ -50,6 +50,17 @@
     color: var(--fg-slate-730);
   }
 
+  .rpg-world-tree-styles {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0.4rem 0 0;
+    padding-left: 1.1rem;
+  }
+
+  .rpg-world-tree-perk {
+    font-style: italic;
+  }
+
   .rpg-world-tree-ranks {
     display: grid;
     gap: 0.3rem;

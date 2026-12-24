@@ -93,7 +93,7 @@ TIER_OF_TWO_POINTS = 3  # the least tier whose ``quicken`` gives two points (act
 TIER_RANK = {1: 1, 2: 2, 3: 3, 4: 4}  # the rank of its skill a tier asks, when it hangs off a skill
 PATHS_ALLOWED = (3, 4)
 SKILLS_PER_PATH = (2, 4)
-ABILITIES_PER_PATH = (3, 8)
+ABILITIES_PER_PATH = (3, 14)
 AUGMENTS_ALLOWED = (0, 6)
 BASE_AUGMENT_CAPACITY = 3  # + the hero's constitution modifier, unless the world sets its own
 RESPEC_PRICE = 20  # copper, x points refunded x the hero's level, unless the world sets its own
@@ -107,6 +107,10 @@ _ID = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
 def practice_needed(rank: int) -> int:
     """Practice that unlocks the rank after ``rank``."""
     return PRACTICE_PER_RANK * (max(0, int(rank)) + 1)
+
+
+def is_id(text: str) -> bool:
+    return bool(_ID.match(text))
 
 
 def slug(text: Any) -> str:
@@ -436,10 +440,10 @@ def price_errors(tree: Mapping[str, Any]) -> list[str]:
 
 def validate_tree(tree: Mapping[str, Any]) -> list[str]:
     """What is wrong with a tree an author wants to adopt, in words a writer can repair; empty when it is valid."""
-    from app.apps.rpg.rules.player import perk_check  # it reads this module's tiers and ranks
+    from app.apps.rpg.rules.player import perk_check, styles  # they read this module's tiers and ranks
 
     return [*playable_errors(tree), *effect_check_errors(tree), *contract.effect_errors(tree),
-            *contract.one_kind_errors(tree), *perk_check.errors(tree)]
+            *contract.one_kind_errors(tree), *perk_check.errors(tree), *styles.errors(tree)]
 
 
 def playable_errors(tree: Mapping[str, Any]) -> list[str]:
@@ -548,6 +552,9 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
             # A perk: which effect a rule keeps, and in which form (perks-and-styles.md, 4.1).
             **({"keeps": _s(row.get("keeps"))} if _s(row.get("keeps")) else {}),
             **({"stronger": True} if row.get("stronger") else {}),
+            # A step of one of its skill's styles, and the mastery that ends one (perks-and-styles.md, 5.4).
+            **({"style": _s(row.get("style"))} if _s(row.get("style")) else {}),
+            **({"mastery": True} if row.get("mastery") else {}),
             **{key: row[key] for key in ("points", "a_turn", *contract.ABILITY_FIELDS) if row.get(key) not in (None, "", {}, [])
                and (key != "range" or contract.is_power(row))},  # an ordinary ability goes as far as its weapon
             "targeting": {}, "effect_ops": ops, "hooks": [_s(item) for item in _l(row.get("hooks")) if _s(item)],
@@ -570,6 +577,9 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
             skill["pool"] = _s(row.get("pool")) or "power"
         if _s(row.get("attribute")):
             skill["attribute"] = _s(row.get("attribute")).casefold()
+        if _l(row.get("styles")):
+            skill["styles"] = [{key: _s(_d(item).get(key)) for key in ("style_id", "name", "summary")}
+                               for item in _l(row.get("styles"))]
         tree_skills.append(skill)
     pools = _d(raw.get("pools"))
     power = _s(_d(pools.get("power")).get("label"))
@@ -619,7 +629,7 @@ __all__ = [
     "POINT_COST", "POWER_SOURCES", "PURPOSES", "RANK_EFFECTS", "RANK_MAX", "RESPEC_PRICE", "SKILLS_PER_PATH",
     "SKILL_ROLES", "TIER_LEVEL", "TIER_RANK", "abilities", "ability_cost", "augments", "check_skill", "checked_tree", "counts_on",
     "effect_check_errors",
-    "hero_effects", "hero_rank", "is_capstone", "is_growth_tree", "normalized_tree", "paths", "playable_errors", "pool_label",
+    "hero_effects", "hero_rank", "is_capstone", "is_growth_tree", "is_id", "normalized_tree", "paths", "playable_errors", "pool_label",
     "practice_needed", "price_errors", "rank_effects", "rank_summary", "skills", "slug", "strikes", "total_effect", "validate_tree",
     "weapon_skill",
 ]
