@@ -473,7 +473,8 @@ def test_a_card_that_can_no_longer_be_met_leaves_the_deck_when_the_next_is_added
     document = _dealt(_campaign(), PEDLAR)
     _sim(document)["world_model"]["npcs"]["npc:ilse"] = {"id": "npc:ilse", "name": "Ilse Varrow", "role": "smith",
                                                           "location_id": "loc:ash"}
-    folded = wayside.fold_card(document, {"region_id": "r1", "card_id": "way:r1:1", "card": FORD})
+    folded = wayside.fold_card(document, {"region_id": "r1", "card_id": "way:r1:1",
+                                            "card": {**FORD, "title": "A steep bank"}})
     document = reduce(document, folded.changes)[0]
     assert [card["card_id"] for card in wayside.deck(_sim(document), "r1")] == ["way:r1:1"]
 

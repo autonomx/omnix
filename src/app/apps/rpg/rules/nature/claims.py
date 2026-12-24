@@ -57,4 +57,16 @@ def claimed(text: str, known: Mapping[str, Any], evidence_text: str = "") -> lis
     return found
 
 
-__all__ = ["WORDS", "claimed", "facts", "telling"]
+def speaks_of(text: str) -> set[str]:
+    """The kinds a card's words have at all, in whatever way they have them: made for reach, since a card refused is
+    only cast again. A fire in a hearth or on a mast is none."""
+    return {kind for kind, patterns in _CLAIMS.items() if any(pattern.search(text) for pattern in patterns)
+            or kind == FLOOD and _SPOKEN[FLOOD].search(text)}
+
+
+def in_the_words(kind: str, text: str) -> bool:
+    """Whether the world's own words have the thing for good: a drowned quarter, a burning waste."""
+    return bool(_SPOKEN[kind].search(text))
+
+
+__all__ = ["WORDS", "claimed", "facts", "in_the_words", "speaks_of", "telling"]

@@ -258,6 +258,7 @@ CHANGE_SECTIONS: dict[str, str] = {
                                    "treatment_given", "outbreak_began", "outbreak_spread", "outbreak_exposed",
                                    "outbreak_peopled", "outbreak_ended", "health_day_kept")},
     "nature_event_began": "nature", "nature_event_known": "nature", "nature_event_forgotten": "nature",
+    "nature_event_changed": "nature",
     "ground_burnt": "nature", "nature_sign_told": "nature",  # the land (living-nature.md, section 6)
     "home_moved": "homes", "goods_held": "homes",
     "conduct_moved": "conduct",

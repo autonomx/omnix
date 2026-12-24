@@ -16,6 +16,8 @@ def nature_examples(doc: dict) -> list:
         (c.NatureEventBegan(event=FLOOD), doc),
         (c.NatureEventKnown(event_id=FLOOD["id"], known={"stage": "sign", "minute": 6300, "how": "saw", "places": {},
                                                          "roads": {}}), flooded),
+        (c.NatureEventChanged(event_id=FLOOD["id"], event={**FLOOD, "situations": [{"place_id": "loc:y", "does": "sooner"}]}),
+         flooded),
         (c.NatureEventForgotten(event_id=FLOOD["id"]), flooded),
         (c.GroundBurnt(day=9, places=("loc:y",)), doc),
     ]

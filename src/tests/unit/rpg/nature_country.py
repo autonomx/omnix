@@ -42,7 +42,7 @@ def country(*, here: str = "town", minute: int = NOON, needs: bool = False) -> d
                 "world_model": model, "tick": 3, "location_id": here, "rng_seed": 7,
                 "environment": {"absolute_minutes": minute, "weather_since": 0}, "survival": {"enabled": needs},
                 "visited_locations": ["town", "city", "ford", "hill", "farm"],
-                "campaign_rules": {"settings": {"floods_and_wildfires": "off"}},
+                "campaign_rules": {"settings": {"floods_and_wildfires": "off", "situation_encounters": "off"}},
                 "player_state": {"location_id": here, "hp": 20, "max_hp": 20, "currency": purse,
                                  "inventory_state": {"currency": purse, "items": []},
                                  "party_state": {"companions": []}}}}

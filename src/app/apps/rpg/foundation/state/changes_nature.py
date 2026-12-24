@@ -31,6 +31,14 @@ class NatureEventKnown(_Change):
     known: dict[str, Any]
 
 
+class NatureEventChanged(_Change):
+    """An event's record changed by what the hero met or did about it, whole; what they know of it stays as it is (4.5)."""
+
+    type: Literal["nature_event_changed"] = "nature_event_changed"
+    event_id: str = Field(min_length=1)
+    event: dict[str, Any]
+
+
 class NatureEventForgotten(_Change):
     """An event long over is dropped, and with it its region's quiet time (4.2)."""
 

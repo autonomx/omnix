@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.rules import ambient_talk as talk
+from app.apps.rpg.rules.nature import claims as land_claims
 from app.apps.rpg.rules.places.condition import described
 from app.apps.rpg.rules.wording import first_sentences
 
@@ -107,6 +108,10 @@ class ChatterPlan:
     # The one real sickness the talk is given, if any (rules/health/talk.py), and what a healer's day left to be told.
     sickness: Any = None
     today: str = ""
+    # What the hero knows of a flood or a wildfire here, a sentence each, and which kinds may be spoken of at all
+    # (living-nature.md, 4.5).
+    land: tuple[str, ...] = ()
+    land_known: Mapping[str, bool] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -534,7 +539,9 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
         opens_with=rng.choice(OPENINGS), hero_names=hero_names,
         family={npc: frozenset(_kin(simulation, npc).values()) for npc in pair}, secrets=secrets,
         withheld=held, coins=tuple(currency.units(world)), cue="" if minor else _cue(simulation, pair),
-        sickness=sick_talk.sickness_for(simulation, pair, here.place), today=sick_talk.healer_note(simulation, pair))
+        sickness=sick_talk.sickness_for(simulation, pair, here.place), today=sick_talk.healer_note(simulation, pair),
+        land=() if minor else tuple(clean(line) for line in land_claims.telling(simulation)),
+        land_known=land_claims.facts(simulation))
 
 
 def _cue(simulation: Mapping[str, Any], pair: tuple[str, str]) -> str:

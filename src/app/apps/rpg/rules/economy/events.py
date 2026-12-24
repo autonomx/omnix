@@ -220,7 +220,7 @@ def outbreak_events(model: Mapping[str, Any], events: Mapping[str, Any], outbrea
 def disaster_events(events: Mapping[str, Any], disasters: list[Mapping[str, Any]], day: int
                     ) -> dict[str, dict[str, Any]]:
     """The events on ``day`` with each flood's and wildfire's own among them: in its region from the day it reaches its
-    height to the day it has ended; one whose record is gone ended yesterday."""
+    height to the day it has ended, a day sooner when the hero has made it so; one whose record is gone ended yesterday."""
     kept = {key: _d(row) for key, row in _d(events).items()}
     held = {_s(row.get("id")) for row in disasters}
     for key, row in kept.items():
@@ -228,7 +228,13 @@ def disaster_events(events: Mapping[str, Any], disasters: list[Mapping[str, Any]
             kept[key] = {**row, "end": day - 1}
     for row in sorted(disasters, key=lambda row: _s(row.get("id"))):
         start, end = (_int(row.get(name)) // (24 * 60) for name in ("high_from", "ends"))
-        if _s(row.get("kind")) in OF_NATURE and start <= day <= end:
+        if _s(row.get("kind")) not in OF_NATURE:
+            continue
+        for key, held_row in kept.items():
+            if held_row.get("source") == DISASTER and held_row.get("disaster") == row.get("id") \
+                    and _int(held_row.get("end")) != end and _int(held_row.get("end")) >= day:
+                kept[key] = {**held_row, "end": max(end, day - 1)}
+        if start <= day <= end:
             kept.setdefault(event_id(_s(row.get("kind")), _s(row.get("region_id")), start), {
                 "kind": _s(row.get("kind")), "scope": REGION, "place": _s(row.get("region_id")), "start": day,
                 "end": end, "source": DISASTER, "disaster": _s(row.get("id"))})
@@ -363,15 +369,27 @@ def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.foundation.state.proposals import Folded, refused
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.health import outbreaks as _outbreaks
+    from app.apps.rpg.rules.nature import proposed as _nature
     from app.apps.rpg.rules.settings import amount
 
     simulation = _d(_sections.simulation_state_of(document))
-    if not market_trade.active(simulation):
-        return refused("this campaign keeps no economy")
     kind_name, place = _s(payload.get("kind")), _s(payload.get("place"))
     kind = KINDS.get(kind_name)
-    if kind is None or kind_name in OF_NATURE:  # those are the land's, never begun here (living-nature.md, 4.5)
+    if kind is None:
         return refused(f"no economic event {kind_name!r}")
+    day = market_trade.today(simulation)
+    events = _d(_d(_sections.world_economy_of(simulation)).get(EVENTS))
+    since = day - GM_EVERY_DAYS + 1
+    week_has_one = (any(_s(_d(row).get("source")) == "game_master" and _int(_d(row).get("start")) >= since
+                        for row in events.values())
+                    or _outbreaks.proposed_since(simulation, since) or _nature.proposed_since(simulation, since))
+    if kind_name in OF_NATURE:  # the land's to begin, in any campaign (living-nature.md, 4.5)
+        if week_has_one:
+            return refused("the game master's economic event this week has been")
+        begun, why = _nature.proposed(simulation, kind=kind_name, region=place)
+        return refused(why) if why else Folded(list(begun))
+    if not market_trade.active(simulation):
+        return refused("this campaign keeps no economy")
     model = market_trade.model_of(simulation)
     places = _d(model.get("settlements"))
     regions = {_s(_d(row).get("region")) for row in places.values()} - {""}
@@ -380,12 +398,9 @@ def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused(f"{place!r} is no settlement or region of the economy")
     if scope not in kind.scopes:
         return refused(f"{kind_name} does not happen to a {scope}")
-    day = market_trade.today(simulation)
-    events = _d(_d(_sections.world_economy_of(simulation)).get(EVENTS))
     if already(events, kind_name, scope, "" if scope == WORLD else place, day):
         return refused(f"{kind_name} is already under way there")
-    if any(_s(_d(row).get("source")) == "game_master" and day - _int(_d(row).get("start")) < GM_EVERY_DAYS
-           for row in events.values()) or _outbreaks.proposed_since(simulation, day - GM_EVERY_DAYS + 1):
+    if week_has_one:
         return refused("the game master's economic event this week has been")
     if kind_name == "plague" and amount(simulation, "sickness") > 0:  # health's to place (disease-and-medicine.md, 7)
         said = " ".join(_s(payload.get(name)) for name in ("told", "reason", "summary", "place"))

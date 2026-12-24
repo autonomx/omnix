@@ -82,13 +82,13 @@ def test_one_whose_record_is_gone_early_ends_with_it():
 
 
 @pytest.mark.parametrize("kind", E.OF_NATURE)
-def test_no_pressure_and_no_proposal_begins_one(kind, monkeypatch):
+def test_no_pressure_begins_one_and_no_proposal_where_the_land_would_not(kind, monkeypatch):
     from app.apps.rpg.rules.economy import market_trade
 
     assert E.fitting({"name": f"The great {kind}", "summary": f"A {kind} on the plain"}) != kind
     monkeypatch.setattr(market_trade, "active", lambda simulation: True)
     folded = E.fold_event(country(), {"kind": kind, "place": "vale"})
-    assert "no economic event" in getattr(folded, "reason", str(folded))
+    assert f"no {kind} can begin" in folded.refused
 
 
 def test_the_writers_hear_only_of_a_flood_the_hero_knows(monkeypatch):

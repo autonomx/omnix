@@ -176,7 +176,7 @@ def test_the_direction_call_offers_economic_events_only_with_an_economy_and_drop
         {"kind": "gm_economic_event", "payload": {"kind": "flood", "place": CITY}},
         {"kind": "gm_economic_event", "payload": {"kind": "fire", "place": "location:nowhere"}}])
     assert [row["payload"]["kind"] for row in kept] == ["fire"]
-    assert dropped == ["gm_economic_event: no such economic event", "gm_economic_event: no such place in the economy"]
+    assert dropped == ["gm_economic_event: no flood can begin there", "gm_economic_event: no such place in the economy"]
     bare = {**simulation, "world_economy": {}}
     assert "gm_economic_event" not in direction_call._kinds(bare) and direction_call._economy(bare) == {}
 

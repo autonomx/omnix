@@ -2,7 +2,8 @@
 
 - ``told``: the last day each region's sign of creatures on the move was shown, ``{region: day}``;
 - ``events``: the floods and wildfires, ``{id: record}``: each one's whole course, worked out as it began
-  (``rules/nature/course.py``), and in ``known`` what the hero knows of it;
+  (``rules/nature/course.py``), in ``known`` what the hero knows of it, and in ``situations`` what it has brought
+  them to do about it (``rules/nature/situations.py``);
 - ``burnt``: ``{place: day}``, the day the wildfire that burnt it ended.
 """
 from __future__ import annotations
@@ -70,6 +71,11 @@ def apply(raw: Any, change: Any) -> dict[str, Any]:
         if known.get("stage") not in _STAGES or not isinstance(known.get("minute"), int):
             raise NatureRefused("what is known of an event has its stage and its minute")
         _event(part, change.event_id)["known"] = known
+    elif kind == "nature_event_changed":
+        held, row = _event(part, change.event_id), _whole(change.event)
+        if any(row[key] != held.get(key) for key in ("id", "kind", "source", "region_id", "origin", "day", "high_from")):
+            raise NatureRefused("an event stays the one it is")
+        part[EVENTS][change.event_id] = {**row, "known": _d(held.get("known"))}
     elif kind == "nature_event_forgotten":
         _event(part, change.event_id)
         part[EVENTS].pop(change.event_id)

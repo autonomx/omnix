@@ -48014,6 +48014,35 @@
         "title": "NatureEventBegan",
         "type": "object"
       },
+      "NatureEventChanged": {
+        "additionalProperties": false,
+        "description": "An event's record changed by what the hero met or did about it, whole; what they know of it stays as it is (4.5).",
+        "properties": {
+          "event": {
+            "additionalProperties": true,
+            "title": "Event",
+            "type": "object"
+          },
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "nature_event_changed",
+            "default": "nature_event_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event",
+          "type"
+        ],
+        "title": "NatureEventChanged",
+        "type": "object"
+      },
       "NatureEventForgotten": {
         "additionalProperties": false,
         "description": "An event long over is dropped, and with it its region's quiet time (4.2).",
@@ -101428,6 +101457,7 @@
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "milestone_reached": "#/components/schemas/MilestoneReached",
                   "nature_event_began": "#/components/schemas/NatureEventBegan",
+                  "nature_event_changed": "#/components/schemas/NatureEventChanged",
                   "nature_event_forgotten": "#/components/schemas/NatureEventForgotten",
                   "nature_event_known": "#/components/schemas/NatureEventKnown",
                   "nature_sign_told": "#/components/schemas/NatureSignTold",
@@ -103087,6 +103117,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/NatureEventKnown"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventChanged"
                 },
                 {
                   "$ref": "#/components/schemas/NatureEventForgotten"

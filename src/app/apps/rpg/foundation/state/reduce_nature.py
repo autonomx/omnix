@@ -5,6 +5,7 @@ from . import nature_book as _nature_book
 from .changes import (
     GroundBurnt,
     NatureEventBegan,
+    NatureEventChanged,
     NatureEventForgotten,
     NatureEventKnown,
     NatureSignTold,
@@ -13,7 +14,7 @@ from .changes import (
 from .reduce_writer import _Writer, ChangeRejected
 
 _NATURE = ("simulation_state", "nature")
-_NATURE_CHANGES = (NatureSignTold, NatureEventBegan, NatureEventKnown, NatureEventForgotten, GroundBurnt)
+_NATURE_CHANGES = (NatureSignTold, NatureEventBegan, NatureEventKnown, NatureEventChanged, NatureEventForgotten, GroundBurnt)
 
 
 def apply_nature(writer: _Writer, change: StateChange) -> bool:

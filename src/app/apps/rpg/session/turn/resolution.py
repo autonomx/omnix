@@ -141,9 +141,10 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
     road_foe = _s(_d(next(iter(_l(road.get("members"))), {})).get("definition_id"))
     card = None if encounter else wayside.due(arrived_at, turn_key=turn_key)
     # A member scouting ahead may see the road's creature or the wayside encounter first: it waits (party.md, 3).
-    seen = (scouting.spot(arrived_at, foe=road_foe, card=card, minutes=travel.minutes, turn_key=turn_key,
+    drawn = card if card is not None and not card.get("nature") else None  # what a flood brings is met on arriving
+    seen = (scouting.spot(arrived_at, foe=road_foe, card=drawn, minutes=travel.minutes, turn_key=turn_key,
                           came_from=routines.hero_location(_d(_sections.simulation_state_of(session))))
-            if road_foe or card is not None else None)
+            if road_foe or drawn is not None else None)
     if seen is not None:
         return [*changes, *seen[0]], [*lines, *seen[1]], 0, rolls
     met = fight(arrived_at, action="confront", encounter=encounter, turn_key=turn_key) if encounter else None

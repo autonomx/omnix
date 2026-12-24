@@ -48,12 +48,15 @@ RULE_NODES = [
          "and the narrator (claims.py) read that alone. An event closes the country's roads (roads.py, asked by "
          "ways.road_open for whoever goes), costs those who stay (staying.py) and stops a wait or a night where it comes "
          "(session/turn/nature_stop.py), drives creatures to other ground (driven.py), leaves burnt ground poorer and then "
-         "richer (burnt.py) and is told on from where it is (news.py).",
+         "richer (burnt.py) and is told on from where it is (news.py). "
+         "It brings situations the hero can win something by (situations.py), and the game master may propose one where "
+         "the weather would let one begin (proposed.py).",
          [A + "rules/nature/", A + "foundation/state/nature_book.py", A + "session/upgrades/nature.py"],
          key_files=[A + "rules/nature/ranges.py", A + "rules/nature/signs.py", A + "rules/nature/land.py", A + "rules/nature/course.py",
                     A + "rules/nature/day.py", A + "rules/nature/known.py", A + "rules/nature/roads.py",
                     A + "rules/nature/staying.py", A + "rules/nature/driven.py", A + "rules/nature/burnt.py",
-                    A + "rules/nature/news.py", A + "world/nature_map.py", A + "foundation/state/nature_book.py"],
+                    A + "rules/nature/news.py", A + "rules/nature/situations.py", A + "rules/nature/proposed.py",
+                   A + "world/nature_map.py", A + "foundation/state/nature_book.py"],
          invariants=["Where a creature lives is asked of ecology.lives_at alone.",
                      "No season makes a taken quest's creature impossible to find.",
                      "Nothing begins but through the turn's one course.Ahead; the world's tick rolls nothing.",
