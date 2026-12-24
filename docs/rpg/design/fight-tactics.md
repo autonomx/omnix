@@ -1,6 +1,6 @@
 # Fight tactics: where you stand matters, and foes know it
 
-Status: fifteenth draft, 2026-12-22. Not built. Checked against `main` at document version 69 by reading the code; nothing here was run.
+Status: built 2026-12-23 and 24 on branch `rpg-fight-tactics`, all nine steps, document version 73 there, from the fifteenth draft of 2026-12-22. What the build settled, its measurements and what waits for the owner are in section 21. Sections 0 to 20 are the plan as it was written, but for the numbers and rules that the measuring changed.
 Reviews: [fight-tactics-reviews.md](fight-tactics-reviews.md); the Claude agent was satisfied with the tenth draft. It then read the eleventh against the web side, World Forge and the import and export of world bundles, which nobody had done before, and was satisfied with the fourteenth; the fifteenth takes its last two minor points. The owner's questions Q-929 to Q-938 and Q-958 to Q-962 (section 19) were decided on 2026-12-22, all as recommended.
 
 The owner asked for foes that surround or keep their distance, and companions with their own squares, and noted that the summons,
@@ -216,7 +216,7 @@ The list stays. On the map its words mean this:
 
 | Tactics | On the map |
 |---|---|
-| `nearest` | The one it can get in reach of for the fewest points. Someone in its reach already costs none. Ties: the hero, then the party's order |
+| `nearest` | Someone in its reach already. With nobody there, a foe goes for the hero if it gets at them by its next turn and draws no more than one free blow on the way; else for the one it can get in reach of for the fewest points. Ties: the hero, then the party's order. So those who stand beside a foe hold it, and being a square nearer to it doesn't draw it (measured: section 21, step 5) |
 | `weakest`, `caster`, `avenge`, `protect` | The same one as today. But it leaves those beside it for them only if it can strike them this very turn and no more than one of the party would get a free blow; else it takes the nearest |
 | `pack` | The first of its kind still standing chooses, and the others follow. It chooses the one who stands **most alone**: the fewest of their own side within 2 squares, then the lowest share of health, then the party's order. One that can't get at that one by its next turn, or would draw more than one free blow on the way, takes the nearest |
 
@@ -877,17 +877,19 @@ About 4 ms at p95 over the three rooms, inside the 5 ms allowed; the companions'
 
 - A creature's public page says nothing of how it fights: everything `BESTIARY_PLAY` adds is hidden there, its archetype and behaviour included. What the hero has seen of it is told in words on its card in the fight and in the hero's own bestiary.
 - `tactics` is one word, never a list.
-- **Three of a kind and more** (`scripts/rpg_tactics_sim.py bands`), against the same fights before the plan. Won, best way of playing:
+- **Do fights stay as hard as they were?** (`scripts/rpg_tactics_sim.py bands`, 48 fights in each of the four rooms, measured again after step 9.) Won with the best way of playing, and in brackets before the plan:
 
 | Level | Alone, one foe | Alone, three | With two, against two | With two, against four |
 |---|---|---|---|---|
-| 1 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (0.96) | 1.00 (0.95) |
-| 5 | 0.80 (0.80) | 0.99 (0.95) | 0.85 (0.95) | 0.83 (0.86) |
-| 9 | 0.50 (0.50) | 0.80 (0.80) | 0.54 (0.55) | 0.49 (0.66) |
+| 1 | 0.98 (0.97) | 0.98 (0.98) | 1.00 (0.97) | 0.98 (0.97) |
+| 5 | 0.83 (0.85) | 0.95 (0.95) | 0.84 (0.86) | 0.91 (0.93) |
+| 9 | 0.33 (0.35) | 0.77 (0.78) | 0.43 (0.44) | **0.49 (0.60)** |
 
-- **A finding for the owner: with companions against four at level 9 the hero wins less often,** 0.42 against 0.48 by standing and striking over 48 fights, and 0.29 against 0.58 by letting them come. The foes' blows are as many and as hard as before. But companions stood nowhere before and couldn't be singled out; now
-  the one in front is met by several and falls earlier (after 9.5 rounds instead of 16), and the party deals less from then on. Tried, and no better than chance: no flanking for foes, companions kept near the hero, companions striking the hero's target or the most hurt. A companion's health at level 9 is 32 and the hero's 78.
-  `MEMBER_HP_PER_LEVEL` (party.md, 5) is the lever, and it would change the fights in text too, so it is left as it is.
+- **`nearest` was changed for this** (section 6). As it was first written, a foe went for whoever a square's difference made the nearest. Companions stood nowhere before the plan and couldn't be singled out; now the one in front was met by several at once and fell early, and the party dealt less from then on. With two companions
+  against four the hero won 0.80 instead of 0.91 at level 5, and 0.35 instead of 0.56 at level 9 (80 fights a room). Now a foe that nobody holds goes for the hero. Tried as well, and no better than chance: no flanking for foes, companions kept near the hero, companions striking the hero's target or the most hurt.
+- **A finding for the owner: one of the twelve standard fights is still out of the band,** with two companions against four at level 9: 0.46 to 0.49, by the number of fights played, where it was 0.56 to 0.60. The corridor does most of it (0.35 to 0.39, the other rooms 0.48 to 0.54): there the companions can fill the squares in front of the foes, and the hero waits behind them.
+  A companion's health at level 9 is 32 and the hero's 78. `MEMBER_HP_PER_LEVEL` (party.md, 5) is the lever, and it would change the fights in text too, so it is left as it is.
+- The players of the scripts now defend when they can't get at anybody. Before, a hero behind their own companions in a corridor waited for ever, and the script counted the fight as lost.
 
 **Step 6, size, reach and pace.** What the note left open, and what was taken:
 
@@ -907,7 +909,7 @@ About 4 ms at p95 over the three rooms, inside the 5 ms allowed; the companions'
 
 None of the four makes the foe harder by as much as a tenth more health does. `ecology.toughness` stays as it is.
 
-**Does each habit have an answer?** (level 5, 24 times each; won, and the health left.) Two players that use the ground were added for this: they go to the narrowest place near and fight from there.
+**Does each habit have an answer?** (level 5, 24 times each; won, and the health left. Measured before the change of `nearest`, which touches only the fights with companions.) Two players that use the ground were added for this: they go to the narrowest place near and fight from there.
 
 | Against | Stand and strike | The other way that does best |
 |---|---|---|

@@ -524,8 +524,8 @@ def map_fight_by(play: GridFight, plays: Callable[[GridFight, int], None]) -> Ro
             break
         round_before = play.combat["round"]
         plays(play, turn)
-        if play.active and play.going and play.combat["round"] == round_before:
-            play.do("end_turn")
+        if play.active and play.combat["round"] == round_before:  # nobody waits for ever behind their own companions
+            play.do("end_turn" if play.going else "defend")
     return _account(play.document, {"enemy_side_defeated": "victory", "enemy_fled": "foe_fled", "party_side_defeated": "defeat"}
                     .get(str(play.combat.get("ended_reason") or ""), ""))
 

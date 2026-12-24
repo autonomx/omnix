@@ -79,6 +79,22 @@ def _struck(rows: list[dict[str, Any]], actor: str) -> list[str]:
     return [row["target_id"] for row in _by(rows, actor) if "hit" in row]
 
 
+def test_a_foe_with_nobody_in_reach_goes_for_the_hero_and_one_who_is_held_does_not() -> None:
+    """Section 6, `nearest`: a companion a square nearer doesn't draw it; one beside it does."""
+    near = _fight(ROOM, (4, 3), {MIRA: {"cell": (6, 6), "role": FRONT, "hp": 400, "max_hp": 400}}, (8, 4))
+    _say(near, MIRA, "stay")
+    assert set(_struck([*_turn(near), *_turn(near)], T1)) == {"player"}
+    held = _fight(ROOM, (4, 3), {MIRA: {"cell": (7, 5), "role": FRONT, "hp": 400, "max_hp": 400}}, (8, 4))
+    _say(held, MIRA, "stay")
+    assert set(_struck(_turn(held), T1)) == {MIRA}
+
+
+def test_a_foe_who_cannot_get_at_the_hero_by_its_next_turn_takes_the_nearest() -> None:
+    far = _fight(ROOM, (1, 3), {MIRA: {"cell": (19, 4), "role": FRONT, "hp": 400, "max_hp": 400}}, (22, 4))
+    _say(far, MIRA, "stay")
+    assert set(_struck([*_turn(far), *_turn(far)], T1)) == {MIRA}
+
+
 def _mended(rows: list[dict[str, Any]], actor: str) -> list[str]:
     return [row["target_id"] for row in _by(rows, actor) if row.get("healed")]
 

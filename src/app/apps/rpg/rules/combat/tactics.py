@@ -119,6 +119,18 @@ def _goes_for(combat: Mapping[str, Any], ground: Any, actor_id: str, chosen: str
     return time.blows <= 1 and (time.next if pack else time.now)
 
 
+def _nearest(combat: Mapping[str, Any], ground: Any, actor_id: str, party: Sequence[str], *, foe: bool) -> str:
+    """``nearest`` on the map (fight-tactics.md, 6): somebody in its reach; else, for a foe, the hero if it gets at them
+    by its next turn past no more than one free blow; else whoever it gets to for the fewest points. A foe is held off
+    the hero by those who stand beside it, and not by being a square nearer to it when it sets out."""
+    from app.apps.rpg.rules.combat import distance
+
+    held = set(distance.in_hand(combat, actor_id)) & set(party)
+    if foe and not held and "player" in party and _goes_for(combat, ground, actor_id, "player", pack=True):
+        return "player"
+    return ground.nearest(combat, actor_id, party)
+
+
 def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, among: Sequence[str] | None = None,
                _seen: frozenset[str] = frozenset()) -> str:
     """Whom a foe strikes this turn, by its tactics (combat.md, part 1). On the hero's map (``ground``) it chooses among
@@ -158,9 +170,11 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, 
             chosen = foe_target(combat, first, ground=ground, among=among, _seen=_seen | {actor_id})
     if chosen in party and (not grid or ground is None or _goes_for(combat, ground, actor_id, chosen, pack=tactics == "pack")):
         return chosen
-    # nearest: one beside it (combat.md, part 3), on the map whoever it gets to for the fewest points; else the first standing
+    if grid and ground is not None:
+        return _nearest(combat, ground, actor_id, party, foe=foe)
+    # nearest: one beside it (combat.md, part 3); else the first standing
     beside = [member for member in distance.engaged_with(combat, actor_id) if member in party]
-    return ground.nearest(combat, actor_id, party) if grid and ground is not None else beside[0] if beside else party[0]
+    return beside[0] if beside else party[0]
 
 
 def guard_of(combat: Mapping[str, Any], target_id: str) -> str:
