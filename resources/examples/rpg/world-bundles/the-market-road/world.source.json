@@ -2292,6 +2292,7 @@
     {
      "id": "creature:market-road:wolf",
      "name": "Wolf",
+     "diet": "meat",
      "grounds": [
       {
        "seasons": [
@@ -2341,6 +2342,30 @@
      "behaviour": "fights"
     },
     {
+     "id": "creature:market-road:drovers-dog",
+     "name": "Drover's Dog",
+     "threat": "low",
+     "moves": "press",
+     "pace": "quick",
+     "tame": true,
+     "diet": "both",
+     "bred": true,
+     "price_meals": 20,
+     "traits": [
+      "bred to turn cattle on the market road"
+     ],
+     "stats": {
+      "level": 1,
+      "hp": 9,
+      "defense": 11,
+      "damage_min": 1,
+      "damage_max": 3,
+      "accuracy_bonus": 2,
+      "xp_value": 10
+     },
+     "behaviour": "flees_when_hurt"
+    },
+    {
      "id": "creature:market-road:quarry-husk",
      "name": "Quarry Husk",
      "threat": "medium",
@@ -2370,6 +2395,8 @@
     {
      "id": "creature:market-road:icefang-wolf",
      "name": "Icefang Wolf",
+     "diet": "meat",
+     "large": true,
      "grounds": [
       {
        "seasons": [
@@ -2411,6 +2438,9 @@
     {
      "id": "creature:market-road:icefang-alpha",
      "name": "Icefang Alpha",
+     "diet": "meat",
+     "large": true,
+     "tame": false,
      "threat": "deadly",
      "moves": "press",
      "size": 3,

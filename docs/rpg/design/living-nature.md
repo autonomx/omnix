@@ -605,7 +605,7 @@ place_id, first_day, last_day, days}`, where `days` are those with a success.
 | Change | Owner |
 |---|---|
 | `NatureEventBegan` (the whole record), `NatureEventChanged` (its later times and places, after a situation), `NatureEventKnown` (`known`), `NatureEventForgotten` (45 days on), `GroundBurnt` | `nature`, a step of the world tick. `NatureEventKnown` also from a word, and from what a journey passed |
-| `BeastHandled` (the try, its day, the place, how it went), `AnimalJoined`, `AnimalChanged` (trust, food, health, place, state), `AnimalLeft` | The new mechanic `animal`; `rules/nature/animals.py` makes them all. A first try comes through `fight`, and a day's food through the world tick |
+| `BeastHandled` (the try, its day, the place, how it went), `AnimalJoined`, `AnimalChanged` (trust, food, health, place, state), `AnimalLeft` | The new mechanic `animal` (`session/turn/animals.py`). `rules/nature/winning.py` makes the first, `animals.py` the others. A first try comes through `fight`, a bought one through `trade` (`sold.py`), and a day's food through the world tick |
 | `QuestTimeHeld` | `quest` |
 | `NatureSignTold` (the region and the day) | `rules/nature/signs.py`, at the turn's end |
 
@@ -670,6 +670,9 @@ Generated API contracts, component tests and CSS go with each.
   it from the world's item, as it reads kcal. `gear_items.KEPT_FIELDS`, `gear_kit.py` and `economy/trade.py` name
   fields too and are gone through with it. A test follows the field from a bundle to the food in a pack.
 - World Forge proposes `grounds` for beasts where the world has seasons that differ, and the same checks read them.
+- **Animals for sale.** `price_meals` is what a beast costs, in the world's own median meals: a seller of animals has one
+  of each kind that is priced. `bred` marks a kind that is only ever bred and sold: it runs wild nowhere and is met
+  nowhere. Both are the author's, and neither may be a person or a creature that is one of a kind.
 - Bundles carry the new fields through export and import. One without them imports as it does now.
 - The shipped worlds get one to three entries of `grounds` each, and `floods` and `downstream` on the places by water.
   Their beasts get `diet` and `large`, and their food `food_of` where it is plainly one or the other. No world's names
@@ -683,7 +686,7 @@ Generated API contracts, component tests and CSS go with each.
 
 ## 10. Old campaigns
 
-A new document version (the next free one when it is built; 76 today) adds the empty section. Floods and
+A new document version (78) adds the empty section. Floods and
 wildfires read **Off** in a campaign from before, as sickness did, and can be turned on. Creatures move only once the
 world's definitions have `grounds`; a running campaign has its own copy of those, so its creatures stay as they were.
 Taming works at once.

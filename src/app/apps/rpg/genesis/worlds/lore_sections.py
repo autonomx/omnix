@@ -198,6 +198,8 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             # What hides who somebody is (stealth-and-intrigue.md, 4): a hood, or the dress of a group or a trade.
             **({"covers": True} if entity.get("covers") is True else {}),
             **({"passes_for": passes} if (passes := clean_text(entity.get("passes_for"))) else {}),
+            # What food is made of, for an animal (living-nature.md, 5.3).
+            **({"food_of": food_of} if (food_of := clean_text(entity.get("food_of"))) else {}),
             # The powers a writing holds (powers.md, 9).
             **({"teaches_powers": entity["teaches_powers"]} if entity.get("teaches_powers") else {}),
             # The makings a writing holds (professions.md, 4.2).

@@ -51,6 +51,30 @@ def grounds_findings(revision: Any, sections: WorldPlaySections, world: Mapping[
             if creature_id in creatures and nowhere(simulation, creatures[creature_id])]
 
 
+def sold_findings(revision: Any, sections: WorldPlaySections) -> list[str]:
+    """A price on a creature nobody can sell (5.1): not a beast nor called tame, or one of a kind; and one bred only to
+    be sold that nobody sells."""
+    from app.apps.rpg.rules.nature.sold import can_be_sold
+
+    from .published_bestiary import bestiary_mechanics
+
+    kept = [row for row in sections.bestiary if row.price_meals or row.bred]
+    creatures = bestiary_mechanics(revision).get("creatures", {}) if kept else {}
+    return [f"play_section_animal_not_for_sale:bestiary:{row.id}" for row in kept
+            if row.id in creatures and not (row.price_meals and can_be_sold(creatures[row.id]))]
+
+
+def food_findings(canon: Mapping[str, Any]) -> list[str]:
+    """What food is made of is one of three words."""
+    from app.apps.rpg.rules.nature.animal_food import DIETS
+
+    from .lore_sections import lore_rows
+
+    rows = [*_rows(canon.get("items")), *lore_rows(canon, "items")]
+    return sorted({f"item_food_of_unknown:items:{row.get('id') or '?'}" for row in rows
+                   if row.get("food_of") and row["food_of"] not in DIETS})
+
+
 def water_findings(locations: Iterable[Mapping[str, Any]], routes: Any) -> list[str]:
     """Where its floods come (4.1, 4.2): a place's or a road's ``floods`` is yes or no, the water runs on to a place the
     world has, and never round to where it came from."""
@@ -78,8 +102,11 @@ def uses_nature(data: Any) -> bool:
     for section, row in rows_of_data(data):
         if section in ("bestiary", "threats") or _of_kind(str(row.get("kind") or ""), _KINDS["bestiary"]):
             if (any(_mapping(entry).get("seasons") for entry in _rows(row.get("grounds"))) or row.get("follows")
-                    or row.get("away_season") in SEASON_ORDER):
+                    or row.get("away_season") in SEASON_ORDER or isinstance(row.get("tame"), bool)
+                    or any(row.get(key) for key in ("diet", "large", "price_meals", "bred"))):
                 return True
+        if row.get("food_of") and (section == "items" or _of_kind(str(row.get("kind") or ""), _KINDS["items"])):
+            return True
         if section == "locations" or _of_kind(str(row.get("kind") or ""), _PLACE_KINDS):
             if isinstance(row.get("floods"), bool) or (isinstance(row.get("downstream"), str) and row["downstream"]):
                 return True
@@ -88,4 +115,4 @@ def uses_nature(data: Any) -> bool:
     return False
 
 
-__all__ = ["grounds_findings", "nature_findings", "uses_nature", "water_findings"]
+__all__ = ["food_findings", "grounds_findings", "nature_findings", "sold_findings", "uses_nature", "water_findings"]

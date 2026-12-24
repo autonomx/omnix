@@ -477,6 +477,18 @@ const POWERS: PlayRows = {
 
 const HARM_KINDS = 'heat, cold, shock, blast, corrosion, toxin, mind, signal, spirit';
 
+// Where a creature goes in some seasons, over its usual grounds (living-nature.md, 3.1).
+const GROUNDS: PlayRows = {
+  fields: [
+    { key: 'seasons', label: 'Seasons (early_spring, spring, summer, early_autumn, late_autumn, winter)', kind: 'tags' },
+    { key: 'terrains', label: 'Terrains (forest, hills, mountain, …)', kind: 'tags' },
+    { key: 'regions', label: 'Regions', kind: 'refs', refs: ['regions'] },
+  ],
+  blank: () => ({ seasons: [], terrains: [], regions: [] }),
+  title: (row) => text(Array.isArray(row.seasons) ? row.seasons.join(', ') : '', 'New grounds'),
+  add: 'Add grounds',
+};
+
 const BESTIARY: PlayRows = {
   fields: [
     { key: 'id', label: 'Creature', kind: 'ref', refs: ['creatures'] },
@@ -507,6 +519,17 @@ const BESTIARY: PlayRows = {
     { key: 'carries', label: 'Its bite carries', kind: 'select', nullable: 'As its lore tells', options: [
       ['bite', 'An illness'], ['none', 'Nothing'],
     ] },
+    { key: 'grounds', label: 'Where it goes in some seasons', kind: 'list', rows: GROUNDS },
+    { key: 'follows', label: 'Follows the grounds of', kind: 'ref', refs: ['creatures'], optional: 'No other creature' },
+    { key: 'tame', label: 'Can be won with food', kind: 'select', nullable: 'If it is a beast', options: [
+      ['true', 'Yes'], ['false', 'Never'],
+    ] },
+    { key: 'diet', label: 'As an animal of the hero’s it eats', kind: 'select', nullable: 'Anything', options: [
+      ['meat', 'Meat'], ['plants', 'Plants'], ['both', 'Anything'],
+    ] },
+    { key: 'large', label: 'Eats as much as a person does (a large one)', kind: 'bool' },
+    { key: 'price_meals', label: 'Sold by sellers of animals, at how many meals (empty: not sold)', kind: 'number', min: 1, max: 500, nullable: true },
+    { key: 'bred', label: 'Only bred and sold, never met in the wild', kind: 'bool' },
     { key: 'loot', label: 'Drops', kind: 'list', rows: LOOT },
     { key: 'resists', label: 'Resists (weapon materials, comma separated)', kind: 'tags' },
     { key: 'harm', label: 'What powers do to it, where its kind would not say so', kind: 'group',
@@ -525,7 +548,7 @@ const BESTIARY: PlayRows = {
   ],
   blank: () => ({ id: '', stats: null, behaviour: null, loot: [], resists: [], no_escape: false, recovers: null, phases: [],
     points: null, attacks: [], powers: [], power_user: null, ammunition: '', carries: null, moves: null, tactics: null,
-    size: null, reach: null, pace: null }),
+    size: null, reach: null, pace: null, grounds: [], follows: '', tame: null, diet: null, large: false, price_meals: null, bred: false }),
   title: (row, name) => name(row.id),
   add: 'Add creature',
 };

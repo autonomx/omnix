@@ -1508,6 +1508,7 @@
   "bestiary": [
     {
       "id": "creature:sky-manta",
+      "large": true,
       "grounds": [
         {
           "seasons": [
@@ -1660,6 +1661,7 @@
     },
     {
       "id": "creature:echo-wolf",
+      "diet": "meat",
       "grounds": [
         {
           "seasons": [

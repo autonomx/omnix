@@ -246,6 +246,11 @@ class BestiaryPlay(BaseModel):
     # Where it goes in some seasons, or the creature whose grounds it follows (living-nature.md, 3.1).
     grounds: tuple[SeasonalGrounds, ...] = Field(default=(), max_length=6)
     follows: str = Field(default="", max_length=120)
+    tame: bool | None = None  # whether it can be won with food, whatever its kind (living-nature.md, 5 and 9)
+    diet: Literal["meat", "plants", "both"] | None = None  # what it eats, and whether it eats as a large one does
+    large: bool = False
+    price_meals: int | None = Field(default=None, ge=1, le=500)  # sellers of animals have it, at so many meals
+    bred: bool = False  # kept and sold only: never met in the wild
 
     @model_validator(mode="after")
     def _attacks(self) -> "BestiaryPlay":

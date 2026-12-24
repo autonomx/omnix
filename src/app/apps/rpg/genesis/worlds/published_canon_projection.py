@@ -33,7 +33,7 @@ _NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_sto
 _OF_FIGHTS = frozenset({"moves", "tactics", "size", "reach", "pace", "fights_by", "fights_from", "build", "pace_word",
                         "creature_archetype", "creature_behaviour", "creature_kind", "creature_company"})
 # Where a creature goes with the year is learned by meeting it (living-nature.md, 3.5).
-_OF_NATURE = frozenset({"grounds", "follows", "away_season", "away_terrain"})
+_OF_NATURE = frozenset({"grounds", "follows", "away_season", "away_terrain", "tame", "diet", "large", "price_meals", "bred"})
 
 
 def _mapping(value: Any) -> dict[str, Any]:

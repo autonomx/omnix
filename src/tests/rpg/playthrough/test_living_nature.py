@@ -202,3 +202,36 @@ def test_a_hunting_wolf_takes_no_food_from_the_hand(launch) -> None:
     before = play.inventory()["Dried Meat"]
     _say(play, "I hold out meat to the wolf", "animal:handle")
     assert play.combat()["active"] and play.inventory()["Dried Meat"] == before
+
+
+DOG = "creature:market-road:drovers-dog"
+
+
+def test_a_dog_is_bought_from_a_seller_of_animals_and_one_is_all_a_hero_keeps(launch) -> None:
+    from app.apps.rpg.foundation.state.sections import copper_in
+
+    play = launch("starter")
+    play.turn("look around")
+    model = play.simulation()["world_model"]
+    stall = next(holder for holder, rows in model["offers"].items() if any(row.get("offer_key") == DOG for row in rows))
+    offer = next(row for row in model["offers"][stall] if row.get("offer_key") == DOG)
+
+    def at_the_stall(session: dict[str, Any]) -> None:
+        simulation = session["simulation_state"]
+        hero = simulation["player_state"]
+        hero["location_id"] = simulation["location_id"] = model["providers"][stall]["location_id"]
+        simulation["environment"]["absolute_minutes"] = 11 * HOUR + _clock(play) // DAY * DAY
+        ledger = simulation["world_economy"]["ledger"]
+        ledger["base"] += 9000 - copper_in(hero["currency"])  # the coin given here, so that the world's own still adds up
+        hero["currency"] = {"gold": 90}
+        if "currency" in (hero.get("inventory_state") or {}):
+            hero["inventory_state"]["currency"] = {"gold": 90}
+
+    _edit(play, at_the_stall)
+    answer = play.turn("buy the drover's dog")
+    animal = play.simulation()["player_state"]["animal"]
+    assert (animal["creature"], animal["trust"]) == (DOG, 25), answer["outcome"]
+    assert not any(DOG in str(row) for row in play.simulation()["player_state"]["inventory_state"]["items"])
+    assert offer["price"] != {"gold": 0, "silver": 0, "copper": 0}
+    again = play.turn("buy the drover's dog")
+    assert again["outcome"]["presentation"]["refused"], again["outcome"]

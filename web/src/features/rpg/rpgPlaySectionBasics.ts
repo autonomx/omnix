@@ -24,6 +24,7 @@ export const CHECK_KINDS: Array<[string, string]> = [
   ['persuade', 'Persuade'], ['intimidate', 'Intimidate'], ['deceive', 'Deceive'], ['haggle', 'Haggle'],
   ['sneak', 'Sneak'], ['climb', 'Climb'], ['pick_lock', 'Pick a lock'], ['recall_lore', 'Recall lore'],
   ['search', 'Search'], ['notice', 'Notice'], ['medicine', 'Medicine'],
+  ['handle', 'Handle a beast'],
 ];
 
 const CONDITION_VERBS: Record<string, string> = {

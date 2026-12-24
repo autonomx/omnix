@@ -94,12 +94,12 @@ def starting_pack(world_model: Mapping[str, Any], rows: Iterable[Mapping[str, An
                 "quantity": arrows.bundle * int(row.get("quantity") or 1)}
         if not gear_items.definition({"world_model": {**world, "item_definitions": definitions}}, definition_id):
             own = {"name": str(row.get("name") or definition_id), "type": str(row.get("type") or ""), "origin": "kit",
-                   **{key: row[key] for key in ("kcal", "ml", "quality") if row.get(key)}}
+                   **{key: row[key] for key in ("kcal", "ml", "quality", "food_of") if row.get(key)}}
             definitions[definition_id] = {**own, "gear": gear_items.derived(world, own)}
         holder = {"world_model": {**world, "item_definitions": definitions}}
         made = gear_items.instance_row(holder, gear_items.definition(holder, definition_id),
                                        quantity=int(row.get("quantity") or 1), level=level)
-        kept = {key: row[key] for key in ("description", "kcal", "ml", "quality") if row.get(key) and key not in made}
+        kept = {key: row[key] for key in ("description", "kcal", "ml", "quality", "food_of") if row.get(key) and key not in made}
         sheet = {**kept, **{key: value for key, value in made.items() if key != "qty"}, "id": made["item_id"],
                  "quantity": made["qty"], "type": made["category"]}
         held = next((item for item in pack if item["id"] == sheet["id"]), None)

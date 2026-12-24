@@ -8069,6 +8069,11 @@ export interface components {
             attacks: components["schemas"]["CreatureAttack"][];
             /** Behaviour */
             behaviour?: ("fights" | "flees_when_hurt" | "calls_allies" | "guards" | "ambushes") | null;
+            /**
+             * Bred
+             * @default false
+             */
+            bred: boolean;
             /** Carries */
             carries?: ("bite" | "none") | null;
             /**
@@ -8081,6 +8086,8 @@ export interface components {
              * @default []
              */
             companions: string[];
+            /** Diet */
+            diet?: ("meat" | "plants" | "both") | null;
             /** Encounter Weight */
             encounter_weight?: (1 | 3 | 6 | 10) | null;
             /**
@@ -8110,6 +8117,11 @@ export interface components {
             id: string;
             /** Kind */
             kind?: ("beast" | "vermin" | "humanoid" | "undead" | "construct" | "spirit" | "elemental" | "aberration" | "plant" | "dragon") | null;
+            /**
+             * Large
+             * @default false
+             */
+            large: boolean;
             levels?: components["schemas"]["LevelRange"] | null;
             /**
              * Loot
@@ -8139,6 +8151,8 @@ export interface components {
              * @default []
              */
             powers: components["schemas"]["CreaturePower"][];
+            /** Price Meals */
+            price_meals?: number | null;
             /** Rank */
             rank?: ("young" | "normal" | "elder" | "alpha") | null;
             /** Reach */
@@ -8170,6 +8184,8 @@ export interface components {
             stats?: components["schemas"]["CreatureStats"] | null;
             /** Tactics */
             tactics?: ("nearest" | "weakest" | "caster" | "protect" | "pack" | "avenge") | null;
+            /** Tame */
+            tame?: boolean | null;
             /**
              * Terrains
              * @default []

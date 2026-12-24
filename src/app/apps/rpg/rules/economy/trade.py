@@ -31,6 +31,7 @@ from app.apps.rpg.rules.economy import figures as _figures
 from app.apps.rpg.rules.consequences import closed_providers, waived
 from app.apps.rpg.rules.interactions import ammunition
 from app.apps.rpg.rules.interactions.gear_cards import told as item_facts
+from app.apps.rpg.rules.nature import sold
 from app.apps.rpg.rules.survival import WATERSKIN
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state import access as _sections
@@ -262,6 +263,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     left = stock_left(simulation, offer)
     if left is not None and left <= 0:
         return TradeOutcome(lines=[f"{_s(offer.get('label'))} is sold out."], refused=True, kind="refused")
+    if full := sold.refused(simulation, offer):
+        return TradeOutcome(lines=[full], refused=True, kind="refused")
     kind = _s(offer.get("service_kind"))
     if kind == "upgrade":  # a carried piece of gear improved by a tier (EV-5)
         return improve(simulation, provider, offer, item_id=item_id)
@@ -313,7 +316,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         made = bought_items(simulation, item, label=label, count=count, offer_copper=copper(_d(offer.get("price"))))
         changes += made
         lines += [f"The {added.name} ({facts})." for added in made  # its rarity and what it gives (gear-and-items.md 9)
-                  if isinstance(added, ItemAdded) and (facts := item_facts(added.gear))]
+                  if isinstance(added, ItemAdded) and (facts := item_facts(added.gear))] + sold.told(made)
     if any(_s(_d(item).get("item_id")) == WATERSKIN for item in _l(effects.get("items_added"))):
         changes += full_skins(simulation, count)  # a waterskin is sold full (needs.md)
     if kind in {"meal", "drink"}:  # eaten at the counter, by its size and quality (needs.md)
@@ -473,6 +476,8 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
     from app.apps.rpg.rules.interactions.gear_items import make
 
     each = max(1, int(item.get("quantity") or 1))
+    if sold.is_animal(item):  # it walks off beside the hero (living-nature.md, 5.1)
+        return sold.bought(simulation, item)
     if _is_ride(simulation, _s(item.get("item_id"))):  # one row per ride (travel-modes.md, section 9)
         return ride_rows_made(simulation, _s(item.get("item_id")), count=each * count, paid=offer_copper // each,
                               name=_s(item.get("name")) or label)
@@ -481,7 +486,7 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                            **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})},
                  # its description, and food's and drink's size and quality (needs.md)
                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
-                         **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses",
+                         **{key: item[key] for key in ("kcal", "ml", "quality", "food_of", "permit", "teaches_powers", "device_uses",
                                                     "covers", "passes_for", "disguise_kit", "teaches_patterns")
                             if item.get(key)}})
     return [added] if added is not None else []

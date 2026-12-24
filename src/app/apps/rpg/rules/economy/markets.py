@@ -34,8 +34,10 @@ from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy.households import Dealer, Local, figures, split
+from app.apps.rpg.rules.economy.pricing import median_meal
 from app.apps.rpg.rules.economy.staples import STALL_PREFIX, is_stall, settlements
 from app.apps.rpg.rules.health.supplies import supply_definitions, supply_offers
+from app.apps.rpg.rules.nature import sold as beasts_sold
 
 ECONOMY = "economy"  # the world model's economy profile
 VERSION = 1
@@ -327,12 +329,13 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre:
                                 "owner": _book.households_of(sid) if sid in places else "", "positions": 0,
                                 "working": _shelf(world_model, provider_id)}
     animals, vehicles = _sold_by(world_model, "animals"), _sold_by(world_model, "vehicles")
+    beasts = beasts_sold.for_sale(simulation, median_meal(dict(world_model)))  # and other animals (living-nature.md, 5.1)
     for sid in sorted(places):
         if places[sid]["size"] != "hamlet":
-            if animals:  # its working figure, the seller's own rides (travel-modes.md, section 15)
+            if animals or beasts:  # its working figure, the seller's own rides (travel-modes.md, section 15)
                 holders[f"{ANIMALS_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
                                                      "owner": _book.households_of(sid), "positions": 0,
-                                                     "working": sum(_int(row.get("price")) for row in animals)}
+                                                     "working": sum(_int(row.get("price")) for row in [*animals, *beasts.values()])}
             if vehicles:  # enough to buy back its dearest ride twice at half its price
                 holders[f"{VEHICLES_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
                                                       "owner": _book.households_of(sid), "positions": 0,
@@ -350,7 +353,7 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre:
     return {"version": VERSION, "goods": dict(sorted(goods.items())), "settlements": places,
             "holders": dict(sorted(holders.items())), "routes": routes, "laws": laws,
             "seasonal": _seasonal(world_model, genre, goods), "days_per_year": per_year,
-            "fairs": _fairs(world_model, places, per_year), **own}
+            "fairs": _fairs(world_model, places, per_year), **({"animals": beasts} if beasts else {}), **own}
 
 
 def _world_calendar(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -567,6 +570,8 @@ def market_providers(world_model: Mapping[str, Any], model: Mapping[str, Any]
                                  "service_kinds": ["shop_goods", HIRE_KIND],
                                  "buys": {"item_types": ["mount"], "price_fraction": 0.5}}
             offers[holder] = _ride_offers(holder, _sold_by(world_model, "animals" if animals else "vehicles"))
+            if animals:
+                offers[holder] += beasts_sold.offers(holder, _d(model.get("animals")))
         elif holder.startswith(PERMITS_PREFIX):
             providers[holder] = {"provider_id": holder, "provider_name": PERMITS_NAME, "location_id": anchor,
                                  "settlement": sid, "stands": True, "service_kinds": ["shop_goods"]}
@@ -615,7 +620,6 @@ def fuel_supply(world_model: Mapping[str, Any], settlement: str) -> str:
 def tank_fuel_offers(world_model: Mapping[str, Any], holder: str, settlement: str) -> list[dict[str, Any]]:
     """The fuel stall's tank fuel (section 8): into a tank, or in cans, from one stock a day by supply; none where
     the supply is ``none``."""
-    from app.apps.rpg.rules.economy.pricing import median_meal
 
     supply = fuel_supply(world_model, settlement)
     if supply == "none":

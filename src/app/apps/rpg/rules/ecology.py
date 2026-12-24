@@ -332,6 +332,8 @@ def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) ->
     from app.apps.rpg.rules.nature.ranges import lives_today
     from app.apps.rpg.rules.routines import hero_location, is_wild, visited
 
+    if definition.get("bred") is True:  # living-nature.md, 9
+        return "It is bred and sold, and none of its kind runs wild."
     where = keeps_to(simulation, definition)
     if not where:
         return ""

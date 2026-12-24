@@ -118,7 +118,8 @@ BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_
                  "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
                  "archetype", "levels", "family", "rank", "champion_names",
                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries",
-                 "moves", "tactics", "size", "reach", "pace", "grounds", "follows")
+                 "moves", "tactics", "size", "reach", "pace", "grounds", "follows", "tame", "diet", "large", "price_meals",
+                 "bred")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -476,6 +477,11 @@ class CreaturePlay(_Section):
     pace: Pace | None = None
     grounds: tuple[SeasonalGrounds, ...] = Field(default=(), max_length=6)  # where it goes, and with whom (living-nature.md)
     follows: str = Field(default="", max_length=120)
+    tame: bool | None = None  # whether it can be won with food, whatever its kind (living-nature.md, 5 and 9)
+    diet: Literal["meat", "plants", "both"] | None = None  # what it eats, and whether it eats as a large one does
+    large: bool = False
+    price_meals: int | None = Field(default=None, ge=1, le=500)  # sellers of animals have it, at so many meals
+    bred: bool = False  # kept and sold only: never met in the wild
 
     @model_validator(mode="after")
     def _attacks(self) -> "CreaturePlay":

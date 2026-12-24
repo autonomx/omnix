@@ -19845,6 +19845,11 @@
             ],
             "title": "Behaviour"
           },
+          "bred": {
+            "default": false,
+            "title": "Bred",
+            "type": "boolean"
+          },
           "carries": {
             "anyOf": [
               {
@@ -19876,6 +19881,22 @@
             },
             "title": "Companions",
             "type": "array"
+          },
+          "diet": {
+            "anyOf": [
+              {
+                "enum": [
+                  "meat",
+                  "plants",
+                  "both"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diet"
           },
           "encounter_weight": {
             "anyOf": [
@@ -19976,6 +19997,11 @@
               }
             ],
             "title": "Kind"
+          },
+          "large": {
+            "default": false,
+            "title": "Large",
+            "type": "boolean"
           },
           "levels": {
             "anyOf": [
@@ -20088,6 +20114,19 @@
             "maxItems": 4,
             "title": "Powers",
             "type": "array"
+          },
+          "price_meals": {
+            "anyOf": [
+              {
+                "maximum": 500,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Meals"
           },
           "rank": {
             "anyOf": [
@@ -20221,6 +20260,17 @@
             ],
             "title": "Tactics"
           },
+          "tame": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tame"
+          },
           "terrains": {
             "default": [],
             "items": {
@@ -20286,7 +20336,9 @@
           "powers",
           "ammunition",
           "grounds",
-          "follows"
+          "follows",
+          "large",
+          "bred"
         ],
         "title": "CreaturePlay",
         "type": "object"

@@ -217,6 +217,8 @@ def lives_today(simulation: Mapping[str, Any], definition: Mapping[str, Any], lo
     it from there, or where one has driven it (3.3). ``known``: of floods and fires, as far as the hero knows."""
     from app.apps.rpg.rules.nature.driven import driven_by, takes_refuge
 
+    if definition.get("bred") is True:  # kept and sold, never met in the wild (living-nature.md, 9)
+        return False
     if at_home(simulation, definition, location_id):
         return driven_by(simulation, definition, location_id, known=known) is None
     return takes_refuge(simulation, definition, location_id, known=known)
@@ -224,8 +226,9 @@ def lives_today(simulation: Mapping[str, Any], definition: Mapping[str, Any], lo
 
 def lives_ever(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str) -> bool:
     """Whether a place is of a creature's grounds in some season, or a taken quest still has it at its ordinary ones."""
-    return (any(lives_on(simulation, one, location_id) for one in all_year(simulation, definition))
-            or at_home(simulation, definition, location_id))
+    return definition.get("bred") is not True and (
+        any(lives_on(simulation, one, location_id) for one in all_year(simulation, definition))
+        or at_home(simulation, definition, location_id))
 
 
 def kinds_today(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> frozenset[str]:

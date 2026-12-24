@@ -232,6 +232,13 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
                                    for entry in play.grounds]
         if play is not None and play.follows:
             creature["follows"] = play.follows
+        # Whether it can be an animal of the hero's, what it eats, and what it costs (living-nature.md, 5 and 9).
+        if play is not None and play.tame is not None:
+            creature["tame"] = play.tame
+        creature.update({key: value for key in ("diet", "large", "price_meals", "bred")
+                         if (value := getattr(play, key, None))})
+        if named:  # somebody or a word told what it is: it doesn't only pass for a beast (5.1)
+            creature["kind_told"] = True
         if play is not None and play.signature:  # a boss's own (enemies.md, 10)
             creature["signature"] = play.signature
         if play is not None and play.entrance:
