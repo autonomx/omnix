@@ -15,6 +15,7 @@ from app.apps.rpg.rules.family import claims
 from app.apps.rpg.rules.quest.layer_checks import _ID
 
 from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_entities, lore_rows
+from .published_finds import is_hidden, own_roads
 from .story_checks import World, old_story_problems, text_problems
 from .world_play_sections import WorldPlaySections, group_ids_of
 
@@ -69,13 +70,16 @@ def checked_world(canon: Mapping[str, Any], sections: WorldPlaySections, places:
     opens: dict[str, set[str]] = {}
     for effect in sections.fact_effects:
         if effect.quest is not None and effect.quest.opens:
-            for fact in effect.when:
+            for fact in (fact for fact, value in effect.when.items() if value):
                 opens.setdefault(fact, set()).add(effect.quest.opens)
     for quest in sections.quests:  # one that is offered only while the fact holds is opened by it too
         for fact in (fact for fact, value in quest.requires.items() if value):
             opens.setdefault(fact, set()).add(quest.id)
     works = _d(_d(canon.get("place_works")).get("places"))
     folk = {row["id"]: row for row in lore_rows(canon, "characters") if _s(row.get("id"))}
+    lost = frozenset(place_id for place_id, row in works.items() if _d(row).get("no_repair") is True)
+    shut = frozenset(barred) if barred is not None else frozenset(
+        place_id for place_id, place in rows.items() if _s(place.get("access")) in SHUT or _s(place.get("owner_id")))
     return World(
         people=people, places=rows, items=items,
         texts={text_id: text.model_dump(mode="json") for text_id, text in sections.texts.items()},
@@ -83,10 +87,17 @@ def checked_world(canon: Mapping[str, Any], sections: WorldPlaySections, places:
         entries=frozenset({*people, *rows, *items, *_rows(canon, "bestiary"), *_rows(canon, "regions"), *group_ids_of(canon),
                            *(_s(entity.get("id")) for entity in lore_entities(canon))}),
         facts=frozenset(_world_facts(canon)), opens=opens, destroyed=_destroyed(canon), answers=_answers(canon),
-        barred=frozenset(barred) if barred is not None else frozenset(
-            place_id for place_id, place in rows.items() if _s(place.get("access")) in SHUT or _s(place.get("owner_id"))),
-        lost=frozenset(place_id for place_id, row in works.items() if _d(row).get("no_repair") is True),
+        barred=_with_what_lies_behind(shut, lost, rows), lost=lost,
         family=_records(folk) if sections.old_stories else {})
+
+
+def _with_what_lies_behind(shut: frozenset[str], lost: frozenset[str], rows: Mapping[str, Mapping[str, Any]]) -> frozenset[str]:
+    """The barred places, with the hidden ones whose every way in comes out in one, or in a place that can be lost."""
+    roads = {place_id: {road["to"] for road in own_roads(row)} for place_id, row in rows.items() if is_hidden(row)}
+    found = shut
+    while more := {place_id for place_id, ends in roads.items() if place_id not in found and ends and ends <= found | lost}:
+        found |= more
+    return found
 
 
 def _records(folk: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, bool]]:

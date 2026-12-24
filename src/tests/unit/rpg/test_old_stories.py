@@ -87,6 +87,17 @@ def test_an_entry_it_names_is_heard_of_and_a_hidden_place_is_found_with_the_stor
     assert not of(play(document)[1], c.SiteFound) and TOLD in lines
 
 
+def test_two_stories_known_in_one_turn_find_the_same_hidden_place_once() -> None:
+    document = _with_house(finds_world(comes_of_it=[{"kind": "knows", "entry": HOUSE}]))
+    rows = _sim(document)["world_model"]["old_stories"]
+    rows.append({**rows[0], "id": "story:t:other"})
+    both = [c.PieceFound(story_id=row["id"], piece_id=piece, source="t") for row in rows for piece in ("shoe", "wall")]
+    document, came, _ = play(document, *both)
+    assert len(of(came, c.StoryKnown)) == 2
+    assert [change.location_id for change in of(came, c.SiteFound)] == [HOUSE]
+    assert A.exploration_of(_sim(document))["found"] == [HOUSE]
+
+
 def test_a_hidden_place_of_the_author_is_found_from_the_place_its_own_road_names() -> None:
     document = _with_house(finds_world())
     assert hidden_here(_sim(document)) == [{"id": HOUSE, "name": "the Varga house", "difficulty": 14}]
@@ -119,6 +130,18 @@ def test_a_thing_is_known_for_what_it_is_wherever_it_lies() -> None:
     ground[HERE] = [item for item in ground[HERE] if item.get("clue") != LETTER_KEY]
     _, came, _ = play(gone, *_found("shoe", "wall"))
     assert of(came, c.StoryKnown) and not of(came, c.ThingRecognized)
+
+
+def test_a_story_is_listed_where_its_piece_was_found_and_not_where_another_source_lies() -> None:
+    document = finds_world(about=[])
+    model = _sim(document)["world_model"]
+    other = next(key for key in model["locations"] if key != HERE)
+    document, _, _ = play(document, c.EntryMet(entry_id=other, kind="visited", source="t"),
+                          c.PieceFound(story_id=STORY, piece_id="wall", source="t", place_id=other))
+    document, _, _ = play(document, c.PieceFound(story_id=STORY, piece_id="shoe", source="t", place_id=HERE))
+    assert finds.old_stories(_sim(document))[0]["place"] == model["locations"][other]["name"]
+    unplaced, _, _ = play(finds_world(about=[]), *_found("shoe"))
+    assert finds.old_stories(_sim(unplaced))[0]["place"] == ""
 
 
 def test_the_journal_lists_the_pieces_by_place_and_never_what_is_missing() -> None:

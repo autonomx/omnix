@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
+from app.apps.rpg.rules.finds import quests_opened, things_of
 from app.apps.rpg.rules.secrets import secrets_held, without_secrets
 
 MARK = "thing:"  # what the key of a thing is built from, where its author gave it none
@@ -90,6 +91,22 @@ def with_marks(definitions: Mapping[str, Mapping[str, Any]], thing: Mapping[str,
     return {**{key: value for key, value in readable(made_from).items() if not clean_text(thing.get(key))}, **thing}
 
 
+def found_in_play(quests: Iterable[Mapping[str, Any]], items: Iterable[Mapping[str, Any]],
+                  places: Iterable[Mapping[str, Any]], canon: Mapping[str, Any]) -> set[str]:
+    """The world's quests and things that its old stories lead to: no lore names them before a campaign comes to them
+    (section 8). A thing there is something to read in is one of them whether a story has it or not."""
+    stories = [_d(row) for row in _l(canon.get("old_stories"))]
+    keys, items = things_of(stories), list(items)
+    definitions = {clean_text(row.get("id")): row for row in items}
+    lying = [_d(row) for place in places for spot in _l(place.get("spots")) for row in _l(_d(spot).get("things"))]
+    found = quests_opened(stories, _l(canon.get("fact_effects")), quests)
+    for row in (*items, *lying):
+        marks = readable(with_marks(definitions, row))
+        if marks.get("reads") or marks.get("clue") in keys:
+            found.add(clean_text(row.get("item_id") or row.get("id")))
+    return found - {""}
+
+
 def world_finds(sections: Any, items: Iterable[Mapping[str, Any]], places: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     """The world model's ``texts`` and ``old_stories``. Every source of a piece that is a text says which one it is."""
     out: dict[str, Any] = {}
@@ -106,5 +123,5 @@ def world_finds(sections: Any, items: Iterable[Mapping[str, Any]], places: Itera
     return out
 
 
-__all__ = ["cleaned", "hidden_marks", "inscriptions", "is_hidden", "own_roads", "readable", "text_by_source", "with_marks",
+__all__ = ["cleaned", "found_in_play", "hidden_marks", "inscriptions", "is_hidden", "own_roads", "readable", "text_by_source", "with_marks",
            "without_hidden", "world_finds", "world_secrets"]

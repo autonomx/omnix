@@ -26,7 +26,8 @@ from app.apps.rpg.rules.secrets import without_secrets
 from .contracts import WorldRevisionDocument
 from .find_checks import checked_world
 from .forged_old_stories import with_forged
-from .lore_sections import lore_rows
+from .hidden_checks import KEPT_FROM_PLAYERS
+from .lore_sections import lore_entities, lore_rows
 from .old_story_prompts import Ask, Conversation, OldStoryUnavailable, ask_model, opening
 from .old_story_reader import missed_by_reader
 from .play_sections_finds import OldStory, PlaceFinds, WrittenText
@@ -79,21 +80,26 @@ def story_digest(revision: WorldRevisionDocument, world: Mapping[str, Any], held
     def said(text: Any, most: int = _SAID) -> str:
         return " ".join(without_secrets(clean_text(text), kept).split())[:most]
 
-    names = {person: clean_text(_d(row).get("name")) for person, row in held.people.items()}
+    unseen = {clean_text(row.get("id")) for row in (*lore_entities(canon), *lore_rows(canon, "characters"), *lore_rows(canon, "quests"),
+                                                    *held.places.values()) if clean_text(row.get("visibility")) in KEPT_FROM_PLAYERS}
+    shown = {person: row for person, row in held.people.items() if person not in unseen}
+    names = {person: said(row.get("name")) for person, row in shown.items()}
+    opened = {quest for quests in held.opens.values() for quest in quests}  # found out by a fact, never listed before it
     people = [{"id": person, "name": names[person], "role": said(row.get("role")), "about": said(row.get("biography")),
                **({"dead": True} if row.get("dead") is True else {}),
                "kin": [f"{clean_text(_d(tie).get('tie'))}: {names[clean_text(_d(tie).get('with'))]}"
                        for tie in _l(row.get("kin")) if names.get(clean_text(_d(tie).get("with")))]}
-              for person, row in held.people.items() if names[person]]
-    regions = {clean_text(row.get("id")): clean_text(row.get("name")) for row in lore_rows(canon, "regions")}
+              for person, row in shown.items() if names[person]]
+    regions = {clean_text(row.get("id")): said(row.get("name")) for row in lore_rows(canon, "regions")}
     return {
         "world": {"title": said(world.get("title")), "genre": said(world.get("genre")), "tone": said(world.get("tone")),
                   "overview": said(overview, 1500)},
         "people": people[:_PEOPLE],
-        "places": [{"id": place, "name": clean_text(row.get("name")), "region": regions.get(clean_text(row.get("region_id")), ""),
-                    "about": said(row.get("description"))} for place, row in open_places(held).items()][:_PLACES],
-        "quests": [said(row.get("name") or row.get("title")) for row in lore_rows(canon, "quests")][:_QUESTS],
-        "old_stories": [clean_text(_d(row).get("name")) for row in _l(canon.get("old_stories"))],
+        "places": [{"id": place, "name": said(row.get("name")), "region": regions.get(clean_text(row.get("region_id")), ""),
+                    "about": said(row.get("description"))} for place, row in open_places(held).items() if place not in unseen][:_PLACES],
+        "quests": [said(row.get("name") or row.get("title")) for row in lore_rows(canon, "quests")
+                   if clean_text(row.get("id")) not in opened | unseen][:_QUESTS],
+        "old_stories": [said(_d(row).get("name")) for row in _l(canon.get("old_stories"))],
     }
 
 

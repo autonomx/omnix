@@ -47,6 +47,9 @@ def test_a_hidden_place_that_can_be_found_is_let_through() -> None:
     ({"region_id": "region:moor"}, "its region has no place that anybody can enter"),
     ({"tags": ["village"]}, "it is a town or offers services"),
     ({"services": ["inn"]}, "it is a town or offers services"),
+    ({"difficulty": 30}, "its difficulty is 30: a whole number from 1 to 20"),
+    ({"difficulty": -3}, "its difficulty is -3"),
+    ({"difficulty": "hard"}, "its difficulty is hard"),
 ])
 def test_one_that_nobody_could_find_or_that_is_a_town_is_refused(more: dict[str, Any], problem: str) -> None:
     moor = {"region:moor": {"kind": "region", "name": "The Moor"}}
@@ -157,3 +160,13 @@ def test_a_piece_in_somebodys_private_house_is_no_way_that_stands() -> None:
     assert "it could be lost for good" in _refused([story(enough=[["letter", "hearth"], ["stone", "hearth"]])], **{MILL: private})
 
 
+
+
+def test_a_piece_in_a_hidden_room_reached_only_through_somebodys_house_is_no_way_that_stands() -> None:
+    lying = {"inscriptions": [{"id": "inscription:crypt", "name": "a scratched wall", "reads": "text:stone"}]}
+    pieces = [{**piece, "sources": [{"kind": "inscription", "id": "inscription:crypt"}]} if piece["id"] == "stone" else piece
+              for piece in story()["pieces"]]
+    told = [story(pieces=pieces, enough=[["letter", "hearth"], ["stone", "hearth"]])]
+    private = {**ENTITIES[MILL], "access": "private", "owner_id": SEXTON}
+    for row in ({"access": "private", "owner_id": SEXTON}, {"roads": [{"to": MILL}]}):
+        assert "it could be lost for good" in _refused(told, **{MILL: private, **_crypt(**lying, **row)}), row

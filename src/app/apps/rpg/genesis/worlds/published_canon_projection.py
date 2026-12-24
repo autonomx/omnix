@@ -6,11 +6,13 @@ from copy import deepcopy
 from typing import Any, Mapping
 
 from app.apps.rpg.rules.contracts import public_canon
+from app.apps.rpg.rules.finds import come_across
 from app.apps.rpg.rules.secrets import secrets_held
 from app.apps.rpg.rules.unfound import was_found
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.foundation.state import access as _sections
 from .hidden_lore import without_places
+from .published_finds import found_in_play
 
 
 # Entities the world's author wrote: runtime lore never generates over them.
@@ -141,9 +143,10 @@ def _place_page(place: Mapping[str, Any], canon_revision: int) -> tuple[dict[str
     }
 
 
-def with_found_places(world_canon: Mapping[str, Any], session: Mapping[str, Any]) -> dict[str, Any]:
-    """The projected world with the pages and entries of the places its author hid and this campaign has found
-    (finds-and-old-stories.md, 4.4), from the campaign's own rows of them, which are clean of every secret. A copy: the
+def with_what_was_found(world_canon: Mapping[str, Any], session: Mapping[str, Any]) -> dict[str, Any]:
+    """The projected world with the pages and entries of what its author kept back and this campaign has come to
+    (finds-and-old-stories.md, 4.4 and 8): the hidden places it found, the quests its old stories opened and the things
+    there are to read, from the campaign's own rows of them, which are clean of every secret. A copy: the
     projection is shared by the revision's campaigns. Put on the world's side, so a page the player had written anew
     wins over it."""
     simulation = _sections.simulation_state_of(session) or {}
@@ -152,7 +155,8 @@ def with_found_places(world_canon: Mapping[str, Any], session: Mapping[str, Any]
     found = [{**_mapping(rows[place]), "id": place}
              for place in map(str, _mapping(_sections.exploration_of(simulation)).get("found") or ())
              if place in rows and place not in invented and was_found(_mapping(rows[place]))]
-    if not found:
+    quests, things = come_across(simulation)
+    if not found and not quests and not things:
         return dict(world_canon)
     documents, entities = _rows(world_canon.get("documents")), _mapping(world_canon.get("entities"))
     discovery = _mapping(world_canon.get("discovery_state"))
@@ -164,6 +168,15 @@ def with_found_places(world_canon: Mapping[str, Any], session: Mapping[str, Any]
             pages[page["document_id"]] = "learned"
         entities[place["id"]] = entity
         known[place["id"]] = "learned"
+    for kind, row in (*(("quest", row) for row in quests), *(("item", row) for row in things)):
+        entity_id = clean_text(row.get("quest_id") or row.get("item_id") or row.get("id"))
+        if not entity_id or entity_id in entities:
+            continue
+        title = clean_text(row.get("title") or row.get("name")) or _label(entity_id.split(":")[-1])
+        about = clean_text(row.get("objective") or row.get("effect") or row.get("description"))
+        entities[entity_id] = {"kind": kind, "name": title, "description": about or title, "visibility": "public",
+                               "canon_source": AUTHORED_CANON}
+        known[entity_id] = "learned"
     return {**world_canon, "documents": documents, "entities": entities,
             "discovery_state": {**discovery, "pages": pages, "entities": known}}
 
@@ -178,16 +191,19 @@ def project_published_canon(
     """Return a Campaign Bible, compiling legacy structured canon when needed.
 
     ``topology`` (the world revision's) names the world's places, which the canon itself may not list. Nothing of a
-    place that has to be found is in it (finds-and-old-stories.md, 4.4).
+    place that has to be found is in it (finds-and-old-stories.md, 4.4), nor of a quest or a thing that only an old
+    story leads to (section 8).
     """
+    from .lore_sections import lore_rows
     from .published_world_setup import published_locations
 
     places = published_locations(canon, _mapping(topology))
     hidden = {row["id"] for row in places if row.get("hidden") is True} | {
         str(entity_id) for entity_id, row in _mapping(canon.get("entities")).items() if _mapping(row).get("hidden") is True}
+    hidden |= found_in_play(lore_rows(canon, "quests"), lore_rows(canon, "items"), places, canon)
 
     def public(bible: Mapping[str, Any]) -> dict[str, Any]:
-        """Clean of every secret of the world, then without those places: the other way round, theirs would be told."""
+        """Clean of every secret of the world, then without those rows: the other way round, theirs would be told."""
         return without_places(public_canon(bible, secrets_held(topology)), hidden)
 
     bible = _without_powers(deepcopy(dict(canon)))

@@ -105,11 +105,13 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
     from app.apps.rpg.rules.aspirations.view import text_goals
     from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules.finds import quests_waiting
     from app.apps.rpg.rules.party.stories import reserved
     from app.apps.rpg.rules.places.telling import place_read
     from app.apps.rpg.rules.routines import goals, next_beat
 
-    own = reserved(simulation)  # someone's own story: theirs to ask, at friend (party.md, 7)
+    # Someone's own story: theirs to ask, at friend (party.md, 7). And what an old story opens, until it does.
+    own = reserved(simulation) | quests_waiting(simulation)
     view = {
         "people": {npc_id: {**{key: _d(row).get(key) for key in ("name", "role", "location_id")},
                             "goals": text_goals(simulation, _s(npc_id), _d(row).get("goals"))

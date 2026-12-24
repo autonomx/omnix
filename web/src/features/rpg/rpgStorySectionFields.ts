@@ -209,6 +209,28 @@ const PLACE_FINDS: PlayRows = {
 
 const drafted = (draft: RpgPlaySectionsDraft, key: string): PlayRow[] => rowsOf((draft as Record<string, unknown>)[key]);
 
+const MADE = /^(?:item|spot|inscription):found-\d+$/;
+
+/** The rows with an id nothing else in the draft has on each spot, inscription or thing just added: the form names a new
+ * row by its own list alone, and another place's list may have that id already. */
+function withFreeIds(before: PlayRow[], after: PlayRow[]): PlayRow[] {
+  const listed = (places: PlayRow[]) => places.flatMap((place) => rowsOf(place.spots).flatMap((spot) => [spot, ...rowsOf(spot.things)])
+    .concat(rowsOf(place.inscriptions)));
+  const ids = listed(after).map((row) => String(row.id ?? ''));
+  if (ids.length !== listed(before).length + 1) return after;
+  const named = (rows: PlayRow[], earlier: unknown): PlayRow[] => {
+    const id = String(rows.at(-1)?.id ?? '');
+    if (rows.length <= rowsOf(earlier).length || !MADE.test(id) || ids.filter((one) => one === id).length < 2) return rows;
+    return [...rows.slice(0, -1), { ...rows.at(-1), id: nextId(id.slice(0, id.lastIndexOf('-')), ids.map((one) => ({ id: one })), 'id') }];
+  };
+  return after.map((place, at) => ({
+    ...place,
+    ...(place.spots ? { spots: named(rowsOf(place.spots), before[at]?.spots).map((spot, index) => (spot.things
+      ? { ...spot, things: named(rowsOf(spot.things), rowsOf(before[at]?.spots)[index]?.things) } : spot)) } : {}),
+    ...(place.inscriptions ? { inscriptions: named(rowsOf(place.inscriptions), before[at]?.inscriptions) } : {}),
+  }));
+}
+
 /** The draft with a story World Forge wrote in it, for the author to change and save: the story, its texts, and what
  * lies in the places for it beside what the draft has there already. */
 export function withOldStory(draft: RpgPlaySectionsDraft, forged: RpgForgedOldStory): RpgPlaySectionsDraft {
@@ -250,7 +272,7 @@ export const STORY_SECTIONS: PlaySection[] = [
   },
   {
     id: 'place_finds', label: 'Places to search', summary: 'What can be searched and read in a place, beside what the place’s own page says.',
-    rows: PLACE_FINDS, read: (draft) => drafted(draft, 'place_finds'), write: (draft, rows) => ({ ...draft, place_finds: rows as never }),
+    rows: PLACE_FINDS, read: (draft) => drafted(draft, 'place_finds'), write: (draft, rows) => ({ ...draft, place_finds: withFreeIds(drafted(draft, 'place_finds'), rows) as never }),
   },
 ];
 

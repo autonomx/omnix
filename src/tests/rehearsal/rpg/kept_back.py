@@ -62,12 +62,31 @@ def kept_back(simulation: Mapping[str, Any]) -> Iterator[Kept]:
             yield Kept(f"{story_id}'s end, unknown", _s(story.get("told")))
             for row in map(_d, _l(story.get("comes_of_it"))):
                 yield from (Kept(f"what comes of {story_id}", _s(row.get(key))) for key in ("line", "memory", "description"))
+    for quest in _unopened(simulation, world):
+        quest_id = quest.get("quest_id") or quest.get("id")
+        steps = [_d(row) for row in _l(quest.get("steps"))]
+        for line in (quest.get("title"), quest.get("objective"), *(row.get(key) for row in steps for key in ("summary", "told"))):
+            yield Kept(f"{quest_id}, which an old story opens", _s(line))
     for place_id, place in unfound.hidden_places(world).items():
         yield Kept(f"{place_id}'s name, unfound", _s(place.get("name")), names_a_place=True)
         yield Kept(f"{place_id}'s id, unfound", place_id)
         yield Kept(f"{place_id}'s description, unfound", _s(place.get("description")))
         for row in map(_d, [*_l(place.get("spots")), *_l(place.get("inscriptions")), *_l(place.get("things"))]):
             yield Kept(f"{row.get('id')} in {place_id}, unfound", _s(row.get("name")))
+
+
+def _unopened(simulation: Mapping[str, Any], world: Mapping[str, Any]) -> Iterator[Mapping[str, Any]]:
+    """The quests that wait for what an old story brings to light: what they ask for would tell it."""
+    rows = world.get("quests")
+    facts = _d(access.world_facts_of(simulation))
+    waiting = {_s(_d(row).get("fact")) for story in _l(world.get("old_stories")) for row in _l(_d(story).get("comes_of_it"))}
+    waiting = {fact for fact in waiting if fact and _d(facts.get(fact)).get("value") is not True}
+    opened = {_s(_d(_d(row).get("quest")).get("opens")) for row in _l(world.get("fact_effects"))
+              if any(_d(_d(row).get("when")).get(fact) is True for fact in waiting)}
+    for quest in map(_d, rows.values() if isinstance(rows, Mapping) else _l(rows)):
+        if _s(quest.get("quest_id") or quest.get("id")) in opened or any(
+                _d(quest.get("requires")).get(fact) is True for fact in waiting):
+            yield quest
 
 
 def _said(simulation: Mapping[str, Any]) -> tuple[list[str], list[str]]:
@@ -129,6 +148,7 @@ class Watch:
     looked: int = 0
     leaks: list[str] = field(default_factory=list)
     lore: Callable[[], Mapping[str, Any]] = dict
+    gone: Callable[[], bool] = bool  # whether the campaign was deleted meanwhile
 
     def answer(self, name: str, value: Any) -> None:
         """An answer to the player, with the prompts written since the last one."""
@@ -154,21 +174,28 @@ def _request(record: ModelCallRecord) -> str:
 
 def watch(play: Any, recording: Any) -> Watch:
     """Everything the campaign's client receives from now on, looked through."""
+    from app.apps.rpg.session.persistence.session_records import load_session_from_postgres
+
     held = Watch(play.simulation, lambda: list(recording.records))
 
     def received(response: Any) -> None:
         response.read()
+        if held.gone():
+            return
         if "json" in response.headers.get("content-type", ""):
             held.answer(f"{response.request.method} {response.request.url.path}", response.json())
 
     play.client.event_hooks["response"].append(received)
     held.lore = lambda: _lore(play.stored())
+    held.gone = lambda: load_session_from_postgres(play.session_id) is None
     held.answer("the campaign's lore at the start", held.lore())
     return held
 
 
 def ended(held: Watch) -> list[str]:
     """What was sent too early, the lore as it stands at the end looked through as well."""
+    if held.gone():
+        return held.leaks
     held.answer("the campaign's lore at the end", held.lore())
     return held.leaks
 

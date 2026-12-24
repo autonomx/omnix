@@ -502,7 +502,7 @@ works there (`spots.owner_of_thing`, `crime/places.owner_of`).
   play has no `land_found` and keeps the `land` it has. One found before this has no `found_after` and counts as 0, the
   earliest.
 - **In the campaign:** a new section `finds`: `{read: {<text id>: {minute, at}}, stories: {<id>: {pieces: {<id>:
-  minute}, known_at, told: {<npc>: minute}, opened: <quest id>}}}`.
+  minute}, at: <place>, known_at, told: {<npc>: minute}, opened: <quest id>}}}`.
 
 | Change | When |
 |---|---|
@@ -763,12 +763,19 @@ Where the code differs from the text above, and why. The text is left as it was 
   none of the readers in the table of section 4.4 can come upon it, and one written later can't either; there is no
   `land_found`. Where creatures live and the danger bands read both (`rules/unfound.with_unfound`). Places the game
   master invents stay in `locations` with their mark, and the readers that make lists or prompts leave them out
-  (`open_places`).
+  (`open_places`). The rooms of an invented site are as hidden as the site.
+- **What only a story leads to is kept back with it.** A quest that opens by a fact an old story sets is named in no
+  lore, no prompt's list of quests and no writer's digest until that fact holds, and a thing with words on it is in the
+  lore from the turn the hero can come upon it (`rules/finds.quests_waiting`, `come_across`).
+- **A hidden place's `difficulty` is 1 to 20.** The search is a d20 with the hero's skill, which may be nothing, so
+  beyond that a beginner could never find the place.
+- **A hidden place behind a barred one is barred too** (section 4.1): if every way in comes out in somebody's house, a
+  piece that lies there isn't one that can always be found.
 - **`found_after` is always written by the find**, 0 included, and is the mark by which the maps know a found place.
 - **Where things are:** the rule about hidden places in `rules/unfound.py`; the function that lays them on the maps in
   `world/map_hidden.py`; their lore in `genesis/worlds/hidden_lore.py`; the checks in `genesis/worlds/story_checks.py`,
   `hidden_checks.py` and `find_checks.py`, beside the other checks of a world, not beside `layer_checks`.
-- **A text and an inscription may have a `name`**, for the journal and the button.
+- **An inscription may have a `name`**, for the journal and the button.
 - **An owner can be written on a place** (`owner_id`, `access`) in its lore entry, which the loader didn't read before.
 - **A hidden place's spot is refused as a quest's clue too**, and a hidden place has no row in the world's atlas.
 - **History** is checked against the family records, which are the dates a world has as data. An event told only in

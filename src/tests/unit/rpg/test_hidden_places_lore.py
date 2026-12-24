@@ -10,7 +10,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.genesis.forge.campaign_lore_location import _merge_published_world_canon, _portable_bible
 from app.apps.rpg.genesis.forge.runtime_lore_materialization import scene_lore_is_told
 from app.apps.rpg.genesis.worlds.hidden_lore import without_places
-from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_found_places
+from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_what_was_found
 from tests.unit.rpg.finds_world import finds_world
 from tests.unit.rpg.test_finds_authoring import MILL, YARD, _revision
 from tests.unit.rpg.test_hidden_places import CRYPT, CRYPT_ROW, _model
@@ -72,16 +72,17 @@ def _campaign() -> dict[str, Any]:
     model = session["simulation_state"]["world_model"]
     model["unfound"] = _model()["unfound"]
     model["locations"][YARD] = {"name": "The Yard", "exits": {}}
+    model.update(texts={}, old_stories=[])
     return session
 
 
 def test_the_find_brings_its_authors_page_and_entry_and_nothing_is_written_for_it() -> None:
     world = _projected(_lore_canon())
     session = _campaign()
-    assert with_found_places(world, session) == world
+    assert with_what_was_found(world, session) == world
     found, _ = reduce(session, [c.SiteFound(location_id=CRYPT, found_after=2)])
     before = json.dumps(world)
-    lore = with_found_places(world, found)
+    lore = with_what_was_found(world, found)
     entry = lore["entities"][CRYPT]
     assert entry["description"] == CRYPT_ROW["description"] and entry["canon_source"] == "published_world"
     page = next(row for row in lore["documents"] if row.get("entity_refs") == [CRYPT])
@@ -92,7 +93,7 @@ def test_the_find_brings_its_authors_page_and_entry_and_nothing_is_written_for_i
 
 def test_a_page_the_player_had_written_anew_stays() -> None:
     found, _ = reduce(_campaign(), [c.SiteFound(location_id=CRYPT, found_after=0)])
-    world = with_found_places({}, found)
+    world = with_what_was_found({}, found)
     page = next(iter(world["documents"]))
     merged = _merge_published_world_canon(world, {"documents": [{**page, "full_text": "Mine."}]}, campaign_id="c")
     assert [row["full_text"] for row in merged["documents"]] == ["Mine."]

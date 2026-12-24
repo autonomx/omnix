@@ -19,7 +19,9 @@ from app.apps.rpg.genesis.worlds.place_connections import completed_connections
 from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
 from app.apps.rpg.rules import exploration
 from app.apps.rpg.rules.quest import spots
+from app.apps.rpg.rules.undertakings.view import reported
 from app.apps.rpg.rules.unfound import hidden_places, is_hidden, open_places, unfound, with_unfound
+from app.apps.rpg.world.map_world_integration import world_graph_source
 from tests.unit.rpg.deep_quest_world import HERE
 from tests.unit.rpg.finds_world import finds_world
 from tests.unit.rpg.test_finds_authoring import MILL, YARD, _revision
@@ -131,3 +133,24 @@ def _issues(rows: list[dict[str, Any]]) -> set[str]:
     graph = {"depth": "standard", "nodes": [], "metadata": {"spatial_route_contract": {
         "domain_ids": ["places"], "minimum_route_count": 1, "depth": "standard"}}}
     return {issue.code for issue in spatial_reachability_issues([{"topic_id": "places", "entities": rows}], graph)}
+
+
+SITE = "gm:c:hollow"
+
+
+def test_the_rooms_of_an_invented_site_are_as_hidden_as_the_site_and_no_report_names_it() -> None:
+    places = {"place:yard": {"name": "The Yard"}, SITE: {"name": "Rootfall Hollow", "site_id": SITE, "hidden": True},
+              f"{SITE}:room-1": {"name": "Bone Pit", "site_id": SITE}}
+    document = {"simulation_state": {"player_state": {"location_id": "place:yard"}, "world_model": {
+        "locations": places, "routes": [{"id": "route:in", "from": SITE, "to": f"{SITE}:room-1"}, {"id": "route:out", "from": "place:yard", "to": "far"}]}}}
+    model = document["simulation_state"]["world_model"]
+    added = [c.InventionAdded(entry_id=SITE, family="place", name="Rootfall Hollow", row={"name": "Rootfall Hollow"}),
+             c.AreaDetailed(area_id="region:town", entry_id=SITE, kind="site")]
+    assert list(open_places(model)) == ["place:yard"] and is_hidden(model, f"{SITE}:room-1")
+    assert list(hidden_places(model)) == [SITE]  # what a search can find: its rooms come with it
+    graph = world_graph_source(document)
+    assert list(graph["locations"]) == ["place:yard"] and [row["id"] for row in graph["routes"]] == ["route:out"]
+    assert reported(added, before=document, after=document) == []
+    places[SITE]["hidden"] = False
+    assert set(open_places(model)) == set(places) == set(world_graph_source(document)["locations"])
+    assert reported(added, before=document, after=document) == added

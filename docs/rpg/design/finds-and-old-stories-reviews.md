@@ -287,3 +287,37 @@ It didn't check every reader of the world's places nor every caller of `settleme
 `standing.py` and the works' queue in full; the World Forge creator's modules; the drafting of the main story beyond
 `arc/acts.py`; or the shipped worlds' creatures and stored atlases. Step 2 begins by going through the readers.
 The twelfth draft's own changes weren't read again.
+
+## Reviews of the build
+
+The five steps as they stood on branch `rpg-finds` on 2026-12-24. Two agents read the code, each one half of it, and
+ran probes of their own. What each round found was mended on the branch, with a test for each point.
+
+### First round, 2026-12-24
+
+**In play (reading, finding, telling, hidden places, what is withheld). Verdict: not satisfied.** One major finding, one
+minor. It looked for a leak in payloads and prompts and found none.
+
+**Written worlds (the loader, the checks, the editor, World Forge, the lore). Verdict: not satisfied.** Three major
+findings, five minor.
+
+| Review point | What was done |
+|---|---|
+| Play 1, major. Two stories known in one turn that lead to the same hidden place find it twice, which the reducer refuses | Mended: what one turn's stories lead to is given once |
+| Play 2, minor. The journal lists a story by a place where a piece lies, even when that piece was found elsewhere, which says that something is there | Mended: by the place where its first piece was found, which the story keeps (section 7, `at`), else by a place it is about that the hero has been to |
+| Worlds 1, major. The lore panel names a quest that a story opens, and the readable things, before anything is found | Mended: both are kept out of the lore until the hero has come upon them (`come_across`) |
+| Worlds 2, major. If a world can't be read at World Forge's second step, the state that is written then loses the first story | Mended: a step changes what is kept at the moment of writing. Two steps at once keep both their stories |
+| Worlds 3, major. The barred places are looked for among the open ones only. A piece may lie in a hidden room that is private, or whose only way in is through somebody's house | Mended: hidden places are read too, and one is barred when every way into it is |
+| Worlds 4, minor. A hidden place's difficulty isn't checked | Mended: 1 to 20, or refused |
+| Worlds 5, minor. The editor's new ids are free only in their own list | Mended: free in the whole draft, and an older row keeps its id |
+| Worlds 6, minor. World Forge's writer is sent people kept from players, names with a secret in them, and the quests that a story opens | Mended |
+| Worlds 7, minor. The plan says a text may have a `name` | Corrected in section 16 |
+| Worlds 8, minor. A fact that a rule wants to be false counts as opening its quest | Mended |
+
+**Found by the watch in the same round** (`--canaries`, widened to the quests that stories open and to the lore):
+
+- the rooms of a site the game master invented were on the map, and named in a report, before the site was found;
+- a waiting quest's title was in the lists of the intent and the game master's prompts.
+
+Both are mended. Two shipped stories were changed as well, because readers given an `enough` set missed them: the hoist
+stone on the Market Road now says what the owners paid for, and the lanterns in Vesper-9 say whose they were.

@@ -312,7 +312,7 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         # By its kind only as the hero's own ("my knife"): never another's ("drop your weapon!": the review).
         add(item_id, "item", _names(item.get("name"), _label(item_id),
                                     *(f"my {kind}" for kind in _kind_names(_s(item.get("name"))))), True)
-    from app.apps.rpg.rules.finds import inscriptions_here
+    from app.apps.rpg.rules.finds import inscriptions_here, quests_waiting
     from app.apps.rpg.rules.quest import matters, spots
 
     # The parts of the place a search is aimed at (deep-quests.md, 2), and what is written on it, to be read.
@@ -366,8 +366,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         quest_id = _s(quest.get("quest_id") or quest.get("id"))
         now, checks = asked_now.get(quest_id, ("", ()))
         add(quest_id, "quest", _names(quest.get("title"), asked), True, now=now, checks=checks)
+    waiting = quests_waiting(state)  # an old story opens these: their names would tell it
     for quest_id, quest in _d(world.get("quests")).items():  # the world's, not offered yet: named, to be refused
-        add(_s(quest_id), "quest", _names(_d(quest).get("title")), False)
+        if quest_id not in waiting:
+            add(_s(quest_id), "quest", _names(_d(quest).get("title")), False)
     focus = _dealt_with(_d(runtime_state), entities) or _s(_d(_d(runtime_state).get("dialogue_focus")).get("target_id"))
     for ability_id, name, *kind in abilities:
         add(ability_id, "ability", (name,), False, **({"working": kind[0]} if kind and kind[0] else {}))

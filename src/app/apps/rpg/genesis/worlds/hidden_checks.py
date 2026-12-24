@@ -20,13 +20,14 @@ from .lore_sections import _PLACE_KINDS, _of_kind, lore_entities, lore_location_
 from .published_finds import is_hidden, own_roads, without_hidden, world_secrets
 
 INSIDE = ":interior"
+HARDEST = 20  # searching is a d20 with the hero's skill, which may be nothing: beyond it a beginner could never find the place
 # A town by its author's own words (world/map_atlas.py reads them so): never a room somebody finds.
 TOWN = frozenset({"settlement", "town", "village", "city", "hamlet", "outpost"})
 # What may name a hidden place: found by the player, or told by a person who knows of it.
 _MAY_NAME = frozenset({"old_stories", "place_finds", "texts", "knowledge"})
 _MAY_HOLD_ITS_ID = _MAY_NAME | frozenset(_ABOUT) | {"indexes", "manifest", "discovery_state", "opens", "left_by", "atlas"}
 _NO_WORDS = SECRET_FIELDS | _MAY_NAME | {"gm_guide", "indexes", "manifest", "visibility"}
-_KEPT_FROM_PLAYERS = frozenset({"hidden_from_player", "gm_only"})
+KEPT_FROM_PLAYERS = frozenset({"hidden_from_player", "gm_only"})
 _NAMED_AT_MOST = 3
 
 
@@ -59,6 +60,9 @@ def _says(place_id: str, canon: Mapping[str, Any], topology: Mapping[str, Any]) 
     row = next((row for row in lore_location_rows(canon, topology) if clean_text(row.get("id")) == place_id), {})
     secrets, name = world_secrets(canon, topology), clean_text(row.get("name"))
     found = [] if name else ["it has no name"]
+    hard = row.get("difficulty")
+    if hard is not None and (not isinstance(hard, int) or isinstance(hard, bool) or not 1 <= hard <= HARDEST):
+        found.append(f"its difficulty is {hard}: a whole number from 1 to {HARDEST}, which is what a die alone can reach")
     if name and without_secrets(name, secrets) != name:
         found.append("its name tells a secret")
     if not without_secrets(clean_text(row.get("description")), secrets):
@@ -169,7 +173,7 @@ def _words(value: Any, name: re.Pattern[str], hidden: Mapping[str, Any], path: s
         if name.search(value):
             yield path
     elif isinstance(value, Mapping):
-        if _is_place_of(value, hidden) or clean_text(value.get("visibility")) in _KEPT_FROM_PLAYERS:
+        if _is_place_of(value, hidden) or clean_text(value.get("visibility")) in KEPT_FROM_PLAYERS:
             return
         for key, child in value.items():
             if str(key) not in _NO_WORDS:

@@ -789,7 +789,7 @@
     },
     "text:market-road:hoist-stone": {
      "form": "inscription",
-     "text": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD TO EACH HOUSE AND SHUT THE QUARRY"
+     "text": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD FOR EACH MAN KILLED\nTHROUGH NO FAULT OF HIS OWN, AND SHUT THE QUARRY"
     },
     "text:market-road:rope-book": {
      "form": "ledger",
@@ -891,7 +891,7 @@
      "pieces": [
       {
        "id": "stone",
-       "log": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to each house. The last name is Ned Hallam, the rope-man.",
+       "log": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold for each man who wasn't to blame for it. The last name is Ned Hallam, the rope-man.",
        "sources": [
         {
          "kind": "inscription",
@@ -2105,7 +2105,7 @@
       },
       {
        "fact_id": "fact:tomas:hoist",
-       "text": "My father was Ned Hallam, the rope-man. He was on the quarry's hoist when it fell, at first frost, with four others. The owners paid ten gold to each house and shut the place. That money raised me.",
+       "text": "My father was Ned Hallam, the rope-man. He was on the quarry's hoist when it fell, at first frost, with four others. The owners paid ten gold to every house whose man wasn't to blame for it, and shut the place. That money raised me.",
        "shares": "when_trusted",
        "trust_needed": 15,
        "topics": [

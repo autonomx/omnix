@@ -3,16 +3,22 @@
 A place its author hid is kept in a section of its own, ``world_model.unfound``, apart from the world's places: whatever
 goes over the places to list, count, choose or draw them can't come upon it. The find (``SiteFound``) moves its row in
 among them. A place the game master invented in play stands among the world's places from the start, marked ``hidden``;
-whoever lists places for the player or a model asks ``still_hidden``, which answers for both. Pure."""
+whoever lists places for the player or a model asks ``still_hidden``, which answers for both. The rooms of an invented
+site are places of their own from the start, and as hidden as the site they are in. Pure."""
 from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 
 UNFOUND = "unfound"  # the section's key on the world model
+
+
+def _kept_back(places: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    """Whether nobody has found it, or the site it is a room of."""
+    return row.get("hidden") is True or _d(places.get(_s(row.get("site_id")))).get("hidden") is True
 
 
 def unfound(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -28,7 +34,8 @@ def with_unfound(world_model: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def hidden_places(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    """Every place that has to be found and wasn't yet, by id: the author's, then the invented ones."""
+    """Every place that has to be found and wasn't yet, by id: the author's, then the invented ones. Not the
+    rooms of a site: they are found with it."""
     invented = {str(place_id): _d(row) for place_id, row in _d(_d(world_model).get("locations")).items()
                 if _d(row).get("hidden") is True}
     return {**unfound(world_model), **invented}
@@ -36,7 +43,8 @@ def hidden_places(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 def is_hidden(world_model: Mapping[str, Any], place_id: str) -> bool:
     model = _d(world_model)
-    return place_id in _d(model.get(UNFOUND)) or _d(_d(model.get("locations")).get(place_id)).get("hidden") is True
+    places = _d(model.get("locations"))
+    return place_id in _d(model.get(UNFOUND)) or _kept_back(places, _d(places.get(place_id)))
 
 
 def still_hidden(simulation: Mapping[str, Any], place_id: str) -> bool:
@@ -57,8 +65,8 @@ def came_in_play(row: Mapping[str, Any]) -> bool:
 
 def open_places(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """The world's places that anybody could know of, by id, in the world's order."""
-    return {str(place_id): _d(row) for place_id, row in _d(_d(world_model).get("locations")).items()
-            if _d(row).get("hidden") is not True}
+    places = _d(_d(world_model).get("locations"))
+    return {str(place_id): _d(row) for place_id, row in places.items() if not _kept_back(places, _d(row))}
 
 
 __all__ = ["UNFOUND", "came_in_play", "hidden_places", "is_hidden", "open_places", "still_hidden", "unfound", "was_found", "with_unfound"]

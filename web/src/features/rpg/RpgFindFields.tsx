@@ -7,7 +7,7 @@ type Entity = Record<string, unknown>;
 interface FieldsProps { entity: Entity; onChange: (next: Entity) => void }
 
 const ACCESS: Array<[string, string]> = [['', 'As its kind and owner tell (default)'], ['public', 'Anybody'], ['shop', 'Customers, in open hours'], ['private', 'Only who is let in']];
-const HARDEST = 30;
+const HARDEST = 20;
 
 const rowsOf = (value: unknown): Entity[] => (Array.isArray(value) ? value.filter((row) => row && typeof row === 'object') as Entity[] : []);
 

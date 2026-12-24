@@ -107,6 +107,16 @@ def test_the_writer_never_sees_a_secret_or_a_hidden_place() -> None:
     assert [row["id"] for row in shown["places"]] == [YARD, MILL]  # nor may a piece lie where nobody may walk in
 
 
+def test_the_writer_is_told_of_nobody_kept_from_players_and_of_no_quest_a_story_opens() -> None:
+    revision = _revision(**{"npc:shade": {"kind": "npc", "name": "The Quiet Buyer", "role": "Fence", "location_id": YARD,
+                                          "visibility": "hidden_from_player"}})
+    rows = [{"id": "quest:known", "title": "Mend the weir"}, {"id": "quest:late", "title": "The name under the stone"}]
+    effects = [{"when": {"boat_known": True}, "quest": {"opens": "quest:late"}}]
+    revision = revision.model_copy(update={"canon": {**revision.canon, "quests": rows, "fact_effects": effects}})
+    shown = story_digest(revision, {"title": "X"}, world_of(revision, {}), "")
+    assert shown["quests"] == ["Mend the weir"] and "Quiet Buyer" not in json.dumps(shown)
+
+
 def test_the_reader_is_sent_what_lies_there_and_nothing_else() -> None:
     writer = _Writer()
     draft_old_stories(_revision(), {}, count=1, ask=writer)
@@ -212,6 +222,35 @@ def test_a_new_worlds_stories_are_made_one_at_a_time_and_tried_once(monkeypatch:
     assert authoring.make_next_old_story("w", ask=_Writer(truth=OldStoryUnavailable("no_model"))) == 0
     state = world["metadata"][FORGED_KEY]
     assert (state["left"], len(state["stories"]), state["error"]) == (0, 1, "no_model")
+
+
+def test_a_world_that_cannot_be_read_loses_no_story_it_has(monkeypatch: pytest.MonkeyPatch) -> None:
+    held = _forged()
+    world = {"title": "X", "metadata": {FORGED_KEY: {"left": 1, "stories": [held], "refused": []}}}
+
+    def unreadable(world_id: str, database: Any) -> Any:
+        raise ConnectionError("gone")
+
+    monkeypatch.setattr(authoring, "_inputs", unreadable)
+    monkeypatch.setattr(authoring, "_write_metadata", lambda world_id, change, database: world.update(metadata=change(world["metadata"])))
+    assert authoring.make_next_old_story("w", ask=_Writer()) == 0
+    assert world["metadata"][FORGED_KEY] == {"left": 0, "stories": [held], "refused": [], "error": "ConnectionError"}
+
+
+def test_two_steps_at_once_keep_both_their_stories(monkeypatch: pytest.MonkeyPatch) -> None:
+    held, document = _forged(), _revision().model_dump(mode="json")
+    world = {"title": "X", "metadata": {FORGED_KEY: {"left": 2, "stories": [], "refused": []}}}
+
+    def meanwhile(world_id: str, database: Any) -> Any:  # the other step ends after this one has read the world
+        read = {**world, "metadata": dict(world["metadata"])}
+        world["metadata"] = {FORGED_KEY: {"left": 1, "stories": [held], "refused": []}}
+        return read, document
+
+    monkeypatch.setattr(authoring, "_inputs", meanwhile)
+    monkeypatch.setattr(authoring, "_write_metadata", lambda world_id, change, database: world.update(metadata=change(world["metadata"])))
+    assert authoring.make_next_old_story("w", ask=_Writer()) == 0
+    state = world["metadata"][FORGED_KEY]
+    assert state["left"] == 0 and len(state["stories"]) == 2 and state["stories"][0] == held
 
 
 def test_an_author_is_offered_one_and_nothing_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:

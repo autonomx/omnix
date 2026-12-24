@@ -13,7 +13,7 @@ from app.apps.rpg.genesis.worlds.find_checks import checked_world, uses_finds
 from app.apps.rpg.genesis.worlds.play_section_authoring import _tree, _view
 from app.apps.rpg.genesis.worlds.play_section_publication import (
     PLAY_SECTIONS_KEY, authored_play_sections, merge_authored_play_sections)
-from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon
+from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_what_was_found
 from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model, spot_things
 from app.apps.rpg.genesis.worlds.semantic_validation import play_section_release_findings
 from app.apps.rpg.genesis.worlds.service import compile_world_release, compile_world_revision
@@ -60,9 +60,9 @@ def _revision(**entities: Any) -> Any:
             "locations": [key for key, row in lore.items() if row["kind"] == "location"], "routes": [{"id": "road:1", "from": YARD, "to": MILL}]})
 
 
-def _merged(stories: list[dict[str, Any]], texts: Any = TEXTS, **entities: Any) -> Any:
+def _merged(stories: list[dict[str, Any]], texts: Any = TEXTS, *, effects: Any = (), **entities: Any) -> Any:
     revision = _revision(**entities)
-    draft = {**play_sections_document(revision.canon), "texts": texts, "old_stories": stories}
+    draft = {**play_sections_document(revision.canon), "texts": texts, "old_stories": stories, "fact_effects": list(effects)}
     saved = authored_play_sections({"metadata": {PLAY_SECTIONS_KEY: {"document": draft}}})
     return merge_authored_play_sections(revision, compile_world_release(revision, release=1), saved)[0]
 
@@ -104,6 +104,32 @@ def test_no_projection_of_the_canon_holds_the_words_or_the_story() -> None:
     shown = json.dumps(project_published_canon(merged.canon, campaign_id="c", canon_revision=1, topology=merged.topology))
     for hidden in ("Come on the ninth", "Paid for by A.S.", "nine winters", "The skiff went down", "Nine cuts", "old_stories"):
         assert hidden not in shown, hidden
+
+
+LADDER = {"kind": "quest", "name": "Where the ladder comes out", "title": "Where the ladder comes out",
+          "objective": "Find the man who climbed out of the shaft.", "giver_id": SEXTON}
+
+
+def test_what_only_a_story_leads_to_is_in_no_lore_before_it() -> None:
+    merged = _merged([story(comes_of_it=[{"kind": "fact", "fact": "boat_known"}])], **{"quest:ladder": LADDER},
+                     effects=[{"when": {"boat_known": True}, "quest": {"opens": "quest:ladder"}}])
+    lore_world = {**dict(merged.canon), "documents": [
+        {"document_id": "doc:quest", "title": LADDER["name"], "full_text": LADDER["objective"], "entities": ["quest:ladder"]},
+        {"document_id": "doc:town", "title": "The town", "full_text": "Quiet.", "entities": [YARD]}]}
+    for canon in (merged.canon, lore_world):
+        shown = project_published_canon(canon, campaign_id="c", canon_revision=1, topology=merged.topology)
+        for hidden in ("ladder", "climbed out", LETTER, "folded letter"):
+            assert hidden not in json.dumps(shown), hidden
+        assert YARD in shown["entities"]
+    model = session_world_model(merged, SimpleNamespace(starting_location_id=YARD))
+
+    def lore(**state: Any) -> dict[str, Any]:
+        return with_what_was_found(shown, {"simulation_state": {"world_model": model, **state}})["entities"]
+    assert "quest:ladder" not in lore() and LETTER not in lore()
+    opened = lore(world_facts={"boat_known": {"value": True}})
+    assert (opened["quest:ladder"]["kind"], opened["quest:ladder"]["description"]) == ("quest", LADDER["objective"])
+    held = lore(player_state={"inventory_state": {"items": [{"item_id": LETTER, "name": "a folded letter", "qty": 1, "reads": "text:letter"}]}})
+    assert held[LETTER]["name"] == "a folded letter" and "quest:ladder" not in held
 
 
 @pytest.mark.parametrize(("more", "problem"), [

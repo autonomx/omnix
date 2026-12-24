@@ -23,6 +23,7 @@ from app.apps.rpg.world.map_contracts import (
     MapSprite,
 )
 from app.apps.rpg.rules.places.known import known_unseen
+from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.world.map_raised import base_graph, found_at, found_row, is_laid, raised_anchors, raised_at, source_row
 from app.apps.rpg.world.map_repository import MapDefinitionRepository, default_map_repository
 from app.apps.rpg.world.map_serialization import with_definition_revision
@@ -62,14 +63,15 @@ def world_graph_source(session: Mapping[str, Any]) -> dict[str, Any]:
         return dict(kept)
     simulation = _mapping(_sections.simulation_state_of(session))
     world = _mapping(_sections.world_model_of(simulation))
-    places = {key: row for key, row in _mapping(world.get("locations")).items()  # one nobody has found is on no map
-              if _mapping(row).get("hidden") is not True}
+    places = open_places(world)  # one nobody has found is on no map, nor are its rooms and the roads to them
+    unfound = _mapping(world.get("locations")).keys() - places.keys()
     if not places:
         return {}
     here = _first_text(_mapping(_sections.player_state_of(simulation)).get("location_id"), simulation.get("location_id"))
     from app.apps.rpg.world.map_wayside import wayside_spot
 
-    routes = [route for route in _sequence(world.get("routes")) if _mapping(route).get("id")]
+    routes = [route for route in _sequence(world.get("routes")) if _mapping(route).get("id") and unfound.isdisjoint(
+        str(_mapping(route).get(end) or "") for end in ("from_id", "from", "to_id", "to"))]
     spot = wayside_spot(here)
     on_a_road = spot is not None and any(  # the graph's roads only: one with no id is none of the map's
         {str(_mapping(route).get("from_id") or _mapping(route).get("from") or ""),

@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     EntryMet, FactSet, MemoryNoted, PieceFound, RegardChanged, StateChange, StoryKnown, StoryTold, TextRead,
     ThingRecognized)
-from app.apps.rpg.foundation.state.finds_book import KNOWN_AT, OPENED, PIECES, READ, STORIES, TOLD
+from app.apps.rpg.foundation.state.finds_book import AT, KNOWN_AT, OPENED, PIECES, READ, STORIES, TOLD
 
 FORMS = ("letter", "diary", "notice", "ledger", "inscription", "recording")
 KNOWN_XP = 20  # knowing what happened, once, as seeing a life story end is (Q-1038)
@@ -194,9 +194,10 @@ def finds_turn(simulation: Mapping[str, Any], *, player: bool = True) -> Found:
     from app.apps.rpg.rules.player.progression import gain
 
     changes, lines, facts = list(pieces), [], dict(_d(_sections.world_facts_of(simulation)))
+    entries: set[str] = set()  # two stories known in one turn may lead to the same place, which is found once
     for story in known:
         changes += [StoryKnown(story_id=_s(story.get("id")), opened=_opens(simulation, _story_fact(story), facts)),
-                    *_comes_of(simulation, story, facts)]
+                    *_comes_of(simulation, story, facts, entries)]
         lines.append(_s(story.get("told")))
     earned, said = gain(simulation, KNOWN_XP * len(known))
     return [*changes, *earned], [*(line for line in lines if line), *said]
@@ -210,9 +211,11 @@ def _story_fact(story: Mapping[str, Any]) -> str:
     return next((_s(row.get("fact")) for row in _comes(story, "fact")), "")
 
 
-def _comes_of(simulation: Mapping[str, Any], story: Mapping[str, Any], facts: dict[str, Any]) -> list[StateChange]:
+def _comes_of(simulation: Mapping[str, Any], story: Mapping[str, Any], facts: dict[str, Any],
+              entries: set[str]) -> list[StateChange]:
     """What comes of knowing it, beside who can be told (section 5): entries heard of, a place still hidden found with
-    them, a fact, and a thing known for what it is, where it is still anywhere. The story's own words say all of it."""
+    them, a fact, and a thing known for what it is, where it is still anywhere. The story's own words say all of it.
+    ``entries``: those that the turn's other stories led to already."""
     from app.apps.rpg.rules import later
     from app.apps.rpg.rules.exploration import site_found
     from app.apps.rpg.rules.unfound import still_hidden
@@ -222,9 +225,12 @@ def _comes_of(simulation: Mapping[str, Any], story: Mapping[str, Any], facts: di
     changes: list[StateChange] = []
     source = f"story:{_s(story.get('id'))}"
     for entry in dict.fromkeys(_s(row.get("entry")) for row in _comes(story, "knows")):
-        if entry and still_hidden(simulation, entry):
+        if not entry or entry in entries:
+            continue
+        entries.add(entry)
+        if still_hidden(simulation, entry):
             changes.append(site_found(simulation, entry))
-        if entry and entry not in known_entries(simulation):
+        if entry not in known_entries(simulation):
             changes.append(EntryMet(entry_id=entry, kind="heard_of", source=source))
     if fact := _story_fact(story):
         changes += _write(later, simulation, fact, source, facts)
@@ -338,7 +344,7 @@ def old_stories(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     for number, (_, _, story, record, held) in enumerate(sorted(begun, key=lambda row: row[:2]), start=1):
         logs = {_s(piece.get("id")): _s(piece.get("log")) for piece in _pieces(story)}
         shown.append({
-            "key": f"story:{number}", "name": _s(story.get("name")), "place": _where(simulation, story, held),
+            "key": f"story:{number}", "name": _s(story.get("name")), "place": _where(simulation, story, record),
             "pieces": [logs[piece_id] for piece_id in sorted(held, key=lambda key: (int(held[key] or 0), key))
                        if logs.get(piece_id)],
             **({"told": _s(story.get("told"))} if KNOWN_AT in record else {}),
@@ -346,23 +352,13 @@ def old_stories(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return shown[::-1]
 
 
-def _where(simulation: Mapping[str, Any], story: Mapping[str, Any], held: Mapping[str, Any]) -> str:
-    """The name of the place a story is listed by: where the hero has been and found a piece of it, else a place it is
-    about that they have been to."""
+def _where(simulation: Mapping[str, Any], story: Mapping[str, Any], record: Mapping[str, Any]) -> str:
+    """The name of the place a story is listed by: where the hero found the first piece of it that lay anywhere, else a
+    place it is about that they have been to. Never another place where a piece lies: nothing says one does (Q-1036)."""
     from app.apps.rpg.rules.hero_knowledge import known_entries
-    from app.apps.rpg.rules.quest import spots
 
     places, known = _d(_world(simulation).get("locations")), known_entries(simulation)
-    written = {_s(_d(row).get("id")): _s(place_id) for place_id, place in places.items()
-               for row in _l(_d(place).get("inscriptions"))}
-
-    def lies(source: Mapping[str, Any]) -> str:
-        kind, source_id = _s(source.get("kind")), _s(source.get("id"))
-        return {"place": source_id, "inscription": written.get(source_id, ""),
-                "spot": spots.spot_named(simulation, source_id)[0] if kind == "spot" else ""}.get(kind, "")
-
-    near = [lies(source) for piece in _pieces(story) if _s(piece.get("id")) in held for source in _sources(piece)]
-    return next((_s(_d(places[place_id]).get("name")) for place_id in (*near, *map(_s, _l(story.get("about"))))
+    return next((_s(_d(places[place_id]).get("name")) for place_id in (_s(record.get(AT)), *map(_s, _l(story.get("about"))))
                  if place_id in places and known.get(place_id) == "visited"), "")
 
 
@@ -417,6 +413,51 @@ def withheld(simulation: Mapping[str, Any]) -> list[str]:
     return [QuestLine(line) for line in dict.fromkeys(kept) if line]
 
 
-__all__ = ["FORMS", "KNOWN_XP", "TELL", "finds_turn", "inscription_here", "inscriptions_here", "old_stories", "page",
-           "papers", "pieces_at", "read", "readable", "tell", "tell_topics", "to_read_here", "to_tell", "was_read",
+def quests_opened(stories: Iterable[Any], effects: Iterable[Any], quests: Iterable[Any],
+                  holding: Mapping[str, Any] | None = None) -> set[str]:
+    """The quests that only what comes of an old story opens, by a fact's effect or by their own ``requires``: what they
+    ask for tells the story (section 8). A world's own rows, whoever keeps them. ``holding``, a campaign's facts: only
+    those that still wait for one of them."""
+    facts = {_s(_d(row).get("fact")) for story in stories for row in _l(_d(story).get("comes_of_it"))} - {""}
+    facts = {fact for fact in facts if _d(_d(holding).get(fact)).get("value") is not True}
+
+    def wants(condition: Any) -> bool:
+        return any(value is True and str(fact) in facts for fact, value in _d(condition).items())
+
+    return ({_s(_d(_d(row).get("quest")).get("opens")) for row in effects if wants(_d(row).get("when"))}
+            | {_s(_d(row).get("id") or _d(row).get("quest_id")) for row in quests if wants(_d(row).get("requires"))}) - {""}
+
+
+def things_of(stories: Iterable[Any]) -> set[str]:
+    """The keys of the things an old story is found by, or knows better."""
+    sources = [_d(row) for story in stories for piece in _pieces(_d(story)) for row in _sources(piece)]
+    return ({_s(row.get("id")) for row in sources if _s(row.get("kind")) == "thing"}
+            | {_s(row.get("thing")) for story in stories for row in _comes(_d(story), "recognized")}) - {""}
+
+
+def quests_waiting(simulation: Mapping[str, Any]) -> set[str]:
+    """The world's quests that an old story opens and hasn't yet: no list for a model or a player names one."""
+    world = _world(simulation)
+    return quests_opened(_stories(simulation), _l(world.get("fact_effects")), _d(world.get("quests")).values(),
+                         _d(_sections.world_facts_of(simulation)))
+
+
+def come_across(simulation: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The quests and the things that the lore names only from here on: those of ``quests_opened`` that wait for nothing
+    any more, and what there is to read or is a piece of a story that they carry or see before them."""
+    from app.apps.rpg.rules.economy.trade import carried
+    from app.apps.rpg.rules.quest import spots
+
+    stories, world = _stories(simulation), _world(simulation)
+    keys, rows = things_of(stories), _d(world.get("quests"))
+    opened = quests_opened(stories, _l(world.get("fact_effects")), rows.values()) - quests_waiting(simulation)
+    quests = [{**_d(row), "quest_id": str(quest_id)} for quest_id, row in rows.items() if quest_id in opened]
+    if not keys and not _d(world.get("texts")):
+        return quests, []
+    near = [*carried(simulation).values(), *(row for _, row in spots.within_reach(simulation))]
+    return quests, [row for row in near if _s(row.get("reads")) or _s(row.get("clue")) in keys]
+
+
+__all__ = ["FORMS", "KNOWN_XP", "TELL", "come_across", "finds_turn", "inscription_here", "inscriptions_here", "old_stories", "page",
+           "papers", "pieces_at", "quests_opened", "quests_waiting", "read", "readable", "tell", "tell_topics", "things_of", "to_read_here", "to_tell", "was_read",
            "withheld"]

@@ -7,7 +7,7 @@ nowhere: they read it, change it and save it with the page, or don't.
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
@@ -34,19 +34,31 @@ def old_stories_attempted(world: Mapping[str, Any]) -> bool:
 
 def old_stories_left(world: Mapping[str, Any]) -> int:
     """How many of a new world's stories are still to be tried."""
-    left = _state(world).get("left")
+    return _left(_state(world))
+
+
+def _record(world_id: str, change: Callable[[dict[str, Any]], dict[str, Any]], database: Any | None) -> dict[str, Any]:
+    """``change`` made to what is kept at the time of writing, so that no step loses what another wrote."""
+    kept: dict[str, Any] = {}
+
+    def write(metadata: dict[str, Any]) -> dict[str, Any]:
+        kept.update(change(_d(metadata.get(FORGED_KEY))))
+        return {**metadata, FORGED_KEY: dict(kept)}
+
+    _write_metadata(world_id, write, database=database)
+    return kept
+
+
+def _left(state: Mapping[str, Any]) -> int:
+    left = state.get("left")
     return left if isinstance(left, int) and not isinstance(left, bool) else 0
-
-
-def _record(world_id: str, state: Mapping[str, Any], database: Any | None) -> None:
-    _write_metadata(world_id, lambda metadata: {**metadata, FORGED_KEY: dict(state)}, database=database)
 
 
 def mark_old_stories_pending(world_id: str, *, database: Any | None = None) -> bool:
     """World Forge's first step of them: marked, so that the wizard can say so before the (slow) calls. Returns whether
     it was; best effort."""
     try:
-        _record(world_id, {"left": STORIES_OF_A_NEW_WORLD, "stories": [], "refused": []}, database)
+        _record(world_id, lambda _: {"left": STORIES_OF_A_NEW_WORLD, "stories": [], "refused": []}, database)
         return True
     except Exception:  # noqa: BLE001 - a world without old stories still launches
         _LOGGER.warning("rpg_world_old_stories_unmarked world=%s", world_id, exc_info=True)
@@ -56,29 +68,33 @@ def mark_old_stories_pending(world_id: str, *, database: Any | None = None) -> b
 def make_next_old_story(world_id: str, *, ask: Ask | None = None, database: Any | None = None) -> int:
     """One more old story of a new world, tried once: best effort, and its state says why there is none. Returns how
     many are left to try."""
-    state: dict[str, Any] = {}
+    made: dict[str, Any] = {}
+    error = ""
     try:
         world, document = _inputs(world_id, database)
-        state = _state(world)
         revision = WorldRevisionDocument.model_validate(document)
         for forged in forged_stories(world):  # the next one is written knowing of them
             revision = revision.model_copy(update={"canon": with_forged(revision.canon, forged)})
         made = draft_old_stories(revision, world, count=1, overview=_overview(world, document), ask=ask)
-        state = {"left": max(0, old_stories_left(world) - 1), "stories": [*_l(state.get("stories")), *made["stories"]],
-                 "refused": [*_l(state.get("refused")), *made["refused"]],
-                 "route": {key: str(made["route"].get(key) or "") for key in ("provider", "model")}}
     except OldStoryUnavailable as exc:
         _LOGGER.info("rpg_world_old_story_skipped world=%s reason=%s", world_id, exc)
-        state = {**state, "left": 0, "error": str(exc)[:300]}
+        error = str(exc)[:300] or type(exc).__name__
     except Exception as exc:  # noqa: BLE001 - a failed story never fails the world
         _LOGGER.warning("rpg_world_old_story_failed world=%s", world_id, exc_info=True)
-        state = {**state, "left": 0, "error": type(exc).__name__}
+        error = type(exc).__name__
+
+    def after(state: dict[str, Any]) -> dict[str, Any]:
+        if error:
+            return {**state, "left": 0, "error": error}
+        return {"left": max(0, _left(state) - 1), "stories": [*_l(state.get("stories")), *made["stories"]],
+                "refused": [*_l(state.get("refused")), *made["refused"]],
+                "route": {key: str(made["route"].get(key) or "") for key in ("provider", "model")}}
+
     try:
-        _record(world_id, state, database)
+        return _left(_record(world_id, after, database))
     except Exception:  # noqa: BLE001
         _LOGGER.warning("rpg_world_old_story_unrecorded world=%s", world_id, exc_info=True)
         return 0
-    return int(state["left"])
 
 
 def propose_old_story(world_id: str, *, ask: Ask | None = None, database: Any | None = None) -> dict[str, Any]:

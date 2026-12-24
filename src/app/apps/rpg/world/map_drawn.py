@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import LocationSection
 from app.apps.rpg.rules.places import rooms
 from app.apps.rpg.rules.places.plots import held_lots
+from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.world.map_atlas import AtlasLore, AtlasPlace, MapAtlas, atlas_document, stored_atlas, venue_of_part
 from app.apps.rpg.world.map_atlas_assembler import (
     INTERIOR_PREFIX,
@@ -541,8 +542,7 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
     visited = frozenset(location.visited_location_ids) | ({model.current_location_id} - {""})
     graph = {name: value for name, value in source.items() if name not in _HERO_KEYS}
     places = _sections.world_model_of(_sections.simulation_state_of(session) or {}) or {}
-    rows = places.get("locations") if isinstance(places, Mapping) else None
-    rows = {key: row for key, row in _place_rows(rows) if row.get("hidden") is not True}  # found places' grids only
+    rows = dict(_place_rows(open_places(places)))  # found places' grids only
     own_grids = _own_grids(rows)
     maps_of = authored_map_ids(rows)
     grids = {location_id: grid for location_id, grid in (authored or {}).items() if location_id in maps_of}

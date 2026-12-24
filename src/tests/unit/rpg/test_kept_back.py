@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 
+from app.apps.rpg.narration.game_master.direction_call import _palette
+from app.apps.rpg.rules.finds import quests_waiting
+from app.apps.rpg.session.turn.scene import scene_view
 from tests.rehearsal.rpg.kept_back import found_in, strings
 from tests.unit.rpg.finds_world import LETTER_TEXT, SEEN, STORY, TOLD, TRUTH, finds_world
 
@@ -34,6 +37,28 @@ def test_each_line_of_a_story_is_let_through_from_its_own_turn() -> None:
     assert found_in(everything, _simulation(stories={STORY: held})) == [f"{STORY}'s truth", f"{STORY}'s end, unknown"]
     known = {"pieces": {"shoe": 5, "wall": 6}, "known_at": 6}
     assert found_in(everything, _simulation(stories={STORY: known})) == [f"{STORY}'s truth"]
+
+
+def test_a_quest_an_old_story_opens_waits_for_its_fact_in_every_list() -> None:
+    simulation = _simulation()
+    world = simulation["world_model"]
+    world["old_stories"][0]["comes_of_it"] = [{"kind": "fact", "fact": "boat_known"}]
+    world["quests"] = {
+        "quest:ladder": {"id": "quest:ladder", "title": "Where the ladder comes out", "requires": {"boat_known": True}},
+        "quest:toll": {"id": "quest:toll", "title": "Who paid the ferryman's toll"},
+        "quest:rope": {"id": "quest:rope", "title": "The rope nobody cut"}}
+    world["fact_effects"] = [{"when": {"boat_known": True}, "quest": {"opens": "quest:toll"}},
+                             {"when": {"boat_known": False}, "quest": {"opens": "quest:rope"}}]
+    titles = "\n".join(row["title"] for row in world["quests"].values())
+    assert found_in(titles, simulation) == [f"{quest}, which an old story opens" for quest in ("quest:ladder", "quest:toll")]
+    assert quests_waiting(simulation) == {"quest:ladder", "quest:toll"}
+
+    def named() -> set[str]:
+        return {row.entity_id for row in scene_view(simulation, {}).entities if row.kind == "quest"} & set(world["quests"])
+    assert named() == set(_palette(simulation)["quests"]) == {"quest:rope"}
+    simulation["world_facts"] = {"boat_known": {"value": True}}
+    assert found_in(titles, simulation) == [] and quests_waiting(simulation) == set()
+    assert named() == set(_palette(simulation)["quests"]) == set(world["quests"])
 
 
 def test_a_hidden_place_is_named_only_by_who_knows_it() -> None:

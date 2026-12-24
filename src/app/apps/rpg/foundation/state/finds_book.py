@@ -2,8 +2,9 @@
 came upon. Absent until first used. Written through the reducer alone; what a change does to the part is here. Pure.
 
 - ``read``: by text, the ``minute`` it was read first, where (``at``) and what it was read from (``name``);
-- ``stories``: by story, its ``pieces`` (by piece, the minute it was found), ``known_at`` once enough of them are held,
-  ``told`` (by person, the minute they were told) and ``opened``, the quest that came of it.
+- ``stories``: by story, its ``pieces`` (by piece, the minute it was found), ``at``, the place where the first of them was
+  that was found in a place, ``known_at`` once enough of them are held, ``told`` (by person, the minute they were told)
+  and ``opened``, the quest that came of it.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from .changes_finds import PieceFound, StoryKnown, StoryTold, TextRead
 
 READ, STORIES = "read", "stories"
-PIECES, KNOWN_AT, TOLD, OPENED = "pieces", "known_at", "told", "opened"
+PIECES, AT, KNOWN_AT, TOLD, OPENED = "pieces", "at", "known_at", "told", "opened"
 FINDS_CHANGES = (TextRead, PieceFound, StoryKnown, StoryTold)
 
 
@@ -36,6 +37,8 @@ def apply(part: Mapping[str, Any] | None, change: Any, *, minute: int) -> dict[s
         if change.piece_id in pieces:
             raise FindsRefused(f"{change.piece_id} of {change.story_id} was found already")
         story[PIECES] = {**pieces, change.piece_id: minute}
+        if change.place_id and not story.get(AT):
+            story[AT] = change.place_id
     elif isinstance(change, StoryKnown):
         if KNOWN_AT in story:
             raise FindsRefused(f"{change.story_id} is known already")
@@ -53,4 +56,4 @@ def apply(part: Mapping[str, Any] | None, change: Any, *, minute: int) -> dict[s
     return {READ: read, STORIES: stories}
 
 
-__all__ = ["FINDS_CHANGES", "FindsRefused", "KNOWN_AT", "OPENED", "PIECES", "READ", "STORIES", "TOLD", "apply"]
+__all__ = ["AT", "FINDS_CHANGES", "FindsRefused", "KNOWN_AT", "OPENED", "PIECES", "READ", "STORIES", "TOLD", "apply"]

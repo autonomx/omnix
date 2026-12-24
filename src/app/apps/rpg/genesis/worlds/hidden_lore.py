@@ -9,7 +9,7 @@ from typing import Any
 
 # The parts of a campaign's lore whose rows are about something, by naming it: one that names only a hidden place goes.
 _ABOUT = ("documents", "facts", "retrieval_cards", "relationships", "story_threads")
-_ROW_IDS = ("id", "document_id", "evidence_id", "fact_id")
+_ROW_IDS = ("id", "document_id", "evidence_id", "fact_id", "item_id", "quest_id")
 _COUNTS = (("document_count", "documents"), ("entity_count", "entities"), ("fact_count", "facts"),
            ("relationship_count", "relationships"), ("retrieval_card_count", "retrieval_cards"))
 

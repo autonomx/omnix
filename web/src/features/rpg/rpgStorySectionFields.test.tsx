@@ -89,6 +89,18 @@ describe('what can be searched in a place', () => {
       inscriptions: [{ id: 'inscription:found-1', name: '', reads: '' }] }]);
   });
 
+  it('gives what is added an id that no other place has, and leaves the older one its own', () => {
+    const named = { id: 'place:yard', spots: [{ id: 'spot:found-1', name: 'the well', check_difficulty: 10, things: [{ id: 'item:found-1', name: 'a ring', description: '', reads: '' }] }], inscriptions: [] };
+    const kept = edit('place_finds', { place_finds: [{ id: 'place:mill', spots: [], inscriptions: [] }, named] });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add a spot' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add a thing that lies there' })[0]);
+    const [mill, yard] = kept() as typeof named[];
+    expect(yard).toEqual(named);
+    expect(mill.spots).toHaveLength(1);
+    expect(mill.spots[0].id).not.toBe('spot:found-1');
+    expect(mill.spots[0].things[0].id).toMatch(/^item:found-[2-9]\d*$/);
+  });
+
   it('takes in a story World Forge wrote, beside what the draft has', () => {
     const things = [{ id: 'item:x:1', name: 'a ledger', description: '', reads: 'text:x:1' }];
     const forged = { story: { ...STORY, id: 'story:x' }, texts: { 'text:x:1': { form: 'ledger', text: 'Four.' } },

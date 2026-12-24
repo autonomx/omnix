@@ -168,11 +168,12 @@ def barred_places(world_revision: WorldRevisionDocument, world: Mapping[str, Any
     """The places nobody may enter uninvited (finds-and-old-stories.md, 4.1), on the ground a launch gives them: what
     of an old story lies there is found only by breaking the law."""
     from app.apps.rpg.rules.crime.places import access
+    from app.apps.rpg.rules.unfound import with_unfound
 
     from .find_checks import SHUT
     from .published_opening_state import grounded_world
 
-    model = grounded_world(world_revision, world or {})
+    model = with_unfound(grounded_world(world_revision, world or {}))
     return frozenset(str(place_id) for place_id in model.get("locations") or {} if access(model, str(place_id)) in SHUT)
 
 

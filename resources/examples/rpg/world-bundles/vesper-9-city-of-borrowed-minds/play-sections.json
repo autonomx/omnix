@@ -774,12 +774,12 @@
         },
         {
           "id": "lanterns",
-          "log": "In a loft over the cobbler's shop nine lanterns stand wrapped in a row. Each has a shoe tag with a Marsh's name on it, and under the name: Lent.",
+          "log": "In a loft over the cobbler's shop nine lanterns stand wrapped in a row. Each has a shoe tag with the name of a Marsh taken by the surge of 2046, and under it, in newer pencil: Lent.",
           "sources": [
             {
               "kind": "spot",
               "id": "spot:cobblers-loft:wrapped-lanterns",
-              "line": "Nine lanterns, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are: Ansel, Corin, Ruta, all nine. Under every name, in the same pencil, there is one more word. Lent."
+              "line": "Nine lanterns, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are. Ansel, taken 2046. Corin, taken 2046. Ruta, taken 2046, and so on down the row. Under every name, in newer pencil, there is one more word. Lent."
             }
           ]
         }

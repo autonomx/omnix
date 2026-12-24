@@ -102,7 +102,7 @@ def shipped(held: Mapping[str, Any]) -> list[dict[str, Any]]:
         texts.update({key: text for key, text in _d(row.get("texts")).items() if _s(_d(text).get("text"))})
         texts.update({_s(text.get("id")): text for text in map(_d, _l(row.get("texts"))) if _s(text.get("text"))})
         stories.update({_s(story.get("id")): story for story in map(_d, _l(row.get("old_stories")))})
-        if _s(row.get("id")).startswith("item:") and _s(row.get("name")):
+        if _s(row.get("name")) and (_s(row.get("id")).startswith("item:") or _s(row.get("reads"))):
             items[_s(row["id"])] = {**items.get(_s(row["id"]), {}), **row}
     names = {_s(row.get("id")): _s(row["name"]) for row in rows if _s(row.get("id")) and _s(row.get("name"))}
     places = []
@@ -112,6 +112,8 @@ def shipped(held: Mapping[str, Any]) -> list[dict[str, Any]]:
                                          for thing in map(_d, _l(spot.get("things")))]} for spot in map(_d, _l(row.get("spots")))]
             for thing in (thing for spot in spots for thing in spot["things"]):
                 thing.update(readable(thing))
+                if _s(thing.get("reads")) and _s(thing["reads"]) not in texts:
+                    raise SystemExit(f"no words for {thing.get('name')}")
                 thing["description"] = _s(thing.get("description") or thing.get("summary"))
                 thing["id"] = "item:" + _s(thing.get("clue") or thing.get("id")).removeprefix("thing:").removeprefix("item:")
             places.append({"id": _s(row.get("id")), "spots": spots, "inscriptions": _l(row.get("inscriptions"))})
