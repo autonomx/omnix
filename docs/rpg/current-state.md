@@ -372,7 +372,8 @@ The playthrough suite has no expected failures left.
   told pronouns, who can be reached, what is still open and what is worn out, and nothing an Undo took back; companions'
   orders do what they say and they eat and drink in time; an occupation can be worked against. Two agents reviewed the
   build ([record](improvements-after-vesper-9-reviews.md)). Outside their bands: Vesper-9's long early fights, the boss
-  fights of Aurelia and of a strong Vesper-9 hero (`test_balance.py`'s pending list), repeated scenery. Owed: the full
+  fights of Aurelia and of a strong Vesper-9 hero (`test_balance.py`'s pending list). Scenery repeats less, and still more
+  than its goal in three of six stays (`rpg-scenery-2026-12-24.json`). Owed: the full
   unit and playthrough suites (the owner's), the latency gate, and the gates "As built" in the note calls not run.
 - **Fight tactics** (`design/fight-tactics.md`; every recommendation taken, owner 2026-12-22; all nine steps built on branch
   `rpg-fight-tactics`, merged into `rpg-after-vesper` 2026-12-24 as document version 76 (73 on its own branch), not on `main`). Everybody in a fight on the map has a square, companions included; foes press, surround, hold a

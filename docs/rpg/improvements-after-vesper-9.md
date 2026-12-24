@@ -531,17 +531,21 @@ Every measured campaign that spent on skills first or evenly reached rank 4 by l
 | Vesper-9, evenly | 1,086, level 6 | all of 20 | 19 of 19 | **15** |
 | Starter, skills first | 392, level 4 | all of 20 | 20 | **8** |
 | Starter, evenly | 1,117, level 6 | all of 20 | 19 of 19 | 19 |
-| Either, abilities first | never bought by turn 2,500 | not measured | not measured | |
-AURELIA_PACE
+| Aurelia, skills first | 456, level 3 | all of 20 | **0 of 19** | **0** |
+| Aurelia, evenly | 1,616, level 6 | all of 13 measured | **0 of 8** | **0** |
+| Any of the three, abilities first | never bought by turn 2,500 | not measured | not measured | |
 
 - **The goal is not met in full.** Rank 4 by level 8 is met for both ways that had to meet it. That the last ability is
-  also paid for at level 9 is not: skills first misses it in both worlds, and evenly just misses it in Vesper-9 (15 of
-  19, 79%, where 8 in 10 were asked).
+  also paid for at level 9 is not: skills first misses it in all three worlds, evenly just misses it in Vesper-9 (15 of
+  19, 79%, where 8 in 10 were asked), and in Aurelia it isn't even open.
+- *Aurelia's last ability* is a power. The Wayfarer's Road Between asks for rank 4 in Waystep, not in the bow. The simulated
+  player fights with the bow alone and hardly practised Waystep (50 points in 2,500 turns), so this says nothing of a
+  hero who uses the powers of the path. That hero has not been measured. The other three paths ask for a power too.
 - *Skills first misses "paid for",* usually by one point: two wait where the last ability asks for three. It comes at the
   next level. That is a price of the order chosen, and nothing was changed for it.
 - *Abilities first never gets there.* Every point goes to an ability before a skill is bought, so the weapon skill stays
-  at rank 1 and the hero at level 5 or 6 after 2,500 turns.
-- Rank 4 is not too far off: it is bought at level 4 to 6. What a hero loses is practice past a full bar while no point
+  at rank 1 and the hero at level 4 to 6 after 2,500 turns.
+- Rank 4 is not too far off: it is bought at level 3 to 6. What a hero loses is practice past a full bar while no point
   waits, over seven tenths of it. The perks branch builds the carry-over for that (Q-1049), and it is on `main` since.
 - Five completed jobs stand in for the introduction to a crew (`rules/brokers/members.py`), with the cases above as tests.
 - The ordinary player, who fights less, has not been measured over 2,500 turns.

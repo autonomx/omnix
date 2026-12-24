@@ -421,7 +421,9 @@ That alone didn't stop the repeats: in a 50-turn stay the same things came up as
 small things of the last thirty tellings of the place and names those told three times, or twice in the last ten, at most
 24, as `worn_out`, for the writer to leave out. It is a list of words (the one or two that stand after "the", "his" and the
 like outside what is said), without the names of the place and of people. With only the last ten counted, a thing came
-back as soon as it was off the list. `scripts/rpg_scenery_eval.py` measures it.
+back as soon as it was off the list. `scripts/rpg_scenery_eval.py` measures it: the most repeated detail comes in 8 to 15 of
+50 tellings now, against 12 to 26 before ([figures](../../measurements/rpg-scenery-2026-12-24.json)). The goal of 10 is met
+in two or three of six stays. What still comes back is what a room is made of, such as an inn's bar and its hearth.
 
 ## Out of scope
 
