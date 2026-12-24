@@ -32,8 +32,8 @@ class RpgGridAmmunition(TypedDict, total=False):
 
 class RpgGridSquareBody(TypedDict):
     """A square the hero's points walk to: its price, whether they could still strike from it, how many foes would
-    strike them as they go, what cover it gives from the foes that shoot (the worst of them), and who of their own side
-    they would no longer have beside them."""
+    strike them as they go, what cover it gives from the foes that shoot (the worst of them), who of their own side
+    they would no longer have beside them, and the most ``harm`` that what lies on the way would do them."""
 
     cell: GridCell
     cost: int
@@ -41,6 +41,7 @@ class RpgGridSquareBody(TypedDict):
     blows: int
     cover: Literal["none", "half", "full"]
     leaves_guard: list[str]
+    harm: int
 
 
 class RpgGridPartyMember(TypedDict, total=False):
@@ -53,20 +54,22 @@ class RpgGridPartyMember(TypedDict, total=False):
 
 
 class RpgGridPower(TypedDict):
-    """One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, or a
-    ``square``."""
+    """One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, a
+    ``square``, or a square and a ``way`` to run."""
 
     id: str
     name: str
     price: int
-    wants: str
+    wants: Literal["somebody", "square", "way"]
 
 
 class RpgGridAimSquare(TypedDict):
     """A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would
-    catch in words, and who of the hero's own side is among them."""
+    catch in words, and who of the hero's own side is among them. A barrier has each twice: ``turned`` says which way it
+    runs, and is empty for anything else."""
 
     cell: GridCell
+    turned: Literal["", "across", "down"]
     covers: list[GridCell]
     catches: str
     party: list[str]
@@ -87,6 +90,18 @@ class RpgGridLocked(TypedDict):
     actor_id: str
     name: str
     cells: list[GridCell]
+
+
+class RpgGridGround(TypedDict):
+    """What a power left lying there, of the squares the hero sees: a barrier's health as a word ("" for a hazard), and
+    the rounds it has left."""
+
+    id: str
+    kind: Literal["barrier", "hazard"]
+    name: str
+    cells: list[GridCell]
+    health: str
+    rounds: int
 
 
 # Where the hero's points come from, in the game's words: ``from`` is a word of Python's own.
@@ -115,6 +130,7 @@ class RpgGridTacticalBody(_PointsFrom, total=False):
     ally_actor_ids: list[str]
     beside: list[str]
     locked: list[RpgGridLocked]
+    ground: list[RpgGridGround]
     squares: list[RpgGridSquareBody]
     targets: list[str]
     party: list[RpgGridPartyMember]

@@ -151,6 +151,22 @@
     stroke-width: 2;
   }
 
+  /* What powers left lying on the ground (fight-tactics.md, 12): a barrier stands, a hazard burns. */
+  .rpg-grid-barrier {
+    fill: color-mix(in srgb, var(--c-slate-450) 78%, transparent);
+    stroke: var(--c-violet-460);
+    stroke-width: 3;
+  }
+
+  .rpg-grid-hazard {
+    fill: color-mix(in srgb, var(--c-amber-480) 40%, transparent);
+    stroke: var(--c-red-560);
+    stroke-dasharray: 2 4;
+    stroke-width: 2;
+  }
+
+  .rpg-grid-harms, .rpg-grid-harms-key { color: var(--c-red-560); fill: var(--c-red-560); font-size: 13px; font-weight: 800; }
+
   /* Where the chosen companion may be sent to hold, who is chosen, and whom a power reaches (fight-tactics.md, 15). */
   .rpg-grid-hold {
     fill: color-mix(in srgb, var(--c-green-650) 34%, transparent);
@@ -409,6 +425,8 @@
   .rpg-grid-swatch-reach { background: color-mix(in srgb, var(--c-cyan-660) 34%, transparent); border: 1px solid var(--c-cyan-660); }
   .rpg-grid-swatch-strikes { background: color-mix(in srgb, var(--c-amber-670) 34%, transparent); border: 1px solid var(--c-amber-670); }
   .rpg-grid-swatch-threatened { background: color-mix(in srgb, var(--c-red-560) 22%, transparent); border: 1px dashed var(--c-red-560); }
+  .rpg-grid-swatch-barrier { background: color-mix(in srgb, var(--c-slate-450) 78%, transparent); border: 2px solid var(--c-violet-460); }
+  .rpg-grid-swatch-hazard { background: color-mix(in srgb, var(--c-amber-480) 40%, transparent); border: 1px dashed var(--c-red-560); }
   .rpg-grid-swatch-remembered { background: color-mix(in srgb, var(--c-green-650) 55%, var(--c-slate-450)); }
   .rpg-grid-swatch-unknown { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--c-slate-450) 35%, transparent) 0 2px, transparent 2px 6px); }
 

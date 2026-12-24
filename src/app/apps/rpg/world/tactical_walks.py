@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import distance, leftovers, points
 from app.apps.rpg.world.map_grid_contracts import GridPoint
 from app.apps.rpg.world.tactical_ground import Body, TacticalGround, Ways, body_at, steps
 
@@ -55,6 +55,9 @@ class TacticalWalks(TacticalGround):
         body, size = self.body(combat, target), self._now(combat, actor)
         gets = self.in_sight(combat, actor, target) if shoots else self.within_hand(combat, actor, body)
         found = self.ways_of(combat, actor)
+        if not any(gets(cell) for cell in found) and leftovers.burning(combat) and not self._party(combat, actor):
+            through = self.ways_of(combat, actor, into=True)  # no other square serves (section 12); a companion waits
+            found = through if any(gets(cell) for cell in through) else found
         if size > 1 and not any(gets(cell) for cell in found):
             stooped = self.stooping_ways(combat, actor, found)
             so = (self.in_sight(combat, actor, target, stoops=True) if shoots
@@ -62,6 +65,10 @@ class TacticalWalks(TacticalGround):
             if any(so(cell) for cell in stooped):
                 return stooped, so, True
         return found, gets, False
+
+    @staticmethod
+    def _party(combat: Mapping[str, Any], actor: str) -> bool:
+        return _d(_d(combat.get("participants")).get(actor)).get("side") == "party"
 
     def _now(self, combat: Mapping[str, Any], actor: str) -> int:
         return self.size_of(_d(_d(combat.get("participants")).get(actor)))

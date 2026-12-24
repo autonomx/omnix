@@ -10,7 +10,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules import ability_use
-from app.apps.rpg.rules.combat import afflictions, distance, others, points
+from app.apps.rpg.rules.combat import afflictions, distance, ground_harm, points
 from app.apps.rpg.rules.combat.fight import fight
 from tests.unit.rpg.test_powers import SURE, T1, T2, T3, _ability, _cast, _grid, _hits, _met
 
@@ -265,4 +265,4 @@ def test_a_loss_to_conditions_goes_by_the_campaigns_damage_taken(monkeypatch: py
     from app.apps.rpg.rules import settings
 
     monkeypatch.setattr(settings, "percent_of", lambda simulation, name, amount: amount * 2)
-    assert others._loss({}, {"side": "party"}, 3) == 6 and others._loss({}, {"side": "enemy"}, 3) == 3
+    assert ground_harm.as_set({}, {"side": "party"}, 3) == 6 and ground_harm.as_set({}, {"side": "enemy"}, 3) == 3

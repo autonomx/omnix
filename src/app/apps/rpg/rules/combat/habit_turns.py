@@ -15,7 +15,7 @@ from app.apps.rpg.rules.combat.tactics import foe_target, leader
 IDLE_TURNS = 2  # turns running with nobody to strike, after which one goes for its target whatever its habit
 
 
-def _place(row: Mapping[str, Any]) -> tuple[int, int] | None:
+def place(row: Mapping[str, Any]) -> tuple[int, int] | None:
     """The place somebody holds; ``None`` for one who holds none, or has given it up."""
     post = _l(row.get("post"))
     return (int(post[0]), int(post[1])) if len(post) == 2 and habits.moves_of(row) == "hold" else None
@@ -23,7 +23,7 @@ def _place(row: Mapping[str, Any]) -> tuple[int, int] | None:
 
 def _from_its_place(combat: dict[str, Any], ground: Any, actor_id: str, most: int | None = None) -> dict[str, Any]:
     row = participant(combat, actor_id)
-    post = _place(row)
+    post = place(row)
     if post is None or ground is None:
         return {}
     ways: dict[str, Any] = ground.from_its_place(combat, actor_id, post, points.foes(row) - points.least_blow(row) if most is None else most)
@@ -50,7 +50,7 @@ def among(combat: dict[str, Any], ground: Any, actor_id: str) -> list[str] | Non
 def waits(combat: dict[str, Any], ground: Any, actor_id: str) -> bool:
     """Whether somebody keeps their place with nobody to strike from it: whom they would go for is nobody's news."""
     row = participant(combat, actor_id)
-    return _place(row) is not None and not _from_its_place(combat, ground, actor_id) and not (
+    return place(row) is not None and not _from_its_place(combat, ground, actor_id) and not (
         distance.shoots_now(combat, actor_id) and shooting.seen(combat, ground, actor_id))
 
 
@@ -64,7 +64,7 @@ def begins(combat: dict[str, Any], ground: Any, actor_id: str, blows: list[dict[
     """One that holds gives up its place for good when it or its leader was hurt, since its last turn, by somebody it
     can't get at from there, or when it has waited two turns for nobody."""
     row = participant(combat, actor_id)
-    if _place(row) is None or ground is None or not distance.in_the_fight(row) or distance.waiting(combat, actor_id):
+    if place(row) is None or ground is None or not distance.in_the_fight(row) or distance.waiting(combat, actor_id):
         return
     ours = {actor_id, leader(combat, "enemy") if distance.is_foe(combat, actor_id) else "player"}
     standing, reached = distance.against(combat, actor_id), _from_its_place(combat, ground, actor_id)
@@ -89,9 +89,9 @@ def over(combat: dict[str, Any], actor_id: str, done: Iterable[Mapping[str, Any]
         row["stepped_away"] = int(row["stepped_away"]) - 1
         if not row["stepped_away"]:
             row.pop("stepped_away")
-    if _place(row) is None and habits.moves_of(row) != "keep_away" and not shooter:
+    if place(row) is None and habits.moves_of(row) != "keep_away" and not shooter:
         return
-    if _place(row) is not None:
+    if place(row) is not None:
         row["watched"] = len(_l(combat.get("combat_log")))
     if missed or not distance.in_the_fight(row):
         return
@@ -157,7 +157,7 @@ def walks(walker: Walker) -> Walked | None:
     if walker.ground is None:
         return None
     moves = habits.moves_of(walker.row)
-    if _place(walker.row) is not None:
+    if place(walker.row) is not None:
         return _keeps_its_place(walker)
     if moves == "keep_away":
         return _keeps_away(walker)
@@ -173,7 +173,7 @@ def _keeps_its_place(walker: Walker) -> Walked:
     way = None if walker.early else _from_its_place(combat, walker.ground, me, walker.left - walker.least(False)).get(target)
     if way is not None:
         return walker.comes_beside(way)
-    post = _place(walker.row)
+    post = place(walker.row)
     back = walker.ground.to_square(combat, me, post, walker.left if walker.used else points.run(walker.left))
     if back is None or len(back.path) < 2:
         return Walked(walker.left, target)
@@ -234,4 +234,4 @@ def told(combat: dict[str, Any], ground: Any, actor_id: str, target_id: str, blo
         habits.saw(combat, ground, actor_id, "press")
 
 
-__all__ = ["IDLE_TURNS", "Walked", "Walker", "among", "begins", "over", "straight", "told", "waits", "walks"]
+__all__ = ["IDLE_TURNS", "Walked", "Walker", "among", "begins", "over", "place", "straight", "told", "waits", "walks"]

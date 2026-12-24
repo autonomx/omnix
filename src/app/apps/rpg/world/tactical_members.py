@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.combat import foe_powers
+from app.apps.rpg.rules.combat import foe_powers, leftovers
 from app.apps.rpg.rules.combat.runtime_core import living_party_ids
 from app.apps.rpg.world.map_effective_geometry import effective_terrain_rule
 from app.apps.rpg.world.map_grid_contracts import GridPoint
@@ -91,9 +91,10 @@ class TacticalMembers(TacticalEntry):
                                       and any(gets(cell) for gets in hands)))
 
     def part(self, combat: Mapping[str, Any], actor: str, way: Way, most: int) -> tuple[tuple[GridPoint, ...], int]:
-        """As much of a way as ``most`` pays for, ending on nobody's square, and what that much costs."""
+        """As much of a way as ``most`` pays for, ending on nobody's square, and what that much costs; nor where
+        something burns, but at the end of a way that leads there."""
         taken = {cell for other, body in self.bodies(combat).items() if other != actor for cell in body} | {
-            self.hero, *foe_powers.locked(combat, actor)}
+            self.hero, *foe_powers.locked(combat, actor), *(leftovers.burning(combat) - {way.path[-1]})}
         spent, end = [0], 0
         for number, cell in enumerate(way.path[1:], 1):
             spent.append(spent[-1] + self.price(cell))
@@ -144,6 +145,22 @@ class TacticalMembers(TacticalEntry):
         ways = (self.ways_of(combat, actor, most=most, unstruck=unstruck) for unstruck in (True, False))
         return next((way for found in ways if (way := self._cheapest(found, (cell for cell in found if cell != at)))), None)
 
+    # -- what lies on the ground (section 12) ----------------------------------------------------------------------------
+    def out_of_the_fire(self, combat: Mapping[str, Any], actor: str, most: int, *, target: str = "", shoots: bool = False
+                        ) -> Way | None:
+        """Somebody's way out of what lies burning where they stand: for ``most`` points and out of nobody's reach, to
+        the nearest square outside from which they would still get at ``target``, else to the nearest outside. ``None``
+        when they stand in none, or none is to be had."""
+        burning = leftovers.burning(combat)
+        if burning.isdisjoint(self.body(combat, actor)):
+            return None
+        size = self.size_of(_d(_d(combat.get("participants")).get(actor)))
+        found = self.ways_of(combat, actor, most=most, unstruck=True)
+        outside = [cell for cell in found if burning.isdisjoint(body_at(cell, size))]
+        body = self.body(combat, target) if target else ()
+        gets = (self.in_sight(combat, actor, target) if shoots else self.within_hand(combat, actor, body)) if body else None
+        return self._cheapest(found, outside, (lambda cell: 0 if gets(cell) else 1) if gets else None)
+
     # -- a square of their own -----------------------------------------------------------------------------------------
     def far_from_foes(self, combat: Mapping[str, Any], actor: str, most: int, *, unstruck: bool) -> Way | None:
         """Somebody's way to the square farthest from the foe nearest it, for ``most`` points; ``None`` when no square is
@@ -164,6 +181,10 @@ class TacticalMembers(TacticalEntry):
         at = self._at(combat, actor)
         if at is None or at == cell:
             return None
+        if cell in leftovers.burning(combat):  # the square itself is asked for, so they end even there (section 12)
+            found = self.ways_of(combat, actor, most=most, into=True)
+            if cell in found:
+                return found.way(cell)
         found = self.ways_of(combat, actor)
         if cell in found:
             way = found.as_far(found.way(cell), most)

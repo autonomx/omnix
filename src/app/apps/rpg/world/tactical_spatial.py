@@ -81,6 +81,17 @@ def _locked(participants: Mapping[str, Any]) -> list[dict[str, Any]]:
             and isinstance(kept := row.get("preparing"), Mapping) and kept.get("squares")]
 
 
+def _ground(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What powers left lying in the fight (fight-tactics.md, 12): its squares, a barrier's health as a word, and the
+    rounds it has left, the one under way among them."""
+    from app.apps.rpg.rules.combat import leftovers
+
+    now = int(combat.get("round") or 1)
+    return [{"id": str(row.get("id") or ""), "kind": str(row.get("kind") or ""), "name": str(row.get("name") or ""),
+             "cells": [list(cell) for cell in leftovers.cells(row)], "health": leftovers.health_word(row) if row.get("health_max") else "",
+             "rounds": max(1, int(row.get("until_round") or 0) - now)} for row in leftovers.lying(combat)]
+
+
 def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, observer_actor_id: str) -> dict[str, Any]:
     """What the player's grid shows of the fight: whose turn it is, the hero's points left and what things cost, who can
     be struck; and, fight or not, the names of the people it may show (``actor_names``)."""
@@ -122,6 +133,7 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
         "ally_actor_ids": [actor_id for actor_id in for_the_hero(combat) if actor_id != "player"],
         "beside": [foe for foe in living_enemy_ids(dict(combat)) if gets_to(combat, foe, "player")],
         "locked": _locked(participants),  # be off them by then
+        "ground": _ground(combat),
         # The fight's foes by name: their ids are the fight's own ("enemy:creature-echo-wolf:1").
         "actor_names": {**names, **{
             str(actor_id): str(row["name"]) for actor_id, row in participants.items()

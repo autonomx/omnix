@@ -2,6 +2,7 @@ import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgW
 import { BROKERS } from './rpgBrokerSectionFields';
 import { ILLNESS_ROWS, readIllnesses, writeIllnesses } from './rpgIllnessSectionFields';
 import { conductProblem } from './rpgConductSectionFields';
+import { leavesFields, PUSHES } from './rpgLeavingFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { INTRIGUE_WORDS, NOTHING_SHARED, WATCH, watchRow } from './rpgWatchSectionFields';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
@@ -431,8 +432,9 @@ const ATTACKS: PlayRows = {
     { key: 'damage_max', label: 'Damage to', kind: 'number', min: 1, max: 200 },
     { key: 'a_turn', label: 'At most this often a turn (empty: as its points allow)', kind: 'number', min: 1, max: 7, nullable: true },
     { key: 'mode', label: 'Way', kind: 'select', options: [['blow', 'A blow'], ['shot', 'A shot']] },
+    PUSHES,
   ],
-  blank: () => ({ name: '', points: 4, damage_min: 1, damage_max: 2, a_turn: null, mode: 'blow' }),
+  blank: () => ({ name: '', points: 4, damage_min: 1, damage_max: 2, a_turn: null, mode: 'blow', pushes: null }),
   title: (row) => `${text(row.name, 'New attack')} (${Number(row.points ?? 0)})`,
   add: 'Add attack',
 };
@@ -460,10 +462,12 @@ const POWERS: PlayRows = {
     { key: 'damage_max', label: 'Damage to', kind: 'number', min: 1, max: 200, nullable: true },
     { key: 'condition', label: 'Leaves its target', kind: 'select', nullable: 'As it was', options: CONDITION_KINDS },
     { key: 'strength', label: 'Strength of that (1 to 4; empty: by its level)', kind: 'number', min: 1, max: 4, nullable: true },
+    PUSHES,
+    ...leavesFields(HARMS),
     { key: 'rest', label: 'Turns it rests after', kind: 'number', min: 0, max: 6 },
   ],
   blank: () => ({ name: '', power: 'magic', points: 4, shape: 'one', range: null, harm: 'heat', damage_min: 1,
-    damage_max: 4, condition: null, strength: null, rest: 2 }),
+    damage_max: 4, condition: null, strength: null, pushes: null, leaves: null, rest: 2 }),
   title: (row) => `${text(row.name, 'New power')} (${Number(row.points ?? 0)})`,
   add: 'Add power',
 };
@@ -770,6 +774,7 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_power_too_strong: 'has a creature whose power does more than three times what its level allows',
     play_section_power_too_weak_to_prepare: 'has a creature that prepares a power that does less than twice what its level allows',
     play_section_creature_keeps_away_without_a_shot: 'has a creature that is to keep its distance and has nothing to shoot with',
+    play_section_creature_power_leaves_a_barrier: 'has a creature whose power leaves a barrier: a creature leaves only what harms',
     play_section_creature_too_big_for_its_sites: 'has a creature three squares wide that lives only where no room holds it, so it goes stooping (a note: it can be published)',
     play_section_unknown_source: 'names a source of powers the world’s ability tree does not have (a note: it can be published)',
     play_section_unknown_power: 'teaches a power the world’s ability tree does not have (a note: it can be published)',

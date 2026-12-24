@@ -369,8 +369,8 @@ def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:
 def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: list[str] | None,
            places: Mapping[str, str] | None = None) -> ReadingSlots:
     """The slots a reading names that the scene and the rules can take; each other one is dropped. ``places``: what the
-    words of the line may name to hold (fight-tactics.md, 8); a square is a card's or a click's alone, and dropped
-    from what a model read."""
+    words of the line may name to hold (fight-tactics.md, 8); a square, and the way a barrier runs from it, is a card's or a click's
+    alone, and dropped from what a model read."""
     from app.apps.rpg.rules.party.orders import ORDERS, POWER
     from app.apps.rpg.session.turn.companion_orders import ELSEWHERE
 
@@ -386,7 +386,8 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
     if kept.get("order") and kept["order"] not in ORDERS and not kept["order"].startswith(POWER):
         kept.pop("order")
     if places is not None:
-        kept.pop("square", None)
+        for theirs in ("square", "turned"):
+            kept.pop(theirs, None)
         if kept.get("place") and kept["place"] not in places:
             kept["place"] = ELSEWHERE
     if not places or kept.get("order") != "stay":

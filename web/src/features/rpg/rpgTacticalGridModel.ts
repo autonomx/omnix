@@ -73,6 +73,9 @@ export type RpgGridPower = Schemas['RpgGridPower'];
 /** A square the power being aimed may be put on, the squares it would take from there, and whom it would catch. */
 export type RpgGridAimSpot = Schemas['RpgGridAimSquare'];
 
+/** What a power left lying on the ground: a barrier or a hazard, and its squares the hero sees. */
+export type RpgGridGround = Schemas['RpgGridGround'];
+
 export interface RpgGridView {
   projection: RpgGridProjection;
   campaign_revision: number | null;
@@ -99,6 +102,15 @@ export function actorsByCell(actors: RpgGridActor[]): Map<string, RpgGridActor> 
         found.set(cellKey([actor.cell[0] + across, actor.cell[1] + down]), actor);
       }
     }
+  }
+  return found;
+}
+
+/** What lies on each square (docs/rpg/design/fight-tactics.md, 12): one square may hold several fires. */
+export function groundByCell(ground: RpgGridGround[] = []): Map<string, RpgGridGround[]> {
+  const found = new Map<string, RpgGridGround[]>();
+  for (const one of ground) {
+    for (const cell of one.cells) found.set(cellKey(cell), [...(found.get(cellKey(cell)) ?? []), one]);
   }
   return found;
 }

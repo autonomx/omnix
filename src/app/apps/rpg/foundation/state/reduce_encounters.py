@@ -56,7 +56,9 @@ def apply_encounters(writer: _Writer, change: StateChange) -> bool:  # noqa: C90
         combat = writer.get(("simulation_state", "combat_state"))
         if not isinstance(combat, dict) or not combat.get("active"):
             raise ChangeRejected("there is no fight to end")
-        writer.set(("simulation_state", "combat_state"), {**combat, "active": False, "outcome": change.outcome})
+        # what lay on its ground goes with the fight (fight-tactics.md, 12)
+        over = {name: value for name, value in combat.items() if name != "ground"}
+        writer.set(("simulation_state", "combat_state"), {**over, "active": False, "outcome": change.outcome})
     elif isinstance(change, CombatAdvanced):
         writer.set(("simulation_state", "combat_state"), copy_state(change.combat_state))
     elif isinstance(change, (PhaseEntered, GuardSet)):

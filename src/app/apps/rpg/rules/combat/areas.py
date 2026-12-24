@@ -30,6 +30,7 @@ class Caught:
     refused: str = ""
     passed: tuple[str, ...] = ()  # those in it that it can't touch
     ours: tuple[str, ...] = ()  # of ``others``, those of its user's own side
+    middle: tuple[int, int] | None = None  # a burst's, on the map: what it pushes goes away from there
 
     @property
     def struck(self) -> tuple[str, ...]:
@@ -58,7 +59,7 @@ def caught(combat: Mapping[str, Any], ground: Any, power: Power, target: str, *,
     else:
         covered = [*inside, *ours]
     cover = {one: ground.shot(combat, user, one) or 0 for one in covered if one in bodies}
-    return _settled(combat, power, target if target in inside else "", inside, cover, ours)
+    return _settled(combat, power, target if target in inside else "", inside, cover, ours, middle=middle)
 
 
 def _in_text(combat: Mapping[str, Any], power: Power, target: str, user: str) -> list[str]:
@@ -73,7 +74,7 @@ def _in_text(combat: Mapping[str, Any], power: Power, target: str, user: str) ->
 
 
 def _settled(combat: Mapping[str, Any], power: Power, aimed: str, inside: list[str], cover: Mapping[str, int],
-             ours: Iterable[str] = ()) -> Caught:
+             ours: Iterable[str] = (), *, middle: tuple[int, int] | None = None) -> Caught:
     def touches(one: str) -> bool:
         return harm.stance(participant(dict(combat), one), power.harm) != "untouched"
 
@@ -82,7 +83,7 @@ def _settled(combat: Mapping[str, Any], power: Power, aimed: str, inside: list[s
         return Caught(refused=NOBODY)
     aimed = aimed if aimed in touched else ""
     return Caught(aimed, (*(foe for foe in touched if foe != aimed), *own), cover,
-                  passed=tuple(foe for foe in inside if foe not in touched), ours=own)
+                  passed=tuple(foe for foe in inside if foe not in touched), ours=own, middle=middle)
 
 
 __all__ = ["Caught", "NOBODY", "caught"]

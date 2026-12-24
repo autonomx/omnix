@@ -121,13 +121,15 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
     once a turn. A rank its author gives it, or being a boss, raises the band by that rank's own. One that names no
     attacks isn't checked for that. A power prepared in the open does three times that top at most, and twice at least
     when its damage is all that has it prepared (powers.md, 7). One that is to keep away, always or in a phase, has a
-    shot (fight-tactics.md, 13): its name and its traits count, which stand in its lore."""
+    shot (fight-tactics.md, 13): its name and its traits count, which stand in its lore. None of its powers leaves a
+    barrier: no creature puts one up (Q-961)."""
     from types import SimpleNamespace
 
     from app.apps.rpg.rules.budgets import budget
     from app.apps.rpg.rules.combat import foe_powers
     from app.apps.rpg.rules.combat.points import worst_turn
     from app.apps.rpg.rules.creature_kinds import levels_of, numbers_at
+    from app.apps.rpg.rules.powers import leavings
     from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
 
     from .fight_checks import keeps_away_without_a_shot, names_moves
@@ -144,6 +146,8 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
         extra = max(0, int(RANK_TABLE[rank_of(row)]["damage"]))
         low, high = levels_of(row)
         wrong = {"creature_keeps_away_without_a_shot"} if keeps_away_without_a_shot(row) else set()
+        if any((left := leavings.leaves_of(power)) and left.barrier for power in map(_mapping, _rows(row.get("powers")))):
+            wrong.add("creature_power_leaves_a_barrier")
         for level in range(low, high + 1):
             met = {**row, **numbers_at(row, level)}
             top = budget(world, level).creature.damage_max.high + extra

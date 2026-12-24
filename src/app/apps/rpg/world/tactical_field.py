@@ -14,17 +14,17 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.combat import afflictions, distance
+from app.apps.rpg.rules.combat import afflictions, distance, ground_harm
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, GridPoint
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
 from app.apps.rpg.world.tactical_ground import AROUND, Aim, Way, Ways, apart, steps
-from app.apps.rpg.world.tactical_habits import TacticalHabits
+from app.apps.rpg.world.tactical_leavings import TacticalLeavings
 from app.apps.rpg.world.tactical_spatial import COVER, CoverLevel, fighters_on_grid, hero_on_map, people_on_grid
 from app.apps.rpg.world.tactical_walks import Walk
 
 
 @dataclass(frozen=True)
-class TacticalField(TacticalHabits):
+class TacticalField(TacticalLeavings):
     # -- the hero's ways -----------------------------------------------------------------------------------------------
     def heros_ways(self, combat: Mapping[str, Any], *, most: int | None = None) -> Ways:
         if afflictions.has(_d(_d(combat.get("participants")).get("player")), "pinned"):
@@ -45,6 +45,11 @@ class TacticalField(TacticalHabits):
                        for actor in self.snapshot.actors)
         return replace(self, snapshot=self.snapshot.model_copy(update={"actors": actors}),
                        walked=(*(self.walked or path[:1]), *path[1:]))
+
+    def carried(self) -> "TacticalField":
+        """The ground with the hero where a push has left them, the squares they were pushed over part of their way."""
+        pushed = self.kept.pop("pushed", None)
+        return self.moved(pushed) if pushed else self
 
     def _nearest_of(self, found: Ways, cells: Iterable[GridPoint]) -> Way | None:
         best = min(cells, key=lambda cell: (found.cost(cell), steps(self.hero, cell), cell[1], cell[0]), default=None)
@@ -80,11 +85,6 @@ class TacticalField(TacticalHabits):
         return Aim(far, cover is not None, cover or 0)
 
     # -- the squares an area covers (powers.md, 4) ------------------------------------------------------------------------
-    def burst(self, middle: GridPoint) -> frozenset[GridPoint]:
-        """A square and those around it that can be seen from it."""
-        around = ((middle[0] + dx, middle[1] + dy) for dx, dy in AROUND)
-        return frozenset({middle, *(cell for cell in around if self.open(cell) and self.sees(middle, cell))})
-
     def line(self, toward: GridPoint, squares: int, *, start: GridPoint | None = None) -> frozenset[GridPoint]:
         """So many squares from the hero (or from ``start``), straight or diagonally through ``toward``, as far as the
         first wall; none when it lies in no such line."""
@@ -155,11 +155,12 @@ class TacticalField(TacticalHabits):
         return next(level for level, bonus in COVER.items() if bonus == worst)
 
     def choices(self, combat: Mapping[str, Any], *, most: int, blow: int, reach: int, shoots: bool,
-                seen: Iterable[GridPoint], known: Iterable[GridPoint]) -> dict[str, Any]:
+                seen: Iterable[GridPoint], known: Iterable[GridPoint], simulation: Mapping[str, Any] | None = None
+                ) -> dict[str, Any]:
         """What the hero's grid marks (action-points.md, 8), from the fight's own sums: each square their points walk
         to, with its cost, whether they could still strike from there, how many foes would strike as they go, what cover
-        it gives and who of their own side they would no longer have beside them; the foes a blow gets to from where they
-        stand; and the party, to be told where to stand (fight-tactics.md, 15). ``seen``: the squares in the hero's sight, where a
+        it gives, who of their own side they would no longer have beside them, and the most that what lies on the way
+        would take from them; the foes a blow gets to from where they stand; and the party, to be told where to stand (fight-tactics.md, 15). ``seen``: the squares in the hero's sight, where a
         foe shows; ``known``: those they have ever seen, the only ones marked."""
         seen, known = set(seen), set(known)
         foes = {foe: body for foe in self.foes(combat) if not seen.isdisjoint(body := self.body(combat, foe))}
@@ -177,11 +178,13 @@ class TacticalField(TacticalHabits):
             if cell == self.hero or cell not in known:
                 continue
             cost = found.cost(cell)
-            left = {foe for foes_left in self.leaves(combat, found.way(cell).path) for foe in foes_left
+            path = found.way(cell).path
+            left = {foe for foes_left in self.leaves(combat, path) for foe in foes_left
                     if distance.can_react(combat, foe)}
             squares.append({"cell": list(cell), "cost": cost, "strikes": cost + blow <= most and bool(struck_from(cell)),
                             "blows": len(left), "cover": self.cover_at(combat, cell, foes),
-                            "leaves_guard": [one for one, body in beside.items() if not self.beside((cell,), body)]})
+                            "leaves_guard": [one for one, body in beside.items() if not self.beside((cell,), body)],
+                            "harm": ground_harm.on_the_way(simulation or {}, combat, "player", path[1:])})
         return {"squares": squares, "targets": struck_from(self.hero), "party": self.party(combat, seen)}
 
 
@@ -196,9 +199,11 @@ def field_of(definition: GridMapDefinition, snapshot: CampaignMapInstanceSnapsho
         return None
     shown = people_on_grid(definition, fighters_on_grid(snapshot, combat), {**simulation, "combat_state": dict(combat)}, runtime)
     fighting = set(_d(combat.get("participants"))) - {hero}
-    return TacticalField(definition, shown.model_copy(update={
+    field = TacticalField(definition, shown.model_copy(update={
         "actors": tuple(actor for actor in shown.actors if actor.actor_id not in fighting)}), hero,
         known=frozenset(known) if known is not None else None)
+    field.lies(combat)
+    return field
 
 
 __all__ = ["Aim", "TacticalField", "Walk", "Way", "Ways", "field_of"]

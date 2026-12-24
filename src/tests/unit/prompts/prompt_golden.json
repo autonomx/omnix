@@ -728,8 +728,8 @@
     "version": "4"
   },
   "rpg.worlds_progression_tree.system": {
-    "sha256": "ff07dca6cda5bb679fc3deb5020c53509c662eb66b2015de03333024283e1032",
-    "version": "8"
+    "sha256": "46a751aeac58472887086c0c887e25b6d66a3c500ff24a3a83a627cffc48aa4c",
+    "version": "9"
   },
   "rpg.worlds_providers_single_pass.prompt": {
     "sha256": "cc00457f37fc86f12d6de47b24c6ffd33ed040b300150bdb7176a135a56d0b69",

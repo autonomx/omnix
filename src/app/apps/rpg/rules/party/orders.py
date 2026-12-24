@@ -15,6 +15,7 @@ from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids
 from app.apps.rpg.rules.health.effects import abed
 from app.apps.rpg.rules.party.members import active_members, held_members, limit, member
 from app.apps.rpg.rules.player.requests import RequestOutcome
+from app.apps.rpg.rules.powers.contract import only_leaves
 
 # A companion's standing orders (EV-9: the reading names one), and how the hero's line says it.
 ORDERS = {"watch": "keep watch", "guard": "stand guard", "stay": "wait here", "follow": "follow", "scout": "scout ahead",
@@ -166,7 +167,10 @@ def _use(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, n
         return refused(wanting)
     use = next((use for use in companion_powers.left_to_them(simulation, fight, npc_id) if use.ability_id == ability_id), None)
     if use is None:
-        return refused(f"{power} does nothing in the middle of a fight.")
+        return refused(f"There is no ground marked out in this fight for {power} to lie on."
+                       if only_leaves(ability) else f"{power} does nothing in the middle of a fight.")
+    if use.barrier:
+        return _shields(simulation, fight, npc_id, name, use, target, ground)
     goes_to, aimed = companion_powers.on_whom(fight, npc_id, use, target, ""), bool(target) and not use.mends
     out = companion_powers.out_of_range(fight, npc_id, target, use, ground) if aimed and target in fight["participants"] else ""
     if out:
@@ -182,6 +186,28 @@ def _use(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, n
     return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=f"use {power}", stance="power", target=target, power=ability_id,
                                             encounter=_s(fight.get("encounter_id")), round=int(fight.get("round") or 1))],
                           [f"{name} will use {power}{at}."], minutes=0)
+
+
+def _shields(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, name: str, use: Any, target: str,
+             ground: Any) -> RequestOutcome:
+    """A companion told to raise a barrier: before the hero, or whoever of the party the words name, or against a foe they
+    name (fight-tactics.md, 12). Why it can't stand there, where it can't."""
+    from app.apps.rpg.rules.combat import companion_powers
+    from app.apps.rpg.rules.combat.hero_acts import called
+
+    foe = target if target in set(living_enemy_ids(dict(fight))) else ""
+    ward = "you" if foe or target in {"", "player"} else name if target == npc_id else called(fight, target)
+    power = _s(use.ability.get("name"))
+    cells, why = companion_powers.shields(fight, npc_id, use, target, ground)
+    if not cells:
+        return RequestOutcome([], [{
+            "no_room": f"There is no room for {power}: a foe is before {ward} already.",
+            "far": f"{name} is too far from there for {power}, or can't see the place.",
+            "no_way": f"There is no way to {ward} for {power} to stand in."}.get(why, f"There is nobody for {power} to stand between.")],
+            refused=True, minutes=0)
+    return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=f"use {power}", stance="power", target=target, power=use.ability_id,
+                                            encounter=_s(fight.get("encounter_id")), round=int(fight.get("round") or 1))],
+                          [f"{name} will use {power} before {'themselves' if ward == name else ward}."], minutes=0)
 
 
 def come_back(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:

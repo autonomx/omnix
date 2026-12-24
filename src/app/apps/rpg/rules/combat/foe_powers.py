@@ -11,9 +11,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat import afflictions, distance, points
+from app.apps.rpg.rules.combat import afflictions, distance, laying, points
 from app.apps.rpg.rules.combat.runtime_core import current_actor_id, deterministic_roll, living_actor_ids, participant
-from app.apps.rpg.rules.powers import harm as harms, world
+from app.apps.rpg.rules.powers import harm as harms, leavings, world
 from app.apps.rpg.rules.powers.contract import AREA_REACH, BY_HAND, ITSELF, OWN_PRICE, REACH, Power
 
 SCATTERED_AT = 40  # the hundredths of its full health a foe loses before what it is preparing is lost
@@ -41,9 +41,11 @@ def price_of(power: Mapping[str, Any]) -> int:
 
 
 def in_the_open(power: Mapping[str, Any], row: Mapping[str, Any], most: int) -> tuple[bool, bool]:
-    """Whether a power is prepared, and whether its damage is the only reason: it has an area, it can cost a turn, or it
-    doesn't fit in an ordinary one, whose most is ``most``."""
-    shaped = (_s(power.get("shape")) or "one") != "one" or _s(power.get("condition")) in DENYING
+    """Whether a power is prepared, and whether its damage is the only reason: it has an area, or leaves something on
+    one (fight-tactics.md, 12), it can cost a turn, or it doesn't fit in an ordinary one, whose most is ``most``."""
+    leaves = leavings.leaves_of(power)
+    shaped = ((_s(power.get("shape")) or "one") != "one" or _s(power.get("condition")) in DENYING
+              or leaves is not None and leaves.wide)
     does = int(power.get("damage_max") or 0)
     left = max(0, points.foes({**row, "status_effects": []}) - price_of(power))
     heavy = does > 0 and does + points.worst_turn(row, most=left) > most
@@ -96,7 +98,8 @@ def as_power(power: Mapping[str, Any], number: int = 0) -> Power:
     return Power(ability_id=f"foe-power-{number + 1}", name=_s(power.get("name")), source=_s(power.get("power")),
                  carrier=ITSELF if int(power.get("damage_max") or 0) > 0 else "", harm=_s(power.get("harm")), shape=shape,
                  squares=AREA_REACH.get(shape) or int(power.get("range") or REACH),
-                 strength=max(1, int(power.get("strength") or 1)), condition=_s(power.get("condition")))
+                 strength=max(1, int(power.get("strength") or 1)), condition=_s(power.get("condition")),
+                 leaves=leavings.leaves_of(power), pushes=leavings.pushes_of(power))
 
 
 # -- what a target allows ------------------------------------------------------------------------------------------------
@@ -115,6 +118,31 @@ def lands(target: Mapping[str, Any], power: Mapping[str, Any], *, quick: bool = 
     if quick and not int(power.get("damage_max") or 0):
         return not afflictions.has(target, kind) and kind not in _d(target.get("recovering"))
     return True
+
+
+def strikes(power: Mapping[str, Any]) -> bool:
+    """Whether a foe's power hits anybody as it is used: one that only leaves something on the ground doesn't."""
+    return int(power.get("damage_max") or 0) > 0 or bool(_s(power.get("condition"))) or leavings.pushes_of(power) > 0
+
+
+def _would_do(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, power: Mapping[str, Any]) -> bool:
+    """Whether a power is worth using on somebody: some part of it lands on them, or it sends them back, or it lays
+    something under them, which only squares allow (fight-tactics.md, 12). One that strikes leaves nothing under its
+    user's own."""
+    target, leaves = participant(dict(combat), target_id), leavings.leaves_of(power)
+    quick = not power.get("prepared")
+    if not strikes(power):
+        return laying.worth_laying(combat, ground, foe_id, leaves, target_id)
+    if quick and laying.on_their_own(combat, ground, foe_id, laying.squares_on(combat, ground, foe_id, leaves, target_id)):
+        return False
+    return lands(target, power, quick=quick) or _only_moves(combat, foe_id, target, power)
+
+
+def _only_moves(combat: Mapping[str, Any], foe_id: str, target: Mapping[str, Any], power: Mapping[str, Any]) -> bool:
+    """Whether a power that does nothing but send somebody back would move this one: on squares, one no bigger."""
+    return (leavings.pushes_of(power) > 0 and not int(power.get("damage_max") or 0) and not _s(power.get("condition"))
+            and distance.on_the_grid(combat)
+            and distance.size_of(target) <= distance.size_of(participant(dict(combat), foe_id)))
 
 
 def reaches(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, power: Mapping[str, Any]) -> bool:
@@ -138,7 +166,7 @@ def first(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, *
         return None
     return next((number for number, power in enumerate(powers_of(row))
                  if bool(power.get("prepared")) == prepared and not power.get("resting")
-                 and (prepared or price_of(power) <= left) and lands(target, power, quick=not prepared)
+                 and (prepared or price_of(power) <= left) and _would_do(combat, ground, foe_id, target_id, power)
                  and (beside or reaches(combat, ground, foe_id, target_id, power))
                  and not (prepared and _on_its_own(combat, ground, foe_id, target_id, power))), None)
 
@@ -146,7 +174,10 @@ def first(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, *
 def _on_its_own(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, power: Mapping[str, Any]) -> bool:
     """Whether the squares an area would take hold one of its user's own side now: it is not begun then
     (fight-tactics.md, 11)."""
-    cells = {tuple(cell) for cell in _l(_locks(combat, ground, foe_id, target_id, power).get("squares"))}
+    kept = _locks(combat, ground, foe_id, target_id, power)
+    if laying.on_their_own(combat, ground, foe_id, _cells(kept.get("lies"))):
+        return True
+    cells = _cells(kept.get("squares"))
     if not cells:
         return False
     foe = distance.is_foe(combat, foe_id)
@@ -160,7 +191,7 @@ def cheapest_beside(combat: Mapping[str, Any], foe_id: str, target_id: str) -> i
     if afflictions.has(row, "silenced"):
         return 0
     return min((price_of(power) for power in powers_of(row) if not power.get("prepared") and not power.get("resting")
-                and lands(target, power, quick=True)), default=0)
+                and (lands(target, power, quick=True) or _only_moves(combat, foe_id, target, power))), default=0)
 
 
 def before_the_hero(combat: Mapping[str, Any], foe_id: str) -> bool:
@@ -209,13 +240,22 @@ def _named(combat: Mapping[str, Any], foe_id: str, target_id: str, shape: str) -
 
 def _locks(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, power: Mapping[str, Any]) -> dict[str, Any]:
     """What a prepared power will strike: an area on the map its squares, whoever it is aimed at; anything else those it
-    names."""
+    names. Where it leaves something, that lies on squares settled now as well (``lies``), and ``squares`` are all of
+    them: whoever stays there is in one or the other."""
     shape = _s(power.get("shape")) or "one"
+    lies = laying.squares_on(combat, ground, foe_id, leavings.leaves_of(power), target_id)
+    left = {"lies": [list(cell) for cell in sorted(lies)]} if lies else {}
     if shape != "one" and ground is not None and distance.on_the_grid(combat):
         squares = AREA_REACH.get(shape) or int(power.get("range") or REACH)
         cells, middle = ground.area_of(combat, foe_id, shape, squares, target=target_id)
-        return {"squares": [list(cell) for cell in sorted(cells)], **({"middle": list(middle)} if middle else {})}
-    return {"names": [target_id] if shape == "one" else _named(combat, foe_id, target_id, shape)}
+        return {"squares": [list(cell) for cell in sorted(cells | lies)], **({"middle": list(middle)} if middle else {}),
+                **({"struck": [list(cell) for cell in sorted(cells)]} if lies - cells else {}), **left}
+    return {"names": [target_id] if shape == "one" else _named(combat, foe_id, target_id, shape),
+            **({"squares": left["lies"], **left} if left else {})}
+
+
+def _cells(rows: Any) -> set[tuple[int, int]]:
+    return {(int(cell[0]), int(cell[1])) for cell in _l(rows)}
 
 
 def locked(combat: Mapping[str, Any], actor_id: str) -> set[tuple[int, int]]:
@@ -271,10 +311,12 @@ def struck_when_it_comes(combat: Mapping[str, Any], ground: Any, foe_id: str) ->
     row = participant(dict(combat), foe_id)
     kept = preparing(row)
     power = powers_of(row)[int(kept.get("power") or 0)]
-    if "squares" in kept:
+    if not strikes(power):
+        return []
+    if "squares" in kept and "names" not in kept:
         if ground is None:
             return []
-        cells, middle, aimed = {tuple(cell) for cell in _l(kept["squares"])}, kept.get("middle"), _s(kept.get("target_id"))
+        cells, middle, aimed = _cells(kept.get("struck") or kept["squares"]), kept.get("middle"), _s(kept.get("target_id"))
         inside = {one: body for one, body in ground.bodies(combat).items() if one != foe_id and not cells.isdisjoint(body)}
         whole = aimed if aimed in inside and (not middle or tuple(middle) in inside[aimed]) else ""
         order = [one for one in (*distance.for_the_hero(combat), *living_actor_ids(dict(combat), "enemy")) if one in inside]
@@ -363,13 +405,16 @@ def laid(combat: dict[str, Any], ground: Any) -> None:
 
 def off_the_grid(combat: dict[str, Any]) -> None:
     """The fight leaves the map for good, and nobody can say any longer who stands where: an area that had its squares
-    comes to nothing. What was locked by name stays so."""
+    comes to nothing, and so does what would only lie on the ground. What was locked by name stays so."""
     for foe_id, row in _d(combat.get("participants")).items():
-        if "squares" in preparing(_d(row)):
+        kept = preparing(_d(row))
+        if "names" in kept and strikes(powers_of(_d(row))[int(kept.get("power") or 0)]):
+            row["preparing"] = {key: value for key, value in kept.items() if key not in {"squares", "lies"}}
+        elif "squares" in kept:
             broke(combat, foe_id, "grid")
 
 
 __all__ = ["AT_LEAST", "AT_MOST", "SCATTERED_AT", "any_prepared", "as_power", "before_the_hero", "begin", "begins",
-           "broke", "cheapest_beside", "fell_back", "fighting_for_the_hero", "first", "hurt", "in_the_open", "joined", "laid", "lands", "locked",
-           "off_the_grid", "powers_of", "preparing", "price_of", "reaches", "rests", "scattered", "struck",
-           "struck_when_it_comes", "told_to_stay", "top", "turn_over"]
+           "broke", "cheapest_beside", "fell_back", "fighting_for_the_hero", "first", "hurt", "in_the_open", "joined",
+           "laid", "lands", "locked", "off_the_grid", "powers_of", "preparing", "price_of", "reaches", "rests",
+           "scattered", "strikes", "struck", "struck_when_it_comes", "told_to_stay", "top", "turn_over"]

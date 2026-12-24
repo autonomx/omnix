@@ -179,6 +179,9 @@ export function RpgGridKey({ palette, tactical }: { palette: RpgGridTerrainRule[
           </>
         ) : null}
         {tactical.locked?.length ? <li><i className="rpg-grid-swatch rpg-grid-swatch-threatened" aria-hidden="true" />Struck when a gathered power is let loose</li> : null}
+        {tactical.ground?.some((one) => one.kind === 'barrier') ? <li><i className="rpg-grid-swatch rpg-grid-swatch-barrier" aria-hidden="true" />A barrier: nobody walks through it</li> : null}
+        {tactical.ground?.some((one) => one.kind === 'hazard') ? <li><i className="rpg-grid-swatch rpg-grid-swatch-hazard" aria-hidden="true" />Harms whoever is on it</li> : null}
+        {tactical.squares?.some((one) => one.harm) ? <li><span className="rpg-grid-harms-key" aria-hidden="true">▲</span>The way there leads through what harms you</li> : null}
         <li><i className="rpg-grid-swatch rpg-grid-swatch-remembered" aria-hidden="true" />Seen before, not in view</li>
         <li><i className="rpg-grid-swatch rpg-grid-swatch-unknown" aria-hidden="true" />Unexplored</li>
         <li><span className="rpg-grid-portal-key" aria-hidden="true">⇲</span>Exit to another map</li>

@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l
-from app.apps.rpg.rules.combat import afflictions, distance, nerve, points
+from app.apps.rpg.rules.combat import afflictions, distance, ground_harm, leftovers, nerve, points
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.runtime_core import participant
 
@@ -68,9 +68,10 @@ def as_it_flees(simulation: Mapping[str, Any], combat: dict[str, Any], condition
 def goes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Conditions, ground: Any, actor_id: str,
          path: Iterable[Cell], blows: list[dict[str, Any]], *, stoops: int | None = None) -> tuple[Cell, ...]:
     """Somebody other than the hero walks over the map. Whoever's reach a step leaves strikes before it is taken: a foe
-    makes its next turn's blows, and one of the hero's side gives a free one. A walker brought down lies where they
-    were. ``stoops``: from which square on a big one goes stooping (section 9). How far they came."""
-    path, row = tuple(path), participant(combat, actor_id)
+    makes its next turn's blows, and one of the hero's side gives a free one. What burns on a square harms them as they
+    come onto it (section 12). A walker brought down lies where they were. ``stoops``: from which square on a big one
+    goes stooping (section 9). How far they came."""
+    path, row, burns = tuple(path), participant(combat, actor_id), bool(leftovers.hazards(combat))
     foe = distance.is_foe(combat, actor_id)
 
     def stands(at: int) -> None:
@@ -100,6 +101,13 @@ def goes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Cond
             if not distance.in_the_fight(row):
                 ground.read(combat)
                 return went(step)
+        if burns:
+            stands(step)
+            if ground_harm.burn(simulation, combat, ground, actor_id, blows):
+                blows.extend(nerve.tested(combat))
+                if not distance.in_the_fight(row):
+                    ground.read(combat)
+                    return went(step + 1)
     stands(len(path) - 1)
     ground.read(combat)
     return went(len(path))

@@ -98,6 +98,8 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
     effect = ability_use.in_fight(ability)
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     against = effect.strikes or effect.aimed
+    if not fighting and effect.only_leaves:  # whoever it is aimed at: it is for a fight's ground (fight-tactics.md, 12)
+        return Resolution([next_turn(session)], [ability_use.gives_nothing(session, ability)], refused=True, told=False)
     if not fighting and against and not planned.second_target_id:
         return Resolution([next_turn(session)], [f"{_s(ability.get('name'))} needs a foe to aim at."], refused=True,
                           told=False)
@@ -122,7 +124,7 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
              *([ability_use.STORY_ONLY] if held_abilities.uses(ability).story else []), *held_abilities.told(spent)]
     done = fought(session, "ability", after=paid, spent=spent, said=begun, target_ref=planned.second_target_id,
                   ability=effect, ability_name=_s(ability.get("name")), cost=ability_use.price(ability, blow_price(simulation)),
-                  to=square_said(planned.slots.square), confirmed=planned.catching)
+                  to=square_said(planned.slots.square), turned=planned.slots.turned, confirmed=planned.catching)
     if done is None:  # aimed at something that cannot be fought
         return Resolution([next_turn(session)], [f"There is nothing here to aim {_s(ability.get('name'))} at."],
                           refused=True, told=False)

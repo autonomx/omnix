@@ -3,13 +3,14 @@ import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ApiError } from '../../api/errors';
 import { rpgTacticalGridClient, type RpgTacticalResult } from './api/rpgTacticalGridClient';
 import { RpgActionPoints, RpgShotsLeft } from './RpgActionPoints';
-import { holdHere, RpgGridAim, RpgGridOrders, useRpgGridAim, useRpgGridMode } from './RpgGridOrders';
+import { aimingKey, holdHere, RpgGridAim, RpgGridOrders, useRpgGridAim, useRpgGridMode } from './RpgGridOrders';
 import { RpgGridKey, RpgGridRoster, RpgGridTurn, type RpgGridAsk } from './RpgGridTurn';
 import {
   actorLabel,
   actorsByCell,
   cellKey,
   gridCells,
+  groundByCell,
   type RpgGridActor,
   type RpgGridCell,
   type RpgGridPoint,
@@ -21,6 +22,7 @@ import { RpgGridMinimap } from './RpgGridMinimap';
 import { DrawnRoomArt, drawnThingsByCell, drawnViewBox, useDrawnRoom, useGridArtSource, type DrawnThing } from './RpgTacticalGridArt';
 import { RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
+import { useAimedByCard } from './rpgGridAiming';
 import { recordRpgTurnOffers } from './rpgTurnOffers';
 import { showRpgTurnCharacter } from './rpgTurnUiStore';
 import type { RpgDiceRollPreview, RpgRollOfferPreview } from './rpgUiTypes';
@@ -84,6 +86,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const reachable = new Map<string, RpgGridSquare>((yourTurn ? tactical.squares ?? [] : []).map((square) => [cellKey(square.cell), square]));
   // The squares a gathered power will strike, by what it is called (powers.md, 7).
   const threatened = new Map<string, string>((tactical.locked ?? []).flatMap((power) => power.cells.map((cell): [string, string] => [cellKey(cell), power.name])));
+  const lying = groundByCell(tactical.ground);
   const hostile = new Set(tactical.hostile_actor_ids ?? []);
   const allies = new Set(tactical.ally_actor_ids ?? []);
   const actors = view?.projection.actors.filter((actor) => !actor.hidden) ?? [];
@@ -96,6 +99,10 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const mode = useRpgGridMode(tactical, Boolean(onCommand) && !compact);
   const aim = useRpgGridAim(mode, queryKey, view?.campaign_revision ?? 0, actors,
     (aiming) => rpgTacticalGridClient.observe(mapInstanceId, playerActorId, aiming));
+  useAimedByCard(tactical, Boolean(onCommand) && !compact, (id) => {  // a card that wants a place is aimed here
+    mode.aim(id);
+    boardRef.current?.focus();
+  });
   const walking = !mode.member && !mode.power;
   const holdable = new Set((mode.member?.may_hold ?? []).map(cellKey));
   /** A turn sent from the grid; the hero's orders to a companion leave the companion chosen, everything else ends it. */
@@ -197,11 +204,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
     holdHere(command, mode.member.actor_id, nameOf(mode.member.actor_id), point);
     return true;
   };
-  const letGo = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !mode.end()) return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
+
   const onBoardKey = (event: KeyboardEvent<SVGSVGElement>) => {
     const current = selected ?? player?.cell ?? [0, 0];
     const step: Record<string, RpgGridPoint> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -236,7 +239,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
       </defs>
       {drawn ? <DrawnRoomArt cell={CELL} definition={drawn} /> : null}
       <RpgGridCells cells={cells} drawn={Boolean(drawn)} holdable={holdable} reachable={walking ? reachable : NOWHERE} selectedKey={selectedKey}
-        covered={aim.covered} onPoint={aim.point} spots={aim.spots} thingAt={thingAt} threatened={threatened} onHover={compact ? (cell) => setHovered(cellCaption(cell)) : undefined}
+        covered={aim.covered} onPoint={aim.point} spots={aim.spots} thingAt={thingAt} threatened={threatened} lying={lying} onHover={compact ? (cell) => setHovered(cellCaption(cell)) : undefined}
         onCell={compact ? undefined : (point) => {
           choose(point);
           send(point);
@@ -272,7 +275,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   );
 
   return (
-    <section className="rpg-grid" aria-label="Local tactical map" onKeyDown={letGo}>
+    <section className="rpg-grid" aria-label="Local tactical map" onKeyDown={(event) => aimingKey(event, mode)}>
       <header className="rpg-grid-status">
         <span className={`rpg-grid-mode${tactical.combat_active ? ' rpg-grid-mode-combat' : ''}`}>{tactical.combat_active ? `Combat · round ${tactical.round ?? 1}` : 'Exploration'}</span>
         <strong>{statusLabel}</strong>
@@ -288,7 +291,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
           onCommand={command} onDone={done} />
       ) : null}
       {mode.power && command ? (
-        <RpgGridAim aim={aim} power={mode.power} playerActorId={playerActorId} target={mode.target} onTarget={mode.aimAt} onCommand={command} onCancel={done}
+        <RpgGridAim aim={aim} power={mode.power} playerActorId={playerActorId} target={mode.target} onTarget={mode.aimAt} onTurn={mode.turn} onCommand={command} onCancel={done}
           reaches={aim.reaches?.map((id) => ({ id, name: id === playerActorId ? 'Yourself' : nameOf(id) }))} />
       ) : null}
       <div className="rpg-grid-layout">
@@ -297,7 +300,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
           <section className="rpg-grid-card" aria-label="Selected cell">
             {selectedCell ? (
               <RpgGridSelectedCell cell={selectedCell} nameOf={nameOf} shoots={Boolean(tactical.shoots)} square={walking ? selectedSquare : null}
-                thing={selectedThing} threat={threatened.get(selectedKey)} who={selectedActor ? nameOf(selectedActor.actor_id) : ''}
+                thing={selectedThing} threat={threatened.get(selectedKey)} lying={lying.get(selectedKey)} who={selectedActor ? nameOf(selectedActor.actor_id) : ''}
                 onWalk={!asked && canMoveTo(selectedCell.point) ? () => move.mutate({ destination: selectedCell.point }) : undefined} />
             ) : <p className="rpg-grid-hint">Select a cell to see its terrain, area and exits.</p>}
             {yourTurn && walking ? (

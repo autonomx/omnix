@@ -1,6 +1,6 @@
 """What the choice of one of the hero's powers says beside its price and its pool (docs/rpg/design/powers.md, section 3):
 the things it asks for and whether the hero has them, what is left of its uses, the health it would take, how it is had
-and what it risks. Pure.
+and what it risks; and of one they have, why it would do nothing now (fight-tactics.md, 12). Pure.
 """
 from __future__ import annotations
 
@@ -27,8 +27,10 @@ def card(document: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, A
     health, risks = ability_use.health_owed(document, ability), risk.words(simulation, ability)
     said = [HAD_BY[way] for way in ways if way in HAD_BY]
     clash = missed(simulation, contract.working_of(ability)[1])
+    held = _s(ability.get("ability_id")) in {_s(row.get("ability_id")) for row in ability_use.known(document)}
+    refused = ability_use.gives_nothing(document, ability) if held else ""
     law = forbidden.known_law(simulation, contract.power_of(ability), _s(_d(_sections.player_state_of(simulation)).get("location_id")))
-    return {**things.carried(simulation, ability), **({"law": law} if law else {}),
+    return {**things.carried(simulation, ability), **({"law": law} if law else {}), **({"refused": refused} if refused else {}),
             **({"uses_per": per, "uses_most": most, "uses_left": max(0, most - paying.used(document, ability))} if most else {}),
             **({"clash": clash} if clash else {}), **({"health": health} if health else {}), **({"had_by": said} if said else {}), **({"risks": risks} if risks else {})}
 

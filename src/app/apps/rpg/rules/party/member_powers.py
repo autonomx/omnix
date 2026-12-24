@@ -19,24 +19,27 @@ from app.apps.rpg.rules.routines import clock
 
 # calling: what a power does that they may learn; none of the five trades is a mage's or a healer's (Q-765)
 FITS: dict[str, frozenset[str]] = {
-    "guard": frozenset({"strikes", "weakens"}),
+    "guard": frozenset({"strikes", "weakens", "shields"}),
     "scout": frozenset({"weakens", "finds"}),
     "guide": frozenset({"finds", "mends"}),
     "merchant": frozenset({"opens", "finds"}),
-    "scholar": frozenset({"strikes", "weakens", "finds", "mends", "opens"}),
+    "scholar": frozenset({"strikes", "weakens", "finds", "mends", "opens", "shields", "leaves"}),
     "": frozenset({"mends", "weakens"}),
 }
 
 
 def does(ability: Mapping[str, Any]) -> frozenset[str]:
-    """What a power does, of the five things a calling may learn."""
+    """What a power does, of the things a calling may learn: ``shields`` is a barrier it leaves on a fight's ground and
+    ``leaves`` a hazard (fight-tactics.md, 12)."""
     power = contract.power_of(ability)
     if power is None:
         return frozenset()
     heals = any(_s(op.get("op")) == "resource_delta" and _s(op.get("resource")) == "hp" and (contract.number(op.get("amount")) or 0) > 0
                 for op in map(_d, _l(ability.get("effect_ops"))))
     found = {"strikes": power.strikes, "weakens": contract.aimed_at_a_foe(ability) and not power.strikes,
-             "finds": bool(power.finds), "opens": bool(power.opens), "mends": heals or bool(contract.clears(ability))}
+             "finds": bool(power.finds), "opens": bool(power.opens), "mends": heals or bool(contract.clears(ability)),
+             "shields": power.leaves is not None and power.leaves.barrier,
+             "leaves": power.leaves is not None and power.leaves.hazard}
     return frozenset(name for name, does_it in found.items() if does_it)
 
 

@@ -12,6 +12,7 @@ from app.apps.rpg.rules.combat.points import BASE, FOE_LEAST, FOE_MOST, PRICE_LE
 from app.apps.rpg.rules.combat.tactics import TACTICS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
+from app.apps.rpg.rules.powers import leavings
 from app.apps.rpg.rules.powers.contract import AREA_REACH, OWN_PRICE, REACH_MOST, SOURCES
 from app.apps.rpg.rules.powers.harm import HarmKind
 
@@ -68,6 +69,7 @@ class CreatureAttack(_Section):
     damage_max: int = Field(ge=1, le=200)
     a_turn: int | None = Field(default=None, ge=1, le=7)
     mode: Literal["blow", "shot"] = "blow"
+    pushes: int | None = Field(default=None, ge=1, le=leavings.PUSH_MOST)  # the squares it sends back whoever it hits
 
     @model_validator(mode="after")
     def _range(self) -> "CreatureAttack":
@@ -76,9 +78,35 @@ class CreatureAttack(_Section):
         return self
 
 
+class CreatureLeaves(_Section):
+    """What a creature's power leaves on the ground of a fight (fight-tactics.md, 12). Only a hazard: a barrier is an
+    author's slip, told by its own code (``creature_findings``)."""
+
+    kind: Literal[leavings.KINDS]
+    turns: int | None = Field(default=None, ge=1, le=leavings.TURNS_MOST)
+    squares: Literal["one", "burst"] | int | None = None
+    health: int | None = Field(default=None, ge=leavings.HEALTH_LEAST, le=leavings.HEALTH_MOST)
+    sight: bool | None = None
+    harm: HarmKind | None = None
+    damage_min: int | None = Field(default=None, ge=1, le=leavings.HARM_LIMIT)
+    damage_max: int | None = Field(default=None, ge=1, le=leavings.HARM_LIMIT)
+
+    @model_validator(mode="after")
+    def _hazard(self) -> "CreatureLeaves":
+        if self.kind == leavings.HAZARD:
+            if self.harm is None:
+                raise ValueError("creature_hazard_names_no_harm")
+            if isinstance(self.squares, int):
+                raise ValueError("creature_hazard_is_one_square_or_a_burst")
+            if (self.damage_min or leavings.HARM_LEAST) > (self.damage_max or leavings.HARM_MOST):
+                raise ValueError("creature_hazard_damage_max_below_min")
+        return self
+
+
 class CreaturePower(_Section):
     """One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it
-    does (harm of a kind, a condition, or both; its damage as written is all of it) and the turns it rests after."""
+    does (harm of a kind, a condition, or both; its damage as written is all of it; a push, or what it leaves on the
+    ground: fight-tactics.md, 12) and the turns it rests after."""
 
     name: str = Field(min_length=1, max_length=80)
     power: PowerSource
@@ -91,10 +119,12 @@ class CreaturePower(_Section):
     condition: PowerCondition | None = None
     strength: int | None = Field(default=None, ge=1, le=STRENGTH_MOST)  # of its condition; by its level when left out
     rest: int = Field(default=0, ge=0, le=6)
+    pushes: int | None = Field(default=None, ge=1, le=leavings.PUSH_MOST)
+    leaves: CreatureLeaves | None = None
 
     @model_validator(mode="after")
     def _whole(self) -> "CreaturePower":
-        if self.damage_max is None and self.condition is None:
+        if self.damage_max is None and self.condition is None and self.pushes is None and self.leaves is None:
             raise ValueError("creature_power_does_nothing")
         if (self.damage_max is None) != (self.harm is None):
             raise ValueError("creature_power_damage_and_its_kind_go_together")

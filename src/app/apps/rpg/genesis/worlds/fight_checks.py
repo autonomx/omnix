@@ -10,6 +10,7 @@ from app.apps.rpg.rules.combat.distance import PACES, REACHES, SIZE_WORDS, SIZES
 from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.combat.tactics import TACTICS
 from app.apps.rpg.rules.ecology import SITE_KINDS
+from app.apps.rpg.rules.powers import leavings
 
 from .intrigue_checks import _rows_of
 from .lore_sections import _KINDS, _of_kind
@@ -61,16 +62,23 @@ def _says(row: Mapping[str, Any], words: tuple[tuple[str, tuple[Any, ...]], ...]
     return any(not isinstance(row.get(key), (bool, list, dict)) and row.get(key) in allowed for key, allowed in words)
 
 
+def _on_the_ground(row: Mapping[str, Any]) -> bool:
+    """Whether an ability, a creature's power or its attack leaves something or pushes (fight-tactics.md, 12)."""
+    return leavings.leaves_of(row) is not None or leavings.pushes_of(row) > 0
+
 
 def uses_fight_tactics(data: Any) -> bool:
-    """Whether a world's exported data has any of these fields. It looks in the rows of creatures and people, and not for
-    a word anywhere: ``size`` and ``pace`` stand in many others."""
+    """Whether a world's exported data has any of these fields. It looks in the rows of creatures and people, of their
+    powers and attacks and of the growth tree's abilities, and not for a word anywhere: ``size`` and ``pace`` stand in
+    many others."""
     for section, row in _rows_of(data):
         kind = str(row.get("kind") or "")
         if section in ("bestiary", "threats") or _of_kind(kind, _KINDS["bestiary"]):
             if _says(row, _LORE_WORDS) or any(_says(one, _OF_FIGHTS) for one in [
                     row, *map(_mapping, _rows(row.get("phases")))]):
                 return True
+        if section in ("powers", "attacks", "abilities") and _on_the_ground(row):
+            return True
         if (section == "characters" or _of_kind(kind, _KINDS["characters"])) and _says(row, _OF_FIGHTS[:1]):
             return True
     return False

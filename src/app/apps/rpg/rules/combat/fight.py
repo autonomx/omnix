@@ -45,7 +45,9 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.combat import companion_powers, distance, foe_powers, habits, hero_acts, hero_turn, points, quickened, shots, ways_out
+from app.apps.rpg.rules.combat import (
+    companion_powers, distance, foe_powers, habits, hero_acts, hero_leaves, hero_turn, leftovers, points, quickened, shots, ways_out,
+)
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, downed, lasting, sickened, taken_in
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE
@@ -200,7 +202,7 @@ def _party_as_it_stands(simulation: Mapping[str, Any], combat: dict[str, Any]) -
 
 def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = "", turn_key: str = "",
           ability: FightEffect | None = None, ability_name: str = "", cost: int = points.USE_ITEM, thing: str = "",
-          a_turn: int = 0, to: tuple[int, int] | None = None, confirmed: Sequence[str] = (),
+          a_turn: int = 0, to: tuple[int, int] | None = None, turned: str = "", confirmed: Sequence[str] = (),
           costs: Callable[[Mapping[str, Any]], Sequence[int]] | None = None, field: Any = None, said: Sequence[str] = (),
           parley: Literal["persuade", "intimidate"] = "persuade", weakness: str = "",
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
@@ -219,7 +221,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     ``rearms``: it changed what is in their hands. ``harm`` is a thrown bomb's damage, ``thing`` its name.
 
     ``field`` is the hero's map (``world/tactical_field.TacticalField``) when the fight is on one: ``step`` walks to a
-    square (``to``), and a way that leaves foes who would strike is refused, to be asked first, unless those foes are
+    square (``to``), a power is aimed at one (``turned``: which way a barrier runs from it), and a way that leaves foes who would strike is refused, to be asked first, unless those foes are
     ``confirmed`` (edge-reactions-and-sustain.md, 3.5).
 
     A wayside encounter's fight (encounters.md) starts with its ``band`` of foes (their rows, as ``person_in_fight``
@@ -351,11 +353,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             rearmed(simulation, combat)
         reason = ""
     undone: list[dict[str, Any]] = []
+    left: list[str] = []
     if field is None and distance.on_the_grid(combat):
+        left = leftovers.left_behind(combat)
         distance.leave_the_grid(combat)  # the map can't be had: from here on it is fought in text
         undone = foe_powers.scattered(combat)
     scene = Scene(simulation=simulation, combat=combat, conditions=conditions, turn_key=turn_key, ground=field,
-                  opening=not fighting, confirmed=tuple(confirmed), said=list(said), report={
+                  opening=not fighting, confirmed=tuple(confirmed), said=[*left, *said], report={
                       "earlier_turns": undone, "other_turns": [], "parting_blows": [], "foe_ids": [],
                       **({"reason": reason} if reason else {})},
                   # The hero's rolls, as their dice show them (dice.md): initiative as the fight begins, then the action's.
@@ -368,11 +372,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         # those who act before the hero's turn, and over a hero who is down everyone, to the fight's end
         before, scene.ended = until_hero(simulation, combat, conditions, ground=scene.ground if scene.on_map else None)
         scene.report["earlier_turns"] += before
+        _carried(scene)
         _settled(scene)
     guards: list[StateChange] = []
     if not scene.ended:
         refused = _acts(scene, action, target_ref=target_ref, ability=ability, ability_name=ability_name, parley=parley,
-                        weakness=weakness, cost=cost, thing=thing, a_turn=a_turn, to=to, guards=guards, harm=harm)
+                        weakness=weakness, cost=cost, thing=thing, a_turn=a_turn, to=to, turned=turned, guards=guards, harm=harm)
         if refused:
             return FightTurn([], [refused], refused=True, minutes=0, asks=scene.asks, catching=scene.catching)
     if not scene.ended and action != "confront" and not scene.over:  # brought down as they walked, the hero's turn is over
@@ -384,11 +389,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     turn = {} if still_open else hero_turn.end(combat)
     if not still_open and not scene.ended:  # everyone else, each with a turn of their own
         begun: list[dict[str, Any]] = []
-        scene.ended = advance(scene.simulation, combat, begun)
+        scene.ended = advance(scene.simulation, combat, begun, ground=scene.ground if scene.on_map else None)
         if not scene.ended:
             others, scene.ended = until_hero(scene.simulation, combat, conditions,
                                              ground=scene.ground if scene.on_map else None)
             begun += others
+        _carried(scene)
         _settled(scene)
         scene.report["other_turns"] = begun
     scene.read()  # whoever fell gives up their square
@@ -400,6 +406,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         return told
     let, lines = gave_up_in.left_over(simulation, but=[*settled, *_struck(regard)])  # before the record is written over
     return replace(told, changes=[*let, *told.changes], lines=[*lines, *told.lines]) if let else told
+
+
+def _carried(scene: Scene) -> None:
+    """The hero stands where the others' blows have pushed them, which is part of their way (fight-tactics.md, 12)."""
+    if scene.ground is not None:
+        scene.ground = scene.ground.carried()
 
 
 def _struck(regard: Sequence[StateChange]) -> list[str]:
@@ -447,8 +459,8 @@ def _not_now(simulation: Mapping[str, Any], existing: Mapping[str, Any], action:
 
 
 def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | None, ability_name: str, parley: str,
-          weakness: str, cost: int, thing: str, a_turn: int, to: tuple[int, int] | None, guards: list[StateChange],
-          harm: Mapping[str, int] | None) -> str:
+          weakness: str, cost: int, thing: str, a_turn: int, to: tuple[int, int] | None, turned: str,
+          guards: list[StateChange], harm: Mapping[str, int] | None) -> str:
     """The hero's action, applied and paid for; why it can't be done, or ""."""
     combat = scene.combat
     if action == "confront":
@@ -468,6 +480,8 @@ def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | 
         return hero_acts.step(scene, to)
     if action in {"fall_back", "step_clear"}:
         return hero_acts.get_clear(scene, to=to, party=action == "fall_back")
+    if action == "ability" and ability and ability.only_leaves:
+        return hero_leaves.lays(scene, target_ref, ability, name=ability_name, price=cost, to=to, turned=turned)
     if action == "ability":
         refusal = hero_acts.ability(scene, target_ref, ability or FightEffect(), name=ability_name, price=cost, to=to)
         foe = participant(combat, _s(scene.report.get("aimed_at")))
@@ -535,7 +549,10 @@ def _joined(scene: Scene, *, leaving: bool = False) -> None:
     fight leaves it for good."""
     if not scene.on_map:
         return
+    left = leftovers.left_behind(scene.combat) if leaving else []
     scene.ground.enter(scene.combat, role_of=lambda npc_id: member_role_of(scene.simulation, npc_id), leaving=leaving)
+    if not distance.on_the_grid(scene.combat):
+        scene.said.extend(left)
     scene.read()
 
 

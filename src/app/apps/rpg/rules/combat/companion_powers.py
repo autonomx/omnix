@@ -2,7 +2,8 @@
 their turn, or by the hero's order, on whom, and what comes of it. One a turn, each once in a fight (``powers_used`` on
 their row), paid for in points; what an area catches goes by who stands beside whom. On the map (``ground``) a power goes
 as far as its range and their sight from the square they stand on (fight-tactics.md, 8), and an area by its squares
-(11); who walks for one is ``members``'.
+(11); who walks for one is ``members``'. One that leaves something lies on squares, so it is for a map (12): fire they
+lay by themselves, a barrier only when the hero tells them to.
 
 What they may have is ``rules/party/member_powers``'; the blow is the fight's own (``blows``)."""
 from __future__ import annotations
@@ -14,7 +15,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import MemberPowerUsed, StateChange
 from app.apps.rpg.rules import ability_use, rolls
-from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, shooting
+from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, ground_harm, laying, shooting
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import blow_price, member_accuracy, member_power_dice, member_shoots
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, living_party_ids, participant
@@ -47,6 +48,15 @@ class Use:
         return self.effect.power is not None and (self.effect.strikes or self.effect.aimed)
 
     @property
+    def lays(self) -> bool:
+        """Whether laying something on the ground is all it does."""
+        return self.effect.only_leaves
+
+    @property
+    def barrier(self) -> bool:
+        return self.effect.leaves is not None and self.effect.leaves.barrier
+
+    @property
     def mends(self) -> bool:
         return not self.aimed and bool(self.effect.heal or self.effect.clears)
 
@@ -68,7 +78,8 @@ def left_to_them(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor
             for ability in member_powers.held(simulation, actor_id)
             if not member_powers.turned_on_them(simulation, actor_id, _s(ability.get("ability_id")))
             and not things.missing(simulation, ability, actor_id)]
-    return [use for use in uses if use.ability_id not in spent and (use.aimed or use.mends)
+    squares = distance.on_the_grid(combat)
+    return [use for use in uses if use.ability_id not in spent and (use.aimed or use.mends or use.lays and squares)
             and (points is None or use.price <= points)]
 
 
@@ -117,6 +128,10 @@ def can_strike(combat: Mapping[str, Any], actor_id: str, target_id: str, use: Us
         caught = _caught(combat, ground, actor_id, target_id, power)
         if caught.ours or target_id not in caught.struck:
             return False
+    if use.lays:
+        return laying.worth_laying(combat, ground, actor_id, power.leaves, target_id)
+    if laying.on_their_own(combat, ground, actor_id, laying.squares_on(combat, ground, actor_id, power.leaves, target_id)):
+        return False
     return not power.harm or harm.stance(foe, power.harm) != "untouched"
 
 
@@ -159,6 +174,7 @@ def _by_themselves(combat: Mapping[str, Any], actor_id: str, role: str, target_i
     preparing = [foe for foe in foes if foe_powers.preparing(participant(dict(combat), foe))]
     strikes = [use for use in uses if use.aimed and use.effect.strikes]
     others = [use for use in uses if use.aimed and not use.effect.strikes]
+    fires = [use for use in uses if use.lays and not use.barrier]
     yield from ((use, hurt) for use, hurt in mending(combat, uses) if not out_of_range(combat, actor_id, hurt, use, ground))
     for use in strikes:
         power = use.effect.power
@@ -176,6 +192,7 @@ def _by_themselves(combat: Mapping[str, Any], actor_id: str, role: str, target_i
         most = sorted((foe for foe in foes if can_strike(combat, actor_id, foe, use, ground) and weakens(combat, foe, use)),
                       key=lambda foe: -int(participant(dict(combat), foe).get("hp") or 0))
         yield from ((use, foe) for foe in most[:1])
+    yield from ((use, target_id) for use in fires if target_id in foes and can_strike(combat, actor_id, target_id, use, ground))
 
 
 def needs_it(combat: Mapping[str, Any], actor_id: str, use: Use) -> bool:
@@ -194,6 +211,8 @@ def on_whom(combat: Mapping[str, Any], actor_id: str, use: Use, named: str, targ
     """Whom a power the hero ordered goes to: the one named, else the one of the party worst hurt, or the first foe it
     reaches, the one they would go for before the others; "" when there is nobody it could do anything for or to. One
     that mends is walked for (``members``), so how far off its one stands is not asked here."""
+    if use.barrier:  # before whom, or against which foe
+        return (named or "player") if shields(combat, actor_id, use, named, ground)[0] else ""
     if use.mends:
         party = living_party_ids(dict(combat))
         if named:
@@ -202,6 +221,14 @@ def on_whom(combat: Mapping[str, Any], actor_id: str, use: Use, named: str, targ
         return most_hurt(combat) or ill if use.effect.heal else ill
     foes = [foe for foe in _looks_at(combat, actor_id, "", named or target_id) if not named or foe == named]
     return next((foe for foe in foes if can_strike(combat, actor_id, foe, use, ground)), "")
+
+
+def shields(combat: Mapping[str, Any], actor_id: str, use: Use, named: str, ground: Any) -> tuple[list[tuple[int, int]], str]:
+    """Where a barrier of theirs would stand, told whom to shield or against which foe; else no squares, and why."""
+    power, leaves = use.effect.power, use.effect.leaves
+    if ground is None or power is None or leaves is None or not distance.on_the_grid(combat):
+        return [], "nobody"
+    return laying.shielding(combat, ground, actor_id, leaves, power.squares, named)
 
 
 def name_of(simulation: Mapping[str, Any], actor_id: str, ability_id: str) -> str:
@@ -273,9 +300,15 @@ def act(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[
     combat.setdefault("combat_log", []).append(log)
     if use.mends or log.get("healed") or log.get("cleared"):
         blows.append(log if use.mends else {**log, "target_id": actor_id})
-    if use.mends or power is None:
-        return left - use.price, True, ""
-    return left - use.price, True, _let_off(simulation, combat, conditions, actor_id, whom, use, blows, after, ground)
+    left -= use.price
+    lies = (() if use.mends else shields(combat, actor_id, use, whom, ground)[0] if use.barrier
+            else laying.squares_on(combat, ground, actor_id, use.effect.leaves, whom))
+    if not use.mends and not use.lays and power is not None:
+        ended = _let_off(simulation, combat, conditions, actor_id, whom, use, blows, after, ground)
+        if ended:
+            return left, True, ended
+    laying.lays(combat, ground, actor_id, use.effect.leaves, use.ability_id, log["ability"], lies, blows)
+    return left, True, ""
 
 
 def _let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]], actor_id: str,
@@ -285,7 +318,7 @@ def _let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     caught = _caught(combat, ground, actor_id, target_id, power) if power.area else areas.Caught(aimed=target_id)
     low, high = member_power_dice(simulation, actor_id)
     terms = [rolls.term("Accuracy", member_accuracy(simulation, actor_id))]
-    first = True
+    first, hits = True, []
     for foe in caught.struck:
         if not distance.in_the_fight(participant(combat, foe)):  # its nerve broke at what the power did to another
             continue
@@ -299,7 +332,10 @@ def _let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
         if use.effect.hinder and blow["hit"] and not blow.get("harm_untouched") and distance.in_the_fight(struck):
             struck["hindered"] = {"accuracy": use.effect.hinder, "turns": use.effect.hinder_turns}
             blow["hindered"] = True
-        blows.append({**blow, **({"guarded_by": guard} if guard else {})})
+        hits.append({**blow, **({"guarded_by": guard} if guard else {})})
+        blows.append(hits[-1])
+        if not power.area:
+            ground_harm.pushed(simulation, combat, ground, actor_id, hits, power.pushes, blows)
         turned = risk.backlash(simulation, combat, actor_id, power, blow, low=low, high=high, price=use.price) if first else None
         first = False
         if turned:
@@ -310,8 +346,11 @@ def _let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
         ended = after()
         if ended:
             return ended
+    if power.area and power.pushes:
+        ground_harm.pushed(simulation, combat, ground, actor_id, hits, power.pushes, blows, middle=caught.middle)
+        return after()
     return ""
 
 
 __all__ = ["PAID", "Use", "act", "as_paid", "can_strike", "chosen", "left_to_them", "mending", "name_of", "needs_it",
-           "on_whom", "ordered", "out_of_range", "settled", "unhesitating", "weakens"]
+           "on_whom", "ordered", "out_of_range", "settled", "shields", "unhesitating", "weakens"]

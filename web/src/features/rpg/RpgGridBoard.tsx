@@ -4,7 +4,7 @@
 import type { PointerEvent } from 'react';
 import { pointsWords, pricePointer } from './RpgActionPoints';
 import { drawsWords, initials, titleCase, toneOf } from './RpgGridTurn';
-import { cellKey, terrainFamily, type RpgGridActor, type RpgGridCell, type RpgGridPoint, type RpgGridSquare } from './rpgTacticalGridModel';
+import { cellKey, terrainFamily, type RpgGridActor, type RpgGridCell, type RpgGridGround, type RpgGridPoint, type RpgGridSquare } from './rpgTacticalGridModel';
 import type { DrawnThing } from './RpgTacticalGridArt';
 
 export const CELL = 56;
@@ -13,6 +13,11 @@ const COVER_WORDS = { half: 'Half cover from those who shoot', full: 'Full cover
 
 export function mapName(mapId: string): string {
   return titleCase(mapId.slice(mapId.lastIndexOf(':') + 1));
+}
+
+/** What a power left there, in words: "Wall of Ash, battered, 2 more rounds". */
+export function lyingWords({ name, health, rounds }: RpgGridGround): string {
+  return [name, health, rounds === 1 ? 'one more round' : `${rounds} more rounds`].filter(Boolean).join(', ');
 }
 
 interface CellsProps {
@@ -27,6 +32,8 @@ interface CellsProps {
   spots: { has: (key: string) => boolean };
   covered: ReadonlySet<string>;
   threatened: ReadonlyMap<string, string>;
+  /** What powers left lying on the ground (fight-tactics.md, 12). */
+  lying: ReadonlyMap<string, RpgGridGround[]>;
   selectedKey: string;
   onCell?: (point: RpgGridPoint) => void;
   /** A double click on a square the hero can walk to. */
@@ -42,7 +49,9 @@ function squarePointer(square: RpgGridSquare | undefined): { onPointerEnter?: (e
   return { onPointerEnter, onPointerLeave } as ReturnType<typeof squarePointer>;
 }
 
-export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, spots, covered, threatened, selectedKey, onCell, onWalk, onHover, onPoint }: CellsProps) {
+const harmsWords = (harm: number) => `What lies on the way there takes up to ${harm} health`;
+
+export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, spots, covered, threatened, lying, selectedKey, onCell, onWalk, onHover, onPoint }: CellsProps) {
   return cells.flat().map((cell) => {
     const key = cellKey(cell.point);
     const family = terrainFamily(cell.terrain);
@@ -62,6 +71,10 @@ export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, spots
           fill={!drawn && family === 'unknown' ? 'url(#rpg-grid-unknown)' : undefined} />
         {cell.terrain && !cell.visible ? <rect width={CELL} height={CELL} className={drawn ? 'rpg-grid-remembered-over' : 'rpg-grid-remembered'} /> : null}
         {cell.zone && !drawn ? <rect width={CELL} height={CELL} className="rpg-grid-zone" /> : null}
+        {lying.get(key)?.map((one) => (
+          <rect key={one.id} x={one.kind === 'barrier' ? 5 : 2} y={one.kind === 'barrier' ? 5 : 2} rx={3} className={`rpg-grid-${one.kind}`}
+            width={CELL - (one.kind === 'barrier' ? 10 : 4)} height={CELL - (one.kind === 'barrier' ? 10 : 4)}><title>{lyingWords(one)}</title></rect>
+        ))}
         {holdable.has(key) || spots.has(key) ? <rect x={3} y={3} width={CELL - 6} height={CELL - 6} rx={6} className="rpg-grid-hold" /> : null}
         {covered.has(key) ? <rect x={1} y={1} width={CELL - 2} height={CELL - 2} className="rpg-grid-covered" /> : null}
         {square ? (
@@ -69,6 +82,7 @@ export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, spots
             className={`rpg-grid-reachable${square.strikes ? ' rpg-grid-strikes' : ''}`} />
         ) : null}
         {threatened.has(key) ? <rect x={1} y={1} width={CELL - 2} height={CELL - 2} className="rpg-grid-threatened"><title>{threatened.get(key)} strikes here next</title></rect> : null}
+        {square?.harm ? <text x={8} y={17} className="rpg-grid-harms"><title>{harmsWords(square.harm)}</title>▲</text> : null}
         {square?.blows ? (
           <text x={CELL - 8} y={17} className="rpg-grid-draws"><title>{drawsWords(square.blows)}</title>⚔{square.blows}</text>
         ) : null}
@@ -127,6 +141,8 @@ interface SelectedProps {
   thing: DrawnThing | null;
   square: RpgGridSquare | null;
   threat: string | undefined;
+  /** What powers left lying there. */
+  lying?: RpgGridGround[];
   shoots: boolean;
   nameOf: (actorId: string) => string;
   /** Walks the hero there; absent when they can't now. */
@@ -134,7 +150,7 @@ interface SelectedProps {
 }
 
 /** The selected cell: what it is, and what walking there costs the hero, draws and loses. */
-export function RpgGridSelectedCell({ cell, who, thing, square, threat, shoots, nameOf, onWalk }: SelectedProps) {
+export function RpgGridSelectedCell({ cell, who, thing, square, threat, lying = [], shoots, nameOf, onWalk }: SelectedProps) {
   const { terrain, portal } = cell;
   return (
     <>
@@ -145,9 +161,11 @@ export function RpgGridSelectedCell({ cell, who, thing, square, threat, shoots, 
         {thing ? <div><dt>Here</dt><dd>{thing.description || thing.label}</dd></div> : null}
         {cell.zone ? <div><dt>Area</dt><dd>{cell.zone.name}</dd></div> : null}
         {portal ? <div><dt>Exit</dt><dd>To {mapName(portal.target.map_id)}{portal.state && portal.state !== 'open' ? ` (${portal.state})` : ''}</dd></div> : null}
+        {lying.map((one) => <div key={one.id}><dt>{one.kind === 'barrier' ? 'In the way' : 'On the ground'}</dt><dd>{lyingWords(one)}</dd></div>)}
         {square ? <div><dt>To walk there</dt><dd>{pointsWords(square.cost)}{square.strikes ? `, with enough left to ${shoots ? 'shoot' : 'strike'}` : ''}</dd></div> : null}
         {threat !== undefined ? <div><dt>Danger</dt><dd>{threat} strikes here on its user's next turn</dd></div> : null}
         {square?.blows ? <div><dt>As you go</dt><dd>{drawsWords(square.blows)}</dd></div> : null}
+        {square?.harm ? <div><dt>Harm</dt><dd>{harmsWords(square.harm)}</dd></div> : null}
         {square && square.cover !== 'none' ? <div><dt>Shots</dt><dd>{COVER_WORDS[square.cover]}</dd></div> : null}
         {square?.leaves_guard.length ? <div><dt>Once there</dt><dd>{square.leaves_guard.map(nameOf).join(' and ')} won't be beside you</dd></div> : null}
       </dl>

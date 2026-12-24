@@ -18853,6 +18853,19 @@
             "minimum": 2,
             "title": "Points",
             "type": "integer"
+          },
+          "pushes": {
+            "anyOf": [
+              {
+                "maximum": 3,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushes"
           }
         },
         "required": [
@@ -19023,6 +19036,128 @@
           "weak"
         ],
         "title": "CreatureHarm",
+        "type": "object"
+      },
+      "CreatureLeaves": {
+        "additionalProperties": false,
+        "description": "What a creature's power leaves on the ground of a fight (fight-tactics.md, 12). Only a hazard: a barrier is an\nauthor's slip, told by its own code (``creature_findings``).",
+        "properties": {
+          "damage_max": {
+            "anyOf": [
+              {
+                "maximum": 8,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Damage Max"
+          },
+          "damage_min": {
+            "anyOf": [
+              {
+                "maximum": 8,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Damage Min"
+          },
+          "harm": {
+            "anyOf": [
+              {
+                "enum": [
+                  "heat",
+                  "cold",
+                  "shock",
+                  "blast",
+                  "corrosion",
+                  "toxin",
+                  "mind",
+                  "signal",
+                  "spirit"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Harm"
+          },
+          "health": {
+            "anyOf": [
+              {
+                "maximum": 40,
+                "minimum": 5,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Health"
+          },
+          "kind": {
+            "enum": [
+              "barrier",
+              "hazard"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sight": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sight"
+          },
+          "squares": {
+            "anyOf": [
+              {
+                "enum": [
+                  "one",
+                  "burst"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Squares"
+          },
+          "turns": {
+            "anyOf": [
+              {
+                "maximum": 5,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turns"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "CreatureLeaves",
         "type": "object"
       },
       "CreaturePhase": {
@@ -19616,7 +19751,7 @@
       },
       "CreaturePower": {
         "additionalProperties": false,
-        "description": "One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it\ndoes (harm of a kind, a condition, or both; its damage as written is all of it) and the turns it rests after.",
+        "description": "One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it\ndoes (harm of a kind, a condition, or both; its damage as written is all of it; a push, or what it leaves on the\nground: fight-tactics.md, 12) and the turns it rests after.",
         "properties": {
           "condition": {
             "anyOf": [
@@ -19688,6 +19823,16 @@
             ],
             "title": "Harm"
           },
+          "leaves": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreatureLeaves"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "maxLength": 80,
             "minLength": 1,
@@ -19718,6 +19863,19 @@
             ],
             "title": "Power",
             "type": "string"
+          },
+          "pushes": {
+            "anyOf": [
+              {
+                "maximum": 3,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushes"
           },
           "range": {
             "anyOf": [
@@ -70029,7 +70187,7 @@
         "type": "object"
       },
       "RpgGridAimSquare": {
-        "description": "A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would\ncatch in words, and who of the hero's own side is among them.",
+        "description": "A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would\ncatch in words, and who of the hero's own side is among them. A barrier has each twice: ``turned`` says which way it\nruns, and is empty for anything else.",
         "properties": {
           "catches": {
             "title": "Catches",
@@ -70072,10 +70230,20 @@
             },
             "title": "Party",
             "type": "array"
+          },
+          "turned": {
+            "enum": [
+              "",
+              "across",
+              "down"
+            ],
+            "title": "Turned",
+            "type": "string"
           }
         },
         "required": [
           "cell",
+          "turned",
           "covers",
           "catches",
           "party"
@@ -70112,6 +70280,62 @@
           }
         },
         "title": "RpgGridAmmunition",
+        "type": "object"
+      },
+      "RpgGridGround": {
+        "description": "What a power left lying there, of the squares the hero sees: a barrier's health as a word (\"\" for a hazard), and\nthe rounds it has left.",
+        "properties": {
+          "cells": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "health": {
+            "title": "Health",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "barrier",
+              "hazard"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "cells",
+          "health",
+          "rounds"
+        ],
+        "title": "RpgGridGround",
         "type": "object"
       },
       "RpgGridLocked": {
@@ -70241,7 +70465,7 @@
         "type": "object"
       },
       "RpgGridPower": {
-        "description": "One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, or a\n``square``.",
+        "description": "One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, a\n``square``, or a square and a ``way`` to run.",
         "properties": {
           "id": {
             "title": "Id",
@@ -70256,6 +70480,11 @@
             "type": "integer"
           },
           "wants": {
+            "enum": [
+              "somebody",
+              "square",
+              "way"
+            ],
             "title": "Wants",
             "type": "string"
           }
@@ -70308,7 +70537,7 @@
         "type": "object"
       },
       "RpgGridSquareBody": {
-        "description": "A square the hero's points walk to: its price, whether they could still strike from it, how many foes would\nstrike them as they go, what cover it gives from the foes that shoot (the worst of them), and who of their own side\nthey would no longer have beside them.",
+        "description": "A square the hero's points walk to: its price, whether they could still strike from it, how many foes would\nstrike them as they go, what cover it gives from the foes that shoot (the worst of them), who of their own side\nthey would no longer have beside them, and the most ``harm`` that what lies on the way would do them.",
         "properties": {
           "blows": {
             "title": "Blows",
@@ -70341,6 +70570,10 @@
             "title": "Cover",
             "type": "string"
           },
+          "harm": {
+            "title": "Harm",
+            "type": "integer"
+          },
           "leaves_guard": {
             "items": {
               "type": "string"
@@ -70359,7 +70592,8 @@
           "strikes",
           "blows",
           "cover",
-          "leaves_guard"
+          "leaves_guard",
+          "harm"
         ],
         "title": "RpgGridSquareBody",
         "type": "object"
@@ -70413,6 +70647,13 @@
           "from": {
             "title": "From",
             "type": "string"
+          },
+          "ground": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridGround"
+            },
+            "title": "Ground",
+            "type": "array"
           },
           "hostile_actor_ids": {
             "items": {

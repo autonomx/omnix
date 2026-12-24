@@ -26,6 +26,8 @@ from app.apps.rpg.rules.combat import (
     distance,
     foe_casting,
     foe_powers,
+    ground_harm,
+    ground_turns,
     habit_turns,
     habits,
     hero_turn,
@@ -38,7 +40,8 @@ from app.apps.rpg.rules.combat import (
     walking,
 )
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat.blows import phase_entered, strike
+from app.apps.rpg.rules.combat.blows import strike
+from app.apps.rpg.rules.powers import leavings
 from app.apps.rpg.rules.combat.fighters import (
     ALLY,
     PERSON_NUMBERS,
@@ -56,10 +59,11 @@ SCAVENGER_FLEE_SHARE = 0.5  # a scavenger tries to flee below half its health (e
 DOWN_ROUNDS = 20  # how long the party fights on over a fallen hero before it carries them off
 
 
-def advance(simulation: Mapping[str, Any], combat: dict[str, Any], blows: list[dict[str, Any]], *, lost: bool = False) -> str:
+def advance(simulation: Mapping[str, Any], combat: dict[str, Any], blows: list[dict[str, Any]], *, lost: bool = False,
+            ground: Any = None) -> str:
     """The turn under way is over, taken or ``lost``: what ends with it ends, and the next in the order begins theirs,
-    with what their conditions take of them. That is a loss like a blow's: a boss's phase, defeat, the others' nerve
-    and the end of the fight come of it (powers.md, 5). How the fight ended, or ""."""
+    with what their conditions and what burns under them take of them. That is a loss like a blow's: a boss's phase,
+    defeat, the others' nerve and the end of the fight come of it (powers.md, 5). How the fight ended, or ""."""
     actor_id = current_actor_id(combat)
     if not lost:
         lost_turns.taken(combat, actor_id)
@@ -71,20 +75,18 @@ def advance(simulation: Mapping[str, Any], combat: dict[str, Any], blows: list[d
     combat.pop("last_condition_tick_result", None)
     # The log is only added to, so it isn't copied for every turn of a long fight.
     passed = next_turn({key: value for key, value in combat.items() if key != "combat_log"},
-                       loss=lambda row, amount: _loss(simulation, row, amount))
+                       loss=lambda row, amount: ground_harm.as_set(simulation, row, amount))
     if logged := passed.pop("combat_log", None):
         combat.setdefault("combat_log", []).extend(logged)
+        blows.extend(entry for entry in logged if entry.get("kind") == "ground_gone")
     combat.update(passed)
-    return _suffered(simulation, combat, blows)
-
-
-def _loss(simulation: Mapping[str, Any], row: Mapping[str, Any], amount: int) -> int:
-    """What a loss to conditions comes to: for the party, as the campaign has its damage taken (settings.md)."""
-    if _s(row.get("side")) != "party":
-        return amount
-    from app.apps.rpg.rules.settings import percent_of
-
-    return percent_of(simulation, "damage_taken", amount)
+    ended = _suffered(simulation, combat, blows)
+    actor_id = current_actor_id(combat)
+    participant(combat, actor_id).pop("burned", None)  # once from the start of one turn of theirs to the start of the next
+    if not ended and ground is not None and ground_harm.burn(simulation, combat, ground, actor_id, blows):
+        blows.extend(nerve.tested(combat))
+        ended = settle(combat)
+    return ended
 
 
 def _suffered(simulation: Mapping[str, Any], combat: dict[str, Any], blows: list[dict[str, Any]]) -> str:
@@ -99,15 +101,7 @@ def _suffered(simulation: Mapping[str, Any], combat: dict[str, Any], blows: list
              "damage_applied": before - after, "target_hp_after": after, "defeated": after <= 0}
     combat.setdefault("combat_log", []).append(entry)
     blows.append(entry)
-    actor = participant(combat, actor_id)
-    if after <= 0:
-        actor["status"] = "defeated"
-        if actor_id == "player":
-            held_abilities.lose_hold(combat, "downed")
-    else:
-        foe_powers.hurt(combat, actor_id, before - after)  # whoever prepares a power, on either side (section 11)
-        if _s(actor.get("side")) == "enemy":
-            phase_entered(simulation, combat, actor_id)
+    ground_harm.comes_of(simulation, combat, actor_id, before - after)
     blows.extend(nerve.tested(combat))
     return settle(combat)
 
@@ -215,7 +209,7 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
             if ended:
                 return blows, ended
             down += 1
-            ended = advance(simulation, combat, blows, lost=True)
+            ended = advance(simulation, combat, blows, lost=True, ground=ground)
             if ended:
                 return blows, ended
             continue
@@ -229,7 +223,7 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
             actor.pop("charging", None)
             held_abilities.lose_hold(combat, "stunned")
             blows.append(missed)
-            ended = advance(simulation, combat, blows, lost=True)
+            ended = advance(simulation, combat, blows, lost=True, ground=ground)
             if ended:
                 return blows, ended
             continue
@@ -244,7 +238,7 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
                 actor["hindered"] = {**hindered, "turns": left}
             else:
                 actor.pop("hindered", None)
-        ended = advance(simulation, combat, blows, lost=missed is not None)
+        ended = advance(simulation, combat, blows, lost=missed is not None, ground=ground)
         if ended:
             return blows, ended
 
@@ -399,6 +393,14 @@ def _acts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
         if begun is not None:
             foe_powers.begin(combat, ground, actor_id, target_id, begun)
             return ""  # the whole of its turn: nothing is paid, and nothing counts as held back
+    if not role and not stays and distance.on_the_grid(combat):  # what lies on the ground (fight-tactics.md, 12)
+        left = ground_turns.steps_out(simulation, combat, conditions, ground, actor_id, target_id, left, shoots, blows)
+        shoots = _shoots(combat, actor_id, role)
+        if foe and not _gets_at(combat, ground, actor_id, target_id, shoots) and not (
+                casts and _powered(combat, ground, actor_id, target_id, left)):
+            broke = ground_turns.breaks_through(simulation, combat, conditions, ground, actor_id, left, early, blows, after)
+            if broke is not None:
+                return broke[1]
     for walked in (False, True):
         there = pinned or stays or not walked
         went = None if there or role or not distance.on_the_grid(combat) else habit_turns.walks(habit_turns.Walker(
@@ -552,9 +554,10 @@ def _strikes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     cost = 0 if own else blow_price(simulation, actor_id)
     planned: list[dict[str, Any]] = points.attacks_used(actor, left, shoots=shoots) if own else (
         [{} for _ in range(left // cost)])
-    once = int(actor.get("once_a_turn") or 0)
+    once, pushes = int(actor.get("once_a_turn") or 0), any(leavings.pushes_of(attack) for attack in planned)
     for number, attack in enumerate(planned, 1):
-        if not distance.in_the_fight(participant(combat, target_id)):
+        if not distance.in_the_fight(participant(combat, target_id)) or pushes and number > 1 and not _gets_at(
+                combat, ground, actor_id, target_id, shoots):  # it is down, or was pushed out of their reach
             target_id = _another(combat, actor_id, role, ground)
             if not _gets_at(combat, ground, actor_id, target_id, shoots):
                 break
@@ -564,6 +567,7 @@ def _strikes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
                         cover=shooting.cover(combat, ground, actor_id, target_id) if shoots else 0)
         once = 0 if struck["hit"] else once
         blows.append(struck)
+        ground_harm.pushed(simulation, combat, ground, actor_id, [struck], leavings.pushes_of(attack), blows)
         blows.extend(nerve.tested(combat))  # right after the blow, before the next one acts
         ended = settle(combat)
         if ended:

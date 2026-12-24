@@ -8,24 +8,27 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.rules import rolls
-from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, shooting
+from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, ground_harm, laying, shooting
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import numbers_of
 from app.apps.rpg.rules.combat.runtime_core import participant
 from app.apps.rpg.rules.combat.tactics import guard_of
 from app.apps.rpg.rules.powers import risk
 from app.apps.rpg.rules.powers.blow import PowerBlow
+from app.apps.rpg.rules.powers.leavings import leaves_of
 
 
 def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]], foe_id: str,
             number: int, struck: Iterable[tuple[str, bool]], blows: list[dict[str, Any]], after: Callable[[], str],
-            ground: Any = None) -> str:
+            ground: Any = None, *, middle: tuple[int, int] | None = None, lies: Iterable[tuple[int, int]] = ()) -> str:
     """The power strikes each in ``struck`` (with whether they are only caught beside the one it was aimed at), rolled for
     each by itself; whoever guards the one aimed at takes a single one for them. ``after`` is what comes of each blow
-    before the next: how the fight ended, or "". Its rest begins."""
+    before the next: how the fight ended, or "". Its rest begins. Whoever it hits it may send back (from the ``middle``
+    of a burst, once it has struck everybody), and last it leaves what it leaves on the squares it ``lies`` on."""
     written = foe_powers.powers_of(participant(combat, foe_id))[number]
     power = foe_powers.as_power(written, number)
     foe_powers.rests(combat, foe_id, number)
+    hits: list[dict[str, Any]] = []
     accuracy = rolls.term("Accuracy", numbers_of(simulation, combat, foe_id)["accuracy_bonus"])
     first = True
     for target_id, aside in struck:
@@ -38,7 +41,10 @@ def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
                       cover=shooting.power_cover(combat, ground, foe_id, guard or target_id, power, aside=aside),
                       power=PowerBlow(used, int(written.get("damage_min") or 0), int(written.get("damage_max") or 0),
                                       terms=[accuracy], aside=aside))
-        blows.append({**blow, **({"guarded_by": guard} if guard else {})})
+        hits.append({**blow, **({"guarded_by": guard} if guard else {})})
+        blows.append(hits[-1])
+        if not power.area:
+            ground_harm.pushed(simulation, combat, ground, foe_id, hits, power.pushes, blows)
         turned = risk.backlash(simulation, combat, foe_id, power, blow, low=int(written.get("damage_min") or 0),
                                high=int(written.get("damage_max") or 0)) if first else None
         first = False
@@ -49,6 +55,12 @@ def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
         ended = after()
         if ended:
             return ended
+    if power.area and power.pushes:
+        ground_harm.pushed(simulation, combat, ground, foe_id, hits, power.pushes, blows, middle=middle)
+        ended = after()
+        if ended:
+            return ended
+    laying.lays(combat, ground, foe_id, power.leaves, power.ability_id, power.name, lies, blows)
     return ""
 
 
@@ -61,8 +73,10 @@ def comes(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     kept = row.pop("preparing")
     number = int(kept.get("power") or 0)
     left = max(0, left - foe_powers.price_of(foe_powers.powers_of(row)[number]))
-    if struck:
-        return left, let_off(simulation, combat, conditions, foe_id, number, struck, blows, after, ground)
+    middle, lies = kept.get("middle"), [(int(cell[0]), int(cell[1])) for cell in kept.get("lies") or ()]
+    if struck or lies:  # what it leaves lies there with nobody in it as well
+        return left, let_off(simulation, combat, conditions, foe_id, number, struck, blows, after, ground,
+                             middle=(int(middle[0]), int(middle[1])) if middle else None, lies=lies)
     foe_powers.rests(combat, foe_id, number)
     entry = {"kind": "power_spent", "round": int(combat.get("round") or 1), "actor_id": foe_id,
              "power_name": _s(kept.get("name"))}
@@ -79,8 +93,11 @@ def quick(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dic
     number = foe_powers.first(combat, ground, foe_id, target_id, prepared=False, left=left)
     if number is None:
         return None, ""
-    left -= foe_powers.price_of(foe_powers.powers_of(participant(combat, foe_id))[number])
-    return left, let_off(simulation, combat, conditions, foe_id, number, [(target_id, False)], blows, after, ground)
+    written = foe_powers.powers_of(participant(combat, foe_id))[number]
+    lies = laying.squares_on(combat, ground, foe_id, leaves_of(written), target_id)
+    return left - foe_powers.price_of(written), let_off(
+        simulation, combat, conditions, foe_id, number, [(target_id, False)] if foe_powers.strikes(written) else [], blows,
+        after, ground, lies=lies)
 
 
 __all__ = ["comes", "let_off", "quick"]

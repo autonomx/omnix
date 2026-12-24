@@ -7681,6 +7681,8 @@ export interface components {
             name: string;
             /** Points */
             points: number;
+            /** Pushes */
+            pushes?: number | null;
         };
         /** CreatureBudget */
         CreatureBudget: {
@@ -7722,6 +7724,32 @@ export interface components {
             weak: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit")[];
             /** Weak Effect */
             weak_effect?: ("stun" | "damage" | "morale") | null;
+        };
+        /**
+         * CreatureLeaves
+         * @description What a creature's power leaves on the ground of a fight (fight-tactics.md, 12). Only a hazard: a barrier is an
+         *     author's slip, told by its own code (``creature_findings``).
+         */
+        CreatureLeaves: {
+            /** Damage Max */
+            damage_max?: number | null;
+            /** Damage Min */
+            damage_min?: number | null;
+            /** Harm */
+            harm?: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit") | null;
+            /** Health */
+            health?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "barrier" | "hazard";
+            /** Sight */
+            sight?: boolean | null;
+            /** Squares */
+            squares?: ("one" | "burst") | number | null;
+            /** Turns */
+            turns?: number | null;
         };
         /**
          * CreaturePhase
@@ -7890,7 +7918,8 @@ export interface components {
         /**
          * CreaturePower
          * @description One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it
-         *     does (harm of a kind, a condition, or both; its damage as written is all of it) and the turns it rests after.
+         *     does (harm of a kind, a condition, or both; its damage as written is all of it; a push, or what it leaves on the
+         *     ground: fight-tactics.md, 12) and the turns it rests after.
          */
         CreaturePower: {
             /** Condition */
@@ -7901,6 +7930,7 @@ export interface components {
             damage_min?: number | null;
             /** Harm */
             harm?: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit") | null;
+            leaves?: components["schemas"]["CreatureLeaves"] | null;
             /** Name */
             name: string;
             /**
@@ -7913,6 +7943,8 @@ export interface components {
              * @enum {string}
              */
             power: "mundane" | "martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom";
+            /** Pushes */
+            pushes?: number | null;
             /** Range */
             range?: number | null;
             /**
@@ -17859,7 +17891,8 @@ export interface components {
         /**
          * RpgGridAimSquare
          * @description A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would
-         *     catch in words, and who of the hero's own side is among them.
+         *     catch in words, and who of the hero's own side is among them. A barrier has each twice: ``turned`` says which way it
+         *     runs, and is empty for anything else.
          */
         RpgGridAimSquare: {
             /** Catches */
@@ -17876,6 +17909,11 @@ export interface components {
             ][];
             /** Party */
             party: string[];
+            /**
+             * Turned
+             * @enum {string}
+             */
+            turned: "" | "across" | "down";
         };
         /**
          * RpgGridAmmunition
@@ -17894,6 +17932,31 @@ export interface components {
             text?: string;
             /** Uses */
             uses?: string;
+        };
+        /**
+         * RpgGridGround
+         * @description What a power left lying there, of the squares the hero sees: a barrier's health as a word ("" for a hazard), and
+         *     the rounds it has left.
+         */
+        RpgGridGround: {
+            /** Cells */
+            cells: [
+                number,
+                number
+            ][];
+            /** Health */
+            health: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "barrier" | "hazard";
+            /** Name */
+            name: string;
+            /** Rounds */
+            rounds: number;
         };
         /**
          * RpgGridLocked
@@ -17955,8 +18018,8 @@ export interface components {
         };
         /**
          * RpgGridPower
-         * @description One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, or a
-         *     ``square``.
+         * @description One of the hero's powers to be aimed on the grid now, its price and what it ``wants``: ``somebody``, a
+         *     ``square``, or a square and a ``way`` to run.
          */
         RpgGridPower: {
             /** Id */
@@ -17965,8 +18028,11 @@ export interface components {
             name: string;
             /** Price */
             price: number;
-            /** Wants */
-            wants: string;
+            /**
+             * Wants
+             * @enum {string}
+             */
+            wants: "somebody" | "square" | "way";
         };
         /** RpgGridPrices */
         RpgGridPrices: {
@@ -17986,8 +18052,8 @@ export interface components {
         /**
          * RpgGridSquareBody
          * @description A square the hero's points walk to: its price, whether they could still strike from it, how many foes would
-         *     strike them as they go, what cover it gives from the foes that shoot (the worst of them), and who of their own side
-         *     they would no longer have beside them.
+         *     strike them as they go, what cover it gives from the foes that shoot (the worst of them), who of their own side
+         *     they would no longer have beside them, and the most ``harm`` that what lies on the way would do them.
          */
         RpgGridSquareBody: {
             /** Blows */
@@ -18004,6 +18070,8 @@ export interface components {
              * @enum {string}
              */
             cover: "none" | "half" | "full";
+            /** Harm */
+            harm: number;
             /** Leaves Guard */
             leaves_guard: string[];
             /** Strikes */
@@ -18034,6 +18102,8 @@ export interface components {
             first?: boolean;
             /** From */
             from?: string;
+            /** Ground */
+            ground?: components["schemas"]["RpgGridGround"][];
             /** Hostile Actor Ids */
             hostile_actor_ids?: string[];
             /** Locked */

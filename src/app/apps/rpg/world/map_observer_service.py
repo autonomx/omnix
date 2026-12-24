@@ -119,13 +119,18 @@ def _shown(turn: dict[str, Any], projection: dict[str, Any], definition: GridMap
                 for power in tactical["locked"]]
         tactical = {**tactical, "locked": [power for power in seen if power["cells"]]}
         turn = {**turn, "tactical": tactical}
+    if tactical.get("ground"):  # and of what lies there
+        lying = [{**row, "cells": [cell for cell in row["cells"] if tuple(cell) in visible]} for row in tactical["ground"]]
+        tactical = {**tactical, "ground": [row for row in lying if row["cells"]]}
+        turn = {**turn, "tactical": tactical}
     if tactical.get("your_turn") and not tactical["off_grid"]:
         combat = simulation["combat_state"]
         known = visible | {tuple(cell) for cell in projection.get("known_cells") or ()}
         ground = field_of(definition, snapshot, simulation, combat, runtime, known=known)
         if ground is not None:
             choices = ground.choices(combat, most=tactical["points_left"], blow=tactical["prices"]["blow"],
-                                     reach=tactical["reach"], shoots=tactical["shoots"], seen=visible, known=known)
+                                     reach=tactical["reach"], shoots=tactical["shoots"], seen=visible, known=known,
+                                     simulation=simulation)
             turn = {**turn, "tactical": {**tactical, **choices, **aims.on_the_grid(state, ground, visible, aiming)}}
     return {**turn, "projection": shown}
 

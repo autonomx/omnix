@@ -6,6 +6,7 @@ import { rpgTacticalGridClient } from './api/rpgTacticalGridClient';
 import type { RpgMapDefinition } from './api/rpgMapClient';
 import drawnFixture from './mapArt/drawnMaps.fixture.json';
 import fixture from './rpgTacticalGrid.fixture.json';
+import { aimedOnTheGrid } from './rpgGridAiming';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import type { RpgGridView } from './rpgTacticalGridModel';
 import { getRpgTurnUiEntries, resetRpgTurnUiStoreForTests } from './rpgTurnUiStore';
@@ -16,7 +17,7 @@ const PRICES = { blow: 4, square: 1, hard_square: 2, open_ground: 10, step_clear
 const YOUR_TURN: RpgGridView['tactical'] = {
   combat_active: true, round: 1, current_actor_id: PLAYER, your_turn: true, points_left: 8, max_points: 9, first: true,
   end_defence: 2, prices: PRICES, shoots: false, hostile_actor_ids: ['npc:liora-fen'], targets: ['npc:liora-fen'], beside: ['npc:liora-fen'],
-  squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0, cover: 'none', leaves_guard: [] }, { cell: [4, 1], cost: 3, strikes: false, blows: 1, cover: 'full', leaves_guard: [] }],
+  squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0, cover: 'none', leaves_guard: [], harm: 0 }, { cell: [4, 1], cost: 3, strikes: false, blows: 1, cover: 'full', leaves_guard: [], harm: 0 }],
 };
 
 function view(tactical: RpgGridView['tactical']): RpgGridView {
@@ -372,6 +373,58 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(3);
     fireEvent.click(use());
     expect(onCommand).toHaveBeenLastCalledWith('I use Lance on Wolf.', { family: 'ability', target_id: 'lance', second_target_id: 'enemy:wolf' });
+  });
+
+  it('puts a barrier on a square and turns it, from its card as well (fight-tactics.md, scenario 45)', async () => {
+    const powers = [{ id: 'wall', name: 'Wall of Ash', price: 5, wants: 'way' }, { id: 'lance', name: 'Lance', price: 4, wants: 'somebody' }];
+    const fight = { ...PARTY_FIGHT, tactical: { ...PARTY_FIGHT.tactical, powers } } as unknown as RpgGridView;
+    const aim = { power: 'wall', reaches: [], squares: [
+      { cell: [5, 1], turned: 'across', covers: [[4, 1], [5, 1], [6, 1]], catches: '', party: [] },
+      { cell: [5, 1], turned: 'down', covers: [[5, 0], [5, 1]], catches: '', party: [] }] };
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockImplementation(async (_map, _actor, aiming) => (aiming
+      ? { ...fight, tactical: { ...fight.tactical, aim } } as unknown as RpgGridView : fight));
+    const onCommand = vi.fn();
+    const { container, unmount } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={onCommand} playerActorId={PLAYER} />);
+    await screen.findByRole('button', { name: /^Aim Wall of Ash/ });
+    const card = { family: 'ability', target_id: 'wall', slots: {} };
+    expect(aimedOnTheGrid({ ...card, target_id: 'lance' })).toBe(false);
+    expect(aimedOnTheGrid({ ...card, second_target_id: 'enemy:wolf' })).toBe(false);
+    act(() => expect(aimedOnTheGrid(card)).toBe(true));
+    expect(onCommand).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(container.querySelectorAll('.rpg-grid-hold')).toHaveLength(1));
+    fireEvent.click(container.querySelector('[data-cell="5,1"]')!);
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Turn it (R)' }));
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(2);
+    const board = screen.getByRole('img', { name: /grid, 12 by 8/ });
+    fireEvent.keyDown(board, { key: 'r', ctrlKey: true });  // the browser's own key, not the grid's
+    fireEvent.keyDown(board, { key: 'r' });
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(3);
+    fireEvent.keyDown(board, { key: 'R' });
+    fireEvent.click(screen.getByRole('button', { name: /^Use it here/ }));
+    expect(onCommand).toHaveBeenCalledExactlyOnceWith('I use Wall of Ash there.',
+      { family: 'ability', target_id: 'wall', slots: { square: '5,1', turned: 'down' } });
+    unmount();
+    expect(aimedOnTheGrid(card)).toBe(false);  // without the grid the game chooses the place
+  });
+
+  it('shows what powers left lying, and what a way through it would take', async () => {
+    const ground = [
+      { id: 'wall:1', kind: 'barrier', name: 'Wall of Ash', cells: [[5, 1], [5, 2]], health: 'battered', rounds: 2 },
+      { id: 'fire:1', kind: 'hazard', name: 'Low Fire', cells: [[4, 3]], health: '', rounds: 1 }];
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ ...YOUR_TURN, ground, squares: [
+      { cell: [4, 3], cost: 1, strikes: true, blows: 0, cover: 'none', leaves_guard: [], harm: 6 }] } as unknown as RpgGridView['tactical']));
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
+    expect(await screen.findByText('Harms whoever is on it')).toBeInTheDocument();
+    expect(container.querySelectorAll('.rpg-grid-barrier')).toHaveLength(2);
+    expect(container.querySelectorAll('.rpg-grid-hazard')).toHaveLength(1);
+    const selected = screen.getByRole('region', { name: 'Selected cell' });
+    fireEvent.click(container.querySelector('[data-cell="5,2"]')!);
+    expect(within(selected).getByText('Wall of Ash, battered, 2 more rounds')).toBeInTheDocument();
+    fireEvent.click(container.querySelector('[data-cell="4,3"]')!);
+    expect(within(selected).getByText('Low Fire, one more round')).toBeInTheDocument();
+    expect(within(selected).getByText('What lies on the way there takes up to 6 health')).toBeInTheDocument();
   });
 
   it('names whoever the pointer is over, and the hero as you', async () => {

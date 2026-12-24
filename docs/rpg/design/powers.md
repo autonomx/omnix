@@ -1242,8 +1242,9 @@ A last test, played by a person, is in section 19.
 
 - Spell slots, prepared lists, classes, saving throws and the rest of "Not our rules".
 - Gods or spirits acting by any rule. Miracles.
-- Summoned creatures, drones, barriers and hazards on the grid: they need the edge note's items 2 and 3 first.
-- Pushing and disarming (section 5). Companions caught in an area (section 4).
+- Barriers and hazards on the grid, and pushing: built later, as [fight-tactics.md](fight-tactics.md), 12 has them (`leaves` and `pushes` on an
+  ability and on a creature's power).
+- Summoned creatures and drones: the same section, its step 9. Disarming (section 5).
 - A network or spirit world with rooms of its own.
 - Powers that control a person's will, erase a memory or read a secret. What a power may do to a person outside a fight is what a check could.
 - Bringing back the dead.

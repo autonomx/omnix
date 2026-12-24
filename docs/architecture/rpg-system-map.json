@@ -1055,7 +1055,7 @@
       "id": "maps",
       "label": "Maps & grids",
       "layer": "world",
-      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: who has which square and who comes on (tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), everyone else's walks (tactical_walks.py), where a companion may be sent and what they walk for (tactical_members.py), and the hero's own (tactical_field.py).",
+      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: who has which square and who comes on (tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), what powers left lying there (tactical_leavings.py), everyone else's walks (tactical_walks.py), where a companion may be sent and what they walk for (tactical_members.py), and the hero's own (tactical_field.py).",
       "paths": [
         "src/app/apps/rpg/world/map_*",
         "src/app/apps/rpg/world/tactical_*",
@@ -1201,7 +1201,7 @@
       "id": "combat",
       "label": "Combat & creatures",
       "layer": "rules",
-      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; what a companion does about their own square on a map (members.py); abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
+      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; what a companion does about their own square on a map (members.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
       "paths": [
         "src/app/apps/rpg/rules/combat/",
         "src/app/apps/rpg/rules/ability_use.py",
@@ -1223,6 +1223,7 @@
       "tests": [
         "src/tests/unit/rpg/test_fight.py",
         "src/tests/unit/rpg/test_companions_on_the_grid.py",
+        "src/tests/unit/rpg/test_ground_of_a_fight.py",
         "src/tests/unit/rpg/test_encounters.py"
       ],
       "docs": [
@@ -1239,7 +1240,7 @@
       "id": "powers",
       "label": "Powers",
       "layer": "rules",
-      "summary": "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is accepted (contract.py), the kinds of harm and how each kind of creature stands to them (harm.py), and a power's own sums to hit and to harm (blow.py). A fight plays them: who an area takes (combat/areas.py) and what an aimed one may reach (combat/aims.py), and the condition one leaves, with its roll and its end (combat/afflictions.py). Outside a fight a power finds, opens a lock and mends (finding.py). Foes have them too (combat/foe_powers.py, foe_casting.py, foe_warnings.py): a strong one is gathered a turn ahead and told, and can be scattered or stepped out of. Companions pick them on their path (party/member_powers.py) and use them by themselves or as told (combat/companion_powers.py, party/powers.py). A world's sources and kinds are kept beside its creatures (world.py). How a world has its powers: what one needs, takes and counts (things.py, paying.py), what it risks (risk.py, trail.py), who notices (noticed.py) and where it is forbidden (crime/forbidden.py, crime/licences.py), how it is found or taught (learning.py) and the bond that lends it (bond.py). Powers worked over hours (workings.py) and a place's own wards, which bar, see or hold until one gives way (wards.py, opening.py).",
+      "summary": "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is accepted (contract.py), what one leaves on the ground of a fight (leavings.py), the kinds of harm and how each kind of creature stands to them (harm.py), and a power's own sums to hit and to harm (blow.py). A fight plays them: who an area takes (combat/areas.py) and what an aimed one may reach (combat/aims.py), and the condition one leaves, with its roll and its end (combat/afflictions.py). Outside a fight a power finds, opens a lock and mends (finding.py). Foes have them too (combat/foe_powers.py, foe_casting.py, foe_warnings.py): a strong one is gathered a turn ahead and told, and can be scattered or stepped out of. Companions pick them on their path (party/member_powers.py) and use them by themselves or as told (combat/companion_powers.py, party/powers.py). A world's sources and kinds are kept beside its creatures (world.py). How a world has its powers: what one needs, takes and counts (things.py, paying.py), what it risks (risk.py, trail.py), who notices (noticed.py) and where it is forbidden (crime/forbidden.py, crime/licences.py), how it is found or taught (learning.py) and the bond that lends it (bond.py). Powers worked over hours (workings.py) and a place's own wards, which bar, see or hold until one gives way (wards.py, opening.py).",
       "paths": [
         "src/app/apps/rpg/rules/powers/"
       ],

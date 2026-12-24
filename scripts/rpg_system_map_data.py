@@ -416,7 +416,7 @@ NODES = [
          "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside "
          "grounds), session-scoped map definitions from the world graph, grid map instances and their events, map "
          "actions, observers and fog, overlays, the ground a fight stands on: who has which square and who comes on "
-         "(tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), everyone else's walks "
+         "(tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), what powers left lying there (tactical_leavings.py), everyone else's walks "
          "(tactical_walks.py), where a companion may be sent and what they walk for (tactical_members.py), and the "
          "hero's own (tactical_field.py).",
          [A + "world/map_*", A + "world/tactical_*", A + "world/grid_runtime_performance*", A + "world/persistence/"],

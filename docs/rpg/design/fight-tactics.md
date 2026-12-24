@@ -939,3 +939,21 @@ of section 13 need no bound, and there is no scenario 27.
 - The grid's "Use a power" also aims a power at one foe and a line. A power around the hero stays with the cards, since there is nothing to choose. A square is offered only if it catches a foe the hero sees; whoever they don't see isn't given away by it.
 - Where the cards propose an area, each of the hero's own in it counts as two foes missed.
 - **A mistake found on the way:** the card "Go anyway", for walking off while foes stand beside the hero, could not be made since it came in (edge-reactions-and-sustain.md, 3.5): the turn that should ask failed instead. It is mended here, with a test.
+
+**Step 8, what powers leave and pushes.** What the note left open, and what was taken:
+
+- **Ways through a fire.** The 4 a hazard's square adds is a weight for choosing the way. It isn't paid in points.
+- A barrier that is seen through gives no cover.
+- **Striking a barrier.** A foe strikes one only when barriers alone cut it off from everybody. It goes to the nearest of its squares, and strikes with blows and shots, never with a power. One that keeps its place stays there.
+- **Stepping out of a fire.** One that the fire can't touch needn't, and one that prepares a power or flees doesn't do it first.
+- **What a hazard does.** Its harm is doubled against foes, as that of the conditions is. Where several lie on one square, the strongest counts. Laying one harms nobody at once: it is laid after the strikes and the pushes, on squares settled before them.
+- A barrier can't be laid again where the old one still stands.
+- **Pushes.** Blows struck early or for free push nobody. Whoever stands on the middle of a burst is pushed away from the one who used it.
+- **A creature's hazard.** The squares of a prepared one are locked with the power. If the map is lost meanwhile, a power aimed at one fighter keeps its aim and leaves nothing.
+- **The hero is asked first** when the fire would lie under themselves, too.
+- **Who isn't there.** A power that strikes nobody but does something else besides leaving a hazard lays it on the square chosen, or under the foe named if in range and sight, and else leaves nothing. One that only leaves a hazard goes under the nearest foe in range that it can touch.
+- A companion's mending power that also leaves something only mends when she uses it by herself.
+- A barrier turned "down" in a doorway reaches into the room.
+- **On the grid.** `harm` on a square is the most the first hazard on the way could take, as the campaign sets the damage the hero takes. A power's `wants` has a third word, `way`, for a barrier, and the squares for it come twice, once for each way. A card that only leaves something opens the aiming when the story shows the grid, and is sent as it is without one.
+- New kinds of entry in a fight's record: `ground_laid`, `ground_gone`, `ground_harm`, `barrier_struck` and `pushed`.
+- The growth tree's prompt is at version 9 with this step, and at 10 with the next.

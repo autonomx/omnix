@@ -2,7 +2,7 @@
  * chosen companion where to stand and whom to go for, and aim a power of the hero's own. One at a time, so that no click
  * can mean two things; the squares and the people marked are the server's word. */
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { pointsWords, pricePointer } from './RpgActionPoints';
 import { cellKey, type RpgGridActor, type RpgGridAimSpot, type RpgGridPoint, type RpgGridPower, type RpgGridTactical, type RpgGridView } from './rpgTacticalGridModel';
 
@@ -15,6 +15,8 @@ export interface RpgGridMode {
   round: number;
   /** Whom a power is aimed at, or the square it is put on ("8,4"). */
   target: string;
+  /** Which way the barrier being placed runs. */
+  turned: 'across' | 'down';
 }
 
 export function useRpgGridMode(tactical: RpgGridTactical, ready: boolean) {
@@ -27,16 +29,31 @@ export function useRpgGridMode(tactical: RpgGridTactical, ready: boolean) {
     member,
     power,
     target: power ? live?.target ?? '' : '',
+    turned: live?.turned ?? 'across',
     /** Lets go of whoever or whatever was chosen; whether there was anything. */
     end: () => {
       setMode(null);
       return Boolean(member || power);
     },
     /** Chooses one of the party, or lets go of them when they were the one chosen. */
-    companion: (id: string) => setMode(member?.actor_id === id ? null : { kind: 'companion', id, round, target: '' }),
-    aim: (id: string) => setMode({ kind: 'power', id, round, target: '' }),
+    companion: (id: string) => setMode(member?.actor_id === id ? null : { kind: 'companion', id, round, target: '', turned: 'across' }),
+    aim: (id: string) => setMode({ kind: 'power', id, round, target: '', turned: 'across' }),
+    /** Turns the barrier being placed; whether there was one to turn. */
+    turn: () => {
+      if (power?.wants !== 'way') return false;
+      setMode((now) => (now ? { ...now, turned: now.turned === 'across' ? 'down' : 'across' } : now));
+      return true;
+    },
     aimAt: (target: string) => setMode((now) => (now?.kind === 'power' ? { ...now, target } : now)),
   };
+}
+
+/** Escape lets go of whoever or whatever was chosen, and R turns the barrier being placed. */
+export function aimingKey(event: KeyboardEvent, mode: ReturnType<typeof useRpgGridMode>) {
+  const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+  if (event.key === 'Escape' ? !mode.end() : event.key.toLowerCase() !== 'r' || !plain || !mode.turn()) return;
+  event.preventDefault();
+  event.stopPropagation();
 }
 
 const NO_AIM = { reaches: [] as string[], squares: [] as RpgGridAimSpot[] };
@@ -50,8 +67,10 @@ export function useRpgGridAim(mode: ReturnType<typeof useRpgGridMode>, queryKey:
   const asked = useQuery({ queryKey: [...queryKey, 'aim', aiming, revision], queryFn: () => observe(aiming), enabled: Boolean(aiming), retry: false });
   const come = Boolean(aiming) && !asked.isFetching && (asked.isSuccess || asked.isError);
   const aim = come ? asked.data?.tactical.aim ?? NO_AIM : undefined;
-  const squares = new Map((aim?.squares ?? []).map((square) => [cellKey(square.cell), square]));
-  const onSquare = mode.power?.wants === 'square';
+  // A barrier's squares are told once for each way it may run.
+  const squares = new Map((aim?.squares ?? []).filter((square) => !square.turned || square.turned === mode.turned)
+    .map((square) => [cellKey(square.cell), square]));
+  const onSquare = Boolean(mode.power) && mode.power?.wants !== 'somebody';
   const aimedAt = onSquare ? undefined : actors.find((actor) => actor.actor_id === mode.target);
   const spot = squares.get(pointed) ?? squares.get(aimedAt ? cellKey(aimedAt.cell) : mode.target);
   return {
@@ -120,8 +139,11 @@ export function RpgGridPowers({ powers, busy, onAim }: { powers: RpgGridPower[];
 }
 
 /** What is to be chosen now, or that there is nothing. */
-function aimHint(reached: number | undefined, aim: ReturnType<typeof useRpgGridAim>): string {
+function aimHint(reached: number | undefined, aim: ReturnType<typeof useRpgGridAim>, way: boolean): string {
   if (reached === undefined) return 'Looking whom it reaches…';
+  if (aim.onSquare && way) {
+    return aim.spots.size ? 'Choose a marked square to put it on; R turns it.' : 'There is no place for it that way in reach; R turns it.';
+  }
   if (aim.onSquare) return aim.spots.size ? 'Choose a marked square to put it on.' : 'It catches nobody from where you stand.';
   return reached ? 'Choose one of those it reaches.' : 'It reaches nobody from where you stand.';
 }
@@ -136,16 +158,23 @@ interface AimProps {
   target: string;
   playerActorId: string;
   onTarget: (id: string) => void;
+  /** Turns a barrier the other way. */
+  onTurn: () => void;
   onCommand: Command;
   onCancel: () => void;
 }
 
 /** The power being aimed: whom it may be used on, and "Use it here". Nothing is spent before that. */
-export function RpgGridAim({ power, reaches, aim, target, playerActorId, onTarget, onCommand, onCancel }: AimProps) {
+export function RpgGridAim({ power, reaches, aim, target, playerActorId, onTarget, onTurn, onCommand, onCancel }: AimProps) {
   const chosen = reaches?.find((one) => one.id === target);
-  const put = aim.onSquare && aim.spots.has(target);
+  const put = aim.onSquare ? aim.spots.get(target) : undefined;
+  const way = power.wants === 'way';
   const use = () => {
-    if (put) onCommand(`I use ${power.name} there.`, { family: 'ability', target_id: power.id, slots: { square: target } });
+    if (put) {
+      onCommand(`I use ${power.name} there.`, {
+        family: 'ability', target_id: power.id, slots: { square: target, ...(put.turned ? { turned: put.turned } : {}) },
+      });
+    }
     if (!chosen) return;
     const own = chosen.id === playerActorId;
     onCommand(own ? `I use ${power.name} on myself.` : `I use ${power.name} on ${chosen.name}.`, {
@@ -158,9 +187,10 @@ export function RpgGridAim({ power, reaches, aim, target, playerActorId, onTarge
       {reaches?.map((one) => (
         <button type="button" className="rpg-grid-action" aria-pressed={one.id === target} key={one.id} onClick={() => onTarget(one.id)}>{one.name}</button>
       ))}
+      {way ? <button type="button" className="rpg-grid-action" onClick={onTurn}>Turn it (R)</button> : null}
       <button type="button" className="rpg-grid-action" disabled={!chosen && !put} onClick={use} {...pricePointer(power.price)}>Use it here · {power.price}</button>
       <button type="button" className="rpg-grid-action" onClick={onCancel}>Cancel</button>
-      <small>{aimHint(reaches?.length, aim)}</small>
+      <small>{aimHint(reaches?.length, aim, way)}</small>
       {aim.spot?.catches ? <p className={`rpg-grid-catches${aim.spot.party.length ? ' rpg-grid-catches-party' : ''}`} role="status">{aim.spot.catches}.</p> : null}
     </section>
   );

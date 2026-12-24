@@ -14,7 +14,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.combat import afflictions
-from app.apps.rpg.rules.powers import harm as harms
+from app.apps.rpg.rules.powers import harm as harms, leavings
 
 # The sources a world's powers may have: what its hero's are called is the world's own (``name`` on the row).
 SOURCES = ("mundane", "martial", "magic", "technology", "psionic", "divine", "occult", "mutation", "mythic",
@@ -31,7 +31,8 @@ DAMAGE_PER_BONUS = 4  # health damage is written on the hero's 100-point scale: 
 
 # What an ability gains with this contract, which a tree keeps.
 ABILITY_FIELDS = ("power", "harm", "shape", "range", "carried_by", "rolls_with", "plain", "opens", "needs", "takes", "uses",
-                  "had_by", "risk", "shows", "working")
+                  "had_by", "risk", "shows", "working", "leaves", "pushes")
+BLOWS = ("melee", "ranged")  # what ``range`` may say of an ability that is no power and pushes (fight-tactics.md, 13)
 SOURCE_FIELDS = ("had_by", "risk", "shows", "beyond_pool")  # a source's row, beside its name and kinds of harm (section 9)
 
 # A working (section 10): a power that takes hours, used where no fight is on. What it does is its kind's alone.
@@ -92,6 +93,8 @@ class Power:
     shows: str = ""
     working: str = ""  # the kind of its working, for one that takes hours (section 10)
     hours: int = 0
+    leaves: leavings.Leaves | None = None  # what it puts on the ground of a fight (fight-tactics.md, 12)
+    pushes: int = 0  # the squares it sends back whoever it hits
 
     def can_open(self, difficulty: int) -> bool:
         """Whether its tier is enough for a lock or a ward this hard."""
@@ -193,7 +196,7 @@ def power_of(ability: Mapping[str, Any]) -> Power | None:
                  next((name for name in statuses(ability, "apply_status") if name in afflictions.KINDS), ""),
                  tuple(dict.fromkeys(tag for tag in _clues(ability) if tag in FINDS)),
                  tuple(_s(name) for name in _l(ability.get("opens"))) if working == UNWARDING or _opens(ability) else (),
-                 _s(ability.get("risk")), _s(ability.get("shows")), working, hours)
+                 _s(ability.get("risk")), _s(ability.get("shows")), working, hours, leavings.leaves_of(ability), leavings.pushes_of(ability))
 
 
 def statuses(ability: Mapping[str, Any], op: str) -> list[str]:
@@ -231,8 +234,14 @@ def kept_effect(ability: Mapping[str, Any], op: Mapping[str, Any]) -> bool:
 
 def strikes(ability: Mapping[str, Any]) -> bool:
     """Whether an ability is a blow of its own in a fight: a power with a carrier, whatever is written on it; any other
-    ability when it takes a foe's health."""
-    return _s(ability.get("carried_by")) in CARRIERS if is_power(ability) else harm_written(ability) > 0
+    ability when it takes a foe's health or pushes them (fight-tactics.md, 13)."""
+    return (_s(ability.get("carried_by")) in CARRIERS if is_power(ability)
+            else harm_written(ability) > 0 or leavings.pushes_of(ability) > 0)
+
+
+def only_leaves(ability: Mapping[str, Any]) -> bool:
+    """Whether all a power does is to leave something on the ground of a fight: it hits nobody as it is used."""
+    return is_power(ability) and leavings.leaves_of(ability) is not None and not _s(ability.get("carried_by")) and not _l(ability.get("effect_ops"))
 
 
 def aimed_at_a_foe(ability: Mapping[str, Any]) -> bool:
@@ -252,7 +261,8 @@ def _finds_or_opens(op: Mapping[str, Any]) -> bool:
 def only_finds_or_opens(ability: Mapping[str, Any]) -> bool:
     """Whether finding and opening are all a power does: nothing of it is of use in a fight."""
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
-    return power_of(ability) is not None and not strikes(ability) and bool(ops) and all(_finds_or_opens(op) for op in ops)
+    return (power_of(ability) is not None and not strikes(ability) and leavings.leaves_of(ability) is None
+            and bool(ops) and all(_finds_or_opens(op) for op in ops))
 
 
 def _mends(op: Mapping[str, Any]) -> bool:
@@ -281,6 +291,10 @@ def harm_names(tree: Mapping[str, Any]) -> dict[str, str]:
             for row in map(_d, _l(tree.get("harm_kinds"))) if _s(row.get("kind"))}
 
 
+def _in_words(tree: Mapping[str, Any], kind: str) -> str:
+    return harm_names(tree).get(kind) or kind
+
+
 def told(tree: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, Any]:
     """What a power's card says of it: its source, its kind of harm in the world's words and what that does, its shape
     and its reach; {} for an ability that is no power."""
@@ -290,7 +304,8 @@ def told(tree: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, Any]:
     aimed = aimed_at_a_foe(ability)
     shape = "" if not aimed else {"one": "One target", "burst": "A square and the eight around it", "line": "A line of up to six squares",
              "around": "Everyone beside you"}[power.shape if power.shape in SHAPES else "one"]
-    reach = ("" if power.shape in AREA_REACH or not aimed and not mends_told(ability) else "as far as your weapon" if not power.own
+    reach = ("" if power.shape in AREA_REACH or not aimed and not mends_told(ability) and power.leaves is None
+             else "as far as your weapon" if not power.own
              else "within reach of your hand" if power.squares == 1 else f"{power.squares} squares")
     skill = _d(next((row for row in map(_d, _l(tree.get("skills"))) if _s(row.get("skill_id")) == power.rolls_with), {}))
     up_to = "" if power.working or power.can_open(99) else f" up to {OPENS_UP_TO[power.strength]}"
@@ -301,6 +316,8 @@ def told(tree: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, Any]:
             "carried_by": power.carrier, "shape": shape, "reach": reach,
             "rolls_with": _s(skill.get("name")), **({"plain": True} if power.plain else {}),
             **({"leaves": afflictions.TOLD[power.condition]} if power.condition else {}),
+            **({"puts_down": leavings.told(power.leaves, _in_words(tree, power.leaves.harm))} if power.leaves else {}),
+            **({"pushes": leavings.pushed_told(power.pushes)} if power.pushes else {}),
             **({"finds": list(dict.fromkeys(FINDS[tag] for tag in power.finds))} if power.finds else {}),
             **({"opens": f"Opens {' and '.join(opens)}"} if opens else {}),
             **({"working": f"{WORKING_TOLD[power.working]}. Takes {power.hours} hour{'s' if power.hours != 1 else ''}, and is paid "
@@ -328,7 +345,7 @@ def _working_errors(row: Mapping[str, Any], known: Mapping[str, Any], where: str
         errors.append(f"{where}: a working names the power skill it is rolled with (rolls_with)")
     if _l(row.get("effect_ops")):
         errors.append(f"{where}: a working has no effect_ops: its kind says what it does")
-    errors += [f"{where}: a working has no {field}: it strikes nobody" for field in ("carried_by", "harm", "shape", "range", "plain", "points")
+    errors += [f"{where}: a working has no {field}: it strikes nobody" for field in ("carried_by", "harm", "shape", "range", "plain", "points", "leaves", "pushes")
                if row.get(field) not in (None, "", [], {})]
     if _d(row.get("uses")).get("fight") is not None:
         errors.append(f"{where}: no working is made in a fight: count it by the day, or leave uses out")
@@ -431,10 +448,15 @@ def _ability_errors(row: Mapping[str, Any], known: Mapping[str, Any], kinds: Map
                     skills: Mapping[str, Mapping[str, Any]], own_skills: set[str]) -> list[str]:
     where = f"ability {_s(row.get('ability_id')) or '?'}"
     if not is_power(row):
-        return [f"{where}: {field} is a power's: say which of the world's powers it belongs to (power)"
-                for field in ("harm", "shape", "carried_by", "rolls_with", "plain", "opens", "needs", "takes", "uses", "had_by",
-                              "risk", "shows", "working") if row.get(field) not in (None, "", [], {})]
+        found = [f"{where}: {field} is a power's: say which of the world's powers it belongs to (power)"
+                 for field in ("harm", "shape", "carried_by", "rolls_with", "plain", "opens", "needs", "takes", "uses", "had_by",
+                               "risk", "shows", "working", "leaves") if row.get(field) not in (None, "", [], {})]
+        if row.get("pushes") is not None and row.get("range") not in (None, "", *BLOWS):
+            found.append(f"{where}: it pushes and is no power, so its range is melee or ranged: by hand, or a shot")
+        return found + leavings.push_errors(row, where)
     errors = _step_errors(row, _d(known.get(_s(row.get("power")))), where)
+    if row.get("working") in (None, "", [], {}):
+        errors += [*leavings.errors(row, where, kinds), *_left_errors(row, where)]
     source, carrier, shape = _s(row.get("power")), _s(row.get("carried_by")), _s(row.get("shape")) or "one"
     harm, reach = _s(row.get("harm")), row.get("range")
     if source not in known:
@@ -467,7 +489,8 @@ def _ability_errors(row: Mapping[str, Any], known: Mapping[str, Any], kinds: Map
     elif row.get("plain") and (carrier != ITSELF or shape != "one"):
         errors.append(f"{where}: a plain power is carried by itself and strikes one")
     elif row.get("plain") and (_l(row.get("effect_ops")) or any(_d(row.get("resource_cost")).values())
-                               or row.get("cooldown_turns") or row.get("a_turn") or row.get("points") not in (None, OWN_PRICE)):
+                               or row.get("cooldown_turns") or row.get("a_turn") or row.get("points") not in (None, OWN_PRICE)
+                               or row.get("leaves") or row.get("pushes")):
         errors.append(f"{where}: a plain power costs {OWN_PRICE} points and nothing else, and has no effect_ops: it is only its blow")
     left = statuses(row, "apply_status")
     if any(name not in afflictions.KINDS for name in left):
@@ -493,6 +516,20 @@ def _ability_errors(row: Mapping[str, Any], known: Mapping[str, Any], kinds: Map
             errors.append(f"{where}: skill {rolls_with} names the attribute its powers are rolled with")
     elif carrier != WEAPON and aimed_at_a_foe(row):
         errors.append(f"{where}: a power aimed at a foe names the power skill it is rolled with (rolls_with)")
+    return errors
+
+
+def _left_errors(row: Mapping[str, Any], where: str) -> list[str]:
+    """What can't stand on a power beside what it leaves, or beside its push (fight-tactics.md, 12 and 13)."""
+    errors = []
+    if row.get("pushes") is not None and not _s(row.get("carried_by")):
+        errors.append(f"{where}: it pushes, so it has to hit: say what carries it (carried_by): itself, or weapon")
+    leaves = leavings.leaves_of(row)
+    if leaves is not None and leaves.barrier and (_s(row.get("carried_by")) or _l(row.get("effect_ops")) or row.get("pushes") is not None):
+        errors.append(f"{where}: a power that leaves a barrier does nothing else: leave out carried_by, effect_ops and pushes")
+    if only_leaves(row) and (row.get("shape") not in (None, "") or _s(row.get("rolls_with"))):
+        errors.append(f"{where}: it only leaves something and hits nobody, so it has no shape and no rolls_with: "
+                      "a hazard's size goes into leaves (squares: one or burst)")
     return errors
 
 
@@ -527,5 +564,5 @@ def one_kind_errors(tree: Mapping[str, Any]) -> list[str]:
 __all__ = ["ABILITY_FIELDS", "BACKLASH", "BOND", "CARRIERS", "DAMAGE_PER_BONUS", "DRILL", "FINDS", "GEAR", "GIFT", "ITSELF",
            "HOURS_MOST", "LATER_WORKINGS", "LOCKS", "MENDING", "SEEKING", "UNWARDING", "WARDING", "WORKINGS", "NO_RISK", "OPENING_OPS", "Power", "REACH", "RISKS", "SHAPES", "SHOWS", "SOURCES",
            "SOURCE_FIELDS", "STUDY", "TRAIL", "WAYS", "WEAPON", "device_of", "had_by", "supply_of",
-           "tool_of", "uses_of", "ways_of", "working_of", "aimed_at_a_foe", "clears", "effect_errors", "harm_names", "harm_written", "is_power", "kept_effect",
+           "tool_of", "uses_of", "ways_of", "working_of", "aimed_at_a_foe", "only_leaves", "clears", "effect_errors", "harm_names", "harm_written", "is_power", "kept_effect",
            "later_fields", "one_kind_errors", "power_errors", "power_of", "sources", "strikes", "told", "world_errors"]

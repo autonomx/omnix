@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.rules.combat import afflictions, companion_powers, distance, points, shooting, walking
+from app.apps.rpg.rules.combat import afflictions, companion_powers, distance, ground_turns, points, shooting, walking
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
 from app.apps.rpg.rules.combat.tactics import front_targets, last_striker, member_target
@@ -142,6 +142,9 @@ def turn(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict
 def _played(play: _Turn) -> None:
     if not play.pinned:  # out of what is about to break over them, before anything else (section 11)
         play.goes(play.ground.out_of_locked(play.combat, play.actor_id, play.left), how="out")
+        if not play.over:  # and out of what burns under them (section 12)
+            play.goes(ground_turns.way_out(play.combat, play.ground, play.actor_id, play.left, target=_aimed(play),
+                                           shoots=play.shoots), how="out_of_it")
     if play.over:
         return
     row, sent = play.row, _s(play.row.get("strike_at"))
