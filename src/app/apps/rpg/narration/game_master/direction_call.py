@@ -187,7 +187,7 @@ def _economy(simulation: Mapping[str, Any]) -> dict[str, Any]:
         return {}
     regions = sorted({_s(_d(row).get("region")) for row in _d(market_trade.model_of(simulation).get("settlements")).values()
                       if _s(_d(row).get("region"))})
-    return {**told, "event_kinds": sorted(events.KINDS), "regions": regions, **_outbreaks(simulation)}
+    return {**told, "event_kinds": sorted(set(events.KINDS) - set(events.OF_NATURE)), "regions": regions, **_outbreaks(simulation)}
 
 
 def _outbreaks(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -212,7 +212,7 @@ def _economic_event_wrong(simulation: Mapping[str, Any], payload: Mapping[str, A
 
     places = _d(market_trade.model_of(simulation).get("settlements"))
     regions = {_s(_d(row).get("region")) for row in places.values()}
-    if _s(payload.get("kind")) not in events.KINDS:
+    if _s(payload.get("kind")) not in events.KINDS or payload["kind"] in events.OF_NATURE:
         return "no such economic event"
     if _s(payload.get("place")) not in {*places, *regions, events.WORLD}:
         return "no such place in the economy"

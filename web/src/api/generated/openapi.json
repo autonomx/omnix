@@ -64108,6 +64108,42 @@
         "title": "QuestStepCompleted",
         "type": "object"
       },
+      "QuestTimeHeld": {
+        "additionalProperties": false,
+        "description": "Minutes in which a flood or a wildfire alone kept the hero from a quest's step, off its deadline and off its\nchapter's (living-nature.md, 4.4).",
+        "properties": {
+          "chapter_minutes": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Chapter Minutes",
+            "type": "integer"
+          },
+          "minutes": {
+            "minimum": 0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "quest_time_held",
+            "default": "quest_time_held",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "minutes",
+          "type",
+          "chapter_minutes"
+        ],
+        "title": "QuestTimeHeld",
+        "type": "object"
+      },
       "QuestWay": {
         "additionalProperties": false,
         "description": "One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts\nit leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to\n(who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or\nsomeone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears\non (``concerns``), and which word of the hero's conduct opens it (``conduct``: conduct-and-character.md, 5).",
@@ -101477,6 +101513,7 @@
                   "quest_progressed": "#/components/schemas/QuestProgressed",
                   "quest_status_changed": "#/components/schemas/QuestStatusChanged",
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
+                  "quest_time_held": "#/components/schemas/QuestTimeHeld",
                   "question_answered": "#/components/schemas/QuestionAnswered",
                   "question_heard": "#/components/schemas/QuestionHeard",
                   "question_let_lie": "#/components/schemas/QuestionLetLie",
@@ -101886,6 +101923,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/QuestProgressed"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestTimeHeld"
                 },
                 {
                   "$ref": "#/components/schemas/PressuresMoved"

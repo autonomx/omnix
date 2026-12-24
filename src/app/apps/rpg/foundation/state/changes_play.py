@@ -219,6 +219,16 @@ class QuestProgressed(_Change):
     counts: dict[str, int] = Field(default_factory=dict)
 
 
+class QuestTimeHeld(_Change):
+    """Minutes in which a flood or a wildfire alone kept the hero from a quest's step, off its deadline and off its
+    chapter's (living-nature.md, 4.4)."""
+
+    type: Literal["quest_time_held"] = "quest_time_held"
+    quest_id: str = Field(min_length=1)
+    minutes: int = Field(ge=0)
+    chapter_minutes: int = Field(default=0, ge=0)
+
+
 class RevisionRestored(_Change):
     """The game as it stood at an earlier revision, restored as a new revision (rewind.md): the sheet, the simulation
     and the game's runtime sections are the earlier document's; the campaign's bookkeeping (its revision, its

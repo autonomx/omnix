@@ -170,7 +170,7 @@ def test_the_direction_call_offers_economic_events_only_with_an_economy_and_drop
     simulation = doc["simulation_state"]
     assert "gm_economic_event" in direction_call._kinds(simulation)
     told = direction_call._economy(simulation)
-    assert told["event_kinds"] == sorted(events.KINDS) and told["regions"]
+    assert told["event_kinds"] == sorted(set(events.KINDS) - set(events.OF_NATURE)) and told["regions"]
     kept, dropped = direction_call.checked(doc, [
         {"kind": "gm_economic_event", "payload": {"kind": "fire", "place": CITY, "told": "Smoke over the roofs."}},
         {"kind": "gm_economic_event", "payload": {"kind": "flood", "place": CITY}},

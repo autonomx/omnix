@@ -251,6 +251,8 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
     here. Facts to describe and build on, never to set."""
     from app.apps.rpg.rules.economy import events as _events, routes
     from app.apps.rpg.rules.economy.markets import HOLDER_PREFIX
+    from app.apps.rpg.rules.nature.known import believed
+    from app.apps.rpg.rules.nature.roads import KNOWN
 
     if not market_trade.active(simulation):
         return {}
@@ -267,7 +269,9 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
               for sid in here for holder, row in sorted(_d(book.get(_book.HOLDERS)).items())
               if holder.startswith(f"{HOLDER_PREFIX}{sid}:") and _int(_d(row).get(_book.CASH)) <= 0
               and not any(_int(count) > 0 for count in _d(_d(_d(row).get(_book.COUNTS)).get(sid)).values())]
-    conditions = routes.conditions(simulation, _world(simulation), model)
+    # a flood or a fire only as the hero knows it: what is told here may be said to them (living-nature.md, 7)
+    known = {held.event_id for held in believed(simulation)}
+    conditions = routes.conditions(simulation, _world(simulation), model, events=KNOWN)
     closed = [f"{market_trade.market_name(simulation, _s(_d(route).get('a')))} to {market_trade.market_name(simulation, _s(_d(route).get('b')))}"
               for route_id, route in sorted(_d(model.get("routes")).items())
               if _d(conditions.get(route_id)).get("open") is False
@@ -276,7 +280,8 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
     under_way = [{"what": _events.NAMES.get(_s(row.get("kind")), _s(row.get("kind"))),
                   "where": _events.place_name(simulation, _s(row.get("scope")), _s(row.get("place")))}
                  for row in _events.running(events, day).values()
-                 if _s(row.get("scope")) == _events.WORLD or _s(row.get("place")) == region or _s(row.get("place")) in here]
+                 if (_s(row.get("scope")) == _events.WORLD or _s(row.get("place")) == region or _s(row.get("place")) in here)
+                 and (row.get("source") != _events.DISASTER or _s(row.get("disaster")) in known)]
     market = market_trade.market_here(simulation)
     out: dict[str, Any] = {"region": _events.place_name(simulation, _events.REGION, region) if region else "",
                            "places": places, "short": short, "plenty": plenty, "ruined": ruined,

@@ -102,6 +102,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       # a look put to the hero by a law, and what that is to those who took them for it (the same, 7, 8)
                       "app.apps.rpg.rules.intrigue.tie", "app.apps.rpg.rules.intrigue.as_seen",
                       "app.apps.rpg.rules.exploration",
+                      "app.apps.rpg.rules.quest.held",  # a quest's time while a flood keeps the hero from it (living-nature.md, 4.4)
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)

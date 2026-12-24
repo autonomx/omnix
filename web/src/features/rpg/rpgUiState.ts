@@ -606,6 +606,7 @@ function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
       ...(where.length ? { places: where } : {}),
       ...questProgress(record),
       ...questRewards(record),
+      ...(firstString(record.held_by) ? { heldBy: firstString(record.held_by) } : {}),
       ...asked,
     }];
   });

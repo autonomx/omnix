@@ -272,6 +272,7 @@ def _examples(doc: dict) -> list:
         (c.RevisionRestored(source_revision=0, document=json.loads(json.dumps(doc))), joined),
         (c.QuestStepCompleted(quest_id="quest:voices-in-the-phone", stage=1, next_objective="Go on"), doc),
         (c.QuestProgressed(quest_id="quest:voices-in-the-phone", counts={"creature:echo-wolf": 1}), doc),
+        (c.QuestTimeHeld(quest_id="quest:voices-in-the-phone", minutes=90, chapter_minutes=60), doc),
         (c.QuestOffered(quest_id="quest:pressure:roads:1", npc_id=npc, quest={"title": "Roads", "status": "available"}),
          doc),
         (c.PressuresMoved(moves=[], runtime={"pressure_plan": {}}), doc),

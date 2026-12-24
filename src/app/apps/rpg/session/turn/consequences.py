@@ -169,6 +169,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers, said_once
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
+    from app.apps.rpg.rules.quest.held import time_held
     from app.apps.rpg.rules.quest.layer_steps import bottoms, judged, layer_turn
     from app.apps.rpg.rules.quest.minding import minding
     from app.apps.rpg.rules.quest.progress import quest_progress
@@ -203,6 +204,9 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # an ask to join met by this turn's payment, check or gift: they come before the quests are judged,
                  # so a step that wants a companion sees them (party.md, 1)
                  lambda simulation: recruits_met(simulation, applied, whom),
+                 # the time a flood or a fire alone kept the hero from a quest's step, off its clocks before they are
+                 # read (living-nature.md, 4.4)
+                 lambda simulation: (time_held(simulation, since=routines.clock(before)) if before else [], []),
                  lambda simulation: quest_progress(simulation, applied, rewarder(simulation), whom),
                  # quests with layers (deep-quests.md, 8): what the turn did to them, then every question judged
                  lambda simulation: layer_turn(simulation, applied, whom),

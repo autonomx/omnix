@@ -99,7 +99,7 @@ from .changes_play import (
     LocalMapEntered, LocationChanged, MapStateProjected, MemoryNoted, PersonRead,
     PersonWhereabouts as PersonWhereabouts, PhaseEntered, PlaceRead, PreferenceNoted, PresenceChanged,
     QUEST_ENDED as QUEST_ENDED, QUEST_STATUSES as QUEST_STATUSES, QUEST_TAKEN as QUEST_TAKEN, QuestArchived,
-    QuestOffered, QuestPlaceReached, QuestProgressed, QuestStatusChanged, QuestStepCompleted, RevisionRestored,
+    QuestOffered, QuestPlaceReached, QuestProgressed, QuestStatusChanged, QuestStepCompleted, QuestTimeHeld, RevisionRestored,
     RoomCleared, RumourHeard, RumourSpread, SettingsChanged, SiteFound, SmallTalkMark as SmallTalkMark,
     standing_band as standing_band, STANDING_BANDS as STANDING_BANDS, StandingChanged, TimeAdvanced, TurnCounted,
     TurnPlayed, WhereaboutsChanged, WordCaravansRead, WordDropped, WordHeard, WordHushed, WordMade, WordTransmitted,
@@ -146,7 +146,7 @@ StateChange = Annotated[
     | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | PerkUsed
-    | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
+    | RevisionRestored | QuestStepCompleted | QuestProgressed | QuestTimeHeld | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | DeedCounted | FactLearned
     | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed

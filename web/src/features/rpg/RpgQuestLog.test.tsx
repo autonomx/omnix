@@ -46,6 +46,12 @@ describe('a quest that is a question, in the log', () => {
     expect(questQuestions({ objective: 'Bring it back', finished: true })).toEqual({});
   });
 
+  it('says why its time does not run, when a flood or a fire is in the way', () => {
+    const line = "Its time doesn't run while there is high water at the ford.";
+    render(<RpgQuestLog quests={[quest({ heldBy: line }), quest({ id: 'r', title: 'Another' })]} sessionId="s" />);
+    expect(screen.getAllByText(line)).toHaveLength(1);
+  });
+
   it('shows the last question first, who said each thing, and how the first was left', () => {
     render(<RpgQuestLog quests={[quest()]} sessionId="s" />);
     const rows = screen.getAllByRole('region').filter((row) => row.className === 'rpg-quest-question');

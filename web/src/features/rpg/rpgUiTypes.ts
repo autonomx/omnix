@@ -175,6 +175,8 @@ export interface RpgQuestPreview {
   done?: string[];
   /** What it promises, as the world words it. */
   rewards?: string[];
+  /** Why its time doesn't run: a flood or a fire the hero knows of is in the way. */
+  heldBy?: string;
   /** A quest that is a question: each one asked so far, the first first (docs/rpg/design/deep-quests.md, 4). */
   questions?: RpgQuestQuestion[];
   /** Who or what might know more, when the hero has got nowhere for a while. */

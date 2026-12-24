@@ -55,6 +55,7 @@ from app.apps.rpg.foundation.state.changes import (
     DoubtAnswered,
     DoubtRaised,
     GoodsHeld,
+    GroundBurnt,
     GuiseLooked,
     GuiseTied,
     HeroPartChanged,
@@ -76,6 +77,8 @@ from app.apps.rpg.foundation.state.changes import (
     MeetingsPlanned,
     MemberChanged,
     MemoryNoted,
+    NatureEventBegan,
+    NatureEventForgotten,
     NewsHeard,
     OffenceIdentified,
     OtherActCommitted,
@@ -92,6 +95,7 @@ from app.apps.rpg.foundation.state.changes import (
     PrivateHeard,
     PushedBack,
     QuestBottomReached,
+    QuestTimeHeld,
     QuestionHeard,
     RegardChanged,
     ReportMade,
@@ -152,7 +156,10 @@ HIDDEN = (TroubleBegan, TroubleSettled, TroubleEased, RoadWatched, UndertakingBe
           ActNoticed, ReportMade, DecisionSetAside, DecisionDelayed, IncidentKnown, KinNewsSent, KinLearned,
           KinNewsNamed, NewsHeard,
           PlaceConditionChanged,  # and a fire far off, before its news (building-and-places.md, section 14)
-          CaptorsGone)  # and that those who held somebody have left (the same, section 15)
+          CaptorsGone,  # and that those who held somebody have left (the same, section 15)
+          # and a flood or a fire before anyone tells of it, with its whole course, the ground it burnt, and the time
+          # of a quest it holds: what the hero knows of one is ``NatureEventKnown`` (living-nature.md, sections 4 and 6)
+          NatureEventBegan, NatureEventForgotten, GroundBurnt, QuestTimeHeld)
 # What of a fight the hero isn't shown: which look the watch wants, and the one a foe was let go by (the same, 16).
 FIGHT_PRIVATE = frozenset({"guise", "settled_look"})
 # deep-quests.md, 6; and what the game master is asked for: a growth is asked for once a quest has no more under it

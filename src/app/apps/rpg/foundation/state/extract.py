@@ -293,7 +293,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "lifecycle_recorded": "interactions", "interaction_presented": "interactions",
     "check_resolved": "player", "perk_used": "player", "points_spent": "player", "points_refunded": "player",
     "augment_installed": "player", "augment_removed": "player", "revision_restored": "meta",
-    "quest_step_completed": "quests", "quest_progressed": "quests", "pressures_moved": "world",
+    "quest_step_completed": "quests", "quest_progressed": "quests", "quest_time_held": "quests", "pressures_moved": "world",
     "local_map_entered": "location", "map_state_projected": "location",
     "entry_met": "knowledge", "fact_set": "facts", "fact_learned": "facts", "fact_claimed": "facts",
     "place_condition_changed": "place_works", "place_condition_known": "place_works",
