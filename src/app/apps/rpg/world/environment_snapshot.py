@@ -227,7 +227,7 @@ def _roads_line(simulation: Mapping[str, Any], place: str, minute: int, protects
     roads = weather.roads_out(simulation, place)
     if not is_wayside(place):
         open_to = {edge.to_location for edge in travel_graph_for_state(simulation).outgoing(place)
-                   if not road_open(edge, simulation, minute)}
+                   if not road_open(edge, simulation, minute, events="known")}
         roads = [(destination, route) for destination, route in roads if destination in open_to]
     slowed = []
     for destination, route in roads:

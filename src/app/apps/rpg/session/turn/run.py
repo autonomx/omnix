@@ -81,7 +81,9 @@ def run_planned_turn(
         resolution = replace(resolution, changes=[*resolution.changes, *looked])
     # The one copy of the turn-start campaign: from here ``document`` is this turn's own, and later steps change it in
     # place (``owned``), as the world's tick and a journey do. ``session`` stays as the turn found it.
-    from app.apps.rpg.session.turn.seen import before_the_fooled, came_and_went, first_seen
+    from app.apps.rpg.session.turn.seen import before_the_fooled, came_and_went, first_seen, not_yet_written
+
+    resolution, learned = not_yet_written(session, resolution)
 
     marked, whom = first_seen(session, resolution.changes)  # whom each person took the hero for, as the action left them
     if marked is not None:
@@ -126,7 +128,7 @@ def run_planned_turn(
                                     folded=folded, ahead=ahead)
         notices += health.get("notices") or []
         document, _ = reduce(document, tick_changes, owned=True)
-    back, back_seen = came_and_went(session, document)  # a settlement come back to, a region come into
+    back, back_seen = came_and_went(session, document, learned)  # a settlement come back to, a region come into
     if back:
         document, _ = reduce(document, back, owned=True)
         facts.note(back)

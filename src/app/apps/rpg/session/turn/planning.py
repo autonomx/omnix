@@ -62,6 +62,7 @@ class PlannedAction(BaseModel):
     line_id: str = ""
     stop_id: str = ""
     trip_act: Literal["", "board", "go_on", "rejoin", "call", "give_up"] = ""
+    cross: str = ""  # a road a flood or a fire has closed, crossed all the same (living-nature.md, 4.4): only by a card
     days: int = 0
     # The minute a wait or a journey stops at, because a grave illness begins there (disease-and-medicine.md, section
     # 3): set only by the turn, which plays the act again up to it; never stored with the plan.
@@ -91,7 +92,7 @@ def means_fields(action: Any) -> dict[str, Any]:
         out["ride_act"] = action["ride_act"]
     if action.get("trip_act") in _TRIP_ACTS:
         out["trip_act"] = action["trip_act"]
-    for key in ("ride_id", "line_id", "stop_id"):
+    for key in ("ride_id", "line_id", "stop_id", "cross"):
         if isinstance(action.get(key), str) and 0 < len(action[key]) <= 120:
             out[key] = action[key]
     if isinstance(action.get("days"), int) and not isinstance(action.get("days"), bool) and 0 < action["days"] <= 30:

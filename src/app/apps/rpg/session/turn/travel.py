@@ -14,7 +14,11 @@ from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import ExperienceGained, StateChange, TurnCounted
+from app.apps.rpg.rules.nature.course import Ahead, events_of
+from app.apps.rpg.rules.ways import CLOSED_BY, road_open
+from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.session.turn.planning import PlannedAction
+from app.apps.rpg.session.turn.travel_closed import crossed, crossing, crossing_cards, look
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.travel_graph import travel_graph_for_state
 from app.apps.rpg.foundation.state import access as _sections
@@ -123,8 +127,13 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
     if target == current:
         return TravelResolution([counted], [f"You are already in {name}. " + _routes_line(graph, simulation, current)],
                                 refused=True)
-    from app.apps.rpg.session.turn.travel_search import Memo, soonest
+    from app.apps.rpg.session.turn.travel_search import Found, Memo, edge_time, routes_by_id, soonest
 
+    # The floods and fires of the journey's own days, as the turn's tick will keep them (living-nature.md, 4.2), and
+    # what the hero sees of the roads where they stand.
+    ahead = Ahead(document)
+    document, learnt, _ = look(document, ahead, current, clock_minute(document))
+    simulation = _d(_sections.simulation_state_of(document))
     memo = Memo()  # edge times, once each within the turn (travel-modes.md, section 5)
     choice, why = choice_of(planned, simulation, current)
     assignment = _assignment(simulation, current, choice)
@@ -136,6 +145,13 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
     camps, awake = _camps(simulation)
     found = soonest(graph, simulation, _starts(graph, current), target, minute=clock_minute(document), awake=awake,
                     means=_means(simulation, assignment), memo=memo, camps=camps)
+    through = (crossing(graph, simulation, current, target, planned.cross, clock_minute(document))
+               if planned.cross else None)
+    if through is not None:  # a closed road got through all the same, the only one to anywhere (4.4)
+        choice = replace(choice, cross=through.route_id)
+        takes, _ = edge_time(simulation, through, clock_minute(document), _means(simulation, assignment), memo,
+                             routes_by_id(simulation))
+        found = Found((through,), 2 * takes, awake + 2 * takes, (2 * takes,))
     if (found is None or not found.edges) and assignment.used and not choice.walk:
         on_foot = _assignment(simulation, current, Choice(walk=True))
         walked = soonest(graph, simulation, _starts(graph, current), target, minute=clock_minute(document),
@@ -147,7 +163,7 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
         return TravelResolution(
             [counted], [(closed or f"No road leads from here to {name}.") + " "
                         + _routes_line(graph, simulation, current)],
-            refused=True)
+            refused=True, choices=crossing_cards(graph, simulation, current, clock_minute(document)))
     expiring = _expiring(simulation, assignment, clock_minute(document) + found.arrival)
     if expiring and not choice.leave:  # a hire that ends before the journey does (section 9)
         return _extend_first(simulation, counted, assignment, expiring, name, target, choice,
@@ -190,20 +206,42 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
                 f"{_listed(assignment, [change.item_id for change in leaving])}: sell, drop or leave some first."],
                 refused=True)
         document = after
-    if len(found.edges) > 1:
-        went = _journey(document, graph, counted, current, target, memo=memo, choice=choice, entering=planned.entering,
-                        stop_at=planned.stop_at)
-    else:
-        went = _leg(document, counted, current, target, turn_key=str(counted.turn_count), segment="road0",
-                    edge=found.edges[0], choice=choice, door=(planned.entering, current), stop_at=planned.stop_at)
-    if leaving and not went.refused:
-        went = replace(went, changes=[went.changes[0], *leaving, *went.changes[1:]],
-                       lines=[*left_lines, *went.lines])
+
+    def gone(choice: Choice, ahead: Ahead | None) -> TravelResolution:
+        if len(found.edges) > 1:
+            went = _journey(document, graph, counted, current, target, memo=memo, choice=choice,
+                            entering=planned.entering, stop_at=planned.stop_at, ahead=ahead)
+        else:
+            went = _leg(document, counted, current, target, turn_key=str(counted.turn_count), segment="road0",
+                        edge=found.edges[0], choice=choice, door=(planned.entering, current), stop_at=planned.stop_at)
+        first = [*leaving, *(learnt if ahead is not None else ())]
+        return replace(went, changes=[went.changes[0], *first, *went.changes[1:]],
+                       lines=[*left_lines, *went.lines]) if first and not went.refused else went
+
+    went = gone(choice, ahead)
+    if through is not None and not went.died:
+        went = _got_through(document, went, road_open(through, simulation, clock_minute(document)))
     if went.stopped and not went.minutes:  # the body can go not a step further: nothing to ask
         stuff = "water" if _short_need(document) == "thirst" else "food"
         return TravelResolution([counted], [f"You can go no further as you are: you need {stuff} first."],
                                 refused=True)
-    return went if planned.confirmed else _asked_first(document, went, name, offer_stock=offer_stock, planned=planned)
+    if planned.confirmed:
+        return went
+    # What is asked beforehand is reckoned from what the hero knows: a flood they haven't heard of is met on the road,
+    # never told of by the question (living-nature.md, 4.3).
+    unforeseen = events_of(simulation) or ahead.new(clock_minute(document) + went.minutes)
+    foreseen = gone(replace(choice, events="known"), None) if unforeseen else went
+    asked = _asked_first(document, foreseen, name, offer_stock=offer_stock, planned=planned)
+    return went if asked is foreseen else asked
+
+
+def _got_through(document: Mapping[str, Any], went: TravelResolution, why: str) -> TravelResolution:
+    """A closed road crossed: its check, and what a failure costs, once the road is behind the hero (4.4)."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+
+    there = _d(_sections.simulation_state_of(reduce(dict(document), went.changes)[0]))
+    changes, lines, rolls = crossed(there, why.removeprefix(CLOSED_BY), turn_key=str(_sections.turn_count_of(document) + 1))
+    return replace(went, changes=[*went.changes, *changes], lines=[*went.lines, *lines], rolls=rolls)
 
 
 def travel_choices(document: Mapping[str, Any], target: str, *, group: str = "go", memo: Any = None) -> list[Any]:
@@ -583,16 +621,19 @@ def _in_one(lines: Sequence[str], changes: Sequence[StateChange]) -> list[str]:
 
 def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, current: str,
              target: str, *, memo: Any = None, choice: Choice = DEFAULT, entering: str = "",
-             stop_at: int | None = None) -> TravelResolution:
+             stop_at: int | None = None, ahead: Ahead | None = None) -> TravelResolution:
     """The way to a place further off, one turn: road by road, stopping where a quest's place is reached or the road
     is barred (a dangerous road's creature where the hero would pass), after ``MOST_ROADS`` roads (more
-    where they are short: ``A_SHORT_WAY``), or at ``stop_at``."""
+    where they are short: ``A_SHORT_WAY``), or at ``stop_at``. ``ahead``: the floods and fires of its days; at each
+    place the hero sees what they did to its roads, and goes round or stops there (living-nature.md, 4.3). None: the
+    journey as the hero foresees it."""
     from app.apps.rpg.foundation.state.changes import RideMoved
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.exploration import room_waits
     from app.apps.rpg.rules.intrigue.doors import turned_back_to
     from app.apps.rpg.rules.pressures import road_encounter
     from app.apps.rpg.rules.wayside import due as wayside_due
+    from app.apps.rpg.session.turn.travel_search import Memo
 
     goal = _s(_d(_d(_d(_sections.world_model_of(_d(_sections.simulation_state_of(document)))).get("locations"))
                  .get(target)).get("name")) or target
@@ -605,6 +646,8 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
     ride_lines: list[str] = []  # each said once: who rides what, rides waiting at a door
     door_lines: list[str] = []  # the last of them that says a ride waits
     told = ""
+    met: list[str] = []  # what the hero finds of a flood or a fire at a place they pass
+    ways_out: tuple[Any, ...] = ()  # shut in where the journey stops: the closed roads they could get through
     critical: dict[str, int] = {}
     camps, tolls = 0, list[str]()
     used: dict[str, int] = {}  # eaten and drunk from the pack
@@ -620,12 +663,20 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
                                               *ride_lines, *seen, *quest_lines], minutes=minutes, destination=here,
                                     quest_lines=quest_lines, target=target, critical_at=critical,
                                     ride_lines=ride_lines, ill=True)
+        if index and ahead is not None:
+            travelled, learnt, news = look(travelled, ahead, here, setting_out + minutes)
+            changes += learnt
+            met += [f"At {in_sentence(passed)}, {line[:1].lower()}{line[1:]}" for line in news]
+            memo = Memo() if learnt else memo
+            on = _d(_sections.simulation_state_of(travelled))
         road = _next_edge(graph, on, here, target, setting_out + minutes, memo, choice)
         step = road.to_location if road is not None else ""
         if not step:
             closed = _closed_on_the_way(graph, on, here, target, setting_out + minutes)
             if index and closed:
                 told = f"You set out for {goal} and stop at {passed}, {_took(minutes)} on. {closed}"
+                met = [line for line in met if not line.endswith(closed[1:])]
+                ways_out = crossing_cards(graph, on, here, setting_out + minutes)
             break
         leg = _leg(travelled, None, here, step, turn_key=str(counted.turn_count), segment=f"road{index}",
                    gone=minutes, edge=road, choice=choice, stop_at=stop_at,
@@ -691,8 +742,8 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
         # Dead Mile, the next line looked around the station it had set out for)
         told = (f"You set out for {goal}; after {_took(minutes)} on the way you are at {passed}, and stop to look "
                 f"around. {goal} is still ahead, further along the way.")
-    return TravelResolution(changes, [told, *ride_lines, *_road_lines(camps, used), *tolls, *seen, *_in_one(quest_lines, changes)],
-                            minutes=minutes, destination=here,
+    return TravelResolution(changes, [told, *met, *ride_lines, *_road_lines(camps, used), *tolls, *seen, *_in_one(quest_lines, changes)],
+                            minutes=minutes, destination=here, choices=ways_out,
                             quest_lines=quest_lines, target=target, critical_at=critical, ride_lines=ride_lines)
 
 

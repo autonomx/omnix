@@ -108,7 +108,7 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
     from app.apps.rpg.rules.exploration import hazard_dice, room_encounter, room_hazard
 
     # A site's room's hazard is met as the hero comes in (EV-10).
-    rolls = hazard_dice(arrived_at, turn_key=turn_key)
+    rolls = (*travel.rolls, *hazard_dice(arrived_at, turn_key=turn_key))
     hazard, hazard_lines = room_hazard(arrived_at, turn_key=turn_key)
     if hazard:
         arrived, _ = reduce(arrived, hazard)

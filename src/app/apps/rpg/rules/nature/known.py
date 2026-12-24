@@ -11,12 +11,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of, route_of, wayside_spot
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import NatureEventKnown, StateChange
 from app.apps.rpg.rules.nature.course import (
     AFTER, AFTER_DAYS, DAY, HEIGHT, HEIGHT_DAYS, SIGN, events_of, stage, taken_at,
 )
-from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE, places
+from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE, places, routes
 from app.apps.rpg.rules.wording import in_sentence, sentence
 
 OVER = "over"
@@ -133,6 +134,87 @@ def said(simulation: Mapping[str, Any], kind: str, what: str, place: str, *, her
     return _AT[(kind, what)].format(place=name) if name else _SOMEWHERE[(kind, what)]
 
 
+_ROAD = {
+    (FLOOD, HEIGHT): "the road {way} is under water", (WILDFIRE, HEIGHT): "a fire has the road {way}",
+    (FLOOD, AFTER): "the road {way} is open again, and slow with what the water left",
+    (WILDFIRE, AFTER): "the road {way} is open again, and slow through the burnt ground",
+    (FLOOD, OVER): "the road {way} is dry again", (WILDFIRE, OVER): "the road {way} is clear of the fire",
+}
+
+
+def road_said(simulation: Mapping[str, Any], kind: str, what: str, route: Mapping[str, Any], *, here: str = "") -> str:
+    """How an event stands on a road, as a clause: named from the end the hero is at, else by both its ends."""
+    ends = [_s(route.get("from")), _s(route.get("to"))]
+    if here in ends:
+        far = ends[1] if ends[0] == here else ends[0]
+        way = f"to {_name(simulation, far)}"
+    else:
+        way = f"between {_name(simulation, ends[0])} and {_name(simulation, ends[1])}"
+    return _ROAD[(kind, what)].format(way=way)
+
+
+def _name(simulation: Mapping[str, Any], place: str) -> str:
+    return in_sentence(_s(_d(places(simulation).get(place)).get("name"))) or "the next place"
+
+
+def road_line(simulation: Mapping[str, Any], event_id: str, route: Mapping[str, Any], minute: int, *, here: str = "") -> str:
+    """Why a road the hero believes closed can't be taken, with how old the news is."""
+    held = next((held for held in believed(simulation, minute) if held.event_id == event_id), None)
+    if held is None:
+        return ""
+    road = _d(known_of(next(row for row in events_of(simulation) if row["id"] == event_id))["roads"].get(route_id_of(route)))
+    return (sentence(road_said(simulation, held.kind, HEIGHT, route, here=here))
+            + _ago(simulation, held, minute, int(road.get("minute") or held.minute)) + ".")
+
+
+def roads_at(simulation: Mapping[str, Any], here: str) -> dict[str, dict[str, Any]]:
+    """The roads one sees the state of from a place: those that end there, or the one the hero stands on."""
+    spot = wayside_spot(here)
+    if spot is not None:
+        route = route_of(routes(simulation), spot)
+        return {route_id_of(route): _d(route)} if route else {}
+    return {route_id_of(route): route for route in routes(simulation) if here in (route.get("from"), route.get("to"))}
+
+
+def _roads_seen(simulation: Mapping[str, Any], event: Mapping[str, Any], minute: int, here: str
+                ) -> tuple[dict[str, str], list[str]]:
+    """How an event stands on the roads of a place, and what of it the hero didn't know."""
+    stands = stage(event, minute)
+    if stands not in {HEIGHT, AFTER}:
+        return {}, []
+    near, known = roads_at(simulation, here), known_of(event)["roads"]
+    held = {road: stands for row in taken_at(event, minute) for road in row["roads"] if road in near}
+    return held, [sentence(road_said(simulation, event["kind"], stands, near[road], here=here)) + "."
+                  for road in sorted(held) if _s(_d(known.get(road)).get("stage")) != stands]
+
+
+def passing(simulation: Mapping[str, Any], here: str, minute: int) -> tuple[list[StateChange], list[str]]:
+    """What somebody on their way learns of the roads at a place they come to, and the lines for what is new."""
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    for event in events_of(simulation):
+        roads, new = _roads_seen(simulation, event, minute, here)
+        change = learned(event, stage(event, minute), minute, roads=roads) if roads else None
+        if not roads and not stage(event, minute) and minute >= int(event["ends"]) and set(
+                known_of(event)["roads"]) & set(roads_at(simulation, here)):
+            change = learned(event, OVER, minute)
+        if change is not None:
+            changes.append(change)
+        lines += new
+    return changes, lines
+
+
+def told_closed(simulation: Mapping[str, Any], event_id: str, road: str, minute: int
+                ) -> tuple[list[StateChange], str]:
+    """What a driver or a boatman who can't go on says of the road: the change, and the clause for it."""
+    event = next((row for row in events_of(simulation) if row["id"] == event_id), None)
+    route = next((row for row in routes(simulation) if route_id_of(row) == road), None)
+    if event is None or route is None:
+        return [], "the road is closed"
+    change = learned(event, HEIGHT, minute, how=HEARD, roads={road: HEIGHT})
+    return [change] if change is not None else [], road_said(simulation, event["kind"], HEIGHT, route)
+
+
 def _began(simulation: Mapping[str, Any], event: Mapping[str, Any], here: str) -> str:
     name = name_of(simulation, event["origin"], here=here)
     return _BEGAN[event["kind"]].format(at=f" at {name}" if name else " somewhere in these parts",
@@ -144,12 +226,21 @@ def _seen_one(before: Mapping[str, Any], after: Mapping[str, Any], event: Mappin
 
     minute, here = now(after), hero_place(after)
     stands, known, kind = stage(event, minute), known_of(event), event["kind"]
+    roads, told = _roads_seen(after, event, minute, here)
     if stands in {HEIGHT, AFTER} and here in {row["place_id"] for row in taken_at(event, minute)}:
         new = _s(_d(known["places"].get(here)).get("stage")) != stands
-        return learned(event, stands, minute, at={here: stands}), said(after, kind, stands, here, here=here) if new else ""
-    if stands == "" and minute >= int(event["ends"]) and known["stage"] not in {"", OVER} and here in {
-            row["place_id"] for row in event["taken"]}:
-        return learned(event, OVER, minute), said(after, kind, OVER, here, here=here)
+        # a place under water or burning says enough of its roads
+        return (learned(event, stands, minute, at={here: stands}, roads=roads),
+                said(after, kind, stands, here, here=here) if new else "")
+    if roads:
+        return learned(event, stands, minute, roads=roads), " ".join(told)
+    if stands == "" and minute >= int(event["ends"]) and known["stage"] not in {"", OVER}:
+        if here in {row["place_id"] for row in event["taken"]}:
+            return learned(event, OVER, minute), said(after, kind, OVER, here, here=here)
+        near = roads_at(after, here)
+        gone = next((road for road in sorted(known["roads"]) if road in near), "")
+        if gone:
+            return learned(event, OVER, minute), road_said(after, kind, OVER, near[gone], here=here)
     # the sign is over the whole region, for whoever is in it then: now, or on the way through the turn's hours
     region = event["region_id"]
     if region_of(after, here) != region or known["stage"] not in {"", SIGN}:
@@ -178,8 +269,8 @@ def seen(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[Stat
 
 
 # -- telling -------------------------------------------------------------------------------------------------------------
-def _ago(simulation: Mapping[str, Any], held: Belief, minute: int) -> str:
-    days = minute // DAY - held.minute // DAY
+def _ago(simulation: Mapping[str, Any], held: Belief, minute: int, since: int | None = None) -> str:
+    days = minute // DAY - (held.minute if since is None else since) // DAY
     if days <= 0:
         return "" if held.how == SAW else ", as you heard"
     count = {1: "yesterday", 2: "two days ago", 3: "three days ago", 4: "four days ago", 5: "five days ago"}
@@ -203,4 +294,5 @@ def about(simulation: Mapping[str, Any]) -> list[str]:
     return lines
 
 
-__all__ = ["Belief", "HEARD", "OVER", "SAW", "about", "belief", "believed", "known_of", "learned", "name_of", "said", "seen"]
+__all__ = ["Belief", "HEARD", "OVER", "SAW", "about", "belief", "believed", "known_of", "learned", "name_of",
+           "passing", "road_line", "road_said", "roads_at", "said", "seen", "told_closed"]
