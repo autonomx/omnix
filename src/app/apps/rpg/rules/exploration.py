@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.unfound import hidden_places
 from app.apps.rpg.foundation.state.changes import (
     CombatAdvanced,
     CombatEnded,
@@ -55,16 +56,27 @@ def _here(simulation: Mapping[str, Any]) -> str:
     return hero_location(simulation)
 
 
+def site_found(simulation: Mapping[str, Any], place_id: str, told: str = "") -> SiteFound:
+    """A hidden place found, with how many places the hero had raised by then, for the maps' order."""
+    from app.apps.rpg.foundation.state import places_book
+
+    count = _d(_sections.place_works_of(simulation)).get(places_book.COUNT)
+    return SiteFound(location_id=place_id, told=told, found_after=count if isinstance(count, int) else 0)
+
+
+def _roads_out(layer: Mapping[str, Any], place: Mapping[str, Any]) -> list[str]:
+    """Where a hidden place's roads come out: an invented one's from the lore layer, else its author's own."""
+    return [_s(_d(road).get("to")) for road in _l(_d(layer.get("play")).get("roads")) or _l(place.get("roads"))]
+
+
 def hidden_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The hidden places whose road leads where the hero stands: (their id, name, difficulty), hardest last."""
     here = _here(simulation)
-    locations = _d(_d(_sections.world_model_of(simulation)).get("locations"))
+    layer = _d(_d(_sections.lore_layer_of(simulation)).get("entries"))
     found = []
-    for entry_id, row in _d(_d(_sections.lore_layer_of(simulation)).get("entries")).items():
-        place = _d(locations.get(entry_id))
-        roads = _l(_d(_d(row).get("play")).get("roads"))
-        if place.get("hidden") is True and any(_s(_d(road).get("to")) == here for road in roads):
-            found.append({"id": str(entry_id), "name": _s(place.get("name")),
+    for entry_id, place in hidden_places(_d(_sections.world_model_of(simulation))).items():
+        if here in _roads_out(_d(layer.get(entry_id)), place):
+            found.append({"id": entry_id, "name": _s(place.get("name")),
                           "difficulty": int(place.get("difficulty") or DEFAULT_DIFFICULTY)})
     return sorted(found, key=lambda row: (row["difficulty"], row["id"]))
 
@@ -104,7 +116,7 @@ def explore(document: Mapping[str, Any]) -> Explored:
         natural = roll_d20("", first=rng_for(seed, turn, "explore", stable_sub_index(place["id"])).randint(1, 20)).natural
         if natural + bonus >= place["difficulty"]:
             told = f"You find the way to {place['name']}."  # a place, never a thing in the hand
-            changes.append(SiteFound(location_id=place["id"], told=told))
+            changes.append(site_found(simulation, place["id"], told))
             lines.append(told)
             rolls.append(die(f"Search · {place['name']}", natural, bonus=bonus, against=place["difficulty"],
                              result="success", terms=terms))
@@ -618,4 +630,4 @@ def site_maps(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 __all__ = ["DEFAULT_DIFFICULTY", "HUNT_DIFFICULTY", "Explored", "Hunted", "build_site", "cleared_room", "explore", "hidden_here", "hunt",
            "huntable", "master_ending", "room_encounter", "room_foe", "room_grid", "room_waits", "site_ending",
-           "room_hazard", "rooms_cleared", "site_maps", "site_room"]
+           "room_hazard", "rooms_cleared", "site_found", "site_maps", "site_room"]

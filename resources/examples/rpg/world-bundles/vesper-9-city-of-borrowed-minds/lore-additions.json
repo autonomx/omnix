@@ -359,6 +359,19 @@
           "image_role": "item"
         },
         {
+          "id": "ent:equipment_vehicles:cobblers-ledger",
+          "kind": "equipment",
+          "item_type": "misc",
+          "name": "Cobbler's Ledger",
+          "short_summary": "A cobbler's repair ledger, swollen with damp.",
+          "description": "A cobbler's repair ledger, swollen with damp.\n\nThe spine has been mended with a bootlace, more than once, by somebody who knew how.",
+          "rarity": "common",
+          "visibility": "game_master_canon",
+          "reads": "text:cobblers-ledger",
+          "image_prompt": "Cyberpunk RPG item art of a cobbler's repair ledger: a narrow damp-swollen account book, its spine mended with a waxed bootlace, lying on a steel shoe rack beside wet boots under a caged lamp. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
           "id": "ent:equipment_vehicles:coroners-overlay-notes",
           "kind": "equipment",
           "item_type": "book",
@@ -1843,7 +1856,14 @@
             "weather": "Rainy",
             "exposure": "outdoor",
             "shelter": "exposed"
-          }
+          },
+          "inscriptions": [
+            {
+              "id": "inscription:lantern-street:cobblers-plate",
+              "name": "the enamel plate over the cobbler's door",
+              "reads": "text:cobblers-plate"
+            }
+          ]
         },
         {
           "id": "ent:places:sealed-floors",
@@ -1873,6 +1893,40 @@
           "environment": {
             "controlled": true,
             "temperature": 16,
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:cobblers-loft",
+          "kind": "place",
+          "name": "The Cobbler's Loft",
+          "region_id": "ent:regions:drowned-ward",
+          "hidden": true,
+          "difficulty": 13,
+          "roads": [
+            {
+              "to": "ent:places:lantern-street",
+              "travel_time": "3 minutes"
+            }
+          ],
+          "left_by": "Odile Marsh",
+          "habitat_terrain": "water",
+          "short_summary": "A dry loft over a drowned shoe shop, with the ladder pulled up after it.",
+          "description": "A dry loft over a drowned shoe shop, with the ladder pulled up after it. A workbench stands under the one window, its lasts still in order of size.\n\nNine folded blankets are stacked by the hatch. Somebody slept here in numbers for a while, and somebody swept up when they had gone.",
+          "spots": [
+            {
+              "id": "spot:cobblers-loft:wrapped-lanterns",
+              "name": "the bundles under the window",
+              "check_difficulty": 8,
+              "first_sight": "A row of cloth bundles stands under the window, all of a size, each tied with waxed thread."
+            }
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for the Cobbler's Loft. Low dry attic above a flooded shop, a cobbler's bench under one salt-hazed window, wooden shoe lasts in order of size, nine cloth-wrapped lanterns in a row on the floorboards, tide light moving on the rafters. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
             "exposure": "indoor",
             "shelter": "sheltered"
           }
@@ -3152,7 +3206,30 @@
             "weather": "Rainy",
             "exposure": "indoor",
             "shelter": "sheltered"
-          }
+          },
+          "spots": [
+            {
+              "id": "spot:null-chapel:shoe-rack",
+              "name": "the shoe rack inside the door",
+              "check_difficulty": 12,
+              "first_sight": "Visitors leave their shoes here. Behind the bottom shelf something flat has been pushed, and nobody has asked for it back.",
+              "things": [
+                {
+                  "item_id": "ent:equipment_vehicles:cobblers-ledger",
+                  "name": "a cobbler's repair ledger",
+                  "clue": "thing:cobblers-ledger",
+                  "qty": 1,
+                  "description": "A cobbler's repair ledger, swollen with damp, its spine mended with a bootlace."
+                }
+              ]
+            },
+            {
+              "id": "spot:null-chapel:lowest-names",
+              "name": "the names nearest the floor",
+              "check_difficulty": 10,
+              "first_sight": "Along the bottom of the north wall, where you would have to kneel to write, there is a row of names in pencil."
+            }
+          ]
         }
       ]
     },

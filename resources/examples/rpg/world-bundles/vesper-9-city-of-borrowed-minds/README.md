@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `beffe74d138a0f699b73cecd2dd7c03eb53523492873602e3fa64fc9a23ddc51`
+Bundle SHA-256: `ad132f3dee42841380145426177386ec1a4d3124022137a3e353dfe011ba95fd`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -77,7 +77,11 @@ What follows from what the hero does (delayed-consequences.md, conduct-and-chara
 
 Its weather and shelter: which of its places are indoors, underground or open to the rain, so a severe storm, a curfew and the narrator agree about who is out in it. Its creeds name who may lead their rites: an archivist for the Litany, an inspector for the Charter. The autocab goes six hops, which crosses the city; vehicles are hired, and a ride mended ("Ride repair"), where the lore has somebody for it.
 
-All of this (2026-12-22) is Claude's, and waits for the owner's review.
+Its old story (`docs/rpg/design/finds-and-old-stories.md`; `old_stories` and `texts` in `play-sections.json`), *Nine
+lanterns*: who Odile Marsh hid from the licence sweeps, put together from a plate over a door in Lantern Street, a
+ledger at the Null Chapel and the loft over the cobbler's shop, which is on no map until somebody finds it.
+
+All of this (2026-12-22, the old story 2026-12-24) is Claude's, and waits for the owner's review.
 
 Whom its people know, what they can do and what they want from life (social-life.md, section 3; npc-lives.md, sections 3 and 4). `lore-additions.json`'s `amend` gives thirteen pairs their ties, each side its own word and warmth, and four people their trades: Brother Static and Dr. Selene Kade master healers, Dex Marlowe able in cooking, Ines Okoro in guarding. `play-sections.json` marks three goals as wishes: Brother Static would teach somebody to mend a body, Ines Okoro would learn enough medicine to keep a client alive, and Pell Sato would show somebody how to run a counter. Nobody else has one: their goals are the story's, or they hold an office, run gigs or keep the watch, which the rules leave alone. Every line rests on what the lore says openly, never on a hidden truth (what Dr. Kade is to Mara, or Tamsin's suspicion about Ilya). All of it is Claude's, and waits for the owner's review.
 

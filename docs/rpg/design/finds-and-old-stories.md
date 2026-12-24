@@ -753,3 +753,23 @@ Five things here deal in stories and what is known. They stay apart:
 | [crime-and-law.md](crime-and-law.md), [family.md](family.md) | Say whose a place and its things are, and what becomes of an estate |
 | [memory.md](memory.md), [dialogue.md](dialogue.md) | People who know a piece tell it by their rules |
 | [living-nature.md](living-nature.md) | Its floods and fires are news; this is about what is long past |
+
+## 16. As built
+
+Where the code differs from the text above, and why. The text is left as it was reviewed.
+
+- **A hidden place of the author's isn't among the world's places at all until it is found** (section 4.4). The launch
+  puts its row in `world_model.unfound`, and `SiteFound` moves it into `locations`, where its `land` already is. So
+  none of the readers in the table of section 4.4 can come upon it, and one written later can't either; there is no
+  `land_found`. Where creatures live and the danger bands read both (`rules/unfound.with_unfound`). Places the game
+  master invents stay in `locations` with their mark, and the readers that make lists or prompts leave them out
+  (`open_places`).
+- **`found_after` is always written by the find**, 0 included, and is the mark by which the maps know a found place.
+- **Where things are:** the rule about hidden places in `rules/unfound.py`; the function that lays them on the maps in
+  `world/map_hidden.py`; their lore in `genesis/worlds/hidden_lore.py`; the checks in `genesis/worlds/story_checks.py`,
+  `hidden_checks.py` and `find_checks.py`, beside the other checks of a world, not beside `layer_checks`.
+- **A text and an inscription may have a `name`**, for the journal and the button.
+- **An owner can be written on a place** (`owner_id`, `access`) in its lore entry, which the loader didn't read before.
+- **A hidden place's spot is refused as a quest's clue too**, and a hidden place has no row in the world's atlas.
+- **History** is checked against the family records, which are the dates a world has as data. An event told only in
+  prose can't be judged by code; that is the author's and the reader's.

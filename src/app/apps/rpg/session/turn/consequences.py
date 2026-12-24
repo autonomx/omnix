@@ -141,6 +141,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.belief.course import course as belief_course
     from app.apps.rpg.rules.belief.judging import judging as belief_judging
     from app.apps.rpg.rules.belief.taboos import taboos_broken
+    from app.apps.rpg.rules.finds import finds_turn
     from app.apps.rpg.rules.character.company import company
     from app.apps.rpg.rules.combat.yielded import let_go
     from app.apps.rpg.rules.conduct.counting import conduct_moved
@@ -213,6 +214,9 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: minding(simulation, applied, whom),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes], whom),
+                 # the pieces of old stories that people told, and a story known: before the facts, so the quest one
+                 # opens is open this turn (finds-and-old-stories.md, 4.3)
+                 lambda simulation: finds_turn(simulation, player=player),
                  lambda simulation: turn_facts(simulation, [*applied, *changes]),
                  # what the facts changed since the last pass lead to (delayed-consequences.md, 3)
                  lambda simulation: facts_lead_on(facts, simulation),

@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.creature_call import POINTS_RULE
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
 from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.unfound import open_places
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -119,7 +120,7 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
                   for npc_id, goal in goals(simulation)
                   if goal.get("hidden") is not True and next_beat(simulation, npc_id, goal)],  # a story's opposition is its own
         "places": {place_id: place_read(simulation, place_id, row, ("name", "description", "region_name"))
-                   for place_id, row in _d(world.get("locations")).items()},
+                   for place_id, row in open_places(world).items()},
         "quests": {quest_id: {key: _d(row).get(key) for key in ("title", "objective", "giver_id")}
                    for quest_id, row in _d(world.get("quests")).items() if quest_id not in own},
         "creatures": {creature_id: {"name": _s(_d(row).get("name")), "level": _d(row).get("level")}

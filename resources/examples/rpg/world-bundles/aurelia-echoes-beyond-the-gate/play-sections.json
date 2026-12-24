@@ -3310,5 +3310,71 @@
         ]
       }
     ]
-  }
+  },
+  "texts": {
+    "text:aurelia:carriers-tree": {
+      "form": "inscription",
+      "text": "WALTER HALE, CARRIER\nCAME THROUGH HERE WITH HIS BAG ON HIS SHOULDER\nAND BROUGHT US TWO WINTERS OF LETTERS\n\nUnder it are seven more names, each cut by a different hand. The bark has been kept trimmed back from all of them."
+    },
+    "text:aurelia:copybook": {
+      "form": "letter",
+      "text": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nThe last page is in a plain, square hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I"
+    }
+  },
+  "old_stories": [
+    {
+      "id": "story:aurelia:two-winters-of-letters",
+      "name": "Two winters of letters",
+      "truth": "Walter Hale, a letter carrier from Earth who came through the gate with his bag on his shoulder, carried Starfall's post. In the first winter of the Nine-Banner War seven death notices reached him for seven families of the village. He hid them in his sorting room behind the guild's shelves and wrote to the families himself, in the hands of seven dead soldiers, until the peace. Then he delivered all seven notices in one day and never carried another letter. The families cut his name in the grove where he had come through, and their dead beside it.",
+      "about": [
+        "location:aurelia:starfall-village",
+        "location:aurelia:wayfarer-guild"
+      ],
+      "pieces": [
+        {
+          "id": "tree",
+          "log": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who came through there and brought them two winters of letters. Seven other names stand under his, by seven hands.",
+          "sources": [
+            {
+              "kind": "inscription",
+              "id": "inscription:aurelia:carriers-tree"
+            }
+          ]
+        },
+        {
+          "id": "copybook",
+          "log": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something.",
+          "sources": [
+            {
+              "kind": "thing",
+              "id": "thing:carriers-copybook"
+            }
+          ]
+        },
+        {
+          "id": "notices",
+          "log": "In the sorting room, seven notices under the army's black seal, all from the first winter of the war. By the carrier's own marks they were delivered two years late, on the day after the peace.",
+          "sources": [
+            {
+              "kind": "spot",
+              "id": "spot:aurelia:pigeonholes",
+              "line": "Seven covers lie under the ribbon, empty, each with the army's black seal broken. The carrier has stamped every one twice. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
+            }
+          ]
+        }
+      ],
+      "enough": [
+        [
+          "tree",
+          "notices"
+        ],
+        [
+          "copybook",
+          "notices"
+        ]
+      ],
+      "told": "Seven soldiers from Starfall died in the first winter of the war, and Walter Hale had the notices in his bag. He didn't deliver them. He wrote to their families himself, in the soldiers' own hands, until the peace came. Then he took all seven notices round in one day, and never carried another letter. The families cut his name in the grove, above their dead.",
+      "comes_of_it": []
+    }
+  ]
 }

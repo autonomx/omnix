@@ -18,13 +18,13 @@ EXPECTED_COUNTS = {
     "setting_rules": 1,
     "history_timeline": 5,
     "regions": 5,
-    "places": 12,
+    "places": 13,  # with the loft nobody is told of (finds-and-old-stories.md, 10)
     "groups": 6,
     "cultures": 4,
     "actors": 18,  # with lore-additions.json's three at Black Rain Station, the fixer, the judge Halden Ferris, and Juno's five at the docks
     "networks": 4,
     "technology_augmentations": 6,
-    "equipment_vehicles": 24,  # with the three pieces its makers make (professions.md, 15), Juno's Union Meal Chit, the Stim Patch, the Ration Bar, the Clean Licence Frame, two guns (ammunition.md, Q-647), three writings (powers.md, 9) and four things to go unseen in (stealth-and-intrigue.md)
+    "equipment_vehicles": 25,  # with the three pieces its makers make (professions.md, 15), Juno's Union Meal Chit, the Stim Patch, the Ration Bar, the Clean Licence Frame, two guns (ammunition.md, Q-647), three writings (powers.md, 9), four things to go unseen in (stealth-and-intrigue.md) and a cobbler's ledger (finds-and-old-stories.md)
     "roles_archetypes": 5,
     "threats": 13,
     "economy_law": 4,
@@ -73,7 +73,7 @@ def test_vesper_9_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
         topic_id: len(row["content"]["entities"])
         for topic_id, row in topics.items()
     } == EXPECTED_COUNTS
-    assert sum(EXPECTED_COUNTS.values()) == 135  # 91 of the catalogue, the rest of lore-additions.json
+    assert sum(EXPECTED_COUNTS.values()) == 137  # 91 of the catalogue, the rest of lore-additions.json
 
     for topic_id, row in topics.items():
         content = row["content"]
@@ -107,7 +107,8 @@ def test_every_settlement_its_economy_names_is_one_on_its_map() -> None:
     regions = {row["id"]: row for row in atlas["regions"]}
     places = {row["location_id"]: row for row in atlas["places"]}
     topics = {row["topic_id"]: row["content"] for row in payload.topics}
-    home = {row["id"]: str(row) for row in topics["places"]["entities"]}
+    # A hidden place is on no map until it is found (finds-and-old-stories.md, 4.4), so the atlas has no row for it.
+    home = {row["id"]: str(row) for row in topics["places"]["entities"] if not row.get("hidden")}
     assert set(places) == set(home) and set(regions) == {row["id"] for row in topics["regions"]["entities"]}
     for row in metadata["play_sections"]["document"]["economy"]["settlements"]:
         settlement = row["settlement"]

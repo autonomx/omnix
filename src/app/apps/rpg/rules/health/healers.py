@@ -74,12 +74,13 @@ def healers_in(simulation: Mapping[str, Any], settlement: str, now: int | None =
 def places_in(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     """A settlement's places of healing: those for it, and where a healer of it works."""
     from app.apps.rpg.rules.occupation import work_of
+    from app.apps.rpg.rules.unfound import was_found
     from app.apps.rpg.rules.word.travel import places_of
 
     world = _world(simulation)
     places = places_of(world, settlement)
     locations = _d(world.get("locations"))
-    found = {place for place in places if healer_place(_d(locations.get(place)))}
+    found = {place for place in places if healer_place(_d(locations.get(place))) and not was_found(_d(locations.get(place)))}
     for npc in healers_in(simulation, settlement):
         work = work_of(simulation, npc)
         if work is not None and work.place in places:

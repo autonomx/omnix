@@ -13,10 +13,12 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import PieceFound, StateChange, TextRead
-from app.apps.rpg.foundation.state.finds_book import KNOWN_AT, PIECES, READ, STORIES
+from app.apps.rpg.foundation.state.changes import (
+    EntryMet, FactSet, PieceFound, StateChange, StoryKnown, TextRead, ThingRecognized)
+from app.apps.rpg.foundation.state.finds_book import KNOWN_AT, OPENED, PIECES, READ, STORIES
 
 FORMS = ("letter", "diary", "notice", "ledger", "inscription", "recording")
+KNOWN_XP = 20  # knowing what happened, once, as seeing a life story end is (Q-1038)
 Found = tuple[list[StateChange], list[str]]
 
 
@@ -155,6 +157,152 @@ def papers(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return shown[::-1]
 
 
+# -- when it is enough (section 4.3) -------------------------------------------------------------------------------------
+
+
+def _told_by_people(simulation: Mapping[str, Any], story: Mapping[str, Any], held: Mapping[str, Any]) -> list[StateChange]:
+    """The pieces that somebody's fact is, from the campaign's own record of what each person let the hero know: however
+    it came, and in whichever turn. What they said was the piece: nothing more is told of it."""
+    known = _d(_d(_sections.dialogue_of(simulation)).get("known_facts"))
+    found: list[StateChange] = []
+    for piece in _pieces(story):
+        source = next((row for row in _sources(piece) if _s(row.get("kind")) == "person" and _s(row.get("fact"))
+                       and _s(row.get("fact")) in map(str, _l(known.get(_s(row.get("id")))))), None)
+        if source is not None and _s(piece.get("id")) not in held:
+            found.append(PieceFound(story_id=_s(story.get("id")), piece_id=_s(piece.get("id")), source=_s(source.get("id"))))
+    return found
+
+
+def finds_turn(simulation: Mapping[str, Any], *, player: bool = True) -> Found:
+    """Among what follows from a turn: the pieces that people's facts give, every story judged, and what comes of one
+    the hero now knows. Never outside a scene (``player`` false): the next turn in the world finds what is on record."""
+    stories = _stories(simulation) if player else []
+    pieces: list[StateChange] = []
+    known: list[dict[str, Any]] = []
+    for story in stories:
+        record = _record(simulation, story)
+        held = _d(record.get(PIECES))
+        found = _told_by_people(simulation, story, held)
+        pieces += found
+        have = {*held, *(change.piece_id for change in found if isinstance(change, PieceFound))}
+        if KNOWN_AT not in record and any(one and set(map(_s, one)) <= have for one in map(_l, _l(story.get("enough")))):
+            known.append(story)
+    if not known:
+        return pieces, []
+    from app.apps.rpg.rules.player.progression import gain
+
+    changes, lines, facts = list(pieces), [], dict(_d(_sections.world_facts_of(simulation)))
+    for story in known:
+        changes += [StoryKnown(story_id=_s(story.get("id")), opened=_opens(simulation, _story_fact(story), facts)),
+                    *_comes_of(simulation, story, facts)]
+        lines.append(_s(story.get("told")))
+    earned, said = gain(simulation, KNOWN_XP * len(known))
+    return [*changes, *earned], [*(line for line in lines if line), *said]
+
+
+def _comes(story: Mapping[str, Any], kind: str) -> list[dict[str, Any]]:
+    return [_d(row) for row in _l(story.get("comes_of_it")) if _s(_d(row).get("kind")) == kind]
+
+
+def _story_fact(story: Mapping[str, Any]) -> str:
+    return next((_s(row.get("fact")) for row in _comes(story, "fact")), "")
+
+
+def _comes_of(simulation: Mapping[str, Any], story: Mapping[str, Any], facts: dict[str, Any]) -> list[StateChange]:
+    """What comes of knowing it, beside who can be told (section 5): entries heard of, a place still hidden found with
+    them, a fact, and a thing known for what it is, where it is still anywhere. The story's own words say all of it."""
+    from app.apps.rpg.rules import later
+    from app.apps.rpg.rules.exploration import site_found
+    from app.apps.rpg.rules.unfound import still_hidden
+    from app.apps.rpg.rules.hero_knowledge import known_entries
+    from app.apps.rpg.rules.quest import spots
+
+    changes: list[StateChange] = []
+    source = f"story:{_s(story.get('id'))}"
+    for entry in dict.fromkeys(_s(row.get("entry")) for row in _comes(story, "knows")):
+        if entry and still_hidden(simulation, entry):
+            changes.append(site_found(simulation, entry))
+        if entry and entry not in known_entries(simulation):
+            changes.append(EntryMet(entry_id=entry, kind="heard_of", source=source))
+    if fact := _story_fact(story):
+        changes += _write(later, simulation, fact, source, facts)
+    for row in _comes(story, "recognized"):
+        key, name = _s(row.get("thing")), _s(row.get("name"))
+        if key and name and spots.thing(simulation, key)[0]:
+            changes.append(ThingRecognized(key=key, name=name[:200], description=_s(row.get("description"))[:600]))
+    return changes
+
+
+def _write(later: Any, simulation: Mapping[str, Any], fact: str, source: str, facts: dict[str, Any]) -> list[StateChange]:
+    """The story's fact, written over those the turn's other stories wrote: what it leads to follows this same turn."""
+    made, _said = later.write(simulation, fact, True, source=source, facts=facts)
+    if any(isinstance(change, FactSet) for change in made):
+        facts[fact] = {"value": True, "known": True}
+    return made
+
+
+def _opens(simulation: Mapping[str, Any], fact: str, facts: Mapping[str, Any]) -> str:
+    """The quest this fact opens now, through the world's own ``fact_effects``, for the journal: "" when none does, or
+    the hero has that quest already."""
+    from app.apps.rpg.rules.consequences import fact_effects, holds
+
+    if not fact:
+        return ""
+    after = {**facts, fact: {"value": True}}
+    logged = {_s(_d(row).get("quest_id") or _d(row).get("id")): _s(_d(row).get("status"))
+              for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
+    for row in fact_effects(simulation):
+        when, quest_id = _d(row.get("when")), _s(_d(row.get("quest")).get("opens"))
+        if quest_id and fact in when and logged.get(quest_id, "available") == "available" \
+                and holds(when, after) and not holds(when, facts):
+            return quest_id
+    return ""
+
+
+def old_stories(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The stories the hero has come upon, the newest first, for the journal: where, the pieces found with their
+    ``log``, what happened once it is known, and the quest that came of it. Nothing says that something is missing
+    (Q-1036)."""
+    quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _s(_d(row).get("title"))
+              for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
+    begun = []
+    for story in _stories(simulation):
+        record = _record(simulation, story)
+        held = _d(record.get(PIECES))
+        if held:
+            begun.append((min(int(minute or 0) for minute in held.values()), _s(story.get("id")), story, record, held))
+    shown = []
+    for number, (_, _, story, record, held) in enumerate(sorted(begun, key=lambda row: row[:2]), start=1):
+        logs = {_s(piece.get("id")): _s(piece.get("log")) for piece in _pieces(story)}
+        shown.append({
+            "key": f"story:{number}", "name": _s(story.get("name")), "place": _where(simulation, story, held),
+            "pieces": [logs[piece_id] for piece_id in sorted(held, key=lambda key: (int(held[key] or 0), key))
+                       if logs.get(piece_id)],
+            **({"told": _s(story.get("told"))} if KNOWN_AT in record else {}),
+            **({"quest": title} if (title := quests.get(_s(record.get(OPENED)), "")) else {})})
+    return shown[::-1]
+
+
+def _where(simulation: Mapping[str, Any], story: Mapping[str, Any], held: Mapping[str, Any]) -> str:
+    """The name of the place a story is listed by: where the hero has been and found a piece of it, else a place it is
+    about that they have been to."""
+    from app.apps.rpg.rules.hero_knowledge import known_entries
+    from app.apps.rpg.rules.quest import spots
+
+    places, known = _d(_world(simulation).get("locations")), known_entries(simulation)
+    written = {_s(_d(row).get("id")): _s(place_id) for place_id, place in places.items()
+               for row in _l(_d(place).get("inscriptions"))}
+
+    def lies(source: Mapping[str, Any]) -> str:
+        kind, source_id = _s(source.get("kind")), _s(source.get("id"))
+        return {"place": source_id, "inscription": written.get(source_id, ""),
+                "spot": spots.spot_named(simulation, source_id)[0] if kind == "spot" else ""}.get(kind, "")
+
+    near = [lies(source) for piece in _pieces(story) if _s(piece.get("id")) in held for source in _sources(piece)]
+    return next((_s(_d(places[place_id]).get("name")) for place_id in (*near, *map(_s, _l(story.get("about"))))
+                 if place_id in places and known.get(place_id) == "visited"), "")
+
+
 # -- what is still kept back -------------------------------------------------------------------------------------------
 
 
@@ -206,5 +354,5 @@ def withheld(simulation: Mapping[str, Any]) -> list[str]:
     return [QuestLine(line) for line in dict.fromkeys(kept) if line]
 
 
-__all__ = ["FORMS", "inscription_here", "inscriptions_here", "page", "papers", "pieces_at", "read", "readable",
-           "to_read_here", "was_read", "withheld"]
+__all__ = ["FORMS", "KNOWN_XP", "finds_turn", "inscription_here", "inscriptions_here", "old_stories", "page", "papers",
+           "pieces_at", "read", "readable", "to_read_here", "was_read", "withheld"]

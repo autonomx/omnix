@@ -13,6 +13,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
 from app.apps.rpg.rules.crafts import materials as M, trades as T
+from app.apps.rpg.rules.unfound import open_places
 
 BEARS: dict[str, tuple[str, ...]] = {
     "mine": ("metal", "stone"), "cave": ("stone", "materials"),
@@ -91,8 +92,8 @@ def bears(simulation: Mapping[str, Any], place_id: str) -> set[str]:
 
 
 def borne(simulation: Mapping[str, Any], group: str) -> bool:
-    """Whether some ground of the world bears ``group``."""
-    return group in GOODS and any(group in _rich(simulation, place) for place in _d(_world(simulation).get("locations")))
+    """Whether some ground of the world bears ``group``, of all that is known to be there: not a hidden mine's."""
+    return group in GOODS and any(group in _rich(simulation, place) for place in open_places(_world(simulation)))
 
 
 # --- a stand --------------------------------------------------------------------------------------------------------

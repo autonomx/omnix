@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
+from app.apps.rpg.rules.secrets import secrets_held, without_secrets
 
 MARK = "thing:"  # what the key of a thing is built from, where its author gave it none
 
@@ -24,6 +25,46 @@ def inscriptions(place: Mapping[str, Any]) -> list[dict[str, str]]:
     """What is written on a place: each with its id, the name anybody there sees, and which text it is."""
     rows = [{key: clean_text(_d(row).get(key)) for key in ("id", "name", "reads")} for row in _l(place.get("inscriptions"))]
     return [row for row in rows if all(row.values())]
+
+
+def is_hidden(place: Mapping[str, Any]) -> bool:
+    """Whether a world's place is one that has to be found (section 4.4): no road, list or map of the world has it."""
+    return _d(place).get("hidden") is True
+
+
+def without_hidden(places: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """A world's places that anybody could know of. Whoever names, lists or counts them for a model or a reader asks
+    for these."""
+    return [dict(row) for row in places if not is_hidden(row)]
+
+
+def own_roads(place: Mapping[str, Any]) -> list[dict[str, str]]:
+    """Where a hidden place's roads come out, in its author's order, each with its time."""
+    return [{"to": to, **({"travel_time": time} if (time := clean_text(_d(road).get("travel_time"))) else {})}
+            for road in _l(place.get("roads")) if (to := clean_text(_d(road).get("to")))]
+
+
+def hidden_marks(place: Mapping[str, Any]) -> dict[str, Any]:
+    """What makes a place hidden, as a campaign keeps it: ``hidden``, how hard it is to find, and its own roads."""
+    if not is_hidden(place):
+        return {}
+    difficulty = place.get("difficulty")
+    held = isinstance(difficulty, int) and not isinstance(difficulty, bool)
+    return {"hidden": True, **({"difficulty": difficulty} if held else {}), "roads": own_roads(place)}
+
+
+def world_secrets(canon: Any, topology: Any) -> list[str]:
+    """Every secret of a world: those its canon holds, and those written on a place's own row in the topology, which is
+    no part of the canon."""
+    return list(dict.fromkeys([*secrets_held(canon), *secrets_held(topology)]))
+
+
+def cleaned(places: Iterable[Mapping[str, Any]], secrets: Iterable[str]) -> list[dict[str, Any]]:
+    """The world's places with the hidden ones' names and descriptions clean of every secret, once and for all: the entry
+    made at the find, the maps and the narrator all read this row."""
+    secrets = list(secrets)
+    return [{**row, **{key: without_secrets(clean_text(row.get(key)), secrets) for key in ("name", "description")}}
+            if is_hidden(row) else dict(row) for row in places]
 
 
 def text_by_source(items: Iterable[Mapping[str, Any]], places: Iterable[Mapping[str, Any]]) -> dict[tuple[str, str], str]:
@@ -65,4 +106,5 @@ def world_finds(sections: Any, items: Iterable[Mapping[str, Any]], places: Itera
     return out
 
 
-__all__ = ["inscriptions", "readable", "text_by_source", "with_marks", "world_finds"]
+__all__ = ["cleaned", "hidden_marks", "inscriptions", "is_hidden", "own_roads", "readable", "text_by_source", "with_marks",
+           "without_hidden", "world_finds", "world_secrets"]

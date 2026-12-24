@@ -17,6 +17,7 @@ from app.apps.rpg.rules.crafts import acts, knowing, patterns as P, recipes as R
 from .beginning import Hero, begun_economy, begun_world
 from .lore_sections import lore_rows
 from .profession_checks import measured, ranges
+from .published_finds import without_hidden
 from .published_places import published_locations
 
 UNREAD = "play_section_professions_unread:professions:world"
@@ -34,8 +35,8 @@ def _opening(world: Mapping[str, Any], revision: Any, openings: Iterable[Any]) -
     first = min(openings, key=lambda one: _s(getattr(one, "scenario_id", "")), default=None)
     if first is not None:
         return first
-    places = sorted(_s(row.get("id")) for row in published_locations(
-        dict(revision.canon), dict(revision.topology), dict(revision.entity_manifest).get("locations") or ())
+    places = sorted(_s(row.get("id")) for row in without_hidden(published_locations(
+        dict(revision.canon), dict(revision.topology), dict(revision.entity_manifest).get("locations") or ()))
         if _s(row.get("id")))
     start = _s(_d(world.get("metadata")).get("starting_location"))
     return SimpleNamespace(starting_location_id=start if start in places or not places else places[0], starting_epoch="",

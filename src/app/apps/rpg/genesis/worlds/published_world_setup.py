@@ -20,13 +20,17 @@ from typing import Any, Iterable, Mapping
 from .lore_sections import lore_rows
 from .world_play_sections import authorship, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.rules.crime.places import AUTHORED_ACCESS
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 from app.apps.rpg.rules.powers.contract import SOURCES
+from app.apps.rpg.rules.unfound import UNFOUND
 from .published_bestiary import (
     _THREAT_STATS as _THREAT_STATS, bestiary_mechanics, creature_habitats as creature_habitats,
     derived_behaviour as derived_behaviour, lore_choices, threat_stats as threat_stats,
 )
-from .published_finds import inscriptions, readable, with_marks, world_finds
+from .published_finds import (
+    cleaned, hidden_marks, inscriptions, readable, with_marks, world_finds, world_secrets,
+)
 from .published_items import published_items, published_words, taught, taught_patterns
 from .published_places import (
     _authored_providers, _label_from_id, _locations, _mapping, _npc_homes, _regions, _road_weather as _road_weather,
@@ -39,7 +43,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
     """The per-session world the location registry and travel graph read for a published campaign."""
 
     canon = _mapping(getattr(revision, "canon", None))
-    locations = _locations(revision)
+    locations = cleaned(_locations(revision), world_secrets(canon, getattr(revision, "topology", None)))
     start = clean_text(getattr(scenario, "starting_location_id", ""))
     characters = lore_rows(canon, "characters")
     start_region = next((clean_text(row.get("region_id")) for row in locations if clean_text(row.get("id")) == start), "")
@@ -106,11 +110,11 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
 
     world_ids = {"npcs": npcs, "groups": {clean_text(_mapping(row).get("id")): {} for row in lore_rows(canon, "groups")},
                  "locations": by_id, "items": lore_rows(canon, "items")}
-    world_secrets = [secret for row in npcs.values() for secret in _mapping(row).get("secrets") or [] if secret]
+    kept_secrets = [secret for row in npcs.values() for secret in _mapping(row).get("secrets") or [] if secret]
     for character in characters:
         npc_id = clean_text(character.get("id"))
         if npc_id in npcs and isinstance(character.get("profile"), dict):
-            profile, reason = checked_profile(character["profile"], world_ids, world_secrets)
+            profile, reason = checked_profile(character["profile"], world_ids, kept_secrets)
             if not reason:
                 npcs[npc_id]["profile"] = profile
     routes = published_routes(revision, canon, locations, start=start)
@@ -174,15 +178,24 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                in npcs else {}),
             # The parts of the place anybody there can see, which can be searched (deep-quests.md, 2).
             **({"spots": spots} if (spots := place_spots(row)) else {}),
+            # That it has to be found, and by which roads (finds-and-old-stories.md, 4.4).
+            **hidden_marks(row),
             # What is written on it, and who left it before the first day (finds-and-old-stories.md, 3.1 and 5).
             **({"inscriptions": written} if (written := inscriptions(row)) else {}),
             **({"left_by": left} if (left := clean_text(row.get("left_by"))) else {}),
+            # Whose it is now, and whether anybody may walk in, where the world says so (finds-and-old-stories.md, 6):
+            # else who sleeps or works there says it (rules/crime/places.py).
+            **({"owner_id": owner} if (owner := clean_text(row.get("owner_id"))) in npcs else {}),
+            **({"access": access} if (access := clean_text(row.get("access"))) in AUTHORED_ACCESS else {}),
             # The wards on it (powers.md, 10): what each bars, sees or holds stays on the server until it gives way.
             **({"wards": wards} if (wards := [dict(ward) for ward in _rows(row.get("wards"))]) else {}),
             # The trades that come and go here, whose dress opens its door (stealth-and-intrigue.md, 4).
             **({"callers": callers} if (callers := [clean_text(trade) for trade in row.get("callers") or ()
                                                     if clean_text(trade)]) else {}),
         }
+    # What has to be found waits apart from the world's places until it is (rules/unfound.py).
+    unfound = {place_id: world_locations.pop(place_id) for place_id, row in list(world_locations.items())
+               if row.get("hidden") is True}
     return {
         "schema_version": WORLD_MODEL_SCHEMA,
         "source": "published_world",
@@ -205,6 +218,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         "world_revision": int(getattr(revision, "revision", 0) or 0),
         "start_location_id": start,
         "locations": world_locations,
+        **({UNFOUND: unfound} if unfound else {}),
         "routes": routes,
         "npcs": npcs,
         # Which parts of how the world plays its author wrote, and which launch inferred (RQ-2.0).

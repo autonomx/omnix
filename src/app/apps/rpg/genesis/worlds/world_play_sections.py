@@ -292,8 +292,10 @@ def play_section_findings(
     location_ids: set[str],
     region_ids: set[str],
     locations: Iterable[Mapping[str, Any]] = (),
+    barred: Iterable[str] | None = None,
 ) -> tuple[str, ...]:
-    """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
+    """Release findings: invalid sections, and authored references to people, places or items the world lacks.
+    ``barred``: the places nobody may enter uninvited, where the caller has the ground a launch gives them."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
     from .play_section_later import later_findings
     from .find_checks import find_findings
@@ -413,7 +415,7 @@ def play_section_findings(
     # the places' spots, and the quests that are questions with layers (deep-quests.md, sections 2 and 5)
     unknown += layer_findings(canon, locations, npc_ids=npc_ids, location_ids=location_ids)
     # its written words and its old stories (finds-and-old-stories.md, section 10)
-    unknown += find_findings(canon, sections, list(locations))
+    unknown += find_findings(canon, sections, list(locations), barred=None if barred is None else frozenset(barred))
     unknown += later_findings(canon, sections, npc_ids=npc_ids, location_ids=location_ids)
     # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
     unknown += [f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"

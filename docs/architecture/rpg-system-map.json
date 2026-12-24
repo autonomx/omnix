@@ -809,7 +809,7 @@
       "id": "world_library",
       "label": "World library & releases",
       "layer": "genesis",
-      "summary": "Reusable worlds as projects, drafts, immutable revisions and releases, with scenarios; authoring projections, topics and dossiers; bundles (export, import, transform); the built-in worlds installed on first use; the community catalog and sharing by pull request; adoption.",
+      "summary": "Reusable worlds as projects, drafts, immutable revisions and releases, with scenarios; authoring projections, topics and dossiers; bundles (export, import, transform); the built-in worlds installed on first use; the community catalog and sharing by pull request; adoption. What an author hid stays out of the projected lore until it is found (hidden_lore.py), and is checked with the old stories before a release (hidden_checks.py, story_checks.py).",
       "paths": [
         "src/app/apps/rpg/genesis/worlds/",
         "src/app/apps/rpg/genesis/contracts.py"
@@ -822,6 +822,9 @@
         "src/app/apps/rpg/genesis/worlds/world_bundle_import.py",
         "src/app/apps/rpg/genesis/worlds/world_catalog.py",
         "src/app/apps/rpg/genesis/worlds/world_sharing.py",
+        "src/app/apps/rpg/genesis/worlds/story_checks.py",
+        "src/app/apps/rpg/genesis/worlds/hidden_checks.py",
+        "src/app/apps/rpg/genesis/worlds/hidden_lore.py",
         "src/app/apps/rpg/genesis/contracts.py"
       ],
       "invariants": [
@@ -1063,7 +1066,7 @@
       "id": "maps",
       "label": "Maps & grids",
       "layer": "world",
-      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: ways and their price, reach, cover and foes' walks (tactical_field.py).",
+      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays; a hidden place laid on the finished map at its find, moving nothing (map_hidden.py); the ground a fight stands on: ways and their price, reach, cover and foes' walks (tactical_field.py).",
       "paths": [
         "src/app/apps/rpg/world/map_*",
         "src/app/apps/rpg/world/tactical_spatial.py",
@@ -2064,10 +2067,11 @@
       "id": "quests",
       "label": "Quests, story & direction",
       "layer": "rules",
-      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds its trouble back (direction.py). A quest may also be a question with others under it: its layers, clues, endings and who minds (layers, layer_steps, settling, minding), the check that it can be played (layer_checks), and layers written in play (writing asks and folds, written reads a draft, record is what its writer is given). finds.py is what can be read in the world and the old stories its pieces add up to: what is here to read, what the hero read, and what no model may be told.",
+      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds its trouble back (direction.py). A quest may also be a question with others under it: its layers, clues, endings and who minds (layers, layer_steps, settling, minding), the check that it can be played (layer_checks), and layers written in play (writing asks and folds, written reads a draft, record is what its writer is given). finds.py is what can be read in the world and the old stories its pieces add up to: what is here to read, what the hero read, what the pieces found make known and what comes of that, and what no model may be told; unfound.py keeps the places an author hid apart from the world's until they are found.",
       "paths": [
         "src/app/apps/rpg/rules/quest/",
         "src/app/apps/rpg/rules/finds.py",
+        "src/app/apps/rpg/rules/unfound.py",
         "src/app/apps/rpg/rules/arc/",
         "src/app/apps/rpg/rules/pressures.py",
         "src/app/apps/rpg/rules/inventions.py",
@@ -2079,6 +2083,7 @@
         "src/app/apps/rpg/rules/quest/layers.py",
         "src/app/apps/rpg/rules/quest/written.py",
         "src/app/apps/rpg/rules/finds.py",
+        "src/app/apps/rpg/rules/unfound.py",
         "src/app/apps/rpg/rules/arc/turn.py",
         "src/app/apps/rpg/rules/direction.py"
       ],
@@ -2088,7 +2093,10 @@
         "src/tests/unit/rpg/test_story_pacing.py",
         "src/tests/unit/rpg/test_deep_quest_rules.py",
         "src/tests/unit/rpg/test_deep_quest_written.py",
-        "src/tests/unit/rpg/test_finds_reading.py"
+        "src/tests/unit/rpg/test_finds_reading.py",
+        "src/tests/unit/rpg/test_old_stories.py",
+        "src/tests/unit/rpg/test_hidden_places.py",
+        "src/tests/rpg/playthrough/test_old_stories.py"
       ],
       "docs": [
         "docs/rpg/design/quests.md",
@@ -5242,6 +5250,7 @@
     "src/app/apps/rpg/rules/survival.py": "hero",
     "src/app/apps/rpg/rules/survival_body.py": "hero",
     "src/app/apps/rpg/rules/undertakings/": "undertakings",
+    "src/app/apps/rpg/rules/unfound.py": "quests",
     "src/app/apps/rpg/rules/wayside.py": "combat",
     "src/app/apps/rpg/rules/wayside_cards.py": "combat",
     "src/app/apps/rpg/rules/weather.py": "environment",

@@ -596,9 +596,9 @@ class AreaDetailed(_Change):
 
 
 class SiteFound(_Change):
-    """A hidden place found (EV-10, ``rules/exploration.py``; finds-and-old-stories.md, 4.4): it joins the roads, gets
-    its ground (``land_found``), and the hero can go. ``found_after``: how many places the hero had raised by then, so
-    a map lays it after those and before the next."""
+    """A hidden place found (EV-10, ``rules/exploration.py``; finds-and-old-stories.md, 4.4): it joins the
+    world's places and roads, and the hero can go. ``found_after``: how many places the hero had raised by then, so a map
+    lays it after those and before the next; its place's row keeps it, as the mark of one that was found."""
 
     type: Literal["site_found"] = "site_found"
     location_id: str = Field(min_length=1)

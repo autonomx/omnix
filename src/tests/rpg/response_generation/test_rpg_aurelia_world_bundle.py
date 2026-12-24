@@ -95,10 +95,11 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     # of the re-exports that gave it its illnesses (disease-and-medicine.md, 13), Starfall its bench
     # (stealth-and-intrigue.md, 13) and Starfall its building (building-and-places.md, 12): as adopted, with the
     # sections, and three from the re-export that gave its people their crafts (professions.md, 15: as adopted, with
-    # the things, with their sale); a map definition and a scenario revision belong to one world revision.
-    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 43))
-    assert len(payload.map_definitions) == 294
-    assert len(payload.scenario_revisions) == 126
+    # the things, with their sale), and three from the re-export that gave it its old story
+    # (finds-and-old-stories.md, 10: as adopted, with the copybook, with the story); a map definition and a scenario revision belong to one world revision.
+    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 46))
+    assert len(payload.map_definitions) == 315
+    assert len(payload.scenario_revisions) == 135
     assert len(manifest["characters"]) == 12  # with Valecourt's foundry master and engine warden
     assert len(manifest["factions"]) == 6
     assert len(revision["adventure_seeds"]) == 5
@@ -124,7 +125,7 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     for row in payload.scenario_revisions:
         newest[row["document"]["scenario_id"]] = max(newest.get(row["document"]["scenario_id"], 0), row["revision"])
     assert {row["document"]["world_revision"] for row in payload.scenario_revisions
-            if row["revision"] == newest[row["document"]["scenario_id"]]} == {42}  # every opening plays the latest
+            if row["revision"] == newest[row["document"]["scenario_id"]]} == {45}  # every opening plays the latest
     assert payload.world_releases[0]["document"]["certification"]["launch_ready"] is True
     assert all(
         row["document"]["compatible_release"] == 1

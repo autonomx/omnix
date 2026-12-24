@@ -743,6 +743,85 @@
        "item_id": "item:pinewatch-longbow"
       }
      ]
+    },
+    {
+     "id": "item:millers-tally-book",
+     "name": "Miller's Tally Book",
+     "type": "misc",
+     "rarity": "common",
+     "effect": "a narrow book, its covers stiff with old flour and damp",
+     "reads": "text:market-road:tally-book"
+    }
+   ],
+   "texts": {
+    "text:market-road:milestone": {
+     "form": "inscription",
+     "text": "J. ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand."
+    },
+    "text:market-road:tally-book": {
+     "form": "ledger",
+     "text": "Seed corn, the town's, forty sacks, held till sowing.\n\nThe quarry shut, first frost.\nDrawn: 2 sacks. No charge.\nDrawn: 3 sacks. No charge.\nDrawn: 3 sacks. The Hobb child is walking again. No charge.\nDrawn: 4 sacks. No charge.\n\nIt goes on like that for five pages. The last line is written larger than the rest.\n\nOwed to the town: 40. By me. Nobody else had any hand in it.  J.A."
+    }
+   },
+   "old_stories": [
+    {
+     "id": "story:market-road:the-last-miller",
+     "name": "The last miller",
+     "truth": "Josse Arden, the last miller, was called a thief when the town's seed corn went missing. He had given it, sack by sack, to the families the closed quarry had put out of work, and fed eleven of them in the room under his meal floor through a hungry winter. He put all forty sacks down as his own debt and went north on foot, so that nobody would ask who had eaten it. He was found dead at the milestone at the thaw, and the ones he had fed cut his name there.",
+     "about": [
+      "location:market-road:old-mill",
+      "location:market-road:old-quarry"
+     ],
+     "pieces": [
+      {
+       "id": "stone",
+       "log": "Low on the broken milestone: J. Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands.",
+       "sources": [
+        {
+         "kind": "inscription",
+         "id": "inscription:market-road:milestone"
+        }
+       ]
+      },
+      {
+       "id": "tally",
+       "log": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all at no charge, and wrote the whole of it down as his own debt.",
+       "sources": [
+        {
+         "kind": "thing",
+         "id": "thing:millers-tally-book"
+        },
+        {
+         "kind": "spot",
+         "id": "spot:market-road:tally-board",
+         "line": "Forty sacks are chalked in, under TOWN'S SEED. They go out in twos and threes, and beside every one, where the price should be, it says NO CHARGE. The last line reads: 40, owed by J. Arden."
+        }
+       ]
+      },
+      {
+       "id": "room",
+       "log": "Under the mill's meal floor there is a room with a hearth and two long benches. Eleven bowls hang there, small ones among them, each on its own peg.",
+       "sources": [
+        {
+         "kind": "spot",
+         "id": "spot:market-road:bowl-pegs",
+         "line": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW. The bowls were washed before they were hung up."
+        }
+       ]
+      }
+     ],
+     "enough": [
+      [
+       "stone",
+       "tally"
+      ],
+      [
+       "stone",
+       "room"
+      ]
+     ],
+     "told": "Josse Arden never stole the town's seed corn. He gave it away, sack by sack, to the quarry families when the quarry shut, and fed them in the room under his meal floor. He put all forty sacks down as his own debt and went north on foot, so that nobody would come asking who had eaten it. He got as far as the milestone. The ones who ate cut his name there.",
+     "comes_of_it": []
     }
    ],
    "economy": {
@@ -3804,6 +3883,13 @@
        "first_sight": "The brush trail starts here, behind the culvert, where you wouldn't see it from a saddle."
       }
      ],
+     "inscriptions": [
+      {
+       "id": "inscription:market-road:milestone",
+       "name": "the letters low on the broken milestone",
+       "reads": "text:market-road:milestone"
+      }
+     ],
      "region_id": "region:market-road:trade-road",
      "map_id": "map:market-road:northern-road",
      "environment": {
@@ -3830,6 +3916,24 @@
        "name": "the burnt wagon in the mill yard",
        "check_difficulty": 11,
        "first_sight": "A wagon burnt down to its axles, drawn up neatly along the yard wall."
+      },
+      {
+       "id": "spot:market-road:hopper",
+       "name": "the jammed grain hopper",
+       "check_difficulty": 12,
+       "first_sight": "The hopper over the stones is still half full, and grey with mould. Something has jammed its throat.",
+       "things": [
+        {
+         "item_id": "item:millers-tally-book",
+         "name": "a floury tally book"
+        }
+       ]
+      },
+      {
+       "id": "spot:market-road:tally-board",
+       "name": "the tally board by the hoist",
+       "check_difficulty": 10,
+       "first_sight": "A board by the sack hoist, chalked over from top to bottom. The chalk has outlasted the roof."
       }
      ],
      "region_id": "region:market-road:trade-road",
@@ -3846,6 +3950,39 @@
       "mill"
      ],
      "description": "A weathered mill on its spur off the road, its wheel stopped and its timbers broken. Bandit tracks and a cold campfire mark the yard."
+    },
+    {
+     "id": "location:market-road:under-the-meal-floor",
+     "name": "The Room under the Meal Floor",
+     "hidden": true,
+     "difficulty": 13,
+     "region_id": "region:market-road:trade-road",
+     "roads": [
+      {
+       "to": "location:market-road:old-mill",
+       "travel_time": "2 minutes"
+      }
+     ],
+     "left_by": "Josse Arden",
+     "environment": {
+      "climate_profile_id": "road_lowlands",
+      "weather": "Overcast",
+      "exposure": "indoor",
+      "shelter": "sheltered"
+     },
+     "spots": [
+      {
+       "id": "spot:market-road:bowl-pegs",
+       "name": "the bowls along the wall",
+       "check_difficulty": 8,
+       "first_sight": "A row of wooden bowls hangs along the back wall, each on a peg of its own."
+      }
+     ],
+     "aliases": [
+      "the room under the meal floor",
+      "the room under the mill"
+     ],
+     "description": "A low room under the meal floor, reached by a trap that the sacks once covered. Benches run along two walls, there is a hearth that was let into the old wheel pit, and the flour has got into everything."
     },
     {
      "id": "location:market-road:brushland",

@@ -1,0 +1,64 @@
+"""The places of a world nobody has found yet (docs/rpg/design/finds-and-old-stories.md, 4.4).
+
+A place its author hid is kept in a section of its own, ``world_model.unfound``, apart from the world's places: whatever
+goes over the places to list, count, choose or draw them can't come upon it. The find (``SiteFound``) moves its row in
+among them. A place the game master invented in play stands among the world's places from the start, marked ``hidden``;
+whoever lists places for the player or a model asks ``still_hidden``, which answers for both. Pure."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.state import access as _sections
+
+UNFOUND = "unfound"  # the section's key on the world model
+
+
+def unfound(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The author's places still to be found, by id."""
+    return {str(place_id): _d(row) for place_id, row in _d(_d(world_model).get(UNFOUND)).items()}
+
+
+def with_unfound(world_model: Mapping[str, Any]) -> dict[str, Any]:
+    """The world with them among its places, for what is settled once for the whole of it as a campaign begins, such as
+    the band of a region or where a creature lives. Never for anything shown, told or sent."""
+    model = dict(world_model)
+    return {**model, "locations": {**_d(model.get("locations")), **unfound(model)}}
+
+
+def hidden_places(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Every place that has to be found and wasn't yet, by id: the author's, then the invented ones."""
+    invented = {str(place_id): _d(row) for place_id, row in _d(_d(world_model).get("locations")).items()
+                if _d(row).get("hidden") is True}
+    return {**unfound(world_model), **invented}
+
+
+def is_hidden(world_model: Mapping[str, Any], place_id: str) -> bool:
+    model = _d(world_model)
+    return place_id in _d(model.get(UNFOUND)) or _d(_d(model.get("locations")).get(place_id)).get("hidden") is True
+
+
+def still_hidden(simulation: Mapping[str, Any], place_id: str) -> bool:
+    """Whether a place is hidden and nobody has found it: until then it is on no map, in no list and in no prompt."""
+    return is_hidden(_d(_sections.world_model_of(simulation)), place_id)
+
+
+def was_found(row: Mapping[str, Any]) -> bool:
+    """Whether a place had to be found, and was: its town doesn't count on it, whatever its name says."""
+    return row.get("found_after") is not None
+
+
+def came_in_play(row: Mapping[str, Any]) -> bool:
+    """Whether a place wasn't there for everybody from the start: raised since, or found (``found_after``, which the
+    find writes). Nobody lives or works in it by the world's own hand, and it is none of what a town was made with."""
+    return bool(row.get("built")) or was_found(row)
+
+
+def open_places(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The world's places that anybody could know of, by id, in the world's order."""
+    return {str(place_id): _d(row) for place_id, row in _d(_d(world_model).get("locations")).items()
+            if _d(row).get("hidden") is not True}
+
+
+__all__ = ["UNFOUND", "came_in_play", "hidden_places", "is_hidden", "open_places", "still_hidden", "unfound", "was_found", "with_unfound"]

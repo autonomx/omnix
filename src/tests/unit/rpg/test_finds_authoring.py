@@ -57,7 +57,7 @@ def _revision(**entities: Any) -> Any:
     lore = {key: {"id": key, **row} for key, row in copy.deepcopy({**ENTITIES, **entities}).items()}
     return compile_world_revision(
         world_id="world:x", revision=1, title="X", canon={"entities": lore}, entity_manifest={}, topology={
-            "locations": [YARD, MILL], "routes": [{"id": "road:1", "from": YARD, "to": MILL}]})
+            "locations": [key for key, row in lore.items() if row["kind"] == "location"], "routes": [{"id": "road:1", "from": YARD, "to": MILL}]})
 
 
 def _merged(stories: list[dict[str, Any]], texts: Any = TEXTS, **entities: Any) -> Any:

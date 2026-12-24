@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import copy_state, clean_text
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.genesis.worlds.published_canon_projection import with_found_places
 
 _PROMPT_2 = prompt_template('rpg.session_genesis_campaign_lore_store.prompt_2', "1", (
     "Write a player-safe Campaign Bible entry for the current RPG location. "
@@ -216,7 +217,9 @@ def _portable_bible(session: Mapping[str, Any]) -> dict[str, Any]:
             bible[key] = copy_state(value)
         elif key not in bible:
             bible[key] = {} if key in {"indexes", "mechanics_catalog"} else []
-    return bible
+    # Without a database this is all the lore there is: what was found is added here too.
+    found = with_found_places({}, session)
+    return _merge_published_world_canon(found, bible, campaign_id=_campaign_id("", session)) if found else bible
 
 
 def _document_matches_location(document: Mapping[str, Any], location: Mapping[str, str]) -> bool:

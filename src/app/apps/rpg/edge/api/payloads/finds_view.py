@@ -23,6 +23,8 @@ def with_finds(session: Mapping[str, Any], simulation: Mapping[str, Any], view: 
     papers, turn = finds.papers(simulation), _sections.turn_count_of(session)
     if papers:
         view["papers"] = papers
+    if stories := finds.old_stories(simulation):
+        view["old_stories"] = stories
     here = view.get("here")
     if isinstance(here, Mapping):
         readable = [{"id": row["id"], "name": row["name"], **({"read": True} if row["read"] else {}),

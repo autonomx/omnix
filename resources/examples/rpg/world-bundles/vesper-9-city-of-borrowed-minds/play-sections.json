@@ -707,5 +707,77 @@
         "culture": "undercity"
       }
     }
-  }
+  },
+  "texts": {
+    "text:cobblers-plate": {
+      "form": "inscription",
+      "text": "MARSH & DAUGHTERS, SHOES AND BOOTS\n\nUnder it, scratched into the enamel with an awl:\nAnsel. Corin. Ruta. Little Ruta. Dov. Hanne. Pim. Old Marsh. Isolde.\nTaken by the surge, 2046.\n\nThere is a hook over the plate for each of them. All nine hooks are bare, and somebody has oiled them against the rust."
+    },
+    "text:cobblers-ledger": {
+      "form": "ledger",
+      "text": "Two soles, one heel. Paid in rice.\nPatch, left boot. Owing.\n\nFrom here the pages hold no shoes.\n\nFIRST DAY, doors open, no ledger anywhere. Everybody on the street to say who they are, and I write it down.\nSECOND DAY. 203 so far. Witnessed, O. Marsh.\nTHIRD DAY. Boat in from the east side. Nine on it, and nobody living who can speak for them. No name, no ration, no bed.\nPut down as mine. Known to me all their lives.  O. Marsh"
+    }
+  },
+  "old_stories": [
+    {
+      "id": "story:vesper-9:nine-lanterns",
+      "name": "Nine lanterns",
+      "truth": "Odile Marsh mended shoes on Lantern Street, and nine of her family drowned there in the surge of 2046. In the three days of the Veil Collapse she wrote down everyone on the street, so that they could prove who they were. Nine strangers came in on the last boat with nobody to speak for them. She gave them the names of her own dead and swore she had known them all their lives. Then she took her family's lanterns down, because nobody hangs a lantern for the living, and let the street think she had forgotten them.",
+      "about": [
+        "ent:places:lantern-street",
+        "ent:places:null-chapel",
+        "ent:history_timeline:veil-collapse"
+      ],
+      "pieces": [
+        {
+          "id": "hooks",
+          "log": "Over the cobbler's door on Lantern Street there are nine names, lost to the surge of 2046, and nine bare hooks, kept oiled. Somebody took nine lanterns down.",
+          "sources": [
+            {
+              "kind": "inscription",
+              "id": "inscription:lantern-street:cobblers-plate"
+            }
+          ]
+        },
+        {
+          "id": "names",
+          "log": "Nine people off the last boat, whom nobody could speak for, were put down as Marshes in the week of the collapse. A cobbler, O. Marsh, swore to every one.",
+          "sources": [
+            {
+              "kind": "thing",
+              "id": "thing:cobblers-ledger"
+            },
+            {
+              "kind": "spot",
+              "id": "spot:null-chapel:lowest-names",
+              "line": "Ansel Marsh. Corin Marsh. Ruta Marsh, and another Ruta, smaller. There are nine in all, in nine hands, and some of them have practised the M. Beside them it says: off the last boat, the third day. Witness for all nine, O. Marsh, shoes."
+            }
+          ]
+        },
+        {
+          "id": "lanterns",
+          "log": "In a loft over the cobbler's shop nine lanterns stand wrapped in a row. Each has a shoe tag with a Marsh's name on it, and under the name: Lent.",
+          "sources": [
+            {
+              "kind": "spot",
+              "id": "spot:cobblers-loft:wrapped-lanterns",
+              "line": "Nine lanterns, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are: Ansel, Corin, Ruta, all nine. Under every name, in the same pencil, there is one more word. Lent."
+            }
+          ]
+        }
+      ],
+      "enough": [
+        [
+          "hooks",
+          "names"
+        ],
+        [
+          "names",
+          "lanterns"
+        ]
+      ],
+      "told": "Odile Marsh lost nine of her family to the surge of 2046, and kept nine lanterns lit for them on Lantern Street. When the ledgers failed she wrote the whole street down by hand, so that nobody could say they weren't there. The last boat brought nine people whom no one could speak for. She gave them her family's names, and swore she had known them all their lives. Then she took the nine lanterns down, because you don't hang one for the living. The street thought she had forgotten her dead, and she let them think it.",
+      "comes_of_it": []
+    }
+  ]
 }

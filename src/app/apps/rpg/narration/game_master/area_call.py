@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.creature_call import POINTS_RULE, TYPE_RULE
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.unfound import open_places
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -158,7 +159,7 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
     from app.apps.rpg.rules.places.telling import place_read
 
     places = {place_id: place_read(simulation, place_id, row)
-              for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == area_id}
+              for place_id, row in open_places(world).items() if _s(row.get("region_id")) == area_id}
     from app.apps.rpg.narration.game_master.creature_call import design_context
     from app.apps.rpg.rules.designs import designs_allowed, wants_master
 

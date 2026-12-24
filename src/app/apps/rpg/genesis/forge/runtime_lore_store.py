@@ -11,7 +11,7 @@ from app.persistence.database import default_database
 from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
-from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon
+from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_found_places
 from app.apps.rpg.foundation.safe_values import copy_state, clean_text
 
 from .campaign_lore_store import (
@@ -170,7 +170,7 @@ def _pregenerate_scene_lore(
     with unit_of_work(db) as work:
         stored = work.campaign_bibles.get(context, campaign_id)
         bible = deepcopy(stored["document"] if stored is not None else portable)
-        world_canon = _pinned_world_canon(work, context, campaign_id)
+        world_canon = with_found_places(_pinned_world_canon(work, context, campaign_id), session)
         if world_canon:
             bible = _merge_published_world_canon(world_canon, bible, campaign_id=campaign_id)
         next_revision = int(stored["revision"]) + 1 if stored is not None else 1
@@ -400,7 +400,7 @@ def ensure_turn_scene_lore(
             _campaign_exists(work, context, campaign_id, session)
             stored = work.campaign_bibles.get(context, campaign_id, for_update=True)
             bible = deepcopy(stored["document"] if stored is not None else portable)
-            world_canon = _pinned_world_canon(work, context, campaign_id)
+            world_canon = with_found_places(_pinned_world_canon(work, context, campaign_id), session)
             if world_canon:
                 bible = _merge_published_world_canon(
                     world_canon,

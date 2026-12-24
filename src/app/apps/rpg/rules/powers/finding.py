@@ -17,7 +17,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import PersonRead, PlaceRead, SiteFound, StateChange
+from app.apps.rpg.foundation.state.changes import PersonRead, PlaceRead, StateChange
 from app.apps.rpg.rules import rolls
 
 HELP = 2  # what tracks add to the next hunt, and a want to the next try with them
@@ -98,7 +98,7 @@ def wants_used(simulation: Mapping[str, Any], kind: str, npc_id: str) -> list[St
 
 
 def _hidden(simulation: Mapping[str, Any]) -> Found:
-    from app.apps.rpg.rules.exploration import hidden_here
+    from app.apps.rpg.rules.exploration import hidden_here, site_found
 
     hidden = hidden_here(simulation)
     if not hidden:
@@ -107,7 +107,7 @@ def _hidden(simulation: Mapping[str, Any]) -> Found:
     if place_row(simulation, here).get("hidden") is True:
         return Found(refused="You have read this place for hidden things already today.")
     told = [f"You find the way to {row['name']}." for row in hidden]
-    return Found([*(SiteFound(location_id=row["id"], told=line) for row, line in zip(hidden, told, strict=True)),
+    return Found([*(site_found(simulation, row["id"], line) for row, line in zip(hidden, told, strict=True)),
                   PlaceRead(place_id=here, day=_day(simulation), hidden=True)], told)
 
 

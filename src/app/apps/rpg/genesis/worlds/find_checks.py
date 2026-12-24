@@ -11,12 +11,14 @@ from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.family import claims
 
-from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_rows
+from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_entities, lore_rows
 from .story_checks import World, old_story_problems, text_problems
 from .world_play_sections import WorldPlaySections, group_ids_of
 
 SHUT = frozenset({"private", "restricted"})
+FIND_NOTES = ("play_section_left_to_nobody",)  # reported to the author; they refuse nothing
 _READ_AS_FACTS = ("when", "requires", "forbids", "unless")
 
 
@@ -69,15 +71,27 @@ def checked_world(canon: Mapping[str, Any], sections: WorldPlaySections, places:
             for fact in effect.when:
                 opens.setdefault(fact, set()).add(effect.quest.opens)
     works = _d(_d(canon.get("place_works")).get("places"))
+    folk = {row["id"]: row for row in lore_rows(canon, "characters") if _s(row.get("id"))}
     return World(
         people=people, places=rows, items=items,
         texts={text_id: text.model_dump(mode="json") for text_id, text in sections.texts.items()},
         knowledge={row.npc_id: frozenset(fact.fact_id for fact in row.facts) for row in sections.knowledge},
-        entries=frozenset({*people, *rows, *items, *_rows(canon, "bestiary"), *_rows(canon, "regions"), *group_ids_of(canon)}),
+        entries=frozenset({*people, *rows, *items, *_rows(canon, "bestiary"), *_rows(canon, "regions"), *group_ids_of(canon),
+                           *(_s(entity.get("id")) for entity in lore_entities(canon))}),
         facts=frozenset(_world_facts(canon)), opens=opens, destroyed=_destroyed(canon), answers=_answers(canon),
         barred=frozenset(barred) if barred is not None else frozenset(
             place_id for place_id, place in rows.items() if _s(place.get("access")) in SHUT or _s(place.get("owner_id"))),
-        lost=frozenset(place_id for place_id, row in works.items() if _d(row).get("no_repair") is True))
+        lost=frozenset(place_id for place_id, row in works.items() if _d(row).get("no_repair") is True),
+        family=_records(folk) if sections.old_stories else {})
+
+
+def _records(folk: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, bool]]:
+    """Who is dead, wed or a parent, by their whole name: a surname alone may be a dead relative's. Of somebody the
+    world gives no kin, nothing is on record that a wedding or a child could be against."""
+    kept = {_s(row.get("name")) for row in folk.values() if _l(row.get("kin"))} | {
+        _s(_d(folk.get(_s(_d(tie).get("with")))).get("name")) for row in folk.values() for tie in _l(row.get("kin"))}
+    return {name: row if name in kept else {**row, "wed": True, "parent": True}
+            for name, row in claims.facts({"world_model": {"npcs": folk}}).items() if row.get("word") is not True}
 
 
 def find_findings(canon: Mapping[str, Any], sections: WorldPlaySections, places: Iterable[Mapping[str, Any]], *,
@@ -85,11 +99,24 @@ def find_findings(canon: Mapping[str, Any], sections: WorldPlaySections, places:
     """What is wrong with the world's texts, with what carries them and with its old stories."""
     world = checked_world(canon, sections, places, barred=barred)
     found = [f"play_section_bad_text:texts:{problem}" for problem in text_problems(world)]
+    found += [f"play_section_bad_owner:locations:{place_id}: it is said to belong to {owner}, who is nobody"
+              for place_id, place in world.places.items() if (owner := _s(place.get("owner_id"))) and owner not in world.people]
     ids = [story.id for story in sections.old_stories]
     found += [f"play_section_bad_story:old_stories:{story_id}: another story has that id"
               for story_id in dict.fromkeys(ids) if ids.count(story_id) > 1]
     return found + [f"play_section_bad_story:old_stories:{story.id}: {problem}" for story in sections.old_stories
                     for problem in old_story_problems(story.model_dump(mode="json"), world)]
+
+
+def find_notes(world: Mapping[str, Any]) -> list[str]:
+    """The rooms somebody left that are nobody's now (section 6): reported for their author to confirm, not refused.
+    ``world``: the world model, on the ground a launch gives its places."""
+    from app.apps.rpg.rules.crime.places import owner_of
+    from app.apps.rpg.rules.unfound import with_unfound
+
+    model = with_unfound(world)
+    return [f"{FIND_NOTES[0]}:locations:{place_id}" for place_id, place in sorted(_d(model.get("locations")).items())
+            if _s(_d(place).get("left_by")) and not owner_of(model, place_id)]
 
 
 # -- the version of a bundle -------------------------------------------------------------------------------------------
@@ -114,4 +141,4 @@ def uses_finds(data: Any) -> bool:
     return False
 
 
-__all__ = ["SHUT", "checked_world", "find_findings", "uses_finds"]
+__all__ = ["FIND_NOTES", "SHUT", "checked_world", "find_findings", "find_notes", "uses_finds"]

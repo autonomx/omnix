@@ -15,6 +15,7 @@ from typing import Any, Iterable, Mapping
 from app.apps.rpg.rules.contracts import without_secrets
 from app.apps.rpg.rules.interactions.gear import KINDS as GEAR_KINDS
 from app.apps.rpg.foundation.safe_values import clean_text
+from .published_finds import without_hidden
 
 _KINDS = {
     "characters": frozenset({"npc", "actor", "person", "character"}),
@@ -304,7 +305,7 @@ def forge_kin(rows: list[dict[str, Any]], entities: list[Mapping[str, Any]]) -> 
 
 
 # What a place entity's author may say of how it plays, carried to its row as written.
-_PLACE_CHOICES = ("habitat_terrain", "site_kind", "aliases", "environment", "strongbox")
+_PLACE_CHOICES = ("habitat_terrain", "site_kind", "aliases", "environment", "strongbox", "owner_id", "access")
 
 
 def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -324,6 +325,8 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
             filled["spots"] = entity["spots"]
         # What is written on it, and whose it was before the first day (finds-and-old-stories.md, 3.1 and 5).
         filled |= {key: entity[key] for key in ("inscriptions", "left_by") if entity.get(key) and not row.get(key)}
+        # That it has to be found, how hard that is, and where its own roads come out (section 4.4).
+        filled |= {key: entity[key] for key in ("hidden", "difficulty", "roads") if entity.get(key) and key not in row}
         if entity.get("wards") and "wards" not in row:  # its wards, written with its lore (powers.md, 10)
             filled["wards"] = entity["wards"]
         if _texts(entity.get("callers")) and "callers" not in row:  # the trades that come and go (stealth, 4)
@@ -345,8 +348,9 @@ def lore_routes(locations: Iterable[Mapping[str, Any]], regions: Iterable[Mappin
     """Roads for a world that names none: within a region every place reaches the others, and the regions are joined
     in the order the world lists them, each through its capital, else its first place that is no site: a road between
     regions runs from a street, never through a sealed floor or a ruin (the playtest: every way across Vesper-9 led
-    through the Sealed Floors). A place's inside is left for ``joined_routes``: it has no region."""
-    rows = {clean_text(row.get("id")): row for row in locations}
+    through the Sealed Floors). A place's inside is left for ``joined_routes``: it has no region. No road is
+    made to a hidden place: it has its own, which finding it joins (finds-and-old-stories.md, 4.4)."""
+    rows = {clean_text(row.get("id")): row for row in without_hidden(locations)}
     rows = {place: row for place, row in rows.items() if not _parent_of_room(place, rows)}
     regions = list(regions)
     capitals = {clean_text(row.get("id")): clean_text(row.get("capital")) for row in regions}
@@ -382,9 +386,9 @@ def joined_routes(routes: Iterable[Mapping[str, Any]], locations: Iterable[Mappi
     region's capital when reached (a road leaves a town, not the wilds by it), else its first reached place (the
     playtest: Aurelia's four roads never reached Valecourt or the Hollow Meridian, where two of its quests, the finale
     one, are done). A place's inside is a door from the place itself (the playtest: the Undertone's led only to the
-    Dead Mile, across the city)."""
+    Dead Mile, across the city). A hidden place and its inside get none: finding it joins its own."""
     routes = [dict(route) for route in routes]
-    rows = [row for row in locations if clean_text(row.get("id"))]
+    rows = [row for row in without_hidden(locations) if clean_text(row.get("id"))]
     region_of = {clean_text(row.get("id")): clean_text(row.get("region_id")) for row in rows}
     regions = list(regions)
     capitals = {clean_text(row.get("id")): clean_text(row.get("capital")) for row in regions}

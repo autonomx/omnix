@@ -31,7 +31,7 @@ What its people make (professions.md; `professions` in `world.source.json`): smi
 
 ## Included content
 
-- 11 places in 5 regions, joined by 11 roads with travel times, from the Rusty Flagon up the trade road to
+- 11 places in 5 regions (and one more that has to be found), joined by 11 roads with travel times, from the Rusty Flagon up the trade road to
   Glimmerdeep Pass and the snowbound north beyond it; each place says how it is met (climate, weather at an
   opening, indoors or out) and the names players call it by;
 - 11 people with biographies, voices, goals, secrets and relationships: in town Bran the innkeeper, Mira (who will
@@ -51,6 +51,10 @@ What its people make (professions.md; `professions` in `world.source.json`): smi
   town needs and are never asked to join (`recruitable: never`); Mira's own story is *The Road Mira Charted*
   (`personal_story`), offered once she counts the hero a friend: the milestone tally, the pack at the Old Mill, and
   what her pattern came to. Written for the owner's review;
+- an old story, *The last miller* (`docs/rpg/design/finds-and-old-stories.md`; `old_stories` and `texts`): what became
+  of Josse Arden and the town's seed corn, put together from the letters on the broken milestone, what is left in the
+  Old Mill, and a room under its meal floor that is on no map until somebody finds it. Any two of them tell it, as long
+  as the stone is one. The story, its words and the room are Claude's, and wait for the owner's review;
 - illness (`docs/rpg/design/disease-and-medicine.md`, 13): the grey fever, the well sickness and the rat-bite fever a
   Giant Rat's bite carries (`illnesses`), a pressure on the town's wells that breaks out once it grows bad enough,
   Marta to treat the sick in Frost Haven (`heals`), and each council bloc's leaning on sickness. These are Claude's,

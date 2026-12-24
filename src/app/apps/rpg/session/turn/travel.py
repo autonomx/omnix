@@ -18,6 +18,7 @@ from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.travel_graph import travel_graph_for_state
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.unfound import is_hidden, open_places
 from .travel_leg import _brought_round, _going_lines as _going_lines, _leg, _listed, _nights as _nights, _road_lines
 from .travel_means import (
     A_SHORT_WAY, _assignment, _camps, clock_minute_of, _closed_on_the_way, _first_road as _first_road, _means, _next_edge, _party_rides, _place_name,
@@ -119,7 +120,9 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
     graph = travel_graph_for_state(simulation)
     current = _s(_d(_sections.player_state_of(simulation)).get("location_id")) or _s(world.get("start_location_id"))
     target = planned.target_id
-    name = _s(_d(locations.get(target)).get("name")) or target
+    name = "" if is_hidden(world, target) else _s(_d(locations.get(target)).get("name")) or target
+    if not name:  # a place nobody has found is no more than any other word
+        return TravelResolution([counted], ["You know of no such place."], refused=True)
     if target == current:
         return TravelResolution([counted], [f"You are already in {name}. " + _routes_line(graph, simulation, current)],
                                 refused=True)
@@ -217,7 +220,7 @@ def travel_choices(document: Mapping[str, Any], target: str, *, group: str = "go
     simulation = _d(_sections.simulation_state_of(document))
     current = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     rows = _party_rides(simulation, current)
-    if not rows or not target or target == current:
+    if not rows or not target or target == current or is_hidden(_d(_sections.world_model_of(simulation)), target):
         return []
     goal = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(target)).get("name")) or target
     graph = travel_graph_for_state(simulation)
@@ -263,7 +266,7 @@ def way_told(document: Mapping[str, Any], target: str) -> str:
     from app.apps.rpg.session.turn.travel_search import soonest
 
     simulation = _d(_sections.simulation_state_of(document))
-    places = _d(_d(_sections.world_model_of(simulation)).get("locations"))
+    places = open_places(_d(_sections.world_model_of(simulation)))
     current = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     if not _d(places.get(target)) or target == current:
         return ""

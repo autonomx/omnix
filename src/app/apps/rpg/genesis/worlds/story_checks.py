@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.family import claims
 from app.apps.rpg.rules.quest.layer_checks import _ID
 from app.apps.rpg.rules.secrets import meaning_overlap, without_secrets
 
@@ -41,6 +42,7 @@ class World:
     answers: Mapping[str, Collection[str]] = field(default_factory=dict)  # the answers of a quest's layers, by the quest
     barred: Collection[str] = frozenset()  # the places nobody may enter uninvited
     lost: Collection[str] = frozenset()  # the places that once destroyed are never built up again
+    family: Mapping[str, Mapping[str, bool]] = field(default_factory=dict)  # who is dead, wed, a parent (claims.facts)
 
 
 def spots(world: World) -> dict[str, tuple[str, dict[str, Any]]]:
@@ -123,6 +125,7 @@ def old_story_problems(story: Mapping[str, Any], world: World) -> list[str]:
     found += _enough_problems(story, pieces, world)
     found += _where_problems(pieces, world)
     found += _answer_problems(story, pieces, world)
+    found += _history_problems(story, pieces, world)
     found += _comes_problems(story, world)
     return list(dict.fromkeys(found))
 
@@ -231,6 +234,17 @@ def _answer_problems(story: Mapping[str, Any], pieces: list[dict[str, Any]], wor
     words += [_s(_d(row).get("line")) for row in _l(story.get("comes_of_it"))]
     return [f"it gives away the answer of {quest_id}" for quest_id, answers in world.answers.items()
             if any(text and without_secrets(text, answers) != text for text in words)]
+
+
+def _history_problems(story: Mapping[str, Any], pieces: list[dict[str, Any]], world: World) -> list[str]:
+    """What it says happened to the world's people against the world's own records (section 10): somebody dead who
+    lives, or alive who is dead, a wedding or a child nobody has on record. A letter may lie or not know; what the
+    story itself says, and what the journal keeps of a piece, may not."""
+    told = "\n".join([_s(story.get("truth")), _s(story.get("told")), *(_s(piece.get("log")) for piece in pieces)])
+    found = [f"it says {claim}, which the world's own records don't" for claim in claims.claimed(told, world.family)]
+    return found + [f"it says {name} is alive, who is dead" for name, held in sorted(world.family.items())
+                    if held.get("dead")
+                    and re.search(rf"\b{re.escape(name)}\s+(?:still\s+lives|lives\s+still|is\s+(?:still\s+)?alive)\b", told)]
 
 
 # -- what comes of it --------------------------------------------------------------------------------------------------

@@ -23,7 +23,7 @@ from app.apps.rpg.world.map_contracts import (
     MapSprite,
 )
 from app.apps.rpg.rules.places.known import known_unseen
-from app.apps.rpg.world.map_raised import base_graph, raised_anchors, raised_at, source_row
+from app.apps.rpg.world.map_raised import base_graph, found_at, found_row, is_laid, raised_anchors, raised_at, source_row
 from app.apps.rpg.world.map_repository import MapDefinitionRepository, default_map_repository
 from app.apps.rpg.world.map_serialization import with_definition_revision
 from app.apps.rpg.world.map_settlement_assembler import assemble_settlement_map
@@ -62,7 +62,8 @@ def world_graph_source(session: Mapping[str, Any]) -> dict[str, Any]:
         return dict(kept)
     simulation = _mapping(_sections.simulation_state_of(session))
     world = _mapping(_sections.world_model_of(simulation))
-    places = _mapping(world.get("locations"))
+    places = {key: row for key, row in _mapping(world.get("locations")).items()  # one nobody has found is on no map
+              if _mapping(row).get("hidden") is not True}
     if not places:
         return {}
     here = _first_text(_mapping(_sections.player_state_of(simulation)).get("location_id"), simulation.get("location_id"))
@@ -73,21 +74,27 @@ def world_graph_source(session: Mapping[str, Any]) -> dict[str, Any]:
     on_a_road = spot is not None and any(  # the graph's roads only: one with no id is none of the map's
         {str(_mapping(route).get("from_id") or _mapping(route).get("from") or ""),
          str(_mapping(route).get("to_id") or _mapping(route).get("to") or "")} == set(spot.ends) for route in routes)
+    order = [str(place) for place in _sequence(_mapping(_sections.exploration_of(simulation)).get("found"))  # as they came
+             if str(place) in places]
+    layer = _mapping(_mapping(_sections.lore_layer_of(simulation)).get("entries"))
+    found = {place: found_row(index, _mapping(places[place]), _sequence(_mapping(_mapping(layer.get(place)).get("play"))
+                                                                        .get("roads"))) for index, place in enumerate(order)}
     return {
         "schema_version": WORLD_GRAPH_SCHEMA_VERSION,
         "seed": _int(simulation.get("seed"), fallback=0),
         "locations": {key: {"name": _mapping(row).get("name"), "region_id": _mapping(row).get("region_id"),
                             "services": list(_string_sequence(_mapping(row).get("services"))),
-                            **source_row(_mapping(row))}
+                            **source_row(_mapping(row)), **found.get(key, {})}
                       for key, row in places.items()},
         "routes": routes,
         # a stop partway along a road (map_wayside) is the hero's place too: the map model checks its road
         "current_location_id": here if here in places or on_a_road else "",
         # Where the hero has been, and where the roads from here lead (known, as the place's exits are in play), and
-        # the hero's own buildings and those they paid for, seen or not (building-and-places.md, section 8.4).
+        # the hero's own buildings and those they paid for, seen or not (building-and-places.md, section 8.4); and what
+        # they found, wherever they are.
         "discovered_location_ids": [place for place in (*_string_sequence(simulation.get("visited_locations")),
                                                         *_mapping(_mapping(places.get(here)).get("exits")).values(),
-                                                        *known_unseen(simulation))
+                                                        *known_unseen(simulation), *order)
                                     if place in places],
         "source": "world_model",
     }
@@ -204,7 +211,7 @@ def _build_repository(model: CanonicalWorldMapModel) -> MapDefinitionRepository:
 
 def settlement_definition(model: CanonicalWorldMapModel, node: RpgLocationNode) -> MapDefinition:
     """A settlement's generated map: the assembler's streets and buildings, its centre, routes by the graph's ids."""
-    model = replace(model, graph=base_graph(model.graph))  # its lots and gates are the same whatever was raised
+    model = replace(model, graph=base_graph(model.graph))  # its lots and gates are the same whatever was raised or found
     assembly = assemble_settlement_map(model.seed, model.graph, node.id, map_id=_settlement_map_id(node.id))
     return _canonical_settlement_definition(model, node, assembly.definition)
 
@@ -350,7 +357,7 @@ def _region_definition(model: CanonicalWorldMapModel, region_id: str) -> MapDefi
         )
     )
     bounds = MapBounds(width=_REGION_WIDTH, height=_REGION_HEIGHT)
-    anchors = _region_anchors([node for node in nodes if node.built is None])
+    anchors = _region_anchors([node for node in nodes if not is_laid(node)])
     anchors |= raised_anchors(model.graph, region_id, anchors, _REGION_WIDTH, _REGION_HEIGHT)
     objects = tuple(_region_object(node, anchors[node.id]) for node in nodes)
     routes = []
@@ -447,6 +454,7 @@ def _locations(value: object) -> tuple[RpgLocationNode, ...]:
                 services=_string_sequence(raw.get("services")),
                 danger=max(0, _int(raw.get("danger"), fallback=0)),
                 built=raised_at(location_id, raw.get("built")),
+                found=found_at(raw.get("found")),
             )
         )
     if len({item.id for item in rows}) != len(rows):

@@ -219,7 +219,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     activeQuests,
     storyCards,
     brokerCards,
-    undertakingCards, lifeStoryCards, following, papers,
+    undertakingCards, lifeStoryCards, following, oldStories, papers,
     quickActions,
     storyMessages,
     recentEvents,
@@ -656,7 +656,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             bestiary, journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents,
             worldChanges,
             stories: storyCards, onStoryChanged: refreshAfterTurn, brokers: brokerCards, undertakings: undertakingCards,
-            lifeStories: lifeStoryCards, papers,
+            lifeStories: lifeStoryCards, oldStories, papers,
             sessionId: selectedLiveSessionId || undefined,
             // A log action is a turn like any other: the card names the quest and what to do with it.
             onQuestAction: selectedLiveSessionId && !createJobMutation.isPending

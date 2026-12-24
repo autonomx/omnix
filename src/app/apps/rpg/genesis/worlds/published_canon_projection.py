@@ -6,7 +6,11 @@ from copy import deepcopy
 from typing import Any, Mapping
 
 from app.apps.rpg.rules.contracts import public_canon
+from app.apps.rpg.rules.secrets import secrets_held
+from app.apps.rpg.rules.unfound import was_found
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.state import access as _sections
+from .hidden_lore import without_places
 
 
 # Entities the world's author wrote: runtime lore never generates over them.
@@ -119,6 +123,51 @@ def _page(
     }
 
 
+def _place_page(place: Mapping[str, Any], canon_revision: int) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """A place's page and its entry, as its author wrote them."""
+    entity_id, name = clean_text(place.get("id")), clean_text(place.get("name"))
+    page = _page(document_id=f"lore:published:{_slug(entity_id)}", topic_id="locations", title=name,
+                 value={"region": clean_text(place.get("region_name")), "description": clean_text(place.get("description"))},
+                 canon_revision=canon_revision)
+    if page is not None:
+        page["entity_refs"] = [entity_id]
+    return page, {
+        "kind": "location",
+        "name": name,
+        "description": clean_text(place.get("description")),
+        "region_id": clean_text(place.get("region_id")),
+        "visibility": "public",
+        "canon_source": AUTHORED_CANON,
+    }
+
+
+def with_found_places(world_canon: Mapping[str, Any], session: Mapping[str, Any]) -> dict[str, Any]:
+    """The projected world with the pages and entries of the places its author hid and this campaign has found
+    (finds-and-old-stories.md, 4.4), from the campaign's own rows of them, which are clean of every secret. A copy: the
+    projection is shared by the revision's campaigns. Put on the world's side, so a page the player had written anew
+    wins over it."""
+    simulation = _sections.simulation_state_of(session) or {}
+    rows = _mapping(_mapping(_sections.world_model_of(simulation)).get("locations"))
+    invented = _mapping(_mapping(_sections.lore_layer_of(simulation)).get("entries"))
+    found = [{**_mapping(rows[place]), "id": place}
+             for place in map(str, _mapping(_sections.exploration_of(simulation)).get("found") or ())
+             if place in rows and place not in invented and was_found(_mapping(rows[place]))]
+    if not found:
+        return dict(world_canon)
+    documents, entities = _rows(world_canon.get("documents")), _mapping(world_canon.get("entities"))
+    discovery = _mapping(world_canon.get("discovery_state"))
+    pages, known = _mapping(discovery.get("pages")), _mapping(discovery.get("entities"))
+    for place in found:
+        page, entity = _place_page(place, int(world_canon.get("canon_revision") or 1))
+        if page is not None:
+            documents = [*(row for row in documents if row.get("document_id") != page["document_id"]), page]
+            pages[page["document_id"]] = "learned"
+        entities[place["id"]] = entity
+        known[place["id"]] = "learned"
+    return {**world_canon, "documents": documents, "entities": entities,
+            "discovery_state": {**discovery, "pages": pages, "entities": known}}
+
+
 def project_published_canon(
     canon: Mapping[str, Any],
     *,
@@ -128,8 +177,18 @@ def project_published_canon(
 ) -> dict[str, Any]:
     """Return a Campaign Bible, compiling legacy structured canon when needed.
 
-    ``topology`` (the world revision's) names the world's places, which the canon itself may not list.
+    ``topology`` (the world revision's) names the world's places, which the canon itself may not list. Nothing of a
+    place that has to be found is in it (finds-and-old-stories.md, 4.4).
     """
+    from .published_world_setup import published_locations
+
+    places = published_locations(canon, _mapping(topology))
+    hidden = {row["id"] for row in places if row.get("hidden") is True} | {
+        str(entity_id) for entity_id, row in _mapping(canon.get("entities")).items() if _mapping(row).get("hidden") is True}
+
+    def public(bible: Mapping[str, Any]) -> dict[str, Any]:
+        """Clean of every secret of the world, then without those places: the other way round, theirs would be told."""
+        return without_places(public_canon(bible, secrets_held(topology)), hidden)
 
     bible = _without_powers(deepcopy(dict(canon)))
     bible.pop("texts", None)  # the words themselves (finds-and-old-stories.md, 3.1)
@@ -145,7 +204,7 @@ def project_published_canon(
             entity_id: {**entity, "canon_source": AUTHORED_CANON} if isinstance(entity, Mapping) else entity
             for entity_id, entity in _mapping(bible.get("entities")).items()
         }
-        return public_canon(bible)
+        return public(bible)
 
     revision = int(bible["canon_revision"])
     pages: list[dict[str, Any]] = []
@@ -252,24 +311,9 @@ def project_published_canon(
             "visibility": "public",
             "canon_source": AUTHORED_CANON,
         }
-    from .published_world_setup import published_locations
-
     for place in published_locations(bible, _mapping(topology)):
-        entity_id = place["id"]
-        page = _page(document_id=f"lore:published:{_slug(entity_id)}", topic_id="locations", title=place["name"],
-                     value={"region": place["region_name"], "description": place["description"]},
-                     canon_revision=revision)
-        if page is not None:
-            page["entity_refs"] = [entity_id]
+        page, entities[place["id"]] = _place_page(place, revision)
         add(page)
-        entities[entity_id] = {
-            "kind": "location",
-            "name": place["name"],
-            "description": place["description"],
-            "region_id": place["region_id"],
-            "visibility": "public",
-            "canon_source": AUTHORED_CANON,
-        }
     for key, kind, topic_id in (("quests", "quest", "quests"), ("items", "item", "items")):
         for row in _rows(bible.get(key)):
             entity_id = clean_text(row.get("id"))
@@ -313,4 +357,4 @@ def project_published_canon(
             "discovery_state": discovery,
         }
     )
-    return public_canon(bible)
+    return public(bible)

@@ -9,6 +9,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.rules.unfound import came_in_play
 
 LODGING, HEALING, COUNCIL, WORSHIP = "lodging", "healing", "council", "worship"
 KINDS = (LODGING, HEALING, COUNCIL, WORSHIP)
@@ -43,7 +44,8 @@ def kinds_in(simulation: Mapping[str, Any], settlement: str) -> dict[str, list[s
     found: dict[str, list[str]] = {kind: [] for kind in KINDS}
     for place in buildings:
         row = _d(locations.get(place))
-        name = "" if row.get("built") else _s(row.get("name"))  # a name the player gave says nothing of what it is
+        # a name the player gave says nothing of what it is, and an old chapel found behind a wall serves nobody
+        name = "" if came_in_play(row) else _s(row.get("name"))
         if _lodges(simulation, place, row):
             found[LODGING].append(place)
         if place in healing:

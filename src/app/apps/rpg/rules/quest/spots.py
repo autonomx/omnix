@@ -13,6 +13,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.unfound import still_hidden
 
 # Where a thing is that lies nowhere: with the hero, in a law's evidence chest, or worn by a member the hero lent it to.
 CARRIED, HELD, LENT = "carried", "held", "lent"
@@ -82,7 +83,9 @@ def unsearched(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
 
 def in_the_open(simulation: Mapping[str, Any], location_id: str) -> list[dict[str, Any]]:
     """What lies at a place where the hero could see it: everything but what is in a spot they haven't searched, or in
-    one somebody carries about with them."""
+    one somebody carries about with them. Nothing at a place nobody has found."""
+    if still_hidden(simulation, location_id):
+        return []
     return [row for row in ground(simulation, location_id) if not unsearched(simulation, row)
             and not _s(spot_named(simulation, _s(row.get("spot")))[1].get("with"))]
 
@@ -132,8 +135,10 @@ def unmarked(value: Any) -> Any:
 
 
 def shown_ground(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    """What lies on the world's ground as its player may be sent it: nothing that is in a spot not searched yet."""
-    return {_s(place): [told(row) for row in in_the_open(simulation, _s(place))] for place in _by_location(simulation)}
+    """What lies on the world's ground as its player may be sent it: nothing that is in a spot not searched yet, and
+    no word of a place not found."""
+    return {_s(place): [told(row) for row in in_the_open(simulation, _s(place))] for place in _by_location(simulation)
+            if not still_hidden(simulation, _s(place))}
 
 
 def carried(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

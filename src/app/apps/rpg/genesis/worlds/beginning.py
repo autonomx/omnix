@@ -31,7 +31,9 @@ def ground_places(world_model: dict[str, Any], revision: Any, world: Mapping[str
     revision carries, else the one its lore implies, kept on the world model's places (rules never read the atlas). The
     wizard's creed choices read their places through it too, so it offers what the launch accepts."""
     from app.apps.rpg.genesis.worlds.map_atlas_source import ATLAS_KEY, atlas_inputs_from_revision
+    from app.apps.rpg.rules.unfound import unfound
     from app.apps.rpg.world.map_atlas import LAND_KEY, place_fields, stored_atlas, world_model_graph
+    from app.apps.rpg.world.map_hidden import hidden_ground
 
     published, lore = atlas_inputs_from_revision(
         {"canon": _record(getattr(revision, "canon", None)), "topology": _record(getattr(revision, "topology", None)),
@@ -43,6 +45,10 @@ def ground_places(world_model: dict[str, Any], revision: Any, world: Mapping[str
     for location_id, land in place_fields(atlas, world_model).items():
         if isinstance(locations.get(location_id), dict) and land:
             locations[location_id][LAND_KEY] = land
+    # The hidden places' after them, on their own rows: they change nobody else's (finds-and-old-stories.md, 4.4).
+    waiting = unfound(world_model)
+    for location_id, land in hidden_ground(atlas, world_model, waiting, lore, adopted or published).items():
+        world_model["unfound"] = {**world_model["unfound"], location_id: {**waiting[location_id], LAND_KEY: land}}
 
 
 def begun_world(revision: Any, world: Mapping[str, Any], opening: Any, hero: Hero,
@@ -61,6 +67,7 @@ def begun_world(revision: Any, world: Mapping[str, Any], opening: Any, hero: Her
     from app.apps.rpg.rules.player.tree import abilities
     from app.apps.rpg.rules.powers.world import with_powers
     from app.apps.rpg.rules.survival import graded_items
+    from app.apps.rpg.rules.unfound import with_unfound
 
     world_model = session_world_model(revision, opening, present_at_start=present_at_start)
     ground_places(world_model, revision, world)
@@ -85,8 +92,9 @@ def begun_world(revision: Any, world: Mapping[str, Any], opening: Any, hero: Her
         world_model["place_works"] = place_works
     # every world has a broker of paid work: its own, else its genre's (guilds-and-fixers.md, 15; Q-310)
     world_model = with_default_broker(world_model, str(world.get("genre") or ""), households_of(world_model))
-    if with_bands(world_model):  # each region's danger band, its author's or derived once (enemies.md, 7)
-        world_model["region_play"] = with_bands(world_model)
+    bands = with_bands(with_unfound(world_model))
+    if bands:  # each region's danger band, its author's or derived once (enemies.md, 7)
+        world_model["region_play"] = bands
     world_model["items"] = graded_items(world_model)  # food's and drink's quality, from their prices (needs.md)
     world_model = with_definitions(world_model)  # each item's kind; the kit and staples beside them (gear-and-items.md)
     # The starting pack as instances, made at the kit's level (gear-and-items.md section 3).
@@ -108,6 +116,7 @@ def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str,
     from app.apps.rpg.rules.economy.markets import founded
     from app.apps.rpg.rules.loot import all_drop_definitions
     from app.apps.rpg.rules.rides import resolved
+    from app.apps.rpg.rules.unfound import with_unfound
 
     from .published_pressures import published_causal_runtime
 
@@ -120,7 +129,7 @@ def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str,
     if causal_runtime:
         simulation["causal_world_runtime"] = causal_runtime
     # A creature whose habitats name nothing lives where its kind usually does, and where the world puts it (16).
-    placed = kind_habitats(simulation)
+    placed = kind_habitats({**simulation, "world_model": with_unfound(_record(simulation.get("world_model")))})
     if placed:
         creatures = _record(_record(simulation.get("campaign_mechanics")).get("creatures"))
         simulation["campaign_mechanics"] = {**_record(simulation.get("campaign_mechanics")), "creatures": {

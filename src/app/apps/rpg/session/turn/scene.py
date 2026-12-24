@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.contracts import called as _called
 from app.apps.rpg.rules.dialogue.plan import speaker_topics
 from app.apps.rpg.rules.quest.progress import asked_here, open_steps
+from app.apps.rpg.rules.unfound import open_places
 
 def _dealt_with(runtime_state: Mapping[str, Any], entities: list[SceneEntity]) -> str:
     """The person here the hero's last line was said to, when what it did was no talk ("Nell, the job's done", told
@@ -334,11 +335,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         add(str(group_id), "group", _names(name, *_kind_names(name)), False)
     here_location = _d(_d(world.get("locations")).get(location_id))
     exits = set(_d(here_location.get("exits")).values())
-    for place_id, place in _d(world.get("locations")).items():
-        place = _d(place)
-        add(str(place_id), "place", _names(place.get("name"), *_l(place.get("aliases")),
-                                           *_place_kind_names(_s(place.get("description")))), str(place_id) in exits,
-            part=bool(_s(place.get("site_id"))) and _s(place.get("site_id")) != str(place_id))
+    for place_id, place in open_places(world).items():
+        add(place_id, "place", _names(place.get("name"), *_l(place.get("aliases")),
+                                           *_place_kind_names(_s(place.get("description")))), place_id in exits,
+            part=bool(_s(place.get("site_id"))) and _s(place.get("site_id")) != place_id)
     settlement = _s(_d(here_location.get("land")).get("settlement"))
     for provider_id, offers in _d(world.get("offers")).items():
         provider = _d(_d(world.get("providers")).get(provider_id))

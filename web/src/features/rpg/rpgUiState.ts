@@ -10,6 +10,7 @@ import { questQuestions } from './RpgQuestQuestions';
 import {
   buildLifeStoryCards, buildLifeStoryFollowing, type RpgLifeStoryCard, type RpgLifeStoryFollowing,
 } from './RpgLifeStoryCards';
+import { buildOldStories, type RpgOldStory } from './RpgOldStories';
 import { buildPapers, buildReadable, type RpgPaper } from './RpgReading';
 import { buildUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
@@ -37,6 +38,7 @@ export interface RpgWorkspaceState {
   lifeStoryCards: RpgLifeStoryCard[];
   following: RpgLifeStoryFollowing;
   /** What the hero has read (finds-and-old-stories.md, 9). */
+  oldStories: RpgOldStory[];
   papers: RpgPaper[];
   quickActions: RpgQuickActionPreview[];
   storyMessages: RpgStoryMessagePreview[];
@@ -136,6 +138,7 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     undertakingCards: buildUndertakingCards(selectedSession),
     lifeStoryCards: buildLifeStoryCards(selectedSession),
     following: buildLifeStoryFollowing(selectedSession),
+    oldStories: buildOldStories(selectedSession),
     papers: buildPapers(selectedSession),
     quickActions: buildQuickActions(selectedSession),
     storyMessages,

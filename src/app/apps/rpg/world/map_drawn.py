@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -58,7 +57,7 @@ from app.apps.rpg.world.map_raised import (
 )
 from app.apps.rpg.world.map_repository import MapDefinitionNotFound, MapDefinitionRepository
 from app.apps.rpg.world.map_serialization import with_definition_revision
-from app.apps.rpg.world.world_graph import RpgRegionGraph
+from app.apps.rpg.world.world_graph import RpgRegionGraph, travel_minutes
 from app.apps.rpg.world.map_world_integration import (
     CanonicalWorldMapModel,
     canonical_world_map_model,
@@ -514,14 +513,6 @@ def campaign_lore(session: Mapping[str, Any], base: AtlasLore | None = None) -> 
                      start_location_id=base.start_location_id)
 
 
-def travel_minutes(value: object) -> int | None:
-    """A travel time in minutes from words such as "20 minutes", "4 hours" or "2 days"."""
-    match = re.match(r"\s*(\d+(?:\.\d+)?)\s*(minute|min|hour|hr|day)", str(value or "").casefold())
-    if not match:
-        return None
-    return int(float(match.group(1)) * {"minute": 1, "min": 1, "hour": 60, "hr": 60, "day": 1440}[match.group(2)])
-
-
 # Drawings by everything they are drawn from (graph, seed, atlas, lore; not the hero): drawing a world is costly, so a
 # move only builds a new view (where the hero is, has been and knows of) over the kept drawing.
 _CACHE: dict[str, tuple[float, DrawnMaps]] = {}
@@ -551,6 +542,7 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
     graph = {name: value for name, value in source.items() if name not in _HERO_KEYS}
     places = _sections.world_model_of(_sections.simulation_state_of(session) or {}) or {}
     rows = places.get("locations") if isinstance(places, Mapping) else None
+    rows = {key: row for key, row in _place_rows(rows) if row.get("hidden") is not True}  # found places' grids only
     own_grids = _own_grids(rows)
     maps_of = authored_map_ids(rows)
     grids = {location_id: grid for location_id, grid in (authored or {}).items() if location_id in maps_of}
@@ -570,7 +562,7 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
                          designing=drawing.designing, settled=drawing.settled, place_text=drawing.place_text,
                          undoable=drawing.undoable, can_design=drawing.can_design, own_grids=drawing.own_grids,
                          authored=drawing.authored, ruins=drawing.ruins, held=drawing.held)
-    atlas_value = with_raised(stored_atlas(atlas, base_graph(model.graph), lore), model.graph)
+    atlas_value = with_raised(stored_atlas(atlas, base_graph(model.graph), lore), model.graph, lore, atlas)
     names = AtlasNames(regions=dict(lore.region_names),
                        places={location_id: node.name for location_id, node in model.graph.locations.items()})
     maps = DrawnMaps(model=model, atlas=atlas_value, geography=WorldGeography(model.seed, atlas_value, model.graph),
@@ -586,8 +578,8 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
 
 def housed_graph(graph: RpgRegionGraph, rows: object) -> RpgRegionGraph:
     """Places the world puts in no region (``rows``: the graph's source places; an opening's added rooms and edges)
-    stand in the region of the place their road leads from, rather than in a region of their own. A world with no
-    regions at all is left as it is."""
+    stand in the region of the place their road leads from, rather than in a region of their own. A road of a place
+    that was found houses only what no other road does. A world with no regions at all is left as it is."""
     if not isinstance(rows, Mapping):
         return graph
     homeless = {str(key) for key, row in rows.items()
@@ -601,15 +593,15 @@ def housed_graph(graph: RpgRegionGraph, rows: object) -> RpgRegionGraph:
             parent = parent.rpartition(":")[0]
         if parent:
             regions[key] = regions[parent]
-    routes = sorted(graph.routes, key=lambda route: route.id)
-    found = True
-    while found:  # outward along the roads, in a fixed order: a room, then the edge beyond it
-        found = False
-        for route in routes:
-            for here, there in ((route.from_id, route.to_id), (route.to_id, route.from_id)):
-                if here in homeless and here not in regions and there in regions:
-                    regions[here] = regions[there]
-                    found = True
+    for routes in (sorted(some.routes, key=lambda route: route.id) for some in (base_graph(graph), graph)):
+        moved = True
+        while moved:  # outward along the roads, in a fixed order: a room, then the edge beyond it
+            moved = False
+            for route in routes:
+                for here, there in ((route.from_id, route.to_id), (route.to_id, route.from_id)):
+                    if here in homeless and here not in regions and there in regions:
+                        regions[here] = regions[there]
+                        moved = True
     return replace(graph, locations={key: replace(node, region_id=regions[key]) if key in homeless and key in regions
                                      else node for key, node in graph.locations.items()})
 

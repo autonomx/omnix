@@ -5,6 +5,7 @@ import re
 from typing import Any, Iterable, Mapping
 
 from .lore_sections import joined_routes, lore_location_rows, lore_routes, lore_rows
+from .published_finds import without_hidden
 from .world_play_sections import CreatureHarm, ProviderEconomy, ShopOffer
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.ecology import TERRAINS
@@ -182,7 +183,7 @@ def _npc_homes(
     nowhere until the story puts them somewhere.
     """
     homes = {npc_id: start_location_id for npc_id in present_at_start}
-    names = [(row["id"], clean_text(row.get("name"))) for row in locations if clean_text(row.get("name"))]
+    names = [(row["id"], clean_text(row.get("name"))) for row in without_hidden(locations) if clean_text(row.get("name"))]
     kinds: dict[str, list[str]] = {}
     for location_id, name in names:
         kinds.setdefault(_stem(name.split()[-1]), []).append(location_id)
@@ -408,7 +409,7 @@ def published_routes(revision: Any, canon: Mapping[str, Any], locations: list[di
                      start: str = "") -> list[dict[str, Any]]:
     """The world's roads as a campaign has them: its topology's between places it has (their weather and way),
     else roads by its regions, and one more to each place they leave unreached from ``start``."""
-    by_id = {clean_text(row.get("id")): row for row in locations}
+    by_id = {clean_text(row.get("id")): row for row in without_hidden(locations)}
     routes: list[dict[str, Any]] = []
     for route in _rows(_mapping(getattr(revision, "topology", None)).get("routes")):
         origin, target = clean_text(route.get("from")), clean_text(route.get("to"))

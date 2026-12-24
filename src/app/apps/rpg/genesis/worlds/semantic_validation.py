@@ -136,6 +136,7 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
     world the revision is of, whose atlas its settlements' grounds are read from."""
     from app.apps.rpg.rules.lines import findings as line_findings
 
+    from .hidden_checks import hidden_findings
     from .intrigue_checks import intrigue_findings
     from .lore_sections import lore_rows
     from .published_world_setup import published_locations, published_routes
@@ -156,9 +157,23 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
         location_ids={str(row["id"]) for row in locations},
         region_ids=regions,
         locations=locations,
-    ) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
+        barred=_barred(world_revision, world) if canon.get("old_stories") else None,
+    ) + tuple(hidden_findings(canon, dict(world_revision.topology or {}), locations,
+                                    blueprints=world_revision.blueprint_requirements)) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
                                 regions) + _kin_findings(canon) + ward_findings(canon, locations) + intrigue_findings(
                                     canon, parse_play_sections(canon)[0], locations, routes) + _place_works_findings(world_revision, world)
+
+
+def _barred(world_revision: WorldRevisionDocument, world: Mapping[str, Any] | None) -> frozenset[str]:
+    """The places nobody may enter uninvited (finds-and-old-stories.md, 4.1), on the ground a launch gives them: what
+    of an old story lies there is found only by breaking the law."""
+    from app.apps.rpg.rules.crime.places import access
+
+    from .find_checks import SHUT
+    from .published_opening_state import grounded_world
+
+    model = grounded_world(world_revision, world or {})
+    return frozenset(str(place_id) for place_id in model.get("locations") or {} if access(model, str(place_id)) in SHUT)
 
 
 def _place_works_findings(world_revision: WorldRevisionDocument, world: Mapping[str, Any] | None) -> tuple[str, ...]:
@@ -180,6 +195,17 @@ def place_works_release_notes(world_revision: WorldRevisionDocument, world: Mapp
     from .published_opening_state import grounded_world
 
     return authored.notes(dict(world_revision.canon or {}).get("place_works"), grounded_world(world_revision, world))
+
+
+def find_release_notes(world_revision: WorldRevisionDocument, world: Mapping[str, Any]) -> tuple[str, ...]:
+    """What a release reports of the rooms somebody left, without refusing (finds-and-old-stories.md, section 10)."""
+    from .find_checks import find_notes
+    from .lore_sections import lore_location_rows
+    from .published_opening_state import grounded_world
+
+    if not any(row.get("left_by") for row in lore_location_rows(world_revision.canon, world_revision.topology or {})):
+        return ()
+    return tuple(find_notes(grounded_world(world_revision, world)))
 
 
 def belief_release_notes(world_revision: WorldRevisionDocument) -> tuple[str, ...]:
@@ -301,7 +327,12 @@ def validate_scenario_against_release(
     scenario: ScenarioRevisionDocument,
     release: WorldReleaseDocument,
     definitions: Mapping[str, GridMapDefinition],
+    world_revision: WorldRevisionDocument,
 ) -> GridMapDefinition:
+    from .hidden_checks import starts_hidden
+
+    if starts_hidden(world_revision.topology, world_revision.canon, scenario.starting_location_id):
+        raise WorldSemanticError("scenario_starts_in_a_hidden_place", scenario.starting_location_id)
     if scenario.world_id != release.world_id:
         raise WorldSemanticError("scenario_world_mismatch")
     if scenario.world_revision != release.world_revision:
