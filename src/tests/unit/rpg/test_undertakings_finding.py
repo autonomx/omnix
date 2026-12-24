@@ -256,6 +256,18 @@ def test_the_card_gives_nothing_away_until_what_is_known_and_says_how_it_ended()
     assert ended["due"] == ""
 
 
+def test_what_is_in_hand_is_told_to_the_reading_as_far_as_the_hero_knows_it() -> None:
+    document = _begun()
+    assert card.in_hand(_sim(document)) == []  # there is a plan, and the hero has heard nothing of it
+    document = _apply(document, _learned(("who", MIRI, "overheard", MIRI)))
+    row, = card.in_hand(_sim(document))
+    assert row == {"who": [finding.person_name(_sim(document), MIRI)], "hero": "not in it"}  # no Orik, no what or when
+    document = _apply(document, _learned(("who", ORIK, "overheard", MIRI), ("what", "burgle", "overheard", MIRI)))
+    row, = card.in_hand(_sim(document))
+    assert len(row["who"]) == 2 and row["what"] == card.cards(_sim(document))[0]["title"].split(": ")[1]
+    assert not {"when", "where"} & set(row)
+
+
 def test_the_player_view_has_cards_only_for_what_the_hero_knows() -> None:
     from app.apps.rpg.edge.api.payloads.player_view import player_session_view
 

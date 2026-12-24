@@ -225,6 +225,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.rules import later
     from app.apps.rpg.rules.arc.acts import effect_scope
     from app.apps.rpg.rules.direction import BREATH, breathing, protected
+    from app.apps.rpg.rules.life_stories import moves
     from app.apps.rpg.rules.quest import story as _story
     from app.apps.rpg.rules.routines import hero_location
 
@@ -262,6 +263,8 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
                 npc = package.ref(moved.get("npc"), "person")
                 if npc in guarded:
                     raise _story._Refused("a force move never moves a protected person")
+                if why := moves.refused(simulation, npc, "force", threads=(thread_id,)):
+                    raise _story._Refused(why)
                 effect = {"whereabouts": {"npc": npc, "location": package.ref(moved.get("location"), "place"),
                                           "activity": _story._text(moved.get("activity"), 120)}}
             elif isinstance(raw.get("standing"), Mapping):

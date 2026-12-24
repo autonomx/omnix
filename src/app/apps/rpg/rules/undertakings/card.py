@@ -23,6 +23,7 @@ WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You were
              "watch": "The watch was waiting for them.", "warned": "It was seen to before they came.",
              "spoiled": "Something they counted on was spoiled.", "empty": "Someone had been there first.",
              "need_answered": "What it was for was seen to.", "turned": "One of them wanted no more of it.",
+             "no_longer_needed": "It wasn't needed any more.",
              "doubt": "They called it off.", "missed": "One of them couldn't be there.", "setting": "They gave it up.",
              "act": "They tried it.", "petitioned": "They took it to those who govern.",
              "robbed": "They set upon a caravan on the road.", "fended_off": "The caravan's people drove them off.",
@@ -31,6 +32,7 @@ WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You were
              "seized": "The customs men found the goods and took them.", "no_way": "There was no way through.", "stayed": "They stayed after all.",
              "waiting": "Others had already taken it to those who govern.", "lapsed": "Time passed it by.", "paid": "The debt was paid.",
              "forgiven": "The debt was let go.", "quarrel": "Asking for it ended in a quarrel.",
+             "settled_life": "Their place in things didn't allow it.",
              "more_time": "They were given more time.", "mended": "The quarrel was made up.",
              "worse": "It only made things worse between them.", "raised": "The sum was raised.",
              "taken_on": "They were taken on.", "turned_away": "They were turned away.",
@@ -44,6 +46,8 @@ WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You were
 TOLD_MOST = 4  # undertakings told of at once, when the hero asks what they have found out
 PART = {"invited": "They have asked you in.", "taking_part": "You are in it.", "excluded": "They have shut you out.",
         "left": "You left it."}
+IN_HAND = {"invited": "asked in, not in it yet", "taking_part": "in it with them", "excluded": "shut out of it",
+           "left": "left it"}  # the hero's part, as the reading of a typed line is told it
 
 
 def _ended(simulation: Mapping[str, Any], undertaking_id: str) -> dict[str, Any]:
@@ -118,7 +122,10 @@ def card(simulation: Mapping[str, Any], undertaking_id: str, row: Mapping[str, A
     over = {}
     if end:
         cause = next((key for key in WHY_ENDED if key in _d(end.get("cause"))), "")
-        over = {"result": ENDED.get(_s(end.get("result")), "It is over."), "why": WHY_ENDED.get(cause, "")}
+        why = WHY_ENDED.get(cause, "")
+        if cause == "missed" and _d(end.get("cause"))["missed"] == "hero":
+            why = "You were there, and they never found their moment."
+        over = {"result": ENDED.get(_s(end.get("result")), "It is over."), "why": why}
     from app.apps.rpg.rules.undertakings.doubts import asking
     from app.apps.rpg.rules.undertakings.moves import offers
 
@@ -155,4 +162,24 @@ def told(simulation: Mapping[str, Any]) -> list[str]:
     return lines or ["You have found out nothing of what others are up to."]
 
 
-__all__ = ["cards", "in_hand_told", "title_of", "told"]
+def in_hand(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What is under way as the hero knows it, for the reading of a typed line: who, the facts the card has, and the
+    hero's own part in it. The moves of the scene speak of "it"; this is what "it" is (section 9)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.undertakings.finding import known, live, person_name, words
+
+    now, there, rows = routines.clock(simulation), live(simulation), []
+    for undertaking_id, row in sorted(known(simulation).items()):
+        if undertaking_id not in there or there[undertaking_id].get("end"):
+            continue
+        facts = [_d(fact) for fact in _l(row.get("facts")) if _s(_d(fact).get("state")) != "contradicted"]
+        part = _s(_d(there[undertaking_id].get("hero")).get("part"))
+        rows.append({"who": [person_name(simulation, _s(fact.get("value"))) for fact in facts
+                             if _s(fact.get("fact")) == "who"],
+                     **{_s(fact.get("fact")): words(simulation, _s(fact.get("fact")), _s(fact.get("value")), now=now)
+                        for fact in facts if _s(fact.get("fact")) in ("what", "where", "when")},
+                     "hero": IN_HAND.get(part, "not in it")})
+    return rows
+
+
+__all__ = ["cards", "in_hand", "in_hand_told", "title_of", "told"]

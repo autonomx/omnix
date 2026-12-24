@@ -6,7 +6,7 @@ from pydantic import JsonValue, RootModel
 from app.config.env import env_str as _env_str
 
 import asyncio
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -82,10 +82,17 @@ class RpgUndertakingMove(_TypedRequestModel):
     step: str | None = Field(default=None, max_length=40)
     choice: str | None = Field(default=None, max_length=20)
     price: bool | None = None
+    trouble_id: str | None = Field(default=None, max_length=200)  # coin toward a trouble (life-stories.md, 4)
+    money: str | None = Field(default=None, max_length=60)
 
 class RpgMatterMove(_TypedRequestModel):
     # A button of a deep quest in the log (deep-quests.md, section 4): the id the log gave it.
     matter_id: str = Field(min_length=1, max_length=400)
+
+class RpgLifeStoryMove(_TypedRequestModel):
+    # Whose story the player follows, or follows no longer (life-stories.md, section 4).
+    move: Literal["follow", "stop"]
+    npc_id: str = Field(min_length=1, max_length=200)
 
 class RpgApplyTurnRequestBody(_TypedRequestModel):
     command: str | dict[str, Any] | None = None
@@ -113,6 +120,7 @@ class RpgApplyTurnRequestBody(_TypedRequestModel):
     undertaking: RpgUndertakingMove | None = None
     # What the hero does about what they found out: an ending taken, a question let lie, a loose end looked into.
     matter: RpgMatterMove | None = None
+    life_story: RpgLifeStoryMove | None = None
     player_input: str | dict[str, Any] | None = None
     text: str | dict[str, Any] | None = None
     message: str | dict[str, Any] | None = None
@@ -147,11 +155,13 @@ UNDERTAKING_COMMANDS = {
     "answer_need": "You see to what they need.", "threaten": "You tell them what you know.",
     "leave": "You say you want no more of it.", "answer": "You give your account of it.",
     "be_there": "You mean to be there.", "act": "You go in with them.", "stop": "You step out to stop them.",
-    "take_share": "You take your share.", "take_bag": "You take the whole of it."}
+    "take_share": "You take your share.", "take_bag": "You take the whole of it.",
+    "gift": "You give coin toward what they need.", "lend_for": "You lend coin for what they need."}
 UNDERTAKING_COMMAND = UNDERTAKING_COMMANDS["listen"]
 # Likewise for what the hero does about a deep quest: by the first part of its id.
 MATTER_COMMANDS = {"settle": "You settle it.", "lie": "You let it lie.", "follow": "You mean to look into it.",
                    "take": "You take what is offered."}
+LIFE_STORY_COMMANDS = {"follow": "You follow their story.", "stop": "You stop following their story."}
 STREAM_APPEAR_SECONDS = 2.0  # how long a stream route waits for the turn to be taken
 
 
@@ -635,6 +645,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         chatter = raw_payload.pop("chatter", None)
         undertaking = raw_payload.pop("undertaking", None)
         matter = raw_payload.pop("matter", None)
+        life_story = raw_payload.pop("life_story", None)
         command = _foreground_turn_command(raw_payload)
         if isinstance(preference, dict) and preference:
             return await execute_foreground_rpg_turn(
@@ -668,6 +679,8 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                         "target": str(undertaking.get("target") or "")[:200],
                         "step": str(undertaking.get("step") or "")[:40],
                         "choice": str(undertaking.get("choice") or "")[:20],
+                        "trouble_id": str(undertaking.get("trouble_id") or "")[:200],
+                        "money": str(undertaking.get("money") or "")[:60],
                         "price": undertaking.get("price") is True})
         if isinstance(matter, dict) and matter:
             matter_id = str(matter.get("matter_id") or "")[:400]
@@ -675,6 +688,12 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                 session_id=session_id, command=MATTER_COMMANDS.get(matter_id.partition("|")[0], MATTER_COMMANDS["settle"]),
                 request=http_request,
                 action={"turn_kind": "structured_action", "type": "matter", "matter_id": matter_id})
+        if isinstance(life_story, dict) and life_story:
+            move = str(life_story.get("move") or "")
+            return await execute_foreground_rpg_turn(
+                session_id=session_id, command=LIFE_STORY_COMMANDS.get(move, ""), request=http_request,
+                action={"turn_kind": "structured_action", "type": "life_story", "move": move,
+                        "npc_id": str(life_story.get("npc_id") or "")[:200]})
         if isinstance(card, dict) and card:
             return await execute_foreground_rpg_turn(
                 session_id=session_id, command=command, request=http_request,

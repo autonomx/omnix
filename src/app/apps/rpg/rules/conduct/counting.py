@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     ItemRemoved,
     QuestStatusChanged,
     StateChange,
+    TroubleEased,
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.deeds import Read, read
@@ -131,6 +132,9 @@ class _Turn:
         elif kind == "gift":
             self.gift(target)
         elif kind == "need_answered":
+            if isinstance(change, TroubleEased):  # coin given for it, all that was needed or part of it
+                self.given(target, change.coins)
+                return
             row = self.undertaking(change)
             trouble = _troubles(self.before).get(_s(_d(row.get("why")).get("trouble")), {})
             if _s(trouble.get("about")) != "hero":  # a wrong of their own is made good, not given

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
+import { RpgFollowButton, type RpgLifeStoryFollowing } from './RpgLifeStoryCards';
 import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
 import { isPersonEntry, useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgLorePanel } from './RpgLorePanel';
@@ -18,6 +19,8 @@ type RpgWorldTab = 'here' | 'lore' | 'people' | 'family' | 'politics' | 'conditi
 interface RpgWorldPanelProps {
   /** The hero's household and family acts (family.md, step 7); absent for a hero with no household or kin. */
   family?: RpgFamilyCardPreview;
+  /** Whose life story the player follows and could follow (life-stories.md, 2), and the turn that chooses. */
+  follow?: { following: RpgLifeStoryFollowing; sessionId?: string; onChanged?: () => void };
   /** The map and who is here, on a screen too narrow to keep them beside the story. */
   here?: ReactNode;
   npcRelationships: RpgNpcRelationshipPreview[];
@@ -33,16 +36,25 @@ interface RpgWorldPanelProps {
 }
 
 /** The entry a name opened: a person's with their picture, and a way to speak to them while they are here. */
-function OpenedEntry({ backTo, entryId, onBack, partyMembers, talk }: Pick<RpgWorldPanelProps, 'partyMembers' | 'talk'> & {
+function OpenedEntry({ backTo, entryId, follow, onBack, partyMembers, talk }: Pick<
+  RpgWorldPanelProps, 'follow' | 'partyMembers' | 'talk'
+> & {
   backTo: string; entryId: string; onBack: () => void;
 }) {
   const here = talk?.people.find((person) => person.id === entryId);
+  const linkable = useRpgLoreLinks()?.linkable;
+  const name = here?.name ?? linkable?.find((entry) => entry.entry_id === entryId)?.names[0] ?? 'this person';
   const look = here?.look ?? partyMembers.find((member) => member.npcId === entryId)?.look;
   return (
     <RpgLoreEntryPanel
-      actions={!here || !talk ? null : talk.addressee === entryId
-        ? <p className="rpg-lore-entry-talking">You are talking to them: your next line goes to {here.name}.</p>
-        : <button className="rpg-lore-entry-talk" onClick={() => talk.pick(entryId)} type="button">Talk to {here.name}</button>}
+      actions={(
+        <>
+          {!here || !talk ? null : talk.addressee === entryId
+            ? <p className="rpg-lore-entry-talking">You are talking to them: your next line goes to {here.name}.</p>
+            : <button className="rpg-lore-entry-talk" onClick={() => talk.pick(entryId)} type="button">Talk to {here.name}</button>}
+          <RpgFollowButton {...follow} key={entryId} name={name} npcId={entryId} />
+        </>
+      )}
       backTo={backTo}
       badge={look ? <PersonBadge look={look} seed={entryId} /> : null}
       onBack={onBack}
@@ -52,7 +64,7 @@ function OpenedEntry({ backTo, entryId, onBack, partyMembers, talk }: Pick<RpgWo
 
 /** What the hero knows of the world beyond this scene: its lore, its people and how things stand. A name opened
  * anywhere on the play screen shows here: a person under People, anything else under Lore. */
-export function RpgWorldPanel({ family, here, loreReturn, npcRelationships, onSelectCommand, partyMembers, politics, talk, worldStateRows }: RpgWorldPanelProps) {
+export function RpgWorldPanel({ family, follow, here, loreReturn, npcRelationships, onSelectCommand, partyMembers, politics, talk, worldStateRows }: RpgWorldPanelProps) {
   const tabs: Array<{ id: RpgWorldTab; label: string }> = [
     ...(here ? [{ id: 'here' as const, label: 'Here' }] : []),
     { id: 'lore', label: 'Lore' },
@@ -74,6 +86,7 @@ export function RpgWorldPanel({ family, here, loreReturn, npcRelationships, onSe
     <OpenedEntry
       backTo={loreReturn?.label ?? (entryTab === 'people' ? 'People' : 'Lore')}
       entryId={entryId}
+      follow={follow}
       onBack={() => {
         chooseTab(entryTab);
         if (loreReturn) loreReturn.go();

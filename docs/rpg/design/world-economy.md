@@ -154,8 +154,10 @@ assumed built first (section 24).
   - per settlement: `settlement_viability`;
   - per claim: `control_index`.
 
-  Play reads only `trade_access` (the +20%). The others are set at generation
-  (`genesis/worlds/play_section_generation.py`) and projected; nothing reads `settlement_viability`.
+  Play reads only `trade_access` (the +20%, and since life-stories.md a road that leaves a keeper short). It falls
+  while a pressure bears on it, to 100 less that pressure's severity, and comes back up to 50 as the pressure eases or
+  is resolved. The other region measures fall and return the same way. All are set at generation
+  (`genesis/worlds/play_section_generation.py`) and projected; play reads none of the others, and nothing reads `settlement_viability`.
 - **Nothing is made, moved or used up by the world.** No settlement produces or needs anything, and goods never
   travel between towns. A dangerous road raises every price in its region alike. Sellers' money has no bottom.
 - **Money has one shape.** Coins are gold, silver and copper in every world, Vesper-9's cyberpunk city included:

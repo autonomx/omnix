@@ -453,7 +453,7 @@ def test_the_protected_the_cast_keepers_officeholders_and_the_courted_are_never_
 
     _always(monkeypatch)
     monkeypatch.setattr(direction, "protected", lambda _sim, **_kw: {"npc:ada"})
-    monkeypatch.setattr(threads, "threads", lambda _sim: [{"id": "thread:1"}])
+    monkeypatch.setattr(threads, "threads", lambda _sim: [{"id": "thread:1", "status": "running"}])
     monkeypatch.setattr(threads, "cast_of", lambda _row: {"npc:bram"})
     monkeypatch.setattr(brokers, "brokers", lambda _sim: [{"id": "broker:1"}])
     monkeypatch.setattr(brokers, "keepers", lambda _row: ["npc:cora"])

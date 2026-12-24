@@ -135,6 +135,7 @@ def _state(document: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules import later_game_master
     from app.apps.rpg.rules.consequences import names_a_secret_here, world_facts
     from app.apps.rpg.rules.direction import protected, stall, wishes
+    from app.apps.rpg.rules.life_stories import moves
     from app.apps.rpg.rules.later import today
     from app.apps.rpg.rules.routines import companions, hero_location, present_now
 
@@ -162,7 +163,7 @@ def _state(document: Mapping[str, Any]) -> dict[str, Any]:
                     for _, row in later_game_master.waiting(simulation)],
         "turns_without_event": stall(simulation, turns),
         "wishes": wishes(simulation),
-        "protected": sorted(protected(simulation)),
+        "protected": sorted(protected(simulation) | moves.kept(simulation, "game_master")),
     }
 
 
@@ -262,6 +263,7 @@ def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[li
     from app.apps.rpg.rules import later_game_master
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.life_stories import moves
     from app.apps.rpg.rules.secrets import names_a_secret
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -284,6 +286,8 @@ def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[li
                "it names a secret" if any(text and names_a_secret(text, secrets) for text in texts) else
                "a protected person moves only with the hero"
                if kind == "gm_move_person" and _s(payload.get("npc_id")) in protected(simulation) else
+               kept if kind == "gm_move_person"
+               and (kept := moves.refused(simulation, _s(payload.get("npc_id")), "game_master")) else
                _economic_event_wrong(simulation, payload) if kind == "gm_economic_event" else
                later_game_master.wrong(simulation, payload)
                if kind == "gm_fact" and later_game_master.is_later(payload) else "")

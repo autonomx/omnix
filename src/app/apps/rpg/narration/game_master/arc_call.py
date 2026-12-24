@@ -422,6 +422,9 @@ def write_start(session_id: str, document: Mapping[str, Any], thread_id: str, re
 
 def write_move(session_id: str, document: Mapping[str, Any], thread_id: str, revision: int) -> dict[str, Any]:
     """A force move (``gm_arc_move``); a failed call is recorded as a move that did not come."""
+    from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.life_stories import moves
+
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, thread_id)
     asked = _d(_d((row or {}).get("wanted")).get("move"))
@@ -430,7 +433,8 @@ def write_move(session_id: str, document: Mapping[str, Any], thread_id: str, rev
     at = int(asked.get("act") or 0)
     key = f"arc:{session_id}:{thread_id}:move:{at}:{revision}"
     try:
-        move = _ask(_MOVE, document, {"THREAD": {**thread_view(simulation, row), "at": at}})
+        kept = protected(simulation) | moves.kept(simulation, "force", threads=(thread_id,))
+        move = _ask(_MOVE, document, {"THREAD": {**thread_view(simulation, row), "at": at}, "PROTECTED": sorted(kept)})
     except Exception:
         logger.warning("rpg_arc_move_failed session=%s thread=%s", session_id, thread_id, exc_info=True)
         move = {}

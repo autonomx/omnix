@@ -83,6 +83,10 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
         if model.reading.family == "party" and model.reading.slots.parting and model.reading.target_id in yielded(simulation):
             # "Go, before I change my mind", to one who yielded: let go, not dismissed from a party they were never in
             return PlannedAction(mechanic="spare", target_id=model.reading.target_id or "", ticks=1, reason="words"), model.reading
+        if model.reading.family == "undertaking" and model.reading.target_id:  # words of a loan are never a gift
+            from app.apps.rpg.rules.undertakings.giving import meant as choice_meant
+
+            model = replace(model, reading=replace_reading(model.reading, target_id=choice_meant(model.reading.target_id, text)))
         planned = plan_action(model.reading, fighting=fighting)
         if planned is not None:
             return planned, model.reading

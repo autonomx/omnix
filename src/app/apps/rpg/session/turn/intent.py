@@ -34,10 +34,10 @@ from app.apps.rpg.session.turn.naming import (
 )
 from app.apps.rpg.session.turn.intent_asked import (
     asked_of_no_one, care_asked, companion_health, fee_asked, named_care, no_such_place, on_the_way, own_care,
-    remedy_held, slept_rough)
+    remedy_held, slept_rough, standing)
 from app.apps.rpg.session.turn.intent_lists import all_at_once, by_price, weapon_first
 from app.apps.rpg.session.turn.intent_prompt import (
-    CHECK_KINDS, FAMILIES, _CHECK_SAID, _ORDERS_MEAN, _PROMPT, _SAID_TO,
+    CHECK_KINDS, FAMILIES, _CHECK_SAID, _ORDERS_MEAN, _PLANS_PROMPT, _PROMPT, _SAID_TO,
 )
 from app.apps.rpg.session.turn.intent_quests import quest_managed, reported, with_matters
 from app.apps.rpg.session.turn.intent_scene import (
@@ -75,7 +75,6 @@ _PAYS_THEM = re.compile(r"^\W*(?:(?:fine|ok(?:ay)?|all right|alright|very well|h
 _OWED = re.compile(r"\b(?:ow(?:e|ed|ing)|debts?|loans?|borrowed|pay back|wages?)\b", re.I)
 _RAISES = re.compile(r"(?:i(?:'d like to| want to|'ll| will)?\s+)?(?:raise|increase|improve|boost|put|spend|learn)\b", re.IGNORECASE)
 _DEALS = frozenset({"buy", "sell", "broker"})  # what costs or commits: asked about when the reading is unsure
-_ASKING = frozenset({"talk", "status", "look"})
 
 
 @dataclass(frozen=True)
@@ -309,9 +308,10 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
             family, reason = "check", "check:deceive"  # a claim is tested (stealth-and-intrigue.md, 6)
         elif slots.claim and reason != "check:deceive":
             slots = slots.model_copy(update={"claim": "", "claim_name": ""})
+        wonders = family == "undertaking" and row.get("wonders") is True
         kept.append(IntentCandidate(family=family, target_id=target or None, target_kind=kind or None,  # type: ignore[arg-type]
                                     confidence=confidence, reason=reason, second_target_id=second or None,
-                                    slots=slots, asks=row.get("asks") is True))
+                                    slots=slots, asks=row.get("asks") is True or wonders, wonders=wonders))
     return _one_round(sorted(kept, key=lambda reading: -reading.confidence))
 
 
@@ -546,6 +546,12 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     simulation = _d(_sections.simulation_state_of(document))
     choices = _level_choices(simulation, document)
     held = _hero_rows(simulation)
+    template = _PROMPT
+    if any(entity.kind == "undertaking" for entity in scene.entities):
+        from app.apps.rpg.rules.undertakings.card import in_hand
+
+        template = _PLANS_PROMPT
+        held.update({"plans": plans} if (plans := in_hand(simulation)) else {})
     foes = _foes(simulation)
     context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()},
                "SCENE": _scene_rows(scene, text, fighting=bool(foes)),
@@ -557,7 +563,7 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
                **({"talking_with": scene.focus_id} if scene.focus_id else {}),
                **({"JUST_ASKED": before} if (before := _just_asked(document)) else {}),
                "location": _s(_d(_sections.player_state_of(simulation)).get("location_id"))}
-    prompt = world_prompt(_PROMPT, context, names={"v0": "player_input"}, v0=text[:500])
+    prompt = world_prompt(template, context, names={"v0": "player_input"}, v0=text[:500])
     options = {"temperature": 0.0, "max_tokens": 400, "chat_template_kwargs": {"enable_thinking": False}}
     raw: Any = None
     for again in (True, False):
@@ -874,9 +880,7 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
         readings = [theirs if theirs is not readings[0] else _as_named(scene, theirs, text), *readings[1:]]
     if offered := _wanted_unsold(simulation, readings, text, here):
         return ModelReading(reading=offered)
-    readings = [reading for reading in readings if not (reading.asks or line_asks) or (
-        reading.family in _ASKING and (reading.family == "status" or not reading.target_id or reading.target_id in here)
-        ) or (reading.target_id or "").startswith("broker:board:")]  # a board is read by asking for it: "what's on the board?"
+    readings = standing(readings, here, line_asks=line_asks)
     decided = ModelReading(reading=swap) if (swap := _swap(readings, text)) else decide(
         all_at_once(fed_first(by_price(weapon_first(on_the_way(
             slept_rough(readings, text), text, sure=TRUSTED), text, simulation), text, simulation),

@@ -4,7 +4,7 @@ Read by ``session/turn/intent.py`` after the model."""
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -13,6 +13,7 @@ from app.apps.rpg.rules.health.healers import is_healer
 from app.apps.rpg.rules.hero_knowledge import asked_of_places
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
 from app.apps.rpg.rules.rumours import asked_of_news
+from app.apps.rpg.rules.undertakings.moves import is_asking
 from app.apps.rpg.session.turn.naming import put_to_here
 
 
@@ -240,5 +241,24 @@ def companion_health(simulation: Mapping[str, Any], scene: SceneView, readings: 
                            slots=ReadingSlots(status=("health",)))
 
 
+ASKING = frozenset({"talk", "status", "look"})  # what a line that asks or supposes may still do
+
+
+def standing(readings: list[IntentCandidate], here: Collection[str], *, line_asks: bool) -> list[IntentCandidate]:
+    """What is left of the readings once a line that only asks has done no deed. Asking somebody to be let in on what
+    they are up to, or about it, is done by asking (and is no talk besides), not by wondering about it; a board is read
+    by asking for it ("what's on the board?")."""
+    asking = bool(readings) and not readings[0].wonders and is_asking(readings[0].target_id or "")
+
+    def stands(reading: IntentCandidate) -> bool:
+        target = reading.target_id or ""
+        if asking and (reading.family == "talk" or is_asking(target)):
+            return reading.family != "talk" and not reading.wonders
+        return not (reading.asks or line_asks) or target.startswith("broker:board:") or reading.family in ASKING and (
+            reading.family == "status" or not target or target in here)
+
+    return [reading for reading in readings if stands(reading)]
+
+
 __all__ = ["asked_of_no_one", "care_asked", "companion_health", "fee_asked", "named_care", "no_such_place",
-           "on_the_way", "own_care", "remedy_held", "slept_rough"]
+           "on_the_way", "own_care", "remedy_held", "slept_rough", "standing"]

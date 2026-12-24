@@ -207,7 +207,8 @@ def test_a_fact_already_so_fires_its_effects_once_and_a_moved_person_stays_moved
     now = routines.clock(simulation)
     assert routines.whereabouts(simulation, now + 300)[LIORA].location_id == VILLAGE
     # The Vesper-9 playthrough: a fence sent across the city stayed there for good, and their counter was shut.
-    assert LIORA in routines.beat_moves(simulation, now + 300) and LIORA not in routines.beat_moves(simulation, now + 24 * 60)
+    assert LIORA in routines.beat_moves(simulation, now + 300) and LIORA not in routines.beat_moves(
+        simulation, now + routines.GAME_MASTER_MOVE_MINUTES)
     first = fold_rumour(document, {"location_id": VILLAGE, "told": "One word."}).changes[0].word["id"]
     second = fold_rumour(document, {"location_id": VILLAGE, "told": "Another word."}).changes[0].word["id"]
     assert first != second

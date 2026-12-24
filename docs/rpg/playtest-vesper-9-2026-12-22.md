@@ -137,7 +137,7 @@ About 450 fixes, each with a test unless "Without a test" below names it. The on
 
 | What the player met | Cause | Fix |
 |---|---|---|
-| A trader sent to wait for the hero stood there for good | the game master's move held for ever | it holds a day |
+| A trader sent to wait for the hero stood there for good | the game master's move held for ever | it holds seven days |
 | No creed in any world could hold a service | none named who may lead one | Vesper-9's do; the Forge is asked, and a release says when one doesn't |
 | "Three hot meals" served one | a meal was always one | one for each who is there, each paid for |
 | "I use the patch on Ines" healed the hero | the target was dropped | what heals can be used on a companion |

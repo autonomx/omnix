@@ -124,6 +124,12 @@ def cast_of(row: Mapping[str, Any]) -> set[str]:
     return {_s(person) for act in _l(row.get("acts")) for person in _l(_d(act).get("cast")) if _s(person)}
 
 
+def kept_people(simulation: Mapping[str, Any]) -> set[str]:
+    """Whom the stories keep out of ordinary life: everyone an act of a thread that isn't over has named. One that is
+    over keeps nobody (life-stories.md, Q-991)."""
+    return set().union(*(cast_of(row) for row in unresolved(simulation)))
+
+
 def places_of(row: Mapping[str, Any]) -> set[str]:
     return {_s(place) for act in _l(row.get("acts")) for place in _l(_d(act).get("places")) if _s(place)}
 

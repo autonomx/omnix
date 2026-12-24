@@ -25,6 +25,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange, UndertakingLearned, UndertakingSettled
+from app.apps.rpg.rules.life_stories import causes
 from app.apps.rpg.rules.undertakings import figures as F
 from app.apps.rpg.rules.undertakings.moves import Moved, _At, _name, _no, _place
 
@@ -182,7 +183,8 @@ def act(at: _At) -> Moved:
     module = KINDS.get(_s(at.row.get("kind")))
     if module is None or not hasattr(module, "at_window"):
         return _no("There is nothing of it to do here.")
-    changes = module.at_window(at.simulation, at.row, at.minute, at.minute, hero="part")
+    changes = causes.stamped(module.at_window(at.simulation, at.row, at.minute, at.minute, hero="part"), causes.PLAN,
+                             _s(at.row.get("id")))
     return Moved(changes, [outcome_line(changes, at)])
 
 

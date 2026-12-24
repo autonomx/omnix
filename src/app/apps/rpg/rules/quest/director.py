@@ -35,6 +35,7 @@ from app.apps.rpg.foundation.state.changes import (
     SecretAdded,
     StateChange,
 )
+from app.apps.rpg.rules.life_stories import moves
 from app.apps.rpg.rules.quest import story as _story
 
 MAX_BRIEF, MAX_POINTS, MAX_NOTE = 4000, 24, 300
@@ -493,6 +494,10 @@ def _checked(document: Mapping[str, Any], draft: Mapping[str, Any], threshold: f
            "place_names": {entry_id: name for entry_id, name in names.items() if name}, "pay": pay,
            # An author's story is paid at the hero's level when it is offered (held_turn), not at a campaign's start.
            **({"reward": reward_for(simulation, pay)} if director == "player" else {})}
+    from app.apps.rpg.rules.direction import needed_by
+
+    if why := moves.of_package(simulation, "written", moves.moved_by(opposition, effects), needed=needed_by(row)):
+        raise Refused("story", why)
     changes: list[StateChange] = []
     for change in entries:
         if change.family == "person" and change.entry_id == keeper:  # a new keeper's row carries the secret

@@ -529,6 +529,7 @@ def _apply_published_opening_state(
               day=int(environment.get("absolute_minutes") or 0) // (24 * 60))
     _held(simulation, minute=int(environment.get("absolute_minutes") or 0))
     _not_held_elsewhere(session)
+    _debts(simulation, day=int(environment.get("absolute_minutes") or 0) // (24 * 60))
     # The day scheduler's mark (politics.md, section 10): its first day is the world's own, as the economy's is.
     session["runtime_state"] = {**_record(session.get("runtime_state")),
                                 "day_turned": int(environment.get("absolute_minutes") or 0) // (24 * 60)}
@@ -560,6 +561,16 @@ def _not_held_elsewhere(session: dict[str, Any]) -> None:
             there = [npc for npc in row[key] or [] if npc not in held or _record(held[npc]).get("place_id") == here]
             row[key] = there + [npc for npc, one in sorted(held.items())
                                 if _record(one).get("place_id") == here and npc not in there]
+
+
+def _debts(simulation: dict[str, Any], *, day: int) -> None:
+    """The debts between the world's people that its author wrote (life-stories.md, section 5). A world with none keeps
+    no section."""
+    from app.apps.rpg.foundation.state import undertakings_book
+    from app.apps.rpg.rules.undertakings.troubles import written
+
+    for change in written(simulation, day):
+        simulation["undertakings"] = undertakings_book.apply(_record(simulation.get("undertakings")), change)
 
 
 def _politics(simulation: dict[str, Any], canon: Mapping[str, Any], *, day: int) -> None:

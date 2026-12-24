@@ -69,12 +69,12 @@ def who_they_know(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, 
 def heard_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
     """What the hero has heard of ``npc_id``'s own troubles, for *Since you met*: ``{"day", "text", "how"}``."""
     names = _names(simulation)
-    rows = []
+    rows, roads = [], telling.roads(simulation)
     for row in telling.heard_by(simulation, B.HERO):
         if _s(row.get("subject")) != npc_id or _s(row.get("what")) == "fallen_out" or telling.settled(simulation,
                                                                                                        row):
             continue
-        text = telling.statement(row, names)
+        text = telling.statement(row, names, roads=roads)
         if text:
             rows.append({"day": int(row.get("day") or 0), "text": f"{text}.", "how": _how(row, names)})
     return rows

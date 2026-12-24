@@ -36,11 +36,11 @@ from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship
 from app.apps.rpg.rules.economy.wares import (
-    CHOKED_MARKUP as CHOKED_MARKUP, CHOKED_TRADE as CHOKED_TRADE, COPPER as COPPER, HAGGLE_DISCOUNT as
+    CHOKED_MARKUP as CHOKED_MARKUP, COPPER as COPPER, HAGGLE_DISCOUNT as
     HAGGLE_DISCOUNT, SCARCE_MARKUP as SCARCE_MARKUP, SCARCE_SHARE as SCARCE_SHARE, SELLERS_ONE_BY_ONE as
     SELLERS_ONE_BY_ONE, TRUSTED as TRUSTED, TRUSTED_DISCOUNT as TRUSTED_DISCOUNT, _NONE_SOLD as _NONE_SOLD,
     _SOLD_AS as _SOLD_AS, _WHERE_SOLD as _WHERE_SOLD, _by_day as _by_day, _in_line, _listing, _offers,
-    _providers_here, _purse, _seen as _seen, _sold_as, _today, _trade_access as _trade_access, _word_here,
+    _providers_here, _purse, _seen as _seen, _sold_as, _today, _word_here,
     asked_for, coins, copper, discount_of, haggled as haggled, offers_told as offers_told, price_of,
     sellers_here, sold_kinds as sold_kinds, stock_left, wares_here as wares_here, where_sold as where_sold,
 )

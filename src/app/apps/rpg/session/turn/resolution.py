@@ -498,8 +498,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         from app.apps.rpg.rules.undertakings import figures as UF
         from app.apps.rpg.rules.undertakings.moves import chosen
 
-        made = chosen(_d(_sections.simulation_state_of(session)), planned.target_id, money=slots.money,
-                      turn_key=f"turn:{next_turn(session).turn_count}")
+        made = chosen(_d(_sections.simulation_state_of(session)), planned.target_id,
+                      turn_key=f"turn:{next_turn(session).turn_count}", money=slots.money, days=slots.quantity)
         if made.refused:
             return Resolution([next_turn(session)], made.lines, refused=True, told=False)
         minutes = UF.MOVE_MINUTES.get(planned.reason, 10)

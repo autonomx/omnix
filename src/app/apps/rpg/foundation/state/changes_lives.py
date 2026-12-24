@@ -16,6 +16,7 @@ class WorkChanged(_Change):
     type: Literal["work_changed"] = "work_changed"
     npc_id: str = Field(min_length=1)
     row: dict[str, Any] | None = None
+    cause: dict[str, str] = Field(default_factory=dict)  # what brought it: a ``kind`` and its ``id`` (not kept)
 
 
 # -- undertakings: what the world's people are up to (undertakings.md, section 14) --------------------------------------
@@ -30,12 +31,35 @@ class TroubleBegan(_Change):
 
 
 class TroubleSettled(_Change):
-    """A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4)."""
+    """A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4). ``cause`` is what
+    ended it, when something did: a ``kind`` (plan, loan, gift, meeting, road) and its ``id`` (life-stories.md)."""
 
     type: Literal["trouble_settled"] = "trouble_settled"
     trouble_id: str = Field(min_length=1)
     how: Literal["paid", "answered", "forgiven", "lapsed"]
     day: int = Field(ge=0)
+    cause: dict[str, str] = Field(default_factory=dict)
+
+
+class TroubleEased(_Change):
+    """Part of what someone owes or is short of was found (life-stories.md, section 4): given, or lent for it. It stays
+    found, whatever becomes of the loan or of the plan that was raising the rest."""
+
+    type: Literal["trouble_eased"] = "trouble_eased"
+    trouble_id: str = Field(min_length=1)
+    coins: int = Field(gt=0)
+    by: str = "hero"
+    cause: dict[str, str] = Field(default_factory=dict)
+    day: int = Field(ge=0)
+
+
+class RoadWatched(_Change):
+    """The road a keeper lives by is open again, from ``day`` (``None``: it is choked once more), told on the trouble
+    it had brought them (life-stories.md, section 4). A week of it ends the trouble."""
+
+    type: Literal["road_watched"] = "road_watched"
+    trouble_id: str = Field(min_length=1)
+    day: int | None = Field(default=None, ge=0)
 
 
 class UndertakingBegan(_Change):
@@ -218,7 +242,8 @@ class AspirationMoved(_Change):
     """Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left
     unfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2
     and 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a
-    turn in that settlement's life (section 5); ``replaces`` names a dead person's row dropped for room; ``keep_past``
+    turn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled
+    life and move them on by the days between (life-stories.md, Q-996, Q-1002); ``replaces`` names a dead person's row dropped for room; ``keep_past``
     is 6 for someone the hero has met, else 1. Never sent."""
 
     type: Literal["aspiration_moved"] = "aspiration_moved"
@@ -312,6 +337,36 @@ class ChangesSeen(_Change):
     day: int = Field(ge=0)
 
 
+class LifeStoriesKept(_Change):
+    """The life stories' record after a turn (life-stories.md, section 4): the parts that changed, whole. It holds
+    what the hero hasn't heard of. Never sent."""
+
+    type: Literal["life_stories_kept"] = "life_stories_kept"
+    day: int = Field(ge=0)
+    open: dict[str, Any] | None = None  # {}: they follow nobody now
+    aside: list[dict[str, Any]] | None = None
+    over: list[dict[str, Any]] | None = None
+    deeds: dict[str, list[dict[str, Any]]] | None = None
+
+
+class LifeStoryTold(_Change):
+    """A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one
+    sentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and
+    which of the open things it turns on. ``failed`` for a try that came to nothing: what was written was refused, or no
+    model answered. Never sent: the card shows it."""
+
+    type: Literal["life_story_told"] = "life_story_told"
+    story_id: str = Field(min_length=1)
+    n: int = Field(ge=1)
+    title: str = Field(default="", max_length=120)
+    text: str = Field(default="", max_length=2000)
+    wording: str = Field(default="", max_length=200)
+    goal: str = ""
+    lead: str = ""
+    failed: Literal["", "refused", "unreached"] = ""
+    day: int = Field(ge=0)
+
+
 class HomeMoved(_Change):
     """Someone of the world moves to another settlement (lives-that-change.md, section 3): their home there from
     ``day``, read before the world's rows by whoever asks where they live. Never sent."""
@@ -321,6 +376,7 @@ class HomeMoved(_Change):
     settlement: str = Field(min_length=1)
     from_settlement: str = Field(min_length=1)
     day: int = Field(ge=0)
+    cause: dict[str, str] = Field(default_factory=dict)  # what brought it: a ``kind`` and its ``id`` (not kept)
 
 
 class GoodsHeld(_Change):

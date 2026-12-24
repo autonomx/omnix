@@ -20,7 +20,9 @@ _RISING = frozenset({"escalating", "volatile"})
 WORLD_ANSWER_SPAN = 10.0
 # A region's measure a pressure lowers settles where the pressure presses it, at 100 less its severity (as a world
 # starts it), and comes back as the pressure eases, to its normal at most (the dimension's default) and this much an
-# hour. Without the first it would fall to nothing within days whatever the pressure, and stay there.
+# hour. Without the first it would fall to nothing within days whatever the pressure, and stay there. A pressure that is
+# resolved holds nothing down: what it took comes back as fast as it went (life-stories.md, Q-1008), unless another
+# pressure still holds the same measure there.
 REGION_RECOVERS = 1.0
 
 
@@ -70,7 +72,8 @@ def _region_change(trend: str, base_value: float, tick: int) -> float:
     return max(0.0, base_value)
 
 
-def _region_steps(pressures: list[dict[str, Any]], cells: Mapping[str, Any]) -> tuple[Any, Any]:
+def _region_steps(pressures: list[dict[str, Any]], cells: Mapping[str, Any],
+                  statuses: Mapping[str, str] | None) -> tuple[Any, Any]:
     """How each pressure that lowers a region's measure moves it this hour. Every such pressure wears the measure down
     until it stands at 100 less its severity and no further; the worst of them lets it back up to there as it eases.
     ``(step(pressure, cap) -> signed value or None, severity(pressure))``; ``None``: the pressure lowers no measure."""
@@ -87,23 +90,27 @@ def _region_steps(pressures: list[dict[str, Any]], cells: Mapping[str, Any]) -> 
         key = str(planned.get("target_id") or ""), str(planned.get("dimension") or "")
         return key if key[1] in specs and specs[key[1]].target_kind == "region" and key[0] in cells else None
 
+    def holds(pressure: Mapping[str, Any]) -> float:
+        """How far down it holds what it lowers: its severity, and once resolved, not at all."""
+        return 0.0 if _status_before(str(pressure["pressure_id"]), statuses) == "resolved" else severity(pressure)
+
     worst: dict[tuple[str, str], tuple[float, str]] = {}
     standing: dict[tuple[str, str], float] = {}
     for pressure in pressures:
         if key := lowers(pressure):
-            worst[key] = max(worst.get(key, (-1.0, "")), (severity(pressure), str(pressure["pressure_id"])))
+            worst[key] = max(worst.get(key, (-1.0, "")), (holds(pressure), str(pressure["pressure_id"])))
             values = dict(dict(cells[key[0]]).get("values") or {})
             standing[key] = float(values.get(key[1], specs[key[1]].default))
 
-    def step(pressure: Mapping[str, Any], cap: float) -> float | None:
+    def step(pressure: Mapping[str, Any], cap: float, back_by: float = REGION_RECOVERS) -> float | None:
         key = lowers(pressure)
         if key is None:
             return None
-        gap = 100.0 - severity(pressure) - standing[key]
+        gap = 100.0 - holds(pressure) - standing[key]
         if gap > 0:  # it presses no further; the worst trouble alone says how far the measure comes back
             back = min(gap, specs[key[1]].default - standing[key])
             gap = max(0.0, back) if worst[key][1] == str(pressure["pressure_id"]) else 0.0
-        moved = max(-cap, min(REGION_RECOVERS, gap))
+        moved = max(-cap, min(back_by, gap))
         standing[key] += moved
         return moved
 
@@ -165,7 +172,7 @@ def pressure_deltas_for_tick(
         ),
         key=lambda row: str(row["pressure_id"]),
     )
-    region_step, severity_of = _region_steps(pressures, cells)
+    region_step, severity_of = _region_steps(pressures, cells, pressure_statuses)
     for pressure_index, pressure in enumerate(pressures):
         pressure_id = str(pressure["pressure_id"])
         severity_before = severity_of(pressure)
@@ -173,11 +180,14 @@ def pressure_deltas_for_tick(
         status_before = _status_before(pressure_id, pressure_statuses)
         planned = pressure.get("next_tick_delta")
         if status_before == "resolved":
-            freed = region_step(pressure, 0.0)  # its trouble is over: what it wore down comes back
+            returned: tuple[str, ...] = ()
+            taken = float(planned.get("value") or 0) if isinstance(planned, Mapping) else 0.0
+            freed = region_step(pressure, 0.0, max(REGION_RECOVERS, taken))  # its trouble is over: what it wore down comes back
             if freed and isinstance(planned, Mapping):
+                returned = (f"delta:pressure:{tick}:{pressure_id}:recovered",)
                 deltas.append(
                     WorldStateDelta(
-                        delta_id=f"delta:pressure:{tick}:{pressure_id}:affected",
+                        delta_id=returned[0],
                         tick=tick,
                         sequence=pressure_index * 10 + 1,
                         target_id=str(planned["target_id"]),
@@ -195,7 +205,7 @@ def pressure_deltas_for_tick(
                     trend=trend,
                     severity_before=severity_before,
                     severity_delta=0.0,
-                    affected_delta_ids=(),
+                    affected_delta_ids=returned,
                     status_before="resolved",
                     status_after="resolved",
                     transitioned=False,

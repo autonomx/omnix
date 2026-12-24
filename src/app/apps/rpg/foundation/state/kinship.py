@@ -57,6 +57,12 @@ def people(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_world(simulation).get("npcs"))
 
 
+def is_person(simulation: Mapping[str, Any], one: Any) -> bool:
+    """Whether an id is one of the world's people, living or dead: never the hero, a place or a plain word. Asked of
+    the world, not of how the id begins (a world made in the World Forge writes ``ent:actors:...``, another ``npc:``)."""
+    return isinstance(one, str) and one != HERO and isinstance(people(simulation).get(one), Mapping)
+
+
 def today(simulation: Mapping[str, Any]) -> int:
     """The campaign's day index (0 at the opening), as ``born`` days count."""
     return int(_d(_sections.environment_of(simulation)).get("absolute_minutes") or 0) // MINUTES_PER_DAY

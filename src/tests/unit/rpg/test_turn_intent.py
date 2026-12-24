@@ -3,6 +3,7 @@ slots are checked against the scene, the best is planned, two close ones are ask
 model's question, and none left is a free action."""
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
@@ -77,16 +78,19 @@ def test_a_reading_named_by_its_slot_and_a_name_given_alone_are_whole() -> None:
     assert (kept.family, kept.slots.kin, kept.slots.kin_name) == ("party", "name", "Marrow Okoro")
 
 
-def _gateway(monkeypatch, *replies: str) -> None:
+def _gateway(monkeypatch, *replies: str) -> list[str]:
+    """A model that gives ``replies`` in turn; the prompts it was sent."""
     from app.apps.rpg.foundation import llm_app_gateway
 
-    queue = list(replies)
+    queue, prompts = list(replies), []
 
     class _Gateway:
         def generate(self, prompt, **_kwargs):
+            prompts.append(str(prompt))
             return queue.pop(0)
 
     monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: _Gateway())
+    return prompts
 
 
 def test_a_line_that_asks_or_supposes_is_never_done(monkeypatch) -> None:
@@ -110,6 +114,68 @@ def test_a_line_that_asks_or_supposes_is_never_done(monkeypatch) -> None:
                           ' {"family": "status", "confidence": 0.5, "slots": {"status": "inventory"}}]}')
     both = intent.read_with_model({}, SCENE, "What do I owe and what do I own?")
     assert both.reading is not None and both.reading.slots.status == ("standing", "inventory")  # both told, not the surer
+
+
+def test_asking_to_be_let_in_or_about_a_plan_is_done_by_asking_and_not_by_wondering(monkeypatch) -> None:
+    """The undertaking set (2026-12-23): "can I get in on it?" was read rightly, said to ask, and dropped for asking.
+    The other moves that ask are only supposed ("what would happen if I told the captain?")."""
+    from app.apps.rpg.session.turn import intent
+
+    ask_in, about, tell = "um|ask_in|undertaking:1|npc:bran", "um|ask_about|undertaking:1|npc:bran", "um|inform|undertaking:1|npc:bran"
+    scene = SceneView((*SCENE.entities, *(SceneEntity(one, "undertaking", ("a choice",), here=True) for one in (ask_in, about, tell))))
+
+    def read(target: str, line: str, wonders: bool = False):
+        _gateway(monkeypatch, json.dumps({"readings": [{"family": "undertaking", "target_id": target, "confidence": 0.9,
+                                                        "asks": True, "wonders": wonders}]}))
+        return intent.read_with_model({}, scene, line).reading
+
+    for target, line in ((ask_in, "Can I get in on it, Bran?"), (about, "What are you two up to, Bran?"),
+                         (about, "I wonder what you're up to, Bran."), (about, "What should I bring, Bran?")):
+        reading = read(target, line)
+        assert (reading.family, reading.target_id) == ("undertaking", target), line
+    for target, line in ((ask_in, "What would happen if I asked Bran to let me in?"), (about, "Should I ask Bran about it?"),
+                         (tell, "What if I told Bran about them?"), (tell, "Can I tell Bran?")):
+        reading = read(target, line, wonders=target != tell)
+        assert reading is None or reading.family != "undertaking", line
+
+
+def test_wondering_is_read_by_the_model_and_two_close_askings_are_asked_between(monkeypatch) -> None:
+    """The last review of life stories (2026-12-23): a list of wordings had missed most ways to wonder about asking
+    ("is it wise to ask Bran?"), stopped requests ("do you mind if I ask...?"), and dropped every reading but one."""
+    from app.apps.rpg.session.turn import intent
+
+    bran, orik, let_in = "um|ask_about|undertaking:1|npc:bran", "um|ask_about|undertaking:1|npc:orik", "um|ask_in|undertaking:1|npc:bran"
+    scene = SceneView((*SCENE.entities, *(SceneEntity(one, "undertaking", ("a choice",), here=True) for one in (bran, orik, let_in))))
+
+    def read(line: str, *rows: tuple):
+        _gateway(monkeypatch, json.dumps({"readings": [
+            {"family": family, "target_id": target, "confidence": sure, **more} for family, target, sure, more in rows]}))
+        return intent.read_with_model({}, scene, line)
+
+    for asks in (True, False):  # whatever ``asks`` says of it
+        weighed = read("Is it wise to ask Bran about it?", ("undertaking", bran, 0.9, {"asks": asks, "wonders": True}),
+                       ("undertaking", let_in, 0.5, {"asks": asks}))
+        assert weighed.between is None and (weighed.reading is None or weighed.reading.family != "undertaking")
+    asked = read("Bran, do you mind if I ask what you two are up to?", ("undertaking", bran, 0.9, {"asks": True}),
+                 ("talk", "npc:bran", 0.8, {"asks": True}))  # the same asking, less exactly read
+    assert (asked.reading.family, asked.reading.target_id) == ("undertaking", bran)
+    close = read("I ask them what they're up to", ("undertaking", bran, 0.6, {}), ("undertaking", orik, 0.6, {}))
+    assert [reading.target_id for reading in close.between] == [bran, orik]
+    # Said of anything but a plan, it changes nothing: "would some rope be worth it?" was no longer put to the seller.
+    other = read("Bran, is it worth asking?", ("talk", "npc:bran", 0.9, {"wonders": True}))
+    assert (other.reading.family, other.reading.asks, other.reading.wonders) == ("talk", False, False)
+
+
+def test_the_model_is_told_of_wondering_only_where_someone_has_a_plan(monkeypatch) -> None:
+    """Said in every scene, it turned questions about other things away from the person they were put to
+    ("what would the mechanic think if I left?", 3 of 10 against 10 of 10; 2026-12-23)."""
+    from app.apps.rpg.session.turn import intent
+
+    planned = SceneView((*SCENE.entities, SceneEntity("um|ask_in|undertaking:1|npc:bran", "undertaking", ("a choice",), here=True)))
+    for scene, told in ((SCENE, False), (planned, True)):
+        prompts = _gateway(monkeypatch, json.dumps({"readings": []}))
+        intent.read_with_model({}, scene, "What would Bran think if I left?")
+        assert ("\"wonders\": false" in prompts[-1], "wonders is only for" in prompts[-1]) == (told, told)
 
 
 def test_a_reading_the_intent_call_chose_is_planned_at_the_models_own_confidence() -> None:
