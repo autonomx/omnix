@@ -11,7 +11,7 @@ const refs: RpgPlaySectionsReferences = {
   creatures: [], regions: [], quests: [], shots: [], settlements: [], groups: [], trades: [], offices: [],
   making_trades: [{ id: 'smithing', name: 'Smithing' }], stations: [{ id: 'forge', name: 'Forge' }],
   goods_groups: [{ id: 'materials', name: 'Materials' }, { id: 'arms', name: 'Arms' }], ground_goods: [{ id: 'metal', name: 'Metal' }],
-  grounds: [{ id: 'hills', name: 'Hills' }], gear_kinds: [{ id: 'sword', name: 'Sword' }], properties: [{ id: 'keen', name: 'Keen' }],
+  grounds: [{ id: 'hills', name: 'Hills' }], gear_kinds: [{ id: 'sword', name: 'Sword' }], properties: [{ id: 'keen', name: 'Keen' }], spots: [], inscriptions: [], things: [],
 };
 const names = new Map(Object.values(refs).flat().map((row) => [row.id, row.name]));
 const name = (id: unknown) => names.get(String(id)) ?? String(id);

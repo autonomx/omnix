@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from app.apps.rpg.genesis.worlds.find_checks import uses_finds
+from app.apps.rpg.genesis.worlds.find_checks import checked_world, uses_finds
 from app.apps.rpg.genesis.worlds.play_section_authoring import _tree, _view
 from app.apps.rpg.genesis.worlds.play_section_publication import (
     PLAY_SECTIONS_KEY, authored_play_sections, merge_authored_play_sections)
@@ -134,6 +134,25 @@ def test_the_editor_reads_and_keeps_both_sections() -> None:
     view = _view({"id": "world:x", "metadata": {PLAY_SECTIONS_KEY: {"document": draft}}}, merged)
     assert not [note for note in view["notes"] if "old_stories" in note or "texts" in note]
     assert _tree({}) is not None
+
+
+def test_the_editor_chooses_the_ways_to_find_a_piece_from_the_world() -> None:
+    refs = _view({"id": "world:x", "metadata": {}}, _merged([story()]))["references"]
+    assert refs["spots"] == [{"id": "spot:hearth", "name": "the cold hearth (The Mill)"},
+                             {"id": "spot:well", "name": "the old well (The Churchyard)"}]
+    assert refs["inscriptions"] == [{"id": "inscription:stone", "name": "a small stone by the wall (The Churchyard)"}]
+    assert refs["things"] == [{"id": "thing:letter", "name": "a folded letter (The Churchyard)"}]
+    assert _view({"id": "world:x", "metadata": {}}, None)["references"]["spots"] == []
+
+
+def test_a_fact_a_quest_requires_opens_that_quest() -> None:
+    def quests(*requires: dict[str, Any]) -> Any:
+        rows = [{"id": f"quest:{number}", "title": f"Q{number}", "requires": facts} for number, facts in enumerate(requires, 1)]
+        sections = SimpleNamespace(fact_effects=(), quests=[SimpleNamespace(**row) for row in rows], texts={}, knowledge=(), old_stories=())
+        return checked_world({}, sections, []).opens
+    assert quests({"boat_known": True}, {"boat_known": True, "mill_known": True}) == {
+        "boat_known": {"quest:1", "quest:2"}, "mill_known": {"quest:2"}}
+    assert quests({"boat_known": False}) == {}
 
 
 def test_a_bundle_with_any_of_it_is_version_6() -> None:

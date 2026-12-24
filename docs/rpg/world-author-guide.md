@@ -44,7 +44,7 @@ campaigns started later play the new release. Campaigns already under way keep t
 
 ## How It Plays
 
-Each of the six sections is optional. A section you leave empty is inferred from the lore when a campaign starts,
+Each section is optional. A section you leave empty is inferred from the lore when a campaign starts,
 and the editor's tabs and the campaign setup say which sections the world wrote ("Written") and which come from its
 lore ("From lore").
 
@@ -185,7 +185,36 @@ quest, and may be there with nothing to find before the quest is known.
 questions written in play*. The writer isn't told your people's secrets. List in `may_use` the ids of those whose secrets
 it may use. If your last loose end is about somebody with a secret, they must be in `may_use`, and publication says so.
 
-Every place should be reachable by your roads; a place none reaches is joined to them at launch, from its region's
+## Things to read, old stories and places to find
+
+These are for whoever looks around. Nothing tells a player that there is one to find, and nobody gives a quest for them.
+
+**Texts** (`texts`) are the words themselves, by an id: a letter, a diary, a notice, a ledger, an inscription or a
+recording, 600 characters at most. A thing names its words with `reads`; a place has `inscriptions`, each an `id`, a
+`name` (what the player sees: "a small stone by the wall") and what it `reads`. Never write what a letter says into the
+letter's own name or description: the player would know it without reading. Publication refuses that.
+
+An **old story** (`old_stories`) is something that happened here long ago. It has:
+
+- `truth`: what happened. Only you ever read it.
+- `pieces`, two to five. Each has a `log` (what the journal keeps) and `sources`, any one of which gives it: a spot that
+  is searched, a place where it is noticed, an inscription, a thing, or a person who lets the hero know a fact.
+- `enough`: the sets of pieces from which a reader can work it out. No piece may be enough alone, and no single thing
+  that is lost may take the whole story with it: give two sets that share as little as they can.
+- `told`: what the player reads once they have enough. The pieces must bear it out.
+- `comes_of_it`, three at most: somebody who would want to be told, something that becomes known, a thing seen for what
+  it is, or a fact that something else in your world reads. A story may open one quest at most.
+
+A place is **hidden** with `"hidden": true` and `roads` of its own (`to`, and a `travel_time`): the places from which it
+is found. It is on no map and in no list until then. Publication refuses one that your lore, a quest or a person's public
+words give away, one with no road, and one an opening starts in. `difficulty` says how hard the search is; an old story or
+something a person tells may also make it known. `left_by` names whose room it was: what is in it is then a find and
+not a theft, unless somebody still owns the place (`owner_id`).
+
+*The Market Road* has three old stories to copy from. The editor has a page for **Old stories** and one for **Texts**,
+and a place's and a thing's own page has the rest; a place's spots are written in its JSON.
+
+Every place should be reachable by your roads, a hidden one aside; a place none reaches is joined to them at launch, from its region's
 capital, by a road of three hours.
 
 ## In a world source file

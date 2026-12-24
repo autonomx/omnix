@@ -329,6 +329,8 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
     draft["watch"] = written["watch"] if "watch" in authored else _watch(canon, model, revision, world or {"genre": genre})
     # who answers for which group as written (a broker's people among them), and the drafted broker's keeper
     draft["group_members"] = [*written["group_members"], *members]
+    # what its facts do, as written: a quest or an old story may set one that only these read
+    draft["fact_effects"] = written["fact_effects"]
     era = era_of({**canon, "genre": genre or canon.get("genre")})
     # its words for word as written; none written, World Forge drafts its era's (news-and-reputation.md, 12)
     draft["word"] = written["word"] if "word" in authored else era_words(era)

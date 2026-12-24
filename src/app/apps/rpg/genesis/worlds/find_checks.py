@@ -70,6 +70,9 @@ def checked_world(canon: Mapping[str, Any], sections: WorldPlaySections, places:
         if effect.quest is not None and effect.quest.opens:
             for fact in effect.when:
                 opens.setdefault(fact, set()).add(effect.quest.opens)
+    for quest in sections.quests:  # one that is offered only while the fact holds is opened by it too
+        for fact in (fact for fact, value in quest.requires.items() if value):
+            opens.setdefault(fact, set()).add(quest.id)
     works = _d(_d(canon.get("place_works")).get("places"))
     folk = {row["id"]: row for row in lore_rows(canon, "characters") if _s(row.get("id"))}
     return World(

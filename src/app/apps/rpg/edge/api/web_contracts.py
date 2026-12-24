@@ -535,7 +535,8 @@ class RpgPlaySectionsReferences(TypedDict):
     """What a section may name: the world's people, places, items, creatures, regions, quests, groups and
     settlements, the types of shots a seller may sell, the trades there are, and its governments' offices; and, for
     its professions, the trades that make things, the stations, the groups of goods and those a ground bears, the kinds
-    of ground, the kinds of gear and what a special material can give one."""
+    of ground, the kinds of gear and what a special material can give one; and, for its old stories, the spots, the
+    inscriptions and the marked things a piece can be found by."""
 
     people: list[RpgPlaySectionsReference]
     places: list[RpgPlaySectionsReference]
@@ -555,6 +556,9 @@ class RpgPlaySectionsReferences(TypedDict):
     grounds: list[RpgPlaySectionsReference]
     gear_kinds: list[RpgPlaySectionsReference]
     properties: list[RpgPlaySectionsReference]
+    spots: list[RpgPlaySectionsReference]
+    inscriptions: list[RpgPlaySectionsReference]
+    things: list[RpgPlaySectionsReference]
 
 
 class RpgPlaySectionsResponse(TypedDict):

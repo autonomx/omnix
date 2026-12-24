@@ -19,6 +19,7 @@ from app.persistence.unit_of_work import unit_of_work
 from app.security.tenant_context import current_tenant
 
 from .contracts import ScenarioRevisionDocument, WorldRevisionDocument
+from .find_choices import NONE as NOTHING_TO_FIND, find_choices
 from .generation_jobs import canonical_hash
 from .hidden_checks import starts_hidden
 from .intrigue_checks import intrigue_notes, trades, watch_notes
@@ -113,10 +114,10 @@ def _shots(canon: Mapping[str, Any]) -> list[dict[str, str]]:
 def _references(revision: WorldRevisionDocument | None, world: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """What a section may name, for the editor's choices: the world's people, places, items, creatures, regions and
     quests as launch reads them, its groups, its governments' offices, the trades there are, and its settlements with what may
-    be built in each (building-and-places.md, 12)."""
+    be built in each (building-and-places.md, 12), and what an old story can be found by."""
     if revision is None:
         return {**{key: [] for key in ("people", "places", "items", "creatures", "regions", "quests", "shots", "groups",
-                                       "trades", "offices", "settlements")}, **NO_CHOICES}
+                                       "trades", "offices", "settlements")}, **NO_CHOICES, **NOTHING_TO_FIND}
     canon = dict(revision.canon)
 
     def named(rows: Any) -> list[dict[str, str]]:
@@ -142,6 +143,7 @@ def _references(revision: WorldRevisionDocument | None, world: Mapping[str, Any]
                          for polity in from_factions(polity_rows(canon)).values()
                          for office, row in dict(polity.get("offices") or {}).items()),
         **profession_choices(canon),
+        **find_choices(canon, _places(revision)),
     }
 
 
