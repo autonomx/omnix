@@ -46,8 +46,12 @@ def _settlement_at(locations: Mapping[str, Any], location_id: str) -> str:
     return _s(land.get("settlement"))
 
 
-def derive(world_model: Mapping[str, Any], markets: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Every route between two of ``markets`` (settlement id -> its profile, with its region), by id."""
+def derive(world_model: Mapping[str, Any], markets: Mapping[str, Mapping[str, Any]], *,
+           eased: frozenset[str] = frozenset()) -> dict[str, dict[str, Any]]:
+    """Every route between two of ``markets`` (settlement id -> its profile, with its region), by id. ``eased``: the
+    roads a bridge made faster (``places/standing``)."""
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+
     locations = _d(world_model.get("locations"))
     edges: dict[str, list[tuple[int, str, str]]] = {}
     for row in _l(world_model.get("routes")):
@@ -56,6 +60,10 @@ def derive(world_model: Mapping[str, Any], markets: Mapping[str, Mapping[str, An
         if one not in locations or other not in locations or one == other:
             continue
         minutes, road = _minutes(row.get("travel_time")), _s(row.get("id"))
+        if eased and route_id_of(row) in eased:
+            from app.apps.rpg.rules.places.standing import eased as shorter
+
+            minutes = shorter(minutes)
         edges.setdefault(one, []).append((minutes, other, road))
         edges.setdefault(other, []).append((minutes, one, road))
     belongs = {location_id: _settlement_at(locations, location_id) for location_id in locations}

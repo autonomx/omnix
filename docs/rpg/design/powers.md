@@ -526,6 +526,11 @@ have learned some other way. **It works only on a power**, an ability with secti
 `add_world_rumor`, `advance_quest_signal`, `complete_objective` and `grant_temp_affordance` can't be written into a **new** tree.
 A tree already adopted keeps them, marked "Story only", as now.
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- Mending also reaches whoever fights beside the hero in this fight, companion or not. Aimed at anyone else it is
+  refused, never spent on the hero.
+
 ## 7. Step 3: foes with powers
 
 **A foe's powers are a list of their own, `powers`, beside its `attacks`** (Q-762). A row has a name, `power` (its source), points, `shape` and
@@ -863,6 +868,12 @@ never gains finding, a risk or a law in the middle of its story (Q-776).
   own conduct stands at the second word or worse on the side their creed's tenet opposes. That note owns the rule and the line the player reads.
   The narrator, and any other model, is told only that the prayer failed, never why. This plan asks that note one more question. If conduct isn't
   built, or is switched off, only belief's answer counts.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- "Teach me" to someone who teaches one power is that lesson; with several, it is asked which. Someone who doesn't
+  teach points to the person here who does, and a teacher elsewhere is said to be there.
+- A lesson told is a lesson paid: the coin moves in the same change.
 
 ### What it risks (Q-770)
 

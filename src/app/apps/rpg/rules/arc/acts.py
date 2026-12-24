@@ -41,6 +41,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.rules.life_stories import moves
 from app.apps.rpg.rules.quest import story as _story
 
 ACT_LIMITS = _story.Limits(creatures=0)  # an act invents no creature: it names one of the bestiary's (Q-87)
@@ -147,6 +148,7 @@ def fact_scope(simulation: Mapping[str, Any], fact: str, value: Any, epic: set[s
     """A fact is judged by what reads it (section 2b): the highest scope among the fact effects, the world's and the
     packages', whose ``when`` it could satisfy; an epic fact is Epic."""
     from app.apps.rpg.rules.consequences import fact_effects
+    from app.apps.rpg.rules.places.authored import section_of
 
     if fact in epic:
         return _threads.rank("epic")
@@ -155,6 +157,9 @@ def fact_scope(simulation: Mapping[str, Any], fact: str, value: Any, epic: set[s
         when = _d(row.get("when"))
         if when.get(fact, object()) == value:
             found = max(found, effect_scope(simulation, row, epic))
+    for row in map(_d, _l(section_of(simulation).get("place_outcomes"))):  # a building it breaks or mends
+        if _d(row.get("when")).get(fact, object()) == value:
+            found = max(found, _threads.rank("local"))
     return found
 
 
@@ -746,6 +751,10 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     _giver_reachable(package, giver, entries)
     crossed, waiting = _check_crossings(package, crossings, pre, effects, members)
     merges = _merge(simulation, row, raw.get("merges"), scope)
+    named = {_s(change.get("person")) for crossing in crossings for change in crossing["changes"]}
+    if why := moves.of_package(simulation, "act", moves.moved_by(opposition, effects),
+                               threads=(package.thread_id, merges), needed=named):
+        raise _Refused(why)
     dormant = _dormant_until(package, _d(raw.get("dormant_until")))
     notes = [_story._text(note, 300) for note in _l(raw.get("notes"))[:NOTES_MOST] if _s(note)]
     link = _story._text(raw.get("link"), 300)

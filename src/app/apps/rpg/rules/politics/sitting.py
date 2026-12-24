@@ -1,7 +1,8 @@
 """Sittings and votes (politics.md, section 11). Pure.
 
 **A member's sum** on a proposal: their own private leaning on it (else their stance on its issue) × 2, plus their
-bloc's (the same way) × its influence ÷ 25, plus 1 toward acting when legitimacy is below 40. Above 0 is for.
+bloc's (the same way) × its influence ÷ 25, plus 1 toward acting when legitimacy is below 40. Above 0 is for. Everybody with nothing written of it leans to a
+  public work (``works_matter.lean``).
 
 - **``ruler``:** the ruler decrees by their sum with their favoured bloc's (their office's bloc, else the strongest).
   Against, the alternative is weighed the same way; if that fails too, nothing is done. A sum of exactly 0 is the
@@ -29,6 +30,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules.politics import works_matter
 from app.apps.rpg.rules.politics.issues import PROPOSALS
 
 LEAN_TO_ACT_BELOW = 40
@@ -49,13 +51,13 @@ class Outcome:
     defied: tuple[str, ...] = ()  # blocs above 30 influence that were against it
 
 
-def _lean(row: Mapping[str, Any], proposal: str, issue: str, private: bool = True) -> int:
+def _lean(row: Mapping[str, Any], proposal: str, issue: str, private: bool = True, unwritten: int = 0) -> int:
     from app.apps.rpg.rules.politics.anathema import DEVOUT_LEAN, ISSUE as FAITH
 
     leanings, stances = _d(row.get("leanings")), _d(row.get("stances" if private else "public"))
     # a devout bloc leans toward acting on the faith issue where it authors no stance (belief-and-culture.md, 10.2)
     value = leanings.get(proposal, stances.get(issue, DEVOUT_LEAN if issue == FAITH and row.get("devout") is True
-                                               else 0))
+                                               else unwritten))
     return max(-2, min(2, _int(value)))
 
 
@@ -63,16 +65,17 @@ def _person(simulation: Mapping[str, Any], person: str) -> dict[str, Any]:
     return _d(_d(_sections.npc_profiles_of(simulation)).get(person))
 
 
-def _bloc_term(bloc: Mapping[str, Any], proposal: str, issue: str) -> int:
+def _bloc_term(bloc: Mapping[str, Any], proposal: str, issue: str, unwritten: int = 0) -> int:
     """A bloc's term in thousandths: its leaning × its influence ÷ 25."""
-    return _lean(bloc, proposal, issue) * _int(bloc.get("influence")) * 1000 // 25
+    return _lean(bloc, proposal, issue, unwritten=unwritten) * _int(bloc.get("influence")) * 1000 // 25
 
 
 def member_sum(simulation: Mapping[str, Any], polity: Mapping[str, Any], *, person: str, bloc: str, proposal: str,
                issue: str) -> int:
     """A member's sum on a proposal, in thousandths (section 11's vote terms)."""
-    total = _lean(_person(simulation, person), proposal, issue) * 2000 if person else 0
-    total += _bloc_term(_d(_d(polity.get("blocs")).get(bloc)), proposal, issue) if bloc else 0
+    unwritten = works_matter.lean(polity, proposal)
+    total = _lean(_person(simulation, person), proposal, issue, unwritten=unwritten) * 2000 if person else 0
+    total += _bloc_term(_d(_d(polity.get("blocs")).get(bloc)), proposal, issue, unwritten) if bloc else 0
     if _int(polity.get("legitimacy"), 60) < LEAN_TO_ACT_BELOW and proposal != "ignore":
         total += 1000
     swayed = _d(_d(polity.get("swayed")).get(person)) if person else {}
@@ -146,13 +149,15 @@ def _council(simulation: Mapping[str, Any], polity: Mapping[str, Any], proposal:
 
 
 def _defied(polity: Mapping[str, Any], proposal: str, issue: str) -> tuple[str, ...]:
+    unwritten = works_matter.lean(polity, proposal)
     return tuple(bid for bid, row in sorted(_d(polity.get("blocs")).items())
-                 if _int(_d(row).get("influence")) > DEFIED_ABOVE and _lean(_d(row), proposal, issue) < 0)
+                 if _int(_d(row).get("influence")) > DEFIED_ABOVE
+                 and _lean(_d(row), proposal, issue, unwritten=unwritten) < 0)
 
 
 def decide(simulation: Mapping[str, Any], polity_id: str, matter: Mapping[str, Any], day: int) -> Outcome:
     """The sitting's outcome on its matter, by the polity's form."""
-    polity = S.polity(simulation, polity_id)
+    polity = {**S.polity(simulation, polity_id), "matter": matter}  # none is kept for a sitting that found its own
     issue = _s(matter.get("issue"))
     choices = [name for name in (_s(matter.get("proposal")), _s(matter.get("alternative"))) if name in PROPOSALS]
     form = _s(polity.get("form"))

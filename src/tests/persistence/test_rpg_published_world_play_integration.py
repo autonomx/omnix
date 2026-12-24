@@ -381,7 +381,7 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         assert public()["turn_count"] == 6
         # The narrator is told what the turns did, so it cannot invent otherwise.
         assert any("Your Blades practice grows (5/50)." in text for text in told)
-        assert "for A hot meal" in told[-1] and "It eases your hunger." in told[-1]
+        assert "for a hot meal" in told[-1] and "It eases your hunger." in told[-1]
         # A shop sells this world's goods: the item is in the pack and every copy of the purse agrees, on later
         # turns too. Asking for something general names what is on offer and sells nothing.
         turn("I buy a Healing Potion from Brindle Gearwing.")
@@ -419,7 +419,7 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         assert tired > 0  # taking the room rests no one
         turn("I go to my room and sleep for the night.")
         assert stored()["simulation_state"]["survival"]["fatigue"] < tired
-        assert "rest" in told[-1] and "lodging" in told[-1], told[-1]
+        assert "You sleep" in told[-1] and "lodging" in told[-1], told[-1]
 
         # After that a room is a purchase: fifty copper as written, a fifth more where the roads choke trade
         # (RQ-5.5, economy.md).

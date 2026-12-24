@@ -97,6 +97,16 @@ def test_a_persons_card_tells_how_they_and_the_hero_stand() -> None:
 def test_a_draft_never_shows_a_mark_and_a_final_text_loses_no_words() -> None:
     assert lore_links.strip_marks("You see [[Liora Fen|npc:liora-fen]] by [[Starf", draft=True) == "You see Liora Fen by "
     assert lore_links.strip_marks("You meet [[Rhea|npc:rhea and she nods.") == "You meet Rhea and she nods."
+    # an article before a mark whose words begin with one is written once
+    assert lore_links.strip_marks("The [[the Undertone|ent:places:undertone]] hums.") == "The Undertone hums."
+    # and a name written just before its own mark, once
+    assert lore_links.strip_marks("You lay the Clean Frame [[Clean Frame|item:frame]] down.") == "You lay the Clean Frame down."
+    assert lore_links.strip_marks("Nell [[Nell Kessick|npc:nell]] nods.") == "Nell Kessick nods."
+    # a marked name's article begins a sentence with a capital, and only a sentence
+    mile = "[[the Dead Mile|loc:mile]]"
+    assert lore_links.strip_marks(f"It ends. {mile} is dark, and {mile} is long.") == (
+        "It ends. The Dead Mile is dark, and the Dead Mile is long.")
+    assert lore_links.strip_marks(f"You wait... {mile} hums.") == "You wait... the Dead Mile hums."
 
 
 def test_the_links_of_a_response_and_what_the_hero_hears_of_by_them() -> None:
@@ -118,3 +128,17 @@ def test_a_quote_inside_narration_is_spoken_by_its_speaker_when_they_are_there()
     assert [(text[row["start"]:row["end"]], row["speaker_id"]) for row in spoken] == [('"Stay near me."', LIORA)]
     assert lore_links.taken_quotes() == ()
     assert lore_links.strip_marks('He says <<npc:x|"Hold', draft=True) == "He says "
+
+
+def test_a_marked_quote_written_with_no_quotation_marks_is_shown_as_speech() -> None:
+    """"<<person:hero_kin:1|I know every stack in this place.>>" was shown bare: nobody could tell it was said."""
+    from app.apps.rpg.narration.narrative_provider import _unmarked
+
+    text = "The shelves lean. <<ent:kin|I know every stack in this place.>> Dust falls."
+    assert lore_links.strip_marks(text) == 'The shelves lean. "I know every stack in this place." Dust falls.'
+    block = _unmarked({"blocks": [{"text": text, "claims": []}]})["blocks"][0]
+    mark = block["quote_marks"][0]
+    assert block["text"][mark["start"]:mark["end"]] == '"I know every stack in this place."'
+    assert lore_links.taken_quotes() == (("ent:kin", '"I know every stack in this place."'),)
+    for written in ('<<a|"Fine," she says. "Go.">>', "<<a|“Go.”>>"):  # one that has them keeps its own
+        assert lore_links.quoted(written) == written

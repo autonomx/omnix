@@ -1,7 +1,7 @@
 """Who knows the hero's name (Q-128, owner 2026-12-08): a person knows it once they have heard it.
 
 They hear it when the hero says it to them or where they stand (the name in the hero's words, or the hero introducing
-themself), or when someone present says it. The hero's companions know it. A person who has not heard it is never
+themself), or when someone present says it. The hero's companions and family know it. A person who has not heard it is never
 told it: the line's writer gets the hero without a name, and speaks to them as a stranger.
 
 Pure: it reads the campaign and the words of an exchange, and returns what holds or the change that records it.
@@ -13,6 +13,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import HeroNameHeard
 
 # The hero gives their name without spelling it out: "I introduce myself", "I tell her my name".
@@ -29,9 +30,10 @@ def _companions(simulation: Mapping[str, Any]) -> set[str]:
 
 
 def knows_hero_name(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """Whether ``npc_id`` has heard the hero's name, or travels with the hero."""
+    """Whether ``npc_id`` has heard the hero's name, travels with the hero, or is their family."""
     knowing = _l(_d(_sections.dialogue_of(simulation)).get("knows_hero_name"))
-    return npc_id in {_s(row) for row in knowing} or npc_id in _companions(simulation)
+    return (npc_id in {_s(row) for row in knowing} or npc_id in _companions(simulation)
+            or npc_id in K.close_kin(simulation, K.HERO))
 
 
 def names_the_hero(words: str, name: str) -> bool:
@@ -66,8 +68,11 @@ def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[
                   said: str = "") -> dict[str, str]:
     """The ``hero`` as ``speaker_id`` knows them: without their name unless the speaker has heard it, hears it in the
     line ``said`` now, or knows the hero on sight (``word.reputation.recognizes``: the hero ``known`` or ``famous`` where
-    they are; news-and-reputation.md, Q-416). Somebody who takes them for another (stealth-and-intrigue.md, 3) knows
-    only that other: the name they were given and what they see. The names list is never written here."""
+    they are; news-and-reputation.md, Q-416). Family are told what the hero is to them (``to_them``: "their child"; a
+    playthrough's mother answered her own child as a stranger). Somebody who takes them for another
+    (stealth-and-intrigue.md, 3) knows only that other: the name they were given and what they see. The names list is
+    never written here."""
+    from app.apps.rpg.rules.family.kin import kin_of
     from app.apps.rpg.rules.intrigue.seen_as import COVERED, seen_as
     from app.apps.rpg.rules.intrigue.state import words
     from app.apps.rpg.rules.word.reputation import recognizes
@@ -80,6 +85,8 @@ def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[
         return {**({"name": seen.name} if seen.name else {}), **({"looks_like": looks} if looks else {}),
                 **({"pronouns": _s(hero.get("pronouns"))} if _s(hero.get("pronouns")) else {})}
     shown = dict(hero)
+    if word := _s(_d(kin_of(simulation, speaker_id).get(K.HERO)).get("word")):
+        shown["to_them"] = f"their {word.replace('_', ' ')}"
     name = _s(shown.get("name"))
     says = names_the_hero(said, name) or (gives_the_name(said, name) and not _given_another(simulation, speaker_id))
     if name and not (says or knows_hero_name(simulation, speaker_id) or recognizes(simulation, speaker_id)):

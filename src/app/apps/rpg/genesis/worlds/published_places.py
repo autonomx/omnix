@@ -7,6 +7,7 @@ from typing import Any, Iterable, Mapping
 from .lore_sections import joined_routes, lore_location_rows, lore_routes, lore_rows
 from .world_play_sections import CreatureHarm, ProviderEconomy, ShopOffer
 from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules.ecology import TERRAINS
 from app.apps.rpg.rules.economy.currency import parse_units, runs_in
 from app.apps.rpg.foundation.safe_values import clean_text
 
@@ -114,7 +115,13 @@ def published_locations(
         region = regions.get(region_id, {})
         name = clean_text(row.get("name")) or _part_name(location_id, names)
         names[location_id] = name
+        # That ground is the region's wilds, where its author says what they are: a city's outskirts are read as its
+        # streets otherwise, where nothing is ever met.
+        parent = location_id.rpartition(":")[0]
+        wilds = (clean_text(region.get("wilds_terrain"))
+                 if parent in region_of and not location_id.endswith(":interior") else "")
         places.append({
+            **({"habitat_terrain": wilds} if wilds in TERRAINS else {}),
             **row,
             "id": location_id,
             "name": name,
@@ -421,9 +428,3 @@ def _stands_to_harm(value: Any) -> dict[str, Any]:
     except ValueError:
         return {}
 
-
-def _teaches(value: Any) -> list[Any]:
-    """The powers a person teaches or a writing holds: ids, or rows with their author's price (meals x1000) and hours."""
-    rows = [value] if isinstance(value, (str, Mapping)) else value if isinstance(value, list) else []
-    return [{key: row[key] for key in ("power", "price", "hours") if row.get(key)} if isinstance(row, Mapping) else clean_text(row)
-            for row in rows if (clean_text(row.get("power")) if isinstance(row, Mapping) else clean_text(row))]

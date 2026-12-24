@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from copy import deepcopy
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
 
@@ -171,61 +171,6 @@ def _sentence_join(parts: List[str], *, max_items: int = 4) -> str:
         if len(cleaned) >= max_items:
             break
     return " ".join(cleaned).strip()
-
-
-def _contains_next_signal(text: str) -> bool:
-    lower = _safe_str(text).lower()
-    return any(
-        token in lower
-        for token in (
-            "find",
-            "report",
-            "look for",
-            "ask",
-            "follow",
-            "investigate",
-            "search",
-            "return",
-            "next",
-            "should",
-            "need",
-            "witness",
-        )
-    )
-
-
-def _infer_next_lines(actions: List[str], results: List[str]) -> List[str]:
-    candidates = list(_safe_list(results)[-3:]) + list(_safe_list(actions)[-3:])
-    next_lines: List[str] = []
-    for item in candidates:
-        text = _clean_journal_text(item, max_len=220)
-        if text and _contains_next_signal(text):
-            next_lines.append(text)
-    return next_lines
-
-
-def _quest_progress_lines(runtime_state: Dict[str, Any]) -> List[str]:
-    quest_state = _safe_dict(_safe_dict(runtime_state).get("quest_progress"))
-    quests = _safe_dict(quest_state.get("quests"))
-    lines: List[str] = []
-    for quest in quests.values():
-        quest = _safe_dict(quest)
-        title = _safe_str(quest.get("title") or quest.get("quest_id"))
-        objectives = _safe_list(quest.get("objectives"))
-        active_objectives = []
-        for objective in objectives:
-            objective = _safe_dict(objective)
-            if objective.get("completed") is True:
-                continue
-            status = _safe_str(objective.get("status")).lower()
-            if status in {"completed", "done", "resolved"}:
-                continue
-            summary = _safe_str(objective.get("summary") or objective.get("title"))
-            if summary:
-                active_objectives.append(summary)
-        if title and active_objectives:
-            lines.append(f"{title}: " + "; ".join(active_objectives[:3]))
-    return lines[:3]
 
 
 def _first_clean_text(*values: Any, max_len: int = 700) -> str:
@@ -464,9 +409,32 @@ _FIRST_PERSON = (
     (re.compile(r"\bYourself\b"), "Myself"), (re.compile(r"\byourself\b"), "myself"),
     (re.compile(r"\bYour\b"), "My"), (re.compile(r"\byour\b"), "my"),
     (re.compile(r"\bYou\b"), "I"),
-    (re.compile(r"(?<=; )you\b"), "I"),  # "...; you escape"
+    # A clause of its own: "...; you escape", "2 points: you learn", "what you carry", "if you can".
+    (re.compile(r"(?:(?<=[;:,] )|(?<=\bwhat )|(?<=\bif )|(?<=\bwhen )|(?<=\bwhile )|(?<=\bas )|(?<=\bthat )"
+                r"|(?<=\buntil )|(?<=\bwhere )|(?<=\bhow )|(?<=\bbecause )|(?<=\band ))you(?= (?!against)[a-z])"), "I"),
     (re.compile(r"\byou\b"), "me"),  # "hits you", "follows you"
 )
+
+_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“])")
+# A roll as the game tells it: what was tried, and its dice (rules/checks.py). The hero writes how it came out.
+_ROLLED = re.compile(r"^(You (?:try to|work) .+?): d20 .* against \d+, "
+                     r"(?:.* )?a (strong success|success at a cost|success|failure)\.$")
+_CAME_TO = {"strong success": "succeed", "success": "succeed", "success at a cost": "succeed, at a cost", "failure": "fail"}
+_BARRED = re.compile(r"^(.+ bars your way(?: and strikes first)?): .+$")
+_SPOKE = re.compile(r"^(.+) answers \([^)]*\)\.$")
+# What the game tells the player and the hero would not write down: prices, practice and points, who comes and goes,
+# what a scene holds, how a try with no rule is told.
+_NOT_THE_HEROS = re.compile(
+    r"^(?:Here: |With you: |Around you: |Paths lead to |Next: |The transaction is complete|You already have |They sell "
+    r"|Points are spent on |The growth tree |You gain \d+ experience|You try it \(|Nothing that is neither here "
+    r"|No wound is mended|.+ arrives\.$|\d+ (?:of the traders here pack up and leave|traders come and set up here)\.$|.+ has something to say about this place\.$|Your .+ practice (?:grows|is full)"
+    r"|The .+ slows you: |.+ is hunting\.$)")
+# A fight's blows: written while it lasts, and left out of the day once it is over.
+_BLOW = re.compile(r"\(\d+ of \d+ left\)| misses | holds its ground\.$|^You hold the rest of your turn|^You raise your guard"
+                   r"|^You reload |^You use | closes on | cuts you off\.$| is jolted out of ")
+_FIGHT_OVER = re.compile(r"\b(?:The|the) fight is over\b|\bthe fight yields you nothing\b")
+_WORD = re.compile(r"^(?:Word comes: )?(.+?):? (?:grows worse|stirs again|is held in check|it eases)\.$")
+JOURNAL_SENTENCES = 16  # the day's last sentences a page holds
 
 
 def _first_person(text: str) -> str:
@@ -475,28 +443,49 @@ def _first_person(text: str) -> str:
     return text
 
 
-def _daily_journal_text(
-    actions: List[str],
-    results: List[str],
-    *,
-    runtime_state: Dict[str, Any],
-    voice: Dict[str, Any],
-) -> str:
-    clean_actions = [_clean_journal_text(value, max_len=220) for value in actions[-6:]]
-    clean_results = [_clean_journal_text(_first_person(_safe_str(value)), max_len=340) for value in results[-6:]]
-    clean_actions = [value for value in clean_actions if value]
-    clean_results = [value for value in clean_results if value]
+def _account(told: str) -> str:
+    """A turn's lines as the hero would keep them, still in the game's "you": the listings, dice and points left out,
+    talk and rolls told by what they came to. "" when there is nothing in them to write down."""
+    kept: List[str] = []
+    for sentence in _SENTENCE.split(_safe_str(told).strip()):
+        rolled, spoke, barred = _ROLLED.match(sentence), _SPOKE.match(sentence), _BARRED.match(sentence)
+        if rolled:
+            sentence = f"{rolled.group(1)}, and {_CAME_TO[rolled.group(2)]}."
+        elif spoke:
+            sentence = f"You speak with {spoke.group(1)}."
+        elif barred:
+            sentence = f"{barred.group(1)}."
+        elif _NOT_THE_HEROS.match(sentence):
+            continue
+        kept.append(sentence)
+    return " ".join(kept)
+
+
+def _day_sentences(results: List[str]) -> List[str]:
+    """The day's sentences in order: each told once, a fight's blows gone once it is over, and of the news of one
+    trouble only the last."""
+    told: List[str] = []
+    for result in results:
+        for sentence in _SENTENCE.split(_account(_safe_str(result))):
+            if not sentence:
+                continue
+            if _FIGHT_OVER.search(sentence):
+                told = [earlier for earlier in told if not _BLOW.search(earlier)]
+            word = _WORD.match(sentence)
+            if word:
+                told = [earlier for earlier in told
+                        if not ((other := _WORD.match(earlier)) and other.group(1) == word.group(1))]
+            if sentence not in told:
+                told.append(sentence)
+    return told
+
+
+def _daily_journal_text(results: List[str], *, voice: Dict[str, Any], to_do: Sequence[str] = ()) -> str:
     paragraphs = [_personality_reflection(voice)]
-    # What happened, as the game decided it, in the hero's words; what was typed only when nothing else was kept.
-    result_text = _sentence_join(clean_results, max_items=5)
-    if result_text:
-        paragraphs.append(result_text)
-    else:
-        paragraphs.append(_sentence_join(clean_actions, max_items=4))
-    next_text = _sentence_join(
-        _quest_progress_lines(runtime_state) + _infer_next_lines(clean_actions, clean_results),
-        max_items=2,
-    )
+    # What happened, as the game decided it, in the hero's words.
+    sentences = [_first_person(value) for value in _day_sentences(results)][-JOURNAL_SENTENCES:]
+    paragraphs.append(_sentence_join(sentences, max_items=JOURNAL_SENTENCES))
+    next_text = _sentence_join([_first_person(_safe_str(value)) for value in to_do], max_items=2)
     if next_text:
         genre = _safe_str(voice.get("genre")).lower()
         if any(token in genre for token in ("science", "sci-fi", "space", "cyber")):
@@ -571,12 +560,13 @@ def advance_campaign_journal_for_turn(
     calendar_snapshot: Dict[str, Any] | None = None,
     player_context: Dict[str, Any] | None = None,
     happened: Dict[str, Any] | None = None,
+    to_do: Sequence[str] = (),
 ) -> Dict[str, Any]:
     """The calendar advanced and the day's player-perspective entry written, as a new calendar and journal
     (``{"campaign_calendar": ..., "player_journal": ...}``): ``runtime_state`` is only read; the turn records what
     comes back as its ``JournalWritten`` change, which the reducer applies. ``happened``: the turn's result where it
     happened, without quest notices (``{"place", "text"}``), what a person's line is told just happened there
-    (real-people.md, 4)."""
+    (real-people.md, 4). ``to_do``: what the hero's quests ask next, which the day's page ends on."""
     kept = campaign_journal_runtime_state({
         key: deepcopy(runtime_state[key]) for key in ("campaign_calendar", "player_journal")
         if isinstance(runtime_state, dict) and isinstance(runtime_state.get(key), dict)
@@ -612,7 +602,7 @@ def advance_campaign_journal_for_turn(
     pending_actions = _safe_list(journal.get("pending_actions"))
     pending_results = _safe_list(journal.get("pending_results"))
     action = _clean_journal_text(action, max_len=300)
-    result = _clean_journal_text(result, max_len=700)
+    result = _clean_journal_text(_account(result), max_len=700)
     if action:
         pending_actions.append(action)
     if result:
@@ -663,10 +653,9 @@ def advance_campaign_journal_for_turn(
             "perspective": "player",
             "voice": voice,
             "text": _daily_journal_text(
-                entry_actions,
                 entry_results,
-                runtime_state=runtime_state,
                 voice=voice,
+                to_do=to_do,
             ),
             "source": "deterministic_daily_player_journal",
         }

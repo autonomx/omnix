@@ -76,6 +76,13 @@ def pay_whole(combat: dict[str, Any]) -> None:
     pay(combat, left(combat))
 
 
+def gives_back(combat: dict[str, Any], amount: int) -> int:
+    """Points given back, never above what the turn began with: how many."""
+    had = left(combat)
+    combat["hero_turn"]["points_left"] = min(most(combat), had + int(amount))
+    return left(combat) - had
+
+
 def blow(combat: dict[str, Any]) -> int:
     """The number of the blow about to be struck, in this turn."""
     turn = combat["hero_turn"]
@@ -88,9 +95,9 @@ def times(combat: Mapping[str, Any], what: str) -> int:
     return int(_d(record(combat).get("used")).get(what) or 0)
 
 
-def count(combat: dict[str, Any], what: str) -> None:
+def count(combat: dict[str, Any], what: str, *, by: int = 1) -> None:
     used = combat["hero_turn"].setdefault("used", {})
-    used[what] = int(used.get(what) or 0) + 1
+    used[what] = int(used.get(what) or 0) + int(by)
 
 
 def landed(combat: dict[str, Any], skill: str) -> None:
@@ -137,5 +144,5 @@ def view(combat: Mapping[str, Any]) -> dict[str, Any]:
             "first": not acted(combat), "end_defence": points.unspent(left(combat), most(combat))} if turn else {}
 
 
-__all__ = ["acted", "begin", "blow", "count", "end", "keep", "landed", "left", "left_words", "most", "parts", "pay",
+__all__ = ["acted", "begin", "blow", "count", "end", "gives_back", "keep", "landed", "left", "left_words", "most", "parts", "pay",
            "pay_whole", "record", "refusal", "times", "view"]

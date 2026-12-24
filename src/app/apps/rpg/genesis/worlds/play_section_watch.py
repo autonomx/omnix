@@ -1,7 +1,7 @@
 """World Forge's draft of who keeps the peace (docs/rpg/design/stealth-and-intrigue.md, section 17; Q-970).
 
 For each settlement with a guard of some group: the group most of them are in, those of its people who guard there, and
-the cells where the first of them works. A town is one row; a district is a row for its first place and one for each
+the cells where the first of them works. A town is one row; a district is a row for its busiest place and one for each
 other place where one of them works. The court stays the author's to name: no lore says who judges.
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from .world_play_sections import Watch, group_ids_of
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
 
 _GUARD = re.compile(r"\b(guard|watch|watchman|constable|sheriff|marshal|patrol)\b", re.IGNORECASE)
-_PEOPLE_MOST, _PLACES_MOST = 8, 4  # those a watch names, and the places a district has a row for beside its first
+_PEOPLE_MOST, _PLACES_MOST = 8, 4  # those a watch names, and the places a district has a row for beside its busiest
 
 
 def guards(canon: Mapping[str, Any], model: Mapping[str, Any], held: Mapping[str, str]) -> list[str]:

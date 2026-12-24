@@ -44,7 +44,7 @@ def in_worlds(*worlds: str, **xfail: str) -> list[Any]:
 
 # The way from each world's opening to a place no one lives, where its creatures are met (encounters.md).
 WILD = {"aurelia": ("go to Starfall Village", "go to Skybridge Pass"), "starter": ("go to Northern Road",),
-        "vesper": ("go to Black Rain Station Interior",)}
+        "vesper": ("go to Slip Nine",)}
 
 BUNDLES = Path(__file__).resolve().parents[4] / "resources/examples/rpg/world-bundles"
 AURELIA = BUNDLES / "aurelia-echoes-beyond-the-gate"

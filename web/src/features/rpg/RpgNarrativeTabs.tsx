@@ -3,6 +3,7 @@ import { VirtualList } from '../../design/VirtualList';
 import { RpgBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
 import { RpgStoryCards, type RpgStoryCard } from './RpgStoryCards';
+import { RpgLifeStoryCards, type RpgLifeStoryCard } from './RpgLifeStoryCards';
 import { RpgUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import type { RpgBestiaryEntry } from './rpgBestiary';
 import { RpgOverheard } from './RpgAroundYou';
@@ -33,6 +34,8 @@ interface RpgNarrativeTabsProps {
   stories?: RpgStoryCard[];
   /** What the world's people are up to, as far as the hero knows (undertakings.md, 12): beside the quests, not quests. */
   undertakings?: RpgUndertakingCard[];
+  /** The stories of people's lives the hero follows, has put aside or saw the end of (life-stories.md, 2). */
+  lifeStories?: RpgLifeStoryCard[];
   recentEvents: string[];
   /** The campaign played: its quests' stories (director-quests.md; the player writes them in the Game Master panel). */
   sessionId?: string;
@@ -74,7 +77,7 @@ const emptyTurnRow: RpgJournalEntryPreview = {
 };
 
 export function RpgNarrativeTabs({
-  bestiary = [], brokers = [], initialTab = 'journal', journalEntries, logEntries, journalDetail, onQuestAction, onStoryChanged, quests = [],
+  bestiary = [], brokers = [], initialTab = 'journal', journalEntries, lifeStories = [], logEntries, journalDetail, onQuestAction, onStoryChanged, quests = [],
   recentEvents, sessionId, stories = [], undertakings = [], worldChanges = emptyWorldChanges,
 }: RpgNarrativeTabsProps) {
   const [activeTab, setActiveTab] = useState<RpgNarrativeTab>(initialTab);
@@ -112,8 +115,9 @@ export function RpgNarrativeTabs({
         <>
           <RpgStoryCards cards={stories} onChanged={onStoryChanged} sessionId={sessionId} />
           <RpgBrokerCards cards={brokers} onRequest={onQuestAction} />
-          {stories.length || brokers.length || undertakings.length ? <h4 className="rpg-quest-section">Quests</h4> : null}
+          {stories.length || brokers.length || undertakings.length || lifeStories.length ? <h4 className="rpg-quest-section">Quests</h4> : null}
           <RpgQuestLog onChanged={onStoryChanged} onQuestAction={onQuestAction} quests={quests} sessionId={sessionId} />
+          <RpgLifeStoryCards cards={lifeStories} onChanged={onStoryChanged} sessionId={sessionId} />
           <RpgUndertakingCards cards={undertakings} onChanged={onStoryChanged} sessionId={sessionId} />
         </>
       ) : null}

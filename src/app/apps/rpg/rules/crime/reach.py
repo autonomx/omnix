@@ -38,10 +38,12 @@ TICK = 10  # an alert's guards take one tick at least
 def on_duty(simulation: Mapping[str, Any], law_id: str, place_id: str, *, leave_out: Sequence[str] = ()
             ) -> list[tuple[int, str]]:
     """The law's watch members of the place's settlement on duty now, nearest first by route minutes from where their
-    day has them (ties to the lower id), up to the band's size: (minutes, npc_id)."""
+    day has them (ties to the lower id), up to the band's size: (minutes, npc_id). From a watch house they are there
+    in seven tenths of the time (building-and-places.md, 10.1)."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
     from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.places import standing
     from app.apps.rpg.rules.wayside import band_size
 
     world = L.world_of(simulation)
@@ -53,6 +55,7 @@ def on_duty(simulation: Mapping[str, Any], law_id: str, place_id: str, *, leave_
         out_of_it |= set(_d(combat.get("participants")))
     minute = L.now(simulation)
     where = routines.whereabouts(simulation, minute)
+    quick = standing.stands_at(simulation, place_id, standing.WATCH_HOUSE)
     found: list[tuple[int, str]] = []
     for row in L.rows(world):
         if L.law_of_row(row) != law_id or L.row_settlement(world, row) != settlement:
@@ -65,7 +68,7 @@ def on_duty(simulation: Mapping[str, Any], law_id: str, place_id: str, *, leave_
             at = getattr(where.get(npc), "location_id", "")
             minutes = L.route_minutes(world, at, place_id) if at else None
             if minutes is not None:
-                found.append((minutes, npc))
+                found.append((-(-minutes * standing.ON_DUTY_K // 1000) if quick else minutes, npc))
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     return sorted(found)[:band_size(level)]
 

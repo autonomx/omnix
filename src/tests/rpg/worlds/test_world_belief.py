@@ -8,7 +8,7 @@ from typing import Any
 
 from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows, polity_rows
 from app.apps.rpg.genesis.worlds.world_play_sections import belief_findings
-from app.apps.rpg.rules.belief.world import checked
+from app.apps.rpg.rules.belief.world import checked, release_findings
 from app.apps.rpg.rules.politics.polities import from_factions
 
 from .test_world_polities import BUNDLES, _aurelia, _market_road, _vesper
@@ -27,7 +27,7 @@ def _findings(canon: dict[str, Any], topology: dict[str, Any]) -> tuple[list[str
 
 def test_the_market_road_keeps_the_hill_and_its_founding_day() -> None:
     canon, topology = _market_road()
-    assert _findings(canon, topology) == ([], [])
+    assert _findings(canon, topology) == ([], ["belief_release:creeds.hill:rites_without_officiants"])
     belief, _refused = checked(canon["belief"], regions=[row["id"] for row in lore_rows(canon, "regions")])
     assert list(belief["creeds"]) == ["hill"]
     assert [day["name"] for day in belief["cultures"]["road-town"]["festivals"]] == ["Founding Day"]
@@ -37,7 +37,8 @@ def test_the_market_road_keeps_the_hill_and_its_founding_day() -> None:
 def test_aurelia_holds_three_creeds_and_two_cultures() -> None:
     canon, topology = _aurelia()
     canon = {**canon, "belief": canon.get("belief") or _play_belief("aurelia-echoes-beyond-the-gate")}
-    assert _findings(canon, topology) == ([], [])
+    assert _findings(canon, topology) == ([], [f"belief_release:creeds.{creed}:rites_without_officiants"
+                                               for creed in ("ashen-oath", "glass-light", "rootbound")])
     belief, _refused = checked(canon["belief"])
     assert sorted(belief["creeds"]) == ["ashen-oath", "glass-light", "rootbound"]
     assert sorted(belief["cultures"]) == ["crownlands", "free-marches"]
@@ -60,6 +61,19 @@ def test_vesper_holds_the_charter_and_a_street_faith() -> None:
     belief, _refused = checked(canon["belief"])
     assert belief["creeds"]["erased-names"]["sanctuary"] is True
     assert [day["name"] for day in belief["cultures"]["undercity"]["festivals"]] == ["Lantern Drift"]
+    # someone of the city leads each creed's rites: a service, a confession and the Charter's oath can be had
+    roles = [str(row.get("role") or "").casefold() for row in lore_rows(canon, "characters")]
+    for creed in belief["creeds"].values():
+        assert any(word in role for word in creed["officiant_roles"] for role in roles), creed["id"]
+
+
+def test_rites_nobody_can_lead_are_a_release_note() -> None:
+    row = {"id": "hill", "name": "The Hill", "kind": "faith", "rites": ["service"],
+           "observance_places": [{"location": "shrine", "primary": True}]}
+    cleaned, _refused = checked({"creeds": [row]}, locations={"shrine": {}})
+    assert release_findings(cleaned) == ["belief_release:creeds.hill:rites_without_officiants"]
+    cleaned, _refused = checked({"creeds": [{**row, "rites": ["offering"]}]}, locations={"shrine": {}})
+    assert release_findings(cleaned) == []  # an offering needs no one
 
 
 

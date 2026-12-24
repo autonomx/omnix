@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.kinship import is_minor
 from app.apps.rpg.foundation.state.changes import (
     CompanionDied,
@@ -33,6 +34,39 @@ MINUTES_PER_TURN = 1
 MORTAL_DIE = 10
 BITE_CHANCE = 25  # percent, once a fight for each of the party a carrier's blow landed on (disease-and-medicine.md, 13)
 SURVIVES_ON = {"win": 3, "flee": 6, "loss": 6}  # on a d10: a win kills 1 in 5, a flight or a loss 1 in 2 (Q-183)
+
+
+def beaten_here(simulation: Mapping[str, Any], definition_id: str) -> str:
+    """The answer to a search of a foe beaten in the hero's last fight, or "" for anything else: what it carried was
+    taken when it fell (``spoils``), so there is nothing to roll for."""
+    combat = _d(_sections.combat_state_of(simulation))
+    if combat.get("active") is True or _s(combat.get("ended_reason")) != "enemy_side_defeated":
+        return ""
+    fallen = next((_s(row.get("name")) for row in map(_d, _d(combat.get("participants")).values())
+                   if _s(row.get("side")) == "enemy" and _s(row.get("definition_id")) == definition_id), "")
+    return f"You took what the {fallen} carried when it fell. There is nothing more to find on it." if fallen else ""
+
+
+JUST_NOW_TURNS = 5  # how long "the debt collector" still means the one lying here
+
+
+def closed(simulation: Mapping[str, Any], combat: dict[str, Any], turn_key: str) -> None:
+    """A fight that ended says when and where, for what is said of its fallen in the turns after it."""
+    if combat.get("active") is not True:
+        combat.update(ended_turn=turn_key, ended_at=routines.hero_location(simulation))
+
+
+def already_down(simulation: Mapping[str, Any], definition_id: str, turn_key: str) -> str:
+    """The answer to a blow at a kind of creature the hero beat here moments ago, or "": it lies there, and another of
+    its kind is only met by hunting for one."""
+    combat = _d(_sections.combat_state_of(simulation))
+    then, now = _s(combat.get("ended_turn")), _s(turn_key)
+    if not (beaten_here(simulation, definition_id) and _s(combat.get("ended_at")) == routines.hero_location(simulation)
+            and then.isdigit() and now.isdigit() and 0 <= int(now) - int(then) <= JUST_NOW_TURNS):
+        return ""
+    fallen = next(_s(row.get("name")) for row in map(_d, _d(combat.get("participants")).values())
+                  if _s(row.get("side")) == "enemy" and _s(row.get("definition_id")) == definition_id)
+    return f"The {fallen} is already down. To fight another of its kind, hunt for one."
 
 
 def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
@@ -202,4 +236,5 @@ def taken_in(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     return changes, MINUTES_PER_TURN, [f"The {'hunters beat' if hunters else 'watch beats'} you down.", *lines]
 
 
-__all__ = ["BITE_CHANCE", "MINUTES_PER_TURN", "MORTAL_DIE", "SURVIVES_ON", "come_round", "defeat", "downed", "lasting", "sickened", "taken_in"]
+__all__ = ["BITE_CHANCE", "JUST_NOW_TURNS", "MINUTES_PER_TURN", "MORTAL_DIE", "SURVIVES_ON", "already_down",
+           "beaten_here", "closed", "come_round", "defeat", "downed", "lasting", "sickened", "taken_in"]

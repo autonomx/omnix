@@ -389,3 +389,105 @@ def test_a_claim_is_matched_by_its_subject_not_its_wording() -> None:
     assert supported("Below lie the Sumps.")  # a name its evidence mentions
     assert not supported("Brother Static pours you a drink.")  # someone the cited evidence is not about
 
+
+def test_what_the_turn_did_to_someone_is_told_in_any_words() -> None:
+    """The outcome's evidence is about those it names: "some of her strength comes back" was refused for "12 health
+    comes back to Ines Okoro", and the player waited for a second telling."""
+    from app.apps.rpg.narration.narrative_engine.claims import _semantic_support
+    from app.apps.rpg.narration.narrative_engine.shadow import runtime_evidence
+
+    people = {"ent:actors:ines-okoro": {"name": "Ines Okoro"}, "ent:actors:brother-static": {"name": "Brother Static"}}
+    evidence = runtime_evidence({
+        "resolved_result": {"outcome_lines": ["You use Triage, and 12 health comes back to Ines Okoro."]},
+        "session": {"simulation_state": {"npc_index": people}, "runtime_state": {
+            "current_scene": {"location_name": "Slip Nine", "summary": "A ferry stage."}}}})
+    turn = next(row for row in evidence if row.evidence_id == "runtime:turn:outcome")
+    assert turn.entity_refs == ("ent:actors:ines-okoro",)
+    keeper = EvidenceRecord(evidence_id="npc:static", authority=AuthorityClass.OBJECTIVE_CANON,
+                            visibility=VisibilityClass.PUBLIC, entity_refs=("ent:actors:brother-static",),
+                            content="Brother Static keeps the bar.")
+
+    def supported(text: str) -> bool:
+        claim = ClaimAssertion(claim_id="c1", text=text, authority=AuthorityClass.CONFIRMED_TURN,
+                               evidence_refs=(turn.evidence_id,), scope="narrator")
+        return _semantic_support(claim, (turn,), (*evidence, keeper))
+
+    assert supported("Ines draws an easier breath as the strain leaves her.")
+    assert supported("On the boards of Slip Nine, the pain eases.")  # where the turn happens
+    assert not supported("Brother Static mends her.")  # someone the turn is not about
+
+
+
+def test_an_outcome_that_names_no_one_is_about_the_hero() -> None:
+    """"The hero used Ping this turn." and "The purchase is refused." were refused, twice, for outcomes that name no
+    one, and the player read the bare line."""
+    from app.apps.rpg.narration.narrative_engine.claims import _semantic_support
+
+    def supported(text: str, outcome: str, authority: AuthorityClass = AuthorityClass.CONFIRMED_TURN) -> bool:
+        turn = EvidenceRecord(evidence_id="runtime:turn:outcome", authority=authority,
+                              visibility=VisibilityClass.PUBLIC, entity_refs=(), content=outcome)
+        nadi = EvidenceRecord(evidence_id="npc:nadi", authority=AuthorityClass.OBJECTIVE_CANON,
+                              visibility=VisibilityClass.PUBLIC, entity_refs=("ent:actors:nadi-vale",),
+                              content="Nadi Vale takes statements.")
+        claim = ClaimAssertion(claim_id="c1", text=text, authority=authority,
+                               evidence_refs=(turn.evidence_id,), scope="narrator")
+        return _semantic_support(claim, (turn,), (turn, nadi))
+
+    ping, poor = "You use Ping. Nothing is hidden here.", "You cannot afford a plain meal: it costs 6 credits."
+    assert supported("The hero used Ping this turn.", ping)
+    assert supported("The purchase is refused.", poor) and supported("No meal is served to you.", poor)
+    assert not supported("Nadi hands over a sealed drive.", ping)  # someone the turn is not about
+    assert not supported("The purchase is refused.", poor, AuthorityClass.RUMOR)  # no outcome: its wording, as before
+
+
+def test_a_block_with_an_empty_quote_mark_is_refused_with_the_reason() -> None:
+    from dataclasses import replace
+
+    block = _block("The east road is muddy but passable.")
+    assert "empty_quote" not in {issue.code for issue in _validate(block).issues}
+    report = _validate(replace(block, metadata={**block.metadata, "empty_quote": True}))
+    assert report.passed is False and "empty_quote" in {issue.code for issue in report.issues}
+
+
+def test_a_name_the_evidence_writes_in_the_possessive_is_named_by_it() -> None:
+    """"... behind the cleaners' office of Black Rain Station" was refused, for evidence that says "behind Black Rain
+    Station's cleaners' office", and the player waited half a minute for another telling."""
+    from app.apps.rpg.narration.narrative_engine.claims import _semantic_support
+
+    def record(ref: str, content: str) -> EvidenceRecord:
+        return EvidenceRecord(evidence_id=f"e:{ref}", authority=AuthorityClass.OBJECTIVE_CANON,
+                              visibility=VisibilityClass.PUBLIC, entity_refs=(ref,), content=content)
+
+    annex = record("ent:places:lost-property-annex", "A sealed annex behind Black Rain Station's cleaners' office.")
+    station = record("ent:places:black-rain-station", "A half-drowned transit station.")
+    claim = ClaimAssertion(claim_id="c1", text="The Annex is behind the cleaners' office of Black Rain Station.",
+                           authority=AuthorityClass.OBJECTIVE_CANON, evidence_refs=(annex.evidence_id,), scope="narrator")
+    assert _semantic_support(claim, (annex,), (annex, station))
+
+
+def test_a_standing_the_writer_made_up_is_no_reason_to_write_again() -> None:
+    from app.apps.rpg.narration.narrative_engine.writer import parse_structured_blocks
+
+    blocks = parse_structured_blocks({"blocks": [{
+        "beat_id": "beat:answer", "sequence": 1, "kind": "dialogue", "purpose": "direct_answer", "speaker_id": "npc:bran",
+        "text": "The east road is muddy.", "claims": [{"claim_id": "c1", "text": "The east road is muddy.",
+                                                       "authority": "member_interjection",
+                                                       "evidence_refs": ["evidence:road"]}]}]}, _plan())
+    assert blocks[0].claims[0].authority is AuthorityClass.PUBLIC_KNOWLEDGE
+
+
+def test_a_claim_that_cites_a_part_of_the_request_is_held_to_its_beats_evidence() -> None:
+    """Two tellings running cited "player_input" and "scene_so_far", and each was written a second time."""
+    from app.apps.rpg.narration.narrative_engine.writer import parse_structured_blocks
+
+    def cited(*refs: str) -> tuple[str, ...]:
+        plan = _plan()
+        blocks = parse_structured_blocks({"blocks": [{
+            "beat_id": "beat:answer", "sequence": 1, "kind": "dialogue", "purpose": "direct_answer",
+            "speaker_id": "npc:bran", "text": "The east road is muddy.",
+            "claims": [{"claim_id": "c1", "text": "The east road is muddy.", "evidence_refs": list(refs)}]}]}, plan)
+        return blocks[0].claims[0].evidence_refs
+
+    assert cited("scene_so_far") == cited() == tuple(_plan().beats[0].evidence_refs)
+    assert cited("player_input", "evidence:road") == ("evidence:road",)
+    assert cited("evidence:made-up") == ("evidence:made-up",)  # still refused by the validator

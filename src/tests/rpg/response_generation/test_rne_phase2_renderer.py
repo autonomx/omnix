@@ -87,3 +87,31 @@ def test_legacy_fields_are_projections_of_canonical_blocks() -> None:
     assert projected["visible_response"]["response_id"] == response.response_id
     assert [row["block_id"] for row in transcript_projection(response)] == ["reaction", "answer"]
     assert [row["speaker_id"] for row in tts_projection(response)] == ["narrator", "npc:bran"]
+
+
+def test_whoever_speaks_is_called_by_name_in_what_is_shown() -> None:
+    from app.apps.rpg.narration.narrative_engine.projections import with_speaker_names
+
+    named = with_speaker_names(
+        _response(_block("answer", 1, BeatKind.DIALOGUE, BeatPurpose.DIRECT_ANSWER, "Not yet.", "ent:actors:ines")),
+        {"ent:actors:ines": "Ines Okoro"})
+    projected = legacy_response_projection(named)
+    assert projected["npc"]["speaker"] == "Ines Okoro"
+    message = projected["visible_response"]["messages"][0]
+    assert (message["speaker"], message["speaker_id"]) == ("Ines Okoro", "ent:actors:ines")
+    assert with_speaker_names(named, {}) is named
+
+
+def test_whoever_the_prose_calls_by_an_id_is_called_by_name() -> None:
+    """The Vesper-9 playthrough: "ent:actors:ines-okoro hangs back by the wall, hungry and thirsty."."""
+    from dataclasses import replace
+
+    from app.apps.rpg.narration.narrative_engine.projections import with_speaker_names
+
+    text = 'npc:ines hangs back. "Not yet," she says to npc:ines-two.'
+    block = replace(_block("scene", 1, BeatKind.NARRATION, BeatPurpose.PHYSICAL_REACTION, text),
+                    metadata={"quotes": [{"speaker_id": "npc:ines", "start": 21, "end": 31}]})
+    [shown] = with_speaker_names(_response(block), {"npc:ines": "Ines Okoro", "npc:bran": "Bran"}).blocks
+    assert shown.text == 'Ines Okoro hangs back. "Not yet," she says to npc:ines-two.'
+    [quote] = shown.metadata["quotes"]
+    assert shown.text[quote["start"]:quote["end"]] == '"Not yet,"'

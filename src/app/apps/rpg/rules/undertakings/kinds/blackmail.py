@@ -34,6 +34,7 @@ def weight(character: Any) -> int:
 
 def known_of(simulation: Mapping[str, Any], npc_id: str) -> list[tuple[str, str]]:
     """(act, doer) for each act they saw, knew a doer of by name and kept quiet about, the doer still free."""
+    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.crime.others import SILENT, acts
 
     found = []
@@ -42,7 +43,7 @@ def known_of(simulation: Mapping[str, Any], npc_id: str) -> list[tuple[str, str]
             if _s(seen.get("npc_id")) != npc_id or _s(seen.get("decision")) not in (*SILENT, "quiet"):
                 continue
             for doer, how in sorted(_d(seen.get("knows")).items()):
-                if how == "name" and doer != npc_id and doer.startswith("npc:") \
+                if how == "name" and doer != npc_id and K.is_person(simulation, doer) \
                         and _s(_d(_d(row.get("doers")).get(doer)).get("state")) == "free":
                     found.append((act_id, doer))
     return found

@@ -9,6 +9,8 @@ import { RpgToldName } from './RpgIntrigueCards';
 import { RpgMapDialog } from './RpgMapDialog';
 import { RpgMapThumbnail, useRpgCardMapChain } from './RpgMapThumbnail';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
+import { RpgPlotsHere } from './RpgPlotsHere';
+import { RpgWorksHere } from './RpgWorksHere';
 import { LOADING_LOCATION } from './rpgUiState';
 import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, RpgPersonHerePreview, RpgSaidOfYouPreview, RpgSessionSummaryPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
@@ -18,7 +20,8 @@ const MAP_ART_SRC = '/rpg/glimmerdeep-pass-map.svg';
 /** The conditions that change what the hero does now; the rest are in the World panel. */
 const NEAR_CONDITIONS: ReadonlySet<string> = new Set(['Weather', 'Temperature', 'Light', 'Hazards']);
 /** How a promise the hero made stands, as a person's memory of it says. */
-const PROMISE_LABELS: Readonly<Record<string, string>> = { open: 'still open', kept: 'kept', broken: 'broken' };
+const PROMISE_LABELS: Readonly<Record<string, string>> = { open: 'still open', kept: 'kept', broken: 'broken',
+  void: 'came to nothing' };
 /** Two arrows pointing out: the icon that opens the interactive map. */
 const EXPAND_ICON = (
   <svg aria-hidden="true" fill="none" focusable="false" height="16" stroke="currentColor" strokeLinecap="round"
@@ -285,6 +288,8 @@ export function RpgWorldRail({
           <p className="rpg-here-said" key={`ails-${person.id}`}>{person.name} is {person.ailing}</p>
         ))}
         {(here.talkTo ?? []).map((person) => <RpgHereAsks key={`asks-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
+        <RpgWorksHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} works={here.works} />
+        <RpgPlotsHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} plots={here.plots} />
         {(here.talkTo ?? []).map((person) => <RpgHereMemories key={`remembers-${person.id}`} person={person} />)}
         {(here.talkTo ?? []).map((person) => <RpgHereHeardOf key={`heard-${person.id}`} person={person} />)}
         <RpgSaidOfYou places={here.saidOfYou} />

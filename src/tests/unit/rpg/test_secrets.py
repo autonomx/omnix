@@ -1,7 +1,9 @@
 """What may be said (rules/secrets.py): a world's secrets stay in their own fields, out of everything shown or sent."""
 from __future__ import annotations
 
-from app.apps.rpg.rules.secrets import public_canon, sayable
+import pytest
+
+from app.apps.rpg.rules.secrets import QuestLine, names_a_secret, public_canon, sayable
 from app.apps.rpg.session.upgrades.hidden_truths import keep_secrets_to_themselves
 
 TRUTH = "Her childhood was assembled from incompatible donors, making her living proof of an illegal experiment."
@@ -80,3 +82,32 @@ def test_what_a_model_reads_of_the_world_has_no_secret_field_or_sentence() -> No
              "description": f"An interchange of dark water. {truth}"}
     assert for_the_model({"location": place}, [truth]) == {"location": {
         "id": "p:station", "name": "Black Rain Station", "description": "An interchange of dark water."}}
+
+
+# -- a line of a quest not come to yet: ordinary talk, kept back ---------------------------------------------------------
+
+BOOK = QuestLine("Key 7 in. No name on it. The book has him on the barge until morning. It stops. He was Juno's son.")
+
+
+@pytest.mark.parametrize("text", [
+    "She keeps the key on a nail by the door.", "He gave no name and paid in coin.", "The tram stops at the seawall.",
+    "Juno has worked that crane for nine years.", "Her son writes when he remembers to.", "A book lay open on the barge."])
+def test_a_word_of_a_quests_short_sentence_is_no_telling(text: str) -> None:
+    """The trial of layers written in play: every draft for another quest of that world with "key", "name", "stops" or
+    "boy" in it was refused as telling a secret, sixteen in all, and none did."""
+    assert not names_a_secret(text, [BOOK]) and sayable(text, [BOOK]) == text
+
+
+@pytest.mark.parametrize("text", [
+    "The log says it plainly: key 7 in.", "The boy they buried was Juno's son.", "He'd have been Juno\u2019s son, then.",
+    "The book puts him on the barge until morning.", "There was a key 7, a book with no name, and then it stops, on the barge."])
+def test_a_quests_line_told_again_is_told(text: str) -> None:
+    assert names_a_secret(text, [BOOK]) and sayable(text, [BOOK]) == ""
+
+
+def test_a_persons_short_secret_is_held_to_every_word_of_it() -> None:
+    """Only a quest's lines are matched so: a secret of the world's keeps the stricter test, whatever is beside it."""
+    secret = "The word is Heronglass."
+    assert names_a_secret("Keep the word: Heronglass.", [secret]) and names_a_secret("Heronglass? A pretty word.", [secret])
+    assert names_a_secret("Heronglass? A pretty word.", [QuestLine(secret), secret])
+    assert not names_a_secret("Heronglass? A pretty word.", [QuestLine(secret)])

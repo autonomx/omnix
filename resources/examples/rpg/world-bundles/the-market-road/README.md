@@ -27,6 +27,8 @@ What its people believe (belief-and-culture.md, section 13; its `belief` block i
 
 Its magic (powers.md; `powers` and `harm_kinds` in `progression-tree.json`): Arcana, whose force, fire, frost and lightning the mage's path throws, with Arcane Dart as its plain power. The creatures of the Icefang are weak to fire and resist cold. It is studied: casting past the pool turns on the caster, and its use is plain to everyone who sees it, but for Detect Magic. What a mage is not born knowing has to be found: Elandra in Glimmerdeep Pass teaches Frost Ward and Fireball, Elara sells the hedge mage's primer that holds both, and Marta in Frost Haven the storm folio that makes an archmage. The rewritten abilities, the teaching and the two writings are Claude's, and wait for the owner's review.
 
+What its people make (professions.md; `professions` in `world.source.json`): smithing, carpentry and healing can each be followed from a first lesson to a master's piece. Elara (the smith), Tomas (a carpenter before he carried loads) and Marta (the healer) teach what they know; the makings of the finer things are in the Watch Armourer's Notes (sold at Elara's stall) and the Bowyer's Pattern Book (Bran's), and Marta teaches her winterheart tincture. Nobody here is a master of a trade, so the last of each is learned alone. Eight things were added for it: a hedging axe, two swords, a longbow, a cordial, the tincture and the two writings. The recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
+
 ## Included content
 
 - 11 places in 5 regions, joined by 11 roads with travel times, from the Rusty Flagon up the trade road to
@@ -43,7 +45,7 @@ Its magic (powers.md; `powers` and `harm_kinds` in `progression-tree.json`): Arc
   squares wide with a reach of two;
 - 15 quests and the story seeds that lead to them, the town's naming the opening hook a new game can choose;
 - *The Missing Guards*, a quest that is a question with another under it (`docs/rpg/design/deep-quests.md`): what
-  happened to the two guards, and then why they wouldn't come back to town. Its two layers, the three spots that can
+  happened to the two guards, and then why they wouldn't trust the town. Its two layers, the three spots that can
   be searched for it (the tack rail, the culvert, the burnt wagon) and Wenna are Claude's, and wait for the owner's
   review. It is `open`: a campaign that lets the storyteller write layers may grow another under it, and that one may
   use what Bran keeps to himself (`may_use`);

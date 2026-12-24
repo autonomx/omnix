@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     CareChanged, CarerPaid, CarerRemoved, ChildBorn, ClosenessChanged, HomeLost, HouseholdOwed, MarriageAsked,
     MarriageEnded, MilestoneReached, PersonProfiled, PurseChanged, RegardChanged, StateChange, StrainCounted,
 )
+from app.apps.rpg.rules.wording import sentence
 
 GRACE_DAYS = 7
 BORN_AT_HOME, BORN_AWAY = 50, 30
@@ -228,10 +229,17 @@ def _stage_start(simulation: Mapping[str, Any], child: str, stage: str, care: Ma
         return since
     brisk = K.born_in_play(simulation, child) and born["exact"] and K.pace(simulation) == "brisk"
     year = K.year_days(simulation)
-    offset = ({"infant": 0, "young_child": K.BRISK_INFANT_DAYS, "adolescent": K.BRISK_YOUTH_DAYS} if brisk else
-              {"infant": 0, "young_child": year * K.INFANT_YEARS,
-               "adolescent": year * int(K.AGES["youth"])}).get(stage, 0)
+    infancy = K.BRISK_INFANT_DAYS if brisk else year * K.INFANT_YEARS
+    offset = {"infant": max(infancy * 2 // 3, infancy - MILESTONE_SPAN),  # no child walks in its first weeks
+              "young_child": infancy,
+              "adolescent": K.BRISK_YOUTH_DAYS if brisk else year * int(K.AGES["youth"])}.get(stage, 0)
     return max(int(born["day"]) + offset, since if not K.born_in_play(simulation, child) else int(born["day"]))
+
+
+def _infancy_left(simulation: Mapping[str, Any], child: str, start: int) -> int:
+    """The days of infancy left at ``start``: an infant's milestones fall inside it."""
+    return next((days for days in range(MILESTONE_SPAN)
+                 if K.stage_of(simulation, child, start + days) != "infant"), MILESTONE_SPAN)
 
 
 def milestones_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]]:
@@ -246,14 +254,16 @@ def milestones_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateC
         stage = K.stage_of(simulation, child, day)
         had = {_s(_d(row).get("kind")) for row in _l(_d(family.get("milestones")).get(child))}
         start = _stage_start(simulation, child, stage, care)
+        span = min(MILESTONE_SPAN, max(1, _infancy_left(simulation, child, start))) if stage == "infant" \
+            else MILESTONE_SPAN
         for kind in MILESTONES.get(stage, ()):
             if kind in had:
                 continue
             when = start + rng_for(_seed(simulation), start, f"family:milestone:{kind}",
-                                   stable_sub_index(child)).randrange(MILESTONE_SPAN)
+                                   stable_sub_index(child)).randrange(span)
             if day >= when:
                 made.append(MilestoneReached(npc_id=child, kind=kind, day=day))
-                lines.append(f"{_name(simulation, child).capitalize()} {MILESTONE_WORDS[kind]}.")
+                lines.append(f"{sentence(_name(simulation, child))} {MILESTONE_WORDS[kind]}.")
     return made, lines
 
 

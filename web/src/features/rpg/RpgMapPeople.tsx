@@ -67,12 +67,14 @@ export function useMapPeople(sessionId: string): ReadonlyMap<string, RpgMapPerso
 }
 
 const MARKER_KINDS: Record<string, string> = {
+  damaged: 'Not whole',
   danger: 'Danger',
   event: 'Something happening',
   npc: 'Person',
   player: 'You',
   quest: 'Quest',
   resource: 'Resource',
+  shut: 'Closed to you',
 };
 
 /** A marker's tooltip, as a place's: who or what it is, and what the player knows of them. */

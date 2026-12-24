@@ -116,11 +116,27 @@ def test_as_many_shots_as_the_points_pay_for_use_as_many() -> None:
     assert len(blows) == 2 and _left(document) == 3
 
 
+def test_a_shot_is_told_as_a_shot_and_a_thrown_axe_as_a_blow() -> None:
+    _, one = _do(_met(_hero("item:bow", ("ammo:arrow", 5))), "attack")
+    assert any(line.startswith("Your shot hits the ") for line in one.lines)
+    _, two = _do(_met(_hero("item:bow", ("ammo:arrow", 5))), "keep_striking")
+    assert any(line.startswith("You shoot at the ") for line in two.lines)
+    _, axe = _do(_met(_hero(("item:axe", 3))), "attack")
+    assert not any("shot" in line or "shoot" in line for line in axe.lines)
+
+
 def test_the_last_few_are_told_once_a_turn() -> None:
     _, turn = _do(_met(_hero("item:bow", ("ammo:arrow", 5))), "keep_striking")
     assert [line for line in turn.lines if "arrow" in line] == ["You have 3 arrows left."]
     _, many = _do(_met(_hero("item:bow", ("ammo:arrow", 9))), "attack")
     assert not [line for line in many.lines if "arrow" in line]
+
+
+def test_as_many_shots_as_the_hero_says() -> None:
+    document, turn = _do(_met(_hero("item:bow", ("ammo:arrow", 9))), "keep_striking", blows=1)
+    assert _left(document) == 8 and turn.open, turn.lines
+    document, _ = _do(_met(_hero("item:bow", ("ammo:arrow", 9))), "attack", blows=2)
+    assert _left(document) == 7
 
 
 def test_keep_striking_stops_at_the_last_shot() -> None:

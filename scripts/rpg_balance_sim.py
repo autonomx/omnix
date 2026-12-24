@@ -454,6 +454,28 @@ def _care_step(session: Mapping[str, Any]) -> tuple[str, set[str]]:
     return "", (stalls | set(healers.known_places(simulation).values())) - {_here(session)}
 
 
+def _set_on(simulation: Mapping[str, Any], creature: Mapping[str, Any]) -> str:
+    """The line that starts a fight with a kind of creature: hunting for another when the last one lies here and no
+    quest wants more, since a blow at it is told that it is down already (rules/combat/aftermath.py)."""
+    from app.apps.rpg.rules.combat.aftermath import beaten_here
+    from app.apps.rpg.rules.combat.meetings import still_wanted
+
+    name, kind = _s(creature.get("name")), _s(creature.get("definition_id"))
+    hunts = beaten_here(simulation, kind) and not still_wanted(simulation, kind)
+    return f"I hunt for another {name}." if hunts else f"I attack the {name}."
+
+
+def _worth_asking(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether asking someone to join comes to anything: they come, or say what they want first. Someone who refuses, or
+    whose terms the hero has heard, is not asked again every turn."""
+    from app.apps.rpg.rules.party.join import join
+
+    asked = join(simulation, npc_id)
+    return bool(asked.changes) and not asked.refused
+
+
+
+
 def _command(session: Mapping[str, Any], turn: int) -> str:
     """The reasonable player's next command."""
     simulation = _d(session.get("simulation_state"))
@@ -578,7 +600,7 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
             places = {_s(place) for place in _l(quest.get("locations"))}
             homes = {place for place in _wild_places(session) if lives_at(simulation, creature, place)}
             if _s(creature.get("name")) and (_here(session) in places or _here(session) in homes):
-                return f"I attack the {_s(creature.get('name'))}."
+                return _set_on(simulation, creature)
             goals.update(places or homes)  # hunted where the quest says, else where it lives (enemies.md, 2)
         elif condition.get("talk"):
             from app.apps.rpg.rules.routines import clock, whereabouts
@@ -599,7 +621,7 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
 
             wanted = _s(condition["companion"])
             here = [npc for npc in present_at(simulation, _here(session), clock(simulation))
-                    if npc not in companions(simulation) and wanted in {"anyone", npc}]
+                    if npc not in companions(simulation) and wanted in {"anyone", npc} and _worth_asking(simulation, npc)]
             if here:
                 name = _s(_d(_d(_world(session).get("npcs")).get(here[0])).get("name"))
                 return f"I ask {name} to join my party."
@@ -610,10 +632,10 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
             return f"go to {_name(session, step)}"
     elif turn % 4 == 0:  # the world's creatures that live here, met now and then (enemies.md, 2)
         level = int(_player(session).get("level") or 1)
-        creatures = sorted(_s(row.get("name")) for row in _living_here(simulation, _here(session))
-                           if _lowest(row) <= level + 2 and _s(row.get("name")))
+        creatures = sorted((row for row in _living_here(simulation, _here(session))
+                            if _lowest(row) <= level + 2 and _s(row.get("name"))), key=lambda row: _s(row.get("name")))
         if creatures:
-            return f"I attack the {creatures[turn // 4 % len(creatures)]}."
+            return _set_on(simulation, creatures[turn // 4 % len(creatures)])
     step = _path_to(session, goals) if goals else ""
     if step:
         return f"go to {_name(session, step)}"

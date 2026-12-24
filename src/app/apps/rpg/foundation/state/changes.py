@@ -44,8 +44,8 @@ from .changes_hero import (
     CampaignEnded, CheckResolved, ConditionsChanged, DefeatRecorded, DeviceUsed, EffectEnded, EffectGained,
     EndedBy as EndedBy, ExperienceGained, Foraged, HeroNameHeard, HotbarChanged, HpChanged, ItemAdded, ItemDropped,
     ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped, LevelReached, MaximumsChanged, NeedsChanged, NeedsSet,
-    PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken, ServiceUsed,
-    SkillProgressed, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
+    PerkUsed, PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken,
+    ServiceUsed, SkillProgressed, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
 )
 from .changes_intrigue import (
     CaptiveFreed, CaptiveLed, CaptiveTaken, CaptiveTold, CaptorsGone, GuiseDropped, GuiseLooked, GuiseMade, GuiseTied,
@@ -59,13 +59,18 @@ from .changes_law import (
     OtherActCommitted, OtherActMoved, OtherDoerMoved, PersonDelivered, PocketTried, Released, ReportMade, StandingLost,
     StandingRecovered, StopMade, StrongboxRolled, StrongboxTaken, VisitChanged, WarnedOff, WatchAlerted, WatchArrived,
 )
+from .changes_crafts import (
+    HandsUsed, OrderMarked, PatternLearned, PieceMade, PieceTakenApart, StandWorked, TradeChanged, TradeLeft,
+    TradesTold,
+)
 from .changes_lives import (
     AspirationLearned, AspirationMoved, ChangesSeen, CharacterChanged, CharacterKept, CharacterNoted,
     CharacterTheft as CharacterTheft, CompanionSaw, CompanionTally as CompanionTally, ConductDeed as ConductDeed,
     ConductMoved, DoubtActed, DoubtAnswered, DoubtRaised, GoodsHeld, HeroPartChanged, HomeMoved, LessonsAgreed,
-    LessonsCounted, LessonsEnded, MeetingsPlanned, MemberChanged, PlanChanged, PrivateHeard, SettlementLeft,
-    SettlementWoke, StepPlanned, StepTaken, TieMoved, TradeLevelMoved, TroubleBegan, TroubleSettled, UndertakingBegan,
-    UndertakingEnded, UndertakingLearned, UndertakingSettled, VentureClosed, VentureOpened, WindowOpened, WorkChanged,
+    LessonsCounted, LessonsEnded, LifeStoriesKept, LifeStoryTold, MeetingsPlanned, MemberChanged, PlanChanged,
+    PrivateHeard, RoadWatched, SettlementLeft, SettlementWoke, StepPlanned, StepTaken, TieMoved, TradeLevelMoved,
+    TroubleBegan, TroubleEased, TroubleSettled, UndertakingBegan, UndertakingEnded, UndertakingLearned,
+    UndertakingSettled, VentureClosed, VentureOpened, WindowOpened, WorkChanged,
 )
 from .changes_party import (
     AffectionChanged, CompanionDied, CompanionEquipped, CompanionFlagged, CompanionGearReturned, CompanionHpChanged,
@@ -73,6 +78,10 @@ from .changes_party import (
     CompanionPicked, CompanionReturned, CompanionWageMissed, MemberNeedsChanged, MemberPowerUsed, PairRegardChanged,
     PartyReacted, PersonFinished, RegardChanged, RomanceEnded, RomanceScene, RomanceStageChanged, UltimatumAnswered,
     UltimatumOpened, YieldedSettled,
+)
+from .changes_places import (
+    BuildingClosed, BuildingGiven, BuildingOpened, BuildingRevised, PlaceCleared, PlaceConditionChanged,
+    PlaceConditionKnown, PlaceRaised,
 )
 from .changes_play import (
     AreaDetailed, BeatAdvanced, BoastTried, ChallengerMet, CombatAdvanced, CombatantHpChanged, CombatEnded,
@@ -129,6 +138,7 @@ StateChange = Annotated[
     | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | AffectionChanged | RomanceStageChanged
     | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
+    | PerkUsed
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | DeedCounted | FactLearned
     | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
@@ -172,10 +182,11 @@ StateChange = Annotated[
     | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
        | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
-       | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened
+       | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened | TroubleEased | RoadWatched
        | TieMoved | MeetingsPlanned | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
-       | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld)
+       | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld | LifeStoriesKept
+       | LifeStoryTold)
     # a deep quest's changes (deep-quests.md, section 8)
     | (QuestionHeard | PushedBack | MarkSeen | OfferMoved)
     | (QuestionOpened | ClueFound | ClueLost | QuestionAnswered | QuestionLost | QuestionLetLie | LooseEndTaken
@@ -193,7 +204,13 @@ StateChange = Annotated[
     # stealth and intrigue's, grouped (stealth-and-intrigue.md, section 16)
     | (GuiseMade | GuiseWorn | GuiseDropped | GuiseTied | GuiseLooked | TakenFor | HeroHid | HeroFound | Overheard
        | HearingSet | HearingMoved | HearingClosed | LieFound | CaptiveTaken | CaptiveTold | CaptiveFreed | CaptiveLed
-       | CaptorsGone | HelpAsked | HelpBrought | HelpSpent),
+       | CaptorsGone | HelpAsked | HelpBrought | HelpSpent)
+    # the world's buildings (building-and-places.md, section 14)
+    | (PlaceConditionChanged | PlaceConditionKnown | PlaceRaised | PlaceCleared)
+    | (BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed)
+    # the hero's trades, grouped (professions.md, section 10)
+    | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
+       | TradesTold),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

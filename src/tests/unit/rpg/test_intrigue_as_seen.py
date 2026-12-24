@@ -25,7 +25,8 @@ RPG = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg"
 # Every reason a rule gives a regard, as the code writes it (section 7, "What the writers write").
 REASONS = {
     A.SEEN_NOW: {"REASON", "reason", "'saw_an_attack'", "'attacked'", "'crime:bribe_refused'", "f'crime:{kind}'",
-                 "f'crime:{change.kind}'", "'crime:warned_off'", "'crime:returned'", "f'gift:{_id(item)}'",
+                 "f'crime:{change.kind}'", "'crime:warned_off'", "'crime:returned'", "'coin_given'", "'talked_down'",
+                 "f'gift:{_id(item)}'",
                  "'stood_aside'", "'helped'", "'found_hiding'", "'followed'", "RESCUED", "TOOK",
                  "f\"minds:{ids['quest_id']}\"", "f'minds:{L.quest_id_of(quest)}'"},
     A.HEROS_OWN: {"'fought_beside'", "'a debt seized'", "'a debt unpaid'", "'collectors sent'", "'marriage_left'",

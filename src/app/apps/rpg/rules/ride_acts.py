@@ -7,6 +7,7 @@ Pure: it reads the campaign and returns changes, or a refusal with the reason.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
@@ -111,20 +112,119 @@ def take(simulation: Mapping[str, Any], ride_id: str) -> Done:
                 [*lines, f"You take back the {_name(row)}."])
 
 
+def does_repairs(simulation: Mapping[str, Any], provider_id: str) -> bool:
+    world = _d(_sections.world_model_of(simulation))
+    return REPAIR_SERVICE in {*(_s(kind) for kind in _l(_d(_d(world.get("providers")).get(provider_id)).get("service_kinds"))),
+                              *(_s(_d(offer).get("service_kind")) for offer in _l(_d(world.get("offers")).get(provider_id)))}
+
+
 def repairer_in(simulation: Mapping[str, Any], settlement: str) -> str:
     """A provider in ``settlement`` who does repairs (its service kinds or offers), by id; "" for none."""
+    from app.apps.rpg.rules.places.condition import closed_providers
+
     world = _d(_sections.world_model_of(simulation))
-    offers = _d(world.get("offers"))
+    closed = closed_providers(simulation)  # nobody mends anything at a place that can't be used
     for provider_id, provider in sorted(_d(world.get("providers")).items()):
         row = _d(provider)
-        kinds = {_s(kind) for kind in _l(row.get("service_kinds"))}
-        kinds |= {_s(_d(offer).get("service_kind")) for offer in _l(offers.get(provider_id))}
-        if REPAIR_SERVICE not in kinds:
+        if provider_id in closed or not does_repairs(simulation, str(provider_id)):
             continue
         if settlement and settlement in (_s(row.get("settlement")),
                                          settlement_of(simulation, _s(row.get("location_id")))):
             return str(provider_id)
     return ""
+
+
+_MENDS = re.compile(r"\b(?:mend|repair|fix)(?:s|ed|ing)?\b", re.I)
+_WHO_MENDS = re.compile(r"\b(?:who|where|any(?:one|body)|some(?:one|body))\b[^.!]*\b(?:mend|repair|fix)(?:s|ed|ing)?\b", re.I)
+
+
+def asks_who_mends(simulation: Mapping[str, Any], text: str) -> bool:
+    """Whether a line asks who could mend the hero's broken ride: "Who around here could mend my e-bike?"."""
+    if not _WHO_MENDS.search(text):
+        return False
+    said = set(re.findall(r"[a-z]+", text.lower()))
+    return any(said & ({"it", "repairs"} | _words_of(row)) for row in _broken_rows(simulation))
+
+
+def _words_of(row: Mapping[str, Any]) -> set[str]:
+    """The words that name a ride: "my e-bike", "my ride"."""
+    return {"ride", "rides", *re.findall(r"[a-z]{3,}", _name(row).lower())}
+
+
+def _broken_rows(simulation: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    from app.apps.rpg.rules.rides import BROKEN, STOLEN, ride_rows
+
+    return [row for row in ride_rows(simulation) if row.get(BROKEN) is True and row.get(STOLEN) is not True]
+
+
+def price_to_mend(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[int, int] | None:
+    """What a repairer of this town asks to mend a broken ride: (a tenth of its price, what bringing it here from
+    where it stands adds: a meal for each walking hour begun); ``None`` when no one can bring it."""
+    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.rides import definition_of, place_of, ride_id_of
+    from app.apps.rpg.rules.ways import walking_minutes_between
+
+    world, here = _d(_sections.world_model_of(simulation)), _here(simulation)
+    fee = max(1, int(definition_of(simulation, ride_id_of(row)).get("price") or 0) // REPAIR_SHARE)
+    parked, settlement, where = _mended_at(simulation), settlement_of(simulation, here), place_of(row)[1]
+    if where == parked:
+        return fee, 0
+    minutes = walking_minutes_between(world, parked, where)
+    if minutes < 0 and settlement:
+        minutes = walking_minutes_between(world, settlement, where)
+    return None if minutes < 0 else (fee, -(-minutes // 60) * median_meal(world))
+
+
+def _mended_at(simulation: Mapping[str, Any]) -> str:
+    """Where a ride mended here is left: the settlement's own place when the hero is in a room, never in the room."""
+    from app.apps.rpg.rules.economy.staples import settlements
+    from app.apps.rpg.rules.ways import indoors
+
+    world, here = _d(_sections.world_model_of(simulation)), _here(simulation)
+    return settlements(world).get(settlement_of(simulation, here), here) if indoors(world, here) else here
+
+
+def mending_offered(simulation: Mapping[str, Any], speaker_id: str, text: str) -> str:
+    """What a repairer the hero speaks to of their broken ride can say of the work: that they do it, for how much, and
+    how long it takes. "" for anyone else, or a line that names no mending."""
+    from app.apps.rpg.rules.economy.trade import coins
+
+    said = set(re.findall(r"[a-z]+", text.lower()))
+    row = next((row for row in _broken_rows(simulation) if _MENDS.search(text) or said & _words_of(row)), None)
+    if row is None or not does_repairs(simulation, speaker_id):
+        return ""
+    price = price_to_mend(simulation, row)
+    if price is None:
+        return f"They mend rides, but no one can bring the {_name(row)} here from where it stands."
+    brought = " to have it brought here and mended" if price[1] else " to mend it"
+    return f"They can mend the hero's {_name(row)}: {coins(sum(price), simulation)}{brought}, and an hour's work."
+
+
+def menders_told(simulation: Mapping[str, Any]) -> str:
+    """Who could mend the hero's broken ride, for a hero who asks: one in this town and what it costs, else one of the
+    people they know of, where they keep their counter. "" when none of their rides is broken."""
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.hero_knowledge import known_entries
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of
+
+    row = next(iter(_broken_rows(simulation)), None)
+    if row is None:
+        return ""
+    world, known = _d(_sections.world_model_of(simulation)), known_entries(simulation)
+    fee = coins(max(1, int(definition_of(simulation, ride_id_of(row)).get("price") or 0) // REPAIR_SHARE), simulation)
+    cost = f"mending the {_name(row)} costs {fee}, and more to have it brought in from far off"
+    if asked := price_to_mend(simulation, row):
+        in_town = f"mending the {_name(row)} costs {coins(sum(asked), simulation)}"
+    else:
+        in_town = cost
+    names = {key: _s(_d(person).get("name")) for key, person in _d(world.get("npcs")).items()}
+    if mender := repairer_in(simulation, settlement_of(simulation, _here(simulation))):
+        return f"{names.get(mender) or 'Someone'} does repairs in this town: {in_town}."
+    for provider_id in sorted(set(_d(world.get("providers"))) & set(known)):
+        place = _s(_d(_d(world.get("providers")).get(provider_id)).get("location_id"))
+        if place in known and names.get(provider_id) and does_repairs(simulation, provider_id):
+            return f"{names[provider_id]} does repairs, at {_place_name(simulation, place)}: {cost}."
+    return "No one you know of does repairs; a town's smith or mechanic would."
 
 
 def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
@@ -134,11 +234,8 @@ def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
     a stolen one is refused until it is found."""
     from app.apps.rpg.foundation.state.changes import PurseChanged, RideMarked, RideMoved
     from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.pricing import median_meal
     from app.apps.rpg.rules.economy.trade import coins, purse as purse_of
-    from app.apps.rpg.rules.economy.staples import settlements
-    from app.apps.rpg.rules.rides import BROKEN, STOLEN, definition_of, place_of, ride_id_of
-    from app.apps.rpg.rules.ways import indoors, walking_minutes_between
+    from app.apps.rpg.rules.rides import BROKEN, STOLEN
     from app.apps.rpg.foundation.state import coin_book as _book
 
     row = _pick(simulation, ride_id, lambda row: row.get(BROKEN) is True, lambda row: row.get(STOLEN) is not True)
@@ -151,19 +248,10 @@ def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
     repairer = repairer_in(simulation, settlement)
     if not repairer:
         return _refused("No one here does repairs; a town's smith or mechanic would.")
-    world = _d(_sections.world_model_of(simulation))
-    fee = max(1, int(definition_of(simulation, ride_id_of(row)).get("price") or 0) // REPAIR_SHARE)
-    where = place_of(row)[1]
-    parked = settlements(world).get(settlement, here) if indoors(world, here) else here  # never in a room
-    recovery = 0
-    if where != parked:
-        minutes = walking_minutes_between(world, parked, where)
-        if minutes < 0 and settlement:
-            minutes = walking_minutes_between(world, settlement, where)
-        if minutes < 0:
-            return _refused(f"No one can bring the {_name(row)} here from where it stands.")
-        recovery = -(-minutes // 60) * median_meal(world)
-    price = fee + recovery
+    parked, asked = _mended_at(simulation), price_to_mend(simulation, row)
+    if asked is None:
+        return _refused(f"No one can bring the {_name(row)} here from where it stands.")
+    recovery, price = asked[1], sum(asked)
     if purse_of(simulation) < price:
         return _refused(f"Mending the {_name(row)} costs {coins(price, simulation)}; you cannot pay it.")
     item = _s(row.get("item_id"))
@@ -207,4 +295,4 @@ def act(simulation: Mapping[str, Any], ride_act: str, ride_id: str, *, days: int
     return _refused("Do you park it here, take it back, fill its tank, keep it hired longer, or have it mended?")
 
 
-__all__ = ["Done", "MINUTES", "act", "park", "repair", "repairer_in", "settlement_of", "take"]
+__all__ = ["Done", "MINUTES", "act", "asks_who_mends", "menders_told", "mending_offered", "park", "repair", "repairer_in", "settlement_of", "take"]

@@ -65,4 +65,4 @@ def _weather_label(snapshot: dict[str, Any]) -> str:
     weather = raw_weather if isinstance(raw_weather := snapshot.get("weather"), dict) else {}
     condition = str(weather.get("condition") or "Not tracked yet")
     intensity = str(weather.get("intensity") or "").strip()
-    return f"{intensity.title()} {condition.title()}".strip()
+    return f"{'Slight' if intensity == 'trace' else intensity.title()} {condition.title()}".strip()

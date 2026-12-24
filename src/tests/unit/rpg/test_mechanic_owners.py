@@ -43,6 +43,8 @@ MECHANIC_OWNERS = {
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
     "let_go": "app.apps.rpg.rules.held_abilities",
     "check": "app.apps.rpg.rules.checks",
+    "burn": "app.apps.rpg.rules.crime.arson",
+    "build": "app.apps.rpg.rules.places.dealings",  # a hand in a building's repair (building-and-places.md, 6.6)
     "settle": "app.apps.rpg.rules.quest.matters",  # a deep quest's ending, let lie, looked into (deep-quests.md)
     "grow": "app.apps.rpg.rules.player.progression", "rewind": "app.apps.rpg.session.turn.rewind",
     "growth_service": "app.apps.rpg.rules.player.services",  # an augment or a respec (ability-trees.md)
@@ -55,6 +57,7 @@ MECHANIC_OWNERS = {
     "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
     "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
     "story_arc": "app.apps.rpg.rules.arc.choices",  # a story thread's Retry, Let it go, Begin, Decline (main-story.md)
+    "life_story": "app.apps.rpg.rules.life_stories.turns",  # a person's story followed, or no longer (life-stories.md)
     "undertaking": "app.apps.rpg.rules.undertakings.finding",  # listening closer to a plan (undertakings.md, 8)
     "work": "app.apps.rpg.rules.economy.livelihood",  # paid work for an employer here (world-economy.md, 13)
     "craft": "app.apps.rpg.rules.economy.crafting",  # an item made from trade goods (world-economy.md, 14)
@@ -86,6 +89,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.word.day",  # held word, releases due, lies exposed (news-and-reputation.md, 13)
                "app.apps.rpg.rules.belief.day",  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
                "app.apps.rpg.rules.health.day",  # illness, injuries and outbreaks (disease-and-medicine.md, 3 and 7)
+               "app.apps.rpg.rules.places.works",  # fires, storms and the work on buildings (building-and-places.md, 6)
+               "app.apps.rpg.rules.places.known",  # what the hero learned of the buildings (building-and-places.md, 3.5)
                "app.apps.rpg.rules.later",  # facts whose day has come (delayed-consequences.md, 3)
                "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 
@@ -122,6 +127,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes",
                       "app.apps.rpg.rules.later",  # what a deed leaves, now or on a later day (delayed-consequences.md)
                       "app.apps.rpg.rules.word.deeds",  # the hero's deeds as word (news-and-reputation.md, 3)
+                      "app.apps.rpg.rules.places.known",  # the buildings the hero saw or heard of (building-and-places.md)
                       # the talk within the hero's earshot, last of all (ambient-talk.md, 8)
                       "app.apps.rpg.rules.ambient_talk")
 
@@ -140,6 +146,7 @@ FOLD_IN_OWNERS = {
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
     "gm_layer": "app.apps.rpg.rules.quest.writing:fold_layer",  # deep-quests.md, 5
+    "gm_life_chapter": "app.apps.rpg.rules.life_stories.telling:fold_chapter",  # life-stories.md, 4
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
     "director_quest": "app.apps.rpg.rules.quest.director:fold_director",
     "population": "app.apps.rpg.rules.population:fold_population",
@@ -188,6 +195,9 @@ CHANGE_WRITES = {
     # the quest it was a clue of, and a thing looked at closely is marked where it is (deep-quests.md, section 8)
     "clue_found": {"quests", "world", "inventory"}, "item_removed": {"inventory", "quests"},
     "sight_seen": {"inventory", "world"},
+    # a building put up or taken down is a place of the world, and a holding on one says whose it is (section 8.3)
+    "place_raised": {"place_works", "world"}, "place_cleared": {"place_works", "world"},
+    "holding_changed": {"economy", "world"},
     # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
     "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
     # what the hero lent comes back to the pack; a companion's illness and hurts go with them and come back
@@ -205,7 +215,7 @@ CHANGE_WRITES = {
     "undertaking_ended": {"undertakings", "economy"}, "venture_opened": {"economy", "world"},
     "venture_closed": {"economy", "world"},
     "hotbar_changed": {"player"},
-    "check_resolved": {"player"},
+    "check_resolved": {"player"}, "perk_used": {"player"},
     "invention_added": {"world", "inventory"},  # an invented item may lie where the hero can pick it up (EV-0)
     "points_spent": {"player"},
     "points_refunded": {"player"},
@@ -339,7 +349,7 @@ HARMLESS = frozenset({
     "work_changed",  # a grown person's work: no rule gives a child a job (undertakings.md, section 4)
     # what the world's people are up to (undertakings.md, section 4): no minor is ever picked or troubled, and a
     # trouble, a stall, a step and a kept character harm no one. ``burgle`` (step 2) is decided again there.
-    "trouble_began", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
+    "trouble_began", "trouble_eased", "road_watched", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
     "venture_closed",
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
     "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",
@@ -356,10 +366,13 @@ HARMLESS = frozenset({
     # what people want from life (npc-lives.md): never a minor's, and no child is taught or told of
     "aspiration_moved", "trade_level_moved", "lessons_agreed", "lessons_counted", "lessons_ended", "aspiration_learned",
     "settlement_left", "changes_seen",
+    # a record of what came about, and its words: neither moves anybody, and no child is followed (life-stories.md, 2)
+    "life_stories_kept", "life_story_told",
     "home_moved", "goods_held", "trail_changed",  # a move and goods held (lives-that-change.md, 3; Q-720): no child moves or holds
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",
+    "pattern_learned",  # who taught the hero how a thing is made (professions.md, 4)
     "guise_looked", "taken_for", "hearing_set", "hearing_moved", "captive_told", "captive_freed", "captive_led", "captors_gone", "help_asked", "help_brought",  # what somebody makes of a look (stealth-and-intrigue.md): it is about the hero
 })
 

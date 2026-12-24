@@ -71,6 +71,8 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
         else:
             row.pop("matter", None)
             row.pop("vetoed", None)
+            if change.decision.get("issue") == "works" and change.decision.get("outcome") in ("passed", "rejected"):
+                row["works_asked"] = change.day  # a public work is asked for once a season (building-and-places.md, 10.2)
             row["legitimacy"] = change.legitimacy
             policies = {scope: dict(value) for scope, value in dict(held.get("policies") or {}).items()
                         if isinstance(value, dict)}

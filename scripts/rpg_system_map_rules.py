@@ -28,6 +28,7 @@ RULE_NODES = [
          "(points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
          "and spoils; what a companion does about their own square on a map (members.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow "
          "pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); "
+         "what the hero's perks do in a fight (fight_perks.py); "
          "abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
          [A + "rules/combat/", A + "rules/ability_use.py", A + "rules/creature_kinds.py", A + "rules/designs.py",
           A + "rules/ecology.py", A + "rules/groups.py", A + "rules/loot.py", A + "rules/ranks.py", A + "rules/wayside.py",
@@ -64,13 +65,14 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_power_learning.py", "src/tests/unit/rpg/test_power_worlds.py",
                 "src/tests/unit/rpg/test_power_workings.py", "src/tests/unit/rpg/test_power_wards.py", "src/tests/unit/rpg/test_ward_checks.py"], docs=["docs/rpg/design/powers.md"]),
     node("economy", "Economy & trade", "rules",
-         "Trade with the people here and the world's markets, prices and quotes, currency, the economy's day, "
+         "Trade with the people here and the world's markets, prices and quotes, how well the roads bring trade to a town "
+         "(access.py: its shops and life_stories/road.py both go by it), currency, the economy's day, "
          "caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
          [A + "rules/economy/"], key_files=[A + "rules/economy/trade.py", A + "rules/economy/markets.py", A + "rules/economy/world.py"],
          tests=["src/tests/unit/rpg/test_trade_rule.py", "src/tests/unit/rpg/test_world_economy.py"],
          docs=["docs/rpg/design/economy.md", "docs/rpg/design/world-economy.md"]),
     node("crime", "Crime & law", "rules",
-         "Stealing, locks and strongboxes, trespass, who notices, the law's record and reach, arrest, bribes, cells, "
+         "Stealing, locks and strongboxes, trespass, setting a building on fire (arson.py), who notices, the law's record and reach, arrest, bribes, cells, "
          "bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: "
          "the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the "
          "market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's "
@@ -88,6 +90,30 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_crime_law.py", "src/tests/unit/rpg/test_intrigue_cells.py",
                 "src/tests/unit/rpg/test_intrigue_law.py"],
          docs=["docs/rpg/design/crime-and-law.md", "docs/rpg/design/stealth-and-intrigue.md"]),
+    node("crafts", "Trades and making", "rules",
+         "The hero's trades (professions.md): trades.py is practice, levels and the day's hours; recipes.py and "
+         "materials.py what a thing is made of and what the pack has for it; making.py and apart.py the two works at a "
+         "station; patterns.py and teachers.py who teaches what, for coin or as a favour; knowing.py what of the world "
+         "the hero knows of and can still come by; asking.py the questions asked before anything is spent; writings.py a plan or manual read; "
+         "parts.py a creature's parts as goods; special.py a material that leaves its mark on a piece; stands.py "
+         "what the ground gives; acts.py every act by name. rules/economy/crafting.py is the turn's door to them, "
+         "rules/interactions/improving.py a piece made a tier better, session/turn/crafts.py the readings and cards, "
+         "edge/api/payloads/trades_view.py the page.",
+         [A + "rules/crafts/", A + "foundation/state/crafts_book.py", A + "foundation/state/changes_crafts.py",
+          A + "foundation/state/reduce_crafts.py", A + "rules/interactions/improving.py", A + "session/turn/crafts.py",
+          A + "session/upgrades/trades.py", A + "edge/api/payloads/trades_view.py",
+          A + "edge/api/feature_routes/rpg_trades_routes.py"],
+         key_files=[A + "rules/crafts/acts.py", A + "rules/crafts/making.py", A + "rules/crafts/trades.py",
+                    A + "rules/crafts/knowing.py", A + "foundation/state/crafts_book.py"],
+         invariants=["Nothing is spent before every question of the work has been agreed to, and only a card agrees.",
+                     "What the hero has never heard of is named by no line, no card and no row of the page.",
+                     "Making never brings back more than went into it: apart gives less than the piece took.",
+                     "At most three trades, ten hours of work and five points of practice a day.",
+                     "What the ground gives is taken once: a stand comes back by the day, and is never read as fuller."],
+         tests=["src/tests/unit/rpg/test_crafts_book.py", "src/tests/unit/rpg/test_crafts_making.py",
+                "src/tests/unit/rpg/test_crafts_turn.py", "src/tests/unit/rpg/test_crafts_page.py",
+                "src/tests/unit/rpg/test_crafts_stands.py", "src/tests/unit/rpg/test_crafts_authoring.py"],
+         docs=["docs/rpg/design/professions.md"]),
     node("intrigue", "Unseen, and as somebody else", "rules",
          "Who the hero is taken for, and what is done out of sight (stealth-and-intrigue.md). seen_as.py answers, for "
          "one person and one moment, whether they see the hero, a covered face or the one a look claims to be; "
@@ -131,7 +157,8 @@ RULE_NODES = [
          "subject's death or fall, and the ruler's daily anathema cause; a polity block's creed and "
          "honours_sanctuary and a bloc's devout mark are kept. Schism (rules/politics/schism.py, 10.3): a "
          "theocratic or sect polity's challenge whose success founds a runtime creed built by code, a break-away "
-         "polity keeping it and the record belief's resolver reads, all politics' state, in one batch.",
+         "polity keeping it and the record belief's resolver reads, all politics' state, in one batch. A question of "
+         "who governs, an office, a sitting, shares or a war is answered from the state (rules/politics/told.py).",
          [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py",
                                              A + "rules/politics/kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
                                              A + "rules/politics/day.py", A + "rules/politics/issues.py",
@@ -141,7 +168,7 @@ RULE_NODES = [
                                              A + "rules/politics/relations.py", A + "rules/politics/corporate.py",
                                              A + "rules/politics/war.py", A + "rules/politics/government.py",
                                              A + "rules/politics/tellings.py", A + "rules/politics/anathema.py",
-                                             A + "rules/politics/schism.py",
+                                             A + "rules/politics/schism.py", A + "rules/politics/told.py",
                                              A + "genesis/forge/world_forge_polities.py",
                                              A + "narration/game_master/telling_call.py"],
          invariants=["With no politics section, every reading equals today's: watch_rows returns the authored rows and "
@@ -358,7 +385,8 @@ RULE_NODES = [
          "meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that "
          "the market's day runs (rules/economy/ventures.py), and burgle: a box in reach, a partner met, the place "
          "looked over, a tool bought, and a night window (rules/undertakings/window.py) the world tick settles at its "
-         "minute, put off once when the hero stands there or a member is away. Who knows whom (rules/acquaintance.py). "
+         "minute, put off once when the hero stands there or a member is away. A plan that was stopped gives back what "
+         "its pot holds and ends with the day (rules/undertakings/ending.py). Who knows whom (rules/acquaintance.py). "
          "How the hero finds out (rules/undertakings/finding.py): six facts kept apart in undertakings.known, a topic "
          "of ambient talk heard out of doors too (lowered voices for a careful lawless pair), listening closer as a "
          "turn of its own mechanic, signs from steps the hero was there for, chatter's cue, and the Journal's card "
@@ -414,6 +442,46 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_undertakings_goods.py",
                 "src/tests/unit/rpg/test_lives_review_goods.py"],
          docs=["docs/rpg/design/undertakings.md", "docs/rpg/design/lives-that-change.md"]),
+    node("life_stories", "One person's life, followed", "rules",
+         "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/"
+         "settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel "
+         "or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. "
+         "Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's "
+         "move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) "
+         "and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change "
+         "says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open "
+         "days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a "
+         "debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and "
+         "later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a "
+         "turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each "
+         "(learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes "
+         "(chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting "
+         "(turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), "
+         "from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain "
+         "words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
+         [A + "rules/life_stories/", A + "foundation/state/life_stories_book.py"],
+         key_files=[A + "rules/life_stories/moves.py", A + "rules/life_stories/road.py", A + "rules/life_stories/causes.py",
+                    A + "rules/undertakings/settled_life.py", A + "rules/undertakings/need.py",
+                    A + "rules/undertakings/giving.py", A + "rules/undertakings/leaves.py",
+                    A + "rules/undertakings/confiding.py", A + "rules/life_stories/record.py",
+                    A + "rules/life_stories/turns.py", A + "rules/life_stories/telling.py",
+                    A + "rules/life_stories/brief.py", A + "rules/life_stories/card.py",
+                    "web/src/features/rpg/RpgLifeStoryCards.tsx"],
+         invariants=["Every rule that asks whether somebody with a settled life may do a thing asks settled_life, and "
+                     "every rule that would move a person asks moves.",
+                     "The hero never gives or lends more for a trouble than is still needed that day.",
+                     "A cause is named only by the change that knows it; none is guessed later.",
+                     "A chapter tells only what the hero has learned, and what they learned or did is never dropped "
+                     "before it is told.",
+                     "A chapter gives the hero no credit and no blame its brief doesn't, and a refused one is asked for "
+                     "again, never replaced by code's words while a model answers."],
+         tests=["src/tests/unit/rpg/test_settled_life.py", "src/tests/unit/rpg/test_life_stories_telling.py", "src/tests/unit/rpg/test_life_stories_moves.py",
+                "src/tests/unit/rpg/test_life_stories_need.py", "src/tests/unit/rpg/test_life_stories_road.py",
+                "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_life_stories_turns.py",
+                "src/tests/unit/rpg/test_life_stories_card.py", "src/tests/unit/rpg/test_lives_ways.py",
+                "src/tests/unit/rpg/test_life_stories_pace.py", "src/tests/unit/rpg/test_confiding.py",
+                "src/tests/rpg/playthrough/test_lives_first_act.py"],
+         docs=["docs/rpg/design/life-stories.md"]),
     node("social_life", "People with each other", "rules",
          "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each "
          "other (household, neighbours by a seeded block of homes, workmates, one creed's services, and kept words: "
@@ -514,6 +582,53 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_health_quarantine.py", "src/tests/unit/rpg/test_health_gates.py",
                 "src/tests/unit/rpg/test_chatter_sickness.py", "src/tests/rpg/playthrough/test_health.py"],
          docs=["docs/rpg/design/disease-and-medicine.md"]),
+    node("places", "Buildings and works", "rules",
+         "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place "
+         "has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, "
+         "lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all "
+         "that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets "
+         "an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and "
+         "authored.py checks an author's section place_works (plots, public works, ruins, names). At each midnight "
+         "works.py's places_day runs after the economy's day: causes.py lets fire, a storming and a siege harm "
+         "buildings (spared.py holds some back), and each week whose task a repair is, is opened as a work with its own "
+         "account in the coin book (economy/works.py its sums, economy/works_day.py its day, state/works_book.py its "
+         "steps). works_told.py puts a work into words. dealings.py is the hero's own hand in it (mechanic build, and "
+         "work for the hours): session/turn/building.py makes the turn and the cards of it. orders.py is a building ordered "
+         "on a plot (plots.py says which are free, session/turn/plots.py finds the free lots on the town's map) or "
+         "ordered down (clearing.py); raising.py makes the place it becomes, midnight.py puts it up or takes it down, "
+         "and world/map_raised.py draws it after the world's own places, so that nothing else moves. standing.py says "
+         "which public works a settlement has and lays them over the economy's model; public_works.py says what a council "
+         "can bear and raises (politics/works_matter.py is its vote), gifts.py is one the hero gives. "
+         "economy/growth.py counts how each settlement's season went and lets its households grow or shrink, laid over the "
+         "economy's model with economy/households.py's figures.",
+         [A + "rules/places/", A + "foundation/state/places_book.py", A + "foundation/state/works_book.py",
+          A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "rules/economy/obligations_day.py",
+          A + "rules/economy/growth.py",
+          A + "session/turn/building.py", A + "session/turn/plots.py", A + "world/map_raised.py",
+          "scripts/rpg_places_sim.py", A + "session/upgrades/place_works.py",
+          A + "world/map_condition.py", A + "edge/api/payloads/places_view.py"],
+         key_files=[A + "rules/places/condition.py", A + "rules/places/known.py", A + "rules/places/authored.py",
+                    A + "rules/places/aftermath.py", A + "rules/places/works.py", A + "rules/places/causes.py",
+                    A + "rules/places/dealings.py", A + "rules/places/orders.py", A + "rules/places/raising.py",
+                    A + "rules/places/standing.py", A + "rules/places/public_works.py", A + "rules/politics/works_matter.py",
+                    A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "foundation/state/places_book.py",
+                    A + "world/map_condition.py"],
+         invariants=["A place with no row is sound; a settlement itself, a gate and a road's end never have one.",
+                     "What the hero does not know is not on a map, a card, a prompt that speaks for them, or a turn's "
+                     "report.",
+                     "A place that shuts or falls while the hero is in it puts them, and whoever is with them, out on "
+                     "the open ground.",
+                     "A work's coin is in the coin book: what goes in or out of its account is conserved.",
+                     "n days in one turn mend and break exactly what the same days one by one do.",
+                     "A building raised in play moves nothing else on any map."],
+         tests=["src/tests/unit/rpg/test_places_condition.py", "src/tests/unit/rpg/test_places_authored.py",
+                "src/tests/unit/rpg/test_places_map.py", "src/tests/unit/rpg/test_places_telling.py",
+                "src/tests/unit/rpg/test_building_works.py", "src/tests/unit/rpg/test_building_causes.py",
+                "src/tests/unit/rpg/test_building_told.py", "src/tests/unit/rpg/test_building_dealings.py",
+                "src/tests/unit/rpg/test_building_orders.py", "src/tests/unit/rpg/test_building_map.py",
+                "src/tests/unit/rpg/test_building_turn.py", "src/tests/unit/rpg/test_public_works.py", "src/tests/unit/rpg/test_growth.py",
+                "src/tests/persistence/test_rpg_world_place_works_integration.py"],
+         docs=["docs/rpg/design/building-and-places.md"]),
     node("conduct", "The hero's conduct, and who noticed", "rules",
          "What the hero's own deeds say of them (conduct-and-character.md, sections 3 to 5). One reader says what the "
          "hero did in a turn from its committed changes (rules/deeds.py; the party's deeds_in is built on it). "

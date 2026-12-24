@@ -117,7 +117,9 @@ def _after(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], d
 def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.social import ties
+    from app.apps.rpg.rules.undertakings.settled_life import settled_lives
 
+    settled = settled_lives(simulation)
     out: list[StateChange] = []
     for npc_id, row in rows(simulation).items():
         state = _s(row.get("state"))
@@ -126,6 +128,11 @@ def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         if not K.alive(simulation, npc_id):  # whatever the cause, what they wanted ends unfulfilled
             out.append(moved(simulation, npc_id, row, day, state="unfulfilled", turn="unfulfilled",
                              cause={"died": True}, until=None))
+            continue
+        if npc_id in settled or "paused" in row:  # a settled life: it waits, its clocks with it (Q-996)
+            if (npc_id in settled) != ("paused" in row):
+                out.append(moved(simulation, npc_id, row, day, state=state,
+                                 turn="paused" if npc_id in settled else "unpaused"))
             continue
         if state == "set_aside":
             if row.get("until") is not None and day >= int(row.get("until") or 0):
@@ -167,7 +174,7 @@ def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, A
     npc_id = next((_s(_d(one).get("npc_id")) for one in _l(undertaking.get("members"))
                    if _s(_d(one).get("role")) == "leader"), "")
     row = N.row_of(simulation, npc_id)
-    if _s(row.get("id")) != aspiration or _s(row.get("state")) in B.ENDED:
+    if _s(row.get("id")) != aspiration or _s(row.get("state")) in B.ENDED or N.paused(simulation, npc_id):
         return []
     if settled.result == "worked" and settled.cause.get("mended") and _s(row.get("wants")) in ("make_peace", "be_forgiven"):
         return [moved(simulation, npc_id, row, day, state="reached", turn="reached", cause={"mended": True})]

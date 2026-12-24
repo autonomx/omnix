@@ -61,6 +61,40 @@ def shows(simulation: Mapping[str, Any], npc_id: str, now: int | None = None) ->
     return _seen(simulation, npc_id, clock(simulation) if now is None else now)
 
 
+def looks_ill(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """How someone is ill to one who looks at them: by the illness's name where that is known, and how it shows."""
+    from app.apps.rpg.rules.health import kits
+    from app.apps.rpg.rules.routines import clock
+
+    said, now = shows(simulation, npc_id), clock(simulation)
+    signs = {kits.symptoms(simulation, _s(course.get("illness"))) for course in C.courses(rows_of(simulation, npc_id))
+             if C.stage(course, now) in SHOWN}
+    return ", ".join([said, *sorted(sign for sign in signs if sign and sign not in said)]) if said else ""
+
+
+def hurts(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """How someone is hurt, as they feel it: their wounds and injuries by name, and how much a member has left; "" for
+    unhurt. Without it one with cracked ribs says they are only bruised."""
+    from app.apps.rpg.rules.health.injuries import INJURIES, open_wound
+    from app.apps.rpg.rules.health.words import condition
+    from app.apps.rpg.rules.party.members import member
+
+    said = []
+    for row in rows_of(simulation, npc_id):
+        kind = _s(row.get("kind"))
+        if open_wound(row):
+            said.append("a deep wound, dressed" if row.get("dressed") is True else "a deep wound nobody has dressed yet")
+        elif kind in INJURIES:
+            said.append(condition(simulation, row, 0).removeprefix("hurt with "))
+        elif kind == "battered":
+            said.append("battered all over")
+    held = _d(member(simulation, npc_id))
+    most, left = int(held.get("max_hp") or 0), int(held.get("hp") or 0)
+    if most and left * 4 <= most:
+        said.append("barely on their feet")
+    return ", ".join(said)
+
+
 def _told_of(simulation: Mapping[str, Any], outbreak_id: str) -> bool:
     from app.apps.rpg.rules.word import state as W
 
@@ -156,4 +190,4 @@ def healer_note(simulation: Mapping[str, Any], pair: Iterable[str]) -> str:
     return ""
 
 
-__all__ = ["HEALER_NOTES", "SHOWN", "Sickness", "healer_note", "shows", "sickness_for"]
+__all__ = ["HEALER_NOTES", "SHOWN", "Sickness", "healer_note", "hurts", "looks_ill", "shows", "sickness_for"]

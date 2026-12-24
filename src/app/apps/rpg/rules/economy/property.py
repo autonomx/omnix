@@ -27,6 +27,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
 from app.apps.rpg.rules.economy.livelihood import Outcome
+from app.apps.rpg.rules.wording import sentence
 
 HELD, ENDED, SOLD, SEIZED = "held", "ended", "sold", "seized"
 RENT, OWN = "rent", "own"
@@ -51,17 +52,26 @@ def holdings(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return {key: _d(row) for key, row in _d(market_trade.book_of(simulation).get(_book.HOLDINGS)).items()}
 
 
-def _place_name(simulation: Mapping[str, Any], market: str) -> str:
-    anchor = _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(market)).get("anchor"))
-    return _s(_d(_d(_world(simulation).get("locations")).get(anchor)).get("name")) or market
+def holding_at(simulation: Mapping[str, Any], place_id: str) -> tuple[str, dict[str, Any]]:
+    """The holding by which the hero owns a building (building-and-places.md, section 9): one held there and not
+    rented; ``("", {})`` for none."""
+    return next(((key, row) for key, row in sorted(holdings(simulation).items())
+                 if place_id and _s(row.get("place_id")) == place_id and _s(row.get("state")) == HELD
+                 and _s(row.get("kind")) not in {ROOM, STAKE} and _s(row.get("tenure")) != RENT), ("", {}))
 
 
 def title(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
-    """A holding as the hero hears it: "your house in Valecourt"."""
+    """A holding as the hero hears it: "your house in Valecourt", or the name its building has."""
     kind = _s(row.get("kind"))
+    if row.get("place_id"):
+        from app.apps.rpg.rules.places.condition import place_name
+
+        name = place_name(simulation, _s(row.get("place_id")))
+        if name:
+            return f"{name}, your {kind} in {market_trade.market_name(simulation, _s(row.get('settlement')))}"
     if kind == STAKE:
         return f"your stake in {_s(row.get('seller_name')) or 'a seller'}"
-    return f"your {kind} in {_place_name(simulation, _s(row.get('settlement')))}"
+    return f"your {kind} in {market_trade.market_name(simulation, _s(row.get('settlement')))}"
 
 
 def day_wage(simulation: Mapping[str, Any], market: str) -> int:
@@ -83,6 +93,37 @@ def _held(simulation: Mapping[str, Any], kind: str, market: str, *, tenure: str 
     return "", {}
 
 
+def owns(simulation: Mapping[str, Any], kind: str, market: str) -> bool:
+    """Whether the hero has a building of ``kind`` of their own there: one of a kind in a settlement."""
+    return bool(_held(simulation, kind, market, tenure=OWN)[0])
+
+
+def usable(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    """Whether a holding can be lived and worked in: one at a place that is shut or ruined can't
+    (building-and-places.md, 3.1); a holding with no place of its own always can."""
+    from app.apps.rpg.rules.places.condition import out_of_use
+
+    return not out_of_use(simulation, _s(row.get("place_id")))
+
+
+def within(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    """Whether the hero is where a holding can be used: in the building it is, or a room of it; anywhere in its
+    settlement for one that is no building on the map (building-and-places.md, 8.3)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.places.condition import building_of
+
+    place = _s(row.get("place_id"))
+    here = routines.hero_location(simulation) if place else ""
+    return not place or place in (here, building_of(simulation, here))
+
+
+def _usable(simulation: Mapping[str, Any], kind: str, market: str) -> tuple[str, dict[str, Any]]:
+    """The first holding of ``kind`` that can be used where the hero stands."""
+    return next(((key, row) for key, row in sorted(holdings(simulation).items())
+                 if _s(row.get("kind")) == kind and _s(row.get("settlement")) == market
+                 and _s(row.get("state")) == HELD and usable(simulation, row) and within(simulation, row)), ("", {}))
+
+
 def _free_id(simulation: Mapping[str, Any], base: str) -> str:
     """``base``, or ``base:<n>`` when a holding or contract by it is already in the book (one bought, sold and bought
     again the same day)."""
@@ -99,17 +140,31 @@ def home_here(simulation: Mapping[str, Any]) -> str:
     """The hero's own place to sleep in the settlement they stand in, as said ("your room in Valecourt"); ""."""
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     for kind in (HOUSE, ROOM):
-        key, row = _held(simulation, kind, market) if market else ("", {})
+        key, row = _usable(simulation, kind, market) if market else ("", {})
         if key:
             return title(simulation, row)
     return ""
 
 
+def home_market(simulation: Mapping[str, Any]) -> str:
+    """The settlement of the hero's own place to sleep, wherever they stand: a house's, else a room's; ""."""
+    return next((_s(row.get("settlement")) for kind in (HOUSE, ROOM) for _, row in sorted(holdings(simulation).items())
+                 if _s(row.get("kind")) == kind and _s(row.get("state")) == HELD), "")
+
+
+def home_place(simulation: Mapping[str, Any]) -> str:
+    """The place of the holding ``home_here`` names, "" for one with none."""
+    market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
+    found = ((_usable(simulation, kind, market) if market else ("", {})) for kind in (HOUSE, ROOM))
+    return next((_s(row.get("place_id")) for key, row in found if key), "")
+
+
 def keeps_here(simulation: Mapping[str, Any]) -> str:
-    """The holding here where the hero keeps things (a house, else a room): its id, ""."""
+    """The holding here where the hero can put things (a house, else a room; never one that is shut or ruined, whose
+    things can only be taken away): its id, ""."""
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     for kind in (HOUSE, ROOM):
-        key, _ = _held(simulation, kind, market) if market else ("", {})
+        key, _ = _usable(simulation, kind, market) if market else ("", {})
         if key:
             return key
     return ""
@@ -124,11 +179,13 @@ def own_stations(simulation: Mapping[str, Any]) -> set[str]:
     if not market:
         return set()
     out: set[str] = set()
-    if _held(simulation, WORKSHOP, market)[0]:
+    if _usable(simulation, WORKSHOP, market)[0]:
         out |= {FORGE, WORKBENCH, TABLE}
-    if _held(simulation, HOUSE, market)[0]:
+    if _usable(simulation, HOUSE, market)[0]:
         out.add(HEARTH)
-    return out
+    from app.apps.rpg.rules.places.rooms import stations_here
+
+    return out | stations_here(simulation, market)
 
 
 def _only_knows(simulation: Mapping[str, Any], seller: str) -> str:
@@ -141,13 +198,22 @@ def _only_knows(simulation: Mapping[str, Any], seller: str) -> str:
     return only_knows(simulation, keeper) if keeper in _present(simulation) else ""
 
 
-def _lodging_here(simulation: Mapping[str, Any]) -> tuple[str, str]:
-    """Someone here who lets rooms: (their provider id, name)."""
+def _lodging_here(simulation: Mapping[str, Any], wanted: str = "") -> tuple[str, str]:
+    """Someone here who lets rooms: (their provider id, name); the one ``wanted`` (them, or a bed they offer) first."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.places.condition import out_of_use
 
     world = _world(simulation)
     location = routines.hero_location(simulation)
-    for provider_id, provider in sorted(_d(world.get("providers")).items()):
+    if out_of_use(simulation, location):
+        return "", ""
+    offers = _d(world.get("offers"))
+
+    def asked(provider_id: str) -> bool:
+        return bool(wanted) and (provider_id == wanted or any(_s(_d(offer).get("offer_id")) == wanted
+                                                              for offer in _l(offers.get(provider_id))))
+
+    for provider_id, provider in sorted(_d(world.get("providers")).items(), key=lambda row: (not asked(row[0]), row[0])):
         provider = _d(provider)
         if _s(provider.get("location_id")) == location and "lodging" in _l(provider.get("service_kinds")):
             return provider_id, _s(provider.get("provider_name")) or provider_id
@@ -155,17 +221,17 @@ def _lodging_here(simulation: Mapping[str, Any]) -> tuple[str, str]:
 
 
 def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", money: str = "",
-        quantity: int | None = None, everything: bool = False) -> Outcome:
-    """The ``own`` mechanic."""
+        quantity: int | None = None, everything: bool = False, lots: Any = ()) -> Outcome:
+    """The ``own`` mechanic. ``lots``: where in town a building bought can stand (``places/plots.Lots``)."""
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     if not market:
         return Outcome(lines=["There is no property or trade to buy into here."], refused=True)
     if action in ("stake", "cash_stake"):
         return _stake(simulation, target_id, money) if action == "stake" else _cash_stake(simulation, target_id)
     if action in ("rent_room", "rent_house"):
-        return _rent(simulation, market, ROOM if action == "rent_room" else HOUSE)
+        return _rent(simulation, market, ROOM if action == "rent_room" else HOUSE, target_id)
     if action.startswith("buy_"):
-        return _buy(simulation, market, action.removeprefix("buy_"))
+        return _buy(simulation, market, action.removeprefix("buy_"), lots, sure=everything)
     if action in ("stock", "margin", "draw"):
         key, row = _held(simulation, STALL, market)
         if not key:
@@ -178,11 +244,11 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
     if action in ("store", "fetch"):
         return _keep(simulation, action, target_id, quantity, everything)
     if action == "sell" or action.startswith("sell_"):  # a holding sold, or a rented one given up, by its kind
-        return _sell(simulation, market, target_id, action.removeprefix("sell").removeprefix("_"))
+        return _sell(simulation, market, target_id, action.removeprefix("sell").removeprefix("_"), sure=everything)
     return Outcome(lines=["What would you do with property here?"], refused=True)
 
 
-def _rent(simulation: Mapping[str, Any], market: str, kind: str) -> Outcome:
+def _rent(simulation: Mapping[str, Any], market: str, kind: str, wanted: str = "") -> Outcome:
     from app.apps.rpg.foundation.state.changes import HoldingChanged, PurseChanged
     from app.apps.rpg.rules.economy.trade import coins, purse
 
@@ -190,7 +256,7 @@ def _rent(simulation: Mapping[str, Any], market: str, kind: str) -> Outcome:
         return Outcome(lines=[f"You own {NAMES[kind]} here already."], refused=True)
     landlord, landlord_name = "", "the town"
     if kind == ROOM:
-        provider_id, landlord_name = _lodging_here(simulation)
+        provider_id, landlord_name = _lodging_here(simulation, wanted)
         if not provider_id:
             return Outcome(lines=["No one here lets rooms."], refused=True)
         if stranger := _only_knows(simulation, provider_id):
@@ -225,37 +291,58 @@ def _business_id(simulation: Mapping[str, Any], market: str) -> str:
     return f"{BUSINESS_PREFIX}{market}:{number}"
 
 
-def _buy(simulation: Mapping[str, Any], market: str, kind: str) -> Outcome:
-    from app.apps.rpg.foundation.state.changes import HolderOpened, HoldingChanged, PurseChanged
+def opened(simulation: Mapping[str, Any], kind: str, market: str, price: int, *, today: int, place_id: str = "",
+           rooms: Any = ()) -> list[Any]:
+    """A house, stall or workshop that becomes the hero's own, bought or built: its holding, and for a stall its
+    business (a retail holder the hero owns, Q-234). ``place_id``: the building it is, when it has one, and the
+    ``rooms`` it has (``places/rooms.py``)."""
+    from app.apps.rpg.foundation.state.changes import HolderOpened, HoldingChanged
+
+    holding_id = _free_id(simulation, f"holding:{kind}:{market}:{today}")
+    record: dict[str, Any] = {"kind": kind, "tenure": OWN, "settlement": market, "state": HELD, "price": price,
+                              "upkeep": max(1, F.share(price, F.UPKEEP_WEEK_K)), "upkeep_to": today, "arrears": 0,
+                              "since": today, **({"place_id": place_id} if place_id else {}),
+                              **({"rooms": list(rooms)} if rooms else {})}
+    if kind != STALL:
+        return [HoldingChanged(holding_id=holding_id, record=record)]
+    business = _business_id(simulation, market)
+    profile = business_profile(simulation, market, holding_id, [], F.MARGIN_K)
+    return [HolderOpened(holder_id=business, holder={"profile": profile, _book.COUNTS: {}}),
+            HoldingChanged(holding_id=holding_id, record={**record, "business": business, "drawn_sold": {}})]
+
+
+def _buy(simulation: Mapping[str, Any], market: str, kind: str, lots: Any = (), *, sure: bool = False) -> Outcome:
+    """A house, stall or workshop bought: an empty building of that kind here before a new one, less what it takes to
+    mend it, which the hero is told of first (building-and-places.md, 9.2)."""
+    from app.apps.rpg.foundation.state.changes import HoldingChanged, PurseChanged
     from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.places import bought
+    from app.apps.rpg.rules.places.plots import being_built
 
     if kind not in (HOUSE, STALL, WORKSHOP):
         return Outcome(lines=["What would you buy: a house, a stall or a workshop?"], refused=True)
     if _held(simulation, kind, market, tenure=OWN)[0]:
         return Outcome(lines=[f"You own {NAMES[kind]} here already."], refused=True)
-    price = price_of(simulation, kind, market)
+    if being_built(simulation, kind, market):
+        return Outcome(lines=[f"You are having {NAMES[kind]} built here already."], refused=True)
+    full = price_of(simulation, kind, market)
+    place, rooms, before, after = bought.place_for(simulation, kind, market, lots)
+    price = max(1, full - bought.repair_cost(simulation, place)) if place and not before else full
     if purse(simulation) < price:
         return Outcome(lines=[f"{NAMES[kind].capitalize()} here costs {coins(price, simulation)}; you have "
                               f"{coins(purse(simulation), simulation)}."], refused=True)
-    today = market_trade.today(simulation)
-    households = _book.households_of(market)
-    holding_id = _free_id(simulation, f"holding:{kind}:{market}:{today}")
-    record: dict[str, Any] = {"kind": kind, "tenure": OWN, "settlement": market, "state": HELD, "price": price,
-                              "upkeep": max(1, F.share(price, F.UPKEEP_WEEK_K)), "upkeep_to": today, "arrears": 0,
-                              "since": today}
-    changes: list[Any] = [PurseChanged(delta_copper=-price, reason=f"bought {NAMES[kind]}", counterparty=households)]
-    if kind == STALL:  # a business: a retail holder the hero owns (Q-234)
-        business = _business_id(simulation, market)
-        record["business"] = business
-        record["drawn_sold"] = {}
-        changes.append(HolderOpened(holder_id=business, holder={"profile": business_profile(simulation, market,
-                                                                                             holding_id, [], F.MARGIN_K),
-                                                                _book.COUNTS: {}}))
-    changes.append(HoldingChanged(holding_id=holding_id, record=record))
+    asked, cards = ("", ()) if sure or before else bought.asked_to_buy(simulation, kind, place, price)
+    if asked:
+        return Outcome(lines=[asked], refused=True, cards=cards)
+    changes = [PurseChanged(delta_copper=-price, reason=f"bought {NAMES[kind]}",
+                            counterparty=_book.households_of(market)), *before,
+               *opened(simulation, kind, market, full, today=market_trade.today(simulation), place_id=place, rooms=rooms),
+               *after]
+    upkeep = next(_int(change.record.get("upkeep")) for change in changes if isinstance(change, HoldingChanged))
     said = {HOUSE: "a place to sleep, cook and keep your things", STALL: "stock it with trade goods and it sells",
             WORKSHOP: "a forge, workbench and table of your own"}[kind]
-    return Outcome(changes, [f"You buy {NAMES[kind]} in {_place_name(simulation, market)} for "
-                             f"{coins(price, simulation)}: {said}. Its upkeep is {coins(record['upkeep'], simulation)} "
+    return Outcome(changes, [f"You buy {NAMES[kind]} in {market_trade.market_name(simulation, market)} for "
+                             f"{coins(price, simulation)}: {said}. Its upkeep is {coins(upkeep, simulation)} "
                              f"a week."])
 
 
@@ -269,6 +356,13 @@ def business_profile(simulation: Mapping[str, Any], market: str, holding_id: str
             "wage": day_wage(simulation, market), "upkeep_day": max(1, upkeep_week // market_trade.week(simulation))}
 
 
+def own_profile(simulation: Mapping[str, Any], business: str) -> dict[str, Any]:
+    """A business's profile as its book keeps it, its place shut or not (building-and-places.md, 3.3)."""
+    book = market_trade.book_of(simulation)
+    return (_d(_book.record(book, business).get("profile"))
+            or quotes.profile(market_trade.model_of(simulation), book, business))
+
+
 def closed_profile(simulation: Mapping[str, Any], row: Mapping[str, Any], *, owner: str = "") -> dict[str, Any] | None:
     """A business's profile once its stall is no longer the hero's: no wage or upkeep; what stock it has left it sells
     off for ``owner`` (its draws go to them), or, with no owner, it sells nothing more. ``None`` for a holding that is
@@ -276,9 +370,20 @@ def closed_profile(simulation: Mapping[str, Any], row: Mapping[str, Any], *, own
     business = _s(row.get("business"))
     if not business:
         return None
-    profile = quotes.profile(market_trade.model_of(simulation), market_trade.book_of(simulation), business)
-    return {**profile, "owner": owner, "wage": 0, "upkeep_day": 0, "closed": True,
+    return {**own_profile(simulation, business), "owner": owner, "wage": 0, "upkeep_day": 0, "closed": True,
             **({} if owner else {"deals": []})}
+
+
+def ended(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], state: str, *, owner: str = "",
+          spent: dict[str, int] | None = None) -> list[Any]:
+    """The one way a holding of the hero's ends, whoever ends it: sold, given up, taken for what is owed on it
+    (``owner`` has it and its business from then on), or its building taken down (building-and-places.md, 9.2). The works
+    on its building end or pass on with it; ``spent`` is what the book's holders paid already in the same go."""
+    from app.apps.rpg.foundation.state.changes import HoldingChanged
+    from app.apps.rpg.rules.places.bought import on_ended
+
+    return [HoldingChanged(holding_id=key, record={**row, "state": state, **({"seized_by": owner} if owner else {})},
+                           profile=closed_profile(simulation, row, owner=owner)), *on_ended(simulation, row, spent)]
 
 
 def _stock(simulation: Mapping[str, Any], market: str, key: str, row: dict[str, Any], target_id: str,
@@ -287,8 +392,7 @@ def _stock(simulation: Mapping[str, Any], market: str, key: str, row: dict[str, 
     from app.apps.rpg.foundation.state.changes import HoldingChanged, ItemRemoved, MarketGoodsMoved
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
-    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
-    goods = _d(model.get("goods"))
+    goods = _d(market_trade.model_of(simulation).get("goods"))
     items = [_d(item) for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation))))
                                      .get("items"))]
     item = next((item for item in items if target_id in (_s(item.get("item_id")), _s(item.get("id")),
@@ -299,7 +403,7 @@ def _stock(simulation: Mapping[str, Any], market: str, key: str, row: dict[str, 
     have = max(1, _int(item.get("qty") or item.get("quantity")))
     units = have if everything or not quantity else min(quantity, have)
     business = _s(row.get("business"))
-    profile = quotes.profile(model, book, business)
+    profile = own_profile(simulation, business)
     deals = [*_l(profile.get("deals")), definition]
     name = _s(item.get("name")) or definition
     return Outcome([ItemRemoved(item_id=_s(item.get("item_id") or item.get("id")), quantity=units,
@@ -318,8 +422,7 @@ def _margin(simulation: Mapping[str, Any], key: str, row: dict[str, Any], quanti
     if quantity is None:
         return Outcome(lines=["What margin would you sell at, from 0 to 40%?"], refused=True)
     margin = max(0, min(F.MARGIN_MOST_K, quantity * 10))
-    profile = quotes.profile(market_trade.model_of(simulation), market_trade.book_of(simulation),
-                             _s(row.get("business")))
+    profile = own_profile(simulation, _s(row.get("business")))
     return Outcome([HoldingChanged(holding_id=key, record=row, profile={**profile, "margin_k": margin})],
                    [f"Your stall now sells at {margin // 10}% over the market's price."])
 
@@ -339,10 +442,10 @@ def business_owes(book: Mapping[str, Any], business: str) -> int:
     return _int(record.get("wage_owed")) + _int(record.get("upkeep_owed"))
 
 
-def _seize_business(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any]) -> list[Any]:
+def _seize_business(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], spent: dict[str, int]) -> list[Any]:
     """A business the council takes for its upkeep: its coin pays what it owes (its hand's wage to the households,
     then the upkeep to the treasury), and the treasury owns it from then on, its stock sold off and drawn to it."""
-    from app.apps.rpg.foundation.state.changes import HoldingChanged, MarketGoodsMoved
+    from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
 
     book = market_trade.book_of(simulation)
     business, settlement = _s(row.get("business")), _s(row.get("settlement"))
@@ -357,8 +460,7 @@ def _seize_business(simulation: Mapping[str, Any], key: str, row: Mapping[str, A
                             "why": f"a stall's {field.removesuffix('_owed')} owed"})
             cash -= paid
     return ([MarketGoodsMoved(transfers=settled)] if settled else []) + [
-        HoldingChanged(holding_id=key, record={**row, "state": SEIZED, "seized_by": payee},
-                       profile=closed_profile(simulation, row, owner=payee))]
+        *ended(simulation, key, row, SEIZED, owner=payee, spent=spent)]
 
 
 def _draw(simulation: Mapping[str, Any], key: str, row: dict[str, Any]) -> Outcome:
@@ -417,70 +519,68 @@ def _keep(simulation: Mapping[str, Any], action: str, target_id: str, quantity: 
     if not places:
         return Outcome(lines=["You keep nothing there." if place else "You have no room or house here to keep things in."],
                        refused=True)
+    from app.apps.rpg.rules.economy import carrying
+
     changes: list[Any] = []
     taken: list[str] = []
+    stays: list[str] = []  # what there is no room for (professions.md, 8.4), each row asked after the ones before it
+    bulk = 0
     for key in places:
         for item in (_d(item) for item in _l(floors.get(key))):
             if target_id and target_id not in (_s(item.get("item_id")), _s(item.get("id"))):
                 continue
-            changes.append(ItemPickedUp(item_id=_s(item.get("item_id") or item.get("id")),
-                                        quantity=max(1, _int(item.get("qty") or item.get("quantity"))), location_id=key))
-            taken.append(_s(item.get("name")))
+            there = max(1, _int(item.get("qty") or item.get("quantity")))
+            units = carrying.fits(simulation, item, there, taken=bulk)
+            if units < there:
+                stays.append(f"{there - units} × {_s(item.get('name'))}")
+            if not units:
+                continue
+            bulk += units * carrying.item_bulk(simulation, item)
+            changes.append(ItemPickedUp(item_id=_s(item.get("item_id") or item.get("id")), quantity=units,
+                                        location_id=key))
+            taken.append(_s(item.get("name")) if units == there else f"{units} × {_s(item.get('name'))}")
+        left = f"You have no room for {', '.join(stays)}, which stays where it is." if stays else ""
         if changes:
-            return Outcome(changes, [f"You take {', '.join(taken)} from {title(simulation, holdings(simulation)[key])}."])
+            return Outcome(changes, [f"You take {', '.join(taken)} from {title(simulation, holdings(simulation)[key])}.",
+                                     *([left] if left else [])])
+    if stays:  # none of the houses here has a thing there is room for
+        return Outcome(lines=[left], refused=True)
     return Outcome(lines=["You keep nothing there by that name."], refused=True)
 
 
-def _sell(simulation: Mapping[str, Any], market: str, target_id: str, kind: str = "") -> Outcome:
-    """A holding here given up (a rented one, no refund) or sold back to the households (``SELL_BACK_K`` of its price,
-    as far as they can pay); a stall's stock goes to the market's sellers at its bid and its takings to the hero."""
-    from app.apps.rpg.foundation.state.changes import HoldingChanged, MarketGoodsMoved, PurseChanged
-    from app.apps.rpg.rules.economy.trade import coins
+def settled(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: dict[str, int]) -> tuple[list[Any], int, int]:
+    """What a holding's business has when the hero ends it, by a sale or with its building (building-and-places.md, 9.4):
+    what it owes is paid from its takings, the rest of them comes to the hero, and its stock goes to the market's sellers
+    at its bid. The changes, the coin that comes, and what the hero pays of its debts past its takings. ``spent`` is what
+    the book's holders, and the hero, paid already in the same go; what they pay here is added to it."""
+    from app.apps.rpg.foundation.state.changes import MarketGoodsMoved, PurseChanged
     from app.apps.rpg.rules.economy.markets import derived_good, good_name
+    from app.apps.rpg.rules.economy.trade import purse
     from app.apps.rpg.rules.interactions.gear_items import make
 
-    held = [(key, row) for key, row in sorted(holdings(simulation).items())
-            if _s(row.get("state")) == HELD and _s(row.get("settlement")) == market and _s(row.get("kind")) != STAKE
-            and (not kind or _s(row.get("kind")) == kind)]
-    # a target names the holding only when it is one (its key or kind); "sell my stall to Bren" aims at a person
-    if target_id in {ROOM, HOUSE, STALL, WORKSHOP, *holdings(simulation)}:
-        held = [(key, row) for key, row in held if target_id in (key, _s(row.get("kind")))]
-    if not held:
-        return Outcome(lines=[f"You hold no {kind} here." if kind else "You hold nothing here to sell."], refused=True)
-    if len(held) > 1:  # never the first by id: a house is not sold for a stall
-        return Outcome(lines=[f"Which: {', '.join(title(simulation, row) for _, row in held)}?"], refused=True)
-    key, row = held[0]
-    if _s(row.get("tenure")) == RENT:
-        return Outcome([HoldingChanged(holding_id=key, record={**row, "state": ENDED})],
-                       [f"You give up {title(simulation, row)}."])
-    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
-    households = _book.households_of(market)
-    value = min(F.share(_int(row.get("price")), F.SELL_BACK_K), _book.cash_of(book, households))
+    model, book, market = market_trade.model_of(simulation), market_trade.book_of(simulation), _s(row.get("settlement"))
     changes: list[Any] = []
-    if value > 0:
-        changes.append(PurseChanged(delta_copper=value, reason=f"sold {title(simulation, row)}", counterparty=households))
     takings = 0
     still_owed: list[tuple[str, int, str]] = []  # what the stall owes past its takings: the owner pays it
     business = _s(row.get("business"))
     if business:
         takings = _book.cash_of(book, business)
         record = _book.record(book, business)
-        settled = []  # its hand's wage and its upkeep still owed, paid from its takings first
+        debts = []  # its hand's wage and its upkeep still owed, paid from its takings first
         for field, payee in (("wage_owed", _book.households_of(market)), ("upkeep_owed", _book.treasury_of(market))):
             payee = payee if _book.part_of(book, payee) else _book.households_of(market)
             owed = _int(record.get(field))
             paid = min(takings, owed)
             if paid > 0:
-                settled.append({"from": business, "to": payee, "amount": paid,
-                                "why": f"a stall's {field.removesuffix('_owed')} owed"})
+                debts.append({"from": business, "to": payee, "amount": paid,
+                              "why": f"a stall's {field.removesuffix('_owed')} owed"})
                 takings -= paid
             if owed > paid:
                 still_owed.append((payee, owed - paid, field.removesuffix("_owed")))
-        if settled:
-            changes.append(MarketGoodsMoved(transfers=settled))
+        if debts:
+            changes.append(MarketGoodsMoved(transfers=debts))
         if takings:
             changes.append(PurseChanged(delta_copper=takings, reason="a stall's takings drawn", counterparty=business))
-        spent: dict[str, int] = {}  # what earlier goods of this sale took from each buyer
         for definition, count in sorted(_d(_d(_book.record(book, business).get(_book.COUNTS)).get(market)).items()):
             units = _int(count)
             if units <= 0:
@@ -508,9 +608,7 @@ def _sell(simulation: Mapping[str, Any], market: str, target_id: str, kind: str 
                                       "name": good_name(_world(simulation), model, definition)})
                 if back is not None:
                     changes.append(back)
-    from app.apps.rpg.rules.economy.trade import purse
-
-    left = purse(simulation) + value + takings  # the purse once the sale is in
+    left = purse(simulation) - spent.get(_book.HERO, 0) + takings  # the purse once this is in
     owed_paid = 0
     for payee, owed, what in still_owed:
         paid = min(left, owed)
@@ -518,11 +616,51 @@ def _sell(simulation: Mapping[str, Any], market: str, target_id: str, kind: str 
             changes.append(PurseChanged(delta_copper=-paid, reason=f"a stall's {what} owed", counterparty=payee))
             left -= paid
             owed_paid += paid
-    changes.append(HoldingChanged(holding_id=key, record={**row, "state": SOLD}, profile=closed_profile(simulation, row)))
+    spent[_book.HERO] = spent.get(_book.HERO, 0) + owed_paid - takings
+    return changes, takings, owed_paid
+
+
+def _sell(simulation: Mapping[str, Any], market: str, target_id: str, kind: str = "", *, sure: bool = False) -> Outcome:
+    """A holding here given up (a rented one, no refund) or sold back to the households (``SELL_BACK_K`` of its price less
+    what it takes to mend it, as far as they can pay); a stall's stock goes to the market's sellers at its bid and its
+    takings to the hero."""
+    from app.apps.rpg.foundation.state.changes import PurseChanged
+    from app.apps.rpg.rules.economy.trade import coins
+
+    held = [(key, row) for key, row in sorted(holdings(simulation).items())
+            if _s(row.get("state")) == HELD and _s(row.get("settlement")) == market and _s(row.get("kind")) != STAKE
+            and (not kind or _s(row.get("kind")) == kind)]
+    # a target names the holding only when it is one (its key or kind); "sell my stall to Bren" aims at a person
+    if target_id in {ROOM, HOUSE, STALL, WORKSHOP, *holdings(simulation)}:
+        held = [(key, row) for key, row in held if target_id in (key, _s(row.get("kind")))]
+    if not held:
+        return Outcome(lines=[f"You hold no {kind} here." if kind else "You hold nothing here to sell."], refused=True)
+    if len(held) > 1:  # never the first by id: a house is not sold for a stall
+        return Outcome(lines=[f"Which: {', '.join(title(simulation, row) for _, row in held)}?"], refused=True)
+    key, row = held[0]
+    if _s(row.get("tenure")) == RENT:
+        return Outcome(ended(simulation, key, row, ENDED),
+                       [f"You give up {title(simulation, row)}."])
+    from app.apps.rpg.rules.places import bought
+
+    asked, cards = bought.asked_to_sell(simulation, key, row, sure)
+    if asked:
+        return Outcome(lines=[asked], refused=True, cards=cards)
+    book, households = market_trade.book_of(simulation), _book.households_of(market)
+    value = min(max(0, F.share(_int(row.get("price")), F.SELL_BACK_K)
+                    - bought.repair_cost(simulation, _s(row.get("place_id")))), _book.cash_of(book, households))
+    spent: dict[str, int] = {households: value, _book.HERO: -value}  # what each has paid already in this sale
+    changes: list[Any] = []
+    if value > 0:
+        changes.append(PurseChanged(delta_copper=value, reason=f"sold {title(simulation, row)}", counterparty=households))
+    settling, takings, owed_paid = settled(simulation, row, spent)
+    changes += settling
+    closing = ended(simulation, key, row, SOLD, spent=spent)
+    changes += closing
     return Outcome(changes, [f"You sell {title(simulation, row)} for {coins(value, simulation)}"
                              + (f", and take {coins(takings, simulation)} from its takings and stock" if takings else "")
                              + (f"; you pay the {coins(owed_paid, simulation)} it owed for its hand and upkeep"
-                                if owed_paid else "") + "."])
+                                if owed_paid else "") + ".", *bought.told(closing, simulation)])
 
 
 def worth_of(simulation: Mapping[str, Any], holder: str) -> int:
@@ -660,9 +798,13 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
 
     if not market_trade.active(simulation):
         return [], []
+    from app.apps.rpg.rules.places.bought import told
+    from app.apps.rpg.rules.places.condition import out_of_use
+
     today = market_trade.today(simulation)
     book = market_trade.book_of(simulation)
     money = purse(simulation)
+    spent: dict[str, int] = {}
     changes: list[Any] = []
     lines: list[str] = []
     for key, row in sorted(holdings(simulation).items()):
@@ -670,7 +812,7 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             continue
         if _s(row.get("tenure")) == RENT:
             if today >= _int(row.get("paid_to")):
-                changes.append(HoldingChanged(holding_id=key, record={**row, "state": ENDED}))
+                changes += ended(simulation, key, row, ENDED)
                 lines.append(f"The rent on {title(simulation, row)} has run out; it is no longer yours.")
             continue
         business = _s(row.get("business"))
@@ -684,11 +826,12 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             # and only upkeep unpaid four weeks loses it (a wage owed is settled when it is sold)
             record = _book.record(book, business)
             upkeep_left = _int(record.get("upkeep_owed")) - max(0, cash + pay - _int(record.get("wage_owed")))
-            upkeep_day = _int(quotes.profile(market_trade.model_of(simulation), book, business).get("upkeep_day"))
+            upkeep_day = _int(own_profile(simulation, business).get("upkeep_day"))
             if upkeep_left >= F.ARREARS_WEEKS * market_trade.week(simulation) * max(1, upkeep_day):
-                changes += _seize_business(simulation, key, row)
-                lines.append(f"The council takes {title(simulation, row)}, with its stock and takings: its upkeep is "
-                             f"{F.ARREARS_WEEKS} weeks unpaid.")
+                taken = _seize_business(simulation, key, row, spent)
+                changes += taken
+                lines += [f"The council takes {title(simulation, row)}, with its stock and takings: its upkeep is "
+                          f"{F.ARREARS_WEEKS} weeks unpaid.", *told(taken, simulation)]
                 continue
             money -= pay
             if pay:
@@ -698,6 +841,10 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             continue
         weeks = (today - _int(row.get("upkeep_to"))) // market_trade.week(simulation)
         if weeks <= 0:
+            continue
+        paid_to = _int(row.get("upkeep_to")) + weeks * market_trade.week(simulation)
+        if _s(row.get("place_id")) and out_of_use(simulation, _s(row.get("place_id"))):  # nothing to keep up meanwhile
+            changes.append(HoldingChanged(holding_id=key, record={**row, "upkeep_to": paid_to}))
             continue
         due = weeks * _int(row.get("upkeep")) + _int(row.get("arrears"))
         pay = min(due, money)
@@ -709,14 +856,66 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             changes.append(PurseChanged(delta_copper=-pay, reason=f"upkeep: {title(simulation, row)}",
                                         counterparty=payee))
         arrears = due - pay
-        record = {**row, "upkeep_to": _int(row.get("upkeep_to")) + weeks * market_trade.week(simulation), "arrears": arrears}
-        if arrears >= F.ARREARS_WEEKS * _int(row.get("upkeep")):
-            record = {**record, "state": SEIZED, "seized_by": payee}  # (not a business: it pays its own upkeep)
-            lines.append(f"The council takes {title(simulation, row)}: its upkeep is {F.ARREARS_WEEKS} weeks unpaid.")
-        elif arrears:
+        record = {**row, "upkeep_to": paid_to, "arrears": arrears}
+        if arrears >= F.ARREARS_WEEKS * _int(row.get("upkeep")):  # (not a business: it pays its own upkeep)
+            taken = ended(simulation, key, record, SEIZED, owner=payee, spent=spent)
+            changes += taken
+            lines += [f"The council takes {title(simulation, row)}: its upkeep is {F.ARREARS_WEEKS} weeks unpaid.",
+                      *told(taken, simulation)]
+            continue
+        if arrears:
             lines.append(f"You owe {coins(arrears, simulation)} in upkeep on {title(simulation, row)}.")
         changes.append(HoldingChanged(holding_id=key, record=record))
     return changes, lines
+
+
+def for_sale_here(simulation: Mapping[str, Any]) -> list[str]:
+    """What a house, a stall and a workshop would cost where the hero stands, with their upkeep, and the rent of a room
+    or a house. No seller lists them (they are the settlement's), so they were bought without a price ever told."""
+    from app.apps.rpg.rules.economy.trade import coins
+
+    market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
+    if not market:
+        return ["There is no property to be had here: it is bought in a settlement with a market."]
+    use = {HOUSE: "to sleep, cook and keep things in", STALL: "to stock with trade goods, which it sells for you",
+           WORKSHOP: "with a forge, a workbench and a table"}
+    rows = []
+    for kind in (STALL, HOUSE, WORKSHOP):
+        price = price_of(simulation, kind, market)
+        upkeep = max(1, F.share(price, F.UPKEEP_WEEK_K))
+        rows.append(f"{NAMES[kind]} {use[kind]}, {coins(price, simulation)} and {coins(upkeep, simulation)} a week in upkeep"
+                    + (" (you own one)" if _held(simulation, kind, market, tenure=OWN)[0] else ""))
+    where = market_trade.market_name(simulation, market)
+    rent = [f"a house for {coins(price_of(simulation, HOUSE, market, rent=True), simulation)} a month"]
+    if _lodging_here(simulation)[0]:
+        rent.insert(0, f"a room for {coins(price_of(simulation, ROOM, market, rent=True), simulation)} a week")
+    return [f"To buy in {where}: {'; '.join(rows)}. To rent: {'; '.join(rent)}."]
+
+
+def _goods_name(simulation: Mapping[str, Any], definition: str) -> str:
+    row = _d(_d(market_trade.model_of(simulation).get("goods")).get(definition))
+    return _s(row.get("name")) or definition.rpartition(":")[2].replace("_", " ").replace("-", " ")
+
+
+def _kept_going(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """What a place owned costs, and for a stall what is on it and in its till."""
+    from app.apps.rpg.rules.economy.trade import coins
+
+    said = f"upkeep {coins(_int(row.get('upkeep')), simulation)} a week"
+    if owed := _int(row.get("arrears")):
+        said += f", {coins(owed, simulation)} of it owed"
+    business = _s(row.get("business"))
+    if not business:
+        return said
+    book = market_trade.book_of(simulation)
+    counts = _d(_d(_book.record(book, business).get(_book.COUNTS)).get(_s(row.get("settlement"))))
+    stock = ", ".join(f"{_int(count)} {_goods_name(simulation, key)}" for key, count in sorted(counts.items())
+                      if _int(count) > 0)
+    sold = ", ".join(f"{count} {_goods_name(simulation, key)}" for key, count in sold_since(simulation, row).items())
+    margin = _int(quotes.profile(market_trade.model_of(simulation), book, business).get("margin_k")) // 10
+    return (f"{said} and a hand's wage while it has stock, both from its takings; stocked with {stock or 'nothing'}, sold "
+            f"at {margin}% over the market's price; it has sold {sold or 'nothing'} since you last drew; "
+            f"{coins(_book.cash_of(book, business), simulation)} in its till")
 
 
 def holdings_told(simulation: Mapping[str, Any]) -> list[str]:
@@ -728,15 +927,17 @@ def holdings_told(simulation: Mapping[str, Any]) -> list[str]:
         if _s(row.get("state")) != HELD:
             continue
         if _s(row.get("kind")) == STAKE:
-            out.append(f"{title(simulation, row).capitalize()}: worth {coins(sum(stake_value(simulation, row)), simulation)} "
+            out.append(f"{sentence(title(simulation, row))}: worth {coins(sum(stake_value(simulation, row)), simulation)} "
                        f"(you put in {coins(_int(row.get('stake')), simulation)}).")
         elif _s(row.get("tenure")) == RENT:
-            out.append(f"{title(simulation, row).capitalize()}, rented until day {_int(row.get('paid_to')) + 1}.")
+            out.append(f"{sentence(title(simulation, row))}, rented until day {_int(row.get('paid_to')) + 1}.")
         else:
-            out.append(f"{title(simulation, row).capitalize()}, owned.")
+            out.append(f"{sentence(title(simulation, row))}, owned: {_kept_going(simulation, row)}.")
     return out
 
 
 __all__ = ["ACTIONS", "BUSINESS_PREFIX", "ENDED", "HELD", "HOUSE", "OWN", "RENT", "ROOM", "SEIZED", "SOLD", "STAKE",
-           "STALL", "WORKSHOP", "act", "business_profile", "closed_profile", "day_wage", "holdings", "holdings_told", "home_here", "keeps_here",
-           "own_stations", "price_of", "property_turn", "sold_since", "stake_value", "title", "worth_of"]
+           "STALL", "WORKSHOP", "act", "business_profile", "closed_profile", "day_wage",
+           "ended", "for_sale_here", "holdings", "holdings_told", "holding_at", "home_here", "home_place",
+           "keeps_here", "opened", "own_profile", "own_stations", "owns", "price_of", "property_turn", "settled",
+           "sold_since", "stake_value", "title", "usable", "within", "worth_of"]

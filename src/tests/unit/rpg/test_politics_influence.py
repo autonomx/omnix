@@ -255,3 +255,51 @@ def test_one_person_fills_one_office_on_a_day() -> None:
     filled = [change.holder for change in U.fill(_sim(document), COUNCIL, _day(document))
               if change.office_id in ("office:a", "office:b")]
     assert len(filled) == 2 and filled[0] != filled[1]
+
+
+def test_what_the_hero_rolls_in_politics_is_a_die_the_play_screen_can_show() -> None:
+    """A petition was saved and then answered with a server error: its roll was no die of the play screen's."""
+    from app.apps.rpg.narration.presentation.turn_outcome import DiceRoll
+
+    document = _short(_governed(), 2)
+    target = next(offer for offer, _ in H.choices(_sim(document)) if ":petition:" in offer)
+    for natural, result in ((20, "success"), (1, "failure")):
+        with patch("app.apps.rpg.foundation.core.d20.deterministic_roll", return_value=natural):
+            acted = H.act(_sim(document), target, turn_key="5", day=_day(document))
+        [die] = [DiceRoll(**row) for row in acted.rolls]
+        assert (die.natural, die.against, die.result) == (natural, H.AGAINST, result) and die.label.startswith("Petition")
+        assert acted.lines[0].startswith("You petition ") and bool(acted.changes) is (natural == 20)
+    with patch("app.apps.rpg.rules.economy.trade.purse", return_value=10 ** 6):
+        bribed = H.act(_sim(_sitting_on(document)), f"politics:bribe:{COUNCIL}:npc:bran", turn_key="5", day=_day(document))
+    assert [DiceRoll(**row).label.split(" ")[0] for row in bribed.rolls] == ["Bribe"]
+    waiting = reduce(document, [c.PoliticalActDone(polity_id=COUNCIL, act="petition", subject="unrest", day=_day(document))])[0]
+    with patch("app.apps.rpg.foundation.core.d20.deterministic_roll", return_value=20):
+        assert "in place of your petition on " in H.act(_sim(waiting), target, turn_key="6", day=_day(document)).lines[1]
+
+
+def test_a_petition_is_on_the_matter_the_line_names() -> None:
+    """ "About the food shortages" was put as a petition on the treasury, the nearest on offer, and nothing said so."""
+    document = _short(_governed(), 2)
+    simulation, day = _sim(document), _day(document)
+    shown = next(offer for offer, _ in H.choices(simulation) if offer.endswith(":scarcity"))
+    head = shown.rpartition(":")[0]
+    assert H.petition_meant(f"{head}:treasury", "I petition Bran about the food shortages") == shown
+    assert H.petition_meant(shown, "I petition Bran to do something") == shown
+    assert H.petition_meant(f"politics:back:{COUNCIL}:x:npc:bran", "I back him over the food shortages").endswith("npc:bran")
+    with patch("app.apps.rpg.foundation.core.d20.deterministic_roll", return_value=20):
+        refused = H.act(simulation, f"{head}:beasts", turn_key="5", day=day)
+        assert refused.refused and "counts the beasts as no pressing matter now" in refused.lines[0]
+        assert "the shortage" in refused.lines[0] and not refused.changes
+        with patch.object(H, "PETITIONS_SHOWN", 1), patch.object(H.I, "signals", return_value={"scarcity": 90, "crime": 5}):
+            assert H.act(simulation, f"{head}:crime", turn_key="5", day=day).changes[0].subject == "crime"  # not shown, yet pressing
+
+
+def test_a_post_asked_for_of_its_giver_is_taken() -> None:
+    """ "Would you give me the post?" was talk: the union's coordinator said no, and gave it a line later."""
+    post = "politics:serve:p:office:steward"
+    for text in ("Juno, I hear the union has no cargo steward. Would you give me the post?", "May I take the office?",
+                 "Could I serve as your steward?"):
+        assert H.office_asked_for(post, text), text
+    for text in ("What would the post ask of me?", "Who would give me the post?", "How could I take the office?"):
+        assert not H.office_asked_for(post, text), text
+    assert not H.office_asked_for("politics:petition:p:food", "Would you give them food?")

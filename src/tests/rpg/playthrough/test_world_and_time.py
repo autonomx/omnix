@@ -69,13 +69,14 @@ def test_skill_practice_fills_a_rank_that_a_point_buys(launch, world) -> None:
     skill = play.player_state()["skills"][skill_id]
     assert skill["level"] == 0 and skill["practiced"] == 1 and skill["xp"] == 0 and skill["xp_to_next"] == 100
     assert f"Your {name} practice is full: a point now buys rank 1." in play.model.told()
-    full = play.turn(f"Practice {name.lower()} with a careful training drill.")  # a full bar waits for its point
-    assert full["visible_response"]["plain_text"] == f"Your {name} practice is full: a point buys its next rank."
+    play.turn(f"Practice {name.lower()} with a careful training drill.")  # the next bar fills while the rank waits
+    assert play.player_state()["skills"][skill_id]["xp"] == 5
     session = load_session(play.session_id)
     session["simulation_state"]["player_state"]["unspent_points"] = 1  # a level's point
     save_session(session, compact=False)
     play.turn(f"put a point in {name}")
-    assert play.player_state()["skills"][skill_id]["level"] == 1 and play.player_state()["unspent_points"] == 0
+    skill = play.player_state()["skills"][skill_id]
+    assert skill["level"] == 1 and skill["xp"] == 5 and play.player_state()["unspent_points"] == 0  # the bar is kept
     assert play.public()["player"]["skills"][skill_id]["level"] == 1  # the sheet shows it
 
 
@@ -215,7 +216,8 @@ def test_a_worlds_atlas_is_proposed_from_its_lore_previewed_and_adopted(launch, 
     base = f"/api/rpg/sessions/{play.session_id}"
     before = play.client.get(f"{base}/maps/world:generated:atlas").json()["definition_revision"]
     state = play.client.get(atlas).json()
-    assert state["adopted"] is None and state["proposal"] is None and state["derived"]["regions"]
+    assert state["adopted"]["art_style"] == "village"  # the atlas the world comes with (building-and-places.md, 12)
+    assert state["proposal"] is None and state["derived"]["regions"]
 
     def unavailable(digest):
         raise map_atlas_authoring.AtlasProposalUnavailable("no_route")
@@ -319,7 +321,8 @@ def test_a_wizard_campaign_without_world_forge_sets_out_in_the_starter_world(lau
 
 
 def test_a_city_worlds_places_open_their_own_maps(launch) -> None:
-    """Vesper-9 is one city: its regions are districts and its places venues, with no towns. Its maps are drawn in
+    """Vesper-9 is one city: its regions are districts and its places venues, but for one street that is a town of its own
+    (Lantern Street, so its author's atlas says). Its maps are drawn in
     its own style from its lore (it was a village of nameless landmarks, with an opening's rooms in a region named
     "World"), and each venue opens its own map once the hero has been in it (owner report, 2026-12-05)."""
     play = launch("vesper", opening="last-call")
@@ -330,8 +333,9 @@ def test_a_city_worlds_places_open_their_own_maps(launch) -> None:
                      "interior:generated:ent:places:undertone"]
     world = play.client.get(f"{base}/maps/world:generated:atlas").json()["definition"]
     assert world["art_style"] == "cyber"
-    assert all(item["child_map_id"].startswith("region:generated:ent:regions:") for item in world["objects"]
-               if item.get("child_map_id"))
+    opens = [item["child_map_id"] for item in world["objects"] if item.get("child_map_id")]
+    assert [key for key in opens if not key.startswith("region:generated:ent:regions:")] == [
+        "settlement:generated:ent:places:lantern-street"]
     district = play.client.get(f"{base}/maps/region:generated:ent:regions:sump-levels").json()["definition"]
     child = {item.get("location_id"): item.get("child_map_id") for item in district["objects"]}
     assert child["ent:places:saint-voltage-market"] == market and "ent:places:undertone:interior" in child

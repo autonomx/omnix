@@ -147,7 +147,9 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
     secrets = list(secrets_held(world.get("npcs")))
     wanted = max(1, min(TOP_UP_MOST, room_for(simulation, region_id),
                         TOP_UP_BELOW - len(kinds_at_band(simulation, region_id))))
-    places = {place_id: {key: _d(row).get(key) for key in ("name", "description")}
+    from app.apps.rpg.rules.places.telling import place_read
+
+    places = {place_id: place_read(simulation, place_id, row)
               for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == region_id
               and not _d(row).get("hidden")}
     context = {"WANTED": wanted, "WORLD": _palette(simulation), **design_context(document, region_id),

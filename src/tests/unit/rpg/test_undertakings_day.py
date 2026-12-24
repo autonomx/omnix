@@ -59,7 +59,8 @@ def test_the_hero_does_it_with_them_takes_the_agreed_share_and_the_law_would_cal
     _done(monkeypatch)  # scenario 10
     document = _apply(_ready(), [c.WindowOpened(undertaking_id=U, how="part", minute=START)])
     done = _move(document, "act")
-    assert not done.refused and done.lines[0].startswith("It is done")
+    assert not done.refused and done.lines[0].startswith("It is done, the break-in at ")
+    assert "Miri Kestrel's strongbox. It has not been shared out yet." in done.lines[0]
     there = [change.did for change in done.changes if isinstance(change, c.HeroPartChanged)]
     assert there == [{"move": "there", "act": f"act:{U}", "coins": 80}]
     [mine] = [change for change in done.changes if isinstance(change, c.ActCommitted)]

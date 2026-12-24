@@ -1,7 +1,7 @@
 """What the narrative writer is told of the scene so far and of the moment (docs/rpg/design/scene-prose.md, 1)."""
 from __future__ import annotations
 
-from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why
+from app.apps.rpg.session.scene_telling import creatures_told, fighting_with, moment, people_fought, scene_so_far, told_why
 
 
 def _row(interaction_id: str, narration: str = "", messages: tuple[dict[str, str], ...] = ()) -> dict:
@@ -25,6 +25,18 @@ def test_the_scene_so_far_is_the_last_two_turns_before_this_one_oldest_first() -
     ]
     # A turn not yet in the rows (narrated before it is stored) reads the last two.
     assert scene_so_far(session, "i9") == ["You hand him the licence.", "This turn's own narration."]
+
+
+def test_a_creature_the_outcome_names_is_told_by_what_it_is_not_by_its_name() -> None:
+    simulation = {"campaign_mechanics": {"creatures": {
+        "threat:bloom": {"name": "Grey Bloom", "kind": "construct", "tags": ["Eating armour"],
+                         "summary": "Escaped repair machines, spread across scrap as a grey frost."},
+        "threat:hound": {"name": "Vat Hound", "kind": "beast", "tags": []}}}}
+    assert creatures_told(simulation, "You strike the Grey Bloom.") == [{
+        "name": "Grey Bloom", "what_it_is": "Escaped repair machines, spread across scrap as a grey frost.",
+        "kind": "construct", "traits": ["Eating armour"]}]
+    assert creatures_told(simulation, "Two vat hounds circle.") == [{"name": "Vat Hound", "kind": "beast"}]
+    assert creatures_told(simulation, "You strike the grey bloomers.") == []
 
 
 def test_a_person_is_not_told_the_turn_that_told_the_hero_why() -> None:
@@ -73,3 +85,42 @@ def test_the_moment_is_the_part_of_the_day_and_whether_the_hero_is_indoors() -> 
     assert moment(simulation(23 * 60, "building")) == {"part_of_day": "late night", "indoors": True}
     assert moment(simulation(9 * 60, "road")) == {"part_of_day": "morning", "indoors": False}
     assert moment({}) == {"part_of_day": "deep night", "indoors": False}
+
+
+def test_a_foe_in_the_fight_is_told_by_how_hurt_it_stands() -> None:
+    simulation = {"campaign_mechanics": {"creatures": {"threat:warden": {"name": "Lockdown Warden"}}},
+                  "combat_state": {"participants": {
+                      "a": {"name": "Lockdown Warden", "side": "enemy", "status": "active", "hp": 26, "max_hp": 46},
+                      "b": {"name": "Lockdown Warden", "side": "enemy", "status": "defeated", "hp": 0, "max_hp": 46}}}}
+    assert creatures_told(simulation, "The Lockdown Warden misses you.") == [
+        {"name": "Lockdown Warden", "how_it_stands": "plainly hurt"}]
+
+
+def test_a_foe_who_is_a_person_is_told_as_one() -> None:
+    """The 2026-12-22 playthrough: told only a name, the narrator made one of a toll crew "it" and "the thing"."""
+    simulation = {"combat_state": {"participants": {
+        "a": {"name": "Osric Wend", "side": "enemy", "kind": "person", "status": "active", "hp": 33, "max_hp": 44},
+        "b": {"name": "Lockdown Warden", "side": "enemy", "kind": "creature", "status": "active", "hp": 9, "max_hp": 9},
+        "c": {"name": "Marit Hollow", "side": "enemy", "kind": "person", "status": "active", "hp": 9, "max_hp": 9}}}}
+    told = people_fought(simulation, "You strike at Osric Wend. The Lockdown Warden misses you.")
+    assert [row["name"] for row in told] == ["Osric Wend"] and told[0]["how_they_stand"]
+
+
+def test_the_writer_is_told_the_weapon_in_hand_and_what_an_ability_used_is() -> None:
+    session = {"state": {"ability_state": {"unlocked": ["a:needle", "a:ping"]}, "ability_tree": {"abilities": [
+                   {"ability_id": "a:needle", "name": "Needle of Noise", "description": "A burst of static."},
+                   {"ability_id": "a:ping", "name": "Ping", "description": "A look for signals."}]}},
+               "simulation_state": {"player_state": {
+                   "inventory_state": {"items": [{"item_id": "i:gun", "name": "Pocket Revolver"}],
+                                       "equipment": {"main_hand": "i:gun"}}}}}
+    assert fighting_with(session, "Your Needle of Noise misses the warden.") == {"hero_fights_with": {
+        "in_hand": ["Pocket Revolver"], "abilities": [{"name": "Needle of Noise", "what_it_is": "A burst of static."}]}}
+
+
+def test_the_moment_says_where_the_hero_is_and_what_kind_of_world_it_is() -> None:
+    """The 2026-12-22 playthrough: told neither, the narrator put ale rings and tallow in a nightclub of 2099."""
+    simulation = {"player_state": {"location_id": "loc:club"}, "world_model": {"locations": {"loc:club": {
+        "name": "The Undertone", "description": "A nightclub round a dead pump.\n\nIts owner is a spy."}}}}
+    told = moment(simulation, {"genre": "cyberpunk", "tone": "noir"})
+    assert told["place"] == {"name": "The Undertone", "what_it_is": "A nightclub round a dead pump."}
+    assert told["kind_of_world"] == "cyberpunk, noir"

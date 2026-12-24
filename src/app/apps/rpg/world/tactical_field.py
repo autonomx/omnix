@@ -155,13 +155,14 @@ class TacticalField(TacticalLeavings):
         return next(level for level, bonus in COVER.items() if bonus == worst)
 
     def choices(self, combat: Mapping[str, Any], *, most: int, blow: int, reach: int, shoots: bool,
-                seen: Iterable[GridPoint], known: Iterable[GridPoint], simulation: Mapping[str, Any] | None = None
-                ) -> dict[str, Any]:
+                seen: Iterable[GridPoint], known: Iterable[GridPoint], simulation: Mapping[str, Any] | None = None,
+                free: int = 0) -> dict[str, Any]:
         """What the hero's grid marks (action-points.md, 8), from the fight's own sums: each square their points walk
         to, with its cost, whether they could still strike from there, how many foes would strike as they go, what cover
         it gives, who of their own side they would no longer have beside them, and the most that what lies on the way
         would take from them; the foes a blow gets to from where they stand; and the party, to be told where to stand (fight-tactics.md, 15). ``seen``: the squares in the hero's sight, where a
-        foe shows; ``known``: those they have ever seen, the only ones marked."""
+        foe shows; ``known``: those they have ever seen, the only ones marked; ``free``: how many points of the walk a perk
+        makes free now."""
         seen, known = set(seen), set(known)
         foes = {foe: body for foe in self.foes(combat) if not seen.isdisjoint(body := self.body(combat, foe))}
 
@@ -172,12 +173,12 @@ class TacticalField(TacticalLeavings):
             return [foe for foe, body in foes.items() if any(self.gets_to(cell, at, reach) for at in body)]
 
         beside = {one: self.body(combat, one) for one in distance.beside_own(combat, "player")}
-        found = self.heros_ways(combat, most=most)
+        found = self.heros_ways(combat, most=most + free)
         squares = []
         for cell in sorted(found, key=lambda one: (one[1], one[0])):
             if cell == self.hero or cell not in known:
                 continue
-            cost = found.cost(cell)
+            cost = max(0, found.cost(cell) - free)
             path = found.way(cell).path
             left = {foe for foes_left in self.leaves(combat, path) for foe in foes_left
                     if distance.can_react(combat, foe)}

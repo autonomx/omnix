@@ -11,6 +11,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
 from app.apps.rpg.rules.combat import distance, hero_turn, summoning
 from app.apps.rpg.rules.combat.hero_acts import PINNED, WHOLE_TURN, Scene, held_fast
@@ -36,12 +37,54 @@ def passing(combat: Mapping[str, Any]) -> bool:
         _s(participant(dict(combat), foe).get("context")) == "passing" for foe in foes)
 
 
-BLOWS_STRUCK = frozenset({"attack", "power", "parting_blow", "early_blow", "reaction"})
+BLOWS_STRUCK = frozenset({"attack", "power", "parting_blow", "early_blow", "reaction", "answer"})
 
 
 def blooded(combat: Mapping[str, Any]) -> bool:
     """Whether blows have been traded."""
     return any(_s(_d(row).get("kind")) in BLOWS_STRUCK for row in _l(combat.get("combat_log")))
+
+
+def busy_said(combat: Mapping[str, Any]) -> str:
+    """What to say of a line that is no move of the fight: before any blow, how the foes may still be got past."""
+    foes = [participant(combat, actor_id) for actor_id in living_enemy_ids(combat)]
+    if blooded(combat) or passing(combat) or not foes:
+        return "You are in a fight: strike, break away, or use something you carry."
+    if _s(combat.get("law")) and not combat.get("hunters"):  # an arrest: what its first telling offered still stands
+        offered = [*(["pay what you owe"] if combat.get("payable") else []), "go quietly",
+                   *(["talk it down"] if combat.get("talkable") and not combat.get("warned") else []), "strike"]
+        return f"The watch bars your way, and no blow is struck yet: {', '.join(offered)}, or break away."
+    talk = "talk your way past (persuade, bluff or threaten them), " if all(_speaks(row) for row in foes) else ""
+    yielding = "go quietly, " if combat.get("hunters") else ""
+    toll = "pay the toll, " if int(combat.get("toll") or 0) > 0 else ""
+    return f"They bar your way, and no blow is struck yet: {toll}{talk}{yielding}slip past, strike, or break away."
+
+
+def how_it_stands(simulation: Mapping[str, Any], *, ours: bool = True) -> str:
+    """A fight as the hero sees it, for a line that looks at it, a foe or how it goes: the hero's side (unless
+    told already), each foe still in it with what is known of its kind (enemies.md, 13b: the weakness learned, what it
+    resisted), and the turn's points."""
+    combat = _d(_sections.combat_state_of(simulation))
+    notes = _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
+    lines = [f"{'You have' if one == 'player' else _s(row.get('name')) + ' has'} {int(row.get('hp') or 0)} of "
+             f"{int(row.get('max_hp') or 0)} health."
+             for one in (living_party_ids(combat) if ours else []) for row in [participant(combat, one)]]
+    for foe_id in living_enemy_ids(combat):
+        foe = participant(combat, foe_id)
+        note = _d(notes.get(_s(foe.get("definition_id"))))
+        shrugged = sorted({*map(_s, _l(note.get("resisted"))),
+                           *(_s(_d(row).get("material")) for row in _l(combat.get("combat_log"))
+                             if _d(row).get("resisted") is True and _s(_d(row).get("target_id")) == foe_id)} - {""})
+        known = [*([f"weak to {_s(note.get('learned')).lower()}"] if _s(note.get("learned")) else []),
+                 *([f"{' and '.join(shrugged)} does little to it"] if shrugged else []),
+                 *(["it wears armour that turns part of each blow"] if int(foe.get("armor") or 0) > 0 else [])]
+        name = _s(foe.get("name"))
+        lines.append(f"{name}: {int(foe.get('hp') or 0)} of {int(foe.get('max_hp') or 0)} health"
+                     + (f"; {', '.join(known)}." if known else "."))
+    if _d(combat.get("hero_turn")):
+        points = hero_turn.left(combat)
+        lines.append(f"You have {points} point{'' if points == 1 else 's'} left this turn.")
+    return " ".join(lines)
 
 
 def _speaks(row: Mapping[str, Any]) -> bool:
@@ -50,8 +93,8 @@ def _speaks(row: Mapping[str, Any]) -> bool:
 
 def _avoid(simulation: Mapping[str, Any], combat: dict[str, Any], *, kind: str, turn_key: str
            ) -> tuple[list[StateChange], list[str], str, tuple[dict[str, Any], ...]] | None:
-    """Slipping past (a sneak against the foes' best defence, less 2) or talking them down (persuading or
-    intimidating, hard): the check's changes and lines, how the encounter ends ("" when it goes on) and the check's
+    """Slipping past (a sneak against the foes' best defence, less 2) or talking them down (persuading,
+    deceiving or intimidating, hard): the check's changes and lines, how the encounter ends ("" when it goes on) and the check's
     die; ``None`` when a foe will not be talked to."""
     from app.apps.rpg.rules.checks import DIFFICULTIES, check
 
@@ -215,7 +258,7 @@ def bribe(scene: Scene) -> str:
 
 
 def avoid(scene: Scene, kind: str) -> str:
-    """Slipping past (``sneak``), or talking a foe down (``persuade``, ``intimidate``), before blows are traded."""
+    """Slipping past (``sneak``), or talking a foe down (``persuade``, ``deceive``, ``intimidate``), before blows are traded."""
     simulation, combat, law = scene.simulation, scene.combat, _s(scene.combat.get("law"))
     watch = bool(law) and not combat.get("hunters")
     if kind == "sneak" and watch:  # the watch has the hero: no slipping past an arrest (crime-and-law.md, 9)

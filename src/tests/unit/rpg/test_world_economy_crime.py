@@ -255,6 +255,21 @@ def test_honest_sellers_refuse_a_known_theft_and_a_fence_takes_it() -> None:
     assert asked is not None and asked.refused and "honest dealer" in asked.lines[0]
 
 
+def test_a_fence_who_keeps_a_counter_buys_honest_goods_over_it() -> None:
+    """The playtest: Oren Pike's shop buys weapons, and he "wants only what an honest dealer won't buy" for one."""
+    doc = _with_fence(_in_city())
+    simulation = doc["simulation_state"]
+    simulation["world_model"].setdefault("providers", {})["npc:fence"] = {
+        "provider_id": "npc:fence", "provider_name": "Silk", "location_id": CITY, "service_kinds": ["shop_goods"],
+        "buys": {"item_types": ["weapon"], "price_fraction": 0.5}}
+    items = simulation["player_state"]["inventory_state"].setdefault("items", [])
+    items.append({"item_id": "item:gaff", "name": "Gaff", "category": "weapon", "qty": 1, "value": 40})
+    sold = trade.sell(simulation, "item:gaff", buyer_id="npc:fence")
+    assert sold is not None and sold.kind == "sold", sold
+    items[-1]["stolen_from"] = CITY
+    assert "no questions asked" in trade.sell(simulation, "item:gaff", buyer_id="npc:fence").lines[0]
+
+
 # -- class and settings -----------------------------------------------------------------------------------------------
 
 def test_a_rich_persons_favour_costs_more_coin_than_a_poor_ones() -> None:

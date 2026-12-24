@@ -95,6 +95,8 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
     ability = ability_use.find(session, planned.target_id)
     if ability is None:
         return None
+    if ability_use.by_itself(ability):  # a perk, a trait: there is nothing to aim, to pay or to practise
+        return Resolution([next_turn(session)], [ability_use.not_ready(session, ability)], refused=True, told=False)
     effect = ability_use.in_fight(ability)
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     against = effect.strikes or effect.aimed

@@ -68,6 +68,8 @@ const RPG_WORKSPACE_QUERY_KEYS = [
   ['feature', 'rpg', 'session'],
   // The loadout's skills, abilities and effects change with story turns too.
   ['feature', 'rpg', 'ability-tree-session'],
+  // What the hero can make, learn and be taught changes with every turn (professions.md, 10.3).
+  ['feature', 'rpg', 'trades'],
   // Who stands where on the local map, and whether a fight is on, change with story turns too.
   ['feature', 'rpg', 'tactical-grid'],
   ['feature', 'rpg', 'hermes-suggestions'],
@@ -218,7 +220,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     activeQuests,
     storyCards,
     brokerCards,
-    undertakingCards,
+    undertakingCards, lifeStoryCards, following,
     quickActions,
     storyMessages,
     recentEvents,
@@ -229,7 +231,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     bestiary,
     inventoryItems,
     hotbarAbilities,
-    worldStateRows, politics, family,
+    worldStateRows, politics, family, placeState, settlementWorks,
     npcRelationships,
     sessionSummaries,
     selectedSessionSummary,
@@ -458,6 +460,12 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     onApplyLoadoutAction: applyLoadoutAction,
     onSelectCommand: selectCommand,
     partyMembers,
+    onCardAction: selectedLiveSessionId && !createJobMutation.isPending
+      ? (command: string, card: Record<string, unknown>) => {
+        closeSheet();
+        createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card });
+      }
+      : undefined,
     // A typed turn from the pack (selling): the story is where its outcome shows.
     onSubmitCommand: (command: string) => {
       closeSheet();
@@ -548,6 +556,8 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             developerTools={developerTools}
             heroSummary={heroSummary}
             onRoll={rollWith(createJobMutation, selectedLiveSessionId, isReconcilingTimedOutTurn)}
+            placeState={placeState}
+            settlementWorks={settlementWorks}
             recentEvents={recentEvents}
             selectedSessionSummary={selectedSessionSummary}
             stage={fight ? (
@@ -649,6 +659,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             bestiary, journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents,
             worldChanges,
             stories: storyCards, onStoryChanged: refreshAfterTurn, brokers: brokerCards, undertakings: undertakingCards,
+            lifeStories: lifeStoryCards,
             sessionId: selectedLiveSessionId || undefined,
             // A log action is a turn like any other: the card names the quest and what to do with it.
             onQuestAction: selectedLiveSessionId && !createJobMutation.isPending
@@ -658,11 +669,15 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           journalTab={journalTab}
           loadout={loadoutProps}
           loadoutFeedback={{ error: loadoutActionMutation.error, isError: loadoutActionMutation.isError, isPending: loadoutActionMutation.isPending }}
+          onCardAction={selectedLiveSessionId && !createJobMutation.isPending
+            ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
+            : undefined}
           onSelectCommand={selectCommand}
           onTurnApplied={refreshAfterTurn}
           panel={openPanel} tableThemeFollows={tableTheme.worldTheme}
           survival={survival}
-          world={{ family, loreReturn, npcRelationships, partyMembers, politics, talk: { ...talk, pick: pickPerson }, worldStateRows }}
+          world={{ family, loreReturn, npcRelationships, partyMembers, politics, talk: { ...talk, pick: pickPerson }, worldStateRows,
+            follow: { following, sessionId: selectedLiveSessionId || undefined, onChanged: refreshAfterTurn } }}
           worldHere={worldRail}
         />
       </RpgPlayPanels>

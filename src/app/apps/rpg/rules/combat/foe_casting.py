@@ -8,11 +8,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.rules import rolls
-from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, ground_harm, laying, shooting
+from app.apps.rpg.rules.combat import afflictions, distance, fight_perks, foe_powers, ground_harm, laying, shooting
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import numbers_of
 from app.apps.rpg.rules.combat.runtime_core import participant
-from app.apps.rpg.rules.combat.tactics import guard_of, steps_in
 from app.apps.rpg.rules.powers import risk
 from app.apps.rpg.rules.powers.blow import PowerBlow
 from app.apps.rpg.rules.powers.leavings import leaves_of
@@ -34,15 +33,13 @@ def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     for target_id, aside in struck:
         if not distance.in_the_fight(participant(combat, target_id)):
             continue
-        guard = "" if power.area else guard_of(combat, target_id)
-        used = replace(power, condition="") if power.condition == afflictions.STUNNED and (
-            guard or target_id) == "player" else power  # nothing takes the player's turn from them
-        blow = strike(simulation, combat, conditions, foe_id, guard or target_id, kind="power", ranged=power.ranged,
-                      cover=shooting.power_cover(combat, ground, foe_id, guard or target_id, power, aside=aside),
-                      braced=steps_in(combat, guard) if guard else 0,
+        taken = fight_perks.Taken(target_id) if power.area else fight_perks.takes(simulation, combat, foe_id, target_id)
+        used = replace(power, condition="") if (power.condition, taken.who) == (afflictions.STUNNED, "player") else power  # nothing takes the player's turn from them
+        blow = strike(simulation, combat, conditions, foe_id, target_id, kind="power", ranged=power.ranged, settled=taken,
+                      cover=shooting.power_cover(combat, ground, foe_id, taken.who, power, aside=aside),
                       power=PowerBlow(used, int(written.get("damage_min") or 0), int(written.get("damage_max") or 0),
                                       terms=[accuracy], aside=aside))
-        hits.append({**blow, **({"guarded_by": guard} if guard else {})})
+        hits.append({**blow, **({"guarded_by": taken.guard} if taken.guard else {})})
         blows.append(hits[-1])
         if not power.area:
             ground_harm.pushed(simulation, combat, ground, foe_id, hits, power.pushes, blows)

@@ -219,6 +219,18 @@
     "pipe",
     "katana",
     "monoblade"
+   ],
+   "styles": [
+    {
+     "style_id": "counterpunch",
+     "name": "Counterpunch",
+     "summary": "Let them swing. The price of a miss is you."
+    },
+    {
+     "style_id": "doorman",
+     "name": "The Doorman",
+     "summary": "Nobody gets to your people except through you."
+    }
    ]
   },
   {
@@ -621,6 +633,18 @@
    "checks": [
     "persuade",
     "haggle"
+   ],
+   "styles": [
+    {
+     "style_id": "long_haggle",
+     "name": "The Long Haggle",
+     "summary": "Nobody's first no is their price."
+    },
+    {
+     "style_id": "open_ledger",
+     "name": "The Open Ledger",
+     "summary": "You never leave a table owing nothing and owed nothing."
+    }
    ]
   },
   {
@@ -1018,6 +1042,243 @@
    "flavor_tags": []
   },
   {
+   "ability_id": "cheap_lesson",
+   "name": "Cheap Lesson",
+   "icon": "⤺",
+   "description": "They swing, they miss, they learn something.",
+   "kind": "passive",
+   "path_id": "street_runner",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "damage",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "close_quarters",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "answer",
+   "style": "counterpunch"
+  },
+  {
+   "ability_id": "dirty_feint",
+   "name": "Dirty Feint",
+   "icon": "⌁",
+   "description": "A dropped shoulder, a glance at the door, and then the elbow.",
+   "kind": "active",
+   "path_id": "street_runner",
+   "tier": 3,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "damage",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 16
+   },
+   "cooldown_turns": 3,
+   "points": 4,
+   "prerequisites": [
+    "cheap_lesson"
+   ],
+   "requires_skill": {
+    "skill_id": "close_quarters",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "melee_attack",
+     "amount": 4,
+     "duration_turns": 1
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -16
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "counterpunch"
+  },
+  {
+   "ability_id": "full_price",
+   "name": "Full Price",
+   "icon": "✖",
+   "description": "No more lessons. A miss costs them everything it can.",
+   "kind": "passive",
+   "path_id": "street_runner",
+   "tier": 4,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "damage",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "dirty_feint"
+   ],
+   "requires_skill": {
+    "skill_id": "close_quarters",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "answer",
+   "stronger": true,
+   "style": "counterpunch",
+   "mastery": true
+  },
+  {
+   "ability_id": "in_their_face",
+   "name": "In Their Face",
+   "icon": "◉",
+   "description": "Close, loud and in the way: it's hard to aim around you.",
+   "kind": "active",
+   "path_id": "street_runner",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "control",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "close_quarters",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "doorman"
+  },
+  {
+   "ability_id": "not_on_the_list",
+   "name": "Not on the List",
+   "icon": "⛨",
+   "description": "That swing was for a friend of yours. It isn't any more.",
+   "kind": "passive",
+   "path_id": "street_runner",
+   "tier": 3,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "defense",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "in_their_face"
+   ],
+   "requires_skill": {
+    "skill_id": "close_quarters",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "step_between",
+   "style": "doorman"
+  },
+  {
+   "ability_id": "load_bearing",
+   "name": "Load-Bearing",
+   "icon": "⛫",
+   "description": "You have been hit by better, for people you liked less.",
+   "kind": "passive",
+   "path_id": "street_runner",
+   "tier": 4,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "defense",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "not_on_the_list"
+   ],
+   "requires_skill": {
+    "skill_id": "close_quarters",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "step_between",
+   "stronger": true,
+   "style": "doorman",
+   "mastery": true
+  },
+  {
    "ability_id": "needle_of_noise",
    "name": "Needle of Noise",
    "icon": "∴",
@@ -1340,6 +1601,38 @@
    }
   },
   {
+   "ability_id": "someone_elses_alarm",
+   "name": "Someone Else's Alarm",
+   "icon": "☊",
+   "description": "Every system blames its last fault first. You leave one lying about.",
+   "kind": "passive",
+   "path_id": "veil_diver",
+   "tier": 3,
+   "capability": "technical",
+   "power_source": "technology",
+   "purpose": "escape",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "intrusion",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance"
+  },
+  {
    "ability_id": "triage",
    "name": "Triage",
    "icon": "✚",
@@ -1614,6 +1907,38 @@
    "flavor_tags": []
   },
   {
+   "ability_id": "clean_sweep",
+   "name": "Clean Sweep",
+   "icon": "⌛",
+   "description": "You know what a clean scene looks like, so the dirt stands out.",
+   "kind": "passive",
+   "path_id": "chrome_medic",
+   "tier": 2,
+   "capability": "support",
+   "power_source": "technology",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "forensics",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "quick_work"
+  },
+  {
    "ability_id": "name_a_price",
    "name": "Name a Price",
    "icon": "¤",
@@ -1853,6 +2178,298 @@
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
+  },
+  {
+   "ability_id": "second_round",
+   "name": "Second Round",
+   "icon": "↻",
+   "description": "Same question, different corner of the bar.",
+   "kind": "passive",
+   "path_id": "memory_broker",
+   "tier": 2,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "streetwise",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again",
+   "style": "long_haggle"
+  },
+  {
+   "ability_id": "halfway_to_the_door",
+   "name": "Halfway to the Door",
+   "icon": "⇥",
+   "description": "Pocket the chip, thank them, and count the steps until they call you back.",
+   "kind": "active",
+   "path_id": "memory_broker",
+   "tier": 3,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "economic_advantage",
+   "dimensions": [
+    "economy"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "second_round"
+   ],
+   "requires_skill": {
+    "skill_id": "streetwise",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "economy",
+     "op": "modify_next_check",
+     "check": "haggle",
+     "amount": 4,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "long_haggle"
+  },
+  {
+   "ability_id": "everyone_sells",
+   "name": "Everyone Sells",
+   "icon": "❝",
+   "description": "Now you know what they wouldn't take, you know what they will.",
+   "kind": "passive",
+   "path_id": "memory_broker",
+   "tier": 4,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "halfway_to_the_door"
+   ],
+   "requires_skill": {
+    "skill_id": "streetwise",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again",
+   "stronger": true,
+   "style": "long_haggle",
+   "mastery": true
+  },
+  {
+   "ability_id": "cut_of_the_deal",
+   "name": "Cut of the Deal",
+   "icon": "⚖",
+   "description": "Put their share on the table before they ask about yours.",
+   "kind": "active",
+   "path_id": "memory_broker",
+   "tier": 2,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "economic_advantage",
+   "dimensions": [
+    "economy"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 8
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "streetwise",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "economy",
+     "op": "modify_next_check",
+     "check": "haggle",
+     "amount": 3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "open_ledger"
+  },
+  {
+   "ability_id": "something_for_it",
+   "name": "Something for It",
+   "icon": "⚯",
+   "description": "The deal is dead. The favour you came away with isn't.",
+   "kind": "passive",
+   "path_id": "memory_broker",
+   "tier": 3,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "economic_advantage",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "cut_of_the_deal"
+   ],
+   "requires_skill": {
+    "skill_id": "streetwise",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance",
+   "style": "open_ledger"
+  },
+  {
+   "ability_id": "always_a_margin",
+   "name": "Always a Margin",
+   "icon": "∞",
+   "description": "You have never in your life walked out with nothing.",
+   "kind": "passive",
+   "path_id": "memory_broker",
+   "tier": 4,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "economic_advantage",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "something_for_it"
+   ],
+   "requires_skill": {
+    "skill_id": "streetwise",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance",
+   "stronger": true,
+   "style": "open_ledger",
+   "mastery": true
+  },
+  {
+   "ability_id": "second_reading",
+   "name": "Second Reading",
+   "icon": "♜",
+   "description": "They called it a bluff. You let them think about that.",
+   "kind": "passive",
+   "path_id": "memory_broker",
+   "tier": 3,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "negotiation",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance"
+  },
+  {
+   "ability_id": "same_face_twice",
+   "name": "Same Face Twice",
+   "icon": "☺",
+   "description": "The cover held up last time. It will hold up again, if you do.",
+   "kind": "passive",
+   "path_id": "memory_broker",
+   "tier": 2,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "cover",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again"
   }
  ],
  "augments": [
@@ -1860,31 +2477,31 @@
    "augment_id": "smartlink",
    "name": "Smartlink",
    "description": "A gun-sight wired to the eye.",
-   "value": 4000
+   "value": 160
   },
   {
    "augment_id": "adrenal_governor",
    "name": "Adrenal Governor",
    "description": "An endocrine implant with a combat override.",
-   "value": 6000
+   "value": 240
   },
   {
    "augment_id": "ghosthand_rig",
    "name": "Ghosthand Rig",
    "description": "A forearm and spinal interface: the net, by touch.",
-   "value": 8000
+   "value": 320
   },
   {
    "augment_id": "iris_nine",
    "name": "Iris-9 Spectrum Suite",
    "description": "Replacement eyes: low-light, thermal and forensic overlays.",
-   "value": 5000
+   "value": 200
   },
   {
    "augment_id": "null_anchor",
    "name": "Null Anchor",
    "description": "An illegal neural ground against remote intrusion.",
-   "value": 9000
+   "value": 360
   }
  ],
  "augment_rules": {
@@ -1902,6 +2519,7 @@
    "guide",
    "veil diver",
    "archivist"
-  ]
+  ],
+  "price_per_point_level": 1
  }
 }

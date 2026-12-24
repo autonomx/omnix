@@ -21,10 +21,15 @@ from tests.rpg.playthrough.campaigns import POSTGRES
 
 pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
-# Each world's measures outside their bands now, with the reason. Empty since line 15 of the combined build order
-# (action-points.md, 12): Aurelia's early win rate, pending since the guild came (two fights in the first hundred turns),
-# is inside its band with many campaigns and a hero who carries a few shots.
-PENDING: dict[str, dict[str, str]] = {}
+# Each world's measures outside their bands now, with the reason.
+PENDING: dict[str, dict[str, str]] = {
+    # 2026-12-22, for the owner. The simulated player used to ask the same person to join turn after turn, so its first
+    # hundred turns held two or three fights. It now fights about eight, at levels 1 and 2, and a third of them end with
+    # the foe running off, which the measure counts as not won (28 campaigns: 113 won, 74 got away, 30 lost or left, of
+    # 229). The rules before that day's changes give the same with the same player (0.487 of fights won, 0.493 after).
+    # Either a foe driven off counts as won, or Aurelia's wolves hold their ground longer, or the early band is lower.
+    "aurelia": {"after 100 turns, win_rate": "many early fights end with the wolf running off"},
+}
 
 
 def _outside(report: dict, world: str) -> list[str]:

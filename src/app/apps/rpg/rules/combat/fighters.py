@@ -137,10 +137,25 @@ def blow_price(simulation: Mapping[str, Any], actor_id: str = "player") -> int:
     return points.weapon_price(_s(worn.get("kind")), worn.get("points"))
 
 
+def taking(simulation: Mapping[str, Any], actor_id: str) -> dict[str, Any]:
+    """How one of the party stands to the kinds of harm (``rules/powers/harm``), as part of their row in a fight: halved
+    by what they wear (professions.md, 5.3); the hero with augments a machine, to signal alone. {} for nothing."""
+    from app.apps.rpg.rules.player import progression
+    from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
+    from app.apps.rpg.rules.interactions.gear_properties import resists_of
+
+    halved = sorted({kind for piece in worn_pieces(simulation, actor_id) for kind in resists_of(_d(piece.get("bonuses")))})
+    machine = actor_id == "player" and bool(progression.growth_of(hero_of(simulation))["augments"])
+    harm = {**({"machine": True} if machine else {}), **({"resists": halved} if halved else {})}
+    return {"harm": harm} if harm else {}
+
+
 def rearmed(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
     """What the hero has in hand has changed: their armour and defence in the fight, worked out again (Q-648)."""
     parts, hero = hero_parts(simulation), participant(combat, "player")
     hero.update({key: sum(amount for _, amount in parts[part]) for key, part in (("armor", "armour"), ("defense", "defence"))})
+    hero.pop("harm", None)
+    hero.update(taking(simulation, "player"))
 
 
 def worn_armor(companion: Mapping[str, Any]) -> int:

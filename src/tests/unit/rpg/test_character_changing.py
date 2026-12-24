@@ -448,7 +448,7 @@ def test_the_turns_last_rule_reads_the_facts_the_load_recorded() -> None:
     assert at_load is not None and take_folded().facts is None  # one record a turn
     assert not FoldRecord(facts=at_load)  # nothing folded in is still nothing
     after = _apply(document, [c.FactSet(fact_id="daughter_dead", value=True)])
-    end, made = _people_changed(document, after, [], turn_id="turn:1", facts=at_load.first)
+    end, made, _ = _people_changed(document, after, [], turn_id="turn:1", facts=at_load.first)
     assert [(change.npc_id, change.now) for change in made] == [(ELARA, 2)]
     assert P.profile_of(_sim(end), ELARA).trait("warmth") == 2
     assert _people_changed(document, after, [], turn_id="turn:1", facts=None)[1] == []
@@ -523,3 +523,18 @@ def test_what_has_become_of_them_reaches_their_line_their_small_talk_and_their_c
     assert "changed" not in _like(changed, ELARA)["like"]  # not before the hero has spoken with them again
     noticed = _apply({**_world(), "simulation_state": changed}, [c.CharacterNoted(day=10, noticed=[ELARA])])
     assert _like(_sim(noticed), ELARA)["like"]["changed"].startswith("Changed since ")
+
+
+def test_how_what_they_asked_came_out_is_truer_than_their_description() -> None:
+    """The Vesper-9 playthrough: a week after her sister's account was settled, Ines told the hero of the debt as if
+    no one had touched it. The facts their own finished quests set go to their lines."""
+    from app.apps.rpg.rules.character.telling import line
+
+    def told(status: str, giver: str = ELARA, known: bool = True) -> str:
+        return line({**_sim(_world()),
+                     "quest_state": {"quests": [{"quest_id": "quest:debt", "status": status, "giver_id": giver}]},
+                     "world_facts": {"debt": {"value": "struck", "told": "The debt is struck off.", "known": known,
+                                              "source": "quest:debt:tell", "value_order": 1}}}, ELARA, [])
+
+    assert told("completed").startswith("The debt is struck off.") and "truer" in told("completed")
+    assert told("active") == told("completed", giver=TOMAS) == told("completed", known=False) == ""

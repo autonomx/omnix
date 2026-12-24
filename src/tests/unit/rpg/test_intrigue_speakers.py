@@ -8,6 +8,8 @@ from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
@@ -38,12 +40,15 @@ ABOUT_THE_HERO = {
     "past_trades_with_hero", "heros_quests", "gives_for_what_was_met", "has_heard_of_the_hero",
     "between_them_and_the_hero", "knows_of_the_heros_powers", "expects_the_hero_sent_by",
     "how_they_take_your_word_on_what_they_want", "what_has_become_of_them", "news_to_tell", "common_knowledge",
-    "joining_talk", "also_may_add"}
+    "joining_talk", "also_may_add",
+    # nothing of the hero's bed, debts or standing to somebody fooled; a companion and one in a plan with them never are
+    "bed_the_hero_has", "coin_lent", "asked_to_vouch", "travels_with_the_hero", "their_own_plan"}
 NOT_BY_THE_LOOK = {
     "speaker", "who_they_are", "voice", "role", "brushes_the_hero_off", "how_the_hero_came_across", "wants_first",
     "will_not_tell", "gives_for_what_was_met", "personality", "goals", "background", "now", "powers_asked_about",
     "records_asked_about", "may_reveal", "weather_ahead", "keeps_back_until_trusted", "offers_quest",
-    "what_these_words_do", "wares", "on_what_the_hero_asks"} - ABOUT_THE_HERO
+    "what_these_words_do", "wares", "on_what_the_hero_asks", "asked_about_work_on_the_hero", "asked_what_they_would_pay",
+    "buys_from_the_hero", "day_labour_here_today", "sold_here_by_others", "their_board"} - ABOUT_THE_HERO
 SCENE = {"mood", "this_scene", "earlier_with_them", "just_happened"}
 
 
@@ -71,6 +76,23 @@ def test_every_field_a_writer_is_told_is_about_the_hero_or_not() -> None:
     assert _keys_of("context", RPG / "rules/dialogue/plan.py") == ABOUT_THE_HERO | NOT_BY_THE_LOOK
     inside = {"npc_id", "row", "recent", "hero", "they", "to", "hero_said", "answer"}
     assert _keys_of("scene_context", RPG / "rules/dialogue/scene.py") - inside == SCENE
+
+
+def test_a_fooled_keeper_or_lender_is_told_nothing_of_the_hero_s_bed_or_debt() -> None:
+    from app.apps.rpg.rules.economy import credit, market_trade
+    from app.apps.rpg.rules.rest import bed_held_told
+
+    bed = {"status": "active", "service_kind": "lodging", "provider_id": TOMAS, "label": "A straw bed"}
+    for seen, held in ((B.KNOWS, True), (B.FOOLED, False)):
+        sim = {**_sim(_doc(seen)), "active_services": [bed]}
+        assert bool(bed_held_told(sim, TOMAS)) is held
+    owed = {"l1": {"borrower": credit.HERO, "lender_id": TOMAS, "state": credit.OPEN, "principal": 40, "due": 9}}
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(market_trade, "active", lambda _sim: True)
+        patch.setattr(credit, "loans", lambda _sim: owed)
+        patch.setattr(credit, "owed_now", lambda *_: (40, 0))
+        assert "the hero owes them" in credit.dealings_told(_sim(_doc(B.KNOWS)), TOMAS)
+        assert "owe" not in credit.dealings_told(_sim(_doc()), TOMAS)
 
 
 def test_who_reads_what_was_said_and_bought() -> None:

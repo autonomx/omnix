@@ -315,13 +315,19 @@ class Cause(str):
     __slots__ = ()
 
 
-def causes_learned(simulation: Mapping[str, Any], knew: Mapping[str, Mapping[str, Any]]) -> list[str]:
+def causes_learned(simulation: Mapping[str, Any], knew: Mapping[str, Mapping[str, Any]],
+                   said: Iterable[str] | None = None) -> list[str]:
     """Why each fact came about that the hero knows otherwise than they ``knew`` it as the turn began, and only then:
     the same news heard again, or old news of what they know better, tells no cause. It is theirs alone: no word tells
-    it, and no one in the scene knows it."""
-    causes = [row["because"] for fact, row in facts_book.facts_as_known(_facts(simulation)).items()
-              if not _known_so(_d(knew.get(fact)), row)]
-    return [Cause(f"You know why: {cause}") for cause in dict.fromkeys(causes) if cause]
+    it, and no one in the scene knows it. A fact ``said`` (the turn's lines) doesn't tell, learned from talk within
+    earshot, is told with its cause: alone, the cause read as the reason for whatever line came before it."""
+    held, causes = _facts(simulation), {}
+    for fact, row in facts_book.facts_as_known(held).items():
+        if row["because"] and not _known_so(_d(knew.get(fact)), row):
+            told = _s(_d(held.get(fact)).get("told"))
+            alone = said is not None and told and not any(told in line for line in said)
+            causes.setdefault(row["because"], f"{told} " if alone else "")
+    return [Cause(f"{told}You know why: {cause}") for cause, told in causes.items()]
 
 
 def _known_so(before: Mapping[str, Any], now: Mapping[str, Any]) -> bool:

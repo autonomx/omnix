@@ -79,6 +79,32 @@ def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
             if _s(_d(row).get("ability_id")) in unlocked and _s(_d(row).get("name"))]
 
 
+NAMED_WORDS = r"[^\W_]+"
+
+
+def by_itself(ability: Mapping[str, Any]) -> bool:
+    """Whether the ability is never used: a perk, any other passive one, or a trait. One with no kind is active."""
+    return (_s(ability.get("kind")) or "active") != "active"
+
+
+def named_by_itself(document: Mapping[str, Any], line: str) -> str:
+    """The id of the hero's own ability that works by itself and stands by name in ``line``, the longest name first;
+    "" for none, or where the line names one they can use. Asked only of a line read as using an ability: the reader
+    isn't shown these (perks-and-styles.md, 8)."""
+    def spaced(text: str) -> str:
+        return f" {' '.join(re.findall(NAMED_WORDS, text.casefold()))} "
+
+    said = spaced(line)
+
+    def stands(row: Mapping[str, Any]) -> bool:
+        return spaced(_s(row.get("name"))) in said
+
+    named = [row for row in known(document) if stands(row)]
+    if any(not by_itself(row) for row in named):
+        return ""
+    return _s(max(named, key=lambda row: len(_s(row.get("name"))), default={}).get("ability_id"))
+
+
 def find(document: Mapping[str, Any], ref: str) -> dict[str, Any] | None:
     """An unlocked ability by id, hotbar slot, or its name in the player's words."""
     abilities = known(document)
@@ -143,8 +169,12 @@ def pools(document: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
-    """Why the ability cannot be used now, in the game's words, or "" when it can."""
+    """Why the ability cannot be used now, in the game's words, or "" when it can. One that isn't active is never
+    used: it works by itself, and using it would be practice for nothing (perks-and-styles.md, 4.3)."""
     name = _s(ability.get("name"))
+    if by_itself(ability):
+        return (f"{name} is part of who you are: there is nothing to use." if ability.get("kind") == "narrative_trait"
+                else f"{name} works by itself when its moment comes.")
     if _s(held_abilities.sustained(_d(_sections.simulation_state_of(document))).get("ability_id")) == _s(ability.get("ability_id")):
         return f"You are holding {name} already."
     ready_at = int(_d(_d(_d(document.get("state")).get("ability_state")).get("ready_at")).get(_s(ability.get("ability_id"))) or 0)
@@ -203,10 +233,12 @@ def health_owed(document: Mapping[str, Any], ability: Mapping[str, Any]) -> int:
 
 
 def spend(document: Mapping[str, Any], ability: Mapping[str, Any], *, turn_key: str = "",
-          supplies: int | None = None) -> list[StateChange]:
+          supplies: int | None = None, teaches: bool = True) -> list[StateChange]:
     """Using it: its cost paid, with the things it takes and one of its uses (powers.md, 3), its cooldown begun (a
-    sustained one's only as it ends), what it readies or holds begun, and practice in the skill it hangs off (ability-trees.md), none for one that costs nothing: the story's alone.
-    ``supplies``: how many of the thing it takes, where a failed working keeps some (powers.md, 10)."""
+    sustained one's only as it ends), what it readies or holds begun, and practice in the skill it hangs off
+    (ability-trees.md), none for one that costs nothing: the story's alone. ``supplies``: how many of the thing it
+    takes, where a failed working keeps some (powers.md, 10). ``teaches``: a working repeated doesn't
+    (perks-and-styles.md, 3.3)."""
     paid, health = costs(ability, document), health_owed(document, ability)
     simulation = _d(_sections.simulation_state_of(document))
     changes: list[StateChange] = [*(paying.paid_in_health(document, health) if health else ()), *things.payment(simulation, ability, supplies=supplies)]
@@ -224,7 +256,7 @@ def spend(document: Mapping[str, Any], ability: Mapping[str, Any], *, turn_key: 
                                       cooldown=cooldown(ability, document))
     changes += _quickened(document, in_fight(ability).quickens)
     skill_id = _skill_of(document, ability)[0]
-    if skill_id and not plain and not held_abilities.story_only(ability):
+    if teaches and skill_id and not plain and not held_abilities.story_only(ability):
         changes += progression.practice(simulation, skill_id, PRACTICE_PER_USE)[0]
     return changes
 
@@ -428,7 +460,7 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
     if finds and found.nothing and alone and not way:  # an answer all the same: its pool comes back, not what it used up
         return Outcome([change for change in spend(document, {**ability, "resource_cost": {}}, turn_key=turn_key)
                         if isinstance(change, (AbilityUsed, ItemRemoved, DeviceUsed))],
-                       [f"You use {name}.", *found.lines, *(["What it would have cost you stays with you."] if costs(ability, document) else [])],
+                       [f"You use {name}.", *found.lines, *(["With nothing to find, it cost you nothing."] if costs(ability, document) else [])],
                        used=as_used(simulation, "player", power))
     eased, said, unneeded = _cleared(document, ability, _companion(simulation, target))
     if unneeded:

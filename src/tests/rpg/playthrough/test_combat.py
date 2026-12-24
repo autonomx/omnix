@@ -8,7 +8,7 @@ from tests.rpg.playthrough.campaigns import POSTGRES, in_worlds
 
 pytestmark = POSTGRES
 
-FOES = {"aurelia": ("Echo Wolf", "Sky Manta"), "starter": ("Bandit", "Bandit"), "vesper": ("Nullborn", "Kestrel Cerberus Squad")}
+FOES = {"aurelia": ("Echo Wolf", "Sky Manta"), "starter": ("Bandit", "Bandit"), "vesper": ("Grey Bloom", "Kestrel Cerberus Squad")}
 
 
 def _worn_down(play, hp: int = 2) -> None:
@@ -316,6 +316,7 @@ def test_abilities_in_a_fight_cost_cool_down_and_act(launch) -> None:
                               json={"action": "use_ability", "ability_name": "Thornwall"})
     assert thorns.status_code == 200, thorns.text[:300]
     # Thornwall names the condition it leaves (powers.md); an ability that names none leaves a foe "hindered".
+    assert "Sky Manta is pinned, and can't move for a turn." in thorns.json()["event"]["detail"]
     assert "Sky Manta is pinned, and can't move for a turn." in thorns.json()["event"]["detail"]
     assert play.public()["player"]["resources"]["mana"]["current"] == 12  # Aether, stored as the power pool
     struck = play.turn("attack")

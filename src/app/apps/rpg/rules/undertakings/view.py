@@ -29,6 +29,10 @@ from app.apps.rpg.foundation.state.changes import (
     ArcJobWanted,
     AspirationLearned,
     AspirationMoved,
+    BuildingClosed,
+    BuildingGiven,
+    BuildingOpened,
+    BuildingRevised,
     CaptiveFreed,
     CaptiveTaken,
     CaptiveTold,
@@ -45,6 +49,8 @@ from app.apps.rpg.foundation.state.changes import (
     DecisionDelayed,
     DecisionSetAside,
     DeedCounted,
+    LifeStoriesKept,
+    LifeStoryTold,
     DoubtActed,
     DoubtAnswered,
     DoubtRaised,
@@ -78,6 +84,10 @@ from app.apps.rpg.foundation.state.changes import (
     OthersPetitioned,
     Overheard,
     PersonDied,
+    PlaceCleared,
+    PlaceConditionChanged,
+    PlaceConditionKnown,
+    PlaceRaised,
     PlanChanged,
     PrivateHeard,
     PushedBack,
@@ -99,6 +109,8 @@ from app.apps.rpg.foundation.state.changes import (
     TieMoved,
     TradeLevelMoved,
     TroubleBegan,
+    RoadWatched,
+    TroubleEased,
     TroubleSettled,
     UndertakingBegan,
     UndertakingEnded,
@@ -122,12 +134,13 @@ from app.apps.rpg.rules.word.state import heard, words
 # Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` and ``HeroPartChanged`` are
 # sent, as the hero has them; the rest are not, what members hold against the hero least of all. The payload test
 # walks this.
-HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
+HIDDEN = (TroubleBegan, TroubleSettled, TroubleEased, RoadWatched, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
           MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed,
           WindowOpened, TieMoved, MeetingsPlanned,  # social life's too (social-life.md, section 11)
           AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
           SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
+          LifeStoriesKept, LifeStoryTold,  # what a life story keeps: its card shows it (life-stories.md, section 4)
           CaravanRobbed, OthersPetitioned, HomeMoved, GoodsHeld,  # and the later kinds' (rob; organize, lives-that-change.md)
           LaterFactSet, LaterFactSettled,  # and what waits for its day (delayed-consequences.md, section 3)
           DeedCounted,  # a deed that will lead to something, by its author's name for it (section 5)
@@ -138,6 +151,7 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           # them says who was fooled (the same)
           ActNoticed, ReportMade, DecisionSetAside, DecisionDelayed, IncidentKnown, KinNewsSent, KinLearned,
           KinNewsNamed, NewsHeard,
+          PlaceConditionChanged,  # and a fire far off, before its news (building-and-places.md, section 14)
           CaptorsGone)  # and that those who held somebody have left (the same, section 15)
 # What of a fight the hero isn't shown: which look the watch wants, and the one a foe was let go by (the same, 16).
 FIGHT_PRIVATE = frozenset({"guise", "settled_look"})
@@ -145,6 +159,7 @@ FIGHT_PRIVATE = frozenset({"guise", "settled_look"})
 DEEPER = (QuestionHeard, PushedBack, LayerAdded, LayerWriting, SpotAdded, QuestBottomReached, ClueLost, LooseEndCold, SightSeen,
           KnowledgeForgotten, ArcJobWanted)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
+BUILDING = (BuildingOpened, BuildingGiven, BuildingRevised, BuildingClosed)  # sent as ``_work_known`` says
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
 
@@ -170,8 +185,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     told = _d(_sections.simulation_state_of(_d(after)))
     facts = _d(_sections.world_facts_of(told))
     unheard = {_s(change.word.get("id")) for change in changes if isinstance(change, WordMade)
-               and change.word.get("facts")} | {word_id for document in (before, after) for word_id, word in words(
-                   _d(_sections.simulation_state_of(_d(document)))).items() if word.get("facts")}
+               and _holds_news(change.word)} | {word_id for document in (before, after) for word_id, word in words(
+                   _d(_sections.simulation_state_of(_d(document)))).items() if _holds_news(word)}
     unheard = {word_id for word_id in unheard if not heard(told, word_id)}
     from app.apps.rpg.rules.combat.told import fight_told
     from app.apps.rpg.rules.intrigue.captives import unknown_place
@@ -184,6 +199,14 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
         if isinstance(change, (*HIDDEN, *DEEPER)) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
                 isinstance(change, PrivateHeard) and change.npc_id != "hero") or (  # another's private thing
                 isinstance(change, Overheard) and not change.won):  # nor that there was something to hear
+            continue
+        if isinstance(change, PlaceConditionKnown):  # what the hero knows of the buildings, not when they left
+            if change.places or change.seen_sound:
+                out.append(change.model_copy(update={"left": {}}))
+            continue
+        if isinstance(change, BUILDING) and not _work_known(change, before, after):
+            continue
+        if isinstance(change, (PlaceRaised, PlaceCleared)) and not _place_known(change, before, after):
             continue
         if isinstance(change, StandingChanged) and any(
                 fact in facts and not known_as_it_is(facts[fact]) for fact in change.source.split(",")):
@@ -240,6 +263,43 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     if ticked:
         out.insert(tick_at, _one_tick(ticked))
     return out
+
+
+def _work_known(change: BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed,
+                before: Mapping[str, Any] | None, after: Mapping[str, Any] | None) -> bool:
+    """Whether the report tells of a building work: the hero's own, or one in the settlement they are in
+    (building-and-places.md, section 14)."""
+    from app.apps.rpg.rules.economy import works
+    from app.apps.rpg.rules.economy.market_trade import book_of, market_here
+    from app.apps.rpg.rules.places.works_told import is_heros
+
+    told = [_d(_sections.simulation_state_of(_d(document))) for document in (after, before) if document]
+    row = next((found for simulation in told if (found := works.rows(book_of(simulation)).get(change.work_id))), {})
+    return is_heros(row) or bool(row) and any(market_here(simulation) == _s(row.get("settlement")) for simulation in told)
+
+
+def _place_known(change: PlaceRaised | PlaceCleared, before: Mapping[str, Any] | None,
+                 after: Mapping[str, Any] | None) -> bool:
+    """Whether the report tells that a building went up or came down: the hero's own, or in the settlement they are in."""
+    from app.apps.rpg.foundation.state import places_book
+    from app.apps.rpg.rules.economy.market_trade import market_here
+    from app.apps.rpg.rules.economy.property import holdings
+
+    told = [_d(_sections.simulation_state_of(_d(document))) for document in (before, after) if document]
+    if isinstance(change, PlaceRaised):
+        mine, settlement = change.row.get("owner_id") == "player", _s(_d(change.row.get("land")).get("settlement"))
+    else:
+        parts = [_d(_sections.place_works_of(simulation)) for simulation in told]
+        gone = next((row for part in parts if (row := places_book.rows(part, places_book.CLEARED).get(change.place_id))),
+                    {})
+        mine = any(row.get("place_id") == change.place_id for simulation in told for row in holdings(simulation).values())
+        settlement = _s(gone.get("settlement"))
+    return mine or bool(settlement) and any(market_here(simulation) == settlement for simulation in told)
+
+
+def _holds_news(word: Mapping[str, Any]) -> bool:
+    """Whether a word gives away what the hero hasn't heard: a fact, or what became of a building."""
+    return bool(word.get("facts") or word.get("place_told"))
 
 
 def _of_a_captive(change: CaptiveTaken | CaptiveTold, before: Mapping[str, Any] | None,

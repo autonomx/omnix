@@ -19,6 +19,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CompanionHpChanged, HpChanged, RideMarked, StateChange, WorkingDone
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use, checks
 from app.apps.rpg.rules.combat.fighters import companions, hero_hp, skills_of
 from app.apps.rpg.rules.combat.runtime_core import combat_seed
@@ -156,9 +157,9 @@ def _still_there(simulation: Mapping[str, Any], work: Working) -> bool:
 # -- its end ----------------------------------------------------------------------------------------------------------------
 
 def finish(document: Mapping[str, Any], ability: Mapping[str, Any], work: Working, *, turn_key: str, who: Present,
-           again: bool = False) -> Finished:
-    """The hours over, with the campaign as it stands then: ``who`` was there to notice as it began, ``again``: the same
-    was tried on the same thing a moment before."""
+           again: int = 0) -> Finished:
+    """The hours over, with the campaign as it stands then: ``who`` was there to notice as it began, ``again``: how
+    often the same was tried on the same thing in the two hours before. A repeat costs all it costs, and teaches nothing."""
     simulation = _d(_sections.simulation_state_of(document))
     lacking = ability_use.not_ready(document, ability) or (
         "" if _still_there(simulation, work) else f"{work.on[:1].upper()}{work.on[1:]} isn't here any more.")
@@ -172,8 +173,10 @@ def finish(document: Mapping[str, Any], ability: Mapping[str, Any], work: Workin
                                                seed, on=work.on, again=again))
     band, done = rolled.band, rolled.band in DONE
     _supply, count = contract.supply_of(ability)
+    # Its use teaches on top of what its roll has taught, when both are practice in one skill.
+    practised = [change for change in rolled.changes if change.type == "skill_progressed"]
     changes: list[StateChange] = [*rolled.changes, *ability_use.spend(
-        document, ability, turn_key=turn_key, supplies=None if done else count - count // 2)]
+        reduce(document, practised)[0] if practised else document, ability, turn_key=turn_key, supplies=None if done else count - count // 2, teaches=not again)]
     lines = [*rolled.lines, *paying.told(changes)]
     if not done:
         lines.append(f"{power.name} comes to nothing." + (" Half of what it takes is saved." if count > 1 else ""))

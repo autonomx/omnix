@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RpgGrowthTree } from './RpgGrowthTree';
-import { abilityLastingLines, abilityPowerLines, layoutPath, parseGrowthTree } from './rpgGrowthModel';
+import { abilityLastingLines, abilityPowerLines, layoutPath, parseGrowthTree, wayLine } from './rpgGrowthModel';
 
 const owned = { state: 'owned', needs: [] };
 
@@ -22,7 +22,7 @@ const payload = {
         skills: [
           {
             skill_id: 'pistols', name: 'Pistols', role: 'weapon', description: 'Anything that fires.', rank: 1,
-            practice: { earned: 100, needed: 100, full: true, maxed: false },
+            practice: { waiting: 1, toward: 3, earned: 60, needed: 150, maxed: false, can_practise: true },
             ranks: [
               { rank: 1, effects: '+1 to hit', ...owned },
               { rank: 2, state: 'buy', effects: '+2 damage', needs: [] },
@@ -33,7 +33,7 @@ const payload = {
           },
           {
             skill_id: 'reflexes', name: 'Reflexes', role: 'defense', description: '', rank: 0,
-            practice: { earned: 20, needed: 50, full: false, maxed: false },
+            practice: { waiting: 0, toward: 1, earned: 20, needed: 50, maxed: false, can_practise: true },
             ranks: [1, 2, 3, 4, 5].map((rank) => ({
               rank, state: 'locked', effects: '+1 defense',
               needs: [{ need: rank === 1 ? 'practice' : 'rank', words: rank === 1 ? 'practice (20/50)' : `rank ${rank - 1} first` }],
@@ -136,7 +136,7 @@ describe('the growth tree', () => {
     expect(screen.getByText('2', { selector: '.rpg-growth-points strong' })).toBeInTheDocument();
     const ranks = within(screen.getByRole('list', { name: 'Pistols ranks' })).getAllByRole('button');
     expect(ranks.map((button) => button.className.match(/rpg-growth-(owned|buy|locked)/)?.[1])).toEqual(['owned', 'buy', 'locked', 'locked', 'locked']);
-    expect(screen.getByText('Practice full: a point buys rank 2')).toBeInTheDocument();
+    expect(screen.getByText('Rank 2 ready for a point. Practice 60 / 150 toward rank 3')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Reflexes practice' })).toHaveAttribute('aria-valuenow', '20');
     expect(screen.getByRole('button', { name: 'Dead Eye: Locked' })).toHaveTextContent('Needs Pistols 2, Smartlink installed');
     expect(screen.getByRole('button', { name: 'Quickdraw: Owned' })).toHaveTextContent('Owned · hotbar 1');
@@ -147,6 +147,7 @@ describe('the growth tree', () => {
     // The first thing a point can buy is selected: Pistols rank 2.
     const detail = screen.getByRole('complementary', { name: 'Selected node' });
     expect(detail).toHaveTextContent('+2 damage');
+    expect(within(detail).getByRole('button', { name: 'Practise for an hour' })).toBeInTheDocument();
     fireEvent.click(within(detail).getByRole('button', { name: 'Buy rank 2 · 1 point' }));
     expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'skill:pistols' });
 
@@ -178,6 +179,53 @@ describe('the growth tree', () => {
       .toEqual(['Aether', 'Shuts up to 3 squares in a row for 3 rounds.', 'Pushes whoever it hits back 2 squares.', 'Not now: There is no fight to use Wall of Ash in.']);
     expect(abilityPowerLines(ability({ pushes: 'Pushes whoever it hits back 1 square' }))).toEqual(['Pushes whoever it hits back 1 square.']);  // a shove, no power
     expect(abilityPowerLines(ability({}))).toEqual([]);
+  });
+
+  it('says that a perk works by itself, what it does, and when it cannot now, and offers no way to use it', () => {
+    const own = payload.growth.paths[1];
+    const words = "The first two points of ordinary movement in each of your turns are free.";
+    const perk = {
+      ability_id: 'light_feet', name: 'Light Feet', icon: '◆', description: 'Never where they look.', kind: 'passive', tier: 2,
+      capstone: false, level_required: 3, points: 2, skill: { skill_id: 'pistols', rank: 2 }, parents: [], augment: null,
+      cost: {}, cooldown: 0, hotbar_slot: null, ...owned, perk: { keeps: 'first_steps', words, stronger: false, idle: true },
+    };
+    renderTree({ tree: parseGrowthTree({ growth: { ...payload.growth, paths: [{ ...own, abilities: [...own.abilities, perk] }] } }) });
+    const node = screen.getByRole('button', { name: /Light Feet/ });
+    expect(node).toHaveTextContent('Owned · works by itself');
+    fireEvent.click(node);
+    const detail = screen.getByRole('complementary', { name: 'Selected node' });
+    expect(detail).toHaveTextContent(`Works by itself: ${words}`);
+    expect(detail).toHaveTextContent('Not with what is in your hand now.');
+    expect(within(detail).queryByRole('button', { name: /hotbar|^Use/i })).not.toBeInTheDocument();
+  });
+
+  it('shows a skill’s styles, the whole way to a step, and what another mastery has closed', () => {
+    const own = payload.growth.paths[1];
+    const step = (id: string, extra: object) => ({
+      ability_id: id, name: id, icon: '◆', description: '', kind: 'active', tier: 4, capstone: true, level_required: 9,
+      points: 3, skill: { skill_id: 'pistols', rank: 4 }, parents: [], augment: null, cost: {}, cooldown: 0,
+      hotbar_slot: null, mastery: true, ...extra,
+    });
+    const way = { steps: ['Feint', 'Mastered'], ranks: [{ skill_id: 'pistols', name: 'Pistols', rank: 4, more: 3 }], level: 9, points: 8 };
+    const closed = 'You are a master of Waiting. Retraining would open this.';
+    const abilities = [
+      ...own.abilities,
+      step('Mastered', { state: 'locked', style: 'waiting', needs: [{ need: 'level', words: 'level 9' }], way }),
+      step('Barred', { state: 'closed', style: 'striking', needs: [{ need: 'closed', words: closed }], way: null }),
+    ];
+    const styles = [{ style_id: 'waiting', name: 'Waiting', summary: 'Let them miss.' }, { style_id: 'striking', name: 'Striking', summary: '' }];
+    const skills = own.skills.map((skill, index) => (index ? skill : { ...skill, styles }));
+    renderTree({ tree: parseGrowthTree({ growth: { ...payload.growth, paths: [{ ...own, skills, abilities }] } }) });
+    expect(screen.getByRole('list', { name: 'Pistols styles' })).toHaveTextContent('Waiting Let them miss.Striking');
+    const detail = screen.getByRole('complementary', { name: 'Selected node' });
+    fireEvent.click(screen.getByRole('button', { name: 'Mastered: Locked, a mastery' }));
+    expect(detail).toHaveTextContent('Waiting · Mastery · 3 points');
+    expect(detail).toHaveTextContent('The whole way: Pistols rank 4, Feint, Mastered, from level 9: 8 points in all.');
+    fireEvent.click(screen.getByRole('button', { name: 'Barred: Closed, a mastery' }));
+    expect(detail).toHaveTextContent(closed);
+    expect(detail).not.toHaveTextContent('Needs');
+    expect(within(detail).queryByRole('button')).not.toBeInTheDocument();
+    expect(wayLine({ steps: ['Feint'], ranks: [], level: 1, points: 1 })).toBe('Feint: 1 point in all');
   });
 
   it('says what a locked node needs, and puts an owned ability on the hotbar', () => {

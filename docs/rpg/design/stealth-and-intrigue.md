@@ -324,15 +324,17 @@ this table says:
 | `quest` | Who gives it or takes it back | An ordinary one. Not a main story's or a deep quest's, which are for the hero and aren't offered to Tam |
 | `steal`, `fight`, `spare`, `law` | The victim, the foe, the guard | Yes: what they do to a person needs nobody's name |
 | `stealth` | Who is hidden from, followed, listened to or freed | Yes, all of it |
-| `undertaking` | Whoever is spoken to, stopped or robbed | Listening, warning, betraying and threatening; and stopping them in the act (`stop`), which is done to a person and needs nobody's name. Not joining, advising, asking others in, talking them out of it or seeing to their need. What only a member does (`help`, `spoil`, `leave`, `answer`, `act`, `take_share`, and `take_bag`, which today's rule gives only to who took part) is done among people who know the hero in any coat (section 3) |
+| `undertaking` | Whoever is spoken to, stopped or robbed | Listening, warning, betraying and threatening; and stopping them in the act (`stop`), which is done to a person and needs nobody's name. Not joining, advising, asking others in, talking them out of it or seeing to their need, nor a gift or a loan towards their trouble. What only a member does (`help`, `spoil`, `leave`, `answer`, `act`, `take_share`, and `take_bag`, which today's rule gives only to who took part) is done among people who know the hero in any coat (section 3) |
 | `broker` | The broker's person here | Asking and paying for word. Not joining, and no job that needs a member. A job open to anybody is taken as a stranger's, also when the hero is a member (section 16) |
 | `word` | The place, by talk or by its crier | Carrying word, a tale, a denial and a boast of what the guise did, all under the guise's name. Claiming a deed of the hero's is allowed, and ties the two (section 9) |
 | `wayside`, `ride` | Who is met on the road; who lets or minds the ride | Yes, for coin |
 | `party`, `romance`, `kin`, `lend`, `own`, `politics`, `rite`, `growth_service`, `learn_power` | The person asked, the lender, the owner who sells or lets, the office's holder, the priest, the teacher | No |
+| `burn` | Whose building it is | Yes: it is done to a building, and the act carries the look (section 8) |
+| `build` | Whoever answers for the settlement's plots, where it is a person | No plot, no order and no gift of a public work. A council house sells in the hero's own name, and work and coin given to a building deal with nobody |
 | `treat` | The healer who is asked | Yes, for coin. During an outbreak at a stranger's price, whatever the hero's creed or friends |
 | `settle` | Whoever a deep quest's ending is told to, or offers coin to leave a question alone | No. Letting a question lie, and looking into one, deals with nobody and isn't asked |
 | `order` | A companion | Not asked: whoever travels with the hero always sees the hero (section 3) |
-| `wait`, `clarify`, `travel`, `drop`, `take`, `rest`, `practice`, `status`, `equip`, `unequip`, `let_go`, `hotbar`, `grow`, `rewind`, `act`, `note_preference`, `explore`, `settings`, `provision`, `story_arc`, `craft`, `work` | Nobody | Not asked. What it costs or records is the hero's |
+| `wait`, `clarify`, `travel`, `drop`, `take`, `rest`, `practice`, `status`, `equip`, `unequip`, `let_go`, `hotbar`, `grow`, `rewind`, `act`, `note_preference`, `explore`, `settings`, `provision`, `story_arc`, `craft`, `work`, `life_story` | Nobody | Not asked. What it costs or records is the hero's |
 
 **Whom it deals with is found by the mechanic's own rule, not from the plan's target.** Many plans name no person: a
 priest is `rite:...`, a broker `broker:...`, an office `politics:...`, and a service and a lesson carry no target
@@ -351,7 +353,7 @@ them today, and the gate is asked as soon as they are found, before anything is 
 | `fight`, `spare` | `combat/fighters.person_here`; `combat/yielded` |
 | `law` | The guards of `crime/dealings._arrest_law`, or whoever is at the desk |
 | `stealth` | The person named; for hiding nobody, since everybody present is looked at one by one (section 10) |
-| `undertaking` | `undertakings/moves._member_here` |
+| `undertaking` | `undertakings/moves._member_here`; `undertakings/giving.move` for a gift or a loan towards a trouble |
 | `broker` | `brokers/world.keeper_here`. One who works by message answers from anywhere, and is one person too |
 | `wayside` | The people of the encounter (`wayside.encounter_of`): the side that is dealt with |
 | `ride` | `ride_acts.repairer_in`, for a repair. Parking and taking deal with nobody |
@@ -362,6 +364,8 @@ them today, and the gate is asked as soon as they are found, before anything is 
 | `learn_power` | `powers/learning.teacher_here` |
 | `rite` | `belief/acts.officiant_here`. A prayer or an offering at a shrine finds nobody and isn't asked |
 | `politics` | `politics/acts.holders_here`: the holder of the office |
+| `burn` | `crime/arson.burn`: the building's owner or keeper |
+| `build` | `places/plots.asked_of`: an office's holder, else anybody of the settlement. At a council house nobody |
 | `treat` | `health/treat.may_ask` |
 | `settle` | `quest/settling.settle`: those the ending needs here, or whose regard it needs. `quest/minding.offers`: whoever offers |
 | `kin` | The person that `family/acts.act` is given. A funeral has a rule of its own (below) |
@@ -385,6 +389,7 @@ comes first, since what they then say or do tells it anyway. The steps that ask:
 | Step | With somebody who is fooled |
 |---|---|
 | `undertakings/moves.told` (a member who trusts the hero asks them in) | They ask nobody in. A later talk with the hero may |
+| `undertakings/confiding.confided` (somebody tells the hero their own trouble, life stories) | They tell nobody. It waits for a talk with the hero |
 | `party/join.recruits_met` (an ask to join that is met) | The ask stays open. Nothing done as somebody else meets it: `ask_consequences`, which runs later and would mark the same ask met by the gift, leaves it out too. The gift stays a gift, so the two that ask by themselves whether something was given for an ask (`asks.brought_for_an_ask` and `conduct/counting.asked_for`) don't count it as asked for. Paying it or arguing for it is refused by the gate, before a coin or a roll (`trade` and `check`, above) |
 | `quest_progress`, for a way that `joins` somebody (`party/join.join_consequences` acts on it) | While they are here and fooled, `quest_progress` doesn't take that way, and neither does the plan of their own line (`DialoguePlan.way`). The way itself stays in `open_ways`: an ask that belongs to it and is met already would be closed as `moot` if it went. When the hero deals with them in that turn and the way would have been taken, the player is told: "She'd come with somebody she knew. She only knows Tam." |
 | `quest_progress` and whatever else ends a quest: its giver's thanks or displeasure | By the rule for a quest's end below, which also holds when the giver is far away |
@@ -402,7 +407,7 @@ one of three answers, so a new step has to choose:
 - *asks whom they take the hero for*: the steps in the table;
 - *moves something with people who see the hero, and leaves it to `as_seen`* (below): `settle_wayside` (strangers helped), `let_go`, `belief_judging`,
   `taboos_broken`, and `ask_consequences` for every ask but one to join;
-- *has nobody to ask*: interest and notices, rent, facts, arcs, conduct, and what concerns only the hero's own companions.
+- *has nobody to ask*: interest and notices, rent, facts, arcs, conduct, who gets out of a fallen building, and what concerns only the hero's own companions.
 
 A way of a quest that rests on the hero being *sent* by somebody doesn't hold for Tam either: whoever was announced was the hero
 (section 18).
@@ -1515,6 +1520,9 @@ stays so: the section says who was fooled. Each row below is built from it by a 
 | `captives` | The party's card for a companion, the current goals for others | "Held", by whom, the price, the last day if they were told it, and where: the place once `known`, before that what a power named (`told_as`) | The place while it isn't known; an authored captive the hero hasn't found or been told of | 6 |
 | `help` | The current goals, while the hero is in the cells | Who came and what they brought | | 6 |
 
+- **To type.** The reading of a line is also shown the ways out that can't be done now (a guise with nothing for one,
+  a guise taken off, coming out of hiding), so such a line is refused with its reason and not read as another act
+  (`moves.to_read`).
 - **To click.** What can be done now is offered as the suggestion cards are (`session/turn/suggestions.py`): take the look
   off or put on one from the pack; come out of hiding, or strike; the moves before the court and at the hearing; pay,
   visit or free a captive who is here. A card is for what is certain to be allowed; what needs a roll says so. No card

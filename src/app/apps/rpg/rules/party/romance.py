@@ -84,10 +84,10 @@ def _relation(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def _personal(simulation: Mapping[str, Any]) -> dict[str, str]:
     """Each personal story in the log, by quest id: whose it is."""
-    from app.apps.rpg.rules.party.stories import personal_of
+    from app.apps.rpg.rules.party.stories import whose
 
     quests = [_d(row) for row in _d(_sections.quest_state_of(simulation)).get("quests") or ()]
-    return {_s(row.get("quest_id") or row.get("id")): personal_of(row) for row in quests if personal_of(row)}
+    return {_s(row.get("quest_id") or row.get("id")): npc_id for row in quests if (npc_id := whose(simulation, row))}
 
 
 def sources(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> dict[str, list[tuple[str, int]]]:
@@ -161,11 +161,11 @@ def _story_behind(simulation: Mapping[str, Any], npc_id: str) -> str:
     exist for them (no author's, and the author left the game master's stories off) and they have been ``together``
     30 days."""
     from app.apps.rpg.rules.party.members import person
-    from app.apps.rpg.rules.party.stories import personal_of
+    from app.apps.rpg.rules.party.stories import whose
     from app.apps.rpg.rules.quest.story import generation_on
 
     quests = [_d(row) for row in _d(_sections.quest_state_of(simulation)).get("quests") or ()
-              if personal_of(_d(row)) == npc_id]
+              if whose(simulation, _d(row)) == npc_id]
     if any(_s(row.get("status")) == "completed" for row in quests):
         return ""
     if any(_s(row.get("status")) == "abandoned" for row in quests):
@@ -186,11 +186,22 @@ def wed_elsewhere(simulation: Mapping[str, Any], npc_id: str) -> bool:
         simulation, kinship.HERO, partner).get("state") == "wed"
 
 
+def _could_grow(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether a romance with the hero can grow in ``npc_id`` at all: open to one by their profile, no child or youth
+    (family.md, 4), and none of the hero's own family."""
+    from app.apps.rpg.foundation.state.kinship import is_minor
+    from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
+    from app.apps.rpg.rules.family.kin import of_their_blood
+
+    return (open_to_romance(profile_of(simulation, npc_id)) and not is_minor(simulation, npc_id)
+            and not of_their_blood(simulation, npc_id))
+
+
 def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero asks ``npc_id`` for more (the ``romance`` reading's ``ask``): courting from ``interested``, a vow from
     ``together``. Code decides: yes, or not yet with the reason."""
     from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
-    from app.apps.rpg.rules.family.kin import vow_refused
+    from app.apps.rpg.rules.family.kin import of_their_blood, vow_refused
     from app.apps.rpg.rules.party.members import active_members, bond
     from app.apps.rpg.rules.settings import romance_on
 
@@ -201,6 +212,10 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     active = {_s(row.get("npc_id")) for row in active_members(simulation)}
     if npc_id not in present and npc_id not in active:
         return RequestOutcome(lines=[f"{name} is not here to ask."], refused=True, minutes=0)
+    kin = of_their_blood(simulation, npc_id)
+    if kin:
+        return RequestOutcome(lines=[f"{name} is your {kin.replace('_', ' ')}: nothing of that kind can be between "
+                                     "you."], refused=True, minutes=0)
     from app.apps.rpg.rules.intrigue.gate import only_knows
 
     if stranger := only_knows(simulation, npc_id):
@@ -474,8 +489,6 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     saw of another romance; then the stages that follow from them: interest come or gone, and a romance ended by
     falling affection or a breaking deed. ``whom``: whom each took the hero for (stealth-and-intrigue.md, 7): nobody
     grows fonder or colder of the hero by what they think somebody else did."""
-    from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
-    from app.apps.rpg.foundation.state.kinship import is_minor
     from app.apps.rpg.rules.party.deeds import BREAKING_DEED
     from app.apps.rpg.rules.settings import romance_on
 
@@ -486,8 +499,8 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     lines: list[str] = []
     moved: dict[str, int] = {}
     for npc_id, moves in sources(simulation, changes).items():
-        if not open_to_romance(profile_of(simulation, npc_id)) or is_minor(simulation, npc_id):
-            continue  # never a child or a youth (family.md, 4)
+        if not _could_grow(simulation, npc_id):
+            continue
         if whom is not None and not whom.of(simulation, npc_id).openly:
             continue
         name = _name(simulation, npc_id)
@@ -528,7 +541,7 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
             lines += [f"{_name(simulation, npc_id)} ends what was between you.", *said]
         elif stage == "interested" and affection < INTERESTED_AT:
             made.append(RomanceStageChanged(npc_id=npc_id, name=_name(simulation, npc_id), stage="none", day=day))
-        elif (stage == "none" and affection >= INTERESTED_AT and open_to_romance(profile_of(simulation, npc_id))
+        elif (stage == "none" and affection >= INTERESTED_AT and _could_grow(simulation, npc_id)
               and day >= int(romance_held(_relation(simulation, npc_id)).get("until") or 0)):
             made.append(RomanceStageChanged(npc_id=npc_id, name=_name(simulation, npc_id), stage="interested", day=day))
             lines.append(f"{_name(simulation, npc_id)} has grown fond of you.")
@@ -537,7 +550,7 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     ended = {getattr(change, "npc_id", "") for change in made if isinstance(change, (RomanceEnded, RomanceStageChanged))}
     for npc_id in _d(simulation.get("relationship_state")):
         if npc_id not in ended and stage_of(simulation, npc_id) != "none" \
-                and not open_to_romance(profile_of(simulation, npc_id)):
+                and not _could_grow(simulation, npc_id):
             made.append(RomanceStageChanged(npc_id=npc_id, name=_name(simulation, npc_id), stage="none", day=day))
     return made, lines
 

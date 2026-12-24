@@ -7,6 +7,9 @@ import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChange
 import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
 import { buildBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { questQuestions } from './RpgQuestQuestions';
+import {
+  buildLifeStoryCards, buildLifeStoryFollowing, type RpgLifeStoryCard, type RpgLifeStoryFollowing,
+} from './RpgLifeStoryCards';
 import { buildUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgMemberPower, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
@@ -15,6 +18,7 @@ import { abilityPowerLines, growthPower } from './rpgGrowthModel';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
 import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
+import { buildOwned, buildPlaceState, buildPlots, buildSettlementWorks, buildWorksHere, type RpgPlaceStatePreview, type RpgSettlementWorksPreview } from './rpgPlaces';
 import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
 import { yourCharacterOf } from './RpgYourCharacter';
 import { intrigueOf } from './rpgIntrigue';
@@ -29,6 +33,8 @@ export interface RpgWorkspaceState {
   storyCards: RpgStoryCard[];
   brokerCards: RpgBrokerCard[];
   undertakingCards: RpgUndertakingCard[];
+  lifeStoryCards: RpgLifeStoryCard[];
+  following: RpgLifeStoryFollowing;
   quickActions: RpgQuickActionPreview[];
   storyMessages: RpgStoryMessagePreview[];
   recentEvents: string[];
@@ -44,6 +50,9 @@ export interface RpgWorkspaceState {
   politics?: RpgPoliticsPreview;
   /** The hero's household and family acts (family.md, step 7); undefined with no household or kin. */
   family?: RpgFamilyCardPreview;
+  /** How the place the hero is in stands (building-and-places.md, section 14); undefined when it is sound. */
+  placeState?: RpgPlaceStatePreview;
+  settlementWorks?: RpgSettlementWorksPreview;
   npcRelationships: RpgNpcRelationshipPreview[];
   sessionSummaries: RpgSessionSummaryPreview[];
   selectedSessionSummary: RpgSessionSummaryPreview;
@@ -122,6 +131,8 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     storyCards: buildStoryCards(selectedSession),
     brokerCards: buildBrokerCards(selectedSession),
     undertakingCards: buildUndertakingCards(selectedSession),
+    lifeStoryCards: buildLifeStoryCards(selectedSession),
+    following: buildLifeStoryFollowing(selectedSession),
     quickActions: buildQuickActions(selectedSession),
     storyMessages,
     recentEvents,
@@ -135,6 +146,8 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     worldStateRows,
     politics: buildPolitics(selectedSession),
     family: buildFamilyCard(selectedSession),
+    placeState: buildPlaceState(selectedSession),
+    settlementWorks: buildSettlementWorks(selectedSession),
     npcRelationships: buildNpcRelationships(selectedSession),
     sessionSummaries,
     selectedSessionSummary,
@@ -281,6 +294,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const gearSheet = buildGearSheet(session);
   const ails = conditionsOf(player.conditions);
   const yourCharacter = yourCharacterOf(session);
+  const owned = buildOwned(session as Record<string, unknown> | undefined);
   const intrigue = intrigueOf(session);
   const carried = recordValue(recordValue(session?.purse)?.load);
   const bulk = firstNumber(carried?.bulk);
@@ -290,7 +304,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
     origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
-    ...(ails.length ? { conditions: ails } : {}), ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(intrigue ? { intrigue } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
+    ...(ails.length ? { conditions: ails } : {}), ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(owned ? { owned } : {}), ...(intrigue ? { intrigue } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
   };
 }
 
@@ -512,8 +526,10 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
     return placeId && level ? [{ placeId, place: firstString(record?.place) ?? placeId, level,
       knownFor: names(record?.known_for), said: names(record?.said), ...(record?.here === true ? { here: true } : {}) }] : [];
   });
+  const works = buildWorksHere(session as Record<string, unknown>);
+  const plots = buildPlots(session as Record<string, unknown>);
   return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith,
-    ...(saidOfYou.length ? { saidOfYou } : {}) };
+    ...(saidOfYou.length ? { saidOfYou } : {}), ...(works.length ? { works } : {}), ...(plots ? { plots } : {}) };
 }
 
 /** A member's needs in words ("Hungry, weary"), as the party card shows them (party.md, 4). */
@@ -652,8 +668,18 @@ function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemP
       size: itemSize(record),
       ...(card ? { card } : {}),
       ...(look ? { look } : {}),
+      ...turnCardsOf(record.turn_cards),
     };
   });
+}
+
+function turnCardsOf(value: unknown): Pick<RpgInventoryItemPreview, 'turnCards'> {
+  const cards = Object.entries(recordValue(value) ?? {}).flatMap(([kind, row]) => {
+    const command = firstString(recordValue(row)?.command);
+    const card = recordValue(recordValue(row)?.card);
+    return command && card ? [[kind, { command, card }] as const] : [];
+  });
+  return cards.length ? { turnCards: Object.fromEntries(cards) } : {};
 }
 
 function strings(value: unknown): string[] | undefined {
@@ -688,6 +714,8 @@ function itemCard(value: unknown): RpgItemCard | undefined {
   if (properties.length) card.properties = properties;
   const material = firstString(record.material);
   if (material) card.material = material;
+  const madeFor = firstString(record.made_for);
+  if (madeFor) card.madeFor = madeFor;
   const use = firstString(record.use);
   if (use) card.use = use;
   const price = firstString(record.price);

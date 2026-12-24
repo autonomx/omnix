@@ -8,6 +8,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import WaysideCardAdded
+from app.apps.rpg.rules.wording import first_sentences
 
 KINDS = ("hostile", "traveller", "skirmish", "situation", "special")
 SHAPES = ("hostile", "traveller", "skirmish", "situation")  # what a game master's special plays as
@@ -19,7 +20,7 @@ MOST_CARDS = 6  # cards a call may cast
 STRANGERS = {"hostile": (1, 4), "traveller": (1, 2), "situation": (0, 1)}
 SIDE_MOST = 3
 MOST_SELLS = 6
-CAPS = {"title": 80, "told": 300, "name": 48, "calling": 60, "line": 200, "description": 160, "try": 60,
+CAPS = {"title": 80, "told": 400, "name": 48, "calling": 60, "line": 200, "description": 160, "try": 60,
         "success": 240, "failure": 240}
 SELL_KINDS = ("meal", "drink", "shop_goods")
 VALUES = ("cheap", "ordinary", "dear")
@@ -101,7 +102,7 @@ def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 # -- the game master's cards (Q-87) --------------------------------------------------------------------------------------
 def _text(row: Mapping[str, Any], key: str) -> str:
-    return " ".join(_s(row.get(key)).split())[: CAPS.get(key, 200)]
+    return first_sentences(" ".join(_s(row.get(key)).split()), CAPS.get(key, 200))
 
 
 def _stranger(row: Any) -> dict[str, Any]:

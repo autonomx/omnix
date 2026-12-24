@@ -169,7 +169,8 @@ def _trust(at: _At, npc: str) -> int:
 def _check(at: _At, kind: str, target: str, difficulty: int) -> Any:
     from app.apps.rpg.rules.checks import check
 
-    return check(at.simulation, kind, target, turn_key=at.turn_key or at.event(kind), difficulty=difficulty)
+    return check(at.simulation, kind, target, turn_key=at.turn_key or at.event(kind), difficulty=difficulty,
+                 second_chance=True)
 
 
 def _passed(tried: Any) -> bool:
@@ -214,8 +215,8 @@ def _ended(at: _At, result: str, cause: Mapping[str, Any]) -> list[StateChange]:
 def ask_in(at: _At, target: str) -> Moved:
     """Ask a member to be let in: a lawful plan takes anyone not distrusted, a lawless one someone trusted; a member
     who doubts the hero takes nobody. A refusal is remembered, and a lawless one is a doubt."""
-    from app.apps.rpg.rules.undertakings.finding import lawless
-
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.undertakings.finding import lawless, words
     from app.apps.rpg.rules.undertakings.played import against_hero
 
     npc = _member_here(at, target)
@@ -238,14 +239,38 @@ def ask_in(at: _At, target: str) -> Moved:
         return _no(f"{name} has given you their answer.")
     bar = F.ASK_IN_TRUST if lawless(at.row) else 0
     if at.part == "invited" or (_trust(at, npc) >= bar and D.held(at.row, npc) == 0):
-        return Moved([at.hero("ask_in", part="taking_part", by=npc, with_=npc),
-                      *_tells(at, npc, ("what", "who", "where", "when"))], [f"{name} lets you in on it."])
+        tells = _tells(at, npc, ("what", "who", "where", "when"))
+        told_of = {_s(change.fact): _s(change.value) for change in tells if isinstance(change, UndertakingLearned)}
+        now = routines.clock(at.simulation)
+        of_it = ", ".join(words(at.simulation, fact, told_of[fact], now=now) for fact in ("what", "where", "when")
+                          if told_of.get(fact))
+        return Moved([at.hero("ask_in", part="taking_part", by=npc, with_=npc), *tells],
+                     [f"{name} lets you in on it" + (f": {of_it}." if of_it else ".")])
     doubt = D.raised(at.row, npc, "refused", at.event("ask_in"), at.day) if lawless(at.row) else []
     return Moved([at.hero("ask_in", with_=npc, refused=True), *doubt], [f"{name} won't have you in it."])
 
 
-def help_step(at: _At, step_id: str) -> Moved:
-    """Do one of its steps in its person's place: an hour where it is done, or coin toward its sum."""
+HELPED_WITH = {"look_over": "You look the place over for {who}.", "get_tool": "You get what {who} needs for it.",
+               "find_place": "You find a pitch for {who}'s stall."}
+
+
+def _wanted(at: _At) -> int:
+    """What its pot still wants, in copper: a stall's sum is its own; one raised for a trouble, what hasn't been found
+    for it."""
+    from app.apps.rpg.foundation.state import coin_book as _book
+    from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.undertakings import need
+    from app.apps.rpg.rules.undertakings.kinds import raise_coin, talk
+
+    trouble = talk.trouble_of(at.simulation, at.row)
+    holds = need.unfound(trouble) if _s(at.row.get("kind")) == raise_coin.KIND and trouble else int(
+        _d(at.row.get("aim")).get("sum") or 0)
+    return max(0, holds - _book.cash_of(market_trade.book_of(at.simulation), _s(at.row.get("pot"))))
+
+
+def help_step(at: _At, step_id: str, money: str | None = None) -> Moved:
+    """Do one of its steps in its person's place: an hour where it is done, or coin toward its sum. ``money`` is the
+    sum as a typed line words it: "" asks how much. The button (None) gives what is wanted, or all the hero has."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.undertakings.steps import _noticed, gave
@@ -256,14 +281,19 @@ def help_step(at: _At, step_id: str) -> Moved:
     if _s(step.get("does")) not in HELPED or _s(step.get("state")) not in ("planned", "under_way"):
         return _no("There is nothing of it for you to do.")
     if _s(step.get("does")) == "raise_sum":
-        from app.apps.rpg.foundation.state import coin_book as _book
-        from app.apps.rpg.rules.economy import market_trade
+        from app.apps.rpg.rules.economy.credit import money_of, whole_sum
 
-        pot = _s(at.row.get("pot"))
-        wanted = int(_d(at.row.get("aim")).get("sum") or 0) - _book.cash_of(market_trade.book_of(at.simulation), pot)
-        paid = min(max(0, wanted), purse(at.simulation))
+        pot, wanted, held = _s(at.row.get("pot")), _wanted(at), purse(at.simulation)
+        paid = min(wanted, held)
         if paid <= 0:
             return _no("You have no coin to put toward it." if wanted > 0 else "Its sum is raised already.")
+        if money is not None and not whole_sum(money):
+            named = money_of(at.simulation, money)
+            if named <= 0:
+                return _no(f"How much would you put toward it? It wants {coins(wanted, at.simulation)} more.")
+            if named > held:
+                return _no(f"You have {coins(held, at.simulation)}, not {coins(named, at.simulation)}.")
+            paid = min(paid, named)
         return Moved([PurseChanged(delta_copper=-paid, reason=f"stake:{at.undertaking_id}", counterparty=pot),
                       at.hero("help", step=step_id, coins=paid)],
                      [f"You put {coins(paid, at.simulation)} toward it."])
@@ -274,7 +304,8 @@ def help_step(at: _At, step_id: str) -> Moved:
     seen = _noticed(at.simulation, at.undertaking_id, step, at.minute, where)
     return Moved([StepTaken(undertaking_id=at.undertaking_id, step_id=step_id, state="done", minute=at.minute,
                             gave=gave(step, at.row), seen_by=tuple(seen), by_hero=True),
-                  at.hero("help", step=step_id)], ["You see to it for them."])
+                  at.hero("help", step=step_id)],
+                 [HELPED_WITH.get(_s(step.get("does")), "You see to it for {who}.").format(who=_name(at.simulation, _s(step.get("who"))))])
 
 
 def _place(at: _At, place: str) -> str:
@@ -342,10 +373,16 @@ def advise(at: _At, choice: str) -> Moved:
                  [f"{name} takes your advice: a night {choice}."])
 
 
+# What a member's next fact is told as: "Veda Hollin tells you why: being short of coin."
+MORE = {"who": "who is in it", "what": "what it is", "where": "where", "when": "when", "why": "why",
+        "how": "what comes next"}
+
+
 def ask_about(at: _At, target: str) -> Moved:
     """Ask someone about it: a member tells one more fact (as they give it), someone who saw a step who it was. A
     lawless member asked by someone not in it won't say, and a third question in a day is a doubt."""
-    from app.apps.rpg.rules.undertakings.finding import lawless, next_fact
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.undertakings.finding import lawless, next_fact, words
 
     if target not in at.here:
         return _no("They aren't here to ask.")
@@ -361,8 +398,10 @@ def ask_about(at: _At, target: str) -> Moved:
         fact, _value = next_fact(at.simulation, at.undertaking_id, at.row)
         if not fact:
             return _no(f"{name} has told you all there is to tell.")
-        return Moved([at.hero("ask_about", with_=target), *_tells(at, target, (fact,))[:1], *many],
-                     [f"{name} tells you a little more."])
+        told_of = _tells(at, target, (fact,))[:1]
+        more = words(at.simulation, fact, _s(told_of[0].value), now=routines.clock(at.simulation)) if told_of else ""
+        return Moved([at.hero("ask_about", with_=target), *told_of, *many],
+                     [f"{name} tells you {MORE[fact]}: {more}." if more else f"{name} tells you a little more."])
     for step in map(_d, _l(at.row.get("steps"))):
         who = _s(step.get("who"))
         if target in _l(step.get("seen_by")) and not any(
@@ -467,8 +506,8 @@ def inform(at: _At, target: str, *, price: bool = False) -> Moved:
 
 
 def turn(at: _At, target: str) -> Moved:
-    """Talk a member round, alone with them: they want no more of it, and without its leader it is over; if not,
-    they know what the hero tried."""
+    """Talk a member round, alone with them: they say what it was and want no more of it, and without its leader it
+    is over; if not, they know what the hero tried."""
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     npc = _member_here(at, target)
@@ -485,8 +524,9 @@ def turn(at: _At, target: str) -> Moved:
         return Moved([*tried.changes, at.hero("turn", with_=npc, refused=True),
                       *D.raised(at.row, npc, "turning", at.event("turn"), at.day)],
                      [*tried.lines, f"{name} hears you out, and says nothing."], rolls=tried.rolls)
-    out: list[StateChange] = [*tried.changes, MemberChanged(undertaking_id=at.undertaking_id, npc_id=npc, joined=False,
-                                                            day=at.day), at.hero("turn", with_=npc)]
+    out: list[StateChange] = [*tried.changes, *_tells(at, npc, ("what",)),
+                              MemberChanged(undertaking_id=at.undertaking_id, npc_id=npc, joined=False, day=at.day),
+                              at.hero("turn", with_=npc)]
     if npc == D.leader(at.row) or not set(at.members) - {npc}:
         out += _ended(at, "stopped", {"turned": npc})
     return Moved(out, [*tried.lines, f"{name} wants no more of it."], rolls=tried.rolls)
@@ -497,6 +537,7 @@ def answer_need(at: _At, target: str) -> Moved:
     with it."""
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.undertakings import need
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
     trouble = _d(troubles(at.simulation).get(_s(_d(at.row.get("why")).get("trouble"))))
@@ -511,16 +552,25 @@ def answer_need(at: _At, target: str) -> Moved:
         return _no("The one it is for isn't here.")
     if stranger := _only_knows(at, who):
         return _no(stranger)
-    cost = int(trouble.get("sum") or 0)
+    counted = not wrong  # what has been found and raised counts toward it
+    cost = need.still_needed(at.simulation, trouble) if counted else int(trouble.get("sum") or 0)
+    if cost <= 0:
+        return _no("Its sum is raised already.")
     if purse(at.simulation) < cost:
         return _no(f"It would take {coins(cost, at.simulation)}, more than you carry.")
     to = _s(trouble.get("about")) if _s(trouble.get("kind")) == "owes" else who  # a wrong: paid back to them
     account = market_trade.household_of_person(at.simulation, to, "") or "outside"
+    said = f"You see to what {_name(at.simulation, who)} needed, and the need for it is gone."
+    if counted:
+        eased, over = need.covered(at.simulation, trouble, cost, by="hero", kind="gift",
+                                   cause_id=f"gift:{_s(trouble.get('id'))}:{at.turn_key or at.day}", day=at.day)
+        return Moved([PurseChanged(delta_copper=-cost, reason="a need answered", counterparty=account), *eased,
+                      at.hero("answer_need", with_=who, coins=cost), *over], [said])
     return Moved([PurseChanged(delta_copper=-cost, reason="a need answered", counterparty=account),
                   TroubleSettled(trouble_id=_s(trouble.get("id")), how="answered", day=at.day),
                   at.hero("answer_need", with_=who, coins=cost),
                   *_ended(at, "stopped", {"need_answered": _s(trouble.get("id"))})],
-                 [f"You see to what {_name(at.simulation, who)} needed, and the need for it is gone."])
+                 [said])
 
 
 def threaten(at: _At, target: str) -> Moved:
@@ -595,7 +645,7 @@ def answer(at: _At, target: str) -> Moved:
 
 
 def move(simulation: Mapping[str, Any], name: str, *, undertaking_id: str, target: str = "", step: str = "",
-         choice: str = "", price: bool = False, turn_key: str = "") -> Moved:
+         choice: str = "", price: bool = False, turn_key: str = "", money: str | None = None) -> Moved:
     """One move by name; refused, with its reason, where the hero knows of no such undertaking under way."""
     from app.apps.rpg.rules.undertakings import played
 
@@ -611,7 +661,7 @@ def move(simulation: Mapping[str, Any], name: str, *, undertaking_id: str, targe
     if name == "ask_in":
         return ask_in(at, target)
     if name == "help":
-        return help_step(at, step)
+        return help_step(at, step, money)
     if name == "spoil":
         return spoil(at, step)
     if name == "advise":
@@ -643,13 +693,19 @@ def _label(at: _At, name: str, target: str = "", step: str = "", choice: str = "
     if name in LABELS:
         return LABELS[name]
     who = _name(at.simulation, target) if target else ""
+    if name == "ask_in" and at.part == "invited":  # they have asked already: it costs nothing to say yes
+        return f"Tell {who} you are in", ""
     does = _s(_step(at, step).get("does")) if step else ""
+    asks_for = ""
+    if name == "help" and does == "raise_sum":
+        from app.apps.rpg.rules.economy.trade import coins, purse
+
+        asks_for = f"{coins(min(_wanted(at), purse(at.simulation)), at.simulation)}, theirs once given."
     doing = {"look_over": "look the place over", "get_tool": "get what is needed", "find_place": "find a pitch",
              "raise_sum": "put coin toward it"}.get(does, "see to it")
     return {
         "ask_in": (f"Ask {who} to let you in on it", "If they won't, they will remember it."),
-        "help": (f"Lend a hand: {doing}", "The coin is theirs once given." if does == "raise_sum" else
-                 "An hour; someone may see you at it."),
+        "help": (f"Lend a hand: {doing}", asks_for or "An hour; someone may see you at it."),
         "spoil": (f"Do it so it fails them: {doing}", "One of them may see what you do."),
         "advise": (f"Advise doing it a night {choice}", ""),
         "ask_about": (f"Ask {who} about it", "Too many questions make people wonder."),
@@ -703,6 +759,12 @@ def offers(simulation: Mapping[str, Any], undertaking_id: str) -> list[dict[str,
 # -- typed words: the same moves, as choices of the scene -------------------------------------------------------------
 
 PREFIX = "um|"  # a move's scene id: "um|<move>|<undertaking id>|<target, step or choice>"
+ASKING = frozenset({"ask_in", "ask_about"})  # the moves that are themselves a question put to somebody
+
+
+def is_asking(choice: str) -> bool:
+    """A scene choice that is asking somebody: a line that asks makes the move, it doesn't only suppose it."""
+    return choice.startswith(PREFIX) and choice.removeprefix(PREFIX).split("|")[0] in ASKING
 
 
 def choice_id(name: str, undertaking_id: str, offer: Mapping[str, Any]) -> str:
@@ -710,27 +772,56 @@ def choice_id(name: str, undertaking_id: str, offer: Mapping[str, Any]) -> str:
     return f"{PREFIX}{name}|{undertaking_id}|{arg}"
 
 
+def listen_choice(simulation: Mapping[str, Any], speakers: Sequence[str]) -> str:
+    """The scene id of listening closer to two people here who have something going between them; "" when they have
+    not, and listening in on them is an ordinary try at noticing."""
+    from app.apps.rpg.rules.undertakings.finding import pair_here
+
+    found = pair_here(simulation, speakers) if len(speakers) == 2 else None
+    return f"{PREFIX}listen|{found[0]}|{','.join(speakers)}" if found else ""
+
+
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The moves the card offers, as (scene id, name): typed words are read into them only where the hero knows of
-    something under way (section 9), so they are in no other turn's scene."""
+    something under way (section 9), so they are in no other turn's scene. Each says which it is of: two stalls and a
+    break-in all offer "leave it"."""
+    from app.apps.rpg.rules.undertakings import giving
+    from app.apps.rpg.rules.undertakings.card import title_of
     from app.apps.rpg.rules.undertakings.finding import known
     from app.apps.rpg.rules.undertakings.steps import live
 
     out = []
-    for undertaking_id in sorted(set(known(simulation)) & set(live(simulation))):
+    rows = known(simulation)
+    for undertaking_id in sorted(set(rows) & set(live(simulation))):
+        title = title_of(simulation, rows[undertaking_id]).lower()
         for offer in offers(simulation, undertaking_id):
-            out.append((choice_id(_s(offer.get("move")), undertaking_id, offer), _s(offer.get("label")).lower()))
+            out.append((choice_id(_s(offer.get("move")), undertaking_id, offer),
+                        f"{_s(offer.get('label')).lower()} ({title})"))
+    out += [(choice_id(_s(offer["move"]), _s(offer["trouble"]), offer), _s(offer["label"]).lower())
+            for offer in giving.offers(simulation)]  # coin for a trouble, with or without a plan
     return out
 
 
-def chosen(simulation: Mapping[str, Any], choice: str, *, turn_key: str = "", price: bool = False) -> Moved:
-    """A scene choice made: its move, through ``move`` as a button's is."""
+def chosen(simulation: Mapping[str, Any], choice: str, *, turn_key: str = "", price: bool = False,
+           money: str | None = None, days: int | None = None) -> Moved:
+    """A scene choice made: its move, through ``move`` as a button's is, with the sum the line names."""
+    from app.apps.rpg.rules.undertakings import giving
+
     parts = choice.removeprefix(PREFIX).split("|")
     if not choice.startswith(PREFIX) or len(parts) != 3:
         return _no("That cannot be done now.")
     name, undertaking_id, arg = parts
+    if name == "listen":  # listening closer to two of its people, named in typed words
+        from app.apps.rpg.rules.undertakings.finding import listen
+
+        heard = listen(simulation, speakers=arg.split(","), turn_key=turn_key)
+        return Moved(heard.changes, heard.lines, refused=heard.refused, rolls=heard.rolls)
+    if name in giving.MOVES:
+        return giving.move(simulation, name, trouble_id=undertaking_id, target=arg, money=money or "", days=days,
+                           turn_key=turn_key)
     field_name = {"help": "step", "spoil": "step", "advise": "choice"}.get(name, "target")
-    return move(simulation, name, undertaking_id=undertaking_id, turn_key=turn_key, price=price, **{field_name: arg})
+    return move(simulation, name, undertaking_id=undertaking_id, turn_key=turn_key, price=price, money=money,
+                **{field_name: arg})
 
 
 # -- being told: a consequence step ---------------------------------------------------------------------------------
@@ -771,5 +862,5 @@ def told(simulation: Mapping[str, Any], applied: Sequence[StateChange],
     return out, lines
 
 
-__all__ = ["HELPED", "MOVES", "PREFIX", "Moved", "affected", "choice_id", "choices", "chosen", "move", "offers",
-           "told"]
+__all__ = ["ASKING", "HELPED", "MOVES", "PREFIX", "Moved", "affected", "choice_id", "choices", "chosen", "is_asking",
+           "move", "offers", "told"]

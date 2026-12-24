@@ -127,6 +127,23 @@ def test_word_is_told_by_someone_of_the_place_asked_for_news_and_then_it_is_hear
     assert (NEWS, "news, rumours, what is going about") not in speaker_topics(after["simulation_state"], RHEA)
 
 
+def test_listening_well_among_people_picks_up_the_word_going_about() -> None:
+    """The playtest: "I listen in on what people are talking about" succeeded strongly and told who was there."""
+    from app.apps.rpg.rules.checks import check
+
+    document, _ = reduce(_document(), [c.LocationChanged(location_id=GUILD, location_name="Wayfarers' Guild")])
+    document, _, _ = _tick(document)  # told while the hero is away
+    document, _ = reduce(document, [c.LocationChanged(location_id=VILLAGE, location_name="Starfall Village")])
+    listened = next(tried for tried in (check(document["simulation_state"], "notice", difficulty=-30, turn_key=str(turn))
+                                        for turn in range(9)) if tried.band == "strong")
+    heard = [change for change in listened.changes if isinstance(change, c.WordHeard)]
+    assert [change.how for change in heard] == ["overheard"]
+    assert any(line.startswith("You overhear: The captain doubts the watch") for line in listened.lines)
+    after, _ = reduce(document, listened.changes)
+    again = check(after["simulation_state"], "notice", difficulty=-30, turn_key="0")
+    assert not any(line.startswith("You overhear") for line in again.lines)  # heard once
+
+
 def test_paid_information_sells_the_word_going_about_and_refuses_when_there_is_none() -> None:
     document, _ = reduce(_document(), [c.LocationChanged(location_id=GUILD, location_name="Wayfarers' Guild"),
                                        c.PresenceChanged(location_id=GUILD, present_npc_ids=(MIRI,))])
@@ -187,7 +204,11 @@ def test_a_fact_already_so_fires_its_effects_once_and_a_moved_person_stays_moved
     moved = routines.fold_move(document, {"npc_id": LIORA, "location_id": VILLAGE, "activity": "waiting"})
     document, _ = reduce(document, moved.changes)
     simulation = document["simulation_state"]
-    assert routines.whereabouts(simulation, routines.clock(simulation) + 300)[LIORA].location_id == VILLAGE
+    now = routines.clock(simulation)
+    assert routines.whereabouts(simulation, now + 300)[LIORA].location_id == VILLAGE
+    # The Vesper-9 playthrough: a fence sent across the city stayed there for good, and their counter was shut.
+    assert LIORA in routines.beat_moves(simulation, now + 300) and LIORA not in routines.beat_moves(
+        simulation, now + routines.GAME_MASTER_MOVE_MINUTES)
     first = fold_rumour(document, {"location_id": VILLAGE, "told": "One word."}).changes[0].word["id"]
     second = fold_rumour(document, {"location_id": VILLAGE, "told": "Another word."}).changes[0].word["id"]
     assert first != second

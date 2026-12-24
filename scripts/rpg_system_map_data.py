@@ -190,11 +190,16 @@ NODES = [
          "exits, items, offers, abilities) and what the hero already holds though the scene may not list it (HERO: "
          "a passage held on a line, their rides and where each stands, close kin by tie) and returns ranked readings, "
          "a question, or two close readings; valid_readings drops what names nothing in the scene, save a home of the "
-         "hero's own and a held passage gone on with, rejoined or given up. No code reads the player's words. With no "
-         "model, only the cards run (storyteller unavailable).",
-         [T + "intent.py", T + "scene.py"], key_files=[T + "intent.py", T + "scene.py", A + "rules/intent/reading.py"],
+         "hero's own and a held passage gone on with, rejoined or given up. read_with_model then mends a reading that "
+         "misses what the line plainly names (a quest of the log, several things taken at once, a question put to no "
+         "one that the world answers); the words are only ever read beside the model's reading, never instead of it. "
+         "With no model, only the cards run (storyteller unavailable).",
+         [T + "intent.py", T + "intent_prompt.py", T + "intent_scene.py", T + "intent_quests.py", T + "intent_lists.py",
+          T + "intent_asked.py", T + "scene.py"],
+         key_files=[T + "intent.py", T + "intent_prompt.py", T + "intent_scene.py", T + "scene.py", A + "rules/intent/reading.py"],
          invariants=["Model output is a proposal; the planner decides what a reading means."],
-         tests=["src/tests/unit/rpg/test_turn_intent.py"]),
+         tests=["src/tests/unit/rpg/test_turn_intent.py", "src/tests/unit/rpg/test_turn_intent_lines.py",
+                "src/tests/unit/rpg/test_turn_intent_rows.py"]),
     node("dialogue", "Dialogue step", "session",
          "Talk on the pipeline: the speaker's DialoguePlan decides what they may say, reveal and offer; one model call "
          "writes the line beside the intent call (hold_reply); the line is checked against the plan (no secret, no "
@@ -684,6 +689,9 @@ EDGE_ROWS = [
     ("rules_core", "state", "uses", "StateChange values"),
     ("combat", "state", "uses", "StateChange values"),
     ("economy", "state", "uses", "StateChange values"),
+    ("economy", "crafts", "calls", "the craft mechanic: make, take apart, study, a lesson, a pattern"),
+    ("crafts", "economy", "uses", "stations and rents, prices, the world's sellers"),
+    ("crafts", "state", "uses", "the crafts part and its changes"),
     ("crime", "state", "uses", "StateChange values"),
     ("politics", "state", "uses", "the politics section"),
     ("family", "state", "uses", "the family section and kinship"),
@@ -717,6 +725,12 @@ EDGE_ROWS = [
     ("undertakings", "occupation", "calls", "work_of and free hours for planning; WorkChanged for a stall's keeper"),
     ("undertakings", "economy", "calls", "a pot in the coin book; a person's stall in the market's day"),
     ("undertakings", "state", "uses", "TroubleBegan, UndertakingBegan, StepTaken, VentureOpened..."),
+    ("undertakings", "life_stories", "calls", "causes of what ends; the road's troubles; what is held"),
+    ("life_stories", "undertakings", "reads", "whose thread is running; troubles and plans"),
+    ("life_stories", "state", "uses", "RoadWatched, TroubleEased, LifeStoriesKept, LifeStoryTold; causes on what ends"),
+    ("turn_pipeline", "life_stories", "calls", "the record after each turn; follow and stop"),
+    ("game_master", "life_stories", "calls", "a chapter's brief, what refuses its words, and the fold of them"),
+    ("off_turn_jobs", "life_stories", "reads", "the chapters that wait for their words"),
     ("turn_pipeline", "health", "calls", "treat; bed's refusals; the segments in the world tick; tell, the last step"),
     ("health", "state", "uses", "ConditionsChanged, TreatmentGiven, HealthNoted; the health section"),
     ("health", "economy", "calls", "supplies at the medicine stalls, a healer's fee; an outbreak's market event"),
@@ -725,6 +739,11 @@ EDGE_ROWS = [
     ("combat", "health", "calls", "a carrier's bite and a fight's injuries (aftermath)"),
     ("people_rules", "health", "calls", "routines: who is laid up at home, who is off work"),
     ("chatter", "health", "uses", "whose sickness may be talked of, and as what"),
+    ("turn_pipeline", "places", "calls", "outcomes and what follows in the world tick; what the hero sees, the last step"),
+    ("places", "state", "uses", "PlaceConditionChanged, PlaceConditionKnown; the place_works section"),
+    ("economy", "places", "uses", "a holder whose place is out of use sells and makes nothing"),
+    ("people_rules", "places", "uses", "routines: where somebody goes whose place is out of use"),
+    ("narrative_engine", "places", "uses", "how the scene's place stands, and claims about the town's buildings"),
     ("quests", "state", "uses", "StateChange values"),
     ("party", "state", "uses", "StateChange values"),
     ("hero", "state", "uses", "StateChange values"),

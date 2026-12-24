@@ -8,6 +8,8 @@ export interface RpgBrokerJob {
   id: string;
   title: string;
   notice?: string;
+  /** What it pays, and the broker's cut. */
+  pay?: string;
   /** What scouting would learn, for a member holding the broker's intel perk. */
   intel?: string;
   grade: string;
@@ -72,7 +74,7 @@ export function buildBrokerCards(session: RpgSession | undefined): RpgBrokerCard
         const job = recordValue(item);
         const jobId = firstString(job?.job_id);
         return job && jobId ? [{
-          id: jobId, title: firstString(job.title) ?? 'A job', notice: firstString(job.notice), intel: firstString(job.intel),
+          id: jobId, title: firstString(job.title) ?? 'A job', notice: firstString(job.notice), pay: firstString(job.pay), intel: firstString(job.intel),
           grade: firstString(job.label, job.grade) ?? '', taken: Boolean(firstString(job.taken)),
         }] : [];
       }),
@@ -187,6 +189,7 @@ function BrokerCard({ card, onRequest }: { card: RpgBrokerCard; onRequest?: RpgQ
                 {job.grade ? <span className="rpg-broker-card-grade">{job.grade}</span> : null}
                 {job.taken ? <span className="rpg-broker-card-grade">taken</span> : null}
                 {job.notice ? <p>{job.notice}</p> : null}
+                {job.pay ? <p>Pays {job.pay}.</p> : null}
                 {job.intel ? <p className="rpg-broker-card-intel">{job.intel}</p> : null}
               </div>
               <Ask ask={askAbout(card, 'take', job.id)} main onRequest={onRequest}>Take</Ask>

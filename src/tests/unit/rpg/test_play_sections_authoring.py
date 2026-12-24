@@ -89,9 +89,11 @@ def test_world_forge_drafts_every_section_from_the_lore() -> None:
     assert play_section_findings(published, location_ids=_places(), region_ids={"ent:regions:sump"}) == ()
     # Every section but the quests' steps, the world's consequences (EV-1) and its level budgets (EV-2), which are
     # their author's (a quest without steps is done by its places; a world without consequences remembers its facts
-    # and changes nothing; one without budgets plays from the derived table).
+    # and changes nothing; one without budgets plays from the derived table), and its buildings' plots, works and
+    # conditions (building-and-places.md, 12), which only an author writes.
     assert {section for section, source in authorship(parse_play_sections(published)[0]).items()
-            if source != "authored"} == {"quests", "fact_effects", "deed_facts", "group_members", "budgets"}
+            if source != "authored"} == {"quests", "fact_effects", "deed_facts", "group_members", "budgets",
+                                         "place_works"}
 
 
 def test_world_forge_drafts_quest_steps_goal_beats_and_gear_for_sale() -> None:
@@ -137,6 +139,21 @@ def test_the_draft_is_the_whole_of_how_the_world_plays_once_written_into_canon()
     assert "routines" not in emptied and "providers" not in emptied["economy"]
     assert "stats" not in emptied["bestiary"][0] and emptied["bestiary"][0]["name"] == "Glass Wasps"
     assert set(authorship(parse_play_sections(emptied)[0]).values()) == {"derived"}
+
+
+def test_a_draft_keeps_what_the_worlds_settlements_make() -> None:
+    settled = [{"settlement": "ent:regions:sump", "wealth": "poor", "makes": ["cloth"]}]
+    canon = {**CANON, "economy": {**CANON["economy"], "settlements": settled}}
+    document = play_sections_document(canon)
+    assert document["economy"]["settlements"] == settled
+    draft, findings = draft_findings(document)
+    assert draft is not None and findings == ()
+    assert with_play_sections(CANON, draft)["economy"]["settlements"] == settled
+    # A draft that says nothing of them leaves the canon's, and an empty one removes them.
+    silent = PlaySectionsDraft.model_validate({"economy": {}})
+    assert with_play_sections(canon, silent)["economy"]["settlements"] == settled
+    empty = PlaySectionsDraft.model_validate({"economy": {"settlements": []}})
+    assert "settlements" not in with_play_sections(canon, empty)["economy"]
 
 
 def test_findings_name_what_a_lore_world_lacks() -> None:

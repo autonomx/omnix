@@ -35,7 +35,8 @@ def anchor_of(simulation: Mapping[str, Any], settlement: str) -> str:
     anchor = _s(_d(_d(economy_of(world).get("settlements")).get(settlement)).get("anchor"))
     if anchor:
         return anchor
-    return next((place for place in sorted(_d(world.get("locations"))) if settlement_of(world, place) == settlement), "")
+    return next((place for place, row in sorted(_d(world.get("locations")).items())
+                 if settlement_of(world, place) == settlement and not _d(row).get("built")), "")
 
 
 def settlement_of(simulation: Mapping[str, Any], place: str) -> str:
@@ -97,10 +98,11 @@ def open_for(simulation: Mapping[str, Any], place_id: str, minute: int, *, awake
     awake; a home with one of its household awake; out of doors, not in bad weather unless it serves."""
     from app.apps.rpg.rules.crime import places as P
     from app.apps.rpg.rules.occupation import awake_at, keepers_at
+    from app.apps.rpg.rules.places.condition import out_of_use
 
     world = _world(simulation)
     place = _d(_d(world.get("locations")).get(place_id))
-    if not place:
+    if not place or out_of_use(simulation, place_id):  # nobody sets a meeting in a ruin (building-and-places.md, 3.2)
         return False
     hour = (int(minute) % 1440) / 60
     kind = P.access(world, place_id)

@@ -18,16 +18,17 @@ ROOT = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg"
 # "as they see it" goes by ``trust_met``; "the hero's own" by what stands between them and the hero, whatever is worn.
 AS_THEY_SEE_IT = {
     "rules/aspirations/turns.py", "rules/aspirations/view.py", "rules/checks.py", "rules/crime/cells_ways.py", "rules/crime/notice.py",
-    "rules/dialogue/disposition.py", "rules/dialogue/plan.py", "rules/economy/trade.py", "rules/interactions/items.py",
+    "rules/dialogue/disposition.py", "rules/dialogue/plan.py", "rules/economy/wares.py", "rules/interactions/items.py", "rules/economy/credit.py",
     "rules/health/treat.py", "rules/undertakings/moves.py"}
 THE_HERO_S_OWN = {
     "edge/api/payloads/player_view.py", "narration/lore_links.py", "narration/presentation/dialogue_quality_text.py",
-    "rules/aspirations/back.py", "rules/brokers/members.py", "rules/character/company.py", "rules/crime/cells_ways.py", "rules/crime/court_moves.py", "rules/economy/credit.py",
+    "rules/aspirations/back.py", "rules/brokers/members.py", "rules/character/company.py", "rules/crafts/teachers.py", "rules/crime/cells_ways.py", "rules/crime/court_moves.py", "rules/economy/credit.py",
     "rules/family/acts.py", "rules/family/card.py", "rules/family/home.py", "rules/family/news.py",
     "rules/family/outcomes.py", "rules/intrigue/captives_day.py", "rules/intrigue/esteem.py", "rules/intrigue/looks.py", "rules/party/callings.py",
     "rules/party/deeds.py", "rules/party/join.py", "rules/party/members.py", "rules/party/pairs.py",
-    "rules/party/romance.py", "rules/party/stories.py", "rules/politics/acts.py", "rules/politics/government.py",
-    "rules/powers/bond.py", "rules/quest/layers.py", "rules/quest/progress.py", "rules/quest/settling.py", "rules/undertakings/moves.py"}
+    "rules/party/romance.py", "rules/party/stories.py", "rules/politics/acts.py", "rules/politics/government.py", "rules/politics/told.py",
+    "rules/powers/bond.py", "rules/quest/layers.py", "rules/quest/progress.py", "rules/quest/settling.py", "rules/undertakings/confiding.py",
+    "rules/undertakings/moves.py"}
 
 
 def _trusting(doc: dict, npc: str, trust: int) -> dict:

@@ -18,9 +18,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from dataclasses import dataclass, field
@@ -131,6 +132,7 @@ class InteriorDesigns:
     campaign_scope: str = ""
     library: Mapping[str, MapPieceDrawing] = field(default_factory=dict)
     undoable: frozenset[str] = frozenset()  # the campaign's own redesign may be undone
+    rooms: Mapping[str, frozenset[str]] = field(default_factory=dict)  # those added to a place its design was asked with
 
     def scope_of(self, location_id: str, world_place_ids: frozenset[str]) -> str:
         return self.world_scope if self.world_scope and location_id in world_place_ids else self.campaign_scope
@@ -285,9 +287,10 @@ def _stored_designs(world_scope: str, campaign_scope: str, *, database: Any | No
 
 def request_interior_design(*, campaign_id: str, world_id: str, scope: str, location_id: str, name: str,
                             description: str, art_style: str, genre: str, library: Mapping[str, MapPieceDrawing],
-                            site: str = "", designer: Designer | None = None, database: Any | None = None) -> bool:
-    """Claim a place's design and design it off this request (``site``: a site's kind, Q-67). False when it is already
-    claimed or settled."""
+                            site: str = "", rooms: Iterable[str] = (), designer: Designer | None = None,
+                            database: Any | None = None) -> bool:
+    """Claim a place's design and design it off this request (``site``: a site's kind, Q-67; ``rooms``: those added to
+    it, which its description tells). False when it is already claimed or settled."""
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 
@@ -299,7 +302,7 @@ def request_interior_design(*, campaign_id: str, world_id: str, scope: str, loca
     with unit_of_work(database) as work:
         claimed = work.rpg_map_interior_designs.claim(
             context, scope, location_id, world_id=world_id if scope.startswith("world:") else None,
-            campaign_id=campaign_id if scope.startswith("campaign:") else None)
+            campaign_id=campaign_id if scope.startswith("campaign:") else None, instructions=noted("", rooms))
         work.commit()
     forget_interior_designs()
     if claimed is None:
@@ -319,6 +322,19 @@ class RedesignRefused(ValueError):
 MAX_CHANGE_CHARS = 300
 
 
+def noted(note: str, rooms: Iterable[str]) -> str:
+    """The note a design is asked for with, as it is kept: with the rooms added to the place by then."""
+    added = ", ".join(sorted(rooms))
+    return f"{note} [rooms: {added}]".strip() if added else note
+
+
+def _rooms_noted(instructions: str) -> frozenset[str]:
+    from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository import ROOMS_NOTE
+
+    found = re.search(ROOMS_NOTE, instructions)
+    return frozenset(found.group(0)[len("[rooms: "):-1].split(", ")) if found else frozenset()
+
+
 def player_note(text: str) -> str:
     """A player's note for the designer as it is sent: one line of plain text, no control characters, cut short."""
     cleaned = " ".join("".join(char if char.isprintable() else " " for char in str(text or "")).split())
@@ -327,8 +343,8 @@ def player_note(text: str) -> str:
 
 def request_interior_redesign(*, scope: str, location_id: str, name: str, description: str, art_style: str,
                               genre: str, library: Mapping[str, MapPieceDrawing], current: InteriorDesign | None,
-                              change: str = "", site: str = "", designer: Designer | None = None,
-                              database: Any | None = None) -> None:
+                              change: str = "", site: str = "", rooms: Iterable[str] = (),
+                              designer: Designer | None = None, database: Any | None = None) -> None:
     """A redesign of a place (Q-16): a player's for their own campaign (``campaign:`` scope), or the world's author's
     for every campaign that has not redesigned it itself (``world:`` scope). The design shown now stands until the new
     one is ready, and comes back if it fails or is undone. Raises ``RedesignRefused`` when it cannot start."""
@@ -345,7 +361,7 @@ def request_interior_redesign(*, scope: str, location_id: str, name: str, descri
     with unit_of_work(database) as work:
         claimed = work.rpg_map_interior_designs.redesign(
             context, scope, location_id, world_id=owner if kind == "world" else None,
-            campaign_id=owner if kind == "campaign" else None, instructions=note,
+            campaign_id=owner if kind == "campaign" else None, instructions=noted(note, rooms),
             shown=design_document(current) if current is not None else None)
         work.commit()
     forget_interior_designs()
@@ -437,7 +453,9 @@ def _designs_from_rows(rows: Mapping[tuple[str, str], Mapping[str, Any]], *, wor
                 if scope == own and row.get("status") == "ready" and row.get("undoable")}
     return InteriorDesigns(designs=designs, pending=frozenset(pending), settled=frozenset(settled),
                            world_scope=world_scope, campaign_scope=campaign_scope, library=library,
-                           undoable=frozenset(undoable))
+                           undoable=frozenset(undoable),
+                           rooms={location_id: rooms for (scope, location_id), row in rows.items()
+                                  if scope == own and (rooms := _rooms_noted(str(row.get("instructions") or "")))})
 
 
 # A design takes the model half a minute: two at a time, off the request.

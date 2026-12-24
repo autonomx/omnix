@@ -11,7 +11,7 @@ from app.apps.rpg.rules.combat.conditions import (
     tick_start_of_turn_status_effects,
 )
 from app.apps.rpg.rules.combat import leftovers
-from app.apps.rpg.rules.combat.runtime_core import current_actor_id, safe_dict, safe_int, safe_list, safe_str
+from app.apps.rpg.rules.combat.runtime_core import current_actor_id, hurt, safe_dict, safe_int, safe_list, safe_str
 
 
 def next_turn(combat: Mapping[str, Any], *, tick: int = 0,
@@ -63,6 +63,7 @@ def _start_turn(advanced: dict[str, Any], loss: Callable[[Mapping[str, Any], int
     if lost and loss is not None:
         tick_result["hp_after"] = max(0, tick_result["hp_before"] - loss(before, lost))
         current_participant["hp"] = tick_result["hp_after"]
+    hurt(advanced, current_participant, tick_result["hp_before"] - tick_result["hp_after"])
     participants[current_actor] = current_participant
     advanced["participants"] = participants
     if tick_result.get("ticked"):

@@ -130,3 +130,30 @@ def test_the_oldest_look_goes_when_nothing_speaks_of_it() -> None:
     made = next(one for one in done.changes if isinstance(one, GuiseMade))
     assert made.forget == []  # the oldest is somebody's belief, and the last five are kept beside it
     assert len(S.part_of(after)["guises"]) == 6
+
+
+def test_a_line_that_cant_be_done_now_is_told_why_and_not_read_as_another() -> None:
+    """The Vesper-9 playthrough: with hiding the only choice, "I pull my hood up" was read as hiding, and "I take the
+    hood off" and "I come out of hiding" as nothing the rules know, which the narrator told as done."""
+    from app.apps.rpg.rules.intrigue.moves import to_read
+
+    bare = simulation(people=(PELL,))
+    assert [row[0] for row in to_read(bare)] == ["hide", G.NONE, G.OFF, "hide:out"]
+    for choice, why in ((G.NONE, "You carry nothing that would do for that"), (G.OFF, "You wear nothing that hides"),
+                        ("hide:out", "You are not hiding.")):
+        done = act(bare, choice)
+        assert done.refused and not done.changes and done.lines[0].startswith(why)
+    _, hooded = put_on(simulation(HOOD), "guise:covered")
+    assert [row[0] for row in to_read(hooded)].count(G.OFF) == 1
+
+
+def test_a_hero_who_asks_is_told_whom_they_go_as(monkeypatch) -> None:
+    """The Vesper-9 playthrough: "who am I to the people here?" told the standings and nothing of the guise."""
+    from app.apps.rpg.rules.player.requests import status
+
+    assert not any(line.startswith("You go as") for line in status(simulation(HOOD), ("standing",)).lines)
+    _, after = put_on(simulation(HOOD), "guise:covered")
+    assert status(after, ("standing",)).lines[0] == "You go as a stranger with their face covered, in the Hooded cloak."
+    seen = {"look": "a stranger", "name": "", "seen_through": ["Ann", "Bo", "Cy", "Di", "Ed", "Fay"]}
+    monkeypatch.setattr("app.apps.rpg.rules.intrigue.view.guise_card", lambda _simulation: seen)
+    assert status(after, ("standing",)).lines[1] == "Ann, Bo, Cy, Di and 2 others have seen through it."

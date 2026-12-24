@@ -67,6 +67,8 @@ def _hidden(simulation: Mapping[str, Any], entry_id: str, *, family: str = "") -
 
 
 def _person(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[str, Any]) -> tuple[dict, dict, str]:
+    from app.apps.rpg.rules.places.condition import ruined
+
     home = _s(play.get("location_id"))
     if _hidden(simulation, home, family="place"):
         return {}, {}, "a person needs a home among the world's places"
@@ -80,6 +82,8 @@ def _person(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[s
             return {}, {}, "a step of their day is not an hour range at one of the world's places"
         schedule.append({"from_hour": start, "to_hour": end, "location_id": place,
                          "activity": _s(step.get("activity"))[:160]})
+    if shell := next((place for place in (home, *(row["location_id"] for row in schedule)) if ruined(simulation, place)), ""):
+        return {}, {}, f"{shell!r} is a ruin: nobody lives or works there"
     knowledge = [{"fact_id": f"knowledge:{index}", "text": _s(fact.get("text"))[:MAX_TEXT], "shares": "freely",
                   "topics": [_s(topic) for topic in _l(fact.get("topics"))[:6]]}
                  for index, fact in enumerate(map(_d, _l(play.get("knowledge"))[:4])) if _s(fact.get("text"))]
@@ -106,6 +110,7 @@ def _place(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[st
 def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
           play: Mapping[str, Any]) -> tuple[dict, dict, str]:
     from app.apps.rpg.rules.budgets import SLOTS, budget
+    from app.apps.rpg.rules.places.condition import closed_providers
 
     row: dict[str, Any] = {"id": entry_id, "name": name, "type": _s(play.get("type"))[:40] or "trinket",
                            "rarity": "uncommon", "effect": text}
@@ -146,6 +151,8 @@ def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
         band = (item_budget or budget(simulation, _level(simulation)).items["tool"]).price_copper
         if seller not in _d(_d(_sections.world_model_of(simulation)).get("providers")) or not band.holds(price):
             return {}, {}, f"a seller of the world's sells it, at a price within {band.low}-{band.high} copper"
+        if seller in closed_providers(simulation):
+            return {}, {}, f"{seller!r} sells nothing: their place is shut or a ruin"
         out["offer"] = {"offer_id": f"{seller}:{entry_id}", "provider_id": seller, "label": name, "description": text,
                         "service_kind": "shop_goods", "availability": "available",
                         "price": Purse.of_copper(price).model_dump(),

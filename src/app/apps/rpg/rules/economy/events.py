@@ -9,6 +9,8 @@ for ``KEPT_DAYS`` after they end so the story can tell of them. Where they come 
 - **pressures:** a pressure past ``PRESSURE_THRESHOLD`` (as it stood at the turn's start) raises its fitting event in
   its region, by a roll each day seeded by the day, the kind and the place (never the turn: section 21);
 - **long shortage:** a staple short ``UNREST_AFTER`` days running in a settlement raises unrest there, once a run;
+- **chance:** a fire, by a daily roll for each settlement by its size, times the Settlements develop setting
+  (building-and-places.md, 4);
 - **the game master** proposes one (section 17, ``fold_event``): at most one a world a week, checked by code.
 
 The Economy activity setting (section 22) scales the rolled chances, never the game master's or a long shortage's.
@@ -34,7 +36,8 @@ HARVEST_CHANCE_K = 150  # a season's chance of a bad harvest, and of a good one,
 UNREST_AFTER = 14  # days a staple runs short before unrest
 GM_EVERY_DAYS = 7  # the game master's events: one a world a week
 MOST_K = 2500  # an effect's bounds, in thousandths
-SOURCES = ("season", "pressure", "shortage", "game_master", "outbreak")
+SOURCES = ("season", "pressure", "shortage", "game_master", "outbreak", "chance")
+FIRE_DAYS = {"hamlet": 2000, "village": 1000, "town": 500, "district": 500, "city": 300}  # one fire in so many days
 OUTBREAK = "outbreak"  # its source: made, sized and ended from an outbreak's record (disease-and-medicine.md, section 7)
 SEVERITY_K = {1: (950, 950, 1250), 2: (900, 900, 1500), 3: (800, 800, 2000), 4: (750, 750, 2250), 5: (700, 700, 2500)}
 TALLY = "calendar"  # the ledger's count of events begun, by kind, and of fairs held
@@ -246,9 +249,11 @@ def season_length(model: Mapping[str, Any]) -> int:
 
 
 def scheduled(model: Mapping[str, Any], events: Mapping[str, Any], day: int, *, pressures: list[dict[str, Any]],
-              activity_k: int, shortages: Mapping[str, Mapping[str, int]]) -> dict[str, dict[str, Any]]:
-    """The events that begin on ``day`` (section 11), by id: the season's harvests, pressures' events and unrest from
-    a long shortage. ``shortages``: each market's staple groups' days short, as yesterday ended."""
+              activity_k: int, shortages: Mapping[str, Mapping[str, int]], fires: tuple[int, int] = (0, 0)
+              ) -> dict[str, dict[str, Any]]:
+    """The events that begin on ``day`` (section 11), by id: the season's harvests, pressures' events, unrest from
+    a long shortage and fires. ``shortages``: each market's staple groups' days short, as yesterday ended. ``fires``:
+    the campaign's seed and the Settlements develop setting in hundredths."""
     found: dict[str, dict[str, Any]] = {}
     places = _d(model.get("settlements"))
     seasonal = {_s(group) for group in _l(model.get("seasonal"))}
@@ -278,7 +283,19 @@ def scheduled(model: Mapping[str, Any], events: Mapping[str, Any], day: int, *, 
                if group in F.STAPLES) and not already(events, "unrest", SETTLEMENT, market, day):
             key, row = record("unrest", SETTLEMENT, market, day, "shortage")
             found.setdefault(key, row)
+        if breaks_out(_s(_d(places[market]).get("size")), market, day, *fires) and not already(
+                events, "fire", SETTLEMENT, market, day):
+            key, row = record("fire", SETTLEMENT, market, day, "chance")
+            found.setdefault(key, row)
     return found
+
+
+def breaks_out(size: str, market: str, day: int, seed: int, develop_k: int) -> bool:
+    """Whether a fire breaks out in a settlement of ``size`` on ``day`` (building-and-places.md, 4)."""
+    if develop_k <= 0 or size not in FIRE_DAYS:
+        return False
+    drawn = int(hashlib.sha256(f"fire|{seed}|{market}|{day}".encode()).hexdigest()[:12], 16)
+    return drawn % (FIRE_DAYS[size] * 100) < develop_k
 
 
 def kept(events: Mapping[str, Any], day: int) -> dict[str, dict[str, Any]]:
@@ -300,8 +317,7 @@ def place_name(simulation: Mapping[str, Any], scope: str, place: str) -> str:
             named = next((_s(_d(row).get("region_name")) for row in _d(world.get("locations")).values()
                           if _s(_d(row).get("region_id")) == place and _s(_d(row).get("region_name"))), "")
         return named or place
-    anchor = _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(place)).get("anchor")) or place
-    return _s(_d(_d(world.get("locations")).get(anchor)).get("name")) or place
+    return market_trade.market_name(simulation, place)
 
 
 def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
@@ -343,11 +359,18 @@ def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
                                          region=place if scope == REGION else "", words=said, today=day)
         return refused(why) if why else Folded(list(begun))
     key, row = record(kind_name, scope, "" if scope == WORLD else place, day + 1, "game_master")
+    named = _s(payload.get("building_id"))
+    if named and kind_name == "fire" and scope == SETTLEMENT:  # where it starts, if the hero knows of the building
+        from app.apps.rpg.rules.places.causes import may_burn
+
+        if may_burn(simulation, place, named):
+            row["building"] = named
     return Folded([EconomicEventStarted(event_id=key, event=row)])
 
 
 __all__ = ["ALL", "EVENTS", "Effects", "HARVESTS", "KINDS", "Kind", "NAMES", "OUTBREAK", "REGION", "SETTLEMENT", "SOURCES", "TALLY",
-           "WORLD", "FESTIVAL_DEMAND_K", "already", "closed_regions", "covers", "effects", "event_id", "festival",
+           "WORLD", "FESTIVAL_DEMAND_K", "already", "breaks_out", "closed_regions", "covers", "effects", "event_id",
+           "festival",
            "fitting", "fold_event", "kept", "outbreak_events",
            "place_name", "pressures_of", "record", "roll_k", "running", "scheduled", "season_length", "season_starts",
            "tax_add_k"]

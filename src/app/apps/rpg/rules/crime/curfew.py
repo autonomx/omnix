@@ -11,7 +11,6 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as _law_book
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.crime import law as L
@@ -32,7 +31,7 @@ def night_of(minute: int) -> int | None:
 
 def out_after_curfew(simulation: Mapping[str, Any], *, minute: int) -> list[StateChange]:
     """The hero out of doors at ``minute`` where a curfew holds: the act and what it set going, once a night."""
-    from app.apps.rpg.rules import routines, ways
+    from app.apps.rpg.rules import routines, weather
     from app.apps.rpg.rules.crime.acts import seen_by_all
     from app.apps.rpg.rules.crime.steal import react
     from app.apps.rpg.rules.politics.effective import curfew_at
@@ -41,7 +40,7 @@ def out_after_curfew(simulation: Mapping[str, Any], *, minute: int) -> list[Stat
     here = routines.hero_location(simulation)
     if night is None or night < 0 or not here or not curfew_at(simulation, here):
         return []
-    if ways.indoors(_d(_sections.world_model_of(simulation)), here):
+    if weather.sheltered(simulation, here):  # a building, a site's rooms, or a place its world says is indoors
         return []
     act_id = f"act:curfew:{night}:0"
     if act_id in _d(L.state(simulation).get(_law_book.ACTS)):

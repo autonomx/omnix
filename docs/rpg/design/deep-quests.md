@@ -1085,8 +1085,11 @@ Q-843 is the owner's.
 | Truths spread over the world | 4 | 4.0 | 3.2 | 4.0 |
 
 - The deciding fault is the deduction. A reader who has one smallest set of clues seldom gets the whole answer from it.
-- The judge's most frequent complaint is the endings: one is plainly right and costs nobody much. The next is somebody
-  who says the answer outright, so nothing is left to work out.
+- **The scores for endings are void.** The trial script never showed the judge what an ending changes. Shown it, another
+  judge gave the endings of Sonnet's questions 3.7 and those of our own 3.9. The judge's other complaint stands: somebody
+  says the answer outright, so nothing is left to work out.
+- Our own five questions were read and judged afterwards. The cold read tells good from bad, the judge's target of 4
+  doesn't: our own miss it too. See [written-layers.md](written-layers.md), section 4.
 - A stronger writer helps and isn't enough. The files are `docs/measurements/rpg-layers-*.md`, and each written
   question can be read there as a player would meet it.
 
@@ -1169,3 +1172,21 @@ wild, so for a while no beast, stranger or bounty hunter was met there. She is m
 
 **Ordinary quests, when somebody they need dies (Q-838, `rules/quest/progress.py`):** the rule and its limits are in
 [quests.md](quests.md), under *Somebody the quest needs dies*.
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+Juno's quest was played through its three layers. What changed:
+
+- A person asked about something that is plainly their own quest's matter offers that quest (`plan._its_matter`). They
+  know what they asked for: the quest's `premise` is in what they are told of it.
+- What a step tells is told by that step, and never put up for a price. A clue they keep back is put aside, not denied;
+  a line that should have revealed something and didn't is asked for again with the reason. A clue the line left unsaid
+  is not counted as told.
+- A spot the hero explores is a spot searched. Asking a person who is there is talking to them, walked up to or not.
+- The log and "what is left to do?" name the questions answered and the endings open, with what each still needs, also
+  when the quest is finished and a deeper layer is not.
+- A thing a step asks to be handed over, or that was paid for, changes hands when the words say so. "I check my journal"
+  and a question about what a quest asks are answered from the log.
+- Whoever's regard an ending moves keeps a memory of why.
+- Quests are put aside, taken up and given up by title in plain words (`session/turn/intent_quests.py`). An ending that
+  can't be taken back is asked once more, and "yes" answers it.

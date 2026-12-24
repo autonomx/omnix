@@ -207,6 +207,17 @@ def test_mending_a_companion_and_ending_what_is_on_them() -> None:
     turn = play.do("ability", "Sela", ability=ability_use.in_fight(row), ability_name="Mend", cost=3)
     assert not turn.refused and play.who("npc:sela")["hp"] >= 11 and not _on(play.who("npc:sela"))
     assert "Sela" in " ".join(turn.lines)
+    # The Vesper-9 playthrough: "I use Triage on Marit", of someone the hero had joined on the road, mended the hero.
+    play.combat["participants"]["npc:sela"].update(side="ally", hp=5)
+    refused = play.do("ability", "npc:marit", ability=ability_use.in_fight(row), ability_name="Mend", cost=3)
+    assert refused.refused and "mends only you" in refused.lines[0]
+    play.combat["hero_turn"]["used"] = {}
+    play.who("player")["hp"] = 5  # a fight's card names the nearest foe with every ability: the hero mends
+    turn = play.do("ability", T1, ability=ability_use.in_fight(row), ability_name="Mend", cost=1)
+    assert not turn.refused and play.who("player")["hp"] >= 11 and play.who("npc:sela")["hp"] == 5
+    play.combat["hero_turn"]["used"] = {}
+    turn = play.do("ability", "Sela", ability=ability_use.in_fight(row), ability_name="Mend", cost=3)
+    assert not turn.refused and play.who("npc:sela")["hp"] >= 11
 
 
 # -- turns lost ----------------------------------------------------------------------------------------------------------

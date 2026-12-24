@@ -81,6 +81,8 @@ def instantiate_campaign_creature(
         # An authored family member keeps its own name (Elder Icefang Wolf); a champion has its own.
         definition = {**ranked(definition, rank, affixes),
                       "name": name or (own if definition.get("rank") else rank_name(own, rank, kind_of(definition)))}
+    from app.apps.rpg.rules.ranks import one_named
+
     definition_id = clean_text(definition.get("definition_id"))
     actor_id = f"enemy:{_slug(definition_id)}:{max(1, int(instance_index))}"
     hp = max(1, int(definition.get("hp") or 1))
@@ -89,7 +91,8 @@ def instantiate_campaign_creature(
         "enemy_id": actor_id,
         "definition_id": definition_id,
         "definition_revision": int(definition.get("definition_revision") or 1),
-        "name": clean_text(definition.get("name")) or definition_id,
+        # One of its kind, whatever its lore calls them all; a name given it (a champion's) is its own.
+        "name": name or one_named(clean_text(definition.get("name"))) or definition_id,
         "side": "enemy",
         "level": int(definition.get("level") or 1),
         "hp": hp,

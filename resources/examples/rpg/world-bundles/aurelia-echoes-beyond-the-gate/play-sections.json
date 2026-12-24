@@ -289,6 +289,19 @@
             "restock_per_day": 0
           },
           {
+            "offer_key": "bowyers-roll",
+            "service": "shop_goods",
+            "name": "Bridge-bowyer's Roll",
+            "description": "Patterns copied at the monasteries, left at the guild against a room.",
+            "price": {
+              "silver": 20,
+              "copper": 0
+            },
+            "item_id": "item:bridge-bowyers-roll",
+            "stock": 1,
+            "restock_per_day": 0
+          },
+          {
             "offer_key": "information",
             "service": "paid_information",
             "name": "Local news",
@@ -342,6 +355,19 @@
               "copper": 0
             },
             "stock": 1,
+            "restock_per_day": 1
+          },
+          {
+            "offer_key": "row-sword",
+            "service": "shop_goods",
+            "name": "Foundry Row Sword",
+            "description": "An apprentice's passing-out piece. Hollis keeps the ones that were good enough to sell.",
+            "price": {
+              "silver": 22,
+              "copper": 0
+            },
+            "item_id": "item:foundry-row-sword",
+            "stock": 2,
             "restock_per_day": 1
           },
           {
@@ -3172,5 +3198,131 @@
         }
       }
     }
+  },
+  "professions": {
+    "recipes": [
+      {
+        "makes": {
+          "item_id": "item:lantern-bread"
+        },
+        "trade": "cooking",
+        "station": "hearth",
+        "goods": [
+          {
+            "group": "food",
+            "share": 1000
+          }
+        ],
+        "known": true,
+        "note": "The dough is left out under the grove's trees for a night, and has a glow to it by morning."
+      },
+      {
+        "makes": {
+          "item_id": "item:gatewarden-shortsword"
+        },
+        "trade": "smithing",
+        "goods": [
+          {
+            "group": "metal",
+            "share": 800
+          },
+          {
+            "group": "timber",
+            "share": 200
+          }
+        ],
+        "known": true,
+        "note": "Short enough to swing between trees, which is where the watch does its walking."
+      },
+      {
+        "makes": {
+          "item_id": "item:aether-forged-longsword"
+        },
+        "trade": "smithing",
+        "hours": 6,
+        "goods": [
+          {
+            "group": "metal",
+            "share": 1000
+          }
+        ],
+        "items": [
+          {
+            "item_id": "item:aether-shard",
+            "quantity": 1
+          }
+        ],
+        "note": "The shard goes into the quench, not the steel. If the blade is quiet when it comes out, it is only a sword."
+      },
+      {
+        "makes": {
+          "item_id": "item:cloudspine-longbow"
+        },
+        "trade": "carpentry",
+        "hours": 5,
+        "goods": [
+          {
+            "group": "timber",
+            "share": 800
+          },
+          {
+            "group": "cloth",
+            "share": 200
+          }
+        ],
+        "note": "It is worked a little each hour and rested between, so that the wind on the bridges finds nothing to split."
+      }
+    ],
+    "yields": [
+      {
+        "place": "location:aurelia:skybridge-pass",
+        "goods": [
+          {
+            "good": "stone",
+            "rich": "fair"
+          },
+          {
+            "good": "metal",
+            "rich": "fair"
+          },
+          {
+            "good": "medicine",
+            "rich": "poor"
+          }
+        ]
+      },
+      {
+        "place": "location:aurelia:arrival-grove",
+        "goods": [
+          {
+            "good": "timber",
+            "rich": "fair"
+          },
+          {
+            "good": "medicine",
+            "rich": "fair"
+          },
+          {
+            "good": "materials",
+            "rich": "poor"
+          },
+          {
+            "good": "metal",
+            "rich": "poor"
+          }
+        ]
+      }
+    ],
+    "finds": [
+      {
+        "place": "location:aurelia:hollow-meridian",
+        "things": [
+          {
+            "item_id": "item:aether-shard",
+            "weight": 1
+          }
+        ]
+      }
+    ]
   }
 }

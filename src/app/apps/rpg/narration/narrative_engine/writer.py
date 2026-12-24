@@ -171,11 +171,27 @@ def writer_payload(
             "Ambient detail (light, weather, sound, smell, temperature, texture, a comparison) and ordinary set dressing (furniture, tools, containers, decorations a place like this holds) that fit the place and the moment may colour any block; set dressing is scenery, never handed to the hero or made a clue, reward, weapon, obstacle or exit, and neither asserts anything the game tracks or is a claim.",
             "Retell approved_evidence in your own words; never copy its sentences or phrases.",
             "List every factual assertion in that block's claims array with supporting evidence IDs and authority.",
+            "Where the outcome says what does not happen (no wound mended, nothing found, nothing changing hands), that "
+            "is a limit on what you tell: show the attempt falling short in one touch, never list what did not happen.",
             "Do not choose an action for the player.",
             "Do not reproduce any precomputed, fallback, or legacy response prose.",
             "Return one JSON object with a blocks array only.",
         ],
     }
+    # The two rules a small model kept breaking when it had only the number: an answer over the limit is refused and
+    # written again, which costs the player a second wait.
+    if plan.word_budget[1]:
+        payload["forbidden_rules"].append(
+            f"Never write more than {plan.word_budget[1]} words of text over all blocks together (claims aside): about "
+            f"{max(12, plan.word_budget[1] * 4 // (5 * max(1, len(plan.beats))))} words a block.")
+    if not dialogue_contract:
+        payload["forbidden_rules"].append(
+            "The game shows its own numbers: never mention experience, points, levels, rolls, damage or how much "
+            "health anyone has left; a blow is told by what it does and how it leaves them (barely marked, limping, "
+            "close to falling). Say how long something took as a person would feel it, never as a sum or a comparison "
+            "of minutes. A quest's step in the outcome (its title, a colon, the step, \"Next:\") is the player's own log: "
+            "never put its words into the world as a sign, a note or a voice. After \"Here:\" and \"With you:\" the "
+            "outcome names people, never what a place is called.")
     if dialogue_contract:
         payload["dialogue_contract"] = dialogue_contract
     hero = request.metadata.get("hero")
@@ -186,6 +202,11 @@ def writer_payload(
         payload["money"] = money
         payload["forbidden_rules"].append("Say every amount of money in the words money names, never in gold, silver "
                                           "or copper unless money names them.")
+    left = request.metadata.get("purse_left")
+    if isinstance(left, str) and left.strip() and not dialogue_contract:
+        payload["purse_left"] = left
+        payload["forbidden_rules"].append("purse_left is what the hero still has after this trade: never say or hint "
+                                          "that they have more, less or nothing left, and never state it in a claim.")
     # What the hero already knows of their story threads (main-story.md, "What the narrator is told"): it colours the
     # telling as ``hero`` does, never a claim. Not in a speaker's line: a person knows only their own knowledge.
     stories = [str(line) for line in request.metadata.get("known_stories") or () if str(line).strip()]
@@ -234,6 +255,16 @@ def writer_payload(
             "health is how the party's bodies are and what sickness hangs over the place: let it colour the telling; "
             "never say how an illness will go, never name one it doesn't name, and claim no one ill, cured or dead "
             "that the evidence doesn't.")
+    # How the building the hero is in stands (building-and-places.md, 13).
+    place = request.metadata.get("place_told")
+    if isinstance(place, Mapping) and place and not dialogue_contract:
+        payload["place_state"] = dict(place)
+        payload["forbidden_rules"].append(
+            "place_state is how this place is now, and goes before anything its description says: a place in ruins has "
+            "no walls, roof or trade left to speak of as standing, and what the description tells of it is past. Never "
+            "say who did it, and never say it is mended, open or finished beyond what place_state holds. Its work is "
+            "what is being done to this place, how far, and who is at it; nearby is another building of the town, seen "
+            "in passing: a word of it at most.")
     # The scene so far and the moment (scene-prose.md, 1): presentation context for continuity and ambient detail,
     # never a claim; scene_so_far is kept out of the request's identity (idempotent_service).
     if not dialogue_contract:
@@ -248,6 +279,26 @@ def writer_payload(
         moment = request.metadata.get("moment")
         if isinstance(moment, Mapping) and moment:
             payload["moment"] = {str(key): value for key, value in moment.items()}
+        creatures = [dict(row) for row in request.metadata.get("creatures_here") or () if isinstance(row, Mapping)]
+        if creatures:
+            payload["creatures_here"] = creatures
+            payload["forbidden_rules"].append(
+                "creatures_here says what each creature named this turn is: describe its body, sounds and movement only "
+                "as that, never by what its name alone suggests, and add none that is not in the evidence. "
+                "how_it_stands is how hurt it looks now. It is description, never a claim, and never tells what the "
+                "hero could not see.")
+        people = [dict(row) for row in request.metadata.get("people_fought") or () if isinstance(row, Mapping)]
+        if people:
+            payload["people_fought"] = people
+            payload["forbidden_rules"].append(
+                "people_fought are human beings the hero is fighting: call each by name or \"they\", never \"it\", \"the "
+                "thing\" or a machine or creature. how_they_stand is how hurt they look now, never a claim.")
+        fights_with = request.metadata.get("hero_fights_with")
+        if isinstance(fights_with, Mapping) and fights_with:
+            payload["hero_fights_with"] = dict(fights_with)
+            payload["forbidden_rules"].append(
+                "hero_fights_with is all the hero fights with: the weapon in their hand, and what each ability used is. "
+                "Show an ability as that, never as a weapon its name suggests, and give the hero no other weapon.")
         # The party's members who did not react this turn (party.md, 8), whoever is asleep, and whoever noticed nothing
         # of what the hero did (conduct-and-character.md, step 1b): described, never quoted; the validator checks it
         # (``quiet_member_quoted``).
@@ -356,6 +407,12 @@ def _mapping(value: Any) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
 
+# Parts of the request that are no evidence: a claim that cites one of them by name cites nothing, and is held to its
+# beat's own evidence, as a claim with no citation is (the 2026-12-22 play: a second writing for each).
+_NO_EVIDENCE = frozenset({"player_input", "scene_so_far", "moment", "hero", "known_stories", "hero_reputation_here",
+                          "authoritative_outcome", "must_answer"})
+
+
 def _claims(
     row: Mapping[str, Any], beat: NarrativeBeat, ledger: Mapping[str, Mapping[str, Any]], ids: Mapping[str, str],
 ) -> tuple[ClaimAssertion, ...]:
@@ -367,16 +424,14 @@ def _claims(
         if not isinstance(item, Mapping):
             raise ValueError(f"claim entry must be an object: {beat.beat_id}:{index}")
         try:
-            authority = AuthorityClass(
-                clean_text(item.get("authority")) or AuthorityClass.PUBLIC_KNOWLEDGE.value
-            )
-        except ValueError as exc:
-            raise ValueError(f"invalid claim authority: {beat.beat_id}:{index}") from exc
+            authority = AuthorityClass(clean_text(item.get("authority")))
+        except ValueError:  # none, or a label of the writer's own: it claims no standing, and its evidence is checked
+            authority = AuthorityClass.PUBLIC_KNOWLEDGE
         evidence_refs = tuple(
             ids.get(str(value).strip(), str(value).strip())  # a handle is its evidence id; an id stands as written
-            for value in item.get("evidence_refs") or beat.evidence_refs
-            if str(value).strip()
-        )
+            for value in item.get("evidence_refs") or ()
+            if str(value).strip() and str(value).strip() not in _NO_EVIDENCE
+        ) or tuple(beat.evidence_refs)
         claim_id = clean_text(item.get("claim_id")) or f"claim:{beat.beat_id}:{index}"
         # A required claim's subject, predicate and value are its ledger entry's unless the writer gave its own,
         # which the validator then holds to the ledger.
@@ -451,6 +506,7 @@ def parse_structured_blocks(
                     "evidence_scope": str(beat.metadata.get("evidence_scope") or "player"),
                     "claim_source": "provider" if claims else "pending_inference",
                     **_quote_marks(row, text),
+                    **({"empty_quote": True} if row.get("empty_quote") else {}),
                 },
             )
         )

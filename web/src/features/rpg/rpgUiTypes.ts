@@ -1,6 +1,7 @@
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
 import type { PersonLook } from './figures/PersonFigure';
 import type { ItemLook } from './figures/ItemIcon';
+import type { RpgOwnedPreview, RpgPlotsPreview, RpgWorkHerePreview } from './rpgPlaces';
 import type { RpgIntriguePreview } from './rpgIntrigue';
 
 export interface RpgHeroSummaryPreview {
@@ -26,6 +27,8 @@ export interface RpgHeroSummaryPreview {
   conditions?: RpgConditionPreview[];
   /** What the hero's own deeds say of them (conduct-and-character.md, 4); absent where the setting is Off. */
   yourCharacter?: RpgYourCharacterPreview;
+  /** What the hero holds and the works they pay for (building-and-places.md, 14); absent when neither. */
+  owned?: RpgOwnedPreview;
   /** A guise worn, hiding, a hearing, those held and help in the cells (stealth-and-intrigue.md, 18). */
   intrigue?: RpgIntriguePreview;
 }
@@ -214,6 +217,10 @@ export interface RpgHerePreview {
   talkingWith?: string;
   /** What people say of the hero, place by place (docs/rpg/design/news-and-reputation.md, 7): hearsay, never numbers. */
   saidOfYou?: RpgSaidOfYouPreview[];
+  /** The building work at hand (docs/rpg/design/building-and-places.md, 14). */
+  works?: RpgWorkHerePreview[];
+  /** The plots to be had here (8). */
+  plots?: RpgPlotsPreview;
 }
 
 export interface RpgSaidOfYouPreview {
@@ -343,6 +350,8 @@ export interface RpgInventoryItemPreview {
   label: string;
   /** What the item rules let the hero do with it (use, equip, unequip, drop, sell), as the game says. */
   actions?: string[];
+  /** The cards of the acts of a trade it is good for, by the kind of action, sent back as they are. */
+  turnCards?: Record<string, { command: string; card: Record<string, unknown> }>;
   category?: string;
   description?: string;
   worn?: boolean;
@@ -369,6 +378,8 @@ export interface RpgItemCard {
   handling?: string[];
   properties?: Array<{ name: string; gives: string; full?: string }>;
   material?: string;
+  /** Whom the hero made it for, while the order is open. */
+  madeFor?: string;
   use?: string;
   /** What a blow or a use costs of a turn, and how many a turn holds ("4 points a blow · 2 blows a turn"). */
   price?: string;
@@ -505,6 +516,8 @@ export interface RpgDiceRollPreview {
   edge?: string;
   other?: number | null;
   edges?: string[];
+  /** What the hero's perks did to it, a line each: "Read the Room: turned a failure into a success at a cost". */
+  notes?: string[];
 }
 
 /** One named part of a roll's bonus (the shared rules core, ``rules/rolls.py``). */

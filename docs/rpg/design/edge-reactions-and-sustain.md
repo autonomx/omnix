@@ -580,6 +580,11 @@ The causes are `let_go`, `replaced`, `stunned`, `downed`, `heavy_blow`, `target_
 `ran_out`, and for a readied effect also `spent`, with the check it helped. Each start has exactly one end. The
 narrator is given these records and never works one out for itself.
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- Letting go of what isn't kept up is answered so and takes no time. The skills status says what is kept up and what
+  waits.
+
 ### 4.5 Story only (Q-631)
 
 **The label belongs to an effect, not to an ability.** Named Promise helps a persuasion and warms a relationship: the

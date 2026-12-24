@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import polities as P
+from app.apps.rpg.rules.politics import succession
 
 RPG = Path(__file__).resolve().parents[3] / "app" / "apps" / "rpg"
 
@@ -137,3 +138,18 @@ def test_the_card_names_the_sovereign_what_differs_and_only_met_holders() -> Non
     assert any(row.get("vacant") for row in card["holders"])
     assert "Elara" not in json.dumps(card)  # not met
     assert polity_card({"world_model": {}}, "location:square", met={}) is None
+
+
+def test_an_author_leaves_an_office_open_and_names_a_blocs_people() -> None:
+    row = {"id": "a", "polity": {"kit": "syndicate", "offices": {
+        "office:ruler": {"kind": "ruler", "holder": "npc:a", "vacant": True},  # a held office is not open
+        "office:steward": {"kind": "officer", "vacant": True}},
+        "blocs": {"bloc:x": {"influence": 100, "members": ["npc:b", "npc:a"]}}}}
+    made = P.authored(row)
+    assert made["offices"]["office:steward"]["vacant"] is True and "vacant" not in made["offices"]["office:ruler"]
+    assert made["blocs"]["bloc:x"]["members"] == ["npc:a", "npc:b"]
+    simulation = {"politics": {"polities": {"a": made}}, "world_model": {"npcs": {"npc:a": {}, "npc:b": {}}}}
+    assert succession.vacancies(simulation, "a") == ["office:steward"]
+    made["shares"] = {"bloc:x": 60, "npc:a": 30, "npc:ghost": 10}
+    assert P.checks({"a": made}, {}, places=set(), people={"npc:a"}) == [
+        "a: bloc:x has a member no one in the world knows (npc:b)", "a: shares are held by no one the world knows (npc:ghost)"]

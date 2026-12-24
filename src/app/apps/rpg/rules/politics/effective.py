@@ -174,9 +174,40 @@ def _touched(simulation: Mapping[str, Any]) -> bool:
     return bool(S.policies(simulation)) or any(A.MARKET in _d(row) for row in S.authority(simulation).values())
 
 
-def effective_model(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
-    """The economy's model with today's laws over it (section 8); ``model`` itself where nothing overlays it."""
-    if not model or not _touched(simulation):
+# What a holder deals in while its place can't be used (building-and-places.md, 3.3): nothing sold or taken in, no
+# wages, no costs of the day and nothing drawn; its stock and its coin wait.
+_CLOSED = {"deals": [], "makes": "", "share": {}, "positions": 0, "wage": 0, "upkeep_day": 0, "shut": True}
+
+
+def _with_closed(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
+    from app.apps.rpg.foundation.state import coin_book as _book
+    from app.apps.rpg.rules.economy import quotes
+    from app.apps.rpg.rules.places.condition import closed_holders
+
+    closed = closed_holders(simulation)
+    if not closed:
+        return model
+    book = _d(_sections.world_economy_of(simulation))
+    holders = dict(_d(model.get("holders")))
+    for holder in sorted(closed):
+        row = quotes.profile(model, book, holder) if holder in holders or holder in _d(book.get(_book.HOLDERS)) else {}
+        if row:
+            holders[holder] = {**row, **_CLOSED}
+    return {**model, "holders": holders}
+
+
+def effective_model(simulation: Mapping[str, Any], model: dict[str, Any], day: int | None = None) -> dict[str, Any]:
+    """The economy's model with each settlement as it has grown (building-and-places.md, 10.5), the holders whose place
+    can't be used closed, what the public works standing on ``day`` do to it (10.1), and today's laws over it all
+    (section 8); ``model`` itself where nothing overlays it."""
+    from app.apps.rpg.rules.economy.growth import with_growth
+    from app.apps.rpg.rules.places.standing import with_public_works
+
+    if not model:
+        return model
+    model = with_growth(_d(_sections.world_economy_of(simulation)), model)
+    model = with_public_works(simulation, _with_closed(simulation, model), day)
+    if not _touched(simulation):
         return model
     laws = effective_laws(simulation, model)
     places = {sid: {**_d(row), **laws.settlements.get(sid, {})} for sid, row in _d(model.get("settlements")).items()}

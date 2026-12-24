@@ -157,6 +157,13 @@ SETTINGS: tuple[Setting, ...] = (
             "Turbulent, more of them, and rulers' standing rests lower.",
             (Option("calm", "Calm", 0), Option("usual", "Normal", 100), Option("turbulent", "Turbulent", 150)),
             default="usual", harder=0),
+    # Building-and-places.md, 10.2 (Q-956): how much settlements change by themselves. Not a difficulty.
+    Setting("settlements_develop", "world", "Settlements develop",
+            "How much towns and villages change by themselves: how fast they grow and shrink, what their "
+            "councils build, and how often a fire breaks out. Whatever burns or falls is repaired either way. Off: none of "
+            "these, and no fire but the game master's.",
+            (Option("off", "Off", 0), Option("slow", "Slow", 50), Option("normal", "Normal", 100)),
+            default="normal", harder=0),
     # Weather-and-seasons.md, 2.6 (Q-270, Q-282): how much the weather does. Off: described, changing no figure; the
     # calendar's rules (daylight, seasons) stay on either way. A campaign without it reads Off; a new game takes the
     # wizard's difficulty (``preset``).
@@ -195,6 +202,11 @@ SETTINGS: tuple[Setting, ...] = (
             "The game master may write what lies under a quest's last answer, when you take it up.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0, advanced=True,
             hint="An experiment: what it writes is uneven"),
+    # life-stories.md, 7: it needs the ambitions on as well, which the rule asks (the panel hides it beside one only)
+    Setting("life_stories", "world", "Life stories",
+            "One person's story, told in chapters as things turn out for them. Needs the world's people to have plans "
+            "and ambitions.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0, while_on="undertakings"),
     # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
     # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
     Setting("memory_per_person", "world", "How much each person remembers of you",
@@ -513,6 +525,11 @@ def written_layers(simulation: Mapping[str, Any]) -> bool:
     return settings(simulation)["written_layers"] == "on"
 
 
+def life_stories(simulation: Mapping[str, Any]) -> bool:
+    """Whether a life story may open (life-stories.md, section 7); see ``rules/life_stories/turns.on``."""
+    return settings(simulation)["life_stories"] == "on"
+
+
 def crime_among_people(simulation: Mapping[str, Any]) -> bool:
     """Whether the world's people plan crimes among themselves (undertakings.md, section 13)."""
     return settings(simulation)["crime_among_people"] == "on"
@@ -649,4 +666,4 @@ __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", 
            "amount", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings", "undertakings", "crime_among_people", "ambitions", "social",
-           "your_character", "people_change", "story_depth", "written_layers"]
+           "your_character", "people_change", "story_depth", "written_layers", "life_stories"]

@@ -10,14 +10,34 @@ reads the player's words.
 from __future__ import annotations
 
 import re
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, SceneEntity, SceneView
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.contracts import called as _called
 from app.apps.rpg.rules.dialogue.plan import speaker_topics
-from app.apps.rpg.rules.quest.progress import open_steps
+from app.apps.rpg.rules.quest.progress import asked_here, open_steps
+
+def _dealt_with(runtime_state: Mapping[str, Any], entities: list[SceneEntity]) -> str:
+    """The person here the hero's last line was said to, when what it did was no talk ("Nell, the job's done", told
+    to a broker; "Oren, I'll take the frame", bought): the one it names, when it names one; of several, the one it opens
+    with ("Brother Static, my friend Rhee is burning up")."""
+    last = _d(_d(runtime_state).get("last_interaction"))
+    said = _s(last.get("player_input")).casefold()
+    if not said or _s(last.get("speaker_id")):
+        return ""
+    people = [entity for entity in entities if entity.kind == "person" and entity.here]
+
+    def found(where: str) -> set[str]:
+        return {entity.entity_id for entity in people
+                if any(re.search(where.format(re.escape(name.casefold())), said) for name in entity.names if name)}
+
+    named = found(r"(?<!\w){}(?!\w)")
+    if len(named) > 1:
+        named = found(r"^\W*{}\s*[,:;!?]")
+    return next(iter(named)) if len(named) == 1 else ""
+
 
 def _names(*values: Any) -> tuple[str, ...]:
     names: list[str] = []
@@ -73,6 +93,9 @@ _PLACE_NOUNS = frozenset(set(_PLACE_KIND_NAMES) | {
     "grove", "pass", "harbour", "dock", "wharf", "pier", "bazaar"})
 _PLACE_KIND_ENDS = re.compile(r"\b(?:built|that|which|where|with|between|beneath|under|above|over|near|by|on|in|at|"
                               r"for|from|of|is|are|was|has|have)\b|[,;:.]")
+# What stands somewhere is a thing in the place, not the place ("A long table sits in black water"), unless a place's
+# noun does ("A fortified port lies at the river's mouth").
+_STANDS = re.compile(r"\b(?:sits?|stands?|lies|lie|waits?|hangs?|leans?|rests?)\b")
 # A role that leads (the intent gate: "the union leader" for the Red Knives' elected strike coordinator).
 _LEADS = frozenset({"leader", "coordinator", "chief", "head", "boss", "director", "commander", "captain",
                     "president", "organizer", "organiser", "chair"})
@@ -89,6 +112,9 @@ def _place_kind_names(description: str) -> tuple[str, ...]:
         return ()
     definite = opening.group(1) == "the"
     head = _PLACE_KIND_ENDS.split(opening.group(2), maxsplit=1)[0].strip()
+    stands = _STANDS.search(head)
+    if stands is not None:
+        head = head[:stands.start()].strip()
     words: list[str] = []
     for part in head.split(" and "):
         part_words = part.split()
@@ -98,7 +124,7 @@ def _place_kind_names(description: str) -> tuple[str, ...]:
         kept = part_words[:cut]
         # "The main interchange between ..." names its kind when it is a place's ("The mountain winds howl" does not:
         # the twelfth review).
-        if kept and len(kept) <= 4 and (not definite or kept[-1] in _PLACE_NOUNS):
+        if kept and len(kept) <= 4 and (not (definite or stands) or kept[-1] in _PLACE_NOUNS):
             words.append(kept[-1])
     kinds = [kind for word in words for kind in (word, *_PLACE_KIND_NAMES.get(word, ())) if kind.isalpha()]
     return tuple(f"the {kind}" for kind in dict.fromkeys(kinds))
@@ -189,9 +215,10 @@ def fighters(state: Mapping[str, Any]) -> frozenset[str]:
 
 
 def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, Any] | None = None,
-               abilities: tuple[tuple[str, ...], ...] = ()) -> SceneView:
+               abilities: tuple[tuple[str, ...], ...] = (), lots: Sequence[tuple[int, str]] | None = None) -> SceneView:
     """The scene the player stands in, as the intent call is told it (with whom they are talking to, and the hero's
-    abilities, as ``(ability_id, name)`` and, for a working, its kind: ``hero_abilities``)."""
+    abilities, as ``(ability_id, name)`` and, for a working, its kind: ``hero_abilities``; ``lots``: the town's free
+    ones, ``plots_here``). A turn asks ``scene_of``."""
     state = _d(simulation_state)
     world = _d(_sections.world_model_of(state))
     location_id = _s(_d(_sections.player_state_of(state)).get("location_id") or state.get("location_id"))
@@ -225,7 +252,7 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
             add(_s(row.get("ask_id")), "ask", ask_name(state, row), True)
         for row in open_hushes(state, npc_id):  # a witness's price for keeping quiet (crime-and-law.md, 7)
             add(hush_id(_s(row.get("act_id")), npc_id), "ask", hush_name(state, row), True)
-    from app.apps.rpg.rules.crime.dealings import choices as law_choices
+    from app.apps.rpg.rules.crime.dealings import readable as law_choices
 
     for law_id, name in law_choices(state):  # what the hero can do with the law now (crime-and-law.md, 9, 10)
         add(law_id, "law", (name,), True)
@@ -237,6 +264,14 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in political_choices(state):  # the hero's work on a polity (politics.md, 18)
         add(act_id, "politics", (name,), True)
+    from app.apps.rpg.rules.places.dealings import choices as building_choices
+
+    for act_id, name in building_choices(state):  # the hero's hand in a building (building-and-places.md, 6.6)
+        add(act_id, "build", (name,), True)
+    from app.apps.rpg.rules.places.orders import choices as order_choices
+
+    for act_id, name in order_choices(state, lots):  # what can be built for them, and where (section 8)
+        add(act_id, "build", (name,), True)
     from app.apps.rpg.rules.word.tales import choices as word_choices, tale_choices
 
     for act_id, name in [*word_choices(state), *tale_choices(state)]:  # the hero's hand in word (news, 9)
@@ -245,7 +280,7 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in rite_choices(state):  # the hero's acts of faith (belief-and-culture.md, 6)
         add(act_id, "rite", (name,), True)
-    from app.apps.rpg.rules.intrigue.moves import choices as stealth_choices
+    from app.apps.rpg.rules.intrigue.moves import to_read as stealth_choices
 
     for act_id, name in stealth_choices(state):  # a guise to put on or take off (stealth-and-intrigue.md, 4)
         add(act_id, "stealth", (name,), True)
@@ -294,6 +329,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
     for _, item in spots.within_reach(state):  # lying where the hero stands, to pick up
         item_id = _s(item.get("item_id") or item.get("id"))
         add(item_id, "item", _names(item.get("name"), _label(item_id)), True)
+    from app.apps.rpg.session.turn.crafts import things
+
+    for definition_id, name in things(state):  # what the hero can make, or be taught here (professions.md, 10)
+        add(definition_id, "item", _names(name, *_kind_names(name)), False, trade=True)
     for item in _l(world.get("items")):
         item = _d(item)
         add(_s(item.get("id")), "item", _names(item.get("name"), *_kind_names(_s(item.get("name")))), False)
@@ -305,7 +344,8 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
     for place_id, place in _d(world.get("locations")).items():
         place = _d(place)
         add(str(place_id), "place", _names(place.get("name"), *_l(place.get("aliases")),
-                                           *_place_kind_names(_s(place.get("description")))), str(place_id) in exits)
+                                           *_place_kind_names(_s(place.get("description")))), str(place_id) in exits,
+            part=bool(_s(place.get("site_id"))) and _s(place.get("site_id")) != str(place_id))
     settlement = _s(_d(here_location.get("land")).get("settlement"))
     for provider_id, offers in _d(world.get("offers")).items():
         provider = _d(_d(world.get("providers")).get(provider_id))
@@ -323,25 +363,40 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
             add(_s(offer.get("offer_id")), "offer", _names(offer.get("label"), *service), here)
     for skill_id, skill in _d(_d(_sections.player_state_of(state)).get("skills")).items():
         add(f"skill:{skill_id}", "skill", _names(_d(skill).get("name"), str(skill_id).replace("_", " ")), True)
+    asked_now = asked_here(state)
     for quest in _l(_d(_sections.quest_state_of(state)).get("quests")):
         quest = _d(quest)
         if quest.get("status") == "held":  # a story quest not yet offered: no one has named it to the hero
             continue
-        add(_s(quest.get("quest_id") or quest.get("id")), "quest", _names(quest.get("title")), True)
+        # One offered also says what it asks: "I'll find out why the speakers sing" takes on "Choir in the Static".
+        asked = quest.get("objective") or quest.get("summary") if quest.get("status") == "available" else ""
+        quest_id = _s(quest.get("quest_id") or quest.get("id"))
+        now, checks = asked_now.get(quest_id, ("", ()))
+        add(quest_id, "quest", _names(quest.get("title"), asked), True, now=now, checks=checks)
     for quest_id, quest in _d(world.get("quests")).items():  # the world's, not offered yet: named, to be refused
         add(_s(quest_id), "quest", _names(_d(quest).get("title")), False)
-    focus = _s(_d(_d(runtime_state).get("dialogue_focus")).get("target_id"))
+    focus = _dealt_with(_d(runtime_state), entities) or _s(_d(_d(runtime_state).get("dialogue_focus")).get("target_id"))
     for ability_id, name, *kind in abilities:
         add(ability_id, "ability", (name,), False, **({"working": kind[0]} if kind and kind[0] else {}))
-    return SceneView(tuple(entities), focus_id=focus if focus in present else "")
+    return SceneView(tuple(entities), focus_id=focus if focus in present else "", place_id=location_id)
+
+
+def scene_of(session: Mapping[str, Any]) -> SceneView:
+    """A turn's own scene, with the hero's abilities and the lots a building can be put on."""
+    from app.apps.rpg.session.turn.plots import plots_here
+
+    return scene_view(_d(_sections.simulation_state_of(session)), _d(_sections.runtime_state_of(session)),
+                      hero_abilities(session), plots_here(session))
 
 
 def hero_abilities(document: Mapping[str, Any]) -> tuple[tuple[str, ...], ...]:
-    """The abilities the hero has, as ``scene_view`` takes them: id, name, and the kind of working each is, if one."""
-    from app.apps.rpg.rules.ability_use import known
+    """The abilities the hero has to use, as ``scene_view`` takes them: id, name, and the kind of working each is, if
+    one. One that works by itself is no act, and isn't listed (perks-and-styles.md, 8)."""
+    from app.apps.rpg.rules.ability_use import by_itself, known
     from app.apps.rpg.rules.powers.contract import working_of
 
-    return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document))
+    return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document)
+                 if not by_itself(row))
 
 
 def reading_record(reading: IntentCandidate) -> dict[str, Any]:
@@ -360,4 +415,4 @@ def reading_record(reading: IntentCandidate) -> dict[str, Any]:
     }
 
 
-__all__ = ["fighters", "hero_abilities", "reading_record", "scene_view"]
+__all__ = ["fighters", "hero_abilities", "reading_record", "scene_of", "scene_view"]

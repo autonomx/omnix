@@ -57,6 +57,29 @@ def _dimension(entity: Mapping[str, Any]) -> str:
                 "political_stability")
 
 
+def _regions_of(creature: Mapping[str, Any]) -> list[str]:
+    """Where a creature roams: as its play row says (``regions``), else its lore; empty is everywhere."""
+    return _texts(creature.get("regions")) or _texts(creature.get("region_ids"))
+
+
+def _roaming(creatures: list[Any], region_id: str) -> list[Any]:
+    """The creatures met on a region's roads: those that roam it or anywhere. A creature that keeps to its lair (a
+    region's master, a unique one) makes no road dangerous."""
+    return [row for row in creatures if not (row.get("unique") or clean_text(row.get("master_of")))
+            and (not (regions := _regions_of(row)) or region_id in regions)]
+
+
+def _quests(canon: Mapping[str, Any], entities: Any) -> list[dict[str, Any]]:
+    """The world's quests, each with the pressures it eases: as its section row names them, and as its lore does (a
+    world that writes its quests' steps keeps their links beside the lore)."""
+    quests: dict[str, set[str]] = {}
+    for row in [*(row for row in canon.get("quests") or () if isinstance(row, Mapping)),
+                *(row for row in entities if clean_text(row.get("kind")).casefold() == "quest")]:
+        eased = quests.setdefault(clean_text(row.get("id")), set())
+        eased.update(pressure for link in _QUEST_LINKS for pressure in _texts(row.get(link)))
+    return [{"id": quest_id, "eases": eases} for quest_id, eases in quests.items() if quest_id]
+
+
 def lore_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
     """The world's own pressures as its lore writes them (``pressure`` entities): each in its region (as written,
     else its first place's, else the world's first), on its dimension, as hard as its intensity says, eased by every
@@ -64,8 +87,7 @@ def lore_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
     entities = lore_entities(canon)
     regions = [clean_text(row.get("id")) for row in lore_rows(canon, "regions") if clean_text(row.get("id"))]
     places = {clean_text(row.get("id")): clean_text(row.get("region_id")) for row in lore_location_rows(canon, {})}
-    quests = [dict(row) for row in canon.get("quests") or () if isinstance(row, Mapping)] or [
-        row for row in entities if clean_text(row.get("kind")).casefold() == "quest"]
+    quests = _quests(canon, entities)
     creatures = [row for row in lore_rows(canon, "bestiary") if clean_text(row.get("id"))]
     pressures = []
     for entity in entities:
@@ -79,13 +101,11 @@ def lore_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
         if not region_id:
             continue
         dimension = _dimension(entity)
-        levers = [{"action": f"quest:{clean_text(quest.get('id'))}", "effect": "lower", "amount": QUEST_EASES}
-                  for quest in quests
-                  if any(pressure_id in _texts(quest.get(link)) for link in _QUEST_LINKS)
-                  and " " not in clean_text(quest.get("id"))]
+        levers = [{"action": f"quest:{quest['id']}", "effect": "lower", "amount": QUEST_EASES}
+                  for quest in quests if pressure_id in quest["eases"] and " " not in quest["id"]]
         if dimension == "trade_access":
             levers += [{"action": f"defeat:{clean_text(row.get('id'))}", "effect": "lower", "amount": FELLED_EASES}
-                       for row in creatures if region_id in _texts(row.get("region_ids"))]
+                       for row in creatures if region_id in _regions_of(row)]
         try:
             pressures.append(WorldPressure(
                 pressure_id=pressure_id, name=_short(clean_text(entity.get("name")) or pressure_id, 120),
@@ -105,17 +125,17 @@ def world_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
 
 
 def derived_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
-    """Road danger in every region of a world whose bestiary is not empty; nothing for a world without creatures."""
-    creatures = [row for row in lore_rows(canon, "bestiary") if clean_text(row.get("id"))]
-    if not creatures:
-        return ()
-    severity = max(_THREAT_SEVERITY.get(clean_text(row.get("threat")).casefold(), 40.0) for row in creatures)
-    names = ", ".join(clean_text(row.get("name")) or clean_text(row.get("id")) for row in creatures[:3])
+    """Road danger in every region that creatures roam, as grave as the most dangerous of them, and eased by felling
+    them; nothing where none do."""
+    known = [row for row in lore_rows(canon, "bestiary") if clean_text(row.get("id"))]
     pressures = []
     for region in lore_rows(canon, "regions"):
         region_id, name = clean_text(region.get("id")), clean_text(region.get("name"))
-        if not region_id:
+        creatures = _roaming(known, region_id)
+        if not region_id or not creatures:
             continue
+        severity = max(_THREAT_SEVERITY.get(clean_text(row.get("threat")).casefold(), 40.0) for row in creatures)
+        names = ", ".join(clean_text(row.get("name")) or clean_text(row.get("id")) for row in creatures[:3])
         pressures.append(
             WorldPressure(
                 pressure_id=f"pressure:roads:{region_id.split(':', 1)[-1]}",

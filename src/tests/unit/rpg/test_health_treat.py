@@ -267,6 +267,15 @@ def test_the_one_named_and_never_another() -> None:
     assert refused.refused and not refused.changes
 
 
+def test_a_fever_is_also_what_another_illness_known_of_feels_like() -> None:
+    """The Vesper-9 playtest: "treat Rhee's fever", said of a wound found to have festered, was "not what they are ill
+    with, as far as you know"."""
+    festered = scene(ill("infection", known=True))
+    nursed = treat(sim(festered), NURSE, ailment="fever", turn_key="1")
+    assert not nursed.refused and nursed.changes
+    assert treat(sim(festered), NURSE, ailment="consumption", turn_key="1").refused
+
+
 def test_the_remedy_gone_is_told_before_the_fee_only_of_a_known_illness() -> None:
     gone = {"served": {WEN: {"day": NOW // DAY, "remedies": {supplies.remedy_key("fever"): 2}}}}
     known, unknown = with_healer(ill(known=True)), with_healer(ill())

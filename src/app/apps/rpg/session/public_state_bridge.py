@@ -120,13 +120,15 @@ def _project_world_presence(session: Dict[str, Any], simulation: Dict[str, Any])
     session["simulation_state"] = simulation
     runtime = _dict(_sections.runtime_state_of(session))
     name = str(location.get("name") or location_id)
+    from app.apps.rpg.rules.places.condition import described
+
     runtime["current_scene"] = {
         **_dict(runtime.get("current_scene")),
         "scene_id": f"scene:{location_id}",
         "location_id": location_id,
         "location_name": name,
         "title": name,
-        "summary": str(location.get("description") or name),
+        "summary": described(simulation, location_id, str(location.get("description") or name)),
         "present_npc_ids": present_ids,
         "actors": [str(_dict(npc).get("name") or "") for npc in location.get("present_npcs") or ()],
     }

@@ -162,15 +162,24 @@ def test_an_items_kind_material_and_glow() -> None:
     assert item_look({"name": "Red Cloak", "type": "clothing"}, key="i5", style="village")["colour"] == "brick"
 
 
+def test_a_line_that_says_mother_gives_no_beard() -> None:
+    looks = [person_look({"description": "Your mother. Mends coats."}, key=f"kin:{index}", style="cyber")
+             for index in range(60)]
+    assert {look["beard"] for look in looks} == {"none"}
+
+
 def test_a_campaigns_style_is_its_genres() -> None:
-    assert campaign_style({"metadata": {"genre": "Neon cyberpunk megacity"}}) == "cyber"
-    assert campaign_style({"metadata": {"genre": "High fantasy"}}) == "village"
+    # as a campaign keeps it: its setup, and the play state's copy. Read from a field no campaign has, every one of
+    # them was drawn in the village style (the Vesper playthrough).
+    assert campaign_style({"setup_payload": {"genre": "Neon cyberpunk megacity"}}) == "cyber"
+    assert campaign_style({"state": {"metadata": {"genre": "cyberpunk"}}}) == "cyber"
+    assert campaign_style({"setup_payload": {"genre": "High fantasy"}}) == "village"
     assert campaign_style({}) == "village"
 
 
 def test_the_player_view_carries_each_things_look_and_no_secret() -> None:
     campaign = {
-        "metadata": {"genre": "cyberpunk"},
+        "setup_payload": {"genre": "cyberpunk"},
         "state": {"player": {"inventory": [{"item_id": "item:1", "name": "Pistol", "type": "weapon"}]}},
         "runtime_state": {},
         "simulation_state": {
@@ -191,7 +200,7 @@ def test_the_player_view_carries_each_things_look_and_no_secret() -> None:
 
 def test_a_member_and_a_creature_look_the_same_on_their_card_here_and_in_the_fight() -> None:
     campaign = {
-        "metadata": {"genre": "fantasy"},
+        "setup_payload": {"genre": "fantasy"},
         "state": {"player": {"name": "Ash", "class": "Ranger", "pronouns": "she/her"},
                   "party": [{"npc_id": "npc:k", "name": "Kara", "role": "guard"},
                             {"npc_id": "", "name": "Stray", "role": "hunter"}]},

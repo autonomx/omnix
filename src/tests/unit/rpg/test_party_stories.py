@@ -78,6 +78,12 @@ def test_an_authors_personal_story_comes_first_even_with_stories_off_and_is_neve
     assert "quest:ferry-oath" not in {row.get("quest_id") or row.get("id") or row.get("title")
                                       for row in offerable(_sim(document), world, npc, LIORA)}
     assert all(row.get("title") != "The Ferry Oath" for row in offerable(_sim(document), world, npc, LIORA))
+    # Nor by the game master, who is not even shown it.
+    from app.apps.rpg.narration.game_master.direction_call import _palette
+    from app.apps.rpg.rules.quest.progress import fold_quest_offer
+
+    assert "own story" in fold_quest_offer(document, {"quest_id": "quest:ferry-oath"}).refused
+    assert "quest:ferry-oath" not in _palette(_sim(document))["quests"]
     made, lines = _opened(document)
     assert [change.type for change in made] == ["quest_offered"] and made[0].quest["personal_of"] == LIORA
     assert lines == ["Liora Fen has something of their own to ask of you: The Ferry Oath."]

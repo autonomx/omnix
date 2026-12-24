@@ -38,7 +38,7 @@ function view(overrides: Record<string, unknown> = {}) {
     references: {
       people: [{ id: 'npc:mara', name: 'Mara Vey' }],
       places: [{ id: 'loc:inn', name: 'The Inn' }],
-      items: [], creatures: [], regions: [], quests: [], shots: [],
+      items: [], creatures: [], regions: [], quests: [], shots: [], settlements: [],
     },
     ...overrides,
   };
@@ -323,7 +323,7 @@ describe('RpgWorldPlaySectionsPanel illnesses', () => {
     const wolf = { id: 'creature:wolf', stats: null };
     const calls = renderPanel((_url, init) => jsonResponse(view({
       saved: init?.method === 'PUT', document: { ...EMPTY, bestiary: [wolf] },
-      references: { people: [], places: [], items: [], creatures: [{ id: 'creature:wolf', name: 'Fen wolf' }], regions: [], quests: [], shots: [] },
+      references: { people: [], places: [], items: [], creatures: [{ id: 'creature:wolf', name: 'Fen wolf' }], regions: [], quests: [], shots: [], settlements: [] },
     })));
     expect(await screen.findByRole('heading', { name: 'How It Plays' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Bestiary/ }));

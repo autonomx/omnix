@@ -100,7 +100,8 @@ def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, ro
     if fed["need"] == "hunger" and fed["quality"] in ("good", "fine"):
         gained = effect_gained(simulation, "well_fed" if fed["quality"] == "good" else "well_fed_fine", now=now)
         changes += gained
-        said = "You feel well fed." if gained else ""
+        still = int(body_of(simulation)["hunger"]) - int(fed["points"]) >= NEED_WARNING_AT  # "You feel well fed. You are hungry"
+        said = "You feel well fed." if gained and not still else ""
     risk = SICK_CHANCE.get("spoiled" if fed["quality"] == "spoiled" else str(fed.get("water", "")), 0)
     if risk and deterministic_roll(f"sickness|{roll_key}", 1, 100) <= risk:
         changes += effect_gained(simulation, "sick", now=now)
@@ -303,6 +304,13 @@ def land_of(place: Mapping[str, Any]) -> dict[str, Any]:
     return _safe_dict(place.get(LAND))
 
 
+def ground_word(land: Mapping[str, Any]) -> str:
+    """The word that says what a land without a listed site is: its setting where that names a land, else its region's
+    terrain."""
+    setting = str(land.get("setting") or "")
+    return setting if setting in _LANDS and setting not in _TERRAIN_ONLY else str(land.get("terrain") or "")
+
+
 def forage_table(place: Mapping[str, Any]) -> tuple[str, str, str]:
     """What a place gives by the table (needs.md), its first matching row: (water: "free", a difficulty or "";
     the water's quality; food: a difficulty, or "" when refused, "bought" in a settlement)."""
@@ -314,26 +322,54 @@ def forage_table(place: Mapping[str, Any]) -> tuple[str, str, str]:
     site = str(place.get("site") or "")
     if site in _SITES:
         return _SITES[site]
-    setting = str(place.get("setting") or "")
-    terrain = str(place.get("terrain") or "")
-    if setting in _LANDS and setting not in _TERRAIN_ONLY:
-        return _LANDS[setting]
-    return _LANDS.get(terrain, _DEFAULT_LAND)
+    return _LANDS.get(ground_word(place), _DEFAULT_LAND)
 
 
-def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: int) -> Provisioned:
+def _drunk_deep(simulation: Mapping[str, Any], *, now: int, turn_key: str) -> list[Any]:
+    """The hero drinking their fill where water is free: as many draughts as their thirst takes, never fewer than one
+    (a playtest's hero drank "their fill" of a cistern and was thirsty still, for it was one draught)."""
+    draught = SIZES_ML["draught"] // ML_PER_POINT
+    draughts = max(1, -(-body_of(simulation)["thirst"] // draught))
+    return eaten(simulation, {"need": "thirst", "points": draught * draughts, "quality": "plain",
+                              "ml": SIZES_ML["draught"] * draughts}, now=now, roll_key=turn_key)[0]
+
+
+def _members_drink(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
+    """The thirsty members with the hero drink their fill beside them where water is free (party.md, 4): one stood
+    parched at the well the hero had drunk from."""
+    from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
+
+    thirsty = [(npc_id, name, needs["thirst"]) for npc_id, name, needs in member_bodies(simulation)
+               if needs["thirst"] >= NEED_WARNING_AT]
+    return ([MemberNeedsChanged.model_validate({"npc_id": npc_id, "thirst": -thirst}) for npc_id, _n, thirst in thirsty],
+            [f"{name} drinks their fill too." for _id, name, _t in thirsty])
+
+
+def _nothing_eaten(simulation: Mapping[str, Any]) -> list[str]:
+    """Why an eating line fed no one: "I eat a meal", at seven with no stall open, was told of mines and forests."""
+    if food := _edible(simulation, "hunger"):
+        return [f"You carry food: {', '.join(str(item.get('name') or 'food') for item, _ in food[:4])}. Say which you eat."]
+    from app.apps.rpg.rules.economy.trade import wares_here
+
+    return ["You carry nothing to eat.", *wares_here(simulation, only="food")]
+
+
+def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: int, good: str = "") -> Provisioned:
     """Foraging for food or water (a seeded Wisdom check, 90 minutes, twice a day a place for each), filling the
-    waterskin where water is free (10 minutes), or boiling its water clean (30 minutes)."""
+    waterskin where water is free (10 minutes), or boiling its water clean (30 minutes). ``good``: the goods a
+    gathering is for (professions.md, 8), any when not given."""
     from app.apps.rpg.foundation.state.changes import Foraged, WaterskinChanged
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import DIFFICULTIES
     from app.apps.rpg.rules.settings import check_shift
 
-    if how == "gather":  # materials at a mine or in a forest (world-economy.md, 13)
-        from app.apps.rpg.rules.economy.livelihood import gather
+    if how == "gather":  # goods out of the ground (professions.md, 8)
+        from app.apps.rpg.rules.crafts.stands import gather
 
-        got = gather(simulation, turn_key=turn_key, now=now)
+        got = gather(simulation, good, turn_key=turn_key, now=now)
         return Provisioned(got.changes, got.lines, minutes=got.minutes, refused=got.refused, rolls=got.rolls)
+    if how == "eat":
+        return Provisioned(lines=_nothing_eaten(simulation), refused=True)
     here = routines.hero_location(simulation)
     water_how, water, food_how = forage_table(_place(simulation, here))
     skin = body_of(simulation)["waterskin"]
@@ -349,16 +385,21 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
             return from_sky
     if how == "fill" or (how == "forage_water" and water_how == "free"):
         if water_how != "free":
-            return Provisioned(lines=["There is no water here to fill from; you would have to search for it."],
-                               refused=True)
+            return Provisioned(lines=["There is no water here to fill from; you would have to search for it."
+                                      if water_how else "There is no water to be had in here."], refused=True)
+        thirsty = body_of(simulation)["thirst"] >= NEED_WARNING_AT
         if not has_skin:
-            drunk, _said = eaten(simulation, {"need": "thirst", "points": SIZES_ML["draught"] // ML_PER_POINT,
-                                              "quality": "plain", "ml": SIZES_ML["draught"]}, now=now, roll_key=turn_key)
-            return Provisioned(drunk, ["You have no waterskin; you drink your fill here."], minutes=FILL_MINUTES)
+            return Provisioned(_drunk_deep(simulation, now=now, turn_key=turn_key),
+                               ["You have no waterskin; you drink your fill here."], minutes=FILL_MINUTES)
         topped = filled(simulation, quality=water)
-        if not topped:
-            return Provisioned(lines=["Your waterskin is already full."], refused=True)
-        return Provisioned(topped, ["You fill your waterskin."], minutes=FILL_MINUTES)
+        members, who = _members_drink(simulation)
+        if not topped and not thirsty and not members:
+            return Provisioned(lines=["You aren't thirsty, and your waterskin is already full."], refused=True)
+        drunk = _drunk_deep(simulation, now=now, turn_key=turn_key) if thirsty else []
+        line = ("You drink your fill and fill your waterskin." if topped and drunk
+                else "You drink your fill; your waterskin is full already." if drunk
+                else "You fill your waterskin." if topped else "Your waterskin is full already.")
+        return Provisioned([*topped, *drunk, *members], [line, *who], minutes=FILL_MINUTES)
     kind = "water" if how == "forage_water" else "food"
     difficulty = water_how if kind == "water" else food_how
     if difficulty == "bought":

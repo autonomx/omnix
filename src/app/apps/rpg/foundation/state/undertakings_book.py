@@ -1,16 +1,19 @@
 """The ``undertakings`` part's reductions (docs/rpg/design/undertakings.md, sections 3, 4 and 14), called only by the
 reducer.
 
-The part is ``{"troubles", "live", "ended", "rested", "bents", "places", "made", "known"}``:
+The part is ``{"troubles", "live", "ended", "rested", "bents", "places", "made", "known", "roads"}``:
 
 - ``troubles``: by id, each ``{"id", "who", "kind", "about", "sum", "cause", "since", "state", "counted_from",
-  "answering", "tried", "settled"}``; at most ``TROUBLES_OPEN`` open, and the last ``TROUBLES_SETTLED_KEPT`` settled
+  "answering", "tried", "again", "found", "road_open", "settled"}`` (``again``: by a way tried, the day it was only talked
+  out of or put off; ``found``: the coin given or lent for it so far; ``road_open``: the day the trade a road trouble
+  waits for came back; each only once it is so; life-stories.md, section 5); at most ``TROUBLES_OPEN`` open, and the last ``TROUBLES_SETTLED_KEPT`` settled
   without their counting (``collect`` and talk read how one was settled);
 - ``live``: by id, each undertaking's record (section 3), at most ``LIVE_MOST``;
 - ``ended``: the last ``ENDED_KEPT``, oldest first, each only its ``ENDED_FIELDS`` and the day it ended;
 - ``rested``: each person's last day in one, for ``REST_KEPT_DAYS``;
 - ``bents``: whose bent is who they are (section 4), by id;
 - ``places``: each active settlement's ``{"since", "ended": {kind: day}}``;
+- ``roads``: by keeper, the day their last road trouble ended, for ``ROAD_KEPT_DAYS``; only while any is kept;
 - ``made``: how many troubles and undertakings were ever made, so an id is never used twice;
 - ``known``: what the hero knows (section 8), by undertaking, ``{"since", "facts": [{"fact", "value", "how", "source",
   "day", "state"}]}``, each fact apart because some will be wrong: ``heard``, ``confirmed`` by a second source or their
@@ -39,10 +42,12 @@ from .changes import (
     HeroPartChanged,
     MemberChanged,
     PlanChanged,
+    RoadWatched,
     SettlementWoke,
     StepPlanned,
     StepTaken,
     TroubleBegan,
+    TroubleEased,
     TroubleSettled,
     UndertakingBegan,
     UndertakingLearned,
@@ -59,6 +64,7 @@ BENTS = "bents"
 PLACES = "places"
 MADE = "made"
 KNOWN = "known"
+ROADS = "roads"  # by keeper, the day their last trouble the road brought ended (only while any is kept)
 
 TROUBLES_OPEN = 60
 TROUBLES_SETTLED_KEPT = 10
@@ -67,8 +73,9 @@ ENDED_KEPT = 20
 BENTS_MOST = 200  # whose character is kept; then only the known or kept begin one (rules/undertakings/choose.py)
 KNOWN_MOST = 20  # undertakings the hero knows of, kept; the oldest ended go first
 FACTS_MOST = 12  # facts kept of one
-HERO_DID_MOST = 16  # what the hero did in one, kept
+HERO_DID_MOST = 16  # what the hero did in one, kept (coin they put in it besides)
 HELD_MOST = 12  # doubts kept of one member
+ROAD_KEPT_DAYS = 60  # and how long that day is kept (``rules/life_stories/road.py``: not again before)
 REST_KEPT_DAYS = 30  # a rest older than this is over (``rules/undertakings/figures.REST_DAYS``)
 ENDED_FIELDS = ("id", "kind", "settlement", "members", "why", "end", "chain", "hero")
 
@@ -96,7 +103,9 @@ def _part(part: Mapping[str, Any]) -> dict[str, Any]:
             BENTS: [_s(npc) for npc in _l(raw.get(BENTS)) if _s(npc)],
             PLACES: {_s(key): dict(_d(row)) for key, row in _d(raw.get(PLACES)).items()},
             MADE: int(raw.get(MADE) or 0),
-            KNOWN: {_s(key): dict(_d(row)) for key, row in _d(raw.get(KNOWN)).items()}}
+            KNOWN: {_s(key): dict(_d(row)) for key, row in _d(raw.get(KNOWN)).items()},
+            **({ROADS: {_s(key): int(value or 0) for key, value in _d(raw.get(ROADS)).items()}}
+               if raw.get(ROADS) else {})}
 
 
 def _set(row: Mapping[str, Any], *keep: str) -> dict[str, Any]:
@@ -195,8 +204,25 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
             raise UndertakingsRefused(f"no open trouble {change.trouble_id}")
         out[TROUBLES][change.trouble_id] = {**{key: value for key, value in row.items()
                                                if key not in ("answering", "counted_from")},
-                                            "state": "settled", "settled": {"how": change.how, "day": change.day}}
+                                            "state": "settled",
+                                            "settled": _set({"how": change.how, "day": change.day,
+                                                             "cause": dict(change.cause)}, "how", "day")}
         out[TROUBLES] = _pruned(out[TROUBLES])
+        if _s(_d(row.get("cause")).get("from")) == "road":
+            out[ROADS] = {npc: day for npc, day in sorted({**_d(out.get(ROADS)), _s(row.get("who")): change.day}.items())
+                          if change.day - day < ROAD_KEPT_DAYS}
+    elif isinstance(change, TroubleEased):
+        row = out[TROUBLES].get(change.trouble_id)
+        if row is None or row.get("state") != "open" or not int(row.get("sum") or 0):
+            raise UndertakingsRefused(f"no open sum {change.trouble_id} to find coin for")
+        out[TROUBLES][change.trouble_id] = {**row, "found": min(int(row["sum"]),
+                                                                int(row.get("found") or 0) + change.coins)}
+    elif isinstance(change, RoadWatched):
+        row = out[TROUBLES].get(change.trouble_id)
+        if row is None or row.get("state") != "open" or _s(_d(row.get("cause")).get("from")) != "road":
+            raise UndertakingsRefused(f"no open trouble {change.trouble_id} the road brought")
+        out[TROUBLES][change.trouble_id] = {**{key: value for key, value in row.items() if key != "road_open"},
+                                            **({} if change.day is None else {"road_open": change.day})}
     elif isinstance(change, UndertakingBegan):
         day = int(change.undertaking.get("since") or 0)
         row = _undertaking(change.undertaking, day)
@@ -255,10 +281,16 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         trouble = _s(_d(row.get("why")).get("trouble"))
         if trouble in out[TROUBLES] and out[TROUBLES][trouble].get("state") == "open":
             kept = out[TROUBLES][trouble]
-            tried = sorted({*_l(kept.get("tried")), _s(row.get("kind"))})
+            cause, kind = _d(_d(row.get("end")).get("cause")), _s(row.get("kind"))
+            dropped = "settled_life" in cause  # not a way that failed: it wasn't let run
+            tried = sorted({*_l(kept.get("tried")), *([] if dropped else [kind])})
+            # a way only talked out of, or put off, may be tried again in time (``troubles.tried``): its day is kept
+            again = {key: value for key, value in _d(kept.get("again")).items() if key != kind}
+            if "turned" in cause or "more_time" in cause:
+                again[kind] = change.day
             # its days begin again, so it isn't gone before its person can try another way (section 4)
-            out[TROUBLES][trouble] = {**{key: value for key, value in kept.items() if key != "answering"},
-                                      "tried": tried, "counted_from": change.day}
+            out[TROUBLES][trouble] = {**{key: value for key, value in kept.items() if key not in ("answering", "again")},
+                                      "tried": tried, "counted_from": change.day, **({"again": again} if again else {})}
         # what an ended one leaves: who, what and how it came out, never its steps (section 14: under 60 KB)
         kept_row = {key: row[key] for key in ENDED_FIELDS if key in row}
         kept_row["members"] = [_s(_d(member).get("npc_id")) for member in _l(row.get("members"))]
@@ -322,7 +354,7 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         moved = _s(hero.get("part")) != change.part
         did = [dict(_d(one)) for one in _l(hero.get("did"))]
         if change.did:
-            did = [*did, {**dict(change.did), "day": change.day}][-HERO_DID_MOST:]
+            did = _did(did, {**dict(change.did), "day": change.day})
         row["hero"] = _set({"part": change.part, "by": change.by or _s(hero.get("by")),
                             "since": change.day if moved else int(hero.get("since") or change.day), "did": did},
                            "part", "since")
@@ -332,6 +364,30 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
     else:  # pragma: no cover - the reducer sends only these
         raise UndertakingsRefused(f"not an undertaking's change: {getattr(change, 'type', change)}")
     return out
+
+
+def _gift(one: Mapping[str, Any]) -> bool:
+    return _s(one.get("move")) == "help" and int(one.get("coins") or 0) > 0
+
+
+def _did(did: list[dict[str, Any]], one: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the hero did in one, with ``one`` more. Coin they put toward its sum is never dropped, since it is theirs
+    again if the sum isn't raised: a day's gifts are one entry, where the first of them stood. Of the rest the last
+    ``HERO_DID_MOST`` stay (life-stories.md, section 4)."""
+    if _gift(one):
+        first = next((n for n, old in enumerate(did) if _gift(old) and old.get("day") == one["day"]), None)
+        if first is not None:
+            merged = {**did[first], "coins": int(did[first]["coins"]) + int(one["coins"])}
+            return [*did[:first], merged, *did[first + 1:]]
+    did = [*did, one]
+    spare = sum(not _gift(old) for old in did) - HERO_DID_MOST
+    kept = []
+    for old in did:
+        if spare > 0 and not _gift(old):
+            spare -= 1
+            continue
+        kept.append(old)
+    return kept
 
 
 def _learned(part: Mapping[str, Any], change: UndertakingLearned) -> dict[str, dict[str, Any]]:

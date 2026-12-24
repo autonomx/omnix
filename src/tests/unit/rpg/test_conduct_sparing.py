@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.apps.rpg.foundation.state.changes import CombatAdvanced, ConductMoved, YieldedSettled
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.combat.fight import fight
-from app.apps.rpg.rules.combat.yielded import left_over, left_standing, let_go, spare, yielded
+from app.apps.rpg.rules.combat.yielded import left_over, left_standing, let_go, spare, spared_in_words, yielded
 from app.apps.rpg.session.turn import run
 from app.apps.rpg.session.turn.suggestions import suggestions
 from app.apps.rpg.session.upgrades.conduct import upgrade_conduct
@@ -78,6 +78,27 @@ def test_the_card_is_a_turn_of_its_own_and_is_refused_once_it_cannot_be_done(mon
     assert YieldedSettled(npc_id=KIN, chosen=True) in seen["resolution"].changes
     gone, _ = reduce(document, spare(document["simulation_state"], KIN)[0])
     assert run._card_turn(ctx, gone, card)["error"] == "card_refused"
+
+
+def test_the_cards_own_words_typed_let_them_go_too(monkeypatch) -> None:
+    """The 2026-12-22 playthrough: "I let Marit Hollow go." was answered "Marit Hollow is not in your party."."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+    from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    document = _document(_simulation(KIN, MARA))
+    for line, whom in (("I let Lio Venn go.", KIN), ("let Mara live", MARA), ("I spare Lio", KIN),
+                       ("I let them both go", ""), ("I'll spare them.", ""), ("I let the matter go", None)):
+        assert spared_in_words(document["simulation_state"], line) == whom, line
+    planned, _ = run.plan_player_text(document, "I let Lio Venn go.")
+    assert (planned.mechanic, planned.target_id) == ("spare", KIN)
+    everyone, _ = run.plan_player_text(document, "I let them both go.")
+    done = resolve_turn(everyone, document, "")
+    assert {change.npc_id for change in done.changes if isinstance(change, YieldedSettled)} == {KIN, MARA}
+    parting = IntentCandidate(family="party", confidence=0.6, target_id=KIN, target_kind="person", slots=ReadingSlots(parting=True))
+    monkeypatch.setattr(intent, "read_with_model", lambda *_args, **_kw: intent.ModelReading(reading=parting))
+    assert run.plan_player_text(document, "Get out of my sight, Lio.")[0].mechanic == "spare"
+    assert spared_in_words(_simulation(), "I let them go") is None
 
 
 def test_a_new_fight_lets_go_whoever_the_last_one_left_waiting_before_it_opens() -> None:

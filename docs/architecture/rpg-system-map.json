@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 78,
-      "edges": 177,
+      "nodes": 81,
+      "edges": 191,
       "flows": 10
     }
   },
@@ -529,13 +529,20 @@
       "id": "intent",
       "label": "Intent reading",
       "layer": "session",
-      "summary": "Step 2: one structured model call reads every typed line against the scene (people present, known people, exits, items, offers, abilities) and what the hero already holds though the scene may not list it (HERO: a passage held on a line, their rides and where each stands, close kin by tie) and returns ranked readings, a question, or two close readings; valid_readings drops what names nothing in the scene, save a home of the hero's own and a held passage gone on with, rejoined or given up. No code reads the player's words. With no model, only the cards run (storyteller unavailable).",
+      "summary": "Step 2: one structured model call reads every typed line against the scene (people present, known people, exits, items, offers, abilities) and what the hero already holds though the scene may not list it (HERO: a passage held on a line, their rides and where each stands, close kin by tie) and returns ranked readings, a question, or two close readings; valid_readings drops what names nothing in the scene, save a home of the hero's own and a held passage gone on with, rejoined or given up. read_with_model then mends a reading that misses what the line plainly names (a quest of the log, several things taken at once, a question put to no one that the world answers); the words are only ever read beside the model's reading, never instead of it. With no model, only the cards run (storyteller unavailable).",
       "paths": [
         "src/app/apps/rpg/session/turn/intent.py",
+        "src/app/apps/rpg/session/turn/intent_prompt.py",
+        "src/app/apps/rpg/session/turn/intent_scene.py",
+        "src/app/apps/rpg/session/turn/intent_quests.py",
+        "src/app/apps/rpg/session/turn/intent_lists.py",
+        "src/app/apps/rpg/session/turn/intent_asked.py",
         "src/app/apps/rpg/session/turn/scene.py"
       ],
       "key_files": [
         "src/app/apps/rpg/session/turn/intent.py",
+        "src/app/apps/rpg/session/turn/intent_prompt.py",
+        "src/app/apps/rpg/session/turn/intent_scene.py",
         "src/app/apps/rpg/session/turn/scene.py",
         "src/app/apps/rpg/rules/intent/reading.py"
       ],
@@ -543,7 +550,9 @@
         "Model output is a proposal; the planner decides what a reading means."
       ],
       "tests": [
-        "src/tests/unit/rpg/test_turn_intent.py"
+        "src/tests/unit/rpg/test_turn_intent.py",
+        "src/tests/unit/rpg/test_turn_intent_lines.py",
+        "src/tests/unit/rpg/test_turn_intent_rows.py"
       ]
     },
     {
@@ -1201,7 +1210,7 @@
       "id": "combat",
       "label": "Combat & creatures",
       "layer": "rules",
-      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; what a companion does about their own square on a map (members.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
+      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; what a companion does about their own square on a map (members.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); what the hero's perks do in a fight (fight_perks.py); abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
       "paths": [
         "src/app/apps/rpg/rules/combat/",
         "src/app/apps/rpg/rules/ability_use.py",
@@ -1291,7 +1300,7 @@
       "id": "economy",
       "label": "Economy & trade",
       "layer": "rules",
-      "summary": "Trade with the people here and the world's markets, prices and quotes, currency, the economy's day, caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
+      "summary": "Trade with the people here and the world's markets, prices and quotes, how well the roads bring trade to a town (access.py: its shops and life_stories/road.py both go by it), currency, the economy's day, caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
       "paths": [
         "src/app/apps/rpg/rules/economy/"
       ],
@@ -1313,7 +1322,7 @@
       "id": "crime",
       "label": "Crime & law",
       "layer": "rules",
-      "summary": "Stealing, locks and strongboxes, trespass, who notices, the law's record and reach, arrest, bribes, cells, bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's roll and haul, what those who saw it do, the box found robbed, the watch's one piece a day, a charge, the cells for their days or a run to a hideout and a place on the board, and bringing them in. They live in law.others (foundation/state/others_book.py), apart from the hero's record. A law with a judge hears a case (stealth-and-intrigue.md, section 13): bail and the day set, the four moves and the finding (court.py, court_moves.py, court_card.py), lies told there that come out (perjury.py), other people's hearings (others_court.py). The cells' other ways out, the one who helps and the chest of evidence are cells_ways.py; calling on the law's prisoners is visiting.py.",
+      "summary": "Stealing, locks and strongboxes, trespass, setting a building on fire (arson.py), who notices, the law's record and reach, arrest, bribes, cells, bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's roll and haul, what those who saw it do, the box found robbed, the watch's one piece a day, a charge, the cells for their days or a run to a hideout and a place on the board, and bringing them in. They live in law.others (foundation/state/others_book.py), apart from the hero's record. A law with a judge hears a case (stealth-and-intrigue.md, section 13): bail and the day set, the four moves and the finding (court.py, court_moves.py, court_card.py), lies told there that come out (perjury.py), other people's hearings (others_court.py). The cells' other ways out, the one who helps and the chest of evidence are cells_ways.py; calling on the law's prisoners is visiting.py.",
       "paths": [
         "src/app/apps/rpg/rules/crime/",
         "src/app/apps/rpg/foundation/state/others_book.py"
@@ -1335,6 +1344,48 @@
       "docs": [
         "docs/rpg/design/crime-and-law.md",
         "docs/rpg/design/stealth-and-intrigue.md"
+      ]
+    },
+    {
+      "id": "crafts",
+      "label": "Trades and making",
+      "layer": "rules",
+      "summary": "The hero's trades (professions.md): trades.py is practice, levels and the day's hours; recipes.py and materials.py what a thing is made of and what the pack has for it; making.py and apart.py the two works at a station; patterns.py and teachers.py who teaches what, for coin or as a favour; knowing.py what of the world the hero knows of and can still come by; asking.py the questions asked before anything is spent; writings.py a plan or manual read; parts.py a creature's parts as goods; special.py a material that leaves its mark on a piece; stands.py what the ground gives; acts.py every act by name. rules/economy/crafting.py is the turn's door to them, rules/interactions/improving.py a piece made a tier better, session/turn/crafts.py the readings and cards, edge/api/payloads/trades_view.py the page.",
+      "paths": [
+        "src/app/apps/rpg/rules/crafts/",
+        "src/app/apps/rpg/foundation/state/crafts_book.py",
+        "src/app/apps/rpg/foundation/state/changes_crafts.py",
+        "src/app/apps/rpg/foundation/state/reduce_crafts.py",
+        "src/app/apps/rpg/rules/interactions/improving.py",
+        "src/app/apps/rpg/session/turn/crafts.py",
+        "src/app/apps/rpg/session/upgrades/trades.py",
+        "src/app/apps/rpg/edge/api/payloads/trades_view.py",
+        "src/app/apps/rpg/edge/api/feature_routes/rpg_trades_routes.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/crafts/acts.py",
+        "src/app/apps/rpg/rules/crafts/making.py",
+        "src/app/apps/rpg/rules/crafts/trades.py",
+        "src/app/apps/rpg/rules/crafts/knowing.py",
+        "src/app/apps/rpg/foundation/state/crafts_book.py"
+      ],
+      "invariants": [
+        "Nothing is spent before every question of the work has been agreed to, and only a card agrees.",
+        "What the hero has never heard of is named by no line, no card and no row of the page.",
+        "Making never brings back more than went into it: apart gives less than the piece took.",
+        "At most three trades, ten hours of work and five points of practice a day.",
+        "What the ground gives is taken once: a stand comes back by the day, and is never read as fuller."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_crafts_book.py",
+        "src/tests/unit/rpg/test_crafts_making.py",
+        "src/tests/unit/rpg/test_crafts_turn.py",
+        "src/tests/unit/rpg/test_crafts_page.py",
+        "src/tests/unit/rpg/test_crafts_stands.py",
+        "src/tests/unit/rpg/test_crafts_authoring.py"
+      ],
+      "docs": [
+        "docs/rpg/design/professions.md"
       ]
     },
     {
@@ -1380,7 +1431,7 @@
       "id": "politics",
       "label": "Politics",
       "layer": "rules",
-      "summary": "Who holds power over a place (sovereign, law, market, customs, occupier) through the region > settlement > location chain, each policy's authority and revenue recipient, the watch rows the crime rules read, and policies laid over the economy's derived laws; the political kits as data, polities authored from a world's polity blocks (built at launch, their treasuries minted once) or founded in play, their checks, the polity card, and the political day at each midnight's close: legitimacy, the agenda and code-made proposals, sittings and votes, decisions in effect the next day; succession to vacant offices, challenges below 25 legitimacy, settlements' allegiance and secession, and the hero's petitions, favours, bribes and backing (the politics mechanic); relations, offers, vassalage and grants between polities, and corporations' boards, control and dividends; war without the hero's scenes: levies, marches, battles, sieges whose blockade closes the economy's routes, occupation, risings, captives and peace. Anathema (rules/politics/anathema.py, belief-and-culture.md 10.2): the faith issue brings excommunicate or pardon to a sitting (a devout bloc leans to act), the anathemas rows only politics writes, removal at a subject's death or fall, and the ruler's daily anathema cause; a polity block's creed and honours_sanctuary and a bloc's devout mark are kept. Schism (rules/politics/schism.py, 10.3): a theocratic or sect polity's challenge whose success founds a runtime creed built by code, a break-away polity keeping it and the record belief's resolver reads, all politics' state, in one batch.",
+      "summary": "Who holds power over a place (sovereign, law, market, customs, occupier) through the region > settlement > location chain, each policy's authority and revenue recipient, the watch rows the crime rules read, and policies laid over the economy's derived laws; the political kits as data, polities authored from a world's polity blocks (built at launch, their treasuries minted once) or founded in play, their checks, the polity card, and the political day at each midnight's close: legitimacy, the agenda and code-made proposals, sittings and votes, decisions in effect the next day; succession to vacant offices, challenges below 25 legitimacy, settlements' allegiance and secession, and the hero's petitions, favours, bribes and backing (the politics mechanic); relations, offers, vassalage and grants between polities, and corporations' boards, control and dividends; war without the hero's scenes: levies, marches, battles, sieges whose blockade closes the economy's routes, occupation, risings, captives and peace. Anathema (rules/politics/anathema.py, belief-and-culture.md 10.2): the faith issue brings excommunicate or pardon to a sitting (a devout bloc leans to act), the anathemas rows only politics writes, removal at a subject's death or fall, and the ruler's daily anathema cause; a polity block's creed and honours_sanctuary and a bloc's devout mark are kept. Schism (rules/politics/schism.py, 10.3): a theocratic or sect polity's challenge whose success founds a runtime creed built by code, a break-away polity keeping it and the record belief's resolver reads, all politics' state, in one batch. A question of who governs, an office, a sitting, shares or a war is answered from the state (rules/politics/told.py).",
       "paths": [
         "src/app/apps/rpg/rules/politics/"
       ],
@@ -1406,6 +1457,7 @@
         "src/app/apps/rpg/rules/politics/tellings.py",
         "src/app/apps/rpg/rules/politics/anathema.py",
         "src/app/apps/rpg/rules/politics/schism.py",
+        "src/app/apps/rpg/rules/politics/told.py",
         "src/app/apps/rpg/genesis/forge/world_forge_polities.py",
         "src/app/apps/rpg/narration/game_master/telling_call.py"
       ],
@@ -1665,7 +1717,7 @@
       "id": "undertakings",
       "label": "What people are up to",
       "layer": "rules",
-      "summary": "The world's people's own doings (undertakings.md): troubles (who owes whom, who is short, who wants out of their work; ordinary life gives one a week at most, time settles them), a bent for people nobody has met (seeded, stored nowhere until it decides something, then kept and read by profile_of), the choice at each day's turn-over (an open trouble a kind can answer, weighed by character and means, under the setting's cap), steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that the market's day runs (rules/economy/ventures.py), and burgle: a box in reach, a partner met, the place looked over, a tool bought, and a night window (rules/undertakings/window.py) the world tick settles at its minute, put off once when the hero stands there or a member is away. Who knows whom (rules/acquaintance.py). How the hero finds out (rules/undertakings/finding.py): six facts kept apart in undertakings.known, a topic of ambient talk heard out of doors too (lowered voices for a careful lawless pair), listening closer as a turn of its own mechanic, signs from steps the hero was there for, chatter's cue, and the Journal's card (rules/undertakings/card.py). Taking part (rules/undertakings/moves.py): the moves of section 9 by the card's buttons or typed words read into the same scene choices (family undertaking), the hero's part kept with what they did, being told by a trusted member just spoken with; the window reads a warning, the watch told where and when, a tool spoiled, a box robbed first. What members hold against the hero (rules/undertakings/doubts.py): doubts with a reason, passed on when members meet, acted on a step a day, the sign first. The day itself (rules/undertakings/played.py): a window with the hero in it, or lying in wait, opens and is played (the act at the hero's turn, else the end); in it and away, they wait for the hero to the end; the hero's share or the whole bag; expected_at, what the hero believes is on, stops a wait, a sleep and time away. accomplice (rules/undertakings/accomplice.py): the hero's own offence for helping, knowing what it was for, cleared by telling the watch first. revenge (rules/undertakings/kinds/revenge.py): a wrong against the hero answered by blackening their name, only after word that they have been asking about the hero. Ordinary life's kinds (kinds/talk.py, a talk both keep and a decision): raise_coin, employment (a hand's work by WorkChanged), collect (another's debt naming them), learn (a teaching tie), help (a friend's need) and make_peace (a go-between). Finding out: search (kin far away miss one in the cells; who saw them taken and the watch are asked) and investigate (a wrong with no known doer; whom the watch would ask; a named doer is known and the pieces go to the case, crime.others.pieces). More crime: sabotage (burgle's steps and window against a wronger's place, commit(kind='sabotage'), nothing taken) and blackmail (a talk with a doer they saw and kept quiet about: paid, refused, or reported as a threat). Lives that change (lives-that-change.md): courtship (two talks for a pair World lives chose; warmer or hurt, cold kin mind); organize (three with one grievance press their polity: OthersPetitioned); relocate (a move to kin or a friend elsewhere: HomeMoved in the homes part, rules/homes.py, read by person_settlement, routines and the market's households). rob (a caravan on a road through their region: CaravanRobbed) and fence (goods a theft carried off, sold at a third to the town's richest stall; people's goods in homes, crime.others' haul) and smuggle (goods carried past a customs post into another region and sold at full price, or seized). The report leaves all of it out but what the hero learned and their part (view.reported).",
+      "summary": "The world's people's own doings (undertakings.md): troubles (who owes whom, who is short, who wants out of their work; ordinary life gives one a week at most, time settles them), a bent for people nobody has met (seeded, stored nowhere until it decides something, then kept and read by profile_of), the choice at each day's turn-over (an open trouble a kind can answer, weighed by character and means, under the setting's cap), steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that the market's day runs (rules/economy/ventures.py), and burgle: a box in reach, a partner met, the place looked over, a tool bought, and a night window (rules/undertakings/window.py) the world tick settles at its minute, put off once when the hero stands there or a member is away. A plan that was stopped gives back what its pot holds and ends with the day (rules/undertakings/ending.py). Who knows whom (rules/acquaintance.py). How the hero finds out (rules/undertakings/finding.py): six facts kept apart in undertakings.known, a topic of ambient talk heard out of doors too (lowered voices for a careful lawless pair), listening closer as a turn of its own mechanic, signs from steps the hero was there for, chatter's cue, and the Journal's card (rules/undertakings/card.py). Taking part (rules/undertakings/moves.py): the moves of section 9 by the card's buttons or typed words read into the same scene choices (family undertaking), the hero's part kept with what they did, being told by a trusted member just spoken with; the window reads a warning, the watch told where and when, a tool spoiled, a box robbed first. What members hold against the hero (rules/undertakings/doubts.py): doubts with a reason, passed on when members meet, acted on a step a day, the sign first. The day itself (rules/undertakings/played.py): a window with the hero in it, or lying in wait, opens and is played (the act at the hero's turn, else the end); in it and away, they wait for the hero to the end; the hero's share or the whole bag; expected_at, what the hero believes is on, stops a wait, a sleep and time away. accomplice (rules/undertakings/accomplice.py): the hero's own offence for helping, knowing what it was for, cleared by telling the watch first. revenge (rules/undertakings/kinds/revenge.py): a wrong against the hero answered by blackening their name, only after word that they have been asking about the hero. Ordinary life's kinds (kinds/talk.py, a talk both keep and a decision): raise_coin, employment (a hand's work by WorkChanged), collect (another's debt naming them), learn (a teaching tie), help (a friend's need) and make_peace (a go-between). Finding out: search (kin far away miss one in the cells; who saw them taken and the watch are asked) and investigate (a wrong with no known doer; whom the watch would ask; a named doer is known and the pieces go to the case, crime.others.pieces). More crime: sabotage (burgle's steps and window against a wronger's place, commit(kind='sabotage'), nothing taken) and blackmail (a talk with a doer they saw and kept quiet about: paid, refused, or reported as a threat). Lives that change (lives-that-change.md): courtship (two talks for a pair World lives chose; warmer or hurt, cold kin mind); organize (three with one grievance press their polity: OthersPetitioned); relocate (a move to kin or a friend elsewhere: HomeMoved in the homes part, rules/homes.py, read by person_settlement, routines and the market's households). rob (a caravan on a road through their region: CaravanRobbed) and fence (goods a theft carried off, sold at a third to the town's richest stall; people's goods in homes, crime.others' haul) and smuggle (goods carried past a customs post into another region and sold at full price, or seized). The report leaves all of it out but what the hero learned and their part (view.reported).",
       "paths": [
         "src/app/apps/rpg/rules/undertakings/",
         "src/app/apps/rpg/rules/meeting_places.py",
@@ -1710,6 +1762,56 @@
       "docs": [
         "docs/rpg/design/undertakings.md",
         "docs/rpg/design/lives-that-change.md"
+      ]
+    },
+    {
+      "id": "life_stories",
+      "label": "One person's life, followed",
+      "layer": "rules",
+      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes (chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting (turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
+      "paths": [
+        "src/app/apps/rpg/rules/life_stories/",
+        "src/app/apps/rpg/foundation/state/life_stories_book.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/life_stories/moves.py",
+        "src/app/apps/rpg/rules/life_stories/road.py",
+        "src/app/apps/rpg/rules/life_stories/causes.py",
+        "src/app/apps/rpg/rules/undertakings/settled_life.py",
+        "src/app/apps/rpg/rules/undertakings/need.py",
+        "src/app/apps/rpg/rules/undertakings/giving.py",
+        "src/app/apps/rpg/rules/undertakings/leaves.py",
+        "src/app/apps/rpg/rules/undertakings/confiding.py",
+        "src/app/apps/rpg/rules/life_stories/record.py",
+        "src/app/apps/rpg/rules/life_stories/turns.py",
+        "src/app/apps/rpg/rules/life_stories/telling.py",
+        "src/app/apps/rpg/rules/life_stories/brief.py",
+        "src/app/apps/rpg/rules/life_stories/card.py",
+        "web/src/features/rpg/RpgLifeStoryCards.tsx"
+      ],
+      "invariants": [
+        "Every rule that asks whether somebody with a settled life may do a thing asks settled_life, and every rule that would move a person asks moves.",
+        "The hero never gives or lends more for a trouble than is still needed that day.",
+        "A cause is named only by the change that knows it; none is guessed later.",
+        "A chapter tells only what the hero has learned, and what they learned or did is never dropped before it is told.",
+        "A chapter gives the hero no credit and no blame its brief doesn't, and a refused one is asked for again, never replaced by code's words while a model answers."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_settled_life.py",
+        "src/tests/unit/rpg/test_life_stories_telling.py",
+        "src/tests/unit/rpg/test_life_stories_moves.py",
+        "src/tests/unit/rpg/test_life_stories_need.py",
+        "src/tests/unit/rpg/test_life_stories_road.py",
+        "src/tests/unit/rpg/test_life_stories_record.py",
+        "src/tests/unit/rpg/test_life_stories_turns.py",
+        "src/tests/unit/rpg/test_life_stories_card.py",
+        "src/tests/unit/rpg/test_lives_ways.py",
+        "src/tests/unit/rpg/test_life_stories_pace.py",
+        "src/tests/unit/rpg/test_confiding.py",
+        "src/tests/rpg/playthrough/test_lives_first_act.py"
+      ],
+      "docs": [
+        "docs/rpg/design/life-stories.md"
       ]
     },
     {
@@ -1825,6 +1927,73 @@
       ],
       "docs": [
         "docs/rpg/design/disease-and-medicine.md"
+      ]
+    },
+    {
+      "id": "places",
+      "label": "Buildings and works",
+      "layer": "rules",
+      "summary": "How each building stands and what follows (building-and-places.md). condition.py is the one reader: a place has a row only while it is not sound, and goes sound, damaged, shut, ruined; trade, beds, people's days, lessons, laws and maps all ask it. known.py keeps what the hero knows of it, seen or heard, which is all that the map, the screen and the narrator's checks read (claims.py, telling.py, talk.py). outcomes.py lets an author's fact break or mend a place, aftermath.py moves out whoever is in a place that falls, and authored.py checks an author's section place_works (plots, public works, ruins, names). At each midnight works.py's places_day runs after the economy's day: causes.py lets fire, a storming and a siege harm buildings (spared.py holds some back), and each week whose task a repair is, is opened as a work with its own account in the coin book (economy/works.py its sums, economy/works_day.py its day, state/works_book.py its steps). works_told.py puts a work into words. dealings.py is the hero's own hand in it (mechanic build, and work for the hours): session/turn/building.py makes the turn and the cards of it. orders.py is a building ordered on a plot (plots.py says which are free, session/turn/plots.py finds the free lots on the town's map) or ordered down (clearing.py); raising.py makes the place it becomes, midnight.py puts it up or takes it down, and world/map_raised.py draws it after the world's own places, so that nothing else moves. standing.py says which public works a settlement has and lays them over the economy's model; public_works.py says what a council can bear and raises (politics/works_matter.py is its vote), gifts.py is one the hero gives. economy/growth.py counts how each settlement's season went and lets its households grow or shrink, laid over the economy's model with economy/households.py's figures.",
+      "paths": [
+        "src/app/apps/rpg/rules/places/",
+        "src/app/apps/rpg/foundation/state/places_book.py",
+        "src/app/apps/rpg/foundation/state/works_book.py",
+        "src/app/apps/rpg/rules/economy/works.py",
+        "src/app/apps/rpg/rules/economy/works_day.py",
+        "src/app/apps/rpg/rules/economy/obligations_day.py",
+        "src/app/apps/rpg/rules/economy/growth.py",
+        "src/app/apps/rpg/session/turn/building.py",
+        "src/app/apps/rpg/session/turn/plots.py",
+        "src/app/apps/rpg/world/map_raised.py",
+        "scripts/rpg_places_sim.py",
+        "src/app/apps/rpg/session/upgrades/place_works.py",
+        "src/app/apps/rpg/world/map_condition.py",
+        "src/app/apps/rpg/edge/api/payloads/places_view.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/places/condition.py",
+        "src/app/apps/rpg/rules/places/known.py",
+        "src/app/apps/rpg/rules/places/authored.py",
+        "src/app/apps/rpg/rules/places/aftermath.py",
+        "src/app/apps/rpg/rules/places/works.py",
+        "src/app/apps/rpg/rules/places/causes.py",
+        "src/app/apps/rpg/rules/places/dealings.py",
+        "src/app/apps/rpg/rules/places/orders.py",
+        "src/app/apps/rpg/rules/places/raising.py",
+        "src/app/apps/rpg/rules/places/standing.py",
+        "src/app/apps/rpg/rules/places/public_works.py",
+        "src/app/apps/rpg/rules/politics/works_matter.py",
+        "src/app/apps/rpg/rules/economy/works.py",
+        "src/app/apps/rpg/rules/economy/works_day.py",
+        "src/app/apps/rpg/foundation/state/places_book.py",
+        "src/app/apps/rpg/world/map_condition.py"
+      ],
+      "invariants": [
+        "A place with no row is sound; a settlement itself, a gate and a road's end never have one.",
+        "What the hero does not know is not on a map, a card, a prompt that speaks for them, or a turn's report.",
+        "A place that shuts or falls while the hero is in it puts them, and whoever is with them, out on the open ground.",
+        "A work's coin is in the coin book: what goes in or out of its account is conserved.",
+        "n days in one turn mend and break exactly what the same days one by one do.",
+        "A building raised in play moves nothing else on any map."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_places_condition.py",
+        "src/tests/unit/rpg/test_places_authored.py",
+        "src/tests/unit/rpg/test_places_map.py",
+        "src/tests/unit/rpg/test_places_telling.py",
+        "src/tests/unit/rpg/test_building_works.py",
+        "src/tests/unit/rpg/test_building_causes.py",
+        "src/tests/unit/rpg/test_building_told.py",
+        "src/tests/unit/rpg/test_building_dealings.py",
+        "src/tests/unit/rpg/test_building_orders.py",
+        "src/tests/unit/rpg/test_building_map.py",
+        "src/tests/unit/rpg/test_building_turn.py",
+        "src/tests/unit/rpg/test_public_works.py",
+        "src/tests/unit/rpg/test_growth.py",
+        "src/tests/persistence/test_rpg_world_place_works_integration.py"
+      ],
+      "docs": [
+        "docs/rpg/design/building-and-places.md"
       ]
     },
     {
@@ -3081,6 +3250,27 @@
       "label": "StateChange values"
     },
     {
+      "id": "economy->crafts:calls",
+      "from": "economy",
+      "to": "crafts",
+      "kind": "calls",
+      "label": "the craft mechanic: make, take apart, study, a lesson, a pattern"
+    },
+    {
+      "id": "crafts->economy:uses",
+      "from": "crafts",
+      "to": "economy",
+      "kind": "uses",
+      "label": "stations and rents, prices, the world's sellers"
+    },
+    {
+      "id": "crafts->state:uses",
+      "from": "crafts",
+      "to": "state",
+      "kind": "uses",
+      "label": "the crafts part and its changes"
+    },
+    {
       "id": "crime->state:uses",
       "from": "crime",
       "to": "state",
@@ -3312,6 +3502,48 @@
       "label": "TroubleBegan, UndertakingBegan, StepTaken, VentureOpened..."
     },
     {
+      "id": "undertakings->life_stories:calls",
+      "from": "undertakings",
+      "to": "life_stories",
+      "kind": "calls",
+      "label": "causes of what ends; the road's troubles; what is held"
+    },
+    {
+      "id": "life_stories->undertakings:reads",
+      "from": "life_stories",
+      "to": "undertakings",
+      "kind": "reads",
+      "label": "whose thread is running; troubles and plans"
+    },
+    {
+      "id": "life_stories->state:uses",
+      "from": "life_stories",
+      "to": "state",
+      "kind": "uses",
+      "label": "RoadWatched, TroubleEased, LifeStoriesKept, LifeStoryTold; causes on what ends"
+    },
+    {
+      "id": "turn_pipeline->life_stories:calls",
+      "from": "turn_pipeline",
+      "to": "life_stories",
+      "kind": "calls",
+      "label": "the record after each turn; follow and stop"
+    },
+    {
+      "id": "game_master->life_stories:calls",
+      "from": "game_master",
+      "to": "life_stories",
+      "kind": "calls",
+      "label": "a chapter's brief, what refuses its words, and the fold of them"
+    },
+    {
+      "id": "off_turn_jobs->life_stories:reads",
+      "from": "off_turn_jobs",
+      "to": "life_stories",
+      "kind": "reads",
+      "label": "the chapters that wait for their words"
+    },
+    {
       "id": "turn_pipeline->health:calls",
       "from": "turn_pipeline",
       "to": "health",
@@ -3366,6 +3598,41 @@
       "to": "health",
       "kind": "uses",
       "label": "whose sickness may be talked of, and as what"
+    },
+    {
+      "id": "turn_pipeline->places:calls",
+      "from": "turn_pipeline",
+      "to": "places",
+      "kind": "calls",
+      "label": "outcomes and what follows in the world tick; what the hero sees, the last step"
+    },
+    {
+      "id": "places->state:uses",
+      "from": "places",
+      "to": "state",
+      "kind": "uses",
+      "label": "PlaceConditionChanged, PlaceConditionKnown; the place_works section"
+    },
+    {
+      "id": "economy->places:uses",
+      "from": "economy",
+      "to": "places",
+      "kind": "uses",
+      "label": "a holder whose place is out of use sells and makes nothing"
+    },
+    {
+      "id": "people_rules->places:uses",
+      "from": "people_rules",
+      "to": "places",
+      "kind": "uses",
+      "label": "routines: where somebody goes whose place is out of use"
+    },
+    {
+      "id": "narrative_engine->places:uses",
+      "from": "narrative_engine",
+      "to": "places",
+      "kind": "uses",
+      "label": "how the scene's place stands, and claims about the town's buildings"
     },
     {
       "id": "quests->state:uses",
@@ -4218,7 +4485,7 @@
         },
         {
           "node": "game_master",
-          "action": "direction_call, area_call, wayside_call, creature_call, deepen_call, story_call or arc_call",
+          "action": "direction_call, area_call, wayside_call, creature_call, deepen_call, story_call, life_story_call or arc_call",
           "files": [
             "src/app/apps/rpg/narration/game_master/direction_call.py",
             "src/app/apps/rpg/narration/game_master/area_call.py"
@@ -4793,6 +5060,7 @@
   ],
   "path_index": {
     "resources/examples/rpg/world-bundles/": "world_bundles",
+    "scripts/rpg_places_sim.py": "places",
     "src/app/apps/rpg/__init__.py": "feature",
     "src/app/apps/rpg/declarations.py": "feature",
     "src/app/apps/rpg/edge/": "release_gates",
@@ -4811,11 +5079,14 @@
     "src/app/apps/rpg/edge/api/feature_routes/rpg_progression_tree_routes.py": "world_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_progressive_map_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_tactical_spatial_routes.py": "map_routes",
+    "src/app/apps/rpg/edge/api/feature_routes/rpg_trades_routes.py": "crafts",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_world_*": "world_routes",
     "src/app/apps/rpg/edge/api/grid_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/hermes_web_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/payloads/": "play_routes",
     "src/app/apps/rpg/edge/api/payloads/health_view.py": "health",
+    "src/app/apps/rpg/edge/api/payloads/places_view.py": "places",
+    "src/app/apps/rpg/edge/api/payloads/trades_view.py": "crafts",
     "src/app/apps/rpg/edge/api/route_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/stale_view.py": "turn_route",
     "src/app/apps/rpg/edge/api/traced_response.py": "turn_route",
@@ -4847,15 +5118,21 @@
     "src/app/apps/rpg/foundation/state/": "state",
     "src/app/apps/rpg/foundation/state/aspirations_book.py": "aspirations",
     "src/app/apps/rpg/foundation/state/captives_book.py": "intrigue",
+    "src/app/apps/rpg/foundation/state/changes_crafts.py": "crafts",
     "src/app/apps/rpg/foundation/state/character_book.py": "character",
     "src/app/apps/rpg/foundation/state/conduct_book.py": "conduct",
+    "src/app/apps/rpg/foundation/state/crafts_book.py": "crafts",
     "src/app/apps/rpg/foundation/state/health_book.py": "health",
     "src/app/apps/rpg/foundation/state/intrigue_book.py": "intrigue",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
+    "src/app/apps/rpg/foundation/state/life_stories_book.py": "life_stories",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
+    "src/app/apps/rpg/foundation/state/places_book.py": "places",
+    "src/app/apps/rpg/foundation/state/reduce_crafts.py": "crafts",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
     "src/app/apps/rpg/foundation/state/witnesses.py": "conduct",
+    "src/app/apps/rpg/foundation/state/works_book.py": "places",
     "src/app/apps/rpg/foundation/stoppable_call.py": "chatter",
     "src/app/apps/rpg/foundation/turn_stream.py": "tracing",
     "src/app/apps/rpg/genesis/": "creator",
@@ -4922,6 +5199,7 @@
     "src/app/apps/rpg/rules/chronicle.py": "chronicle",
     "src/app/apps/rpg/rules/combat/": "combat",
     "src/app/apps/rpg/rules/conduct/": "conduct",
+    "src/app/apps/rpg/rules/crafts/": "crafts",
     "src/app/apps/rpg/rules/creature_kinds.py": "combat",
     "src/app/apps/rpg/rules/crime/": "crime",
     "src/app/apps/rpg/rules/crime/quarantine.py": "health",
@@ -4931,20 +5209,27 @@
     "src/app/apps/rpg/rules/direction.py": "quests",
     "src/app/apps/rpg/rules/ecology.py": "combat",
     "src/app/apps/rpg/rules/economy/": "economy",
+    "src/app/apps/rpg/rules/economy/growth.py": "places",
+    "src/app/apps/rpg/rules/economy/obligations_day.py": "places",
     "src/app/apps/rpg/rules/economy/ventures.py": "undertakings",
+    "src/app/apps/rpg/rules/economy/works.py": "places",
+    "src/app/apps/rpg/rules/economy/works_day.py": "places",
     "src/app/apps/rpg/rules/environment/": "environment",
     "src/app/apps/rpg/rules/family/": "family",
     "src/app/apps/rpg/rules/groups.py": "combat",
     "src/app/apps/rpg/rules/health/": "health",
     "src/app/apps/rpg/rules/interactions/": "hero",
+    "src/app/apps/rpg/rules/interactions/improving.py": "crafts",
     "src/app/apps/rpg/rules/intrigue/": "intrigue",
     "src/app/apps/rpg/rules/inventions.py": "quests",
+    "src/app/apps/rpg/rules/life_stories/": "life_stories",
     "src/app/apps/rpg/rules/loot.py": "combat",
     "src/app/apps/rpg/rules/meeting_places.py": "undertakings",
     "src/app/apps/rpg/rules/noticing.py": "conduct",
     "src/app/apps/rpg/rules/occupation.py": "occupation",
     "src/app/apps/rpg/rules/party/": "party",
     "src/app/apps/rpg/rules/people_memory.py": "people_rules",
+    "src/app/apps/rpg/rules/places/": "places",
     "src/app/apps/rpg/rules/player/": "hero",
     "src/app/apps/rpg/rules/politics/": "politics",
     "src/app/apps/rpg/rules/population.py": "people_rules",
@@ -5014,9 +5299,17 @@
     "src/app/apps/rpg/session/survival_persistence.py": "campaign_store",
     "src/app/apps/rpg/session/turn/": "turn_pipeline",
     "src/app/apps/rpg/session/turn/bed.py": "health",
+    "src/app/apps/rpg/session/turn/building.py": "places",
+    "src/app/apps/rpg/session/turn/crafts.py": "crafts",
     "src/app/apps/rpg/session/turn/dialogue.py": "dialogue",
     "src/app/apps/rpg/session/turn/health_told.py": "health",
     "src/app/apps/rpg/session/turn/intent.py": "intent",
+    "src/app/apps/rpg/session/turn/intent_asked.py": "intent",
+    "src/app/apps/rpg/session/turn/intent_lists.py": "intent",
+    "src/app/apps/rpg/session/turn/intent_prompt.py": "intent",
+    "src/app/apps/rpg/session/turn/intent_quests.py": "intent",
+    "src/app/apps/rpg/session/turn/intent_scene.py": "intent",
+    "src/app/apps/rpg/session/turn/plots.py": "places",
     "src/app/apps/rpg/session/turn/scene.py": "intent",
     "src/app/apps/rpg/session/turn_budget.py": "commit",
     "src/app/apps/rpg/session/turn_presenter.py": "committed_narration",
@@ -5025,7 +5318,9 @@
     "src/app/apps/rpg/session/upgrades/conduct.py": "conduct",
     "src/app/apps/rpg/session/upgrades/health.py": "health",
     "src/app/apps/rpg/session/upgrades/intrigue.py": "intrigue",
+    "src/app/apps/rpg/session/upgrades/place_works.py": "places",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
+    "src/app/apps/rpg/session/upgrades/trades.py": "crafts",
     "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",
     "src/app/apps/rpg/session/world_voices.py": "voice_cast",
@@ -5035,6 +5330,8 @@
     "src/app/apps/rpg/world/grid_runtime_performance*": "maps",
     "src/app/apps/rpg/world/looks/": "looks",
     "src/app/apps/rpg/world/map_*": "maps",
+    "src/app/apps/rpg/world/map_condition.py": "places",
+    "src/app/apps/rpg/world/map_raised.py": "places",
     "src/app/apps/rpg/world/memory/": "social",
     "src/app/apps/rpg/world/npc_biography_registry.py": "social",
     "src/app/apps/rpg/world/npc_evolution_state.py": "social",

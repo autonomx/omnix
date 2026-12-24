@@ -263,7 +263,7 @@ def _refused(line: str) -> Listened:
     return Listened([], [line], refused=True)
 
 
-def _pair_here(simulation: Mapping[str, Any], speakers: Sequence[str]) -> tuple[str, dict[str, Any]] | None:
+def pair_here(simulation: Mapping[str, Any], speakers: Sequence[str]) -> tuple[str, dict[str, Any]] | None:
     """The live undertaking the two share, both at the hero's place."""
     from app.apps.rpg.rules import ambient_talk, routines
 
@@ -298,7 +298,7 @@ def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers
         speakers = [_s(npc) for npc in _l(thread.get("speakers"))]
     if len(speakers) != 2:
         return _refused("There is nothing there to listen to.")
-    found = _pair_here(simulation, speakers)
+    found = pair_here(simulation, speakers)
     undertaking_id, row = found or ("", {})
     fact, value = next_fact(simulation, undertaking_id, row) if found else ("", "")
     if not fact:
@@ -313,7 +313,8 @@ def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers
     lead = next((npc for npc in speakers if npc in members(row)), speakers[0])
     level = LISTEN_DIFFICULTY + (CAREFUL_SPEAKER if character_of(simulation, lead).trait("caution") >= 4 else 0) - (
         FROM_HIDING if unseen else 0)
-    tried = check(simulation, "notice", lead, turn_key=turn_key or f"listen:{undertaking_id}", difficulty=level)
+    tried = check(simulation, "notice", lead, turn_key=turn_key or f"listen:{undertaking_id}", difficulty=level,
+                  second_chance=True)
     day = routines.clock(simulation) // DAY
     if tried.band in ("strong", "success", "cost"):
         got = [*_who(simulation, undertaking_id, [npc for npc in speakers if npc in members(row)], "listened", lead,
@@ -374,5 +375,23 @@ def signs(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str,
     return out
 
 
+def noticed(simulation: Mapping[str, Any], changes: Iterable[StateChange]) -> list[str]:
+    """What the turn tells of the signs among ``changes``: whom the hero saw, and nothing of what it is about."""
+    seen: dict[str, dict[str, list[str]]] = {}
+    for change in changes:
+        if isinstance(change, UndertakingLearned) and change.how == "seen":
+            seen.setdefault(change.undertaking_id, {}).setdefault(change.fact, []).append(change.value)
+    lines = []
+    for facts in seen.values():
+        who = " and ".join(person_name(simulation, npc) for npc in facts.get("who", ()))
+        if len(facts.get("who", ())) > 1:
+            lines.append(f"You notice {who} talking something over, low, between themselves.")
+        elif who and facts.get("where"):
+            lines.append(f"You notice {who} at {_place(simulation, facts['where'][0])} again.")
+        elif who:
+            lines.append(f"You notice {who}, busy with something of their own.")
+    return lines
+
+
 __all__ = ["CUE", "FACTS", "FROM", "Listened", "Talk", "cue", "facts_of", "known", "known_facts", "lawless", "learned",
-           "listen", "members", "next_fact", "person_name", "said", "signs", "talk_topics", "when_words", "words"]
+           "listen", "members", "next_fact", "noticed", "pair_here", "person_name", "said", "signs", "talk_topics", "when_words", "words"]

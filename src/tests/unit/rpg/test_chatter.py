@@ -287,3 +287,19 @@ def test_nobody_talks_of_a_hero_who_is_hidden_from_them() -> None:
     assert any("is nearby, out of their talk" in text for text in _prompts(simulation))
     simulation["intrigue"] = {"hidden": {"place_id": HERE, "band": "success", "minute": now(simulation)}}
     assert not any("is nearby, out of their talk" in text for text in _prompts(simulation))
+
+
+def test_a_quests_clue_is_kept_out_of_small_talk_and_its_everyday_words_are_not() -> None:
+    from app.apps.rpg.rules.secrets import names_a_secret
+    from tests.unit.rpg.deep_quest_world import layered_quest
+
+    simulation, quest = _scene(LIORA, ORIK), layered_quest()
+    quest["layers"][0]["clues"][0]["line"] = "Key 7 in. No name on it. The lantern oil went down the harbour steps."
+    simulation["quest_state"]["quests"].append(quest)
+    simulation["world_model"]["npcs"][LIORA]["description"] = (
+        "She keeps every key she finds. The lantern oil went down the harbour steps at dawn.")
+    prompts = _prompts(simulation, 120)
+    assert any("She keeps every key she finds" in text for text in prompts)
+    assert not any("lantern oil" in text for text in prompts)
+    held = chatter.withheld(simulation)
+    assert not names_a_secret("Mind the key, it sticks.", held) and names_a_secret("Key 7 in, the log says.", held)

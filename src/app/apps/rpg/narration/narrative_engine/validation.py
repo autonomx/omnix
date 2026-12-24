@@ -336,6 +336,9 @@ class NarrativeValidator:
                 issues.append(ValidationIssue("legacy_label_prefix", "Visible prose contains a legacy presentation label.", block.block_id))
             if "�" in text or any(marker in text.casefold() for marker in _TRUNCATION_MARKERS):
                 issues.append(ValidationIssue("malformed_or_truncated", "Output contains malformed or truncated text.", block.block_id))
+            if block.metadata.get("empty_quote"):
+                issues.append(ValidationIssue("empty_quote", "A quote is marked to someone with no words in it; describe "
+                                              "them as anyone else, and mark only what is said aloud.", block.block_id))
             scripts = _scripts(text)
             if "latin" in scripts and len(scripts) > 1 and not block.metadata.get("allow_multiscript"):
                 issues.append(ValidationIssue("mixed_script_corruption", f"Unexpected mixed scripts: {sorted(scripts)}", block.block_id))
@@ -418,6 +421,20 @@ class NarrativeValidator:
                         "unsupported_fact_claim", "The prose says something has changed that nothing in this turn or "
                         f"in what the player knows bears out: {', '.join(wrong)}.", block.block_id))
 
+        places = request.metadata.get("place_facts")
+        if isinstance(places, Mapping) and places:  # a building in ruins or whole (building-and-places.md, 13)
+            from app.apps.rpg.rules.places.claims import claimed as claimed_places
+
+            told = [record.content for record in evidence]
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:  # a person may be wrong about it; the narrator may not
+                    continue
+                wrong = claimed_places(block.text, places, told)
+                if wrong:  # as above: the same words, untrue or unheard of
+                    issues.append(ValidationIssue(
+                        "unsupported_place_claim", "The prose says of a place what nothing in this turn or in what the "
+                        f"player knows bears out: {', '.join(wrong)}.", block.block_id))
+
         claim_issues, claim_metadata = validate_claims(
             request,
             plan,
@@ -432,6 +449,7 @@ class NarrativeValidator:
         sequences = [block.sequence for block in blocks]
         if sequences != sorted(sequences) or len(sequences) != len(set(sequences)):
             issues.append(ValidationIssue("invalid_sequence", "Blocks are not in a unique ascending sequence."))
+        words = _word_count(blocks)
         words = _word_count(blocks)
         if words > plan.word_budget[1] * _LENGTH_SLACK:
             issues.append(ValidationIssue(TOO_LONG, f"It is {words} words long; at most {plan.word_budget[1]} are wanted."))

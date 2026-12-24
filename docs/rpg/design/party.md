@@ -166,6 +166,10 @@ manner today), then these, from the campaign alone:
 | Their bond would start in `leaving` (trust below −15) | refuse, `not_you` |
 | All active slots are taken (section 3, "Party size") | refuse, `party_full` (no turn) |
 
+Someone who already travels with the hero isn't asked again: "come with me" on the way somewhere is the journey.
+A companion is told they travel with the hero and how the party stands. Asked how everyone is, the hero hears of the
+whole party's health.
+
 A reason they share (an open quest of the hero's matching their goals or interests) is **already** in the
 disposition's willingness (its goal-topic +2). It is not counted again here.
 
@@ -439,7 +443,8 @@ two or more. It shows on the dice (dice.md) as a named bonus ("+1 Ines").
   Witnesses gain a `saw` memory (through `people_memory.witnessed`), and their personal story and any romance close.
 - **Wages:** a hireling's wage is paid at each day's start from the purse (`CompanionPaid`), once for **each** day
   boundary a turn crosses (a three-day journey pays three times). With not enough coin, the hireling warns once
-  ("Tomorrow, or I'm gone") and leaves at the next boundary.
+  ("Tomorrow, or I'm gone") and leaves at the next boundary. Paying them what they are owed before it answers the
+  warning (`rules/party/upkeep.py` `pay_what_is_owed`); the bond the missed day cost stays lost.
 
 ### 5. Growth: level, path and gear (Q-166, Q-167)
 

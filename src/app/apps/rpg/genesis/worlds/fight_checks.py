@@ -12,7 +12,7 @@ from app.apps.rpg.rules.combat.tactics import TACTICS
 from app.apps.rpg.rules.ecology import SITE_KINDS
 from app.apps.rpg.rules.powers import leavings
 
-from .intrigue_checks import _rows_of
+from .intrigue_checks import rows_of_data
 from .lore_sections import _KINDS, _of_kind
 from .world_play_sections import WorldPlaySections, _mapping, _rows
 
@@ -71,7 +71,7 @@ def uses_fight_tactics(data: Any) -> bool:
     """Whether a world's exported data has any of these fields. It looks in the rows of creatures and people, of their
     powers and attacks and of the growth tree's abilities, and not for a word anywhere: ``size`` and ``pace`` stand in
     many others."""
-    for section, row in _rows_of(data):
+    for section, row in rows_of_data(data):
         kind = str(row.get("kind") or "")
         if section in ("bestiary", "threats") or _of_kind(kind, _KINDS["bestiary"]):
             if _says(row, _LORE_WORDS) or any(_says(one, _OF_FIGHTS) for one in [

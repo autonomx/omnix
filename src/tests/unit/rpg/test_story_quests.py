@@ -7,6 +7,8 @@ import gzip
 import json
 from pathlib import Path
 
+import pytest
+
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.quest import story
@@ -298,7 +300,7 @@ def test_a_chapter_ends_waiting_for_the_next_which_is_appended_or_never_comes() 
     assert row["progress"]["branches"][-1] == {"stage": 2, "branch": 1}  # the second way: her regard
     assert row["status"] == "awaiting_chapter" and row.get("awaiting_since_minute") is not None
     chapter = [{"summary": f"Stage {n}", "ways": [{"label": "Go", "conditions": [
-        {"kind": "reach", "subject": VILLAGE}]}]} for n in range(3)]
+        {"kind": "reach", "subject": (VILLAGE, GROVE)[n % 2]}]}]} for n in range(3)]
     assert story.fold_chapter(document, {"quest_id": quest_id, "chapter": 3, "stages": chapter}).refused \
         == "chapter 3 is not the next"
     folded = story.fold_chapter(document, {"quest_id": quest_id, "chapter": 2, "stages": chapter})
@@ -311,6 +313,30 @@ def test_a_chapter_ends_waiting_for_the_next_which_is_appended_or_never_comes() 
     changes, lines = story.story_turn(_sim(late), [])
     assert ("quest_status_changed", "completed") in [(change.type, getattr(change, "status", "")) for change in changes]
     assert "The ferry stays tied up." in lines
+
+
+def test_a_way_that_asks_nothing_of_the_hero_refuses_the_story() -> None:
+    """The Last Train Cage's last two stages asked only for what the stage before had set: a refused sale and a word
+    to someone else completed the quest."""
+    document, lead = _with_lead(_document())
+
+    def refused(asked, **changed) -> str:
+        stages = [dict(stage) for stage in _package()["stages"]]
+        stages[0] = {**stages[0], "ways": [{**stages[0]["ways"][0], **changed}]}
+        stages[1] = {**stages[1], "ways": [{**stages[1]["ways"][0], "conditions": asked}]}
+        return story.fold_story(document, {"lead_id": lead, "package": _package(stages=stages)}).refused
+
+    talk = {"kind": "talk", "subject": ORIK}
+    fact = {"kind": "fact", "subject": "found", "value": True}
+    assert not refused([talk])
+    assert "asks nothing done of the hero" in refused([fact])
+    assert not refused([fact, talk])
+    search = [{"kind": "check", "subject": "search", "target": GROVE}]
+    held = {"kind": "hold", "subject": "ledger"}
+    assert "asks nothing" in refused([held], conditions=search, gives=["ledger"])  # handed over the stage before
+    at_grove = {"kind": "reach", "subject": GROVE}
+    assert "asks nothing" in refused([at_grove, fact], conditions=search)  # the search left the hero there
+    assert not refused([at_grove])
 
 
 def test_what_lapses_a_held_story_an_untaken_offer_and_a_lead_with_no_story() -> None:
@@ -578,7 +604,7 @@ def test_a_set_aside_storys_next_chapter_comes_back_set_aside() -> None:
     document = _apply(document, [c.QuestStatusChanged(quest_id=quest_id, status="inactive"),
                                  c.QuestStatusChanged(quest_id=quest_id, status="awaiting_chapter")])
     chapter = [{"summary": f"Stage {n}", "ways": [{"label": "Go", "conditions": [
-        {"kind": "reach", "subject": VILLAGE}]}]} for n in range(3)]
+        {"kind": "reach", "subject": (VILLAGE, GROVE)[n % 2]}]}]} for n in range(3)]
     folded = story.fold_chapter(document, {"quest_id": quest_id, "chapter": 2, "stages": chapter})
     row = _row(_apply(document, folded.changes), quest_id)
     assert row["status"] == "inactive" and "resumes_as" not in row
@@ -670,3 +696,16 @@ def test_a_priced_fact_of_a_package_keeps_its_coins_by_value() -> None:
     after, _ = _folded(document, lead, _package(knowledge=knowledge))
     facts = [fact for row in _sim(after)["world_model"]["knowledge"] if row["npc_id"] == LIORA for fact in row["facts"]]
     assert next(fact for fact in facts if fact.get("price"))["price"] == {"gold": 0, "silver": 3, "copper": 5}
+
+
+@pytest.mark.parametrize("asked", [1, 0, 90000])
+def test_a_price_outside_the_levels_band_is_brought_to_its_nearest_end(asked: int) -> None:
+    from app.apps.rpg.rules.budgets import budget
+
+    document, lead = _with_lead(_document())
+    band = budget(_sim(document), 1).items["tool"].price_copper
+    knowledge = [{**_package()["knowledge"][0], "shares": "for_price", "price_copper": asked}]
+    after, _ = _folded(document, lead, _package(knowledge=knowledge))
+    facts = [fact for row in _sim(after)["world_model"]["knowledge"] if row["npc_id"] == LIORA for fact in row["facts"]]
+    price = next(fact for fact in facts if fact.get("price"))["price"]
+    assert price["gold"] * 100 + price["silver"] * 10 + price["copper"] == (band.high if asked > band.high else band.low)

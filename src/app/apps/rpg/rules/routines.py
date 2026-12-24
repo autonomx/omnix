@@ -18,6 +18,7 @@ A beat never takes a protected person away (a companion, the giver of an open qu
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator, Mapping, Sequence
 
@@ -25,18 +26,31 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import FactLearned, StateChange
 from app.apps.rpg.rules.consequences import moved_people
+from app.apps.rpg.rules.wording import seen_doing
 
 MINUTES_PER_DAY = 24 * 60
 HOME = "home"  # a made person's step at home (rules/population.py)
 BEATS_PER_DAY = 3
 OBSERVANCE = "observance"  # the activity of a believer at their creed's place on its day (belief-and-culture.md, 8)
 GAME_MASTER_GOAL = "game-master"  # where a person the game master moves is kept, as a beat's move is
+GAME_MASTER_MOVE_MINUTES = 7 * MINUTES_PER_DAY  # how long such a move holds them (life-stories.md, Q-994)
+
+
+SLEEP_WORDS = re.compile(r"\b(sleeps?|sleeping|asleep|in bed|abed|slumber(s|ing)?)\b", re.I)
+
+
+def sleep_state(activity: str) -> str:
+    """A routine step's state (crime-and-law.md, 6), as the world's derivation reads an authored activity: ``asleep``
+    for sleep ("sleeps", "asleep", "in bed"), else ``awake``. Read once, at launch and at the upgrade; after that
+    only the field is read."""
+    return "asleep" if SLEEP_WORDS.search(activity or "") else "awake"
 
 
 @dataclass(frozen=True)
 class Whereabouts:
     location_id: str
     activity: str = ""
+    lent: bool = False  # something holds them there: when it ends, it is no place to stay in
 
 
 def _covers(step: Mapping[str, Any], hour: float) -> bool:
@@ -54,6 +68,22 @@ def step_at(schedule: list[Any], minute: int) -> dict[str, Any]:
     """The step a day is in at ``minute`` of any day; {} for none."""
     now = _step(schedule, minute)
     return _d(schedule[now]) if now is not None else {}
+
+
+def next_out(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] | None:
+    """Someone at home now, by their day: the next place it takes them to and the hour; None when they are elsewhere
+    than their day says (held, hiding, called away), out, or never out."""
+    minute = clock(simulation)
+    schedule, where = days_of(simulation).get(npc_id) or [], whereabouts(simulation, minute).get(npc_id)
+    now = step_at(schedule, minute)
+    if where is None or where.location_id or _s(now.get("location_id")) != HOME or where.activity != _s(now.get("activity")):
+        return None
+    out = sorted((int(_d(step).get("from_hour") or 0) * 60 - minute) % MINUTES_PER_DAY for step in schedule
+                 if _s(_d(step).get("location_id")) not in ("", HOME))
+    if not out:
+        return None
+    at = minute + out[0]
+    return _s(step_at(schedule, at).get("location_id")), at // 60 % 24
 
 
 def _schedules(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
@@ -216,9 +246,10 @@ def _lent() -> frozenset[str]:
     from app.apps.rpg.rules.crime.others import HELD, HIDING
     from app.apps.rpg.rules.aspirations.lessons import LEARNING, TEACHING
     from app.apps.rpg.rules.health.sick import ILL_IN_BED
+    from app.apps.rpg.rules.places.condition import DISPLACED
     from app.apps.rpg.rules.undertakings.steps import INNOCENT, ON_THE_ROAD
 
-    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, ILL_IN_BED, *INNOCENT})
+    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, ILL_IN_BED, DISPLACED, *INNOCENT})
 
 
 def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None = None,
@@ -242,7 +273,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     party = set(with_hero(simulation))
     left = waiting(simulation)
     moved = {**moved_people(simulation, minute),  # a day the world's facts replaced (rules/consequences.py, EV-1)
-             **beat_moves(simulation)}  # and one a beat of their goals did (EV-4)
+             **beat_moves(simulation, minute)}  # and one a beat of their goals did (EV-4)
+    over = beat_moves(simulation, since).keys() - moved.keys()  # a game master's move ends as a meeting does
     here = hero_at or hero_location(simulation)
     scene_at, scene = present_now(simulation)
     in_scene = set(scene) if scene_at and scene_at == here else set()
@@ -289,6 +321,12 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     from app.apps.rpg.rules.politics.effective import quarantined
 
     shut = quarantined(simulation, minute // MINUTES_PER_DAY)  # no one's day takes them through its gates
+    from app.apps.rpg.rules.places import condition as _places
+
+    # Places that can't be used (building-and-places.md, 3.2): whoever's day, service, lesson or meeting is there, or
+    # who was last put there, is at a stand-in; who is in such a scene leaves it.
+    hurt = _places.any_hurt(simulation)
+    leave = hurt and _places.out_of_use(simulation, here)
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -320,10 +358,11 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             found[npc_id] = Whereabouts(court[npc_id], "at the hearing")
             continue
         if npc_id in moved:  # where the world's facts put them; gone, nowhere
-            found[npc_id] = Whereabouts(*moved[npc_id])
+            found[npc_id] = Whereabouts(*moved[npc_id], lent=True)
             continue
         if npc_id in abed:  # where they sleep, which may be no place of the world's (a made person's home)
-            found[npc_id] = Whereabouts(_sick.bed_of(simulation, npc_id, schedules.get(npc_id) or []),
+            bed = _sick.bed_of(simulation, npc_id, schedules.get(npc_id) or [])
+            found[npc_id] = Whereabouts(_places.stand_in(simulation, bed, asleep=True) if hurt else bed,
                                         _sick.ILL_IN_BED)
             continue
         schedule = schedules.get(npc_id) or []
@@ -343,12 +382,14 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         lesson = taught.get(npc_id)
         if lesson != taught_since.get(npc_id):  # and a lesson's
             turned = True
-        if npc_id in abed_since:  # up again: their day has them back
+        if npc_id in abed_since or npc_id in over:  # up again, or let go: their day has them back
+            turned = True
+        if leave:  # the scene's own place was shut or ruined
             turned = True
         if npc_id in in_scene and not turned:
             # In the scene with the hero: they stay, doing what their day says if this is where it has them.
             activity = _s(step.get("activity")) if _s(step.get("location_id")) == here else _s(kept.get("activity"))
-            found[npc_id] = Whereabouts(here, activity)
+            found[npc_id] = Whereabouts(here, activity, lent=_was_lent(simulation, npc_id, kept, minute))
         elif hold is not None:
             found[npc_id] = Whereabouts(hold.location_id, hold.activity)
         elif service:
@@ -365,16 +406,30 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         else:
             # No step: where they were last put, unless that place was only lent (a service now over, the cells, a
             # hiding place, an undertaking's step), which is no home to stay in (undertakings.md, section 7).
-            kept = {} if _s(kept.get("activity")) in _lent() else kept
+            kept = {} if _was_lent(simulation, npc_id, kept, minute) or _s(kept.get("activity")) in _lent() else kept
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
+        if hurt and hold is None and _places.out_of_use(simulation, found[npc_id].location_id):
+            asleep = _s(step.get("state")) == "asleep" and not (service or lesson or meeting)
+            found[npc_id] = Whereabouts(_places.stand_in(simulation, found[npc_id].location_id, asleep=asleep),
+                                        _places.DISPLACED)
         if shut and (turned or npc_id not in in_scene):
-            found[npc_id] = _within_gates(simulation, shut, npc_id, schedule, found[npc_id])
+            found[npc_id] = _within_gates(simulation, shut, npc_id, schedule, found[npc_id], minute)
     return found
 
 
+def _was_lent(simulation: Mapping[str, Any], npc_id: str, kept: Mapping[str, Any], minute: int) -> bool:
+    """Whether the place somebody was last put was only lent to them by a move, a cell or a hiding place. A save from
+    before the mark has none: a last place that is an ended game master's move's own is taken for lent."""
+    if kept.get("lent") is True:
+        return True
+    ended = _d(_d(_d(_sections.goal_state_of(simulation)).get(npc_id)).get(GAME_MASTER_GOAL))
+    return bool(_s(ended.get("location_id"))) and _s(ended.get("location_id")) == _s(kept.get("location_id")) \
+        and minute - _moved_at(ended) >= GAME_MASTER_MOVE_MINUTES
+
+
 def _within_gates(simulation: Mapping[str, Any], shut: frozenset[str], npc_id: str, schedule: Sequence[Any],
-                  going: Whereabouts) -> Whereabouts:
+                  going: Whereabouts, minute: int) -> Whereabouts:
     """``going``, or where they were last put when a quarantine's gates stand between the two (disease-and-medicine.md,
     section 7): someone away stays away, and no one comes in."""
     from app.apps.rpg.rules.health.sick import bed_of
@@ -387,7 +442,10 @@ def _within_gates(simulation: Mapping[str, Any], shut: frozenset[str], npc_id: s
     one, other = settlement_of(world, last or home), settlement_of(world, going.location_id or home)
     if one == other or not {one, other} & shut:
         return going
-    return Whereabouts(last, "" if _s(kept.get("activity")) in _lent() else _s(kept.get("activity")))
+    held = _s(kept.get("activity")) in _lent()
+    # Still lent while the gates keep them there: once they open, it is no place to stay in.
+    lent = held or _was_lent(simulation, npc_id, kept, minute)
+    return Whereabouts(last, "" if held else _s(kept.get("activity")), lent=lent)
 
 
 def _shut_out(simulation: Mapping[str, Any], npc_id: str, place: str, day: int) -> bool:
@@ -403,6 +461,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.foundation.state.changes import BeatAdvanced, PersonWhereabouts, WhereaboutsChanged
     from app.apps.rpg.foundation.state.proposals import Folded, refused
     from app.apps.rpg.rules.direction import allows, counted, protected
+    from app.apps.rpg.rules.life_stories import moves
 
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
@@ -411,6 +470,8 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("no such person or place in this world")
     if npc_id in protected(simulation):
         return refused("a protected person moves only with the hero")
+    if why := moves.refused(simulation, npc_id, "game_master"):
+        return refused(why)
     limit = allows(simulation, "move", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
@@ -421,7 +482,8 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
 
     now = clock(simulation)
     return Folded([WhereaboutsChanged(people=(PersonWhereabouts(npc_id=npc_id, location_id=place,
-                                                                activity=_s(payload.get("activity"))),)),
+                                                                activity=_s(payload.get("activity")),
+                                                                lent=True),)),
                    BeatAdvanced(person_id=npc_id, goal_id=GAME_MASTER_GOAL, beat=f"moved:{now}", location_id=place,
                                 activity=_s(payload.get("activity")), source="game_master", at_minute=now),
                    *brought_by(simulation, npc_id, place, day=now // MINUTES_PER_DAY),  # its word (Q-447)
@@ -456,13 +518,23 @@ def reached(simulation: Mapping[str, Any], npc_id: str, goal_id: str) -> list[st
     return [_s(beat) for beat in _l(held.get("beats")) if _s(beat)]
 
 
-def beat_moves(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
-    """Where beats (and the game master) have taken people, the latest by when: (place, activity); gone, ("", "")."""
+def _moved_at(held: Mapping[str, Any]) -> int:
+    """The minute of a goal's last move; before it was kept, the date of the goal's last step."""
+    at = next((held[key] for key in ("moved_at", "at") if held.get(key) is not None), None)
+    return int(at) if at is not None else int(held.get("day") or 0) * MINUTES_PER_DAY
+
+
+def beat_moves(simulation: Mapping[str, Any], minute: int | None = None) -> dict[str, tuple[str, str]]:
+    """Where beats (and the game master) keep people at ``minute`` (now), the latest by when: (place, activity); gone,
+    ("", ""). A game master's own move ends after seven days (life-stories.md, Q-994)."""
+    now = clock(simulation) if minute is None else int(minute)
     found: dict[str, tuple[int, str, str]] = {}
     for npc_id, row in _d(_sections.goal_state_of(simulation)).items():
-        for held in map(_d, _d(row).values()):
+        for goal_id, held in ((str(goal_id), _d(held)) for goal_id, held in _d(row).items()):
             if _s(held.get("location_id")) or held.get("gone") is True:
-                at = int(raw_at if (raw_at := held.get("at")) is not None else int(held.get("day") or 0) * MINUTES_PER_DAY)
+                at = _moved_at(held)
+                if goal_id == GAME_MASTER_GOAL and now - at >= GAME_MASTER_MOVE_MINUTES:
+                    continue
                 if str(npc_id) not in found or at >= found[str(npc_id)][0]:
                     found[str(npc_id)] = (at, _s(held.get("location_id")), _s(held.get("activity")))
     return {npc_id: (place, activity) for npc_id, (_, place, activity) in found.items()}
@@ -634,18 +706,53 @@ def described(simulation: Mapping[str, Any], npc_ids: list[str], minute: int, *,
     seen = []
     for npc_id in npc_ids:
         name = _s(_d(people.get(npc_id)).get("name"))
-        activity = found[npc_id].activity if npc_id in found else ""
+        activity = seen_doing(name, found[npc_id].activity) if npc_id in found else ""
         if name:
             seen.append(f"{name} ({activity})" if activity else name)
     return seen
 
 
+ALIKE_NAMED = 3  # how many light people at the same thing are still told by name
+LIGHT_NAMED = 8  # and how many light people in all
+
+
+def who_is_here(simulation: Mapping[str, Any], npc_ids: list[str], minute: int, *, since: int | None = None,
+                hero_at: str = "", said: str = "Here") -> list[str]:
+    """Who is here, as lines: the place's people, and the companions who came with the hero apart from them (told in one
+    list, the party arrived as "also among those present"). More than ``ALIKE_NAMED`` light people at one thing are a
+    number, last (a service's congregation was a roll-call of 25 "(observance)"), and so are the light people after
+    the first ``LIGHT_NAMED`` (a street at noon named 75 people, each at a trade of their own)."""
+    beside = set(with_hero(simulation))
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    found = whereabouts(simulation, minute, since=since, hero_at=hero_at)
+    alike: dict[str, list[str]] = {}
+    for npc_id in npc_ids:
+        if npc_id not in beside and _d(people.get(npc_id)).get("light") is True and npc_id in found:
+            alike.setdefault(found[npc_id].activity, []).append(npc_id)
+    crowds = {activity: ids for activity, ids in alike.items() if activity and len(ids) > ALIKE_NAMED}
+    counted = {npc_id for ids in crowds.values() for npc_id in ids}
+    npc_ids = [npc_id for npc_id in npc_ids if npc_id not in counted]
+    light = [npc_id for npc_id in npc_ids if npc_id not in beside and _d(people.get(npc_id)).get("light") is True]
+    more = set(light[LIGHT_NAMED:])
+    npc_ids = [npc_id for npc_id in npc_ids if npc_id not in more]
+    lines = []
+    for word, ids in ((said, [npc for npc in npc_ids if npc not in beside]), ("With you", [npc for npc in npc_ids if npc in beside])):
+        seen = described(simulation, ids, minute, since=since, hero_at=hero_at)
+        if word == said:
+            seen += [f"{len(alike_ids)} {'others' if seen else 'people'} ({activity})" for activity, alike_ids in crowds.items()]
+            seen += [f"{len(more)} more at their own business"] if more else []
+        lines += [f"{word}: {', '.join(seen)}."] if seen else []
+    return lines
+
+
 def moves(simulation: Mapping[str, Any], minute: int, *, since: int) -> dict[str, Whereabouts]:
-    """The people whose whereabouts at ``minute`` differ from what the index last recorded."""
+    """The people whose whereabouts at ``minute`` differ from what the index last recorded; and those held where they
+    were already, once, so that the index says the place is only lent."""
     index = _d(_sections.npc_index_of(simulation))
     return {npc_id: where for npc_id, where in whereabouts(simulation, minute, since=since).items()
-            if where.location_id and (where.location_id, where.activity)
-            != (_s(_d(index.get(npc_id)).get("location_id")), _s(_d(index.get(npc_id)).get("activity")))}
+            if where.location_id and ((where.location_id, where.activity)
+            != (_s(_d(index.get(npc_id)).get("location_id")), _s(_d(index.get(npc_id)).get("activity")))
+            or where.lent and _d(index.get(npc_id)).get("lent") is not True)}
 
 
 def present_now(simulation: Mapping[str, Any]) -> tuple[str, list[str]]:
@@ -663,10 +770,15 @@ def paths_from(world_model: Mapping[str, Any], location_id: str) -> list[str]:
     return [place for place in dict.fromkeys(named) if place]
 
 
+TRADERS_NAMED = 2  # how many made traders come or go at once and are still told by name
+
+
 def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after: list[str],
                        moved_to: Mapping[str, Whereabouts], unknown: frozenset[str] = frozenset()) -> list[str]:
-    """What the hero sees of the people around them as time passes: who leaves (and for where), who arrives. Nothing
-    of those the hero must not know to be held somewhere (``unknown``: ``captives.unknown_place``)."""
+    """What the hero sees of the people around them as time passes: who leaves (and for where), who arrives. A town's
+    made traders are told by name while they are few; past ``TRADERS_NAMED`` they are a number, as a market fills or
+    empties (a street of six carts at once read as a roll-call). Nothing of those the hero must not know to be held
+    somewhere (``unknown``: ``captives.unknown_place``)."""
     people, places = _d(world_model.get("npcs")), _d(world_model.get("locations"))
 
     def name(npc_id: str) -> str:
@@ -677,19 +789,30 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
     quiet = {npc_id for npc_id, row in people.items() if _d(row).get("light") is True
              and npc_id not in _d(world_model.get("providers"))} | set(unknown)
     before, after = [npc for npc in before if npc not in quiet], [npc for npc in after if npc not in quiet]
+
+    def crowd(moving: list[str]) -> set[str]:
+        traders = [npc for npc in moving if _d(people.get(npc)).get("light") is True]
+        return set(traders) if len(traders) > TRADERS_NAMED else set()
+
+    packing = crowd([npc for npc in before if npc not in after])
+    opening = crowd([npc for npc in after if npc not in before])
     for npc_id in before:
-        if npc_id not in after:
+        if npc_id not in after and npc_id not in packing:
             where = moved_to.get(npc_id)
             place = _s(_d(places.get(where.location_id)).get("name")) if where else ""
             lines.append(f"{name(npc_id)} leaves for {place}." if place else f"{name(npc_id)} leaves.")
     for npc_id in after:
-        if npc_id not in before:
-            activity = moved_to[npc_id].activity if npc_id in moved_to else ""
+        if npc_id not in before and npc_id not in opening:
+            activity = seen_doing(name(npc_id), moved_to[npc_id].activity) if npc_id in moved_to else ""
             lines.append(f"{name(npc_id)} arrives, {activity}." if activity else f"{name(npc_id)} arrives.")
+    if packing:
+        lines.append(f"{len(packing)} of the traders here pack up and leave.")
+    if opening:
+        lines.append(f"{len(opening)} traders come and set up here.")
     return lines
 
 
 __all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "Whereabouts", "advance", "beat_address", "beat_by_address", "beat_moves",
            "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described", "step_at", "fold_beat", "fold_move", "goals",
-           "hero_location", "is_wild", "moves", "next_beat", "present_at", "present_now", "reached", "waiting", "whereabouts",
-           "with_hero", "with_job", "written_days"]
+           "hero_location", "is_wild", "moves", "next_beat", "next_out", "present_at", "present_now", "reached", "waiting", "whereabouts",
+           "who_is_here", "with_hero", "with_job", "written_days"]

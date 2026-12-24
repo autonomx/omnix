@@ -131,6 +131,14 @@ describe('the dice on the turn (Q-123, Q-125)', () => {
     expect(diceLine({ ...SNEAK, label: 'Initiative', bonus: 0, total: 8, against: null, result: '' })).toBe('Initiative: rolled 8');
   });
 
+  it('say what a perk did to the roll, aloud too', () => {
+    const helped = { ...SNEAK, result: 'cost', notes: ['Read the Room: turned a failure into a success at a cost'] };
+    expect(diceLine(helped)).toBe(
+      'Sneak: rolled 8, plus 1, 9 against 10, cost, Read the Room: turned a failure into a success at a cost');
+    renderWithProviders(<RpgDiceTray id="t:perk" dice={[helped]} animate={false} />);
+    expect(screen.getAllByText(/Read the Room: turned a failure/).length).toBeGreaterThan(0);
+  });
+
   it('name what the bonus is made of, leaving out what adds nothing', () => {
     const terms = [{ label: 'Dexterity', value: 2 }, { label: 'Skill', value: 0 }, { label: 'Wounded', value: -1 }];
     renderWithProviders(<RpgDiceTray id="t:terms" dice={[{ ...SNEAK, terms }]} animate={false} />);

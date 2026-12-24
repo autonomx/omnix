@@ -357,6 +357,12 @@ function MapMarker({ active, label: placed, marker, onActiveChange }: {
           <path className="rpg-map-marker-shut-shackle" d="M-42-20V-58A42 42 0 0 1 42-58V-20" fill="none" />
           <rect height="96" rx="14" width="120" x="-60" y="-24" />
         </>
+      ) : marker.kind === 'damaged' ? (
+        // A building the hero knows is not whole (building-and-places.md, 3.1): a broken gable, its label saying how.
+        <>
+          <path d="M-84 84V-14L-22-78 4-40 30-66 84-14V84Z" />
+          <path className="rpg-map-marker-damaged-crack" d="M4-40-14 0 16 28-6 84" fill="none" />
+        </>
       ) : (
         <circle r="74" />
       )}

@@ -74,3 +74,54 @@ def test_a_quest_set_aside_keeps_its_giver_protected_and_is_listed_apart() -> No
     assert GIVER in protected(simulation)
     lines = status(simulation, ("quests",)).lines
     assert "You have no active quest." in lines and "Set aside: A." in lines
+
+
+def test_whom_a_step_asks_for_is_told_with_where_they_are_now() -> None:
+    """The playtest: "Hear from Inspector Nadi Vale", and no answer of the game said where Vale was."""
+    simulation = _simulation(_quest("quest:a", "active", locations=["loc:stair"], steps=[
+        {"id": "hear", "summary": "Hear from Orren", "conditions": [{"talk": GIVER}]}]))
+    simulation["world_model"].update(
+        locations={"loc:inn": {"name": "The Inn"}, "loc:stair": {"name": "The Stair"}},
+        npcs={GIVER: {"name": "Orren", "location_id": "loc:stair"}})
+    simulation["player_state"] = {"location_id": "loc:inn"}
+    assert "Orren is at The Stair at this hour." in status(simulation, ("quests",)).lines
+    simulation["player_state"]["location_id"] = "loc:stair"
+    assert not any("at this hour" in line for line in status(simulation, ("quests",)).lines)
+
+
+def test_with_no_quest_under_way_the_last_one_finished_is_named() -> None:
+    lines = status(_simulation(_quest("quest:a", "completed"), _quest("quest:b", "completed")), ("quests",)).lines
+    assert lines == ["You have no active quest.", "The last you finished: B."]
+
+
+def test_asking_how_groups_stand_with_the_hero_tells_their_regard_and_not_what_is_carried() -> None:
+    """The playtest: "How do the Litany and the Free Mesh stand with me?" was answered with health and the pack."""
+    simulation = {"group_standing": {"g:guild": 25, "g:watch": -30, "g:mill": 3},
+                  "world_model": {"groups": {"g:guild": {"name": "The Guild"}, "g:watch": {"name": "The Watch"},
+                                             "g:mill": {"name": "The Mill"}}}}
+    assert status(simulation, ("standing",)).lines == ["How they regard you: respected: The Guild; wary: The Watch."]
+    assert status({"world_model": {}}, ("standing",)).lines == [
+        "No group holds you in any special regard, good or bad."]
+
+
+def test_asking_how_everyone_is_tells_the_party_beside_the_hero_too() -> None:
+    simulation = {"world_model": {}, "player_state": {"resources": {"hp": {"current": 90, "max": 100}}, "party_state": {
+        "companions": [{"npc_id": "npc:ines", "name": "Ines", "hp": 8, "max_hp": 26, "needs": {"hunger": 90}},
+                       {"npc_id": "npc:dace", "name": "Dace", "hp": 9, "max_hp": 9, "waiting_at": "loc:inn"}]}}}
+    lines = status(simulation, ("health",)).lines
+    assert lines[0].startswith("You have 90 of 100 health")
+    assert lines[1:] == ["Ines has 8 of 26 health and is starving."]
+
+
+def test_a_counting_step_says_how_far_it_has_got() -> None:
+    """The playtest: one of two drones beaten, "how is my gig going?" said only "Defeat 2 Scrubber Drones"."""
+    from app.apps.rpg.rules.player.requests import status
+
+    def told(beaten: int) -> str:
+        quest = {"id": "quest:drones", "title": "Drones", "status": "active", "objective": "Defeat 2 drones",
+                 "steps": [{"id": "do", "all_of": [{"defeat": "threat:drone", "count": 2}]}],
+                 "progress": {"stage": 0, "counts": {"threat:drone": beaten}}}
+        return status({"quest_state": {"quests": [quest]}}, ("quests",)).lines[0]
+
+    assert told(0) == "Active quests: Drones (Defeat 2 drones)."
+    assert told(1) == "Active quests: Drones (Defeat 2 drones, 1 of 2 so far)."

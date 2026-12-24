@@ -81,6 +81,9 @@ _ROOM_LABELS = {"common": "Common room", "great": "Great hall", "hall": "Market 
 PLACEMENTS = frozenset({"back", "side", "free", "center", "water"})
 FLOORS = frozenset({".", ",", "k", "r", "y", "n", "g"})  # wood, tile, carpet, stone, yard, dance, grass (map_contracts)
 SHAPES = frozenset({"square", "round", "open"})
+# A building in ruins (building-and-places.md, 8.4): what stands of its walls, on open ground. No design may ask for it.
+RUIN = "ruin"
+_OPEN_AIR = frozenset({"open", RUIN})
 # An open site's edges: water along its far side, rock all round it, or cliffs along its two sides.
 EDGES = frozenset({"", "water", "rock", "cliffs"})
 # An open ground's road, by its width in cells: a road two, a trail one; its floor is the yard's, a bridge's wood.
@@ -135,7 +138,7 @@ class InteriorPlan:
 
     def __post_init__(self) -> None:
         names = [room.name for room in self.rooms]
-        if not 1 <= len(self.rooms) <= 4 or len(set(names)) != len(names) or self.shape not in SHAPES:
+        if not 1 <= len(self.rooms) <= 4 or len(set(names)) != len(names) or self.shape not in SHAPES | {RUIN}:
             raise ValueError("invalid_interior_plan")
         if self.edge not in EDGES or (self.edge and self.shape != "open"):
             raise ValueError("invalid_interior_edge")
@@ -189,7 +192,7 @@ def interior_map_definition(*, map_id: str, location_id: str, name: str, role: s
             break
     assert best is not None
     grid, rooms, door, pieces = best.grid, best.rooms, best.door, best.pieces
-    objects = [entrance_object(location_id, name, door, open_air=plan.shape == "open")]
+    objects = [entrance_object(location_id, name, door, open_air=plan.shape in _OPEN_AIR)]
     for index, (kind, label, column, row, width, height) in enumerate(pieces):
         objects.append(piece_object(map_id, index, kind, label, column, row, width, height))
     labels = tuple(
@@ -225,7 +228,8 @@ class _Layout:
 
 def _lay_out(plan: InteriorPlan, size: tuple[int, int], salt: int) -> _Layout:
     """The plan in a building of ``size``: its shell, then each room's centrepieces and the rest in the plan's order."""
-    grid, rooms, door = _open_shell(plan, salt) if plan.shape == "open" else _shell(plan, size, salt)
+    grid, rooms, door = (_open_shell(plan, salt) if plan.shape == "open" else _ruin_shell(plan, size, salt)
+                         if plan.shape == RUIN else _shell(plan, size, salt))
     blocked: set[Cell] = {(column, row) for row, line in enumerate(grid) for column, code in enumerate(line)
                           if code in _CLOSED}
     inside_door = (door[0], door[1] - 1)
@@ -343,6 +347,24 @@ def _open_shell(plan: InteriorPlan, salt: int) -> tuple[list[list[str]], list[In
     for column, row in _road_cells(plan, door):  # through rock in its way; over the water only on a bridge
         grid[row][column] = _BRIDGE_FLOOR if grid[row][column] == WATER else _ROAD_FLOOR
     return grid, rooms, door
+
+
+def _ruin_shell(plan: InteriorPlan, size: tuple[int, int], salt: int) -> tuple[list[list[str]], list[InteriorRoom], Cell]:
+    """What stands of a building's outer walls on open ground, with gaps all along them: its corners always stand and
+    the way in is where its door was. The map's way in is at its bottom edge, below that."""
+    grid, rooms, (door_column, bottom) = _shell(plan, size, salt)
+    walls = [(column, row) for row, line in enumerate(grid) for column, code in enumerate(line) if code == "#"]
+    left, right = min(column for column, _ in walls), max(column for column, _ in walls)
+    top = min(row for _, row in walls)
+    corners = {(column, row) for column in (left, left + 1, right - 1, right) for row in (top, bottom)}
+    for row in range(ROWS):
+        for column in range(COLUMNS):
+            if grid[row][column] == "x":
+                grid[row][column] = "y"
+    for column, row in walls:
+        if (column, row) not in corners and lattice(salt, column * 31 + row, 19) % 5 < 2:
+            grid[row][column] = "r"
+    return grid, rooms, (door_column, ROWS - 1)
 
 
 def _road_cells(plan: InteriorPlan, door: Cell) -> set[Cell]:
@@ -506,6 +528,6 @@ def _room_label_point(room: InteriorRoom) -> tuple[int, int]:
 # What no one walks through: outside, walls, water and rock.
 _CLOSED = frozenset({"#", "x", WATER, ROCK})
 
-__all__ = ["CELL", "EDGES", "FLOORS", "HEIGHT", "PLACEMENTS", "ROCK", "SHAPES", "WATER", "WIDTH", "InteriorPlan", "PlannedPiece", "RoomPlan",
+__all__ = ["CELL", "EDGES", "FLOORS", "HEIGHT", "PLACEMENTS", "ROCK", "RUIN", "SHAPES", "WATER", "WIDTH", "InteriorPlan", "PlannedPiece", "RoomPlan",
            "entrance_object", "piece_object",
            "interior_map_definition", "role_plan"]

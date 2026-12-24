@@ -129,6 +129,22 @@ def test_a_talk_is_given_what_shows_and_whose() -> None:
     assert sickness_for(_sim(document), (OSK, WEN), SQUARE) is None
 
 
+def test_one_who_is_hurt_is_told_how_and_a_companion_what_they_have_left() -> None:
+    from app.apps.rpg.foundation.state.access import player_state_of
+    from app.apps.rpg.rules.health.injuries import CRACKED_RIBS, taken, wound
+    from app.apps.rpg.rules.player.requests import status
+
+    simulation = _sim(campaign())
+    hurt = [{**wound(OSK, source="heavy_blow", fight="f", at=NOW), "kind": "wounded"},
+            taken(CRACKED_RIBS, at=NOW, source="beaten")]
+    player_state_of(simulation)["party_state"] = {"max_size": 3, "companions": [
+        {"npc_id": OSK, "name": "Osk", "status": "active", "hp": 1, "max_hp": 12, "conditions": hurt}]}
+    assert state_of_mind(simulation, OSK) == (
+        "hurt: a deep wound nobody has dressed yet, cracked ribs, barely on their feet")
+    told = str(status(simulation, topics=("health",)))
+    assert "wounded" in told and "hurt with cracked ribs" in told and "cracked_ribs" not in told
+
+
 def test_the_healer_laid_up_is_talked_of_and_an_outbreak_only_once_heard() -> None:
     from .health_worlds import health, opened
 
@@ -168,3 +184,13 @@ def test_the_ill_worry_is_theirs_and_chatter_keeps_it_apart() -> None:
     assert len(worry) == 1 and "they are" in worry[0].must_say
     told = chatter._own_life(simulation, here, OSK, "Osk", {}, lambda text: text)
     assert not [row for row in told if "ill:" in row[0]]
+
+
+def test_a_wound_left_open_is_told_as_not_dressed() -> None:
+    """The Vesper-9 playtest: a look at a companion's cut said "wounded", and nothing of what was to be done about it."""
+    from app.apps.rpg.rules.health.words import told
+
+    wound = {"kind": "wounded", "rests_left": 2, "until": "healed"}
+    assert told({}, [{**wound, "dressed": False}], 0) == ["wounded, the wound not dressed"]
+    assert told({}, [{**wound, "dressed": True}], 0) == ["wounded, the wound dressed"]
+    assert told({}, [wound], 0) == ["wounded"]  # taken before wounds could fester

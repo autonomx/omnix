@@ -11,10 +11,11 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import perks
 from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.powers import contract, learning, trail
 
-from . import progression, services
+from . import perk_check, progression, services, styles
 from . import tree as _tree
 
 
@@ -26,12 +27,44 @@ def _state_of(needs: list[tuple[str, str]], owned: bool) -> str:
     return "owned" if owned else "buy" if not needs else "locked"
 
 
+def _way(document: Mapping[str, Any], ability: Mapping[str, Any], known: set[str]) -> dict[str, Any]:
+    """The whole way to an ability from where the hero is (perks-and-styles.md, 6): the abilities still to learn, it
+    among them, the ranks they ask for, and the points of both."""
+    tree = _d(_d(document.get("state")).get("ability_tree"))
+    player = _d(_sections.player_state_of(_d(_sections.simulation_state_of(document))))
+    rows, wanted = _tree.abilities(tree), _s(ability.get("ability_id"))
+    steps = sorted(({wanted, *perk_check.before(rows, ability)} - known),
+                   key=lambda ability_id: (int(rows[ability_id].get("tier") or 1), ability_id))
+    asked: dict[str, int] = {}
+    for step in steps:
+        needs = _d(rows[step].get("requires_skill"))
+        if needs:
+            skill_id = _s(needs.get("skill_id"))
+            asked[skill_id] = max(asked.get(skill_id, 0), int(needs.get("rank") or 1))
+    ranks = []
+    for skill_id, rank in asked.items():
+        row = _d(_d(player.get("skills")).get(skill_id))
+        held = _tree.hero_rank(row)
+        if rank > held:
+            ranks.append(_rank_asked(row, skill_id, rank))
+    return {"steps": [_s(rows[step].get("name")) or step for step in steps], "ranks": ranks,
+            "level": max([1, *(int(rows[step].get("level_required") or 1) for step in steps), *(row["rank"] - 1 for row in ranks)]),
+            "points": sum(_tree.ability_cost(rows[step]) for step in steps)
+            + _tree.POINT_COST["skill"] * sum(row["more"] for row in ranks)}
+
+
+def _rank_asked(row: Mapping[str, Any], skill_id: str, rank: int) -> dict[str, Any]:
+    """A rank on the way to something: how many ranks still to buy (``more``), and the practice still to earn for them."""
+    earned = progression.practiced_to(row)
+    practice = sum(_tree.practice_needed(number) for number in range(earned, rank)) - int(row.get("xp") or 0) if rank > earned else 0
+    return {"skill_id": skill_id, "name": _s(row.get("name")) or skill_id, "rank": rank, "more": rank - _tree.hero_rank(row),
+            "practice": max(0, practice)}
+
+
 def _skill(tree: Mapping[str, Any], player: Mapping[str, Any], skill_id: str, skill: Mapping[str, Any]) -> dict[str, Any]:
     row = _d(_d(player.get("skills")).get(skill_id))
     rank = _tree.hero_rank(row)
     practiced = progression.practiced_to(row)
-    full = practiced > rank
-    needed = _tree.practice_needed(rank)
     needs = progression.skill_needs(player, skill_id) if rank < _tree.RANK_MAX else []
     ranks = []
     for number in range(1, _tree.RANK_MAX + 1):
@@ -42,13 +75,21 @@ def _skill(tree: Mapping[str, Any], player: Mapping[str, Any], skill_id: str, sk
         else:  # beyond the next rank: what it will need, besides the ranks before it
             state, wanting = "locked", [("rank", f"rank {number - 1} first")]
         ranks.append({"rank": number, "state": state, "effects": _tree.rank_summary(skill, number, tree),
-                      "needs": _needs(wanting)})
+                      "needs": _needs(wanting),
+                      # The whole way to a rank beyond the next, as an ability's (perks-and-styles.md, 6).
+                      "way": ({"steps": [], "ranks": [{**_rank_asked(row, skill_id, number), "name": _s(skill.get("name")) or skill_id}],
+                               "level": number - 1, "points": _tree.POINT_COST["skill"] * (number - rank)}
+                              if number > rank + 1 else None)})
     return {
         "skill_id": skill_id, "name": _s(skill.get("name")) or skill_id, "role": _s(skill.get("role")),
         "description": _s(skill.get("description")), "rank": rank,
-        "practice": {"earned": needed if full else int(row.get("xp") or 0), "needed": needed, "full": full,
-                     "maxed": rank >= _tree.RANK_MAX},
+        # The ranks earned and waiting for a point, and the bar toward the next to earn (perks-and-styles.md, 3.2).
+        "practice": {"waiting": practiced - rank, "toward": min(practiced + 1, _tree.RANK_MAX),
+                     "earned": int(row.get("xp") or 0), "needed": _tree.practice_needed(practiced),
+                     "maxed": practiced >= _tree.RANK_MAX, "can_practise": bool(row) and progression.can_practise(row)},
         "ranks": ranks,
+        "styles": [{"style_id": style.style_id, "name": style.name, "summary": style.summary}
+                   for style in styles.of_skill(tree, skill_id)],
     }
 
 
@@ -56,7 +97,9 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
              hotbar: Mapping[str, Any]) -> dict[str, Any]:
     ability_id = _s(ability.get("ability_id"))
     owned = ability_id in known
-    needs = [] if owned else progression.ability_needs(document, ability_id)
+    master = "" if owned else progression.closed_by(document, ability_id)
+    needs = ([("closed", styles.closed_words(master))] if master
+             else [] if owned else progression.ability_needs(document, ability_id))
     wanted = _d(ability.get("requires_skill"))
     augment = _s(ability.get("requires_augment"))
     from app.apps.rpg.rules import ability_use, held_abilities
@@ -65,6 +108,7 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
     what = held_abilities.uses(ability)
     simulation = _d(_sections.simulation_state_of(document))
     holding = held_abilities.sustained(simulation)
+    perk = perks.of(ability) if perk_check.works(tree, ability) else None
     held = _s(holding.get("ability_id")) == ability_id
     # What play charges: the hero's ranks in its skill take off cost and cooldown (``ability_use``).
     cost = {_tree.pool_label(tree, pool): amount for pool, amount in ability_use.costs(ability, document).items()}
@@ -78,12 +122,18 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
         "augment": augment or None,
         "augment_name": _s(_d(_tree.augments(tree).get(augment)).get("name")) or augment or None,
         "cost": cost, "cooldown": ability_use.cooldown(ability, document),
-        "state": _state_of(needs, owned), "needs": _needs(needs),
+        "state": "closed" if master else _state_of(needs, owned), "needs": _needs(needs),
+        "style": _s(ability.get("style")) or None, "mastery": ability.get("mastery") is True,
+        "way": None if owned or master else _way(document, ability, known),
         # How it helps (edge-reactions-and-sustain.md, 4.6): held for a while, ready for the next check, at once, or for
         # the story alone; an effect no rule keeps is the story's; and what using it ends.
-        "lasting": ("story" if held_abilities.story_only(ability) else "sustained" if what.sustained
+        "lasting": ("story" if held_abilities.story_only(ability) or (ability.get("keeps") and not perk)
+                    else "sustained" if what.sustained
                     else "readied" if what.readied else ""),
         "lasting_help": held_abilities.helps_words(what.sustained or what.readied),
+        # What works by itself, and whether it does with what is in the hero's hand now (perks-and-styles.md, 4.1).
+        "perk": ({"keeps": perk.keeps, "words": perks.words(perk), "stronger": perk.stronger,
+                  "idle": owned and not perks.at_hand(simulation, perk)} if perk else None),
         "story_effects": [_s(_d(op).get("op")) for index, op in enumerate(_l(ability.get("effect_ops"))) if index in what.story],
         "power": {**contract.told(tree, ability), **power_card.card(document, ability)},  # what a power is, in the world's words (powers.md, 4), and how far any ability pushes; {} for neither
         "mends": contract.mends_told(ability),  # and whom any ability mends, and of what (section 6)

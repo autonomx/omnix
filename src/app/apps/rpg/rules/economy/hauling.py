@@ -186,7 +186,11 @@ def haul_quest(simulation: Mapping[str, Any], load: Mapping[str, Any], giver: st
     anchor = _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(destination)).get("anchor"))
     summary = f"Carry {units} × {load['name']} to {where}"
     giver_name = _s(_d(people.get(giver)).get("name")) or giver
-    hook = (f"{giver_name} has more {load['name']} than {_place_name(simulation, market)} can use, and {where} is short. "
+    region = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(destination)).get("name"))
+    whither = f"{where}, in {region}," if region and region != where else where
+    # which way it goes and by when: told only that a place was short, a trader sent the load the wrong way
+    hook = (f"{giver_name} has more {load['name']} than {_place_name(simulation, market)} can use, and {whither} is short: "
+            f"the load goes from here to there within {days * 24 + F.HAUL_SPARE_HOURS} hours. "
             f"You stand surety for the load ({coins(load['deposit'], simulation)}, returned when it is delivered) "
             f"and are paid {coins(fee, simulation)} for the carrying.")
     return {"id": quest_id, "quest_id": quest_id, "title": f"A load for {where}", "status": "available",

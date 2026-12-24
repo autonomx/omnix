@@ -163,6 +163,9 @@ def _payload(source_dir: Path) -> dict[str, Any]:
     story = _read_json(source_dir / "main-story.json")  # the author's main story (main-story.md, Q-99)
     if story:
         metadata["main_story"] = story
+    atlas = _read_json(source_dir / "map-atlas.json")  # what each place is on the map: which are towns (maps.md)
+    if atlas:
+        metadata["map_atlas"] = atlas
     # What a player knows at the start (known-at-start.json): the rest stays game-master canon until play reveals it.
     known_at_start = _read_json(source_dir / "known-at-start.json").get("topics", {})
     topics: list[dict[str, Any]] = []
@@ -219,7 +222,7 @@ def build_bundle(source_dir: Path) -> bytes:
     world_bytes = _canonical(payload)
     manifest = {
         "format": "omnix_rpg_world_bundle",
-        "version": 5,  # its powers name what they need and risk: an older install refuses it rather than dropping them
+        "version": 6,  # its growth tree has styles: an older install refuses it rather than dropping them
         "exported_at": EXPORTED_AT,
         "source_world_id": payload["world"]["id"],
         "data_path": "world.json",

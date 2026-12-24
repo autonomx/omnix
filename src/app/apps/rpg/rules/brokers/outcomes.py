@@ -90,7 +90,7 @@ def _completed(simulation: Mapping[str, Any], row: Mapping[str, Any], job_id: st
                                   *money.cut_change(simulation, row, job, cut)]
     lines = []
     if cut:
-        lines.append(f"{W.opening_name(row)} keeps {coins(cut, simulation)}.")
+        lines.append(f"{W.opening_name(row)} keeps {coins(cut, simulation)} of it.")
     if owed:
         lines.append(f"There wasn't coin enough: {coins(owed, simulation)} is still owed.")
     day = M.today(simulation)

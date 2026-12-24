@@ -30,6 +30,7 @@ class PersonWhereabouts(BaseModel):
     npc_id: str = Field(min_length=1)
     location_id: str = Field(min_length=1)
     activity: str = ""
+    lent: bool = False  # only while something holds them there: no place to stay in after (life-stories.md)
 
 
 class WhereaboutsChanged(_Change):
@@ -667,7 +668,7 @@ class CombatAdvanced(_Change):
 
 
 MemoryKind = Literal["confided", "promised", "lied", "asked", "did", "saw", "heard"]  # heard: kin's news (family.md, 5)
-MemoryStatus = Literal["", "open", "kept", "broken"]
+MemoryStatus = Literal["", "open", "kept", "broken", "void"]  # void: it came to nothing, and nobody broke it
 
 
 class MemoryNoted(_Change):

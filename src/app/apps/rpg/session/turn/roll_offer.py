@@ -61,7 +61,9 @@ def offer_card(planned: Any, reading: Any, played: Mapping[str, Any] | None = No
                 **({"target_id": planned.target_id} if planned.target_id else {}),
                 **({"slots": said["slots"]} if "slots" in said else {})}
     played = dict(played or {})
+    # What an act of a trade was asked about and agreed to goes along, or the roll would ask again (professions.md, 6.1).
     return {**said, **means_fields(played), **{key: played[key] for key in CONFIRMED if key in played},
+            **({"agreed": list(planned.agreed)} if planned.agreed else {}),
             **({"enter": planned.entering} if planned.entering else {})}
 
 

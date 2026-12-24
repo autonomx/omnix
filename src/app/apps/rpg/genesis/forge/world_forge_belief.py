@@ -58,6 +58,8 @@ def creed_contract() -> dict[str, Any]:
             "tenets": f"up to {W.MOST_TENETS} of leaning -> stance; leanings {list(LEANINGS)}, stances {list(STANCES)}",
             "taboos": f"up to {W.MOST_TABOOS} of {list(W.CREED_TABOOS)}, or eat:<goods> / drink:<goods>",
             "rites": f"any of {list(W.RITES)}", "penances": f"any of {list(W.PENANCES)}",
+            "officiant_roles": "words of the roles that lead its rites, as a person's role says them, such as priest; "
+                               "someone of the world must hold one, or no service, initiation or confession is ever held",
             "observance_days": f"up to {W.MOST_OBSERVANCE_DAYS} of {{name, day_of_year (1-360), no_work}}",
             "rest_day": "{weekday (1-7), name, no_work}", "service_hours": "{from_hour, to_hour}",
             "observance_places": "[{location: a location id from the dependencies, primary, pilgrimage}]",
@@ -99,6 +101,7 @@ def _creed(entity: Mapping[str, Any], block: Mapping[str, Any], places: set[str]
     row["taboos"] = [taboo for taboo in (_s(item) for item in _l(block.get("taboos")))
                      if taboo in W.CREED_TABOOS or any(taboo.startswith(p) and len(taboo) > len(p) for p in W.GOODS_TABOOS)]
     row["rites"] = [rite for rite in (_s(item) for item in _l(block.get("rites"))) if rite in W.RITES]
+    row["officiant_roles"] = [_s(item) for item in _l(block.get("officiant_roles")) if _s(item)]
     row["penances"] = [item for item in (_s(entry) for entry in _l(block.get("penances"))) if item in W.PENANCES]
     row["observance_days"] = _days(block.get("observance_days"), ("name", "day_of_year", "no_work"))[:W.MOST_OBSERVANCE_DAYS]
     rest, hours = _d(block.get("rest_day")), _d(block.get("service_hours"))

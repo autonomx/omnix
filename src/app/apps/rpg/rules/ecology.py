@@ -261,12 +261,32 @@ def keeps_to(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> st
     regions = regions_of(definition)
     terrains, kinds = habitats_of(definition)
     where = [_TERRAIN_SAID[terrain] for terrain in TERRAINS if terrain in terrains]
-    where += [_SITE_SAID[kind] for kind in SITE_KINDS if kind in kinds]
+    where += [_SITE_SAID[kind] for kind in SITE_KINDS if kind in kinds and _SITE_SAID[kind] not in
+              {said.removeprefix("the ") for said in where}]  # the ruins, as ground and as a site, said once
     if where:
         return _said(where)
     names = sorted({_s(_d(row).get("region_name")) for row in _locations(simulation).values()
                     if _s(_d(row).get("region_id")) in regions and _s(_d(row).get("region_name"))})
     return _said(names) if names else ""
+
+
+MAX_KNOWN_GROUNDS = 2
+
+
+def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> str:
+    """Where to look for a creature that is not here, as one sentence: what it keeps to, and up to
+    ``MAX_KNOWN_GROUNDS`` places the hero knows, where no one lives and it does; "" when it lives anywhere."""
+    from app.apps.rpg.rules.hero_knowledge import known_entries
+    from app.apps.rpg.rules.routines import hero_location, is_wild, visited
+
+    where = keeps_to(simulation, definition)
+    if not where:
+        return ""
+    known, here = {*visited(simulation), *known_entries(simulation)}, hero_location(simulation)
+    grounds = [_s(_d(row).get("name")) for place, row in sorted(_locations(simulation).items())
+               if place in known and place != here and _s(_d(row).get("name")) and is_wild(simulation, place)
+               and lives_at(simulation, definition, place, anytime=True)]
+    return f"It keeps to {where}" + (f"; you know of {_said(grounds[:MAX_KNOWN_GROUNDS])}." if grounds else ".")
 
 
 def invented_land(simulation: Mapping[str, Any], region_id: str, from_place: str, site_kind: str = "") -> dict[str, str]:
@@ -739,4 +759,5 @@ __all__ = ["ATLAS_SITE_OF", "CALM_DAYS", "CHAMPION_PURPOSES", "CONTEXTS", "COST_
            "encounter_cost", "group_of", "habitats_of", "hero_level", "invented_land", "is_unique", "keeps_to",
            "kind_habitats", "has_powers", "level_for", "lives_at", "lives_in_region", "master_beaten", "master_region",
            "member_cost", "member_met", "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of",
-           "terrain_of", "toughness", "weight_of", "with_bands", "within_reach"]
+           "terrain_of", "toughness", "weight_of", "whereabouts", "with_bands",
+           "within_reach"]

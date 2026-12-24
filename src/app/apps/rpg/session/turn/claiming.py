@@ -9,6 +9,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CheckResolved
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.foundation.state.tries_book import claimed as claimed_about
 from app.apps.rpg.rules.checks import check
 from app.apps.rpg.rules.intent.reading import ReadingSlots
 from app.apps.rpg.rules.intrigue import claims
@@ -46,7 +47,9 @@ def claimed(session: Mapping[str, Any], simulation: Mapping[str, Any], target: s
                             needs="standard_turn", paced=True)
     met = _d(_sections.simulation_state_of(reduce(dict(session), first)[0])) if first else simulation
     tried = check(met, "deceive", target, turn_key=str(R.next_turn(session).turn_count), difficulty=claim.difficulty,
-                  subject=claim.subject)
+                  subject=claim.subject,
+                  about=claimed_about(claim.kind, claim.about, asks=claim.kind == claims.SENT_BY),
+                  second_chance=True, quick_work=True)
     changes, lines = claims.landed(met, target, claim, tried.band)
     rolled = [_aimed(change, claim) if isinstance(change, CheckResolved) and tried.band in claims.WON else change
               for change in tried.changes]

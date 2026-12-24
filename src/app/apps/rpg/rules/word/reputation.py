@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.intrigue.seen_as import Seen
 from app.apps.rpg.rules.word import state as S
@@ -186,17 +186,18 @@ def recognizes(simulation: Mapping[str, Any], npc_id: str, day: int | None = Non
 
 
 def told_of_hero(simulation: Mapping[str, Any], settlement: str, day: int, *, most: int = 2,
-                 whose: Seen | None = None) -> list[str]:
+                 told_by: str = "", hero_name: str = "the hero", whose: Seen | None = None) -> list[str]:
     """What the people of ``settlement`` say of the hero (section 6), or of ``whose``, a guise of theirs: up to ``most``
-    words, in its telling, the most talked of first; hearsay, never the word behind it."""
+    words, in its telling, the most talked of first; hearsay, never the word behind it. ``told_by``: whose words they
+    are for, who has no hearsay of a deed done to themself."""
     read = reputation(simulation, settlement, day, whose)
     known = read["level"] in {"known", "famous"}
     out = []
-    for item in read["words"][:most]:
-        row = S.word(simulation, item["word_id"])
+    rows = [S.word(simulation, item["word_id"]) for item in read["words"]]
+    for row in [row for row in rows if not told_by or told_by not in _l(row.get("subjects"))][:most]:
         told = Tl.telling(row, settlement, day, known=known)
         if told:
-            out.append(Tl.line(simulation, row, told, settlement=settlement, day=day, hero_name="the hero"))
+            out.append(Tl.line(simulation, row, told, settlement=settlement, day=day, hero_name=hero_name))
     return out
 
 
@@ -220,7 +221,25 @@ def heard_here(simulation: Mapping[str, Any], npc_id: str = "", *, whose: Seen |
         return {}
     return {"level": level_word(simulation, read["level"]),
             "known_for": [trait_word(simulation, trait) for trait in read["traits"]],
-            "hearsay": told_of_hero(simulation, settlement, day, whose=whose)}
+            "hearsay": told_of_hero(simulation, settlement, day, told_by=npc_id, whose=whose)}
+
+
+def talk_of_you(simulation: Mapping[str, Any]) -> list[str]:
+    """What the hero's own ears tell them of their name where they are: how known they are, for what, and up to two of
+    the words told of them; [] where no one has heard of them."""
+    from app.apps.rpg.rules.routines import hero_location
+    from app.apps.rpg.rules.word.records import day_of
+
+    read = heard_here(simulation)
+    if not read:
+        return []
+    here = hero_location(simulation)
+    settlement = T.settlement_of(T.world_of(simulation), here) or T.nearest_settlement(simulation, here)[0]
+    known = ", ".join(_s(trait) for trait in read["known_for"])
+    said = [("y" + line[1:] if line.startswith("You ") else line).rstrip(".")
+            for line in told_of_hero(simulation, settlement, day_of(simulation), hero_name="you")]
+    return [f"Your name here: {read['level']}" + (f" ({known})" if known else "") + ".",
+            *([f"They say: {'; '.join(said)}."] if said else [])]
 
 
 # --- the world's words (section 12): what its people call a fame level and a trait; the engine's own name otherwise --
@@ -245,4 +264,4 @@ def crier_word(simulation: Mapping[str, Any]) -> str:
 
 __all__ = ["DEFAULT_SIGN", "FADE_DAYS", "LEANING_TURNS", "LEVELS", "PROFANE", "SHARE", "TRAIT_LIST", "exposed_day", "fading", "heard_here",
            "crier_word", "level", "level_word", "person_settlement", "recognizes", "reputation", "told_of_hero",
-           "sign_by", "trait_sign", "trait_word", "willingness_term"]
+           "sign_by", "talk_of_you", "trait_sign", "trait_word", "willingness_term"]

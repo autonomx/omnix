@@ -285,7 +285,7 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
                      if isinstance(secret, str)]
     quest_ids = {_s_id(row) for row in _rows(_mapping(canon).get("quests"))} - {""}
     found += kin_findings(characters, npc_ids)
-    found += tie_findings(characters, npc_ids) + trade_findings(characters)
+    found += tie_findings(characters, npc_ids) + trade_findings(characters) + debt_findings(characters, npc_ids)
     for character in characters:
         recruitable, own = str(character.get("recruitable") or "").strip(), str(character.get("personal_story") or "").strip()
         if recruitable and recruitable not in ("never", "story"):  # party.md, 1
@@ -428,6 +428,23 @@ def trade_findings(characters: list[Mapping[str, Any]]) -> list[str]:
     return found
 
 
+def debt_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
+    """What is wrong with the people's ``owes`` (life-stories.md, section 5): more than two debts of a person's, one to
+    nobody of the world, to themselves or named twice, or one that isn't one to twenty meals."""
+    from app.apps.rpg.rules.undertakings.figures import WRITTEN_DEBTS_MOST, WRITTEN_MEALS_MOST
+
+    found: list[str] = []
+    for character in characters:
+        person, rows = _s_id(character), [_mapping(row) for row in _rows(character.get("owes"))]
+        named = [str(row.get("to") or "") for row in rows]
+        if len(rows) > WRITTEN_DEBTS_MOST or len(set(named)) != len(named) \
+                or any(to not in npc_ids or to == person for to in named) \
+                or any(set(row) != {"to", "meals"} or type(row["meals"]) is not int
+                       or not 1 <= row["meals"] <= WRITTEN_MEALS_MOST for row in rows):
+            found.append(f"play_section_bad_debt:characters:{person}")
+    return found
+
+
 def aspiration_findings(sections: WorldPlaySections, npc_id: str, goal: Any, npc_ids: set[str]) -> list[str]:
     """What is wrong with a goal's mark (npc-lives.md, sections 2 and 3): a trade that isn't one, somebody the world
     doesn't have (or themselves), peace with nobody, and a place of their own or better work for whoever trades from a
@@ -460,5 +477,5 @@ def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> l
     return [{"group_id": group, "members": members} for group, members in kept.items()]
 
 
-__all__ = ["AMMUNITION_NOTES", "POWER_NOTES", "power_notes", "ammunition_notes", "aspiration_findings", "broker_findings", "creature_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
+__all__ = ["AMMUNITION_NOTES", "POWER_NOTES", "power_notes", "ammunition_notes", "aspiration_findings", "broker_findings", "creature_findings", "debt_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
            "people_findings", "tie_findings", "trade_findings"]

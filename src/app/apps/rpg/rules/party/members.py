@@ -64,6 +64,27 @@ def bond(simulation: Mapping[str, Any], npc_id: str) -> int:
     return own_trust(simulation, npc_id)
 
 
+def travelling(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """What a member with the hero knows of the party, for their words: who else is in it, and how each of them stands,
+    in words. {} for anyone else. Asked how they were, a companion the hero had just patched up answered as a stranger
+    at a counter."""
+    from app.apps.rpg.foundation.state.reducer import member_need_words
+    from app.apps.rpg.rules.wording import health_words
+
+    def stands(row: Mapping[str, Any]) -> str:
+        return ", ".join(word for word in (health_words(int(row.get("hp") or 0), int(row.get("max_hp") or 0)),
+                                           *member_need_words(dict(row))) if word)
+
+    rows = active_members(simulation)
+    own = next((row for row in rows if row.get("npc_id") == npc_id), None)
+    if own is None:
+        return {}
+    told = {"how_they_are": stands(own),
+            "others_in_the_party": [{key: value for key, value in (("name", _s(row.get("name"))), ("how_they_are", stands(row)))
+                                     if value} for row in rows if row is not own]}
+    return {"with_the_hero": True, **{key: value for key, value in told.items() if value}}
+
+
 def limit(simulation: Mapping[str, Any]) -> int:
     """How many active members the party holds besides the hero: the campaign's ``party_size`` setting."""
     from app.apps.rpg.rules.settings import amount
@@ -78,4 +99,4 @@ def person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 
 __all__ = ["DEFAULT_SIZE", "FRIEND", "WAITING_BOND_AFTER", "active_members", "all_members", "bond", "held_members", "limit", "member", "relation",
-           "person", "waiting_members"]
+           "person", "travelling", "waiting_members"]

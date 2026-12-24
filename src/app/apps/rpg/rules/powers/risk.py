@@ -12,7 +12,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat import points
-from app.apps.rpg.rules.combat.runtime_core import combat_seed, deterministic_roll, participant
+from app.apps.rpg.rules.combat.runtime_core import combat_seed, deterministic_roll, hurt, participant
 from app.apps.rpg.rules.powers import contract, world
 
 ANSWERS = {contract.BACKLASH: "A 1 on its die turns part of it on you.",
@@ -52,6 +52,7 @@ def backlash(simulation: Mapping[str, Any], combat: dict[str, Any], user_id: str
                 else power.bonus // 2)
         had = int(user.get("hp") or 0)
         user["hp"] = max(min(had, 1), had - does)
+        hurt(combat, user, had - int(user["hp"]))
         row.update(damage_applied=had - int(user["hp"]), target_hp_after=user["hp"])
     combat.setdefault("combat_log", []).append(row)
     return row

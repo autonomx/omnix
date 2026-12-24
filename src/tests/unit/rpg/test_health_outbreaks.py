@@ -492,7 +492,7 @@ def test_word_of_an_outbreak_is_told_from_its_town_the_day_it_begins(at: str, he
     made, heard = _word_of(document, 11)
     (word,) = made.values()
     assert (word["act"], word["base_weight"], word["subjects"], word["actor"]) == ("outbreak", 3, ["Brack"], "")
-    assert word["text"] == "There is a fever in Brack."
+    assert word["text"] == "A fever is going round in Brack."
     assert bool(heard) is hears
     told = after(document, O.daily(_sim(document), day=11)[0])
     assert _word_of(told, 11) == ({}, []) and _word_of(told, 12) == ({}, [])  # once
