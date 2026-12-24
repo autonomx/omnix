@@ -357,6 +357,19 @@ The four strict xfails in the playthrough suite:
 
 ## Open engineering work
 
+- **Professions** (`design/professions.md`; every recommendation taken, owner 2026-12-22; all ten steps built 2026-12-23 on
+  branch `rpg-professions`, from `main` at document version 72; **not on `main`**; document version 73, which `main` has since
+  given to life stories, so whichever merges later renumbers). The hero's trades (three at most: learning, able, master), lessons
+  and patterns taught, written and learned by taking things apart; a world's own recipes with their materials; the check that
+  gives a tier and never a rarity above the level; improving and mending one's own; grounds that run out and come back, with
+  finds; creature parts as goods; orders from shops and who knows what the hero can make; the trades page and the editor's
+  fields; trades for the three shipped worlds; World Forge's recipes from what it wrote of a thing. Measured
+  (`test_crafts_measured.py`): able in 8 to 11 days with a teacher and 8 to 39 alone, a master in 62 days or more with a master
+  and 255 to 265 alone, doing nothing else. The worlds' recipes, teachers and patterns and the `craft` set's labels are Claude's
+  and wait for the owner's reading. Run: the focused tests of each step and its neighbours, the published-world golden, the
+  feature's web tests and types, the maps and the line audit. Owed: the full unit and playthrough suites (the owner's), and the
+  intent (with `scripts/rpg_owed_intent_gates.py --set craft`), narration, latency and World Forge model gates: the intent
+  prompt is version 43 and the forge asks five more fields of a thing.
 - **Stealth and intrigue** (`design/stealth-and-intrigue.md`; every recommendation taken, owner 2026-12-22; all seven steps built
   on branch `rpg-stealth` and on `main` since 2026-12-23; document version 72). Guises and false names, whom each person takes the hero for, hiding that lasts, following and
   listening in, a hearing before the cells with bail and other people's hearings, more ways out of the cells, visiting, jailbreaks,

@@ -1,6 +1,6 @@
 # Professions: a trade to learn, recipes to find, and ground that gives what it has
 
-Status: sixteenth draft, 2026-12-22. Not built. Checked against `main` at document version 69 by reading the code; nothing here was run.
+Status: built 2026-12-23 on branch `rpg-professions`, all ten steps (section 15), document version 73 there; not on `main`. Where a thing was built otherwise than first planned, the section says what was built. What is owed: `docs/rpg/current-state.md`.
 Reviews: [professions-reviews.md](professions-reviews.md); the Claude agent was satisfied with the twelfth draft. It then read the next three against the web side, World Forge and the world bundles, and was satisfied with the fifteenth; this one takes its last four minor points. The owner's questions Q-939 to Q-949, Q-963, Q-964 and Q-972 (section 17) were decided on 2026-12-22, all as recommended.
 
 The owner asked for deeper professions: "crafting uses one generic recipe per type of gear, with no recipes to discover. Gathering is one
