@@ -65,7 +65,7 @@ def test_the_quest_can_be_played_as_it_is_written() -> None:
     held, things = spots_and_things(places)
     known = Known(people=frozenset(row["id"] for row in world["canon"]["characters"]),
                   places=frozenset(row["id"] for row in places), spots=held, things=things)
-    assert set(held) == {RAIL, CULVERT, WAGON}
+    assert {RAIL, CULVERT, WAGON} <= set(held)
     assert not [problem for row in places if row.get("spots") for problem in spot_problems(row["id"], row["spots"], known)]
     quest = next(row for row in world["canon"]["quests"] if row["id"] == QUEST)
     assert layer_problems(quest, known) == []

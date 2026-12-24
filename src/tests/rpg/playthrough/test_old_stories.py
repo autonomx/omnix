@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from app.apps.rpg.rules import consequences
 from tests.rpg.playthrough import test_deep_quest as deep
 from tests.rpg.playthrough.campaigns import POSTGRES, Playthrough
 
@@ -143,3 +144,91 @@ def test_two_winters_of_letters_in_aurelia(launch, unnamed) -> None:
     go(play, "the Sorting Room", room)
     search(play, "spot:aurelia:pigeonholes", lambda: "notices" in pieces(play))
     assert told in str(shown(play)) and len(pieces(play)) == 3
+
+
+def ask(play: Playthrough, npc: str, *topics: str) -> dict[str, Any]:
+    return deep.card(play, "Ask about it.", "talk", npc, slots={"topics": list(topics)})
+
+
+def tell(play: Playthrough, npc: str, story: str) -> dict[str, Any]:
+    """The button on somebody's menu that tells them, as the browser posts it."""
+    row = next(row for person in session(play)["here"]["talk_to"] if person["id"] == npc for row in person.get("tell", [])
+               if row["name"] == story)
+    response = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn", json={"command": row["command"], "card": row["card"]})
+    assert response.status_code == 200, response.text[:600]
+    return response.json()
+
+
+def regard(play: Playthrough, npc: str) -> int:
+    return int(play.simulation().get("relationship_state", {}).get(npc, {}).get("trust") or 0)
+
+
+def test_sixty_one_coats_of_vesper_9(launch, unnamed) -> None:
+    """Somebody who knows a piece gives it; what it was told of is read later, and changes nothing."""
+    play = launch("vesper")
+    dex, station, mile = "ent:actors:dex-marlowe", "ent:places:black-rain-station", "ent:places:dead-mile"
+    told = "something breathing beside them"
+    if play.location() != station:
+        go(play, "Black Rain Station", station)
+    ask(play, dex, "dex-marlowe-platform")
+    assert pieces(play) == {"board"}
+    unnamed(play, "HOW COME", "IT IS COLD", told)
+    before = story(play)
+    assert "HOW COME" in str(read(play, "the evacuation board on the eastbound platform"))
+    assert story(play) == before, "a piece had already is had once"
+    go(play, "the Dead Mile", mile)
+    search(play, "spot:dead-mile:folded-coats", lambda: "coats" in pieces(play))
+    unnamed(play, told)
+    search(play, "spot:dead-mile:service-hatch", lambda: "hatch" in pieces(play))
+    assert told in str(shown(play))
+    go(play, "Black Rain Station", station)
+    before = regard(play, dex)
+    assert "leaves it out on the stairs" in str(tell(play, dex, "Sixty-one coats"))
+    assert regard(play, dex) > before
+    assert not any(person.get("tell") for person in session(play)["here"]["talk_to"] if person["id"] == dex), "once"
+
+
+def test_the_fifth_name_of_the_market_road(launch, unnamed) -> None:
+    """Knowing what became of somebody opens a quest, once; whoever it concerns is told once."""
+    play = launch("starter")
+    quarry, tomas, quest = "location:market-road:old-quarry", "npc:tomas", "Where the Ladder Comes Out"
+    go(play, "the Old Quarry", quarry)
+    read(play, "the stone set up at the head of the track")
+    search(play, "spot:market-road:hoist-ropes", lambda: "ropes" in pieces(play))
+    assert pieces(play) == {"stone", "ropes"} and quest not in play.quests()
+    assert quest not in str(session(play))
+    search(play, "spot:market-road:fifth-heap", lambda: "cap" in pieces(play))
+    assert play.quests()[quest]["status"] == "available"
+    row, = shown(play)
+    assert row["quest"] == quest and "told" in row
+    go(play, "the Market Square", "location:market-road:market-square")
+    before = regard(play, tomas)
+    assert "asks you where the ladder comes out" in str(tell(play, tomas, row["name"]))
+    after = play.simulation()
+    assert regard(play, tomas) == before + 6 and play.quests()[quest]["status"] == "available"
+    again = deep.card(play, "Tell Tomas about his father.", "talk", tomas,
+                      slots={"topics": ["tell:story:market-road:the-fifth-name"]})
+    assert "asks you where the ladder comes out" not in str(again.get("narration", ""))
+    assert play.simulation()["relationship_state"] == after["relationship_state"], "a second telling moves nothing"
+
+
+def test_the_keeper_who_slept_on_the_market_road(launch, unnamed) -> None:
+    """A sword picked up before anybody knew whose it was: the same sword, with a name, once the story is known."""
+    play = launch("starter")
+    haven, hollow = "location:market-road:frost-haven", "location:market-road:frostpine-hollow"
+    go(play, "Frost Haven", haven)
+    read(play, "the names cut into the wall of the keep")
+    assert pieces(play) == {"roll"}
+    go(play, "Frostpine Hollow", hollow)
+    search(play, "spot:market-road:empty-hut", lambda: "carts" in pieces(play) or "Unsent Letter" in readable(play))
+    if "carts" not in pieces(play):
+        read(play, "Unsent Letter")
+    play.turn("take the Notched Old Sword")
+    assert "Notched Old Sword" in play.inventory()
+    unnamed(play, "Hanne Orr's Sword")
+    search(play, "spot:market-road:burnt-ring", lambda: "fire" in pieces(play))
+    assert "Hanne Orr's Sword" in play.inventory() and "Notched Old Sword" not in play.inventory()
+    assert "split kindling with it" in str(play.public()["player"]["inventory"])
+    go(play, "Frost Haven", haven)
+    tell(play, "npc:bryn", shown(play)[0]["name"])
+    assert "filled in" in str(consequences.place_lines(play.simulation(), haven)), "the wall says so from then on"

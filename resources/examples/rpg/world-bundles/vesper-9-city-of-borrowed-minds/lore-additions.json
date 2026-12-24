@@ -359,6 +359,32 @@
           "image_role": "item"
         },
         {
+          "id": "ent:equipment_vehicles:mission-bed-card",
+          "kind": "equipment",
+          "item_type": "misc",
+          "name": "Mission Bed Card",
+          "short_summary": "A bed card from the Harbour Mission, on a loop of string.",
+          "description": "A bed card from the Harbour Mission, on a loop of string.\n\nThe string is the kind that ties a card to the foot of a bed. There is machine oil on one corner.",
+          "rarity": "common",
+          "visibility": "game_master_canon",
+          "reads": "text:mission-bed-card",
+          "image_prompt": "Cyberpunk RPG item art of a small hospital bed card on a loop of string, one corner stained with machine oil, hanging from a crane's brake lever at night with dock floodlights out of focus behind the cab glass. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:wardens-duty-card",
+          "kind": "equipment",
+          "item_type": "misc",
+          "name": "Warden's Duty Card",
+          "short_summary": "A platform warden's duty card, folded into four.",
+          "description": "A platform warden's duty card, folded into four.\n\nIt has been carried in a breast pocket for a long time, and unfolded very few times.",
+          "rarity": "common",
+          "visibility": "game_master_canon",
+          "reads": "text:wardens-duty-card",
+          "image_prompt": "Cyberpunk RPG item art of a folded transit warden's duty card, soft at the creases, lying on a dusty booth counter beside a dead handlamp under cold blue platform light at Black Rain Station. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
           "id": "ent:equipment_vehicles:cobblers-ledger",
           "kind": "equipment",
           "item_type": "misc",
@@ -1766,6 +1792,35 @@
         {
           "id": "ent:places:dead-mile",
           "kind": "place",
+          "spots": [
+            {
+              "id": "spot:dead-mile:folded-coats",
+              "name": "the folded coats on the platform",
+              "check_difficulty": 9,
+              "first_sight": "The coats are stacked by size, with the children's at the front. A warden's cap has been set down on the last of them."
+            },
+            {
+              "id": "spot:dead-mile:wardens-booth",
+              "name": "the warden's booth",
+              "check_difficulty": 11,
+              "first_sight": "A glass booth with one stool in it. Two days' worth of ration wrappers are folded under the lamp.",
+              "things": [
+                {
+                  "item_id": "ent:equipment_vehicles:wardens-duty-card",
+                  "name": "a warden's duty card",
+                  "clue": "thing:wardens-duty-card",
+                  "qty": 1,
+                  "description": "A platform warden's duty card, folded into four."
+                }
+              ]
+            },
+            {
+              "id": "spot:dead-mile:service-hatch",
+              "name": "the inside of the service hatch",
+              "check_difficulty": 12,
+              "first_sight": "The ladder goes down further than a lamp does. Somebody has written on the wall beside it in chalk."
+            }
+          ],
           "name": "the Dead Mile",
           "region_id": "ent:regions:glassline-corridor",
           "habitat_terrain": "ruin",
@@ -1798,6 +1853,14 @@
         {
           "id": "ent:places:slip-nine",
           "kind": "place",
+          "spots": [
+            {
+              "id": "spot:slip-nine:lamplit-box",
+              "name": "the cargo box on the water side",
+              "check_difficulty": 12,
+              "first_sight": "A single cargo box stands with its back to the yard and its face to the water. From the docks nobody would look at it twice."
+            }
+          ],
           "name": "Slip Nine",
           "region_id": "ent:regions:forge-quarter",
           "habitat_terrain": "ruin",
@@ -3102,7 +3165,29 @@
       "entities": [
         {
           "id": "ent:places:tidebreak-docks",
+          "inscriptions": [
+            {
+              "id": "inscription:tidebreak:strike-book",
+              "name": "the strike book, on its chain by the union shed door",
+              "reads": "text:strike-book"
+            }
+          ],
           "spots": [
+            {
+              "id": "spot:tidebreak:crane-two-cab",
+              "name": "crane two's cab",
+              "check_difficulty": 11,
+              "first_sight": "Two drivers have worn this seat, one of them much shorter than the other. A block is still bolted to the pedal.",
+              "things": [
+                {
+                  "item_id": "ent:equipment_vehicles:mission-bed-card",
+                  "name": "a bed card from the Harbour Mission",
+                  "clue": "thing:mission-bed-card",
+                  "qty": 1,
+                  "description": "A bed card from the Harbour Mission, on a loop of string."
+                }
+              ]
+            },
             {
               "id": "spot:tidebreak:crane-four-cab",
               "name": "crane four's cab",
@@ -3173,6 +3258,13 @@
         },
         {
           "id": "ent:places:black-rain-station",
+          "inscriptions": [
+            {
+              "id": "inscription:black-rain:evacuation-board",
+              "name": "the evacuation board on the eastbound platform",
+              "reads": "text:evacuation-board"
+            }
+          ],
           "environment": {
             "climate_profile_id": "coast",
             "weather": "Rainy",

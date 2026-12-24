@@ -77,9 +77,13 @@ What follows from what the hero does (delayed-consequences.md, conduct-and-chara
 
 Its weather and shelter: which of its places are indoors, underground or open to the rain, so a severe storm, a curfew and the narrator agree about who is out in it. Its creeds name who may lead their rites: an archivist for the Litany, an inspector for the Charter. The autocab goes six hops, which crosses the city; vehicles are hired, and a ride mended ("Ride repair"), where the lore has somebody for it.
 
-Its old story (`docs/rpg/design/finds-and-old-stories.md`; `old_stories` and `texts` in `play-sections.json`), *Nine
-lanterns*: who Odile Marsh hid from the licence sweeps, put together from a plate over a door in Lantern Street, a
-ledger at the Null Chapel and the loft over the cobbler's shop, which is on no map until somebody finds it.
+Its old stories (`docs/rpg/design/finds-and-old-stories.md`; `old_stories` and `texts` in `play-sections.json`), each put
+together from things found and read, and told by nobody until then. *Nine lanterns*: whom Odile Marsh hid from the licence
+sweeps, from a plate over a door in Lantern Street, a ledger at the Null Chapel and the loft over the cobbler's shop, which
+is on no map until somebody finds it. *Sixty-one coats*: how the warden of the eastbound platform came to be alone with her
+passengers' coats on Black Friday, from a board at Black Rain Station and what still lies on the Dead Mile. *One lift a
+night*: who worked Crane Two through the strike of '88, and why, from the strike book at Tidebreak Docks, the crane's cab and
+a box at Slip Nine. Tamsin Rho, Dex Marlowe and Oda Brandt have something to say to whoever tells them.
 
 All of this (2026-12-22, the old story 2026-12-24) is Claude's, and waits for the owner's review.
 

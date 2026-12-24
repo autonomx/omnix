@@ -119,7 +119,7 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     latest = payload.world_revisions[-1]["document"]
     assert len(latest["canon"]["routines"]) == 12  # a day for each of its twelve people
     assert len(latest["canon"]["economy"]["providers"]) == 6  # its shops, Valecourt's forge among them
-    assert len(latest["canon"]["fact_effects"]) == 23 and len(latest["canon"]["group_members"]) == 5  # EV-1
+    assert len(latest["canon"]["fact_effects"]) == 24 and len(latest["canon"]["group_members"]) == 5  # EV-1
     assert {row["simulation_readiness"] for row in latest["blueprint_requirements"]} == {"certified"}
     newest = {}
     for row in payload.scenario_revisions:

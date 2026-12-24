@@ -751,6 +751,31 @@
      "rarity": "common",
      "effect": "a narrow book, its covers stiff with old flour and damp",
      "reads": "text:market-road:tally-book"
+    },
+    {
+     "id": "item:rope-mans-book",
+     "name": "Rope-man's Book",
+     "type": "misc",
+     "rarity": "common",
+     "effect": "a small book in oilcloth, its pages black at the edges with tar",
+     "reads": "text:market-road:rope-book"
+    },
+    {
+     "id": "item:unsent-letter",
+     "name": "Unsent Letter",
+     "type": "misc",
+     "rarity": "common",
+     "effect": "a sheet folded once and never sealed, brown from the smoke",
+     "reads": "text:market-road:unsent-letter"
+    },
+    {
+     "id": "item:notched-old-sword",
+     "name": "Notched Old Sword",
+     "type": "weapon",
+     "kind": "blade",
+     "rarity": "common",
+     "effect": "a plain sword with a mark filed off its guard, notched all along the edge from splitting kindling",
+     "points": 2
     }
    ],
    "texts": {
@@ -761,6 +786,26 @@
     "text:market-road:tally-book": {
      "form": "ledger",
      "text": "Seed corn, the town's, forty sacks, held till sowing.\n\nThe quarry shut, first frost.\nDrawn: 2 sacks. No charge.\nDrawn: 3 sacks. No charge.\nDrawn: 3 sacks. The Hobb child is walking again. No charge.\nDrawn: 4 sacks. No charge.\n\nIt goes on like that for five pages. The last line is written larger than the rest.\n\nOwed to the town: 40. By me. Nobody else had any hand in it.  J.A."
+    },
+    "text:market-road:hoist-stone": {
+     "form": "inscription",
+     "text": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD TO EACH HOUSE AND SHUT THE QUARRY"
+    },
+    "text:market-road:rope-book": {
+     "form": "ledger",
+     "text": "N. Hallam, ropes.\n\nNew rope for the hoist, four lengths. The owners' money, 12 gold.\nSold on, four lengths, never hung: 9 gold.\nPaid the man from the south: 9 gold. That's all of it. He won't come to the house again.\n\nOld lengths tarred over and put back up. They look well enough.\nThey only have to last until spring."
+    },
+    "text:market-road:keepers-roll": {
+     "form": "inscription",
+     "text": "KEEPERS OF THE BEACON\n\nODO PRELL, NINE WINTERS\nHANNE ORR, ELEVEN WINTERS\nSTRUCK OFF. SHE SLEPT, AND THE LIGHT WAS OUT\nTHE NIGHT THE RAIDERS CAME\nSIM TARBET, SIX WINTERS\n\nA line has been cut through the second name. At some time somebody has tried to fill the cut with wax."
+    },
+    "text:market-road:unsent-letter": {
+     "form": "letter",
+     "text": "Captain,\n\nThe wool carts were two hours behind the others. Nobody had told me there were carts that night. They saw a light and came straight to it, the way anybody would, and the ice was already broken.\n\nSix. I got their names from the toll book. I've built for each of them, up under the pines, and hung the cart bells where I can hear them.\n\nI'm not writing to you about the others. I'd do that again.\n\nLeave my name the way it is.\n\nH.O."
+    },
+    "text:market-road:first-cairn": {
+     "form": "inscription",
+     "text": "KEEP THE ROAD\nKEEP THE LAMP\nWE ARE UNDER THE HILL AND NOT FAR\n\nThe letters have been cut over again so many times that a finger goes into them to the first joint."
     }
    },
    "old_stories": [
@@ -821,7 +866,169 @@
       ]
      ],
      "told": "Josse Arden never stole the town's seed corn. He gave it away, sack by sack, to the quarry families when the quarry shut, and fed them in the room under his meal floor. He put all forty sacks down as his own debt and went north on foot, so that nobody would come asking who had eaten it. He got as far as the milestone. The ones who ate cut his name there.",
-     "comes_of_it": []
+     "comes_of_it": [
+      {
+       "kind": "tell",
+       "npc": "npc:bran",
+       "regard": 12,
+       "line": "Bran goes on wiping the same cup. \"I lent him money on that mill,\" he says. \"I said thief along with everybody else, and I wondered when I'd see it again.\" He puts the cup down. \"He could have said. Why didn't he say?\"",
+       "memory": "The hero told me what Josse Arden did with the town's seed corn."
+      },
+      {
+       "kind": "knows",
+       "entry": "location:market-road:under-the-meal-floor"
+      }
+     ]
+    },
+    {
+     "id": "story:market-road:the-fifth-name",
+     "name": "The fifth name",
+     "truth": "Ned Hallam, the quarry's rope-man, owed money to a man who had begun to come to his house. He sold the hoist's new ropes to pay him, and tarred the old ones and hung them again. At first frost the hoist fell and killed four men. Ned was not on it. He put his cap and his work tag under the stones and climbed out by the old ladder, because the owners paid ten gold to the house of a dead man and would have paid nothing to the house of a guilty one. His wife buried him, and the money raised his son Tomas.",
+     "about": [
+      "location:market-road:old-quarry",
+      "npc:tomas"
+     ],
+     "pieces": [
+      {
+       "id": "stone",
+       "log": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to each house. The last name is Ned Hallam, the rope-man.",
+       "sources": [
+        {
+         "kind": "inscription",
+         "id": "inscription:market-road:hoist-stone"
+        },
+        {
+         "kind": "person",
+         "id": "npc:tomas",
+         "fact": "fact:tomas:hoist"
+        }
+       ]
+      },
+      {
+       "id": "ropes",
+       "log": "The rope-man sold the hoist's new ropes to pay a debt. He tarred the old ones and hung them back up.",
+       "sources": [
+        {
+         "kind": "thing",
+         "id": "thing:rope-mans-book"
+        },
+        {
+         "kind": "spot",
+         "id": "spot:market-road:hoist-ropes",
+         "line": "The rope has parted in four places, and under the tar it's grey and soft right through. It was rotten when it was hung. The hooks for the new lengths are over the drum, with a paid bill for them on a nail and no wear on the iron at all. Somebody has written on the bill, small: SOLD ON, 9 GOLD, N.H."
+        }
+       ]
+      },
+      {
+       "id": "cap",
+       "log": "Ned Hallam's cap and work tag were laid under the fallen stones by hand, at the foot of an old ladder that still goes all the way up.",
+       "sources": [
+        {
+         "kind": "spot",
+         "id": "spot:market-road:fifth-heap",
+         "line": "There's a cap under the stones, and a brass tag stamped N. HALLAM. The pin of the tag has been undone. The stones on top of them are all of a size that one man can lift, and they've been set down one on another so that they won't roll. Behind the heap an old ladder goes up the back of the face. You try the rungs, and every one of them holds."
+        }
+       ]
+      }
+     ],
+     "enough": [
+      [
+       "stone",
+       "ropes",
+       "cap"
+      ]
+     ],
+     "told": "Four men died when the hoist fell, and not five. Ned Hallam had sold the new ropes to pay off a man who kept coming to his house, and hung the old ones again under a coat of tar. When they broke he wasn't on the hoist. He put his cap and his tag under the stones and went up the old ladder. The owners paid ten gold for a dead man, and they'd have paid nothing for a guilty one. So his family had a grave to visit, and the money.",
+     "comes_of_it": [
+      {
+       "kind": "tell",
+       "npc": "npc:tomas",
+       "regard": 6,
+       "line": "Tomas hears all of it with the crate still on his shoulder. \"My mother took flowers down to that heap,\" he says. \"Every first frost, till she died.\" He carries the crate over to the wall and sets it down. Then he comes back and asks you where the ladder comes out.",
+       "memory": "The hero told me that my father sold the ropes, and that he never died in the quarry."
+      },
+      {
+       "kind": "fact",
+       "fact": "ned_hallam_lived"
+      }
+     ]
+    },
+    {
+     "id": "story:market-road:the-keeper-who-slept",
+     "name": "The keeper who slept",
+     "truth": "Hanne Orr never slept. The raiders were climbing the pass by the beacon's light, so she put it out, dragged the fire-basket down to Frostpine Hollow and lit it again on the far side of the tarn, and they walked out to it over the ice and went through. Two hours later a wool caravan that nobody had told her about followed the same light, and six carters drowned as well. She let the Watch say that she had slept, because she didn't want to be thanked for that night, and she lived beside the six cairns until she died.",
+     "about": [
+      "location:market-road:frostpine-hollow",
+      "location:market-road:northern-watch",
+      "npc:bryn"
+     ],
+     "pieces": [
+      {
+       "id": "roll",
+       "log": "Hanne Orr kept the beacon of the Northern Watch for eleven winters. She was struck off for sleeping, because it was out the night the raiders came.",
+       "sources": [
+        {
+         "kind": "inscription",
+         "id": "inscription:market-road:keepers-roll"
+        },
+        {
+         "kind": "person",
+         "id": "npc:bryn",
+         "fact": "fact:bryn:keepers-roll"
+        }
+       ]
+      },
+      {
+       "id": "fire",
+       "log": "Somebody dragged a fire-basket of the Northern Watch down to Frostpine Hollow and burned a great fire in it, above the tarn. The straight way to it from the pass goes over the ice.",
+       "sources": [
+        {
+         "kind": "spot",
+         "id": "spot:market-road:burnt-ring",
+         "line": "An iron basket lies on its side in the ring, with the Northern Watch's mark on the rim and the end of a sledge rope still tied to it. The stones have burnt so hot that they've run together. From here you can see the road come down out of the pass, straight across from you. The tarn lies in between. Under snow it looks like a field."
+        }
+       ]
+      },
+      {
+       "id": "carts",
+       "log": "Six carters who came late with the wool went through the ice of the tarn. Hanne Orr built a cairn for each of them.",
+       "sources": [
+        {
+         "kind": "thing",
+         "id": "thing:unsent-letter"
+        },
+        {
+         "kind": "spot",
+         "id": "spot:market-road:bell-cairns",
+         "line": "THE WOOL CARTS, somebody has cut into the first stone. THEY CAME LATE. THROUGH THE ICE. There's a name on each of the six, and a cart bell, and no two of the bells are alike. A seventh cairn stands a little way off without one. HANNE ORR BUILT THESE, it says, and nothing else."
+        }
+       ]
+      }
+     ],
+     "enough": [
+      [
+       "roll",
+       "fire",
+       "carts"
+      ]
+     ],
+     "told": "Hanne Orr never slept. The raiders were coming up the pass by the beacon's light, so she put it out, dragged the basket down to the Hollow and lit it again across the tarn. They walked to it over the ice. Two hours later the wool carts came down the same road and saw the same light. Nobody had told her there were carts. She let the Watch say she'd slept, because the other way they would have thanked her.",
+     "comes_of_it": [
+      {
+       "kind": "tell",
+       "npc": "npc:bryn",
+       "regard": 12,
+       "line": "Captain Bryn takes off her glove and lays her hand on the wall, over the name. \"I read that line out to every recruit,\" she says. \"I read it out this autumn.\" She stands there for a while. \"Six carters,\" she says. \"She'd have wanted them on it, before her.\"",
+       "memory": "The hero told me that Hanne Orr never slept, and what she did with the light.",
+       "fact": "hanne_orr_cleared"
+      },
+      {
+       "kind": "recognized",
+       "thing": "thing:notched-old-sword",
+       "name": "Hanne Orr's Sword",
+       "description": "The Northern Watch gave Hanne Orr this sword for ten winters at the beacon. She filed the mark off it herself, and split kindling with it until she died."
+      }
+     ]
     }
    ],
    "economy": {
@@ -1895,6 +2102,19 @@
         "work",
         "elara"
        ]
+      },
+      {
+       "fact_id": "fact:tomas:hoist",
+       "text": "My father was Ned Hallam, the rope-man. He was on the quarry's hoist when it fell, at first frost, with four others. The owners paid ten gold to each house and shut the place. That money raised me.",
+       "shares": "when_trusted",
+       "trust_needed": 15,
+       "topics": [
+        "father",
+        "ned",
+        "hallam",
+        "hoist",
+        "family"
+       ]
       }
      ]
     },
@@ -1981,6 +2201,18 @@
         "watch",
         "missing"
        ]
+      },
+      {
+       "fact_id": "fact:bryn:keepers-roll",
+       "text": "The keepers' names are cut into the wall of the keep. Hanne Orr's has a line through it. She had kept the light eleven winters, and then she slept, and it was out the night the raiders came. Every recruit hears about her.",
+       "topics": [
+        "keepers",
+        "roll",
+        "hanne",
+        "orr",
+        "names",
+        "wall"
+       ]
       }
      ]
     },
@@ -2031,6 +2263,25 @@
     }
    ],
    "fact_effects": [
+    {
+     "when": {
+      "ned_hallam_lived": true
+     },
+     "quest": {
+      "opens": "quest:market-road:where-the-ladder-comes-out"
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "hanne_orr_cleared": true
+     },
+     "place": {
+      "location": "location:market-road:frost-haven",
+      "line": "The line through Hanne Orr's name on the wall of the keep has been filled in, and six more names are cut under hers."
+     },
+     "told": ""
+    },
     {
      "when": {
       "ward_fate": "renewed"
@@ -3519,6 +3770,63 @@
        "told": "Mira turns the ledger's pages slowly. For once she has no follow-up question, only a quiet thanks for walking it with her."
       }
      ]
+    },
+    {
+     "id": "quest:market-road:where-the-ladder-comes-out",
+     "title": "Where the Ladder Comes Out",
+     "tier": "side",
+     "objective": "Ned Hallam climbed out of the quarry and went somewhere. Ask after a rope-man who came over the pass at first frost, and take what you learn to his son.",
+     "requires": {
+      "ned_hallam_lived": true
+     },
+     "locations": [
+      "location:market-road:frost-haven",
+      "location:market-road:market-square"
+     ],
+     "rewards": [
+      "Tomas's trust"
+     ],
+     "steps": [
+      {
+       "id": "ask",
+       "summary": "Ask Marta at the Frosted Flagon about a rope-man who came over the pass years ago",
+       "all_of": [
+        {
+         "talk": "npc:marta",
+         "about": [
+          "rope",
+          "ropes",
+          "rope-man",
+          "ned",
+          "hallam",
+          "ladder",
+          "splice"
+         ]
+        }
+       ],
+       "told": "Marta remembers him. He spliced rope for the caravans and never gave his name. Every first frost he left a gold coin with her, to go down the road to a boy called Tomas, and he asked her not to say who it was from. One year he didn't come."
+      },
+      {
+       "id": "tell",
+       "summary": "Tell Tomas in Market Square about the coins",
+       "all_of": [
+        {
+         "talk": "npc:tomas",
+         "about": [
+          "coin",
+          "coins",
+          "gold",
+          "father",
+          "ned",
+          "hallam",
+          "marta",
+          "rope"
+         ]
+        }
+       ],
+       "told": "Tomas counts on his fingers. \"Eleven,\" he says. \"There were eleven. I always thought the owners sent them.\""
+      }
+     ]
     }
    ],
    "word": {"levels": {"heard_of": "talked of at the stalls", "known": "known up and down the road", "famous": "a name in every taproom"}, "traits": {"brave": "bold", "deadly": "dangerous to cross", "cruel": "hard-handed", "merciful": "soft-hearted", "outlaw": "wanted by the watch", "generous": "open-handed", "helpful": "a good neighbour", "trustworthy": "good for their word", "oathbreaker": "not good for their word", "liar": "a teller of tall tales"}, "crier": "the market crier"},
@@ -4019,7 +4327,40 @@
       "quarry",
       "the old quarry"
      ],
-     "description": "The old quarry yawns open beneath a rim of cracked stone. Rusted pulleys creak in the breeze, and pale light glows from a fissure that should have gone dark years ago."
+     "description": "The old quarry yawns open beneath a rim of cracked stone. Rusted pulleys creak in the breeze, and pale light glows from a fissure that should have gone dark years ago.",
+     "spots": [
+      {
+       "id": "spot:market-road:winding-house",
+       "name": "the winding house on the rim",
+       "check_difficulty": 11,
+       "first_sight": "The winding house has kept its roof. A rope-man's bench runs along one wall, with the tar pot still on it.",
+       "things": [
+        {
+         "item_id": "item:rope-mans-book",
+         "name": "a small book in oilcloth"
+        }
+       ]
+      },
+      {
+       "id": "spot:market-road:hoist-ropes",
+       "name": "the fallen hoist",
+       "check_difficulty": 12,
+       "first_sight": "What's left of the hoist lies where it landed, with its ropes thrown about it."
+      },
+      {
+       "id": "spot:market-road:fifth-heap",
+       "name": "the small heap of stones by itself",
+       "check_difficulty": 12,
+       "first_sight": "Four of the heaps on the quarry floor are higher than your head. The fifth comes up to your knee. There are old flower stalks on it."
+      }
+     ],
+     "inscriptions": [
+      {
+       "id": "inscription:market-road:hoist-stone",
+       "name": "the stone set up at the head of the track",
+       "reads": "text:market-road:hoist-stone"
+      }
+     ]
     },
     {
      "id": "location:market-road:glimmerdeep-pass",
@@ -4058,7 +4399,14 @@
       "the keep",
       "the frosted flagon"
      ],
-     "description": "A fortified mountain settlement and caravan refuge: the Frosted Flagon, the Ember & Iron smithy, and Frost Haven Keep behind its walls."
+     "description": "A fortified mountain settlement and caravan refuge: the Frosted Flagon, the Ember & Iron smithy, and Frost Haven Keep behind its walls.",
+     "inscriptions": [
+      {
+       "id": "inscription:market-road:keepers-roll",
+       "name": "the names cut into the wall of the keep",
+       "reads": "text:market-road:keepers-roll"
+      }
+     ]
     },
     {
      "id": "location:market-road:frostpine-hollow",
@@ -4076,7 +4424,44 @@
       "the hollow",
       "frostpine"
      ],
-     "description": "A wooded hamlet below the exposed pass, where the party rested after the Icefang fight."
+     "description": "A wooded hamlet below the exposed pass, where the party rested after the Icefang fight.",
+     "spots": [
+      {
+       "id": "spot:market-road:burnt-ring",
+       "name": "the ring of burnt stones above the tarn",
+       "check_difficulty": 11,
+       "first_sight": "On the lip above the tarn there's a ring of stones as wide as a cart. Nothing grows inside it."
+      },
+      {
+       "id": "spot:market-road:bell-cairns",
+       "name": "the six small cairns under the pines",
+       "check_difficulty": 10,
+       "first_sight": "Something rings under the pines when the wind gets up. There are six small cairns there, in a row."
+      },
+      {
+       "id": "spot:market-road:empty-hut",
+       "name": "the hearth of the empty hut",
+       "check_difficulty": 13,
+       "first_sight": "The last hut has been empty for years. It has one chair, and the chair faces the pines.",
+       "things": [
+        {
+         "item_id": "item:unsent-letter",
+         "name": "a folded sheet of paper"
+        },
+        {
+         "item_id": "item:notched-old-sword", "clue": "thing:notched-old-sword",
+         "name": "a notched old sword"
+        }
+       ]
+      }
+     ],
+     "inscriptions": [
+      {
+       "id": "inscription:market-road:first-cairn",
+       "name": "the words on the first cairn",
+       "reads": "text:market-road:first-cairn"
+      }
+     ]
     },
     {
      "id": "location:market-road:northern-watch",

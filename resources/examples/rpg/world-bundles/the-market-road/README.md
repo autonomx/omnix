@@ -51,10 +51,15 @@ What its people make (professions.md; `professions` in `world.source.json`): smi
   town needs and are never asked to join (`recruitable: never`); Mira's own story is *The Road Mira Charted*
   (`personal_story`), offered once she counts the hero a friend: the milestone tally, the pack at the Old Mill, and
   what her pattern came to. Written for the owner's review;
-- an old story, *The last miller* (`docs/rpg/design/finds-and-old-stories.md`; `old_stories` and `texts`): what became
-  of Josse Arden and the town's seed corn, put together from the letters on the broken milestone, what is left in the
-  Old Mill, and a room under its meal floor that is on no map until somebody finds it. Any two of them tell it, as long
-  as the stone is one. The story, its words and the room are Claude's, and wait for the owner's review;
+- three old stories (`docs/rpg/design/finds-and-old-stories.md`; `old_stories` and `texts`). *The last miller*: what
+  became of Josse Arden and the town's seed corn, put together from the letters on the broken milestone, what is left in
+  the Old Mill, and a room under its meal floor that is on no map until somebody finds it. Any two of them tell it, as
+  long as the stone is one, and Bran can be told. *The fifth name*: the hoist that fell at the Old Quarry, and the one
+  man of the five who wasn't on it. Tomas tells a piece of it, and can be told the whole; knowing it opens a small quest,
+  *Where the Ladder Comes Out*. *The keeper who slept*: Hanne Orr's name on the wall of Frost Haven Keep, and what is
+  left of a fire in Frostpine Hollow. Captain Bryn tells a piece and can be told, and an old sword found there is known
+  for whose it was. The first cairn in the Hollow has words on it too. The stories, their words, the quest and the room
+  are Claude's, and wait for the owner's review;
 - illness (`docs/rpg/design/disease-and-medicine.md`, 13): the grey fever, the well sickness and the rat-bite fever a
   Giant Rat's bite carries (`illnesses`), a pressure on the town's wells that breaks out once it grows bad enough,
   Marta to treat the sick in Frost Haven (`heals`), and each council bloc's leaning on sickness. These are Claude's,
