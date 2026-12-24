@@ -215,7 +215,7 @@ CHANGE_WRITES = {
     "undertaking_ended": {"undertakings", "economy"}, "venture_opened": {"economy", "world"},
     "venture_closed": {"economy", "world"},
     "hotbar_changed": {"player"},
-    "check_resolved": {"player"},
+    "check_resolved": {"player"}, "perk_used": {"player"},
     "invention_added": {"world", "inventory"},  # an invented item may lie where the hero can pick it up (EV-0)
     "points_spent": {"player"},
     "points_refunded": {"player"},

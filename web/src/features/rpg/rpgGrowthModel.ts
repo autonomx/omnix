@@ -78,6 +78,8 @@ export interface GrowthAbility {
   power?: GrowthPower;
   /** Whom it mends and what it ends on them; '' for one that mends nobody. */
   mends: string;
+  /** What a perk does by itself, in the game's words, and whether it can't with what is in the hero's hand now. */
+  perk?: { keeps: string; words: string; stronger: boolean; idle: boolean };
   state: GrowthNodeState;
   needs: GrowthNeed[];
   hotbarSlot?: string;
@@ -233,6 +235,12 @@ function parseSkill(raw: unknown): GrowthSkill {
   };
 }
 
+function growthPerk(raw: unknown): GrowthAbility['perk'] {
+  const perk = recordValue(raw);
+  const words = firstString(perk?.words);
+  return perk && words ? { keeps: firstString(perk.keeps) ?? '', words, stronger: perk.stronger === true, idle: perk.idle === true } : undefined;
+}
+
 function parseAbility(raw: unknown): GrowthAbility {
   const ability = recordValue(raw) ?? {};
   const skill = recordValue(ability.skill);
@@ -259,6 +267,7 @@ function parseAbility(raw: unknown): GrowthAbility {
     ends: firstString(ability.ends) ?? '',
     power: growthPower(ability.power),
     mends: firstString(ability.mends) ?? '',
+    perk: growthPerk(ability.perk),
     state: nodeState(ability.state),
     needs: needs(ability.needs),
     hotbarSlot: firstString(ability.hotbar_slot),
@@ -390,6 +399,12 @@ export function abilityLastingLines(ability: GrowthAbility): string[] {
   if (ability.lasting === 'readied') lines.push(`Readied: ${ability.lastingHelp}, spent by your next try.`);
   if (ability.partlyStory) lines.push('The rest of what it does is story only.');
   return lines;
+}
+
+/** What a perk does, said by the game itself, and when it can't act now. */
+export function abilityPerkLines({ perk }: GrowthAbility): string[] {
+  if (!perk) return [];
+  return [`Works by itself: ${perk.words}`, ...(perk.idle ? ['Not with what is in your hand now.'] : [])];
 }
 
 /** A power's own lines: what it is, how far and how wide it goes, and what its kind of harm does. */

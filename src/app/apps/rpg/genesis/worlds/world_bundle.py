@@ -6,6 +6,7 @@ import io
 import json
 import re
 import zipfile
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
@@ -30,9 +31,12 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # and wards on its places. And (professions.md, 11) recipes, special materials,
 # yields, finds and words for the trades, and people and writings that teach a making. All came in before any release
 # read version 5.
-WORLD_BUNDLE_VERSION = 5
-SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5})
+# Version 6 (perks-and-styles.md, 7): its growth tree may have perks and styles, and up to 14 abilities on a path. An
+# older install would drop the first two without a word, and refuse a longer path without saying why.
+WORLD_BUNDLE_VERSION = 6
+SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6})
 _OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses", "wards"})
+_OLD_PATH_ABILITIES = 8  # the most a path could have before version 6
 _WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "conduct"})
 WORLD_BUNDLE_DATA_PATH = "world.json"
 WORLD_BUNDLE_MANIFEST_PATH = "manifest.json"
@@ -240,7 +244,8 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 
 def bundle_version(data: Any) -> int:
-    """The oldest bundle version that holds the world (its exported data, as JSON): 5 when a quest's way or the world
+    """The oldest bundle version that holds the world (its exported data, as JSON): 6 when its growth tree has perks,
+    styles or a path of more than eight abilities (perks-and-styles.md, 7); 5 when a quest's way or the world
     itself has a conduct, or a fact changes who someone is (conduct-and-character.md), or it uses powers anywhere
     (powers.md), or its things, places, watch, people or quests use what stealth and intrigue reads
     (stealth-and-intrigue.md, 17), or its author wrote of its buildings and works (building-and-places.md, 12), or it has
@@ -250,10 +255,29 @@ def bundle_version(data: Any) -> int:
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
+    if _uses_perks(data):
+        return 6
     if (_has_conduct(data) or _uses_powers(data) or uses_intrigue(data) or _has_place_works(data)
             or uses_professions(data)):
         return 5
     return 4 if _names_points(data) else 3 if _uses_real_people(data) else 2
+
+
+def _uses_perks(value: Any) -> bool:
+    if isinstance(value, list):
+        return any(_uses_perks(row) for row in value)
+    if not isinstance(value, Mapping):
+        return False
+    if "ability_id" in value and any(value.get(key) for key in ("keeps", "style", "mastery")):
+        return True
+    if "skill_id" in value and value.get("styles"):
+        return True
+    rows = value.get("abilities")
+    if isinstance(rows, list):
+        paths = Counter(str(row.get("path_id")) for row in rows if isinstance(row, Mapping) and row.get("ability_id"))
+        if any(count > _OLD_PATH_ABILITIES for count in paths.values()):
+            return True
+    return any(_uses_perks(row) for row in value.values() if isinstance(row, (list, Mapping)))
 
 
 def _uses_powers(value: Any) -> bool:

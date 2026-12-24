@@ -87,6 +87,9 @@ the checker decides.
   of a skill rank, a parent ability, a level, an augment. Tiers: tier 1 needs a rank 1 or nothing, tier 2 rank 2 or a
   tier-1 parent and level 3, tier 3 level 6, the capstone level 9 and rank 4. A path chosen at creation gives its
   tier-1 abilities and rank 1 in its first skill free. A hero may buy from any path.
+- **Perks:** a passive ability with `keeps`, one name of a closed list, changes how the hero does something and works
+  by itself ([perks-and-styles.md](perks-and-styles.md), 4; `rules/perks.py`). It hangs on a skill, costs nothing to
+  use and can't be used by hand. `rules/player/perk_check.py` says what a tree may not write of one.
 - **Fights:** the weapon's skill is the tree's `weapon` skill whose words match the weapon (else the hero's best
   weapon skill, else none); its rank effects apply. This replaces the hard-coded word list in `rules/combat/fight.py`.
 - **Augments:** an augment node needs its item installed. Install: a turn with a person of the installer role, the

@@ -345,8 +345,9 @@ def _check_ability_row(row: Mapping[str, Any], tree_skills: Mapping[str, Mapping
     struck = contract.is_power(row) and contract.strikes(row)  # its blow is its effect, whatever else is written on it
     if kind == "active" and not ops and not struck and not contract.working_of(row)[0]:
         errors.append(f"{where}: an active ability has effect_ops")
-    if kind != "active" and not ops and not _l(row.get("hooks")) and not _l(row.get("influence_tags")):
-        errors.append(f"{where}: a passive ability or trait has effect_ops, hooks or influence_tags")
+    if kind != "active" and not ops and not _s(row.get("keeps")) and not (
+            _l(row.get("hooks")) or _l(row.get("influence_tags"))):
+        errors.append(f"{where}: a passive ability or trait has keeps, hooks or influence_tags")
     for op in ops:
         name, amount = _s(op.get("op")), _number(op.get("amount"))
         if name not in EFFECT_OPS:
@@ -390,7 +391,7 @@ def effect_check_errors(tree: Mapping[str, Any]) -> list[str]:
     for row in abilities(tree).values():
         if _s(row.get("kind")) not in ("", "active") and _l(row.get("effect_ops")):
             errors.append(f"ability {row.get('ability_id')}: only an active ability has effect_ops; no rule applies a "
-                          "passive one's (give it hooks or influence_tags, or make it active)")
+                          "passive one's (give it keeps, hooks or influence_tags, or make it active)")
         errors += [f"ability {row.get('ability_id')}: no rule keeps {name}: op must be one of {', '.join(AUTHORED_OPS)}"
                    for name in dict.fromkeys(_s(_d(op).get("op")) for op in _l(row.get("effect_ops"))) if name in EFFECT_OPS
                    and name not in AUTHORED_OPS]
@@ -435,7 +436,10 @@ def price_errors(tree: Mapping[str, Any]) -> list[str]:
 
 def validate_tree(tree: Mapping[str, Any]) -> list[str]:
     """What is wrong with a tree an author wants to adopt, in words a writer can repair; empty when it is valid."""
-    return [*playable_errors(tree), *effect_check_errors(tree), *contract.effect_errors(tree), *contract.one_kind_errors(tree)]
+    from app.apps.rpg.rules.player import perk_check  # it reads this module's tiers and ranks
+
+    return [*playable_errors(tree), *effect_check_errors(tree), *contract.effect_errors(tree),
+            *contract.one_kind_errors(tree), *perk_check.errors(tree)]
 
 
 def playable_errors(tree: Mapping[str, Any]) -> list[str]:
@@ -541,6 +545,9 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
                                 "rank": _d(row.get("requires_skill")).get("rank")}
                                if _d(row.get("requires_skill")) else {}),
             "requires_augment": _s(row.get("requires_augment")),
+            # A perk: which effect a rule keeps, and in which form (perks-and-styles.md, 4.1).
+            **({"keeps": _s(row.get("keeps"))} if _s(row.get("keeps")) else {}),
+            **({"stronger": True} if row.get("stronger") else {}),
             **{key: row[key] for key in ("points", "a_turn", *contract.ABILITY_FIELDS) if row.get(key) not in (None, "", {}, [])
                and (key != "range" or contract.is_power(row))},  # an ordinary ability goes as far as its weapon
             "targeting": {}, "effect_ops": ops, "hooks": [_s(item) for item in _l(row.get("hooks")) if _s(item)],

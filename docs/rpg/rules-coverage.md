@@ -217,7 +217,17 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `op.complete_objective` | An ability completes an objective | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `op.grant_temp_affordance` | An ability opens an action for a while | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `op.quicken` | An ability gives the hero points for three of their turns | enforced | `rules/combat/quickened.py` | `unit/rpg/test_quickened.py::test_an_ability_quickens_as_a_drug_does_and_never_with_it` |  |
-| `ability.passive` | A passive ability's effects | not built |  |  | A new tree may not hold one; in a world installed with one they are Story only |
+| `perk.try_again` | Trying the same thing again within two hours isn't at disadvantage; in the stronger form the first repeat is at advantage | enforced | `rules/checks.py` | `unit/rpg/test_perks.py::test_what_trying_again_does_to_the_roll` |  |
+| `perk.quick_work` | A strong success on a first try takes none of the check's ten minutes, once until the clock moves | enforced | `rules/checks.py` | `unit/rpg/test_perks.py::test_a_strong_success_takes_no_time_and_a_plain_one_its_ten_minutes` | Where the check's time is its own: each rule that asks for one says so (perks-and-styles.md, 4.2) |
+| `perk.second_chance` | Once a day, a failed check of moderate difficulty or harder becomes a success at a cost; twice in the stronger form | enforced | `rules/checks.py` | `unit/rpg/test_perks.py::test_it_helps_once_a_day_whatever_the_skill` | One count for the hero, and the perk on the check's own skill says how far it goes |
+| `perk.answer` | A foe's hand blow at the hero that misses is answered at once, for half damage | not built |  |  | The next step of perks-and-styles.md |
+| `perk.first_steps` | The first two points of ordinary movement in a turn are free | not built |  |  | The next step of perks-and-styles.md |
+| `perk.keep_hold` | The first heavy blow of a fight doesn't end what the hero sustains | not built |  |  | The next step of perks-and-styles.md |
+| `perk.fresh_foe` | The hero's first blow at a foe nobody has hurt in this fight is at advantage | not built |  |  | The next step of perks-and-styles.md |
+| `perk.step_between` | The hero takes an attack aimed at a companion beside them | not built |  |  | The next step of perks-and-styles.md |
+| `perk.press_on` | A blow that brings a foe down gives points back, once a turn | not built |  |  | The next step of perks-and-styles.md |
+| `perk.by_itself` | A perk works by itself: using one by hand is refused, and teaches and costs nothing | enforced | `rules/ability_use.py` | `unit/rpg/test_perks.py::test_a_perk_cannot_be_used` | A trait of the story's is refused the same way |
+| `perk.its_weapon` | A weapon skill's perk works only with that skill's weapons in hand | enforced | `rules/perks.py` | `unit/rpg/test_perks.py::test_a_perk_of_a_weapon_skill_works_only_with_its_weapons` |  |
 | `ability.one_held` | The hero holds one lasting ability at a time, and a second ends the first | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_holding_a_second_ability_ends_the_first_and_a_refused_one_changes_nothing` |  |
 | `ability.held_ends` | A heavy blow, a stun, a fall, a rest, the hour or ten turns of a fight end what is held | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_heavy_blow_ends_what_is_held` |  |
 | `ability.story_only` | An ability no effect of which a rule keeps costs nothing, and says so | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_the_storys_alone_costs_nothing_and_says_so` | Q-631 |
@@ -246,6 +256,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `edge.tried_again` | The same thing tried again, here, within two hours keeps the lower of two dice | enforced | `rules/checks.py` | `rpg/playthrough/test_checks.py::test_a_check_is_a_visible_roll_whose_band_decides_what_follows` |  |
 | `edge.reeling` | Blows at a foe reeling from its weakness keep the higher of two dice | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_weakness_struck_costs_the_foe_one_turn_and_never_two_running` |  |
 | `edge.parting_blow` | A parting blow keeps the lower of two dice | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_breaking_away_costs_a_parting_blow_at_disadvantage` |  |
+| `edge.knows_the_way` | The first try again, with the stronger form of `try_again`, keeps the higher of two dice | enforced | `rules/checks.py` | `unit/rpg/test_perks.py::test_what_trying_again_does_to_the_roll` |  |
 
 ## A fight, beyond its mechanic
 

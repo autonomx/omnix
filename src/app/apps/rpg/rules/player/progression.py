@@ -23,6 +23,8 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import perks
+from app.apps.rpg.rules.player import perk_check
 from app.apps.rpg.rules.player import tree as _tree
 
 XP_PER_LEVEL = 100
@@ -371,7 +373,8 @@ def spend(document: Mapping[str, Any], choice: str) -> Growth:
             return Growth([], [_needs_line(name, needs)], refused=True,
                           detail={"choice": "ability", "ability_id": ability_id, "needs": [need for need, _ in needs]})
         cost = _tree.ability_cost(_d(ability))
-        return Growth([PointsSpent(kind="ability", points=cost, ability_id=ability_id)],
+        kept = perks.row_of(_d(ability)) if perk_check.works(tree, _d(ability)) else None
+        return Growth([PointsSpent(kind="ability", points=cost, ability_id=ability_id, perk=kept)],
                       [f"You spend {cost} points: you learn {name}."],
                       detail={"choice": "ability", "ability_id": ability_id})
     if kind == "attribute":

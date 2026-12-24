@@ -52,6 +52,7 @@ EDGES: dict[str, tuple[str, str]] = {
     "parting_blow": ("A parting blow", DISADVANTAGE),
     "saw_first": ("You saw them first", ADVANTAGE),  # the party's first blow of the fight, hit or miss
     "flanking": ("Flanking", ADVANTAGE),  # a companion ordered to flank
+    "knows_the_way": ("Trying again", ADVANTAGE),  # a perk's (perks-and-styles.md, 4.2)
     "tried_again": ("Tried again", DISADVANTAGE),  # the same check, here, within two hours
     "reeling": ("It is reeling", ADVANTAGE),  # its weakness was struck, until the hero's next turn is over
 }

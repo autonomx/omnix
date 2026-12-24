@@ -177,6 +177,24 @@ describe('the growth tree', () => {
     expect(abilityPowerLines(ability({}))).toEqual([]);
   });
 
+  it('says that a perk works by itself, what it does, and when it cannot now, and offers no way to use it', () => {
+    const own = payload.growth.paths[1];
+    const words = "The first two points of ordinary movement in each of your turns are free.";
+    const perk = {
+      ability_id: 'light_feet', name: 'Light Feet', icon: '◆', description: 'Never where they look.', kind: 'passive', tier: 2,
+      capstone: false, level_required: 3, points: 2, skill: { skill_id: 'pistols', rank: 2 }, parents: [], augment: null,
+      cost: {}, cooldown: 0, hotbar_slot: null, ...owned, perk: { keeps: 'first_steps', words, stronger: false, idle: true },
+    };
+    renderTree({ tree: parseGrowthTree({ growth: { ...payload.growth, paths: [{ ...own, abilities: [...own.abilities, perk] }] } }) });
+    const node = screen.getByRole('button', { name: /Light Feet/ });
+    expect(node).toHaveTextContent('Owned · works by itself');
+    fireEvent.click(node);
+    const detail = screen.getByRole('complementary', { name: 'Selected node' });
+    expect(detail).toHaveTextContent(`Works by itself: ${words}`);
+    expect(detail).toHaveTextContent('Not with what is in your hand now.');
+    expect(within(detail).queryByRole('button', { name: /hotbar|^Use/i })).not.toBeInTheDocument();
+  });
+
   it('says what a locked node needs, and puts an owned ability on the hotbar', () => {
     const { onApplyLoadoutAction } = renderTree();
     fireEvent.click(screen.getByRole('button', { name: 'Dead Eye: Locked' }));

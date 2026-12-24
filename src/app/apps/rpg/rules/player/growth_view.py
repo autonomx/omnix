@@ -11,10 +11,11 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import perks
 from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.powers import contract, learning, trail
 
-from . import progression, services
+from . import perk_check, progression, services
 from . import tree as _tree
 
 
@@ -65,6 +66,7 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
     what = held_abilities.uses(ability)
     simulation = _d(_sections.simulation_state_of(document))
     holding = held_abilities.sustained(simulation)
+    perk = perks.of(ability) if perk_check.works(tree, ability) else None
     held = _s(holding.get("ability_id")) == ability_id
     # What play charges: the hero's ranks in its skill take off cost and cooldown (``ability_use``).
     cost = {_tree.pool_label(tree, pool): amount for pool, amount in ability_use.costs(ability, document).items()}
@@ -81,9 +83,13 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
         "state": _state_of(needs, owned), "needs": _needs(needs),
         # How it helps (edge-reactions-and-sustain.md, 4.6): held for a while, ready for the next check, at once, or for
         # the story alone; an effect no rule keeps is the story's; and what using it ends.
-        "lasting": ("story" if held_abilities.story_only(ability) else "sustained" if what.sustained
+        "lasting": ("story" if held_abilities.story_only(ability) or (ability.get("keeps") and not perk)
+                    else "sustained" if what.sustained
                     else "readied" if what.readied else ""),
         "lasting_help": held_abilities.helps_words(what.sustained or what.readied),
+        # What works by itself, and whether it does with what is in the hero's hand now (perks-and-styles.md, 4.1).
+        "perk": ({"keeps": perk.keeps, "words": perks.words(perk), "stronger": perk.stronger,
+                  "idle": owned and not perks.at_hand(simulation, perk)} if perk else None),
         "story_effects": [_s(_d(op).get("op")) for index, op in enumerate(_l(ability.get("effect_ops"))) if index in what.story],
         "power": {**contract.told(tree, ability), **power_card.card(document, ability)},  # what a power is, in the world's words (powers.md, 4); {} for none
         "mends": contract.mends_told(ability),  # and whom any ability mends, and of what (section 6)

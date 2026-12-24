@@ -342,6 +342,15 @@ class PointsSpent(_Change):
     max_hp_gain: int = Field(default=0, ge=0)
     max_stamina_gain: int = Field(default=0, ge=0)
     max_mana_gain: int = Field(default=0, ge=0)
+    # The ability bought is a perk a rule keeps (perks-and-styles.md, 4.1): what the rules read of it afterwards.
+    perk: dict[str, Any] | None = None
+
+
+class PerkUsed(_Change):
+    """A second chance taken (perks-and-styles.md, 4.2): one more on ``day``, counted from the campaign's start."""
+
+    type: Literal["perk_used"] = "perk_used"
+    day: int
 
 
 class PointsRefunded(_Change):
@@ -403,6 +412,10 @@ class CheckResolved(_Change):
     # Rolled twice (edge-reactions-and-sustain.md, 2.1): which edge it had, and the die not kept; unset for one die.
     edge: Literal["", "advantage", "disadvantage"] = ""
     other: int | None = None
+    # Only when a perk acted (perks-and-styles.md, 4.2): the result before it did, and each perk with what it did.
+    # ``band`` is always the final result, the one every other rule reads.
+    first_band: Literal["", "strong", "success", "cost", "failure"] = ""
+    perks: tuple[dict[str, str], ...] = ()
 
 
 class HeroNameHeard(_Change):

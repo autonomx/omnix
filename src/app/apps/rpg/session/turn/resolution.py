@@ -718,7 +718,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                       if planned.reason in asked_here(simulation).get(topic, ("", ()))[1]), "")
         tried = check(simulation, planned.reason, target, turn_key=turn_key,
                       difficulty=aimed.difficulty, ask_id=aimed.ask_id, subject=aimed.subject or quest,
-                      about=aimed.about)
+                      about=aimed.about, second_chance=True, quick_work=True)
         changes, lines, minutes = list(tried.changes), list(tried.lines), tried.minutes
         if planned.reason == "sneak":  # hiding where the hero may not be sets the visit's band (crime-and-law.md, 6)
             from app.apps.rpg.rules.crime.trespass import sneaked

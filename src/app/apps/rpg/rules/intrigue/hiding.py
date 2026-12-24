@@ -192,7 +192,8 @@ def hide(simulation: Mapping[str, Any], *, turn_key: str, turn: int = 0, minute:
     rolls: tuple[dict[str, Any], ...] = ()
     minutes = 0
     if not band:
-        rolled = check(simulation, "sneak", "", turn_key=turn_key, difficulty=difficulty(simulation, awake))
+        rolled = check(simulation, "sneak", "", turn_key=turn_key, difficulty=difficulty(simulation, awake),
+                       second_chance=True, quick_work=True)
         band, rolls, minutes = rolled.band, tuple(rolled.rolls), rolled.minutes
         changes += [change for change in rolled.changes if not isinstance(change, RegardChanged)]
         lines += [*rolled.lines[:1], *rolled.lines[2:]]  # this rule says what it came to

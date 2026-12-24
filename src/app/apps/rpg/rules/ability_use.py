@@ -70,6 +70,32 @@ def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
             if _s(_d(row).get("ability_id")) in unlocked and _s(_d(row).get("name"))]
 
 
+NAMED_WORDS = r"[^\W_]+"
+
+
+def by_itself(ability: Mapping[str, Any]) -> bool:
+    """Whether the ability is never used: a perk, any other passive one, or a trait. One with no kind is active."""
+    return (_s(ability.get("kind")) or "active") != "active"
+
+
+def named_by_itself(document: Mapping[str, Any], line: str) -> str:
+    """The id of the hero's own ability that works by itself and stands by name in ``line``, the longest name first;
+    "" for none, or where the line names one they can use. Asked only of a line read as using an ability: the reader
+    isn't shown these (perks-and-styles.md, 8)."""
+    def spaced(text: str) -> str:
+        return f" {' '.join(re.findall(NAMED_WORDS, text.casefold()))} "
+
+    said = spaced(line)
+
+    def stands(row: Mapping[str, Any]) -> bool:
+        return spaced(_s(row.get("name"))) in said
+
+    named = [row for row in known(document) if stands(row)]
+    if any(not by_itself(row) for row in named):
+        return ""
+    return _s(max(named, key=lambda row: len(_s(row.get("name"))), default={}).get("ability_id"))
+
+
 def find(document: Mapping[str, Any], ref: str) -> dict[str, Any] | None:
     """An unlocked ability by id, hotbar slot, or its name in the player's words."""
     abilities = known(document)
@@ -134,8 +160,12 @@ def pools(document: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
-    """Why the ability cannot be used now, in the game's words, or "" when it can."""
+    """Why the ability cannot be used now, in the game's words, or "" when it can. One that isn't active is never
+    used: it works by itself, and using it would be practice for nothing (perks-and-styles.md, 4.3)."""
     name = _s(ability.get("name"))
+    if by_itself(ability):
+        return (f"{name} is part of who you are: there is nothing to use." if ability.get("kind") == "narrative_trait"
+                else f"{name} works by itself when its moment comes.")
     if _s(held_abilities.sustained(_d(_sections.simulation_state_of(document))).get("ability_id")) == _s(ability.get("ability_id")):
         return f"You are holding {name} already."
     ready_at = int(_d(_d(_d(document.get("state")).get("ability_state")).get("ready_at")).get(_s(ability.get("ability_id"))) or 0)

@@ -4,6 +4,7 @@ import { RpgGrowthServices } from './RpgGrowthServices';
 import {
   abilityCostLine,
   abilityLastingLines,
+  abilityPerkLines,
   abilityPowerLines,
   freeHotbarSlot,
   layoutPath,
@@ -247,7 +248,7 @@ function BranchList({ branches, onSelect, selection }: {
 
 function AbilityNode({ ability, onSelect, selected }: { ability: GrowthAbility; onSelect: () => void; selected: boolean }) {
   const meta = ability.state === 'owned'
-    ? ability.hotbarSlot ? `Owned · hotbar ${ability.hotbarSlot}` : 'Owned'
+    ? ability.hotbarSlot ? `Owned · hotbar ${ability.hotbarSlot}` : ability.perk ? 'Owned · works by itself' : 'Owned'
     : ability.state === 'buy'
       ? `Can buy · ${plural(ability.points, 'point')}`
       : needsLine(ability.needs);
@@ -308,7 +309,8 @@ function GrowthDetail({ disabled, onAct, onGrow, onSelectCommand, path, selectio
     title = `${ability.icon} ${ability.name}`;
     state = ability.state;
     if (ability.description) lines.push(ability.description);
-    lines.push(ability.kind === 'active' ? abilityCostLine(ability) : 'Always on.');
+    if (ability.perk) lines.push(...abilityPerkLines(ability));
+    else lines.push(ability.kind === 'active' ? abilityCostLine(ability) : 'Always on.');
     if (ability.mends) lines.push(ability.mends);
     lines.push(...abilityPowerLines(ability), ...abilityLastingLines(ability));
     if (ability.augmentName) lines.push(`Works only with ${ability.augmentName} installed.`);

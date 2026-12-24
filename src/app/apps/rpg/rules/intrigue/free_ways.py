@@ -195,7 +195,7 @@ def _talked(simulation: Mapping[str, Any], row: captives.Held, way: str, *, turn
 
     speaks = _spokesman(simulation, row.npc_id, _on_guard(simulation, row))
     rolled = check(simulation, "persuade" if way == SPEAK else "intimidate", speaks, turn_key=turn_key,
-                   difficulty=DIFFICULTY)
+                   difficulty=DIFFICULTY, second_chance=True, quick_work=True)
     made, said = freeing.freed(simulation, row.npc_id, "spoken") if rolled.band in N.DONE_BANDS else ([], [])
     return Freeing([*rolled.changes, *made], [*rolled.lines, *said], rolled.minutes, rolls=tuple(rolled.rolls))
 
@@ -220,7 +220,8 @@ def _in_their_dress(simulation: Mapping[str, Any], row: captives.Held, *, turn_k
     if through:
         return Freeing(changes, [f"{N.named(L.world_of(simulation), through)} won't let {name} go with you."], MINUTES)
     asked = _spokesman(simulation, row.npc_id, there)
-    rolled = check(simulation, "deceive", asked, turn_key=turn_key, difficulty=DIFFICULTY)
+    rolled = check(simulation, "deceive", asked, turn_key=turn_key, difficulty=DIFFICULTY, second_chance=True,
+                   quick_work=True)
     changes += rolled.changes
     if rolled.band not in N.DONE_BANDS:
         changes += written(simulation, Looked(asked, B.WARY, new=True), told=True)
@@ -256,7 +257,8 @@ def _unlocked(simulation: Mapping[str, Any], row: captives.Held, *, turn_key: st
     from app.apps.rpg.rules.crime import steal as S
     from app.apps.rpg.rules.intrigue import hiding
 
-    rolled = check(simulation, "pick_lock", turn_key=turn_key, difficulty=DIFFICULTY)
+    rolled = check(simulation, "pick_lock", turn_key=turn_key, difficulty=DIFFICULTY, second_chance=True,
+                   quick_work=True)
     changes = [change for change in rolled.changes if not isinstance(change, RegardChanged)]
     lines = [*rolled.lines[:1], *rolled.lines[2:]]
     opened, rolls = rolled.band in N.DONE_BANDS, tuple(rolled.rolls)

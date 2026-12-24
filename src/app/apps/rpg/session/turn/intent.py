@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.world_data import world_prompt
+from app.apps.rpg.rules.ability_use import named_by_itself
 from app.apps.rpg.rules.dialogue.plan import BUYS, SERVICE, WORTH
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, IntentCandidate, ReadingSlots, SceneView
 from app.apps.rpg.rules.ride_acts import asks_who_mends
@@ -521,6 +522,9 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     if len(used) == 1 and rows and _s(rows[0].get("family")) == "talk":
         # "I talk to the Moth", an ability of the hero's own, was said to the archivist standing by.
         rows = [{"family": "ability", "target_id": used.pop(), "confidence": TRUSTED + CLOSE}]
+    if rows and _s(rows[0].get("family")) == "ability" and (own := named_by_itself(document, text)):  # a perk: no act
+        return ModelReading(reading=IntentCandidate(family="ability", target_id=own, target_kind="ability",
+                                                    confidence=TRUSTED + CLOSE, reason="model_reading"))
     readings = valid_readings([_with_ids(row, scene, text) if _s(row.get("target_id")) not in (choices or []) else row
                                for row in rows], scene, choices=choices)
     if managed := quest_managed(simulation, text):

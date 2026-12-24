@@ -381,11 +381,13 @@ def scene_of(session: Mapping[str, Any]) -> SceneView:
 
 
 def hero_abilities(document: Mapping[str, Any]) -> tuple[tuple[str, ...], ...]:
-    """The abilities the hero has, as ``scene_view`` takes them: id, name, and the kind of working each is, if one."""
-    from app.apps.rpg.rules.ability_use import known
+    """The abilities the hero has to use, as ``scene_view`` takes them: id, name, and the kind of working each is, if
+    one. One that works by itself is no act, and isn't listed (perks-and-styles.md, 8)."""
+    from app.apps.rpg.rules.ability_use import by_itself, known
     from app.apps.rpg.rules.powers.contract import working_of
 
-    return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document))
+    return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document)
+                 if not by_itself(row))
 
 
 def reading_record(reading: IntentCandidate) -> dict[str, Any]:

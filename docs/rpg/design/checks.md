@@ -28,6 +28,10 @@ someone.
   `foundation/state/tries_book.py`).
 - A first try is practice: a success 10 for moderate, scaled by difficulty; a success at a cost half of that, and so
   does a failure at moderate difficulty or harder. Only a success gives experience.
+- **Perks** may act on a check, each where the rule that asks for it says so (`check`'s `second_chance` and
+  `quick_work`; perks-and-styles.md, 4.2). In order: the roll with its edges (`try_again`), the first result,
+  `second_chance`, the consequence and time of the final result (`quick_work`), practice, the record. What a perk did
+  is said inside the roll's own line, since several callers replace the lines after it.
 
 ## State it changes
 

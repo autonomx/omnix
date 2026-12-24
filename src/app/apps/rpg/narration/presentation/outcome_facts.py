@@ -295,6 +295,9 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                                     f"{'+' if change.bonus >= 0 else '-'} {abs(change.bonus)} = {change.total} against "
                                     f"{change.difficulty}, {_BANDS[change.band]}"),
                 tone="loss" if change.band == "failure" else "gain"))
+            # Every perk that acted, by its name and with what came of it (perks-and-styles.md, 8).
+            facts += [OutcomeFact(kind="check", text=f"{perk['name']}: {perk['did']}", tone="gain")
+                      for perk in change.perks]
         elif isinstance(change, RegardChanged) and change.held and not change.guise:
             continue  # kept to themself (stealth-and-intrigue.md, 7)
         elif isinstance(change, RegardChanged) and change.delta and change.guise:

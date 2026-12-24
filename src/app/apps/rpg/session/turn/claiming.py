@@ -48,7 +48,8 @@ def claimed(session: Mapping[str, Any], simulation: Mapping[str, Any], target: s
     met = _d(_sections.simulation_state_of(reduce(dict(session), first)[0])) if first else simulation
     tried = check(met, "deceive", target, turn_key=str(R.next_turn(session).turn_count), difficulty=claim.difficulty,
                   subject=claim.subject,
-                  about=claimed_about(claim.kind, claim.about, asks=claim.kind == claims.SENT_BY))
+                  about=claimed_about(claim.kind, claim.about, asks=claim.kind == claims.SENT_BY),
+                  second_chance=True, quick_work=True)
     changes, lines = claims.landed(met, target, claim, tried.band)
     rolled = [_aimed(change, claim) if isinstance(change, CheckResolved) and tried.band in claims.WON else change
               for change in tried.changes]
