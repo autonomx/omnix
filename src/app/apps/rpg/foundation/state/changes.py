@@ -63,6 +63,7 @@ from .changes_crafts import (
     HandsUsed, OrderMarked, PatternLearned, PieceMade, PieceTakenApart, StandWorked, TradeChanged, TradeLeft,
     TradesTold,
 )
+from .changes_finds import PieceFound, StoryKnown, StoryTold, TextRead, ThingRecognized
 from .changes_lives import (
     AspirationLearned, AspirationMoved, ChangesSeen, CharacterChanged, CharacterKept, CharacterNoted,
     CharacterTheft as CharacterTheft, CompanionSaw, CompanionTally as CompanionTally, ConductDeed as ConductDeed,
@@ -209,7 +210,9 @@ StateChange = Annotated[
     | (BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed)
     # the hero's trades, grouped (professions.md, section 10)
     | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
-       | TradesTold),
+       | TradesTold)
+    # reading and old stories (finds-and-old-stories.md, section 7)
+    | (TextRead | PieceFound | StoryKnown | StoryTold | ThingRecognized),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

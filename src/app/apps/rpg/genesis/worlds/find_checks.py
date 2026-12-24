@@ -1,0 +1,117 @@
+"""What a world says of its written words and its old stories, held against the world
+(docs/rpg/design/finds-and-old-stories.md, section 10). Pure.
+
+``find_findings`` refuses a release; ``uses_finds`` says whether a world has any of it, for the version of its bundle:
+an older install would show a hidden place on its map, and a letter without its words. The judgements themselves are
+``story_checks.py``'s.
+"""
+from __future__ import annotations
+
+from collections.abc import Collection, Iterable, Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+
+from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_rows
+from .story_checks import World, old_story_problems, text_problems
+from .world_play_sections import WorldPlaySections, group_ids_of
+
+SHUT = frozenset({"private", "restricted"})
+_READ_AS_FACTS = ("when", "requires", "forbids", "unless")
+
+
+def _rows(canon: Mapping[str, Any], section: str) -> dict[str, dict[str, Any]]:
+    return {_s(_d(row).get("id")): _d(row) for row in lore_rows(canon, section) if _s(_d(row).get("id"))}
+
+
+def _world_facts(value: Any) -> Iterable[str]:
+    """Every fact of the world that a rule of it reads or writes, the old stories' own rows aside."""
+    if isinstance(value, Mapping):
+        for key, child in value.items():
+            if key == "old_stories":
+                continue
+            if key in _READ_AS_FACTS and isinstance(child, Mapping):
+                yield from map(str, child)
+            elif key == "fact" and isinstance(child, str):
+                yield child
+            elif key == "action" and isinstance(child, str) and child.startswith("fact:"):
+                yield child.removeprefix("fact:").partition("=")[0]
+            elif key == "conditions" or key == "all_of":
+                yield from (_s(_d(row).get("subject")) for row in _l(child) if _s(_d(row).get("kind")) == "fact")
+            yield from _world_facts(child)
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            yield from _world_facts(child)
+
+
+def _destroyed(canon: Mapping[str, Any]) -> dict[str, str]:
+    return {_s(move["takes"]): quest_id for quest_id, quest in _rows(canon, "quests").items()
+            for layer in _l(quest.get("layers")) for who in _l(_d(layer).get("minds")) for move in _l(_d(who).get("moves"))
+            if isinstance(move, Mapping) and move.get("do") == "destroy" and _s(move.get("takes"))}
+
+
+def _answers(canon: Mapping[str, Any]) -> dict[str, list[str]]:
+    found = {quest_id: [text for layer in map(_d, _l(quest.get("layers")))
+                        for text in (_s(layer.get("answer")), *map(_s, _d(layer.get("parts")).values())) if text]
+             for quest_id, quest in _rows(canon, "quests").items()}
+    return {quest_id: rows for quest_id, rows in found.items() if rows}
+
+
+def checked_world(canon: Mapping[str, Any], sections: WorldPlaySections, places: Iterable[Mapping[str, Any]], *,
+                  barred: Collection[str] | None = None) -> World:
+    """The world as the checks read it. ``barred``: the places nobody may enter uninvited, where the caller has the
+    ground a launch gives them; else those whose author says so."""
+    people, items = _rows(canon, "characters"), _rows(canon, "items")
+    rows = {_s(place.get("id")): dict(place) for place in places if _s(place.get("id"))}
+    opens: dict[str, set[str]] = {}
+    for effect in sections.fact_effects:
+        if effect.quest is not None and effect.quest.opens:
+            for fact in effect.when:
+                opens.setdefault(fact, set()).add(effect.quest.opens)
+    works = _d(_d(canon.get("place_works")).get("places"))
+    return World(
+        people=people, places=rows, items=items,
+        texts={text_id: text.model_dump(mode="json") for text_id, text in sections.texts.items()},
+        knowledge={row.npc_id: frozenset(fact.fact_id for fact in row.facts) for row in sections.knowledge},
+        entries=frozenset({*people, *rows, *items, *_rows(canon, "bestiary"), *_rows(canon, "regions"), *group_ids_of(canon)}),
+        facts=frozenset(_world_facts(canon)), opens=opens, destroyed=_destroyed(canon), answers=_answers(canon),
+        barred=frozenset(barred) if barred is not None else frozenset(
+            place_id for place_id, place in rows.items() if _s(place.get("access")) in SHUT or _s(place.get("owner_id"))),
+        lost=frozenset(place_id for place_id, row in works.items() if _d(row).get("no_repair") is True))
+
+
+def find_findings(canon: Mapping[str, Any], sections: WorldPlaySections, places: Iterable[Mapping[str, Any]], *,
+                  barred: Collection[str] | None = None) -> list[str]:
+    """What is wrong with the world's texts, with what carries them and with its old stories."""
+    world = checked_world(canon, sections, places, barred=barred)
+    found = [f"play_section_bad_text:texts:{problem}" for problem in text_problems(world)]
+    ids = [story.id for story in sections.old_stories]
+    found += [f"play_section_bad_story:old_stories:{story_id}: another story has that id"
+              for story_id in dict.fromkeys(ids) if ids.count(story_id) > 1]
+    return found + [f"play_section_bad_story:old_stories:{story.id}: {problem}" for story in sections.old_stories
+                    for problem in old_story_problems(story.model_dump(mode="json"), world)]
+
+
+# -- the version of a bundle -------------------------------------------------------------------------------------------
+
+
+def uses_finds(data: Any) -> bool:
+    """Whether a world's exported data has anything to read, an old story, a room somebody left or a hidden place of its
+    author's. It looks in the rows concerned, not for a word anywhere: lore may say "hidden"."""
+    from .intrigue_checks import rows_of_data
+
+    for section, row in rows_of_data(data):
+        kind = _s(row.get("kind"))
+        if any(isinstance(text, Mapping) and _s(text.get("text")) for text in _d(row.get("texts")).values()):
+            return True
+        if any(_l(_d(story).get("pieces")) for story in _l(row.get("old_stories"))):
+            return True
+        if _s(row.get("reads")) and (section in ("items", "things", "inscriptions") or _of_kind(kind, _KINDS["items"])):
+            return True
+        if (_l(row.get("inscriptions")) or _s(row.get("left_by")) or row.get("hidden") is True) and (
+                section == "locations" or _of_kind(kind, _PLACE_KINDS)):
+            return True
+    return False
+
+
+__all__ = ["SHUT", "checked_world", "find_findings", "uses_finds"]

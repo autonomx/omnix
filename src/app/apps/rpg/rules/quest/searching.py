@@ -4,6 +4,8 @@ Three acts, never mixed. Searching one spot shows what is in plain sight there w
 searched; a good roll also finds what is hidden in the spot itself. A close look at a thing finds what is in the thing,
 with no roll. Noticing takes in the place as a whole. A clue is found only while its question is open: before that the
 same act shows its first sight, and a search that finds nothing says so in one way, whether something waits or not.
+The pieces of old stories (finds-and-old-stories.md, 4.2) are found by the same acts, after the clues and with no
+question, and a close look at a thing that has a text reads it.
 Pure: each returns the changes and the lines, and the roll is ``rules/checks.py``'s.
 """
 from __future__ import annotations
@@ -13,6 +15,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import QuestionOpened, SightSeen, SpotSearched, StateChange
+from app.apps.rpg.rules import finds
 from app.apps.rpg.rules.quest import layers as L, spots
 from app.apps.rpg.rules.quest.layer_steps import clue_met
 
@@ -97,6 +100,9 @@ def search_spot(simulation: Mapping[str, Any], spot_id: str, band: str) -> Found
             lines.append(line)
         elif _s(clue.get("first_sight")):
             seen.append(_s(clue.get("first_sight")))
+    pieces, told = finds.pieces_at(simulation, "spot", spot_id, place, shown=band in WON)
+    changes += pieces
+    seen += told
     lying = _names(spots.in_spot(simulation, spot_id))
     if lying:
         seen.append(f"In {_s(spot.get('name')) or 'it'}: {lying}.")
@@ -124,6 +130,9 @@ def look_around(simulation: Mapping[str, Any], location_id: str, band: str, *, n
                     changes.append(met)
                     seen.append(_s(source.get("line")) or _s(clue.get("line")))
                     lines.append(line)
+            pieces, told = finds.pieces_at(simulation, "place", location_id, location_id, way="notice")
+            changes += pieces
+            seen += told
     return changes, [*seen, *lines] or [spots.NOTHING]
 
 
@@ -136,8 +145,9 @@ def clue_thing(simulation: Mapping[str, Any], item_id: str) -> tuple[str, dict[s
 
 
 def look_closely(simulation: Mapping[str, Any], item_id: str) -> Found | None:
-    """A close look at a thing a quest's clue is in; None for every other thing. Before its question is open it shows
-    its first sight and no more, however often."""
+    """A close look at a thing a quest's clue is in, or that can be read or is a piece of an old story; None for every
+    other thing. Before its question is open a clue shows its first sight and no more, however often. The clue comes
+    first, then the text: that it was read, and never its words (``finds.page``)."""
     where, row = clue_thing(simulation, item_id)
     if not row:
         return None
@@ -155,12 +165,18 @@ def look_closely(simulation: Mapping[str, Any], item_id: str) -> Found | None:
             changes.append(met)
             seen.append(_s(source.get("line")) or _s(clue.get("line")))
             lines.append(line)
+    from app.apps.rpg.rules import routines
+
+    at = routines.hero_location(simulation) if where == "carried" else where
+    text_id, name = _s(row.get("reads")), _s(row.get("name"))
+    found, told = (finds.read(simulation, text_id, kind="thing", source_id=key, name=name, place_id=at) if text_id
+                   else finds.pieces_at(simulation, "thing", key, at))
     if not seen:
-        seen = [_s(row.get("first_sight")) or f"{_s(row.get('name'))}, and nothing more to it."]
+        seen = [_s(row.get("first_sight")) or ("" if told else f"{name}, and nothing more to it.")]
         here = where == "carried" or not _s(spots.spot_named(simulation, _s(row.get("spot")))[1].get("with"))
         if row.get("looked") is not True and here:
             changes.append(SightSeen(item_id=stack_id))
-    return changes, [*dict.fromkeys(seen), *lines]
+    return [*changes, *found], [*(line for line in dict.fromkeys([*seen, *told]) if line), *lines]
 
 
 __all__ = ["WON", "clue_thing", "look_around", "look_closely", "search_spot"]

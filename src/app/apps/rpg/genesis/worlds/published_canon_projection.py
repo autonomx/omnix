@@ -22,7 +22,10 @@ _OF_TRADES = frozenset({"teaches_patterns"})
 # Who is held, by whom and where is learned in play too (stealth-and-intrigue.md, 17).
 # These in no part of the bible at all, whose places' entities go to the model whole (runtime_lore_materialization.py):
 # a ward's row says what it holds, and from whom it may be had (powers.md, 10).
-_LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "teaches_patterns", "wards", "captive"})
+_LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "teaches_patterns", "wards", "captive",
+                               # what can be read and what happened long ago: rules/finds.py alone says any of it
+                               # (finds-and-old-stories.md, 8)
+                               "reads", "inscriptions", "left_by", "old_stories"})
 _LEARNED_BY_ASKING = frozenset({"guise", "freed"})  # a quest's conditions (stealth-and-intrigue.md, 7 and 15)
 _NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "captive", "owes",
                               "roams"}) | _OF_POWERS | _OF_TRADES
@@ -129,6 +132,7 @@ def project_published_canon(
     """
 
     bible = _without_powers(deepcopy(dict(canon)))
+    bible.pop("texts", None)  # the words themselves (finds-and-old-stories.md, 3.1)
     bible["campaign_id"] = campaign_id
     bible["canon_revision"] = int(bible.get("canon_revision") or canon_revision or 1)
     existing_documents = _rows(bible.get("documents"))

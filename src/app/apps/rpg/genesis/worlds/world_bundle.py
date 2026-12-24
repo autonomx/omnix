@@ -13,6 +13,7 @@ from typing import Any, Iterable, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .find_checks import uses_finds
 from .intrigue_checks import uses_intrigue
 from .profession_checks import uses_professions
 
@@ -30,8 +31,11 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # and wards on its places. And (professions.md, 11) recipes, special materials,
 # yields, finds and words for the trades, and people and writings that teach a making. All came in before any release
 # read version 5.
-WORLD_BUNDLE_VERSION = 5
-SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5})
+# Version 6 (finds-and-old-stories.md, 10): a world may have texts, things and walls that can be read, old stories, rooms
+# somebody left, and places of its author's that are hidden until they are found. An older install would show a hidden
+# place on its map, and a letter without its words.
+WORLD_BUNDLE_VERSION = 6
+SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6})
 _OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses", "wards"})
 _WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "conduct"})
 WORLD_BUNDLE_DATA_PATH = "world.json"
@@ -240,7 +244,8 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 
 def bundle_version(data: Any) -> int:
-    """The oldest bundle version that holds the world (its exported data, as JSON): 5 when a quest's way or the world
+    """The oldest bundle version that holds the world (its exported data, as JSON): 6 when it has anything to read, an old
+    story, a room somebody left or a hidden place (finds-and-old-stories.md, 10); 5 when a quest's way or the world
     itself has a conduct, or a fact changes who someone is (conduct-and-character.md), or it uses powers anywhere
     (powers.md), or its things, places, watch, people or quests use what stealth and intrigue reads
     (stealth-and-intrigue.md, 17), or its author wrote of its buildings and works (building-and-places.md, 12), or it has
@@ -250,6 +255,8 @@ def bundle_version(data: Any) -> int:
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
+    if uses_finds(data):
+        return 6
     if (_has_conduct(data) or _uses_powers(data) or uses_intrigue(data) or _has_place_works(data)
             or uses_professions(data)):
         return 5

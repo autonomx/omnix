@@ -195,6 +195,9 @@ CHANGE_WRITES = {
     # the quest it was a clue of, and a thing looked at closely is marked where it is (deep-quests.md, section 8)
     "clue_found": {"quests", "world", "inventory"}, "item_removed": {"inventory", "quests"},
     "sight_seen": {"inventory", "world"},
+    "text_read": {"finds"}, "piece_found": {"finds"}, "story_known": {"finds"}, "story_told": {"finds"},
+    # a thing known for what it is, wherever it lies (finds-and-old-stories.md, section 5)
+    "thing_recognized": {"inventory", "world", "law", "party", "player"},
     # a building put up or taken down is a place of the world, and a holding on one says whose it is (section 8.3)
     "place_raised": {"place_works", "world"}, "place_cleared": {"place_works", "world"},
     "holding_changed": {"economy", "world"},
@@ -342,6 +345,7 @@ HARMLESS = frozenset({
     "lives_expected", "person_born", "lives_named",  # the world's lives: a term, a birth, a name (living-world.md)
     "hero_name_heard", "kin_tied", "kin_untied", "knowledge_added", "knowledge_shared", "lead_noted", "manner_landed",
     "member_needs_changed", "member_power_used", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",
+    "story_told",  # an old story told to somebody (finds-and-old-stories.md, 6)
     "person_read",  # what someone openly wants, read by a power (powers.md, 6): it asks nothing of them
     "person_profiled", "presence_changed", "profile_extended", "quest_offered", "rebanded_told", "regard_changed",
     "report_made", "revision_restored", "romance_ended", "secret_added", "secret_revealed", "trade_remembered",

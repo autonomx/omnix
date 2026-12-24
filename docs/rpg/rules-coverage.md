@@ -570,6 +570,17 @@ In [deep-quests.md](design/deep-quests.md), section 2.
 | `quest.written_tries` | Three tries a day at a question, and after three days of nothing the loose end leads nowhere | enforced | `rules/quest/deeper.py` | `playthrough/test_deep_quest_written.py::test_a_layer_that_cant_be_written_is_tried_on_three_days_and_then_let_go` |  |
 | `quest.written_lead` | With deeper questions written in play, a story from the hero's own talk is told as a question; a companion's own story keeps its steps | enforced | `rules/quest/writing.py` | `unit/rpg/test_deep_quest_layer_call.py::test_a_companions_own_story_keeps_its_steps_and_so_does_every_story_with_the_setting_off` |  |
 
+## What can be read, and old stories: finds-and-old-stories.md
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `finds.read` | Reading a written thing takes no roll and gives its words exactly, as often as asked; it is recorded once | enforced | `rules/finds.py` | `unit/rpg/test_finds_reading.py::test_a_text_is_recorded_once_and_read_as_often_as_you_like` |  |
+| `finds.inscription` | What is written on a place is read by whoever stands there | enforced | `rules/finds.py` | `unit/rpg/test_finds_reading.py::test_what_is_written_on_the_place_is_read_where_it_is` |  |
+| `finds.in_a_spot` | A piece in a spot is found by a good search alone, and is said again to whoever looks again | enforced | `rules/quest/searching.py` | `unit/rpg/test_finds_reading.py::test_a_spot_gives_its_piece_only_to_a_good_search_and_says_it_again_afterwards` |  |
+| `finds.withheld` | No model is given an old story's truth, its unfound pieces or the words of a text not read | enforced | `rules/finds.py` | `unit/rpg/test_finds_reading.py::test_the_story_and_the_unread_words_are_kept_from_everyone_until_they_are_found` |  |
+| `finds.papers` | What was read stays in the journal, word for word, though the thing is gone | enforced | `rules/finds.py` | `unit/rpg/test_finds_reading.py::test_a_thing_carried_has_a_read_button_until_it_is_gone_and_its_words_stay_in_the_papers` |  |
+| `finds.checked` | An old story that could never be found as written is refused before the world is released | enforced | `genesis/worlds/story_checks.py` | `unit/rpg/test_finds_authoring.py::test_a_story_that_cannot_be_found_as_written_is_refused` |  |
+
 ## Wounds, illness and care: disease-and-medicine.md
 
 | Id | Rule | State | Where | Test | Note |

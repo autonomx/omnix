@@ -26,6 +26,7 @@ STAPLE_IDS = ("item:ration", "item:snack", "item:waterskin")
 KEPT_FIELDS = ("description", "kcal", "ml", "quality", "augment_id", "permit",
                "device_uses", "teaches_powers",  # a permit: the access it gives; a device, a writing (powers.md, 3 and 9)
                "teaches_patterns",  # a writing of makings (professions.md, 4.2)
+               "reads", "clue",  # which text it has, and the key it keeps (finds-and-old-stories.md, 3.1)
                "covers", "passes_for", "disguise_kit")  # what hides who somebody is (stealth-and-intrigue.md, 4)
 
 

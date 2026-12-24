@@ -83,24 +83,16 @@ def _terms(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [rolls.term(skill.replace("_", " ").capitalize() if skill else "Skill", best)]
 
 
-def _nothing(simulation: Mapping[str, Any]) -> str:
-    """What a search that finds no hidden place says. Where the place has spots it can't say that there is nothing."""
-    from app.apps.rpg.rules.quest import spots
-
-    if spots.keeps_spots(simulation, _here(simulation)):
-        return spots.NOTHING
-    return "You search the area but find nothing this time."
-
-
 def explore(document: Mapping[str, Any]) -> Explored:
     """The hero searches where they stand: each hidden place whose road leads here is found by a roll of d20 and the
     hero's best searching skill against its difficulty, seeded by the campaign, the turn and the place."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+    from app.apps.rpg.rules.quest.spots import NOTHING
 
     simulation = _d(_sections.simulation_state_of(document))
     hidden = hidden_here(simulation)
     if not hidden:
-        return Explored(lines=[_nothing(simulation)])
+        return Explored(lines=[NOTHING])
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     turn = _sections.turn_count_of(document)
     changes: list[StateChange] = []
@@ -116,7 +108,7 @@ def explore(document: Mapping[str, Any]) -> Explored:
             lines.append(told)
             rolls.append(die(f"Search · {place['name']}", natural, bonus=bonus, against=place["difficulty"],
                              result="success", terms=terms))
-    return Explored(changes=changes, lines=lines or [_nothing(simulation)],
+    return Explored(changes=changes, lines=lines or [NOTHING],
                     rolls=tuple(rolls))
 
 

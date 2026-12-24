@@ -26,6 +26,7 @@ from .published_bestiary import (
     _THREAT_STATS as _THREAT_STATS, bestiary_mechanics, creature_habitats as creature_habitats,
     derived_behaviour as derived_behaviour, lore_choices, threat_stats as threat_stats,
 )
+from .published_finds import inscriptions, readable, with_marks, world_finds
 from .published_items import published_items, published_words, taught, taught_patterns
 from .published_places import (
     _authored_providers, _label_from_id, _locations, _mapping, _npc_homes, _regions, _road_weather as _road_weather,
@@ -173,6 +174,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                in npcs else {}),
             # The parts of the place anybody there can see, which can be searched (deep-quests.md, 2).
             **({"spots": spots} if (spots := place_spots(row)) else {}),
+            # What is written on it, and who left it before the first day (finds-and-old-stories.md, 3.1 and 5).
+            **({"inscriptions": written} if (written := inscriptions(row)) else {}),
+            **({"left_by": left} if (left := clean_text(row.get("left_by"))) else {}),
             # The wards on it (powers.md, 10): what each bars, sees or holds stays on the server until it gives way.
             **({"wards": wards} if (wards := [dict(ward) for ward in _rows(row.get("wards"))]) else {}),
             # The trades that come and go here, whose dress opens its door (stealth-and-intrigue.md, 4).
@@ -232,6 +236,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"brokers": [row.model_dump(mode="json") for row in sections.brokers]} if sections.brokers else {}),
         # Its recipes, special materials, what its places give and its words for trades (professions.md, 11).
         **({"professions": sections.professions.kept()} if sections.professions.written() else {}),
+        # Its written words and its old stories (finds-and-old-stories.md, 3 and 4), for rules/finds.py alone.
+        **world_finds(sections, lore_rows(canon, "items"), by_id.values()),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.
         **({"currency": sections.currency.model_dump(mode="json")} if sections.currency else {}),
         # Its laws over trade (world-economy.md, 12); a world that writes none taxes its towns' markets.
@@ -346,6 +352,7 @@ def _pack_row(canon: Mapping[str, Any], item_id: str, quantity: int = 1, *, name
         "type": clean_text(canon_item.get("type")) or "misc",
         "description": clean_text(canon_item.get("effect") or canon_item.get("description")),
         "rarity": clean_text(canon_item.get("rarity")),
+        **readable(canon_item),
     }
 
 
@@ -541,8 +548,9 @@ def place_spots(row: Mapping[str, Any]) -> list[dict[str, Any]]:
 def spot_things(revision: Any) -> dict[str, list[dict[str, Any]]]:
     """What lies in the world's spots on its first day, by the place whose ground holds it."""
     found: dict[str, list[dict[str, Any]]] = {}
+    items = {clean_text(row.get("id")): row for row in lore_rows(_mapping(getattr(revision, "canon", None)), "items")}
     for row in _locations(revision):
-        things = [{"qty": 1, **_mapping(thing), "item_id": clean_text(_mapping(thing).get("item_id") or _mapping(thing).get("id")),
+        things = [{"qty": 1, **_mapping(thing), **readable(with_marks(items, _mapping(thing))), "item_id": clean_text(_mapping(thing).get("item_id") or _mapping(thing).get("id")),
                    "spot": clean_text(_mapping(spot).get("id"))}
                   for spot in _rows(row.get("spots")) for thing in _rows(_mapping(spot).get("things"))]
         if things:

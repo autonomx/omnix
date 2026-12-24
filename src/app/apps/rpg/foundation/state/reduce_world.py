@@ -170,10 +170,15 @@ def apply_world(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - o
         place = writer.get(_WORLD + ("locations", change.location_id))
         if not isinstance(place, dict) or place.get("hidden") is not True:
             raise ChangeRejected(f"{change.location_id} is no hidden place")
-        writer.set(_WORLD + ("locations", change.location_id), {**place, "hidden": False})
+        ground = place.get("land_found")
+        writer.set(_WORLD + ("locations", change.location_id), {
+            **{key: value for key, value in place.items() if key != "land_found"}, "hidden": False,
+            **({"land": dict(ground)} if isinstance(ground, dict) else {}),
+            **({"found_after": change.found_after} if change.found_after else {})})
         layer = writer.get(_LAYER + (change.location_id,))
+        invented = (layer or {}).get("play", {}).get("roads") if isinstance(layer, dict) else ()
         _join_roads(writer, change.location_id, str(place.get("name") or ""),
-                    (layer or {}).get("play", {}).get("roads") if isinstance(layer, dict) else ())
+                    invented or [road for road in place.get("roads") or () if isinstance(road, dict)])
         found = [str(row) for row in writer.get(("simulation_state", "exploration", "found")) or ()]
         writer.set(("simulation_state", "exploration", "found"), [*found, change.location_id])
     elif isinstance(change, RoomCleared):

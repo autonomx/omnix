@@ -167,6 +167,13 @@ def _clues_unfound(simulation: Mapping[str, Any]) -> list[str]:
     return withheld_lines(simulation)
 
 
+def _finds_kept(simulation: Mapping[str, Any]) -> list[str]:
+    """What the hero hasn't read, and the old stories they haven't found out (finds-and-old-stories.md, 8)."""
+    from app.apps.rpg.rules.finds import withheld as kept
+
+    return kept(simulation)
+
+
 def _work_untaken(simulation: Mapping[str, Any]) -> list[str]:
     """Quests the hero doesn't have: their titles and objectives."""
     log = {_s(_d(row).get("quest_id") or _d(row).get("id")): _s(_d(row).get("status"))
@@ -180,7 +187,8 @@ def _work_untaken(simulation: Mapping[str, Any]) -> list[str]:
 def withheld(simulation: Mapping[str, Any]) -> tuple[str, ...]:
     """What the game would have given the hero, and hasn't: never handed to a writer and refused in a line."""
     return tuple(dict.fromkeys(text for text in (*_untold_facts(simulation), *_unheard(simulation),
-                                                 *_work_untaken(simulation), *_clues_unfound(simulation)) if text))
+                                                 *_work_untaken(simulation), *_clues_unfound(simulation),
+                                                 *_finds_kept(simulation)) if text))
 
 
 # -- what a person is -------------------------------------------------------------------------------------------------

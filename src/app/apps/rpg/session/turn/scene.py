@@ -311,9 +311,11 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         # By its kind only as the hero's own ("my knife"): never another's ("drop your weapon!": the review).
         add(item_id, "item", _names(item.get("name"), _label(item_id),
                                     *(f"my {kind}" for kind in _kind_names(_s(item.get("name"))))), True)
+    from app.apps.rpg.rules.finds import inscriptions_here
     from app.apps.rpg.rules.quest import matters, spots
 
-    for spot in spots.spots_here(state):  # the parts of the place a search is aimed at (deep-quests.md, 2)
+    # The parts of the place a search is aimed at (deep-quests.md, 2), and what is written on it, to be read.
+    for spot in (*spots.spots_here(state), *inscriptions_here(state)):
         add(_s(spot.get("id")), "spot", _names(spot.get("name")), True)
     for matter_id, name in matters.choices(state):  # what the hero can do about what they found out (section 4)
         add(matter_id, "matter", (name,), True)

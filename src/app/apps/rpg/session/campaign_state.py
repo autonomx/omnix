@@ -22,7 +22,7 @@ from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.upgrades.inventories import merge_inventories
 
-CURRENT_SCHEMA_VERSION = 75
+CURRENT_SCHEMA_VERSION = 76
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -786,6 +786,13 @@ def _to_v75_trades(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_trades(document)
 
 
+def _to_v76_finds(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 76 (docs/rpg/design/finds-and-old-stories.md, section 10): texts and old stories may be there. A campaign
+    keeps its own copy of the world, so none appears in it, and ``finds`` is written with the first thing read: the
+    version alone keeps an older Omnix from sending a letter's words or dropping what was found."""
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -860,6 +867,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (73, _to_v73_life_stories),
     (74, _to_v74_place_works),
     (75, _to_v75_trades),
+    (76, _to_v76_finds),
 )
 
 

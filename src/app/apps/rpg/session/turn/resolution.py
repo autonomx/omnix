@@ -38,6 +38,7 @@ from app.apps.rpg.rules.player.requests import accept_quest, manage_quest, pract
 from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.rules.waiting import A_WHILE, wait_for, wait_minutes
 from app.apps.rpg.session.turn.fighting import asks_first, fought
+from app.apps.rpg.session.turn.looking import look_closer
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolvers import outcome_lines, resolve
 from app.apps.rpg.session.turn.trade import ABSENT, resolve_trade
@@ -313,27 +314,6 @@ def _treated(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution:
                       action_result={"kind": "check", **done.record} if done.record else None)
 
 
-def _look_closer(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
-    """A look or a search aimed at a spot here or at a thing with a clue in it (deep-quests.md, 2): a look at a spot is
-    a search of it, with its roll; a thing is looked at closely, with none. None for every other look and check."""
-    from app.apps.rpg.rules.quest import searching, spots
-
-    if planned.mechanic == "check" and planned.reason not in {"search", "notice"}:
-        return None
-    simulation = _d(_sections.simulation_state_of(session))
-    if spots.spot_here(simulation, planned.target_id):
-        if planned.mechanic == "look" or planned.reason == "notice":
-            return _resolve_turn(planned.model_copy(update={"mechanic": "check", "reason": "search", "ticks": 1}),
-                                 session, "")
-        return None
-    found = searching.look_closely(simulation, planned.target_id)
-    if found is None:
-        return None
-    changes, lines = found
-    return Resolution(timed_changes(session, changes, MINUTES_PER_TICK), lines, minutes=MINUTES_PER_TICK,
-                      needs="standard_turn", action_result={"kind": "look", "target_id": planned.target_id}, paced=True)
-
-
 def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution | None:
     mechanic = planned.mechanic
     slots = planned.slots
@@ -349,7 +329,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         if check_asked(_d(_sections.simulation_state_of(session)), "notice"):
             planned = planned.model_copy(update={"mechanic": "check", "ticks": 1, "reason": "notice"})
             mechanic = planned.mechanic
-    if mechanic in {"look", "check"} and planned.target_id and (closer := _look_closer(planned, session)) is not None:
+    if mechanic in {"look", "check", "use_item"} and planned.target_id and (closer := look_closer(planned, session)) is not None:
         return closer
     if mechanic in {"look", "wait", "clarify"}:
         if planned.reason == "asks_who_mends":

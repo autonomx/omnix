@@ -197,6 +197,8 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"teaches_powers": entity["teaches_powers"]} if entity.get("teaches_powers") else {}),
             # The makings a writing holds (professions.md, 4.2).
             **({"teaches_patterns": entity["teaches_patterns"]} if entity.get("teaches_patterns") else {}),
+            # Which text it has, and the key of a thing something is found in (finds-and-old-stories.md, 3.1).
+            **{key: clean_text(entity.get(key)) for key in ("reads", "clue") if clean_text(entity.get(key))},
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 
@@ -320,6 +322,8 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
         }.items() if value and not clean_text(row.get(key))}
         if isinstance(entity.get("spots"), list) and not row.get("spots"):  # what can be searched there (deep-quests.md)
             filled["spots"] = entity["spots"]
+        # What is written on it, and whose it was before the first day (finds-and-old-stories.md, 3.1 and 5).
+        filled |= {key: entity[key] for key in ("inscriptions", "left_by") if entity.get(key) and not row.get(key)}
         if entity.get("wards") and "wards" not in row:  # its wards, written with its lore (powers.md, 10)
             filled["wards"] = entity["wards"]
         if _texts(entity.get("callers")) and "callers" not in row:  # the trades that come and go (stealth, 4)

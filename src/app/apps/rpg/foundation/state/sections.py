@@ -851,6 +851,19 @@ class CraftsSection(Section):
         return cls(crafts=_mapping(read_path(document, ("simulation_state", "crafts"))))
 
 
+class FindsSection(Section):
+    """What the hero read, and the old stories they came upon (docs/rpg/design/finds-and-old-stories.md, section 7;
+    ``foundation/state/finds_book.py``). Absent until first used."""
+
+    PATHS = (("simulation_state", "finds"),)
+
+    finds: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> "FindsSection":
+        return cls(finds=_mapping(read_path(document, ("simulation_state", "finds"))))
+
+
 class IntrigueSection(Section):
     """What the hero hides (docs/rpg/design/stealth-and-intrigue.md, section 16): the looks they wear, what each person
     made of them and whom each takes them for (``foundation/state/intrigue_book.py``). Absent until first used. Never
@@ -946,6 +959,7 @@ SECTIONS: dict[str, type[Section]] = {
     "conduct": ConductSection,
     "intrigue": IntrigueSection,
     "crafts": CraftsSection,
+    "finds": FindsSection,
     "characters": CharactersSection,
     "later_facts": LaterFactsSection,
     "place_works": PlaceWorksSection,

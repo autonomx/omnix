@@ -17,8 +17,10 @@ from app.apps.rpg.foundation.state import access as _sections
 # Where a thing is that lies nowhere: with the hero, in a law's evidence chest, or worn by a member the hero lent it to.
 CARRIED, HELD, LENT = "carried", "held", "lent"
 KEPT = frozenset({CARRIED, HELD, LENT})  # the hero's still, or to be had back: out of the spot it came from
-NOTHING = "Nothing stands out."  # in a place with spots, whether something is waiting there or not
-_NOT_TOLD = frozenset({"clue", "spot", "first_sight", "looked"})  # kept on a thing's row, and never sent to anyone
+NOTHING = "Nothing stands out."  # wherever a search finds nothing, whether something is waiting there or not
+# Kept on a thing's row, and never sent to anyone: that something can be read is (``told``), which text it is isn't.
+_NOT_TOLD = frozenset({"clue", "spot", "first_sight", "looked", "reads"})
+_MARKS = ("clue", "first_sight", "reads", "inscriptions")
 
 
 def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -106,21 +108,23 @@ def in_spot(simulation: Mapping[str, Any], spot_id: str) -> list[dict[str, Any]]
 
 
 def told(row: Mapping[str, Any]) -> dict[str, Any]:
-    """A thing's row as anybody outside the engine reads it: nothing says that a clue is in it."""
-    return {key: value for key, value in row.items() if key not in _NOT_TOLD}
+    """A thing's row as anybody outside the engine reads it: nothing says that a clue is in it. A letter looks like a
+    letter, so that it can be read is said (finds-and-old-stories.md, 3.1)."""
+    shown = {key: value for key, value in row.items() if key not in _NOT_TOLD}
+    return {**shown, "readable": True} if _s(row.get("reads")) else shown
 
 
 def marked(value: Any) -> bool:
-    """Whether anything in it says that a clue is in a thing."""
+    """Whether anything in it says that a clue is in a thing, or which text a thing or a wall has."""
     if isinstance(value, Mapping):
-        return any(key in value for key in ("clue", "first_sight")) or any(marked(inner) for inner in value.values())
+        return any(key in value for key in _MARKS) or any(marked(inner) for inner in value.values())
     return isinstance(value, (list, tuple)) and any(marked(inner) for inner in value)
 
 
 def unmarked(value: Any) -> Any:
     """Whatever is sent to the player, with every thing in it told as ``told`` has it, however deep it lies."""
     if isinstance(value, Mapping):
-        row = told(value) if any(key in value for key in ("item_id", "clue", "first_sight")) else value
+        row = told(value) if any(key in value for key in ("item_id", *_MARKS)) else value
         return {key: unmarked(inner) for key, inner in row.items()}
     if isinstance(value, (list, tuple)):
         return [unmarked(inner) for inner in value]
@@ -173,5 +177,5 @@ def owner_of_thing(simulation: Mapping[str, Any], location_id: str, row: Mapping
 
 
 __all__ = ["CARRIED", "HELD", "KEPT", "LENT", "NOTHING", "carried", "every_spot", "ground", "in_spot", "in_the_open",
-           "keeps_spots", "owner_of_thing", "spot_here", "spot_named", "spots_here", "thing", "told", "unsearched",
-           "within_reach"]
+           "keeps_spots", "marked", "owner_of_thing", "shown_ground", "spot_here", "spot_named", "spots_here", "thing", "told",
+           "unmarked", "unsearched", "within_reach"]
