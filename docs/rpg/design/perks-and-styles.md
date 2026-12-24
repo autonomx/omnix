@@ -1,6 +1,6 @@
 # Perks and styles: skills that change how you play, and a choice inside each one
 
-**Status:** built, all seven steps, on branch `rpg-perks`, 2026-12-24; not on `main`. One Claude agent reviewed the
+**Status:** built, all seven steps, on `main` since 2026-12-24. One Claude agent reviewed the
 build and was satisfied in its second round. Section 13 has what was measured. The full suites and the intent, narration
 and latency gates haven't been run.
 

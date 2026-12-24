@@ -60,9 +60,8 @@ The playthrough suite has no expected failures left.
   itself a match for the hero is worth 13 in 100 on the map, over the bound of 10.
 - Perks and styles ([perks-and-styles.md](design/perks-and-styles.md)): play it and score Progression again, and read what
   Claude wrote for Aurelia, Vesper-9 and Market Road: the perks and the two styles of six skills, in each world's
-  `progression-tree.json`. Its branch `rpg-perks` holds fight tactics too, so merging one merges both. The full suites
-  and the intent, narration and latency gates are owed. Masteries stay at level 9 (decided 2026-12-24), though no
-  simulated hero reached it in 1,500 turns.
+  `progression-tree.json`. The full suites and the intent, narration and latency gates are owed. Masteries stay at
+  level 9 (decided 2026-12-24), though no simulated hero reached it in 1,500 turns.
 - Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
   house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
 - Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
@@ -384,7 +383,7 @@ The playthrough suite has no expected failures left.
   have had no reading of their own. Owed: the full unit and playthrough suites (the owner's), and the intent (with `scripts/rpg_owed_intent_gates.py --set craft`), narration, latency and World Forge model gates: the intent
   prompt is version 59 (5 with people's plans), measured last at 53, and the forge asks five more fields of a thing.
 - **Perks and styles** (`design/perks-and-styles.md`; Q-1047 to Q-1058 decided as recommended, owner 2026-12-24; all seven
-  steps built on branch `rpg-perks`, with fight tactics merged in; not on `main`; document versions 76 and 77). Practice
+  steps built, on `main` since 2026-12-24 with fight tactics; document versions 76 and 77). Practice
   past a full bar is kept, up to two ranks beyond the one bought; a failure at something hard teaches half; the same try
   again within two hours teaches nothing. Passive perks from a closed list that rules keep (`rules/perks.py`,
   `rules/combat/fight_perks.py`): three of checks, six of fights. Two styles in each of six skills, of which only the
@@ -394,8 +393,8 @@ The playthrough suite has no expected failures left.
   turns, before or after; styles are at most 0.08 apart in win rate.
   Run: focused unit tests, six playthrough files, the published-world golden, the feature's web tests, types, build and
   lint. A Claude agent reviewed the build, satisfied in the second round
-- **Fight tactics** (`design/fight-tactics.md`; every recommendation taken, owner 2026-12-22; all nine steps built on branch
-  `rpg-fight-tactics`, and merged into `rpg-perks` on 2026-12-24, not on `main`; document version 77 as merged, 73 on its branch). Everybody in a fight on the map has a square, companions included; foes press, surround, hold a
+- **Fight tactics** (`design/fight-tactics.md`; every recommendation taken, owner 2026-12-22; all nine steps built,
+  on `main` since 2026-12-24 with perks and styles; document version 77). Everybody in a fight on the map has a square, companions included; foes press, surround, hold a
   place or keep away; guarding, flanking, cover and areas go by where people stand; creatures have a size, a reach and a pace;
   powers leave barriers and hazards, push, and call creatures. Run: the focused unit tests, the feature's web tests, types and lint, the published-world golden (re-recorded, its
   differences explained in the commits). Three agents reviewed the build, satisfied in the fourth round
