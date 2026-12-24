@@ -367,3 +367,15 @@ round 3 are closed.
 | B2-14, minor. A companion the hero last talked with, away from home, still took the innkeeper's order and could only refuse | They are asked first only where they live. A purchase that names no ware is the innkeeper's too |
 | B1-14, B2-15 and B2-16, minor. The note left out which opening of Vesper-9 its figures are of, and that section 4's own goal is missed | It says both |
 | B2-17, minor. Three rare lines are still read as asking family for a meal, such as "I dream of food and I need food." | **Left.** They need somebody close by, and a refusal or a meal is all that comes of it |
+
+**Round 5, at `1c0036e9e8`.** Verdict: **both satisfied**, with no blocking or major point open. The points of round 4 are
+closed. The three points of code and record below were small and were fixed after the round; no reviewer has read those
+fixes.
+
+| Review point | What was done |
+|---|---|
+| B1-15, minor. A few lines of two acts still became one trade when the model named no seller: "I sell Pell my knife, paying two silver for a stew", "I sell my knife to Pell while waiting for my stew" | They stay two |
+| B2-19, minor. A meal asked for at a stall, with no ware named, went to a companion away from home: a stall is no person, so it wasn't counted as a seller | It is counted |
+| B1-16 and B2-18, minor. `current-state.md` left the Vesper-9 hero's level out of what is outside its band, and the note gave only half the reason why Aurelia's last ability stays shut | Both say it in full |
+
+What no reviewer checked: how the real model reads these lines, the narration and latency gates, and the full suites.

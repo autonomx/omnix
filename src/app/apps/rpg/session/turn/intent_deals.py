@@ -82,8 +82,9 @@ _NEXT_ACT = re.compile(  # another thing begins: what comes after it belongs to 
     r"\bthen\b|(?:\band\b|[,;.!?])\s*(?:(?:please|also|i(?:'ll|\u2019ll| will)?)\s+)*(?:buy|purchase|take|get|grab|order|pay|ask|look|"
     r"search|wait|go|head|leave|eat|drink|rent|hire|pick|sleep|rest|walk|use|sell|talk|speak|call|reach|hunt|settle|spend|stay|want|need|"
     r"have|offer|give|hand|trade|swap|exchange|barter|bring|i(?:'d|\u2019d| would) like|(?:could|can|may) i)\b", re.I)
-# A sentence ends, or something is done beside the deal: "my knife and visit Mira", but not "my rope, and the fee,".
-_BESIDE = re.compile(r"[.!?;]|\band\b(?!\s+(?:all|the|my|an?|this|that|these|those|some)\b)", re.I)
+# A sentence ends, or something is done beside the deal: "my knife and visit Mira", "my knife, paying two silver for the stew",
+# but not "my rope, and the fee,".
+_BESIDE = re.compile(r"[.!?;]|\b(?:while|paying)\b|\band\b(?!\s+(?:all|the|my|an?|this|that|these|those|some)\b)", re.I)
 # What follows "for" up to where the phrase ends, and what in it is no thing given in return: a price, a use or a time.
 _PHRASE_ENDS = re.compile(r"[,;:.!?]|\b(?:i|you|and|or|to|from|with|at|in|on|by|for|if|when|so)\b", re.I)
 _NOT_A_THING = re.compile(

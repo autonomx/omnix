@@ -71,7 +71,8 @@ def test_a_sale_and_a_purchase_with_a_for_of_another_kind_are_two_acts_and_no_sw
     # The fourth review: something done beside the deal, a sentence that ended, and a bed whose name says "for the night".
     bunk = SceneView((*SCENE.entities, SceneEntity("offer:lamp", "offer", ("A shared bunk for the night",), here=True)))
     for line in ("I sell Bran my rope. A bunk for the night, please.", "I sell Bran my rope and count out three silver for the bunk",
-                 "I sell Bran my rope and visit Mira for a bunk", "I'll take that bunk for the night and sell Bran my rope"):
+                 "I sell Bran my rope and visit Mira for a bunk", "I sell Bran my rope, paying two silver for a bunk",
+                 "I sell my rope to Bran while waiting for my bunk", "I'll take that bunk for the night and sell Bran my rope"):
         assert swap({}, [sold, got], line, bunk) is None, line
     for line in ("I trade my rope to Bran for a shared bunk for the night", "I trade my rope to Bran for the bunk", "I give that to Bran for a bunk",
                  "I trade Bran my rope for a bed"):

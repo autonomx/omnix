@@ -53,7 +53,9 @@ def _meant_for_another(simulation: Mapping[str, Any], scene: SceneView, read: In
     one the hero talks with is asked first where they live, and so could give it."""
     if read.family == "buy":
         offers = _d(_sections.world_model_of(simulation).get("offers"))
-        here = {entity.entity_id for entity in scene.of("person", here=True)}
+        on_sale = {entity.entity_id for entity in scene.of("offer", here=True)}  # a stall sells too, and is nobody
+        here = {entity.entity_id for entity in scene.of("person", here=True)} | {
+            seller for seller, rows in offers.items() if any(_d(row).get("offer_id") in on_sale for row in _l(rows))}
         sellers = {seller for seller, rows in offers.items() if any(_d(row).get("offer_id") == read.target_id for row in _l(rows))}
         if not read.target_id:  # a meal bought of nobody in particular: of whoever sells one here
             sellers = {read.second_target_id} if read.second_target_id else here

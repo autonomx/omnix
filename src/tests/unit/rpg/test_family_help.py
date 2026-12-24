@@ -273,12 +273,13 @@ def test_an_innkeepers_guest_is_not_fed_by_the_brother_standing_by() -> None:
     bought; a line that names the brother, or a purse too light, is his."""
     from app.apps.rpg.rules.intent.reading import IntentCandidate
 
-    def asked(line: str, reading: IntentCandidate, *, coin: int = 500, focus: str | None = None, home: str = "") -> bool:
+    def asked(line: str, reading: IntentCandidate, *, coin: int = 500, focus: str | None = None, home: str = "",
+              seller: str = "npc:marta") -> bool:
         doc = _family(coin=coin)
         if home:
             _sim(doc)["world_model"]["npcs"][BROTHER]["location_id"] = home
-        _sim(doc)["world_model"].setdefault("providers", {})["npc:marta"] = {"id": "npc:marta", "name": "Marta", "active": True}
-        _sim(doc)["world_model"].setdefault("offers", {})["npc:marta"] = [
+        _sim(doc)["world_model"].setdefault("providers", {})[seller] = {"id": seller, "name": "Marta", "active": True}
+        _sim(doc)["world_model"].setdefault("offers", {})[seller] = [
             {"offer_id": f"offer:{kind}", "label": kind, "service_kind": kind, "price": {"copper": 20}} for kind in ("meal", "lodging")]
         scene = SceneView((SceneEntity(BROTHER, "person", ("Tomas",), here=True), SceneEntity("npc:marta", "person", ("Marta",), here=True),
                            SceneEntity("offer:meal", "offer", ("Stew",), here=True)), focus_id=focus)
@@ -298,6 +299,9 @@ def test_an_innkeepers_guest_is_not_fed_by_the_brother_standing_by() -> None:
     assert not asked("Could I have a meal, please?", stew, focus=BROTHER, home="location:nowhere")
     assert not asked("Could I have a meal, please?", IntentCandidate(family="buy", confidence=0.95))
     assert asked("Tomas, could I have a meal?", stew, home="location:nowhere")
+    # The fifth review: a stall sells, and is no person.
+    assert not asked("Could I have a meal, please?", IntentCandidate(family="buy", confidence=0.95), focus=BROTHER,
+                     home="location:nowhere", seller="stall:location:inn:food")
 
 
 def test_the_heros_own_meal_eaten_at_home_is_their_own() -> None:
