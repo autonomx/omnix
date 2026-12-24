@@ -328,3 +328,19 @@ world bundles.
 Found while checking, beyond the review: a job of the resistance whose giver or recipient a war takes captive
 could never be done, and it kept any other from being offered. It ends now,
 and says why (`_taken_away` in `rules/politics/resistance.py`).
+
+**Round 2, at `d44b68bfd2`.** Verdict: neither satisfied, for three major points. The points of round 1 are closed but
+for the first two, whose fixes went wrong another way. Every point was checked in the code first.
+
+| Review point | What was done |
+|---|---|
+| B1-6, major. A sale for a named price and then a purchase was still one trade: "I sell my knife for 20 copper and take a room" gave the knife for the room | A price, a time, a use or a person after "for" is no thing to swap, and the deal ends there. So does a new act ("then", "and I want", "could I") |
+| B1-7, major. A trade that names the wanted thing first was none any more: "I'll take the stew for my knife" | It is one again, and so are "a night's lodging" and "a bed for the night" for a thing given |
+| B2-7, major. Refusals, questions about asking and lines about somebody else were still read as asking family for food or a bed, and some took the place of an act the model had read rightly | A request must be made now and by the hero. One put to somebody who isn't there is nobody's, and a clear reading of another act stands |
+| B2-8, minor. A guard sent at a foe and then held fast was still passed over without a word | It is said |
+| B2-9, minor. Ordinary requests were missed: "Can you spare a meal?", "Could I stay by the fire tonight?" | Taken, but not "food for the road": what family give is eaten there and then |
+| B1-8, minor. "My father ran the forge before me" and "The widow Harn's son" gave the speaker, or the son, the wrong pronouns | Neither gives any |
+| B1-9, minor. No test plays an arrest answered by asking for a hearing | One does |
+
+Asked in round 2 and looked into: a job of the resistance can't be stopped for good by a kidnapping outside a war. The
+hero can free whoever is held, and a companion gets away after 14 days.

@@ -217,6 +217,52 @@ def test_what_a_line_asks_of_family(line: str, kin: str) -> None:
     assert reading is None or reading.target_id == MOTHER
 
 
+ALONE = SceneView(entities=(SceneEntity(entity_id=MOTHER, kind="person", names=("Captain Bryn", "Bryn"), here=True),
+                            SceneEntity(entity_id="npc:tom", kind="person", names=("Tom",), here=False)))
+
+
+@pytest.mark.parametrize("line,kin", [
+    ("I didn't ask you for food.", ""), ("I won't beg you for food!", ""), ("I can\u2019t ask you for food.", ""),
+    ("I don't want to ask for food.", ""), ("I ask Bryn not to give me food.", ""), ("I'm not here to ask for a bed.", ""),
+    ("I ask the innkeeper for some food.", ""), ("I ask Tom to give me some food.", ""), ("Tom, do you have any food?", ""),
+    ("Should I ask the reeve for food?", ""), ("Did you ask the reeve for food?", ""), ("Could I share some food with you?", ""),
+    ("We need food, medicine and blankets for the refugees.", ""), ("I look in the cupboard. Is there any food?", ""),
+    ("I'll have dinner with Pell", ""), ("I take their food.", ""), ("The children ask for food.", ""), ("I ask my sister for food.", ""),
+    ("I go to the tavern and ask the innkeeper for a bed for the night.", ""), ("If I ask you for food, will you be angry?", ""),
+    ("I have no coin, could I have some food?", "meal"), ("I can't pay. Can you spare a meal?", "meal"), ("Could I ask you for some food?", "meal"),
+    ("I sit down and ask her for something to eat.", "meal"), ("Ask Bryn for a bed for the night", "bed"), ("I ask politely for some food.", "meal"),
+    ("I ask my mother for food.", "meal"), ("I need some food, please, mother", "meal"), ("Can I join you for dinner?", "meal"),
+    ("Can't you spare some bread?", "meal"), ("Could you not give me a bed for the night?", "bed"),
+    ("I have no money and need something to eat.", "meal"), ("I ask if there is any food.", "meal"),
+    ("Why won't you give me some food?", ""), ("Why would you give me food?", ""),
+    ("Do you have any food to spare?", "meal"), ("Do you have anything I could eat?", "meal"), ("Would you cook me a meal?", "meal"),
+    ("I'd like something to eat.", "meal"), ("Do you think I could have some food?", "meal"), ("I ask mother for food and a bed.", "meal"),
+    ("Do you mind if I sleep here tonight?", "bed"), ("I need a place to stay tonight.", "bed"), ("Can I sleep by the fire tonight?", "bed"),
+    ("Can I sleep in your spare room?", "bed"), ("Is there a bed free tonight?", "bed")])
+def test_who_is_asked_and_whether_it_is_asked_at_all(line: str, kin: str) -> None:
+    """The build's second review: refusals, others' requests and those put to somebody who isn't here are the model's to
+    read; ordinary ways to ask are heard."""
+    reading = help_asked(_sim(_family()), ALONE, line, sure=0.5)
+    assert (reading.slots.kin if reading else "") == kin
+    assert reading is None or reading.target_id == MOTHER
+
+
+def test_another_act_the_model_is_sure_of_stands() -> None:
+    from app.apps.rpg.rules.intent.reading import IntentCandidate
+
+    home, away = _sim(_family()), _sim(_family())
+    away["world_model"]["npcs"][MOTHER]["home_settlement_id"] = "location:nowhere"
+    line = "I go to the tavern and ask for a bed."
+
+    def read(simulation: dict, family: str, confidence: float, text: str = line) -> bool:
+        row = IntentCandidate(family=family, confidence=confidence)
+        return help_asked(simulation, ALONE, text, sure=0.5, readings=[row]) is not None
+
+    assert not read(home, "move", 0.95) and not read(home, "steal", 0.6)
+    assert read(home, "move", 0.3) and read(home, "talk", 0.95) and read(home, "buy", 0.9)
+    assert read(home, "rest", 0.9, "Can I sleep here tonight?")
+
+
 def test_the_cards_of_a_hero_in_need() -> None:
     def cards(doc: dict) -> list[str]:
         return [row.label for row in suggestions(doc)]

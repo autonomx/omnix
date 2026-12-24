@@ -25,10 +25,11 @@ MASCULINE = frozenset({"he", "him", "his", "himself", "man", "father", "grandfat
                        "son", "uncle"})
 _WORDS = re.compile(r"[a-z]+")
 # Where a person's own line says who they are: one that opens with "She" or "He", or with what they are ("A tall woman",
-# "Your mother"). "Lost her son at sea" says nothing of them, and a later sentence's "He" may be the son.
+# "Your mother"). "Lost her son at sea" says nothing of them, a later sentence's "He" may be the son, and "My father ran
+# the forge" and "The widow Harn's son" are of somebody else.
 _OPENS = re.compile(r"^(she|he)\b", re.IGNORECASE)
-_IS = re.compile(r"^(?:an?|the|my|your)\s+(?:[\w-]+\s+){0,2}?(" + "|".join(sorted(
-    (FEMININE | MASCULINE) - {"she", "her", "hers", "herself", "he", "him", "his", "himself"})) + r")\b(?!['\u2019])",
+_IS = re.compile(r"^(?:an?|the|your)\s+(?:[\w-]+\s+){0,2}?(" + "|".join(sorted(
+    (FEMININE | MASCULINE) - {"she", "her", "hers", "herself", "he", "him", "his", "himself"})) + r")\b(?!['\u2019])(?!(?:\s+(?-i:[A-Z])[\w-]*)+['\u2019]s?\b)",
     re.IGNORECASE)
 
 

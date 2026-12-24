@@ -56,9 +56,10 @@ def in_its_words(said: str, text: str) -> str:
 
 
 def with_second(decided: ModelReading, raw: str, scene: SceneView, text: str,
-                places: Mapping[str, str] | None = None) -> ModelReading:
+                places: Mapping[str, str] | None = None, simulation: Mapping[str, Any] | None = None) -> ModelReading:
     """What was decided of a line, with the second act the model marked in it (``then``, and its words). Nothing is
-    added when it marked none, or was unsure of it. ``places``: what an order to hold may name (``places_to_hold``)."""
+    added when it marked none, or was unsure of it. ``places``: what an order to hold may name (``places_to_hold``);
+    ``simulation`` has the world's coin words."""
     from app.apps.rpg.session.turn.intent import FAMILIES, _parse, _with_ids, valid_readings
     from app.apps.rpg.session.turn.intent_asked import ASKING, on_the_way
     from app.apps.rpg.session.turn.intent_deals import swap
@@ -78,7 +79,7 @@ def with_second(decided: ModelReading, raw: str, scene: SceneView, text: str,
         rest = [one for one in decided.between if not _same(one, second)]  # the two acts, and no doubt between them
         decided = replace(decided, between=tuple(rest) if len(rest) > 1 else None, reading=rest[0] if len(rest) == 1 else None)
     both = [replace(one, confidence=1.0) for one in (first, second) if one is not None]
-    if (traded := swap(both, text, scene)) is not None:
+    if (traded := swap(simulation or {}, both, text, scene)) is not None:
         return replace(decided, reading=traded, between=None)  # a thing for a thing is one deal
     if len(both) == 2 and len(walked := on_the_way(both, text, sure=SURE)) == 1 and decided.reading is not None:
         return replace(decided, reading=walked[0])  # the pack is eaten and drunk from on the walk

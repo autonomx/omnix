@@ -30,7 +30,8 @@ BUNDLES = Path(__file__).resolve().parents[4] / "resources" / "examples" / "rpg"
     ("Keeps the bridge. She never sleeps.", ""), ("Lost her son at sea. He never came back.", ""),
     ("Keeps the ferry. His wife ran it before; she drowned.", ""), ("Runs the forge with his sister. She does the books.", ""),
     ("Owes the reeve money. He wants it back.", ""), ("She keeps the bridge. He pays her.", SHE), ("Lost her son at sea.", ""), ("Runs his mother's shop.", ""),
-    ("The man's daughter.", ""), ("A keeper of bees.", ""), ("She sings. He listens.", SHE), ("", "")])
+    ("My father ran the forge before me.", ""), ("The widow Harn's son keeps the books.", ""),
+    ("The widow Harn, who keeps the mill.", SHE), ("The man's daughter.", ""), ("A keeper of bees.", ""), ("She sings. He listens.", SHE), ("", "")])
 def test_a_line_states_pronouns_only_where_it_says_who_they_are(line: str, called: str) -> None:
     assert pronouns.from_line(line) == called
 

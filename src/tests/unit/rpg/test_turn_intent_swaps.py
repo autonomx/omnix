@@ -41,10 +41,22 @@ def test_a_sale_and_a_purchase_with_a_for_of_another_kind_are_two_acts_and_no_sw
     for line in ("I sell my rope to Bran and take a lamp for the night", "I offer my rope to Bran and buy a lamp for the road",
                  "I give Bran my rope for the road and buy a lamp", "I trade my rope to Bran, then get a lamp for later",
                  "I sell Bran my rope and buy a lamp"):
-        assert swap([sold, got], line, scene) is None, line
+        assert swap({}, [sold, got], line, scene) is None, line
     for line in ("I trade my rope for a lamp", "I'll give you my rope for that lamp", "Take my rope for the old lamp?",
                  "I sell nothing; I swap Bran my rope for a lamp and leave", "I offer Bran the rope, and the fee, for a lamp"):
-        made = swap([sold, got], line, scene)
+        made = swap({}, [sold, got], line, scene)
+        assert made is not None and (made.target_id, made.slots.swap) == ("offer:lamp", "item:rope"), line
+    # The second review: a price is no thing given in return, and the thing wanted may stand first.
+    for line in ("I trade my rope to Bran for 5 silver and buy a lamp", "I trade my rope to Bran for a few coppers, then buy a lamp",
+                 "I give Bran my rope for ten marks and buy a lamp", "I offer my rope for sale to Bran and buy a lamp",
+                 "I offer Bran my rope for what it will fetch and buy a lamp", "I offer Bran my rope and I'd like a lamp for Mira",
+                 "I trade Bran my rope for a fair price and order a lamp", "I give Bran my rope for as much as he'll pay, then I buy a lamp",
+                 "I give Bran my rope for 5 and buy a lamp"):
+        assert swap({}, [sold, got], line, scene) is None, line
+    for line in ("I'll take the lamp for my rope", "Give me an old lamp for my rope", "Trade me a lamp for this rope",
+                 "I trade my rope to Bran for a light for the night", "I trade Bran my rope for a night's lodging",
+                 "I offer my rope for a hot supper", "I give Bran my rope for something to eat", "I trade Bran my rope for a silver ring"):
+        made = swap({}, [sold, got], line, scene)
         assert made is not None and (made.target_id, made.slots.swap) == ("offer:lamp", "item:rope"), line
     # The model's own mark of a second act decides nothing here: two acts stay two, and a real swap stays one.
     marked = ('{"readings": [{"family": "sell", "target_id": "item:rope", "second_target_id": "npc:bran", "confidence": 0.7}, '

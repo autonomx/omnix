@@ -512,7 +512,8 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     from app.apps.rpg.session.turn.second_act import with_second
 
     answers: list[str] = []
-    return with_second(_read(document, scene, text, answers), "".join(answers), scene, text, places_to_hold(document))
+    return with_second(_read(document, scene, text, answers), "".join(answers), scene, text, places_to_hold(document),
+                       _d(_sections.simulation_state_of(document)))
 
 
 def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: list[str]) -> ModelReading:
@@ -796,7 +797,7 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
         # "What goods here could I sell for a profit in another district?" too: what any trader here could say is told.
         return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
                                                     slots=ReadingSlots(status=("caravans" if asked_of_caravans(text) else "trade",))))
-    if not foes and (told := help_asked(simulation, scene, text, sure=TRUSTED)):
+    if not foes and (told := help_asked(simulation, scene, text, sure=TRUSTED, readings=readings)):
         return ModelReading(reading=told)
     if told := fee_asked(simulation, scene, readings, text, sure=TRUSTED):
         return ModelReading(reading=told)
@@ -868,7 +869,7 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
     if offered := wanted_unsold(simulation, readings, text, here):
         return ModelReading(reading=offered)
     readings = standing(readings, here, line_asks=line_asks)
-    decided = ModelReading(reading=exchange) if (exchange := swap(readings, text, scene)) else decide(
+    decided = ModelReading(reading=exchange) if (exchange := swap(simulation, readings, text, scene)) else decide(
         all_at_once(fed_first(by_price(weapon_first(on_the_way(
             slept_rough(readings, text), text, sure=TRUSTED), text, simulation), text, simulation),
                               text), text, sure=TRUSTED))

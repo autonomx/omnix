@@ -103,6 +103,16 @@ def test_a_guard_who_is_held_with_nobody_beside_her_says_once_that_nobody_is_gua
         assert not [line for line in play.do("end_turn").lines if "can't get to" in line]
 
 
+def test_a_guard_sent_at_a_foe_and_then_held_is_said_to_be_held() -> None:
+    """The second review: her turn was lost, and nothing said why."""
+    play = _fight(ROOM, (2, 4), {MIRA: {"cell": (12, 4), "role": FRONT}}, (3, 4))
+    _say(play, MIRA, "guard")
+    _say(play, MIRA, "strike", target=T1)
+    assert afflictions.land(play.combat, MIRA, "pinned", source_id=T1) == "landed"
+    turn = play.do("end_turn")
+    assert [line for line in turn.lines if "Mira" in line and "pinned" in line], turn.lines
+
+
 def test_one_who_is_no_fighter_strikes_while_told_to_guard_or_to_hold_a_place() -> None:
     """The build's review: "will guard you, and strikes whoever attacks you" was said of a baker who never struck."""
     idle = _fight(ROOM, (4, 4), {MIRA: {"cell": (5, 4), "role": BACK}}, (6, 4))

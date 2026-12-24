@@ -252,8 +252,8 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
 
 def _kept_from_ward(combat: Mapping[str, Any], actor: Mapping[str, Any], actor_id: str, ground: Any) -> bool:
     """Whether they were told to guard somebody they don't stand beside, and it wasn't said yet that they can't."""
-    ward = _s(actor.get("guards"))
-    return bool(actor.get("ordered_guard") and ward and ground is not None and _s(actor.get("no_guard")) != ward
+    ward = _s(actor.get("guards"))  # (sent at a foe since, they strike and don't guard)
+    return bool(actor.get("ordered_guard") and ward and not actor.get("strike_at") and ground is not None and _s(actor.get("no_guard")) != ward
                 and distance.in_the_fight(participant(dict(combat), ward))
                 and not ground.beside(ground.body(combat, actor_id), ground.body(combat, ward)))
 

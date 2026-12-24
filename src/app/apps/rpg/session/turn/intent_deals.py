@@ -4,6 +4,7 @@ by ``session/turn/intent.py`` between the model's readings and the choice among 
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -78,36 +79,60 @@ def of_seller(simulation: dict[str, Any], scene: SceneView, reading: IntentCandi
 _DEALS = re.compile(r"\b(?:trade|swap|exchange|barter|take|give|offer)\b", re.I)
 _FOR = re.compile(r"\bfor\b", re.I)
 _NEXT_ACT = re.compile(  # between the deal's verb and "for" another thing begins: the "for" is that one's
-    r"(?:\band\b|\bthen\b|[,;.!?])\s*(?:then\s+|i(?:'ll| will)?\s+)*(?:buy|purchase|take|get|grab|order|pay|ask|look|search|wait|go|"
-    r"head|leave|eat|drink|rent|hire|pick|sleep|rest|walk|use|sell|talk|speak|call|reach|hunt|settle|spend|stay)\b", re.I)
-_NOT_A_THING = re.compile(r"\b(?:road|journey|trip|way|walk|ride|trouble|help|now|later|free|nothing|good|luck|safekeeping|tonight|"
-                          r"today|tomorrow|evening|morning|supper|dinner|lunch|breakfast|me|us|myself|him|her|them)\b", re.I)
+    r"\bthen\b|(?:\band\b|[,;.!?])\s*(?:(?:please|also|i(?:'ll|\u2019ll| will)?)\s+)*(?:buy|purchase|take|get|grab|order|pay|ask|look|"
+    r"search|wait|go|head|leave|eat|drink|rent|hire|pick|sleep|rest|walk|use|sell|talk|speak|call|reach|hunt|settle|spend|stay|want|need|"
+    r"have|bring me|i(?:'d|\u2019d| would) like|(?:could|can|may) i)\b", re.I)
+# What follows "for" up to where the phrase ends, and what in it is no thing given in return: a price, a use or a time.
+_PHRASE_ENDS = re.compile(r"[,;.!?]|\b(?:and|or|to|from|with|at|in|on|by|for|if|when|so)\b", re.I)
+_NOT_A_THING = re.compile(
+    r"\b(?:road|journey|trip|trouble|safekeeping|luck)\b|\b(?:way|walk|ride|help|later|nothing|me|us|myself|him|her|them|sale|selling|"
+    r"(?:what|as much|whatever)(?:ever)?|silvers?|golds?|coppers|marks|crowns|credits|pence|shillings|pieces|bucks)\s*$|"
+    r"^\s*(?:now|free|good|tonight|today|tomorrow|(?:the |this )?(?:evening|morning)|what|as much|whatever|\d+)\b", re.I)
+_NAMES_MOST = 7  # how many words after "for" may still name the thing got
 
 
-def _one_deal(scene: SceneView, given: str, got: str, text: str) -> bool:
-    """Whether "for" joins the two things: what comes straight after it is the thing got, or the thing given stands
-    before it and no word of a use or a time after. "I sell my knife to Pell and take a room for the night" is two acts."""
+def _no_thing(simulation: Mapping[str, Any], scene: SceneView, after: str) -> bool:
+    """Whether what follows "for" is a price, a time, a use or a person, and no thing given in return."""
+    from app.apps.rpg.rules.economy.currency import coin_words_pattern
+
+    phrase = re.sub(r"\b\w+['\u2019]s(?=\s+\w)", " ", _PHRASE_ENDS.split(after, maxsplit=1)[0])  # "a night's lodging" is a thing
+    said = f" {_words(phrase)} "
+    return not said.strip() or bool(_NO_THING.search(phrase) or _NOT_A_THING.search(phrase) or re.search(
+        rf"\b(?:{coin_words_pattern(_sections.world_model_of(simulation))})s?\s*$", phrase, re.I)) or any(
+        _named_in(person, said) for person in scene.of("person"))
+
+
+def _one_deal(simulation: Mapping[str, Any], scene: SceneView, given: str, got: str, text: str) -> bool:
+    """Whether "for" joins the two things: what comes straight after it is the thing got; or the thing given stands
+    before it and what follows is a thing, not a price, a use or a time; or the thing got stands before it and the thing
+    given comes straight after. "I sell my knife to Pell and take a room for the night" is two acts."""
     what_is_given, what_is_got = scene.entity(given), scene.entity(got)
+
+    def names(entity: Any, words: str) -> bool:
+        return entity is not None and _named_in(entity, f" {words} ")
+
     for deal in _DEALS.finditer(text):
         for joint in _FOR.finditer(text, deal.end()):
             before = text[deal.end():joint.start()]
-            after = " ".join(_words(_NEXT_ACT.split(text[joint.end():], maxsplit=1)[0]).split()[:7])
             if _NEXT_ACT.search(before):
                 break
-            if what_is_got is not None and _named_in(what_is_got, f" {after} "):
+            after = _NEXT_ACT.split(text[joint.end():], maxsplit=1)[0]
+            said, straight = _words(before), " ".join(_words(after).split()[:_NAMES_MOST])
+            if names(what_is_got, straight) or names(what_is_got, said) and names(what_is_given, straight):
                 return True
-            if what_is_given is not None and _named_in(what_is_given, f" {_words(before)} ") and not (
-                    _NO_THING.search(after) or _NOT_A_THING.search(after)):
-                return True
+            if names(what_is_given, said):
+                if not _no_thing(simulation, scene, after):
+                    return True
+                break  # it was given for a price, or for later: a "for" after that is another matter's
     return False
 
 
-def swap(readings: list[IntentCandidate], text: str, scene: SceneView) -> IntentCandidate | None:
+def swap(simulation: Mapping[str, Any], readings: list[IntentCandidate], text: str, scene: SceneView) -> IntentCandidate | None:
     """"I trade my rain cloak to Pell for a stim patch" is one deal, read as a sale and a purchase and asked back
     which: the purchase, with what is given for it (``rules/economy/trade.swap``). None when the line is no swap."""
     given = next((row for row in readings if row.family == "sell" and row.target_id and not row.asks), None)
     got = next((row for row in readings if row.family == "buy" and row.target_id and not row.asks), None)
-    if given is None or got is None or not _one_deal(scene, given.target_id or "", got.target_id or "", text):
+    if given is None or got is None or not _one_deal(simulation, scene, given.target_id or "", got.target_id or "", text):
         return None
     return replace(got, second_target_id=got.second_target_id or given.second_target_id,
                    confidence=max(TRUSTED, given.confidence, got.confidence),
