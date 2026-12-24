@@ -242,7 +242,9 @@ def test_a_companion_who_walks_is_stepped_in_for_from_where_they_are_by_then() -
     """The blow drawn by a walk is judged where the walker stands as it falls, and not where they set out."""
     away = ((4, 4), (5, 3), (6, 3), (7, 3), (8, 3), (9, 3), (10, 3))  # past the foe, five squares from the hero by then
     past = ((9, 4), (8, 4), (7, 4), (6, 4), (5, 5), (4, 5))  # struck at right beside the hero
-    for hero, foe, path, taker in (((3, 4), (7, 4), away, MIRA), ((5, 4), (7, 3), past, "player")):
+    through = ((6, 4), (5, 4), (4, 4), (3, 4))  # struck at in the hero's own square
+    for hero, foe, path, taker in (((3, 4), (7, 4), away, MIRA), ((5, 4), (7, 3), past, "player"),
+                                   ((5, 4), (6, 3), through, "player")):
         play = _fight(ROOM, hero, {MIRA: {"cell": path[0], "role": FRONT, "hp": 400, "max_hp": 400}}, foe, foe=SHARP)
         _gifted(play.document, "step_between")
         play.field.read(play.combat)
@@ -358,6 +360,8 @@ def test_no_marks_are_kept_for_a_hero_without_the_perk() -> None:
 def test_a_perk_bought_in_the_middle_of_a_fight_reads_what_was_tried() -> None:
     play = _play({**SURE, "defense": 45}, count=2)
     blows.strike(_sim(play), play.combat, {}, "player", ONE)
+    # A line of the log that names a foe but is no blow, such as a walk towards it, tried nothing.
+    play.combat["combat_log"].append({"actor_id": "player", "target_id": TWO, "action": "move"})
     _gifted(play.document, "fresh_foe")
     assert not _edge(play) and _edge(play, TWO)
 

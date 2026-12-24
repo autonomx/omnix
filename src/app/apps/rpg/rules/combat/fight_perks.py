@@ -76,7 +76,7 @@ def enter(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
     if not combat.get(WATCHED):
         combat[WATCHED] = True
         for entry in map(_d, _l(combat.get("combat_log"))):
-            if _s(entry.get("actor_id")) == "player" and not entry.get("power") and not entry.get("bomb"):
+            if _s(entry.get("actor_id")) == "player" and "hit" in entry and not entry.get("power") and not entry.get("bomb"):
                 tried(combat, _s(entry.get("target_id")))
 
 

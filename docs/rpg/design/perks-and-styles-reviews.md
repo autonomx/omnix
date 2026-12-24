@@ -207,3 +207,36 @@ trees' own tests (4.5).
 
 **What no reviewer checked:** how often the model reads one request in two ways, the balance, how long World Forge's
 larger answers get, and when a structured provider gets the strict schema. These need the gates or a build.
+
+## The build, 2026-12-24
+
+All seven steps, on branch `rpg-perks`. One Claude agent read the finished code against the plan. It ran small unit
+tests and its own small scripts, and changed nothing.
+
+**Round 1.** Verdict: not satisfied. All eight findings were taken.
+
+| Review point | What was done |
+|---|---|
+| F1. A companion who walks past foes was judged by where the walk began, so the hero, or a guard, could take a blow from too far off, or miss one beside them | `walking.goes` reads the ground again before each blow a step draws |
+| F2. The whole way to a rank left out its level and the practice still to earn | The growth view gives both |
+| F3, F5. A power the weapon carries and a thrown bomb got a first blow's advantage, or used it up | One test decides both the advantage and the mark. The plan's sentence names both cases |
+| F4. When a working's roll and its use teach one skill, one of the two lessons was lost | The second is worked out from the first |
+| F6. Aurelia's "Eyes on Me" promised a taunt that no rule keeps | It is Ringing Steel, and its words say what it does |
+| F7, F8. Small faults in the growth view: a change wasn't read out, and a mastery wasn't called one | Mended |
+
+**Round 2.** Verdict: satisfied, with nothing blocking or major open. It closed the eight points, read the merge with
+fight tactics again, and raised two minor points and three nits.
+
+| Review point | What was done |
+|---|---|
+| R1, minor. The balance run compared one mean for each style, which can hide a gap in fights with companions, and didn't judge the win-rate bands | It judges each level and party size, and flags a style that leaves the bands where a hero without perks is inside them |
+| R2, minor. Rounds in an early fight weren't measured, and the numbers weren't written down | A table for level 2 (`early`). The numbers are in the plan's section 13 |
+| R3, nit. A perk bought in the middle of a fight took a walk towards a foe for a blow at it | Only blows are read. It can't happen in play today, since growing in a fight is refused |
+| R4, nit. A companion passing through the hero's own square didn't count as beside them | They do |
+| R5, nit. `press_on` hardly moves the run, and `keep_hold` can't: its hero never holds a working | The script says so |
+
+No reviewer has read the fixes to round 2, or what the World Forge runs led to: clearer words in its prompt and in two of
+the checker's messages.
+
+**What it didn't check:** database, playthrough, golden and model gates, the web tests, and the merge's tests, docs and
+web files.

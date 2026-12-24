@@ -246,7 +246,7 @@ def _check_skill_row(row: Mapping[str, Any], errors: list[str], has_power: bool)
     if role not in SKILL_ROLES:
         errors.append(f"{where}: role must be one of {', '.join(SKILL_ROLES)}")
     if role == "weapon" and not _words(row.get("words")):
-        errors.append(f"{where}: a weapon skill lists the weapon words it covers")
+        errors.append(f"{where}: a weapon skill lists the weapon words it covers, under words")
     if role == "check":
         checks = [_s(item) for item in _l(row.get("checks"))]
         if not checks or any(kind not in CHECK_KINDS for kind in checks):
@@ -284,7 +284,7 @@ def _check_skill_row(row: Mapping[str, Any], errors: list[str], has_power: bool)
             if name == "check" and role != "check":
                 errors.append(f"{where}: check is a check skill's effect")
             if name == "pool" and _s(row.get("pool")) not in {"stamina", "power"}:
-                errors.append(f"{where}: a pool effect names the skill's pool (stamina or power)")
+                errors.append(f"{where}: a pool effect needs the skill's own pool, under pool (stamina or power)")
             totals[name] = totals.get(name, 0) + amount
     for name, total in totals.items():
         if total > RANK_EFFECTS[name][2]:
