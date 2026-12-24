@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.rules.combat import foe_powers
 from app.apps.rpg.rules.combat.runtime_core import living_party_ids
 from app.apps.rpg.world.map_effective_geometry import effective_terrain_rule
 from app.apps.rpg.world.map_grid_contracts import GridPoint
@@ -91,7 +92,8 @@ class TacticalMembers(TacticalEntry):
 
     def part(self, combat: Mapping[str, Any], actor: str, way: Way, most: int) -> tuple[tuple[GridPoint, ...], int]:
         """As much of a way as ``most`` pays for, ending on nobody's square, and what that much costs."""
-        taken = {cell for other, body in self.bodies(combat).items() if other != actor for cell in body} | {self.hero}
+        taken = {cell for other, body in self.bodies(combat).items() if other != actor for cell in body} | {
+            self.hero, *foe_powers.locked(combat, actor)}
         spent, end = [0], 0
         for number, cell in enumerate(way.path[1:], 1):
             spent.append(spent[-1] + self.price(cell))
@@ -131,6 +133,16 @@ class TacticalMembers(TacticalEntry):
     def joined(self, combat: Mapping[str, Any], actor: str, other: str) -> bool:
         """Whether one can be got to from another over the ground, whoever stands on it."""
         return self._joined(self.body(combat, actor), self.body(combat, other))
+
+    # -- squares something breaks over soon (section 11) -----------------------------------------------------------------
+    def out_of_locked(self, combat: Mapping[str, Any], actor: str, most: int) -> Way | None:
+        """Somebody's cheapest way, for ``most`` points, out of squares that something breaks over soon; one that leaves
+        nobody's reach before one that does. ``None`` when they stand in none, stay for an order, or can't get out."""
+        at, locked = self._at(combat, actor), foe_powers.locked(combat, actor)
+        if at is None or locked.isdisjoint(self.body(combat, actor)):
+            return None
+        ways = (self.ways_of(combat, actor, most=most, unstruck=unstruck) for unstruck in (True, False))
+        return next((way for found in ways if (way := self._cheapest(found, (cell for cell in found if cell != at)))), None)
 
     # -- a square of their own -----------------------------------------------------------------------------------------
     def far_from_foes(self, combat: Mapping[str, Any], actor: str, most: int, *, unstruck: bool) -> Way | None:

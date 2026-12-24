@@ -1,8 +1,8 @@
 """A companion's powers in a fight (docs/rpg/design/powers.md, section 8): which they use by themselves at the start of
 their turn, or by the hero's order, on whom, and what comes of it. One a turn, each once in a fight (``powers_used`` on
 their row), paid for in points; what an area catches goes by who stands beside whom. On the map (``ground``) a power goes
-as far as its range and their sight from the square they stand on (fight-tactics.md, 8); who walks for one is
-``members``'.
+as far as its range and their sight from the square they stand on (fight-tactics.md, 8), and an area by its squares
+(11); who walks for one is ``members``'.
 
 What they may have is ``rules/party/member_powers``'; the blow is the fight's own (``blows``)."""
 from __future__ import annotations
@@ -22,6 +22,7 @@ from app.apps.rpg.rules.combat.tactics import HURT_SHARE, guard_of, most_hurt
 from app.apps.rpg.rules.party import member_powers
 from app.apps.rpg.rules.powers import harm, risk, things
 from app.apps.rpg.rules.powers.blow import PowerBlow
+from app.apps.rpg.rules.powers.contract import Power
 
 PAID = "companions_paid"  # on the fight, only while a command is worked out: the changes their powers made
 BREAKS = ("silenced", "stunned")  # what stops a power being prepared (powers.md, 7)
@@ -112,7 +113,17 @@ def can_strike(combat: Mapping[str, Any], actor_id: str, target_id: str, use: Us
         return False
     if out_of_range(combat, actor_id, target_id, use, ground):
         return False
+    if power.area and ground is not None and distance.on_the_grid(combat):
+        caught = _caught(combat, ground, actor_id, target_id, power)
+        if caught.ours or target_id not in caught.struck:
+            return False
     return not power.harm or harm.stance(foe, power.harm) != "untouched"
+
+
+def _caught(combat: Mapping[str, Any], ground: Any, actor_id: str, target_id: str, power: Power) -> areas.Caught:
+    """Whom an area of theirs takes: on the map whoever stands in its squares, and it is never used on one of their own
+    (fight-tactics.md, 11)."""
+    return areas.caught(combat, ground if distance.on_the_grid(combat) else None, power, target_id, user=actor_id)
 
 
 def weakens(combat: Mapping[str, Any], target_id: str, use: Use) -> bool:
@@ -152,7 +163,7 @@ def _by_themselves(combat: Mapping[str, Any], actor_id: str, role: str, target_i
     for use in strikes:
         power = use.effect.power
         if power and power.area and target_id in foes and can_strike(combat, actor_id, target_id, use, ground):
-            if len(areas.caught(combat, None, power, target_id, user=actor_id).struck) >= 2:
+            if len(_caught(combat, ground, actor_id, target_id, power).struck) >= 2:
                 yield use, target_id
     for use in strikes:
         if use.effect.power and not use.effect.power.area:
@@ -271,7 +282,7 @@ def _let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
              target_id: str, use: Use, blows: list[dict[str, Any]], after: Callable[[], str], ground: Any = None) -> str:
     power = use.effect.power
     assert power is not None
-    caught = areas.caught(combat, None, power, target_id, user=actor_id) if power.area else areas.Caught(aimed=target_id)
+    caught = _caught(combat, ground, actor_id, target_id, power) if power.area else areas.Caught(aimed=target_id)
     low, high = member_power_dice(simulation, actor_id)
     terms = [rolls.term("Accuracy", member_accuracy(simulation, actor_id))]
     first = True

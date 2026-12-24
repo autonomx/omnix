@@ -178,7 +178,7 @@ export function RpgGridKey({ palette, tactical }: { palette: RpgGridTerrainRule[
             <li><span className="rpg-grid-portal-key" aria-hidden="true">⚔1</span>How many foes strike as you go</li>
           </>
         ) : null}
-        {tactical.gathering?.length ? <li><i className="rpg-grid-swatch rpg-grid-swatch-threatened" aria-hidden="true" />Struck when a foe's power is let loose</li> : null}
+        {tactical.locked?.length ? <li><i className="rpg-grid-swatch rpg-grid-swatch-threatened" aria-hidden="true" />Struck when a gathered power is let loose</li> : null}
         <li><i className="rpg-grid-swatch rpg-grid-swatch-remembered" aria-hidden="true" />Seen before, not in view</li>
         <li><i className="rpg-grid-swatch rpg-grid-swatch-unknown" aria-hidden="true" />Unexplored</li>
         <li><span className="rpg-grid-portal-key" aria-hidden="true">⇲</span>Exit to another map</li>

@@ -104,9 +104,10 @@ def _suffered(simulation: Mapping[str, Any], combat: dict[str, Any], blows: list
         actor["status"] = "defeated"
         if actor_id == "player":
             held_abilities.lose_hold(combat, "downed")
-    elif _s(actor.get("side")) == "enemy":
-        foe_powers.hurt(combat, actor_id, before - after)
-        phase_entered(simulation, combat, actor_id)
+    else:
+        foe_powers.hurt(combat, actor_id, before - after)  # whoever prepares a power, on either side (section 11)
+        if _s(actor.get("side")) == "enemy":
+            phase_entered(simulation, combat, actor_id)
     blows.extend(nerve.tested(combat))
     return settle(combat)
 

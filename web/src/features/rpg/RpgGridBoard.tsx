@@ -23,12 +23,17 @@ interface CellsProps {
   reachable: ReadonlyMap<string, RpgGridSquare>;
   /** The squares the chosen companion may be sent to hold. */
   holdable: ReadonlySet<string>;
+  /** Where the area being aimed may be put, and what it would take of the squares from the one pointed at or chosen. */
+  spots: { has: (key: string) => boolean };
+  covered: ReadonlySet<string>;
   threatened: ReadonlyMap<string, string>;
   selectedKey: string;
   onCell?: (point: RpgGridPoint) => void;
   /** A double click on a square the hero can walk to. */
   onWalk?: (point: RpgGridPoint) => void;
   onHover?: (cell: RpgGridCell) => void;
+  /** While something is aimed: the square the pointer is over. */
+  onPoint?: (key: string) => void;
 }
 
 function squarePointer(square: RpgGridSquare | undefined): { onPointerEnter?: (event: PointerEvent) => void; onPointerLeave?: () => void } {
@@ -37,7 +42,7 @@ function squarePointer(square: RpgGridSquare | undefined): { onPointerEnter?: (e
   return { onPointerEnter, onPointerLeave } as ReturnType<typeof squarePointer>;
 }
 
-export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, threatened, selectedKey, onCell, onWalk, onHover }: CellsProps) {
+export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, spots, covered, threatened, selectedKey, onCell, onWalk, onHover, onPoint }: CellsProps) {
   return cells.flat().map((cell) => {
     const key = cellKey(cell.point);
     const family = terrainFamily(cell.terrain);
@@ -50,14 +55,15 @@ export function RpgGridCells({ cells, drawn, thingAt, reachable, holdable, threa
       <g key={key} transform={`translate(${cell.point[0] * CELL} ${cell.point[1] * CELL})`}
         className="rpg-grid-cell" data-cell={key}
         onClick={onCell ? () => onCell(cell.point) : undefined}
-        {...(onHover ? { onPointerEnter: () => onHover(cell) } : squarePointer(square))}
+        {...(onPoint ? { onPointerEnter: () => onPoint(key) } : onHover ? { onPointerEnter: () => onHover(cell) } : squarePointer(square))}
         onDoubleClick={square && onWalk ? () => onWalk(cell.point) : undefined}>
         {thing ? <title>{thing.label}</title> : null}
         <rect width={CELL} height={CELL} className={terrainClass}
           fill={!drawn && family === 'unknown' ? 'url(#rpg-grid-unknown)' : undefined} />
         {cell.terrain && !cell.visible ? <rect width={CELL} height={CELL} className={drawn ? 'rpg-grid-remembered-over' : 'rpg-grid-remembered'} /> : null}
         {cell.zone && !drawn ? <rect width={CELL} height={CELL} className="rpg-grid-zone" /> : null}
-        {holdable.has(key) ? <rect x={3} y={3} width={CELL - 6} height={CELL - 6} rx={6} className="rpg-grid-hold" /> : null}
+        {holdable.has(key) || spots.has(key) ? <rect x={3} y={3} width={CELL - 6} height={CELL - 6} rx={6} className="rpg-grid-hold" /> : null}
+        {covered.has(key) ? <rect x={1} y={1} width={CELL - 2} height={CELL - 2} className="rpg-grid-covered" /> : null}
         {square ? (
           <rect x={3} y={3} width={CELL - 6} height={CELL - 6} rx={6}
             className={`rpg-grid-reachable${square.strikes ? ' rpg-grid-strikes' : ''}`} />

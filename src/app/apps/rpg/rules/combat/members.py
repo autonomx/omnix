@@ -1,5 +1,6 @@
-"""A companion's turn in a fight on the map (docs/rpg/design/fight-tactics.md, 4, 5 and 8): where they go, by the hero's
-order or else by their role, the power they use on the way, and their blows.
+"""A companion's turn in a fight on the map (docs/rpg/design/fight-tactics.md, 4, 5, 8 and 11): out of what is about to
+break over them, then where they go, by the hero's order or else by their role, the power they use on the way, and their
+blows.
 
 Whom a role strikes is ``tactics``', the ways are the ground's (``world/tactical_members.py``), a power is
 ``companion_powers``'. In a text fight nobody stands anywhere, and ``others`` plays their turn as it always has."""
@@ -139,6 +140,10 @@ def turn(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict
 
 
 def _played(play: _Turn) -> None:
+    if not play.pinned:  # out of what is about to break over them, before anything else (section 11)
+        play.goes(play.ground.out_of_locked(play.combat, play.actor_id, play.left), how="out")
+    if play.over:
+        return
     row, sent = play.row, _s(play.row.get("strike_at"))
     order = _d(row.get("power_order"))
     asked = companion_powers.ordered(play.simulation, play.combat, play.actor_id) if order else None

@@ -62,15 +62,27 @@ class RpgGridPower(TypedDict):
     wants: str
 
 
+class RpgGridAimSquare(TypedDict):
+    """A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would
+    catch in words, and who of the hero's own side is among them."""
+
+    cell: GridCell
+    covers: list[GridCell]
+    catches: str
+    party: list[str]
+
+
 class RpgGridAim(TypedDict):
-    """Where the power being aimed may go: whom it reaches."""
+    """Where the power being aimed may go: whom it reaches, or the squares it may be put on. An area aimed at a foe has
+    both: the squares are the foe's own."""
 
     power: str
     reaches: list[str]
+    squares: list[RpgGridAimSquare]
 
 
-class RpgGridGathering(TypedDict):
-    """What somebody gathers, and the squares of it that the hero sees."""
+class RpgGridLocked(TypedDict):
+    """What somebody gathers, and the squares of it that the hero sees: whoever stands in them when it comes is struck."""
 
     actor_id: str
     name: str
@@ -102,7 +114,7 @@ class RpgGridTacticalBody(_PointsFrom, total=False):
     hostile_actor_ids: list[str]
     ally_actor_ids: list[str]
     beside: list[str]
-    gathering: list[RpgGridGathering]
+    locked: list[RpgGridLocked]
     squares: list[RpgGridSquareBody]
     targets: list[str]
     party: list[RpgGridPartyMember]

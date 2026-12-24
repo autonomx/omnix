@@ -87,7 +87,7 @@ def test_the_grid_marks_whom_a_mending_reaches() -> None:
     assert [(row["name"], row["wants"]) for row in shown["powers"]] == [("Mend", "somebody")] and "aim" not in shown
     key = shown["powers"][0]["id"]
     aim = aims.on_the_grid(document, play.field, every, key)["aim"]
-    assert aim == {"power": key, "reaches": [play.field.hero_id, MIRA]}
+    assert aim == {"power": key, "squares": [], "reaches": [play.field.hero_id, MIRA]}
     assert aims.on_the_grid(document, play.field, every - {(5, 4)}, key)["aim"]["reaches"] == [play.field.hero_id]
     assert "aim" not in aims.on_the_grid(document, play.field, every, "ability:none-of-theirs")
     play.combat["hero_turn"]["points_left"] = 0

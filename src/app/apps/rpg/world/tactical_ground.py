@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import distance, foe_powers, points
 from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
 from app.apps.rpg.world.map_effective_geometry import effective_is_walkable, effective_movement_cost
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, GridPoint
@@ -314,8 +314,9 @@ class TacticalGround:
         return found
 
     def ways_of(self, combat: Mapping[str, Any], actor: str, *, most: int | None = None, unstruck: bool = False) -> Ways:
-        """Somebody's ways from where they stand: through their own side's people, never through the other side's or a
-        bystander. ``unstruck``: only over steps that take them out of nobody's reach (section 5)."""
+        """Somebody's ways from where they stand: through their own side's people and the squares something breaks over
+        soon (section 11), never through the other side's or a bystander. ``unstruck``: only over steps that take them
+        out of nobody's reach (section 5)."""
         bodies = self.bodies(combat)
         foe = distance.is_foe(combat, actor)
         against = {cell for other, body in bodies.items() if distance.is_foe(combat, other) != foe for cell in body}
@@ -342,7 +343,8 @@ class TacticalGround:
 
             def may(cell: GridPoint, to: GridPoint) -> bool:
                 return by(cell) <= by(to)
-        found = self.ways(start, against | self.bystanders(), held=own, most=most, may=may, size=size)
+        held = own | foe_powers.locked(combat, actor)
+        found = self.ways(start, against | self.bystanders(), held=held, most=most, may=may, size=size)
         return found if not pace else replace(found, found={
             cell: (distance.paced(pace, cost), before) for cell, (cost, before) in found.found.items()})
 
@@ -377,7 +379,7 @@ class TacticalGround:
                 if to not in found and to not in shut and not any(corner in shut for corner in corners):
                     heapq.heappush(frontier, (cost + price, walked, py, px, sy, sx, length + far, to, cell))
         return Ways(upright.start, {cell: (distance.paced(pace, cost), before) for cell, (cost, before) in found.items()},
-                    frozenset(own), upright, stoops)
+                    frozenset(own | foe_powers.locked(combat, actor)), upright, stoops)
 
     def _unpaced(self, combat: Mapping[str, Any], actor: str, upright: Ways) -> dict[GridPoint, int]:
         """What each place costs by its squares alone: pace is reckoned once, over the whole way."""

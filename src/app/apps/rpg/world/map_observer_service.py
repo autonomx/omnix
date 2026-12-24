@@ -114,10 +114,10 @@ def _shown(turn: dict[str, Any], projection: dict[str, Any], definition: GridMap
     shown = _with_foes(projection, definition, snapshot, simulation, runtime)
     tactical = turn["tactical"]
     visible = {tuple(cell) for cell in projection.get("visible_cells") or ()}
-    if tactical.get("gathering"):  # of what somebody gathers, the squares the hero sees
+    if tactical.get("locked"):  # of what somebody gathers, the squares the hero sees
         seen = [{**power, "cells": [cell for cell in power["cells"] if tuple(cell) in visible]}
-                for power in tactical["gathering"]]
-        tactical = {**tactical, "gathering": [power for power in seen if power["cells"]]}
+                for power in tactical["locked"]]
+        tactical = {**tactical, "locked": [power for power in seen if power["cells"]]}
         turn = {**turn, "tactical": tactical}
     if tactical.get("your_turn") and not tactical["off_grid"]:
         combat = simulation["combat_state"]

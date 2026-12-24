@@ -529,7 +529,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
     if mechanic == "let_go":
         return let_go(session, planned.target_id)
     if mechanic == "ability":
-        return _ability(planned, session, simulation)
+        return _ability(planned, session, simulation, text)
     if mechanic == "wayside":  # the hero's choice about the encounter on the road (rules/wayside.py, encounters.md)
         from app.apps.rpg.rules import wayside
 

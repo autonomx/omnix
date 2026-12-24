@@ -42,6 +42,7 @@ class PlannedAction(BaseModel):
     slots: ReadingSlots = NO_SLOTS  # what the rules need of the line besides its target (EV-9)
     confirmed: bool = False  # the player went on when asked first (needs.md): set only by a card or the map, never the model
     leaving: tuple[str, ...] = ()  # the foes the player was told would strike as the hero leaves them: set only by a card
+    catching: tuple[str, ...] = ()  # those of their own the player was told an area would catch: set only by a card
     for_journey: str = ""  # a buy that stocks up for the road to this place (needs.md): set only by a card
     # Going in where the hero may not be (crime-and-law.md, 6): openly (a card's "go in anyway") or sneaking (a card,
     # or a line that says to sneak in); unset, the travel asks first.

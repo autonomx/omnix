@@ -19027,7 +19027,7 @@
       },
       "CreaturePhase": {
         "additionalProperties": false,
-        "description": "A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its\nweakness bare; ``told`` is said when it begins.",
+        "description": "A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its\nweakness bare; ``told`` is said when it begins. It may fight another way from then on (fight-tactics.md, 6); what it\ndoesn't name stays.",
         "properties": {
           "at": {
             "exclusiveMaximum": 1,
@@ -19058,6 +19058,58 @@
             "default": false,
             "title": "Exposes Weakness",
             "type": "boolean"
+          },
+          "moves": {
+            "anyOf": [
+              {
+                "enum": [
+                  "press",
+                  "surround",
+                  "hold",
+                  "keep_away"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moves"
+          },
+          "pace": {
+            "anyOf": [
+              {
+                "enum": [
+                  "slow",
+                  "ordinary",
+                  "quick"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace"
+          },
+          "tactics": {
+            "anyOf": [
+              {
+                "enum": [
+                  "nearest",
+                  "weakest",
+                  "caster",
+                  "protect",
+                  "pack",
+                  "avenge"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tactics"
           },
           "told": {
             "default": "",
@@ -19268,10 +19320,43 @@
             "title": "Loot",
             "type": "array"
           },
+          "moves": {
+            "anyOf": [
+              {
+                "enum": [
+                  "press",
+                  "surround",
+                  "hold",
+                  "keep_away"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moves"
+          },
           "no_escape": {
             "default": false,
             "title": "No Escape",
             "type": "boolean"
+          },
+          "pace": {
+            "anyOf": [
+              {
+                "enum": [
+                  "slow",
+                  "ordinary",
+                  "quick"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace"
           },
           "phases": {
             "default": [],
@@ -19346,6 +19431,21 @@
             ],
             "title": "Rank"
           },
+          "reach": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reach"
+          },
           "recovers": {
             "anyOf": [
               {
@@ -19401,6 +19501,22 @@
             "title": "Site Kinds",
             "type": "array"
           },
+          "size": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
           "stats": {
             "anyOf": [
               {
@@ -19410,6 +19526,25 @@
                 "type": "null"
               }
             ]
+          },
+          "tactics": {
+            "anyOf": [
+              {
+                "enum": [
+                  "nearest",
+                  "weakest",
+                  "caster",
+                  "protect",
+                  "pack",
+                  "avenge"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tactics"
           },
           "terrains": {
             "default": [],
@@ -24115,7 +24250,7 @@
       },
       "EcologyAdvanced": {
         "additionalProperties": false,
-        "description": "The record of the world's creatures (enemies.md, 8, 10 and 13b): the last champion met (``last_champion``: its\ndefinition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made\ncalm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind\n(``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a\ncount), ``drops`` (names), ``learned`` (its weakness) and ``resisted`` (materials), each added to what is kept).",
+        "description": "The record of the world's creatures (enemies.md, 8, 10 and 13b): the last champion met (``last_champion``: its\ndefinition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made\ncalm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind\n(``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a\ncount), ``drops`` (names), ``learned`` (its weakness), ``habit`` (how it fights) and ``resisted`` (materials), each\nadded to what is kept).",
         "properties": {
           "bestiary": {
             "additionalProperties": {
@@ -69864,7 +69999,7 @@
         "type": "object"
       },
       "RpgGridAim": {
-        "description": "Where the power being aimed may go: whom it reaches.",
+        "description": "Where the power being aimed may go: whom it reaches, or the squares it may be put on. An area aimed at a foe has\nboth: the squares are the foe's own.",
         "properties": {
           "power": {
             "title": "Power",
@@ -69876,13 +70011,76 @@
             },
             "title": "Reaches",
             "type": "array"
+          },
+          "squares": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridAimSquare"
+            },
+            "title": "Squares",
+            "type": "array"
           }
         },
         "required": [
           "power",
-          "reaches"
+          "reaches",
+          "squares"
         ],
         "title": "RpgGridAim",
+        "type": "object"
+      },
+      "RpgGridAimSquare": {
+        "description": "A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would\ncatch in words, and who of the hero's own side is among them.",
+        "properties": {
+          "catches": {
+            "title": "Catches",
+            "type": "string"
+          },
+          "cell": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Cell",
+            "type": "array"
+          },
+          "covers": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Covers",
+            "type": "array"
+          },
+          "party": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Party",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cell",
+          "covers",
+          "catches",
+          "party"
+        ],
+        "title": "RpgGridAimSquare",
         "type": "object"
       },
       "RpgGridAmmunition": {
@@ -69916,8 +70114,8 @@
         "title": "RpgGridAmmunition",
         "type": "object"
       },
-      "RpgGridGathering": {
-        "description": "What somebody gathers, and the squares of it that the hero sees.",
+      "RpgGridLocked": {
+        "description": "What somebody gathers, and the squares of it that the hero sees: whoever stands in them when it comes is struck.",
         "properties": {
           "actor_id": {
             "title": "Actor Id",
@@ -69950,7 +70148,7 @@
           "name",
           "cells"
         ],
-        "title": "RpgGridGathering",
+        "title": "RpgGridLocked",
         "type": "object"
       },
       "RpgGridPartyMember": {
@@ -70216,18 +70414,18 @@
             "title": "From",
             "type": "string"
           },
-          "gathering": {
-            "items": {
-              "$ref": "#/components/schemas/RpgGridGathering"
-            },
-            "title": "Gathering",
-            "type": "array"
-          },
           "hostile_actor_ids": {
             "items": {
               "type": "string"
             },
             "title": "Hostile Actor Ids",
+            "type": "array"
+          },
+          "locked": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGridLocked"
+            },
+            "title": "Locked",
             "type": "array"
           },
           "max_points": {

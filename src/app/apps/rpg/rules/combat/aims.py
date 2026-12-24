@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -40,54 +40,96 @@ def ways_to_aim(simulation: Mapping[str, Any], effect: FightEffect, ground: Any 
         return good[:FOES_SHOWN] or tried[:1]
     best = sorted(good, key=lambda aim: -_worth(aim.caught))[:1]
     if power.shape == "burst" and scene.on_map:
-        squares = sorted({cell for foe in ground.foes(combat).values() for cell in ground.burst(foe)})
-        apart = [Aim(to=cell, caught=found) for cell in squares
-                 if not (found := hero_acts.aimed(scene, "", effect, to=cell)).refused]
+        apart = _on_squares(scene, effect)
         wider = max(apart, key=lambda aim: _worth(aim.caught), default=None)
         if wider is not None and _worth(wider.caught) > max((_worth(aim.caught) for aim in best), default=0):
             best.append(wider)
     return best or tried[:1]
 
 
+def _on_squares(scene: hero_acts.Scene, effect: FightEffect) -> list[Aim]:
+    """Every square a burst could be put on to catch a foe it can touch."""
+    ground = scene.ground
+    bodies = ground.bodies(scene.combat)
+    squares = sorted({cell for foe in living_enemy_ids(scene.combat) for at in bodies.get(foe, ()) for cell in ground.burst(at)})
+    return [Aim(to=cell, caught=found) for cell in squares
+            if not (found := hero_acts.aimed(scene, "", effect, to=cell)).refused]
+
+
 def on_the_grid(document: Mapping[str, Any], ground: Any, seen: Collection[tuple[int, int]], aiming: str = "") -> dict[str, Any]:
     """What the hero's grid shows of their own powers (docs/rpg/design/fight-tactics.md, 15): each one there is something
     to aim with, that they can pay for now, and what it wants; and, for the one being aimed, whom it reaches of those in
-    the squares they see."""
+    the squares they see, or the squares it may be put on, each with what it takes and whom it catches."""
     simulation = _d(_sections.simulation_state_of(document))
-    combat, prices = _d(_sections.combat_state_of(simulation)), offers.ability_prices(document)
+    combat, prices = dict(_d(_sections.combat_state_of(simulation))), offers.ability_prices(document)
     rows = {_s(row.get("ability_id")): row for row in ability_use.known(document) if _s(row.get("ability_id")) in prices}
     effects = {key: ability_use.in_fight(row) for key, row in rows.items()}
     powers = {key: {"id": key, "name": _s(rows[key].get("name")), "price": prices[key], "wants": wants}
               for key, effect in effects.items() if not hero_turn.refusal(combat, prices[key]) and (wants := _wants(effect))}
     shown: dict[str, Any] = {"powers": list(powers.values())}
-    if aiming in powers:
-        standing = ground.standing(combat)
-        shown["aim"] = {"power": aiming, "reaches": [
+    if aiming not in powers:
+        return shown
+    effect, bodies, scene = effects[aiming], ground.bodies(combat), hero_acts.Scene(
+        simulation=simulation, combat=combat, conditions={}, ground=ground)
+    in_sight = {one for one, body in bodies.items() if not set(body).isdisjoint(seen)}
+    if not effect.aimed:  # one that mends
+        shown["aim"] = {"power": aiming, "squares": [], "reaches": [
             ground.hero_id if one == "player" else one for one in distance.for_the_hero(combat)
-            if standing.get(one) in seen and hero_acts.mendable(ground, combat, one, effects[aiming]) == ""]}
+            if one in in_sight and hero_acts.mendable(ground, combat, one, effect) == ""]}
+        return shown
+    burst = effect.power.shape == "burst"
+    ways = _on_squares(scene, effect) if burst else [
+        Aim(foe, caught=found) for foe in living_enemy_ids(combat)
+        if foe in in_sight and not (found := hero_acts.aimed(scene, foe, effect)).refused]
+    shown["aim"] = {"power": aiming, "reaches": [way.target for way in ways if way.target], "squares": [
+        spot for way in ways for spot in _spots(combat, ground, effect.power, way, bodies, in_sight, seen)]}
     return shown
 
 
+def _spots(combat: Mapping[str, Any], ground: Any, power: Power, way: Aim, bodies: Mapping[str, Collection[tuple[int, int]]],
+           in_sight: Collection[str], seen: Collection[tuple[int, int]]) -> list[dict[str, Any]]:
+    """What the grid says of the squares an area may be put on: those it would take, of the ones the hero sees, and whom
+    it would catch. A foe they don't see isn't given away: a square that catches nobody else isn't offered."""
+    if not power.area:
+        return []
+    caught = replace(way.caught, others=tuple(one for one in way.caught.others if one in in_sight or one in way.caught.ours),
+                     passed=tuple(one for one in way.caught.passed if one in in_sight),
+                     aimed=way.caught.aimed if way.caught.aimed in in_sight else "")
+    if set(caught.struck) <= set(caught.ours):
+        return []
+    cells, _middle = ground.area_of(combat, "player", power.shape, power.squares, target=way.target, to=way.to)
+    return [{"cell": list(cell), "covers": [list(one) for one in sorted(cells) if one in seen],
+             "catches": caught_words(combat, power, caught), "party": list(caught.ours)}
+            for cell in ([way.to] if way.to else sorted(bodies[way.target])) if cell in seen]
+
+
 def _wants(effect: FightEffect) -> str:
-    """What a power is aimed at on the grid: ``somebody`` it mends; "" for one the cards aim."""
+    """What a power is aimed at on the grid: ``somebody`` it mends, or a foe it goes at; a ``square`` a burst is put on;
+    "" for one the cards aim, a blow of the weapon in hand or one all around the hero."""
+    if effect.aimed and effect.power is not None and effect.power.own:
+        return {"burst": "square", "around": ""}.get(effect.power.shape, "somebody")
     return "somebody" if (effect.heal or effect.clears) and not effect.strikes and not effect.aimed else ""
 
 
 def _worth(caught: areas.Caught) -> int:
-    """How much of it lands: two for the one aimed at, one for each other."""
-    return 2 * bool(caught.aimed) + len(caught.others)
+    """How much of it lands: two for the one aimed at, one for each other; and one off for each of the hero's own side,
+    so that no choice is put before another for catching them."""
+    return 2 * bool(caught.aimed) + len(caught.others) - 2 * len(caught.ours)
 
 
 def caught_words(combat: Mapping[str, Any], power: Power, caught: areas.Caught) -> str:
-    """The line under the choice: whom an area catches, who takes half of it, and whom it does nothing to."""
+    """The line under the choice: whom an area catches, who takes half of it, whom it does nothing to, and who of the
+    hero's own side stands in it."""
     if caught.refused or not power.area:
         return ""
-    whole, half = _names(combat, caught.struck[:1] if caught.aimed else ()), _names(combat, caught.others)
+    whole = _names(combat, caught.struck[:1] if caught.aimed else ())
+    half = _names(combat, tuple(one for one in caught.others if one not in caught.ours))
     said = f"Catches {whole}" if whole else ""
     if half:
         said = f"{said}, and {half} by half" if said else f"Catches {half} by half"
     passed = _names(combat, caught.passed)
-    return f"{said}; does nothing to {passed}" if passed else said
+    said = f"{said}; does nothing to {passed}" if passed else said
+    return f"{said}; {hero_acts.standing_in_it(combat, caught.ours)}" if caught.ours else said
 
 
 def _names(combat: Mapping[str, Any], foes: tuple[str, ...]) -> str:

@@ -928,3 +928,14 @@ None of the four makes the foe harder by as much as a tenth more health does. `e
 
 It had gone over the 5 ms, and searching was the least of it. Most went into working out worn gear and the points of a level again for every blow, and into copying the fight's record at every turn of the others. All three are mended (`worn_snapshots`, `budgets.derived`, `others.advance`), and a turn is quicker than before the plan. So the searches
 of section 13 need no bound, and there is no scenario 27.
+
+**Step 7, areas.** What the note left open, and what was taken:
+
+- One of the user's own side never takes the whole of an area: half, on its middle square too, since it is never aimed at them.
+- Guards who fight beside the hero are asked about like companions. If somebody else of theirs stands in it by the time the turn runs, it asks again, and names everybody in it.
+- An area that is **laid** as the fight gets its squares isn't looked at for the foe's fellows, since it began before there were any.
+- Foes don't keep out of squares that somebody on the hero's side has locked, as nobody tells them, and the hero may walk into any. Those who come late (section 3) enter wherever their way ends, locked or not.
+- "Told to stay" is an order to hold a square, to guard somebody or to stay by them. Whoever holds to it is caught.
+- The grid's "Use a power" also aims a power at one foe and a line. A power around the hero stays with the cards, since there is nothing to choose. A square is offered only if it catches a foe the hero sees; whoever they don't see isn't given away by it.
+- Where the cards propose an area, each of the hero's own in it counts as two foes missed.
+- **A mistake found on the way:** the card "Go anyway", for walking off while foes stand beside the hero, could not be made since it came in (edge-reactions-and-sustain.md, 3.5): the turn that should ask failed instead. It is mended here, with a test.

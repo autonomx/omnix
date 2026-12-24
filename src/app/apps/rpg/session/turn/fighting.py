@@ -147,17 +147,18 @@ def _price_again(document: Mapping[str, Any], spent: Sequence[StateChange]) -> l
 
 def asks_first(session: Mapping[str, Any], turn: FightTurn, go_on: Any) -> tuple[Any, ...]:
     """The cards that answer "they will strike as you go": the same again, the foes named, or stepping clear
-    (edge-reactions-and-sustain.md, 3.5). ``go_on``: the card of the action asked about."""
-    from dataclasses import replace
-
+    (edge-reactions-and-sustain.md, 3.5); and "Mira is standing in it": the same again, with whom it would catch named
+    (fight-tactics.md, 11). ``go_on``: the card of the action asked about."""
     from app.apps.rpg.rules.combat import hero_turn
     from app.apps.rpg.session.turn.suggestions import card
 
+    if turn.catching:
+        return (go_on.model_copy(update={"action": {**go_on.action, "catching": list(turn.catching)}}),)
     if not turn.asks:
         return ()
     combat = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(session))))
     clear = () if hero_turn.acted(combat) else (card("Step clear", "I step clear of them.", "attack", fight_move="step_clear"),)
-    return (replace(go_on, action={**go_on.action, "leaving": list(turn.asks)}), *clear)
+    return (go_on.model_copy(update={"action": {**go_on.action, "leaving": list(turn.asks)}}), *clear)
 
 
 __all__ = ["asks_first", "campaign_id_of", "fought", "ground_of", "way_event"]

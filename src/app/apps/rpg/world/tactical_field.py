@@ -107,25 +107,36 @@ class TacticalField(TacticalHabits):
         cells = ((middle[0] + dx, middle[1] + dy) for dx, dy in AROUND)
         return frozenset(cell for cell in cells if self.open(cell) and self.sees(middle, cell))
 
-    def foe_area(self, combat: Mapping[str, Any], foe: str, shape: str, squares: int, *, target: str = "player"
-                 ) -> frozenset[GridPoint]:
-        """The squares a foe's area aimed at somebody covers, from where both stand now (powers.md, 7)."""
-        standing = self.standing(combat)
-        at, there = standing.get(foe), standing.get(target)
-        if at is None or there is None:
-            return frozenset()
-        return (self.burst(there) if shape == "burst" else self.about(at) if shape == "around"
-                else self.line(there, squares, start=at))
+    def area_of(self, combat: Mapping[str, Any], user: str, shape: str, squares: int, *, target: str = "",
+                to: GridPoint | None = None) -> tuple[frozenset[GridPoint], GridPoint | None]:
+        """The squares an area aimed at somebody, or a burst at the square ``to``, covers from where both stand now, and
+        a burst's middle (fight-tactics.md, 11). A body of many squares is aimed at where it is nearest its user, then
+        highest, then leftmost; a line runs from and to those of their squares that lie in one, through the target where
+        it can. Nobody's own squares are in the area about them."""
+        bodies = self.bodies(combat)
+        mine, theirs = bodies.get(user, ()), bodies.get(target, ())
+        if not mine:
+            return frozenset(), None
+        if shape == "around":
+            return frozenset(cell for at in mine for cell in self.about(at)) - set(mine), None
+        aimed = [to] if to else sorted(theirs, key=lambda cell: (min(apart(at, cell) for at in mine), cell[1], cell[0]))
+        if shape == "burst":
+            return (self.burst(aimed[0]), aimed[0]) if aimed else (frozenset(), None)
+        lines = [(at, cell, covered) for at in mine for cell in aimed
+                 if (covered := self.line(cell, squares, start=at) - set(mine))]
+        best = min(lines, key=lambda one: (one[1] not in one[2], apart(one[0], one[1]), one[1][1], one[1][0],
+                                           one[0][1], one[0][0]), default=None)
+        return best[2] if best else frozenset(), None
 
     def foe_reaches(self, combat: Mapping[str, Any], foe: str, shape: str, squares: int, *, target: str = "player") -> bool:
         """Whether a foe's power gets to somebody: they are in its range and its sight, and an area would hold them."""
-        standing = self.standing(combat)
-        at, there = standing.get(foe), standing.get(target)
-        if at is None or there is None:
+        bodies = self.bodies(combat)
+        mine, theirs = bodies.get(foe, ()), bodies.get(target, ())
+        if not mine or not theirs:
             return False
         if shape in {"one", "burst"}:
-            return self.gets_to(at, there, squares)
-        return there in self.foe_area(combat, foe, shape, squares, target=target)
+            return self.hand_reaches(mine, theirs, squares)
+        return not self.area_of(combat, foe, shape, squares, target=target)[0].isdisjoint(theirs)
 
     def reaches(self, cell: GridPoint, squares: int) -> bool:
         """Whether the hero sees an open square no farther off than that."""

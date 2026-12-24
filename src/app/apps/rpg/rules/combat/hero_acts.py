@@ -45,7 +45,7 @@ class Scene:
     turn_key: str = ""
     ground: Any = None  # the hero's map (TacticalField); None for a fight in text
     opening: bool = False  # the command opens the fight: its blow gets there
-    confirmed: tuple[str, ...] = ()  # the foes the player was told would strike as the hero leaves them
+    confirmed: tuple[str, ...] = ()  # the foes the player was told would strike, or those of their own side it would catch
     report: dict[str, Any] = field(default_factory=dict)
     rolls: list[dict[str, Any]] = field(default_factory=list)
     said: list[str] = field(default_factory=list)  # lines of the action's own, before the exchange's
@@ -56,6 +56,7 @@ class Scene:
     over: bool = False  # the hero's turn ends with this
     struck: bool = False  # a blow of the hero's was struck
     asks: tuple[str, ...] = ()  # the foes that would strike as the hero leaves them: asked first
+    catching: tuple[str, ...] = ()  # those of the hero's own side an area of theirs would catch: asked first too
 
     def did(self, entry: dict[str, Any]) -> None:
         self.report.setdefault("hero_did", []).append(entry)
@@ -438,6 +439,9 @@ def _own_power(scene: Scene, target_ref: str, effect: FightEffect, power: Power,
     refusal = aim.refused or hero_turn.refusal(combat, price)
     if refusal:
         return refusal
+    if not set(aim.ours) <= set(scene.confirmed):  # one of their own stands in it (fight-tactics.md, 11)
+        scene.catching = aim.ours
+        return f"{standing_in_it(combat, aim.ours)}. Use it anyway?"
     hero_turn.pay(combat, price)
     if not power.plain:
         hero_turn.count(combat, "striking_ability")
@@ -468,6 +472,13 @@ def _own_power(scene: Scene, target_ref: str, effect: FightEffect, power: Power,
     scene.report["aimed_at"] = aim.struck[0]
     _after(scene)
     return ""
+
+
+def standing_in_it(combat: Mapping[str, Any], ours: Sequence[str]) -> str:
+    """Who of the hero's own side stands in the squares an area would take."""
+    names = [called(combat, one) for one in ours]
+    said = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    return f"{said[:1].upper()}{said[1:]} {'is' if len(names) == 1 else 'are'} standing in it"
 
 
 def aimed(scene: Scene, target_ref: str, effect: FightEffect, *, to: tuple[int, int] | None = None) -> areas.Caught:

@@ -150,8 +150,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
         blow = {**blow, "dice": shown}
     if kind == "reaction":
         blow["reaction"] = True
-    if _s(target.get("side")) == "enemy":
-        foe_powers.struck(combat, target_id, blow)  # what it was preparing may be lost to this (powers.md, 7)
+    foe_powers.struck(combat, target_id, blow)  # what it was preparing may be lost to this (powers.md, 7)
     if after > 0 and _s(target.get("side")) == "enemy" and phase_entered(simulation, combat, target_id):
         for row in _l(blow.get("conditions")):  # they landed first, and the phase took them with the rest (powers.md, 5)
             row["cleared"] = True

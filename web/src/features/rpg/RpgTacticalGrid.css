@@ -159,6 +159,19 @@
     stroke-width: 2;
   }
 
+  /* What the area being aimed would take; while a square is wanted, the pointer goes through whoever stands on one. */
+  .rpg-grid-covered {
+    fill: color-mix(in srgb, var(--c-amber-670) 38%, transparent);
+    pointer-events: none;
+    stroke: var(--c-amber-670);
+    stroke-width: 2;
+  }
+
+  .rpg-grid-board-squares .rpg-grid-token { pointer-events: none; }
+
+  .rpg-grid-catches { flex-basis: 100%; margin: 0; }
+  .rpg-grid-catches-party { color: var(--c-red-560); font-weight: 700; }
+
   .rpg-grid-token-aimed .rpg-grid-token-disc {
     stroke: var(--c-green-650);
     stroke-width: 5;

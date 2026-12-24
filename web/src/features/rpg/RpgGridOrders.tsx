@@ -1,9 +1,10 @@
 /** What the player may do on the tactical grid beside walking and striking (docs/rpg/design/fight-tactics.md, 15): tell a
  * chosen companion where to stand and whom to go for, and aim a power of the hero's own. One at a time, so that no click
  * can mean two things; the squares and the people marked are the server's word. */
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { pointsWords, pricePointer } from './RpgActionPoints';
-import { cellKey, type RpgGridPoint, type RpgGridPower, type RpgGridTactical } from './rpgTacticalGridModel';
+import { cellKey, type RpgGridActor, type RpgGridAimSpot, type RpgGridPoint, type RpgGridPower, type RpgGridTactical, type RpgGridView } from './rpgTacticalGridModel';
 
 type Command = (command: string, card: Record<string, unknown>) => void;
 
@@ -12,7 +13,7 @@ export interface RpgGridMode {
   kind: 'companion' | 'power';
   id: string;
   round: number;
-  /** The one a power is aimed at. */
+  /** Whom a power is aimed at, or the square it is put on ("8,4"). */
   target: string;
 }
 
@@ -35,6 +36,33 @@ export function useRpgGridMode(tactical: RpgGridTactical, ready: boolean) {
     companion: (id: string) => setMode(member?.actor_id === id ? null : { kind: 'companion', id, round, target: '' }),
     aim: (id: string) => setMode({ kind: 'power', id, round, target: '' }),
     aimAt: (target: string) => setMode((now) => (now?.kind === 'power' ? { ...now, target } : now)),
+  };
+}
+
+const NO_AIM = { reaches: [] as string[], squares: [] as RpgGridAimSpot[] };
+
+/** Where the power being aimed may go from here, by the server's word: the map is asked again, for that one alone, and
+ * again when the campaign has moved on. ``spot``: the squares it would take, from the square pointed at or chosen. */
+export function useRpgGridAim(mode: ReturnType<typeof useRpgGridMode>, queryKey: string[], revision: number, actors: RpgGridActor[],
+  observe: (aiming: string) => Promise<RpgGridView>) {
+  const aiming = mode.power?.id ?? '';
+  const [pointed, point] = useState('');
+  const asked = useQuery({ queryKey: [...queryKey, 'aim', aiming, revision], queryFn: () => observe(aiming), enabled: Boolean(aiming), retry: false });
+  const come = Boolean(aiming) && !asked.isFetching && (asked.isSuccess || asked.isError);
+  const aim = come ? asked.data?.tactical.aim ?? NO_AIM : undefined;
+  const squares = new Map((aim?.squares ?? []).map((square) => [cellKey(square.cell), square]));
+  const onSquare = mode.power?.wants === 'square';
+  const aimedAt = onSquare ? undefined : actors.find((actor) => actor.actor_id === mode.target);
+  const spot = squares.get(pointed) ?? squares.get(aimedAt ? cellKey(aimedAt.cell) : mode.target);
+  return {
+    /** Whom it reaches; nobody while it wants a square; undefined until the server has said. */
+    reaches: aim && !onSquare ? aim.reaches : aim ? [] : undefined,
+    /** The squares it may be put on, when it wants one. */
+    spots: onSquare ? squares : new Map<string, RpgGridAimSpot>(),
+    spot,
+    covered: new Set((spot?.covers ?? []).map(cellKey)),
+    onSquare,
+    point: aiming ? point : undefined,
   };
 }
 
@@ -91,10 +119,20 @@ export function RpgGridPowers({ powers, busy, onAim }: { powers: RpgGridPower[];
   );
 }
 
+/** What is to be chosen now, or that there is nothing. */
+function aimHint(reached: number | undefined, aim: ReturnType<typeof useRpgGridAim>): string {
+  if (reached === undefined) return 'Looking whom it reaches…';
+  if (aim.onSquare) return aim.spots.size ? 'Choose a marked square to put it on.' : 'It catches nobody from where you stand.';
+  return reached ? 'Choose one of those it reaches.' : 'It reaches nobody from where you stand.';
+}
+
 interface AimProps {
   power: RpgGridPower;
   /** Whom it reaches, by the server's word; undefined until that has come. */
   reaches: { id: string; name: string }[] | undefined;
+  /** What was asked of the server for it: where it may be put, and what it would take. */
+  aim: ReturnType<typeof useRpgGridAim>;
+  /** Whom it is aimed at, or the square it is put on. */
   target: string;
   playerActorId: string;
   onTarget: (id: string) => void;
@@ -103,9 +141,11 @@ interface AimProps {
 }
 
 /** The power being aimed: whom it may be used on, and "Use it here". Nothing is spent before that. */
-export function RpgGridAim({ power, reaches, target, playerActorId, onTarget, onCommand, onCancel }: AimProps) {
+export function RpgGridAim({ power, reaches, aim, target, playerActorId, onTarget, onCommand, onCancel }: AimProps) {
   const chosen = reaches?.find((one) => one.id === target);
+  const put = aim.onSquare && aim.spots.has(target);
   const use = () => {
+    if (put) onCommand(`I use ${power.name} there.`, { family: 'ability', target_id: power.id, slots: { square: target } });
     if (!chosen) return;
     const own = chosen.id === playerActorId;
     onCommand(own ? `I use ${power.name} on myself.` : `I use ${power.name} on ${chosen.name}.`, {
@@ -118,9 +158,10 @@ export function RpgGridAim({ power, reaches, target, playerActorId, onTarget, on
       {reaches?.map((one) => (
         <button type="button" className="rpg-grid-action" aria-pressed={one.id === target} key={one.id} onClick={() => onTarget(one.id)}>{one.name}</button>
       ))}
-      <button type="button" className="rpg-grid-action" disabled={!chosen} onClick={use} {...pricePointer(power.price)}>Use it here · {power.price}</button>
+      <button type="button" className="rpg-grid-action" disabled={!chosen && !put} onClick={use} {...pricePointer(power.price)}>Use it here · {power.price}</button>
       <button type="button" className="rpg-grid-action" onClick={onCancel}>Cancel</button>
-      <small>{!reaches ? 'Looking whom it reaches…' : reaches.length ? 'Choose one of those it reaches.' : 'It reaches nobody from where you stand.'}</small>
+      <small>{aimHint(reaches?.length, aim)}</small>
+      {aim.spot?.catches ? <p className={`rpg-grid-catches${aim.spot.party.length ? ' rpg-grid-catches-party' : ''}`} role="status">{aim.spot.catches}.</p> : null}
     </section>
   );
 }

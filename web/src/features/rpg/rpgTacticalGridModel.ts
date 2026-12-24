@@ -70,6 +70,9 @@ export type RpgGridTactical = Schemas['RpgGridTacticalBody'];
 /** One of the hero's powers to aim on the grid, its price and what it wants. */
 export type RpgGridPower = Schemas['RpgGridPower'];
 
+/** A square the power being aimed may be put on, the squares it would take from there, and whom it would catch. */
+export type RpgGridAimSpot = Schemas['RpgGridAimSquare'];
+
 export interface RpgGridView {
   projection: RpgGridProjection;
   campaign_revision: number | null;

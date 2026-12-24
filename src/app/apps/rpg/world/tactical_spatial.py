@@ -72,7 +72,8 @@ def _people_names(simulation_state: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
-def _gathering(participants: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _locked(participants: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The squares each prepared power will strike when its turn comes, whoever prepares it (powers.md, 7)."""
     from app.apps.rpg.rules.combat.distance import in_the_fight
 
     return [{"actor_id": str(actor_id), "name": str(kept.get("name") or ""), "cells": [list(cell) for cell in kept["squares"]]}
@@ -120,8 +121,7 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
         # (fight-tactics.md, 15): the screen works out neither.
         "ally_actor_ids": [actor_id for actor_id in for_the_hero(combat) if actor_id != "player"],
         "beside": [foe for foe in living_enemy_ids(dict(combat)) if gets_to(combat, foe, "player")],
-        # The squares a foe's gathered power will strike when its turn comes (powers.md, 7): be off them by then.
-        "gathering": _gathering(participants),
+        "locked": _locked(participants),  # be off them by then
         # The fight's foes by name: their ids are the fight's own ("enemy:creature-echo-wolf:1").
         "actor_names": {**names, **{
             str(actor_id): str(row["name"]) for actor_id, row in participants.items()

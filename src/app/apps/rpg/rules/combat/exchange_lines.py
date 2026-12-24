@@ -164,7 +164,7 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     if kind == "step" and who != "You":  # a companion over the map (fight-tactics.md, 8), or whoever shoots (section 10)
         whom = fighter_name(combat_state, safe_str(entry.get("target_id")), subject=False) if entry.get("target_id") else ""
         return who + {"beside": f" goes to stand by {whom}", "to_mend": f" makes for {whom}", "post": " makes for the place they hold",
-                      "back": " draws back", "to_see": f" moves to get {whom} in sight", "to_place": " goes back to the place it holds",
+                      "back": " draws back", "out": " gets clear of what is coming", "to_see": f" moves to get {whom} in sight", "to_place": " goes back to the place it holds",
                       "away": f" steps away from {whom}", "to_cover": " goes behind cover"}.get(safe_str(entry.get("how")), " moves") + f", {_squares(entry)}."
     if kind == "leaves_place":  # one that held gives it up (fight-tactics.md, 6)
         return f"{who} leaves the place it held, and comes on."

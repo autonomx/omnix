@@ -297,8 +297,8 @@ def walked(combat: dict[str, Any], path: Any, *, actor: str = "player", toward: 
            clear: bool = False, charge: bool = False, how: str = "") -> dict[str, Any]:
     """Somebody walks over the map (``toward`` a foe, or ``clear`` of them all); the log's entry. ``how``: what a
     companion's walk is for (``beside`` one of their own, ``to_mend`` them, to their ``post``, ``back`` from the foes), or
-    what anybody's is: ``to_see`` the one they mean to shoot at, ``away`` from the one beside them, ``to_cover``, or
-    ``to_place``, back to the one they hold."""
+    what anybody's is: ``to_see`` the one they mean to shoot at, ``away`` from the one beside them, ``to_cover``,
+    ``to_place``, back to the one they hold, or ``out`` of squares something is about to break over."""
     entry = {"kind": "step", "round": int(combat.get("round") or 1), "actor_id": actor,
              "path": [list(cell) for cell in path], **({"target_id": toward} if toward else {}),
              **({"squares_left": squares_left} if squares_left > 0 else {}), **({"clear": True} if clear else {}),

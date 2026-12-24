@@ -139,7 +139,19 @@ def first(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, *
     return next((number for number, power in enumerate(powers_of(row))
                  if bool(power.get("prepared")) == prepared and not power.get("resting")
                  and (prepared or price_of(power) <= left) and lands(target, power, quick=not prepared)
-                 and (beside or reaches(combat, ground, foe_id, target_id, power))), None)
+                 and (beside or reaches(combat, ground, foe_id, target_id, power))
+                 and not (prepared and _on_its_own(combat, ground, foe_id, target_id, power))), None)
+
+
+def _on_its_own(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, power: Mapping[str, Any]) -> bool:
+    """Whether the squares an area would take hold one of its user's own side now: it is not begun then
+    (fight-tactics.md, 11)."""
+    cells = {tuple(cell) for cell in _l(_locks(combat, ground, foe_id, target_id, power).get("squares"))}
+    if not cells:
+        return False
+    foe = distance.is_foe(combat, foe_id)
+    return any(one != foe_id and distance.is_foe(combat, one) == foe and not cells.isdisjoint(body)
+               for one, body in ground.bodies(combat).items())
 
 
 def cheapest_beside(combat: Mapping[str, Any], foe_id: str, target_id: str) -> int:
@@ -182,8 +194,7 @@ def fighting_for_the_hero(combat: Mapping[str, Any]) -> list[str]:
 
 def _named(combat: Mapping[str, Any], foe_id: str, target_id: str, shape: str) -> list[str]:
     """Whom an area will strike where nobody has a square: the one aimed at, and those with them (section 7)."""
-    grid = distance.on_the_grid(combat)
-    others = [one for one in fighting_for_the_hero(combat) if one != target_id and not (grid and one == "player")]
+    others = [one for one in fighting_for_the_hero(combat) if one != target_id]
     if shape == "around":
         return [target_id, *(one for one in others if distance.engaged(combat, foe_id, one))]
     foes = living_actor_ids(dict(combat), "enemy")
@@ -197,12 +208,31 @@ def _named(combat: Mapping[str, Any], foe_id: str, target_id: str, shape: str) -
 
 
 def _locks(combat: Mapping[str, Any], ground: Any, foe_id: str, target_id: str, power: Mapping[str, Any]) -> dict[str, Any]:
+    """What a prepared power will strike: an area on the map its squares, whoever it is aimed at; anything else those it
+    names."""
     shape = _s(power.get("shape")) or "one"
-    if shape != "one" and target_id == "player" and distance.on_the_grid(combat):
+    if shape != "one" and ground is not None and distance.on_the_grid(combat):
         squares = AREA_REACH.get(shape) or int(power.get("range") or REACH)
-        return {"squares": [list(cell) for cell in sorted(ground.foe_area(combat, foe_id, shape, squares))],
-                **({"middle": list(ground.hero)} if shape == "burst" else {})}
+        cells, middle = ground.area_of(combat, foe_id, shape, squares, target=target_id)
+        return {"squares": [list(cell) for cell in sorted(cells)], **({"middle": list(middle)} if middle else {})}
     return {"names": [target_id] if shape == "one" else _named(combat, foe_id, target_id, shape)}
+
+
+def locked(combat: Mapping[str, Any], actor_id: str) -> set[tuple[int, int]]:
+    """The squares somebody walks through and doesn't stop in, for something breaks over them soon (fight-tactics.md,
+    11): a foe, those of its fellows; one of the hero's side, anybody's, unless the hero told them where to stay. The
+    hero stands where they are sent."""
+    foe, row = distance.is_foe(combat, actor_id), participant(dict(combat), actor_id)
+    if actor_id == "player" or not foe and told_to_stay(row):
+        return set()
+    return {(int(cell[0]), int(cell[1])) for other, one in _d(combat.get("participants")).items()
+            if other != actor_id and distance.in_the_fight(_d(one)) and (not foe or distance.is_foe(combat, other))
+            for cell in _l(preparing(_d(one)).get("squares"))}
+
+
+def told_to_stay(row: Mapping[str, Any]) -> bool:
+    """Whether an order of the hero's keeps a companion where they are: a square, somebody to guard, or to stay by."""
+    return bool(row.get("post") or row.get("ordered_guard") or row.get("stays_by"))
 
 
 def begin(combat: dict[str, Any], ground: Any, foe_id: str, target_id: str, number: int) -> None:
@@ -236,18 +266,22 @@ def turn_over(row: dict[str, Any]) -> None:
 
 def struck_when_it_comes(combat: Mapping[str, Any], ground: Any, foe_id: str) -> list[tuple[str, bool]]:
     """Whom what a foe prepared strikes as it comes, each with whether they are only caught beside the one aimed at:
-    those it locked who are still in the fight and haven't got clear; whoever of the hero stands in its squares now."""
+    those it named who are still in the fight and haven't got clear; whoever stands in its squares now, whichever side
+    they are on (fight-tactics.md, 11)."""
     row = participant(dict(combat), foe_id)
     kept = preparing(row)
     power = powers_of(row)[int(kept.get("power") or 0)]
     if "squares" in kept:
-        if ground is None or not distance.in_the_fight(participant(dict(combat), "player")):
+        if ground is None:
             return []
-        middle = kept.get("middle")
-        return [("player", bool(middle) and list(ground.hero) != list(_l(middle)))] if list(ground.hero) in _l(kept["squares"]) else []
+        cells, middle, aimed = {tuple(cell) for cell in _l(kept["squares"])}, kept.get("middle"), _s(kept.get("target_id"))
+        inside = {one: body for one, body in ground.bodies(combat).items() if one != foe_id and not cells.isdisjoint(body)}
+        whole = aimed if aimed in inside and (not middle or tuple(middle) in inside[aimed]) else ""
+        order = [one for one in (*distance.for_the_hero(combat), *living_actor_ids(dict(combat), "enemy")) if one in inside]
+        return [(one, one != whole) for one in sorted(order, key=lambda one: one != aimed)]
     struck = [one for one in map(_s, _l(kept.get("names"))) if distance.in_the_fight(participant(dict(combat), one))]
-    if "player" in struck and distance.on_the_grid(combat) and not reaches(combat, ground, foe_id, "player", power):
-        struck.remove("player")
+    if distance.on_the_grid(combat):
+        struck = [one for one in struck if reaches(combat, ground, foe_id, one, power)]
     return [(one, one != _s(kept.get("target_id"))) for one in struck]
 
 
@@ -300,30 +334,31 @@ def struck(combat: dict[str, Any], foe_id: str, blow: Mapping[str, Any]) -> None
 # -- getting clear, and the map ------------------------------------------------------------------------------------------
 def fell_back(combat: dict[str, Any]) -> None:
     """The party falls back together, and whoever of it was named is clear of what is coming, even if a foe reaches them
-    again before it does. The hero on the map is judged by where they stand; guards aren't the party's to call back."""
-    party = {*living_actor_ids(combat, "party")} - ({"player"} if distance.on_the_grid(combat) else set())
+    again before it does; guards aren't the party's to call back. On the map it does nothing: everybody is judged by
+    where they stand (fight-tactics.md, 11)."""
+    if distance.on_the_grid(combat):
+        return
+    party = set(living_actor_ids(combat, "party"))
     for row in _d(combat.get("participants")).values():
         if "names" in preparing(_d(row)):
             row["preparing"]["names"] = [one for one in map(_s, _l(row["preparing"]["names"])) if one not in party]
 
 
 def laid(combat: dict[str, Any], ground: Any) -> None:
-    """The fight has just got its squares, and what was begun before them is put on them: an area aimed at the hero takes
-    its squares in place of all its names; one aimed at another lets the hero go; one for the hero alone keeps them. What
-    can't reach them from where its user came to stand is taken back, as if it had never been begun."""
+    """The fight has just got its squares, and what was begun before them is put on them, whoever it is aimed at: an area
+    takes its squares in place of all its names, and one for somebody alone keeps them. What can't reach them from where
+    its user came to stand is taken back, as if it had never been begun."""
     for foe_id, row in _d(combat.get("participants")).items():
         kept = preparing(_d(row))
         if not kept:
             continue
         power = powers_of(row)[int(kept.get("power") or 0)]
         aimed = _s(kept.get("target_id"))
-        if distance.waiting(combat, foe_id) or aimed == "player" and not reaches(combat, ground, foe_id, "player", power):
+        if distance.waiting(combat, foe_id) or not reaches(combat, ground, foe_id, aimed, power):
             row.pop("preparing")
-        elif aimed == "player":
+        else:
             row["preparing"] = {**{key: value for key, value in kept.items() if key != "names"},
                                 **_locks(combat, ground, foe_id, aimed, power)}
-        else:
-            row["preparing"]["names"] = [one for one in map(_s, _l(kept.get("names"))) if one != "player"]
 
 
 def off_the_grid(combat: dict[str, Any]) -> None:
@@ -335,6 +370,6 @@ def off_the_grid(combat: dict[str, Any]) -> None:
 
 
 __all__ = ["AT_LEAST", "AT_MOST", "SCATTERED_AT", "any_prepared", "as_power", "before_the_hero", "begin", "begins",
-           "broke", "cheapest_beside", "fell_back", "fighting_for_the_hero", "first", "hurt", "in_the_open", "joined", "laid", "lands",
+           "broke", "cheapest_beside", "fell_back", "fighting_for_the_hero", "first", "hurt", "in_the_open", "joined", "laid", "lands", "locked",
            "off_the_grid", "powers_of", "preparing", "price_of", "reaches", "rests", "scattered", "struck",
-           "struck_when_it_comes", "top", "turn_over"]
+           "struck_when_it_comes", "told_to_stay", "top", "turn_over"]

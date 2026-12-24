@@ -7726,7 +7726,8 @@ export interface components {
         /**
          * CreaturePhase
          * @description A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its
-         *     weakness bare; ``told`` is said when it begins.
+         *     weakness bare; ``told`` is said when it begins. It may fight another way from then on (fight-tactics.md, 6); what it
+         *     doesn't name stays.
          */
         CreaturePhase: {
             /** At */
@@ -7751,6 +7752,12 @@ export interface components {
              * @default false
              */
             exposes_weakness: boolean;
+            /** Moves */
+            moves?: ("press" | "surround" | "hold" | "keep_away") | null;
+            /** Pace */
+            pace?: ("slow" | "ordinary" | "quick") | null;
+            /** Tactics */
+            tactics?: ("nearest" | "weakest" | "caster" | "protect" | "pack" | "avenge") | null;
             /**
              * Told
              * @default
@@ -7813,11 +7820,15 @@ export interface components {
              * @default []
              */
             loot: components["schemas"]["LootDrop"][];
+            /** Moves */
+            moves?: ("press" | "surround" | "hold" | "keep_away") | null;
             /**
              * No Escape
              * @default false
              */
             no_escape: boolean;
+            /** Pace */
+            pace?: ("slow" | "ordinary" | "quick") | null;
             /**
              * Phases
              * @default []
@@ -7834,6 +7845,8 @@ export interface components {
             powers: components["schemas"]["CreaturePower"][];
             /** Rank */
             rank?: ("young" | "normal" | "elder" | "alpha") | null;
+            /** Reach */
+            reach?: (1 | 2) | null;
             /** Recovers */
             recovers?: number | null;
             /**
@@ -7856,7 +7869,11 @@ export interface components {
              * @default []
              */
             site_kinds: ("cave" | "mine" | "crypt" | "ruin" | "camp" | "lair" | "tower" | "cellar" | "sewer" | "grove")[];
+            /** Size */
+            size?: (1 | 2 | 3) | null;
             stats?: components["schemas"]["CreatureStats"] | null;
+            /** Tactics */
+            tactics?: ("nearest" | "weakest" | "caster" | "protect" | "pack" | "avenge") | null;
             /**
              * Terrains
              * @default []
@@ -8567,7 +8584,8 @@ export interface components {
          *     definition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made
          *     calm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind
          *     (``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a
-         *     count), ``drops`` (names), ``learned`` (its weakness) and ``resisted`` (materials), each added to what is kept).
+         *     count), ``drops`` (names), ``learned`` (its weakness), ``habit`` (how it fights) and ``resisted`` (materials), each
+         *     added to what is kept).
          */
         EcologyAdvanced: {
             /** Bestiary */
@@ -17827,13 +17845,37 @@ export interface components {
         };
         /**
          * RpgGridAim
-         * @description Where the power being aimed may go: whom it reaches.
+         * @description Where the power being aimed may go: whom it reaches, or the squares it may be put on. An area aimed at a foe has
+         *     both: the squares are the foe's own.
          */
         RpgGridAim: {
             /** Power */
             power: string;
             /** Reaches */
             reaches: string[];
+            /** Squares */
+            squares: components["schemas"]["RpgGridAimSquare"][];
+        };
+        /**
+         * RpgGridAimSquare
+         * @description A square the power being aimed may be put on: the squares it would take, of those the hero sees, whom it would
+         *     catch in words, and who of the hero's own side is among them.
+         */
+        RpgGridAimSquare: {
+            /** Catches */
+            catches: string;
+            /** Cell */
+            cell: [
+                number,
+                number
+            ];
+            /** Covers */
+            covers: [
+                number,
+                number
+            ][];
+            /** Party */
+            party: string[];
         };
         /**
          * RpgGridAmmunition
@@ -17854,10 +17896,10 @@ export interface components {
             uses?: string;
         };
         /**
-         * RpgGridGathering
-         * @description What somebody gathers, and the squares of it that the hero sees.
+         * RpgGridLocked
+         * @description What somebody gathers, and the squares of it that the hero sees: whoever stands in them when it comes is struck.
          */
-        RpgGridGathering: {
+        RpgGridLocked: {
             /** Actor Id */
             actor_id: string;
             /** Cells */
@@ -17992,10 +18034,10 @@ export interface components {
             first?: boolean;
             /** From */
             from?: string;
-            /** Gathering */
-            gathering?: components["schemas"]["RpgGridGathering"][];
             /** Hostile Actor Ids */
             hostile_actor_ids?: string[];
+            /** Locked */
+            locked?: components["schemas"]["RpgGridLocked"][];
             /** Max Points */
             max_points?: number;
             /** Off Grid */

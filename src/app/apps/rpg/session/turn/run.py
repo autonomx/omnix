@@ -807,6 +807,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
             planned = planned.model_copy(update={"confirmed": True})
         if planned is not None and planned.mechanic == "fight" and isinstance(card.get("leaving"), list):
             planned = planned.model_copy(update={"leaving": tuple(map(_s, card["leaving"]))})  # struck as they go
+        if planned is not None and planned.mechanic == "ability" and isinstance(card.get("catching"), list):
+            planned = planned.model_copy(update={"catching": tuple(map(_s, card["catching"]))})  # caught by an area
         if planned is not None and planned.mechanic in {"travel", "ride"}:  # the means a card chose (travel-modes, 11)
             from app.apps.rpg.session.turn.planning import means_fields
 

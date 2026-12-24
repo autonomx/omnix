@@ -12,7 +12,7 @@ from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.interactions.items import inventory_items
 from app.apps.rpg.rules.powers import contract, noticed, paying, wards
-from app.apps.rpg.session.turn.fighting import fought
+from app.apps.rpg.session.turn.fighting import asks_first, fought
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -88,7 +88,8 @@ def seen_at_it(session: Mapping[str, Any], used: Any, turn_key: str, *, who: Any
     return [*changes, *reacted[0]], [*lines, *reacted[1]], reacted[2]
 
 
-def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resolution | None:
+def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Mapping[str, Any],
+             text: str = "") -> Resolution | None:
     """One of the hero's abilities in a fight, or aimed at a foe to open one (combat.md); out of a fight, one that is
     no blow is paid for and its heal heals, and the story tells the rest (``ability_use.out_of_fight``)."""
     ability = ability_use.find(session, planned.target_id)
@@ -121,11 +122,18 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
              *([ability_use.STORY_ONLY] if held_abilities.uses(ability).story else []), *held_abilities.told(spent)]
     done = fought(session, "ability", after=paid, spent=spent, said=begun, target_ref=planned.second_target_id,
                   ability=effect, ability_name=_s(ability.get("name")), cost=ability_use.price(ability, blow_price(simulation)),
-                  to=square_said(planned.slots.square))
+                  to=square_said(planned.slots.square), confirmed=planned.catching)
     if done is None:  # aimed at something that cannot be fought
         return Resolution([next_turn(session)], [f"There is nothing here to aim {_s(ability.get('name'))} at."],
                           refused=True, told=False)
-    return done[1]
+    turn, resolved = done
+    if turn.catching:  # one of their own stands in it: asked first (fight-tactics.md, 11)
+        from app.apps.rpg.session.turn.suggestions import card
+
+        go_on = card("Use it anyway", text or f"I use {_s(ability.get('name'))} anyway.", "ability", planned.target_id,
+                     second_target_id=planned.second_target_id, square=planned.slots.square)
+        return replace(resolved, choices=asks_first(session, turn, go_on))
+    return resolved
 
 
 def square_said(said: str) -> tuple[int, int] | None:

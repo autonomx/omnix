@@ -62,9 +62,9 @@ describe('RpgTacticalGrid', () => {
   });
 
   it("marks the squares a foe's gathered power will strike", async () => {
-    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ ...YOUR_TURN, gathering: [{ actor_id: 'enemy:hag:1', name: 'Fireball', cells: [[4, 3], [4, 1]] }] }));
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ ...YOUR_TURN, locked: [{ actor_id: 'enemy:hag:1', name: 'Fireball', cells: [[4, 3], [4, 1]] }] }));
     const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
-    expect(await screen.findByText("Struck when a foe's power is let loose")).toBeInTheDocument();
+    expect(await screen.findByText('Struck when a gathered power is let loose')).toBeInTheDocument();
     expect(container.querySelectorAll('.rpg-grid-threatened')).toHaveLength(2);
     fireEvent.click(container.querySelector('[data-cell="4,3"]')!);
     expect(screen.getByText("Fireball strikes here on its user's next turn")).toBeInTheDocument();
@@ -312,7 +312,7 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
 
   it('aims a mending power at one it reaches, and spends nothing when it is let go', async () => {
     const observe = vi.spyOn(rpgTacticalGridClient, 'observe').mockImplementation(async (_map, _actor, aiming) => (aiming
-      ? { ...PARTY_FIGHT, tactical: { ...PARTY_FIGHT.tactical, aim: { power: aiming, reaches: [PLAYER, 'npc:mira'] } } } : PARTY_FIGHT));
+      ? { ...PARTY_FIGHT, tactical: { ...PARTY_FIGHT.tactical, aim: { power: aiming, reaches: [PLAYER, 'npc:mira'], squares: [] } } } : PARTY_FIGHT));
     const onCommand = vi.fn();
     const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={onCommand} playerActorId={PLAYER} />);
     fireEvent.click(await screen.findByRole('button', { name: /^Aim Mending Word/ }));
@@ -328,6 +328,50 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     fireEvent.click(container.querySelector('[data-actor="npc:mira"]')!);
     fireEvent.click(screen.getByRole('button', { name: /^Use it here/ }));
     expect(onCommand).toHaveBeenCalledExactlyOnceWith('I use Mending Word on Mira.', { family: 'ability', target_id: 'mend', second_target_id: 'npc:mira' });
+  });
+
+  it('puts a burst on a square, and says beforehand what it would take and whom (fight-tactics.md, scenario 45)', async () => {
+    const powers = [{ id: 'ball', name: 'Fireball', price: 5, wants: 'square' }, { id: 'lance', name: 'Lance', price: 4, wants: 'somebody' }];
+    const fight = { ...PARTY_FIGHT, tactical: { ...PARTY_FIGHT.tactical, powers } } as unknown as RpgGridView;
+    const aims: Record<string, unknown> = {
+      ball: { power: 'ball', reaches: [], squares: [
+        { cell: [5, 2], covers: [[5, 1], [5, 2], [6, 3]], catches: 'Catches Wolf; Mira is standing in it', party: ['npc:mira'] },
+        { cell: [5, 1], covers: [[5, 1], [5, 2]], catches: 'Catches Wolf by half', party: [] }] },
+      lance: { power: 'lance', reaches: ['enemy:wolf'], squares: [{ cell: [5, 2], covers: [[5, 2], [5, 1], [5, 0]], catches: 'Catches Wolf', party: [] }] },
+    };
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockImplementation(async (_map, _actor, aiming) => (aiming
+      ? { ...fight, tactical: { ...fight.tactical, aim: aims[aiming] } } as unknown as RpgGridView : fight));
+    const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['Moved.'] });
+    const onCommand = vi.fn();
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={onCommand} playerActorId={PLAYER} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Aim Fireball/ }));
+    await waitFor(() => expect(container.querySelectorAll('.rpg-grid-hold')).toHaveLength(2));
+    const use = () => screen.getByRole('button', { name: /^Use it here/ });
+    const board = screen.getByRole('img', { name: /grid, 12 by 8/ });
+
+    fireEvent.click(container.querySelector('[data-cell="4,3"]')!);  // it would catch nobody there: not to be chosen
+    expect(use()).toBeDisabled();
+    fireEvent.pointerEnter(container.querySelector('[data-cell="5,2"]')!);
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(3);
+    expect(screen.getByText('Catches Wolf; Mira is standing in it.')).toHaveClass('rpg-grid-catches-party');
+    fireEvent.pointerLeave(board);
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(0);
+    fireEvent.click(container.querySelector('[data-actor="enemy:wolf"]')!);  // on it stands the wolf: the square is meant
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(3);
+    ['ArrowUp', 'Enter'].forEach((key) => fireEvent.keyDown(board, { key }));
+    expect(screen.getByText('Catches Wolf by half.')).not.toHaveClass('rpg-grid-catches-party');
+    expect(onCommand).not.toHaveBeenCalled();
+    fireEvent.click(use());
+    expect(onCommand).toHaveBeenCalledExactlyOnceWith('I use Fireball there.', { family: 'ability', target_id: 'ball', slots: { square: '5,1' } });
+    expect(move).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Aim Lance/ }));
+    await waitFor(() => expect(container.querySelectorAll('.rpg-grid-token-aimed')).toHaveLength(1));
+    expect(container.querySelectorAll('.rpg-grid-hold')).toHaveLength(0);
+    fireEvent.click(container.querySelector('[data-actor="enemy:wolf"]')!);
+    expect(container.querySelectorAll('.rpg-grid-covered')).toHaveLength(3);
+    fireEvent.click(use());
+    expect(onCommand).toHaveBeenLastCalledWith('I use Lance on Wolf.', { family: 'ability', target_id: 'lance', second_target_id: 'enemy:wolf' });
   });
 
   it('names whoever the pointer is over, and the hero as you', async () => {

@@ -1,12 +1,13 @@
 """Whom a power's shape catches (docs/rpg/design/powers.md, section 4): one, a burst, a line, or all around the hero. On
-the map the squares decide (``world/tactical_field``); in a fight told in text, who stands beside whom.
+the map the squares decide (``world/tactical_field``), and an area catches whoever of the fight stands in them, its
+user's own side too (fight-tactics.md, 11); in a fight told in text, who stands beside whom, and only foes.
 
-Pure: it reads the fight and the ground, and says who takes the whole of it, who half, and what covers each. Companions
-have no squares, and nobody outside the fight is in it: neither is ever caught by the hero's.
+Pure: it reads the fight and the ground, and says who takes the whole of it, who half, and what covers each. Nobody
+outside the fight is ever caught.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -28,6 +29,7 @@ class Caught:
     cover: Mapping[str, int] = field(default_factory=dict)  # what each one's cover adds to its defence
     refused: str = ""
     passed: tuple[str, ...] = ()  # those in it that it can't touch
+    ours: tuple[str, ...] = ()  # of ``others``, those of its user's own side
 
     @property
     def struck(self) -> tuple[str, ...]:
@@ -36,34 +38,27 @@ class Caught:
 
 def caught(combat: Mapping[str, Any], ground: Any, power: Power, target: str, *, to: tuple[int, int] | None = None,
            opening: bool = False, user: str = "player") -> Caught:
-    """Everyone an area aimed at ``target``, or at the square ``to``, catches. ``ground``: the hero's map, or None, as it
-    always is for a companion's (``user``), who has no square."""
+    """Everyone an area of the hero's or of a companion's (``user``) catches, aimed at ``target`` or, a burst, at the
+    square ``to``. ``ground``: the hero's map, or None in a fight told in text. Their own side take half at the most, for
+    it is never aimed at them."""
     if ground is None:
         inside = _in_text(combat, power, target, user)
         return _settled(combat, power, target if target in inside else "", inside, {})
-    here = ground.foes(combat)
-    middle = to or here.get(target)
-    if power.shape == "around":
-        cells = ground.about()
-    elif middle is None:
-        cells = frozenset()
-    elif power.shape == "burst":
-        cells = ground.burst(middle)
-    else:
-        cells = ground.line(middle, power.squares)
-        if not cells and not opening:
-            return Caught(refused="It runs straight or slantwise, and that one stands in no such line from you.")
-    inside = [foe for foe in living_enemy_ids(dict(combat)) if here.get(foe) in cells]
+    bodies = ground.bodies(combat)
+    cells, middle = ground.area_of(combat, user, power.shape, power.squares, target=target, to=to)
+    if power.shape == "line" and target in bodies and not cells and not opening:
+        return Caught(refused="It runs straight or slantwise, and that one stands in no such line from you.")
+    inside = [foe for foe in living_enemy_ids(dict(combat)) if not cells.isdisjoint(bodies.get(foe, ()))]
+    ours = [one for one in distance.for_the_hero(combat) if one != user and not cells.isdisjoint(bodies.get(one, ()))]
     if not inside and opening and target:  # what opens the fight gets there
         inside = [target]
-    if power.shape == "burst":  # only the one in the middle has the hero's line of sight between them and it
-        target = next((foe for foe in inside if here.get(foe) == middle), target if target in inside else "")
+    if power.shape == "burst":  # only the one in the middle has its user's line of sight between them and it
+        target = next((foe for foe in inside if middle in bodies.get(foe, ())), target if target in inside else "")
         covered = [target] if target else []
     else:
-        covered = inside
-    aims = {foe: ground.aim(combat, foe) for foe in covered}
-    return _settled(combat, power, target if target in inside else "", inside,
-                    {foe: aim.cover for foe, aim in aims.items() if aim is not None})
+        covered = [*inside, *ours]
+    cover = {one: ground.shot(combat, user, one) or 0 for one in covered if one in bodies}
+    return _settled(combat, power, target if target in inside else "", inside, cover, ours)
 
 
 def _in_text(combat: Mapping[str, Any], power: Power, target: str, user: str) -> list[str]:
@@ -77,13 +72,17 @@ def _in_text(combat: Mapping[str, Any], power: Power, target: str, user: str) ->
     return [target, *others[:MORE]]
 
 
-def _settled(combat: Mapping[str, Any], power: Power, aimed: str, inside: list[str], cover: Mapping[str, int]) -> Caught:
-    touched = [foe for foe in inside if harm.stance(participant(dict(combat), foe), power.harm) != "untouched"]
+def _settled(combat: Mapping[str, Any], power: Power, aimed: str, inside: list[str], cover: Mapping[str, int],
+             ours: Iterable[str] = ()) -> Caught:
+    def touches(one: str) -> bool:
+        return harm.stance(participant(dict(combat), one), power.harm) != "untouched"
+
+    touched, own = list(filter(touches, inside)), tuple(filter(touches, ours))
     if not touched:
         return Caught(refused=NOBODY)
     aimed = aimed if aimed in touched else ""
-    return Caught(aimed, tuple(foe for foe in touched if foe != aimed), cover,
-                  passed=tuple(foe for foe in inside if foe not in touched))
+    return Caught(aimed, (*(foe for foe in touched if foe != aimed), *own), cover,
+                  passed=tuple(foe for foe in inside if foe not in touched), ours=own)
 
 
 __all__ = ["Caught", "NOBODY", "caught"]

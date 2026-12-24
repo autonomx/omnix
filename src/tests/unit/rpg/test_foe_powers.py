@@ -354,6 +354,7 @@ def test_what_was_begun_in_text_is_put_on_the_squares_or_taken_back() -> None:
         combat["participants"][ONE]["engaged"] = ["player", MIRA]
         foe_powers.begin(combat, None, ONE, target, 0)
         combat["participants"][ONE]["cell"] = list(cell)
+        combat["participants"][MIRA]["cell"] = [hero[0], hero[1] + 2]
         field = ground(OPEN, hero)
         combat.update(grid={"map": "drawn"}, on_grid=True)
         if not distance.on_the_grid(combat):
@@ -363,7 +364,8 @@ def test_what_was_begun_in_text_is_put_on_the_squares_or_taken_back() -> None:
 
     laid = begun((2, 4), (6, 4), STORM)["preparing"]
     assert laid["middle"] == [2, 4] and "names" not in laid  # a companion named beside the hero is let go
-    assert begun((2, 4), (6, 4), STORM, MIRA)["preparing"]["names"] == [MIRA]
+    hers = begun((2, 4), (6, 4), STORM, MIRA)["preparing"]
+    assert hers["middle"] == [2, 6] and "names" not in hers  # aimed at a companion it takes its squares too
     back = begun((2, 4), (20, 4), STORM)
     assert "preparing" not in back and not back["powers"][0].get("resting")
     assert begun((2, 4), (6, 4), {**COLD, "damage_min": 20, "damage_max": 20})["preparing"]["names"] == ["player"]

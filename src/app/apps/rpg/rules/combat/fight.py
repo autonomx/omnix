@@ -105,6 +105,7 @@ class FightTurn:
     open: bool = False  # the hero's turn goes on: no minute has passed, and no one is told yet
     path: tuple[tuple[int, int], ...] = ()  # the hero's way over the map, from where they stood
     asks: tuple[str, ...] = ()  # refused, to ask first: the foes that would strike as the hero leaves them
+    catching: tuple[str, ...] = ()  # refused, to ask first: those of their own side an area would catch
 
 
 # -- the fight opens ----------------------------------------------------------------------------------------------------
@@ -373,7 +374,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         refused = _acts(scene, action, target_ref=target_ref, ability=ability, ability_name=ability_name, parley=parley,
                         weakness=weakness, cost=cost, thing=thing, a_turn=a_turn, to=to, guards=guards, harm=harm)
         if refused:
-            return FightTurn([], [refused], refused=True, minutes=0, asks=scene.asks)
+            return FightTurn([], [refused], refused=True, minutes=0, asks=scene.asks, catching=scene.catching)
     if not scene.ended and action != "confront" and not scene.over:  # brought down as they walked, the hero's turn is over
         scene.over = not distance.in_the_fight(participant(combat, "player")) or _ends_by_itself(scene, costs)
     still_open = not scene.ended and not scene.over
