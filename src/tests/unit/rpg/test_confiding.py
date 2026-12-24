@@ -158,3 +158,58 @@ def test_nobody_opens_up_to_whoever_they_take_the_hero_for_and_it_waits(they):
     assert lines[0].endswith(OWES)
     kinds = [change.type for change in changes]  # that they know is shown first
     assert kinds.index("guise_looked") < kinds.index("private_heard")
+
+
+# -- a quarrel, which is between two -----------------------------------------------------------------------------------
+
+FELL_OUT = "trouble:0:q"
+
+
+def _fallen_out(*more, about: str = FELL_OUT, what: str = "quarrel") -> dict:
+    """Elara has a quarrel with Tomas on record, and the hero has heard from Elara that they have fallen out."""
+    heard = c.PrivateHeard(npc_id=B.HERO, day=0, heard={
+        "id": "heard:q", "about": about, "what": what, "subject": ELARA, "from": ELARA, "first": ELARA, "sure": "told",
+        "knows": ["name"], "day": 0})
+    quarrel = c.TroubleBegan(trouble={"id": FELL_OUT, "who": ELARA, "kind": "quarrel", "about": TOMAS, "since": 0,
+                                      "cause": {"from": "ordinary"}})
+    return _apply(_document(), [quarrel, heard, *more])
+
+
+def _ends(cause: dict, how: str = "forgiven") -> c.TroubleSettled:
+    return c.TroubleSettled(trouble_id=FELL_OUT, how=how, day=2, cause=cause)
+
+
+def test_that_two_have_fallen_out_is_enough_to_know_of_the_quarrel_of_either():
+    pair = "|".join(sorted((ELARA, TOMAS)))
+    assert FELL_OUT in need.known(_sim(_fallen_out()))
+    assert FELL_OUT in need.known(_sim(_fallen_out(about=pair, what="fallen_out")))
+    other = c.TroubleBegan(trouble={"id": "trouble:1:q", "who": TOMAS, "kind": "quarrel", "about": ELARA, "since": 1,
+                                    "cause": {"from": "ordinary"}})
+    assert "trouble:1:q" in need.known(_sim(_fallen_out(other)))  # his side of it, told by her
+
+
+@pytest.mark.parametrize("teller", [ELARA, TOMAS])
+@pytest.mark.parametrize(("cause", "how", "said"), [
+    ({"kind": "meeting", "id": "m"}, "forgiven", "have made it up between themselves"),
+    ({"kind": "plan", "id": "gone"}, "forgiven", "have made it up"), ({}, "lapsed", "nothing more is said of the quarrel")])
+def test_either_of_the_two_says_that_a_quarrel_is_over_and_only_one_of_them(they, teller, cause, how, said):
+    they.update(candour=1, trust=-5)
+    document, lines = _talk(_fallen_out(_ends(cause, how)), c.DialogueExchanged(npc_id=teller))
+    assert len(lines) == 1 and said in lines[0]
+    event = {"kind": "trouble_over", "what": "quarrel", "of": FELL_OUT, "who": [ELARA, TOMAS], "about": TOMAS, "how": how,
+             "day": 2, "cause": cause}
+    assert learning.learned(event, _sim(document)) == learning.TOLD
+    other = TOMAS if teller == ELARA else ELARA
+    assert _talk(document, c.DialogueExchanged(npc_id=other))[1] == []
+
+
+def test_nobody_tells_the_hero_of_the_peace_the_hero_made(they):
+    assert _talk(_fallen_out(_ends({"kind": "peace", "id": "pair"})), c.DialogueExchanged(npc_id=ELARA))[1] == []
+
+
+def test_a_quarrel_is_not_said_to_be_over_while_the_other_side_of_it_is_open(they):
+    they.update(candour=1, trust=-5)
+    other = c.TroubleBegan(trouble={"id": "trouble:1:q", "who": TOMAS, "kind": "quarrel", "about": ELARA, "since": 1,
+                                    "cause": {"from": "ordinary"}})
+    document = _fallen_out(other, _ends({"kind": "meeting", "id": "m"}))
+    assert _talk(document, c.DialogueExchanged(npc_id=ELARA))[1] == []

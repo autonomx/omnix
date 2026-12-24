@@ -1116,7 +1116,8 @@ the difference.
    So the test of section 8 holds for the first kind, half for the third and hardly for the second. Three reasons:
 
    - **The hero has nothing to do about a quarrel.** They can step into a plan to make peace once they know of it, and
-     such a plan may be over in days. Coin doesn't mend a quarrel, and nothing else is on offer (Q-1011).
+     such a plan may be over in days. Coin doesn't mend a quarrel, and nothing else was on offer when this was played
+     (Q-1011; since then [there is](life-stories-next.md)).
    - **A quarrel is rarely what a story opens on.** In 30 runs of 60 days none did, so both pairs were set at odds
      before the first day. That is the script's doing, not the game's.
    - **One listening friend ends one side's quarrel.** So [social life](social-life.md) has it (section 5, `helped`).
@@ -1190,12 +1191,12 @@ Found while building, and decided by what the code or the runs showed:
 ## 11. What the owner decided
 
 The first thirty-four on 2026-12-23, each as recommended. Two have come up since, and the owner asked for the
-recommended answer to every question. So Q-1010 is built, and Q-1011 waits for a later step.
+recommended answer to every question. So Q-1010 is built, and Q-1011 came with [the next step](life-stories-next.md).
 
 | Id | Open to the owner's change | As recommended |
 |---|---|---|
 | Q-1010 | *Replaced by Q-1012.* **What should a story about a wish do when the wish stands still?** In the 250-day run it had one or two chapters, while its person had troubles of their own that it never told | **Let the next trouble of theirs that the hero learns of become part of it,** once 30 days have passed without a chapter. The other way, turning wishes faster, changes the lives of everybody (Q-997) |
-| Q-1011 | **Should the hero be able to do something about a quarrel?** Today they can only help or hinder somebody else's plan to make peace, if they hear of it in time. So a story about a quarrel hardly turns on what they did | **Yes, but in a later step.** Two moves would do: speak for one to the other, or bring the two together, at the odds a go-between has. [Social life](social-life.md) names both (section 8) and leaves them to `make_peace`, so they belong to every campaign and not to life stories alone |
+| Q-1011 | *Built with [the next step](life-stories-next.md), section 4, with two moves more (Q-1016).* **Should the hero be able to do something about a quarrel?** Today they can only help or hinder somebody else's plan to make peace, if they hear of it in time. So a story about a quarrel hardly turns on what they did | **Yes, but in a later step.** Two moves would do: speak for one to the other, or bring the two together, at the odds a go-between has. [Social life](social-life.md) names both (section 8) and leaves them to `make_peace`, so they belong to every campaign and not to life stories alone |
 
 Decided:
 

@@ -13,7 +13,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 
 FOR, AGAINST = "for", "against"
 SIDES = {"ask_in": FOR, "help": FOR, "answer_need": FOR, "gift": FOR, "lend_for": FOR, "act": FOR,
-         "name_one": FOR, "carry": FOR,
+         "name_one": FOR, "carry": FOR, "speak_for": FOR, "bring_together": FOR,
+         "pass_on": AGAINST, "passed_to": AGAINST,
          "turn": AGAINST, "spoil": AGAINST, "warn": AGAINST, "inform": AGAINST, "threaten": AGAINST, "stop": AGAINST,
          "take_bag": AGAINST}
 HERO = "hero"

@@ -54,16 +54,18 @@ def _wanted(simulation: Mapping[str, Any], npc_id: str, trade: str, day: int, *,
 def _lesson(simulation: Mapping[str, Any], teacher: str, pupil: str, trade: str, place: str, day: int, lesson_id: str,
             undertaking_id: str) -> dict[str, Any] | None:
     to = "master" if T.able(simulation, pupil, trade) else ""
-    if N.settlement_of(simulation, teacher) == N.settlement_of(simulation, pupil):
-        return L.arrangement(simulation, teacher=teacher, pupil=pupil, trade=trade, day=day, lesson_id=lesson_id,
-                             place=place or travel.lives_at(simulation, teacher), undertaking_id=undertaking_id, to=to)
+    homes = {npc: N.settlement_of(simulation, npc) for npc in sorted((teacher, pupil))}
+    if homes[teacher] == homes[pupil]:
+        lesson = L.arrangement(simulation, teacher=teacher, pupil=pupil, trade=trade, day=day, lesson_id=lesson_id,
+                               place=place or travel.lives_at(simulation, teacher), undertaking_id=undertaking_id, to=to)
+        return lesson and {**lesson, "homes": homes}
     way = travel.fits(simulation, teacher, pupil, day)
     if way is None:
         return None
     pick = N.roll(simulation, "lesson_days", f"{teacher}|{pupil}", day)
     return {"id": lesson_id, "teacher": teacher, "pupil": pupil, "trade": trade, "at": way.place, "hour": way.hour,
             "weekdays": sorted(pick.sample(range(7), TRAVEL_DAYS)), "since": day, "undertaking": undertaking_id,
-            "way": {"there": way.there, "back": way.back}, **({"to": to} if to else {})}
+            "homes": homes, "way": {"there": way.there, "back": way.back}, **({"to": to} if to else {})}
 
 
 def arranged(simulation: Mapping[str, Any], *, teacher: str, pupil: str, trade: str, day: int, lesson_id: str,

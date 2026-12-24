@@ -2,7 +2,8 @@
 
 One is taken when a story opens and one when it ends, by the same rule, and the last chapter holds the two against each
 other (``closing``). A picture has only what the hero knows then: no sum but that of a debt between the two of them,
-and nothing at all where they know nothing. What the person wants comes with the last step of it they heard of.
+and nothing at all where they know nothing. What the person wants comes with the last step of it they heard of, and
+whom they are at odds with comes with how the two stand, where the hero knows that.
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.life_stories import part, who
 
 FRIENDLY, WARY, NEUTRAL = "friendly", "wary", "neutral"
+READY, FALLEN_OUT = "ready", "fallen_out"  # how two at odds stand: one is ready to talk, or the quarrel is open
 
 
 def whom(kind: Any, about: Any) -> str:
@@ -52,6 +54,25 @@ def wish_step(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any
     return {}
 
 
+def _at_odds(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """Everyone there is something to make up with, as far as the hero knows: ``{"with", "how"}``, and ``to`` for which
+    of the two is ready to talk. No ``how`` where they know only that one of them wants peace."""
+    from app.apps.rpg.rules.undertakings.need import known
+    from app.apps.rpg.rules.undertakings.peace import known_pairs, quarrels, trying
+
+    out: list[dict[str, Any]] = []
+    for pair in known_pairs(simulation).values():
+        if npc_id not in pair:
+            continue
+        other = pair[1] if pair[0] == npc_id else pair[0]
+        if attempt := trying(simulation, *pair):
+            out.append({"with": other, "how": READY, "to": _s(attempt.get("to"))})
+        else:
+            out.append({"with": other, **({"how": FALLEN_OUT} if set(quarrels(simulation, *pair)) & set(known(simulation))
+                                          else {})})
+    return out
+
+
 def taken(simulation: Mapping[str, Any], npc_id: str, day: int) -> dict[str, Any]:
     from app.apps.rpg.rules.aspirations.nature import settlement_of
     from app.apps.rpg.rules.life_stories.opening import debts
@@ -64,10 +85,11 @@ def taken(simulation: Mapping[str, Any], npc_id: str, day: int) -> dict[str, Any
              "sum": int(row.get("owed") or 0), "due": int(row.get("due") or 0)} for row in debts(simulation, npc_id)]
     rows = {"day": day, "troubles": troubles, "debts": owed, "work": role_of(simulation, npc_id),
             "home": settlement_of(simulation, npc_id), "hero": _with_hero(simulation, npc_id),
+            "between": _at_odds(simulation, npc_id),
             "wish": {"what": M.WISH, "id": _s(wish.get("id")), "wants": _s(wish.get("wants")),
                      "of": dict(wish.get("of") or {}), "state": _s(wish.get("state")),
                      **({"step": step} if (step := wish_step(simulation, npc_id, wish)) else {})} if wish else {}}
     return {key: value for key, value in rows.items() if value}
 
 
-__all__ = ["FRIENDLY", "NEUTRAL", "WARY", "taken", "whom"]
+__all__ = ["FALLEN_OUT", "FRIENDLY", "NEUTRAL", "READY", "WARY", "taken", "whom"]

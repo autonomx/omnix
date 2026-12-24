@@ -238,6 +238,27 @@ class PrivateHeard(_Change):
     day: int = Field(ge=0)
 
 
+class PeaceMoved(_Change):
+    """What the hero did, or what became of it, between two people at odds (life-stories-next.md, section 4). ``row`` is
+    all that is kept of the two from here on (``social_book``), nothing when nothing is. ``over`` names what stands
+    between them: open quarrels, and wishes for peace or to be forgiven. ``turn``: ``ready`` or ``refused``, whoever
+    was spoken to (``other_id``) for ``npc_id``; ``named``, an hour for the two; ``goes_on``, one of them couldn't come;
+    ``missed``, the hero didn't; ``mended`` or ``worse``, how it went; ``lapsed``, no hour was named; ``broken`` by the
+    hero's own doing since; ``over``, nothing of it stands any more, and ``soured``, another go-between made it worse;
+    ``held`` and ``runs``, the days that wait for that go-between; ``sided`` with ``npc_id``; ``passed`` on to
+    ``other_id`` what ``npc_id`` said, and ``came_out``, that they know; ``forgotten``, what counts no longer. Never
+    sent: the turn's lines tell the hero what they see of it."""
+
+    type: Literal["peace_moved"] = "peace_moved"
+    npc_id: str = Field(min_length=1)
+    other_id: str = Field(min_length=1)
+    turn: Literal["ready", "refused", "named", "goes_on", "missed", "mended", "worse", "lapsed", "broken", "over",
+                  "soured", "held", "runs", "sided", "passed", "came_out", "forgotten"]
+    over: list[str] = Field(default_factory=list)
+    row: dict[str, Any] = Field(default_factory=dict)
+    day: int = Field(ge=0)
+
+
 class AspirationMoved(_Change):
     """Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left
     unfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2

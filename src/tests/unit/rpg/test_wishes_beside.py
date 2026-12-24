@@ -155,6 +155,15 @@ def test_what_the_hero_had_a_hand_in_and_a_trouble_they_never_heard_of_go_unsaid
     assert "nobody to teach them" in words and "settled" not in words
 
 
+def test_somebody_whose_wish_changed_twice_since_says_what_they_want_now() -> None:
+    second, third = f"aspiration:{BRINDLE}:2", f"aspiration:{BRINDLE}:3"
+    document = _apply(_known(together=False), [
+        c.AspirationMoved(npc_id=BRINDLE, id=second, wants="better_work", of={}, because={"after": WISH}, day=40),
+        c.AspirationMoved(npc_id=BRINDLE, id=third, wants="own_place", of={}, because={"after": second}, day=50)])
+    after, words = _goes_on(document)
+    assert words.startswith("what they want now is ") and view.told_row(_sim(after), BRINDLE)["aspiration"] == third
+
+
 def test_somebody_who_wants_something_else_now_says_so() -> None:
     other = f"aspiration:{BRINDLE}:2"
     document = _apply(_known(together=False), [

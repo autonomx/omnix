@@ -49,6 +49,8 @@ export interface RpgLifeStoryFollowing {
   canFollow: string[];
   /** What the hero could do beside any plan with each person who is here, by who they are. */
   personMoves: Record<string, RpgLifeStoryCardMove[]>;
+  /** How it stands between a person and another the hero has come between, by who they are. */
+  personNotes: Record<string, string[]>;
 }
 
 function text(value: unknown): string {
@@ -110,10 +112,12 @@ export function buildLifeStoryCards(session: RpgSession | undefined): RpgLifeSto
 export function buildLifeStoryFollowing(session: RpgSession | undefined): RpgLifeStoryFollowing {
   const sent = recordValue((session as Record<string, unknown> | undefined)?.life_stories);
   const byPerson = recordValue((session as Record<string, unknown> | undefined)?.person_moves) ?? {};
+  const notes = recordValue((session as Record<string, unknown> | undefined)?.person_notes) ?? {};
   return {
     followed: buildLifeStoryCards(session).find((card) => card.state === 'open')?.who ?? '',
     canFollow: firstArray(sent?.can_follow).map(text).filter(Boolean),
     personMoves: Object.fromEntries(Object.entries(byPerson).map(([who, rows]) => [who, moves(rows)])),
+    personNotes: Object.fromEntries(Object.entries(notes).map(([who, rows]) => [who, firstArray(rows).map(text).filter(Boolean)])),
   };
 }
 
@@ -218,15 +222,17 @@ export function RpgLifeStoryCards({ cards, onChanged, sessionId }: {
   );
 }
 
-/** What the hero could do for a person, or between them and another, on that person's own card. */
+/** What the hero could do for a person, or between them and another, and how that stands, on that person's own card. */
 export function RpgPersonMoves({ following, name, npcId, onChanged, sessionId }: {
   following?: RpgLifeStoryFollowing; name: string; npcId: string; onChanged?: () => void; sessionId?: string;
 }) {
   const { busy, refused, take } = useTurns(onChanged);
   const rows = following?.personMoves[npcId] ?? [];
-  if (!sessionId || (!rows.length && !refused)) return null;
+  const notes = following?.personNotes[npcId] ?? [];
+  if (!sessionId || (!rows.length && !notes.length && !refused)) return null;
   return (
     <>
+      {notes.map((note) => <p className="rpg-undertaking-over" key={note}>{note}</p>)}
       <Moves busy={busy} label={`What you could do with ${name}`} moves={rows}
         onMove={(move) => void take(() => rpgTalkClient.undertakingMove(sessionId, move.request))} />
       {refused ? <p className="rpg-talk-refused" role="alert">{refused}</p> : null}

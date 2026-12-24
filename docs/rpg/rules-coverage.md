@@ -507,6 +507,29 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `wish.meaning` | Each step means one thing to the story: nearer, back or held; another teacher after the first was lost changes it | enforced | `rules/life_stories/bearing.py` | `unit/rpg/test_life_stories_wishes.py::test_another_teacher_after_the_first_was_lost_is_a_change_and_the_same_one_again_is_nearer` |  |
 | `wish.hand` | A chapter says what the hero brought about, and only that | enforced | `rules/life_stories/plain.py` | `unit/rpg/test_life_stories_wishes.py::test_what_the_hero_brought_about_is_known_to_them_and_the_chapter_says_so` |  |
 | `wish.picture` | A picture has the last step the hero heard of, never one they haven't | enforced | `rules/life_stories/picture.py` | `unit/rpg/test_life_stories_wishes.py::test_a_picture_has_the_last_step_the_hero_heard_of_and_not_one_they_havent` |  |
+| `wish.other_trade` | Whoever wants to pass a trade on looks only for a pupil who wants that trade | enforced | `rules/aspirations/kinds.py` | `unit/rpg/test_aspirations_further.py::test_a_pupil_who_learns_something_else_from_them_is_not_the_one_they_look_for` |  |
+| `wish.any_trade` | Whoever wants to learn no trade in particular takes the one somebody near wants to pass on | enforced | `rules/aspirations/nature.py` | `unit/rpg/test_aspirations_further.py::test_one_who_wants_to_learn_no_trade_in_particular_takes_the_one_somebody_near_wants_to_pass_on` |  |
+
+## The hero between two at odds: life-stories-next.md
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `peace.known` | The hero can come between two only over a quarrel, or a wish for peace, that they know of | enforced | `rules/undertakings/peacing.py` | `unit/rpg/test_undertakings_peace.py::test_only_a_quarrel_the_hero_knows_of_can_be_come_between` | [life-stories-next.md](design/life-stories-next.md), section 4; Q-1016 |
+| `peace.speak_for` | Whoever trusts the hero at 0 or more is ready to talk for a week; below that it costs 5 trust and a month | enforced | `rules/undertakings/peacing.py` | `unit/rpg/test_undertakings_peace.py::test_who_trusts_the_hero_is_ready_for_a_week_and_who_does_not_costs_trust_and_a_month` |  |
+| `peace.no_hour` | With no hour that would do for both nothing is begun and nothing is lost | enforced | `rules/undertakings/peacing.py` | `unit/rpg/test_undertakings_peace.py::test_with_no_hour_for_both_nothing_is_begun_and_nothing_is_lost` |  |
+| `peace.hours` | The hero names one of three free hours, three hours apart, and both are held there for it | enforced | `rules/undertakings/peace.py` | `unit/rpg/test_undertakings_peace.py::test_the_hero_names_one_of_three_hours_three_hours_apart_and_both_are_held_there` |  |
+| `peace.mended` | Peace the hero made settles the quarrel on both sides, warms each to at least 0 and names the hero as its cause | enforced | `rules/undertakings/peace.py` | `unit/rpg/test_undertakings_peace.py::test_peace_made_ends_the_quarrel_with_the_hero_as_its_cause` | One seeded roll, at a go-between's odds |
+| `peace.worse` | A talk gone wrong, and an hour the hero missed, cost 5 trust with both and a month | enforced | `rules/undertakings/peace.py` | `unit/rpg/test_undertakings_peace.py::test_a_talk_gone_wrong_and_an_hour_the_hero_missed_cost_trust_and_a_month` |  |
+| `peace.not_theirs` | An hour one of the two couldn't come to costs nothing and gives a week more | enforced | `rules/undertakings/peace.py` | `unit/rpg/test_undertakings_peace.py::test_an_hour_one_of_them_could_not_come_to_costs_nothing_and_gives_a_week_more` |  |
+| `peace.lapses` | A week with no hour named is an attempt that failed | enforced | `rules/undertakings/peace.py` | `unit/rpg/test_undertakings_peace.py::test_a_week_without_an_hour_named_is_a_failed_attempt` |  |
+| `peace.over` | A quarrel that ends another way ends the attempt, and nobody failed | enforced | `rules/undertakings/peace.py` | `unit/rpg/test_undertakings_peace.py::test_a_quarrel_that_ends_another_way_ends_the_attempt_and_nobody_failed` |  |
+| `peace.one_at_a_time` | A go-between already at it holds the hero's days, and none begins while the hero is at it | enforced | `rules/undertakings/peace.py` | `unit/rpg/test_undertakings_peace.py::test_a_go_between_already_at_it_holds_the_heros_days` |  |
+| `peace.side` | A side is taken once for a quarrel, moves trust by 5 each way and ends what the hero had begun | enforced | `rules/undertakings/peacing.py` | `unit/rpg/test_undertakings_peace.py::test_a_side_is_taken_once_for_a_quarrel_and_ends_what_the_hero_had_begun` |  |
+| `peace.passed` | What one said of the other is passed on once, makes the listener a step colder, and may come out the day after | enforced | `rules/undertakings/peacing.py` | `unit/rpg/test_undertakings_peace.py::test_what_one_said_can_be_passed_on_once_and_may_come_out_the_day_after` |  |
+| `peace.overheard` | What the hero only overheard is not theirs to pass on | enforced | `rules/undertakings/peacing.py` | `unit/rpg/test_undertakings_peace.py::test_what_was_only_overheard_is_not_theirs_to_pass_on` |  |
+| `peace.either` | That two have fallen out is enough to know of the quarrel of either | enforced | `rules/undertakings/need.py` | `unit/rpg/test_confiding.py::test_that_two_have_fallen_out_is_enough_to_know_of_the_quarrel_of_either` |  |
+| `peace.said_over` | One of the two says that a quarrel is over, and only one of them | enforced | `rules/undertakings/confiding.py` | `unit/rpg/test_confiding.py::test_either_of_the_two_says_that_a_quarrel_is_over_and_only_one_of_them` | Never while the other side of it is open |
+| `peace.own_known` | Nobody tells the hero of the peace the hero made | enforced | `rules/undertakings/confiding.py` | `unit/rpg/test_confiding.py::test_nobody_tells_the_hero_of_the_peace_the_hero_made` |  |
 
 ## A life followed: life-stories.md
 
@@ -558,6 +581,14 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `life.told_once` | A chapter that has its words keeps them, and until it has, the card says it is being written | enforced | `foundation/state/life_stories_book.py` | `unit/rpg/test_life_stories_telling.py::test_the_words_are_kept_with_the_chapter_and_never_told_again` |  |
 | `life.card` | The card shows the chapters, the moves with their costs, and nothing the hero hasn't heard | enforced | `rules/life_stories/card.py` | `unit/rpg/test_life_stories_card.py::test_the_record_itself_is_not_sent` |  |
 | `life.setting` | With Life stories, Undertakings or Ambitions off, none opens and the open one is put aside | enforced | `rules/life_stories/turns.py` | `unit/rpg/test_life_stories_turns.py::test_with_it_off_the_open_one_is_put_aside_once_and_none_opens` |  |
+| `life.between` | What came of the hero's trying between two is a chapter; an hour named and a side taken are none | enforced | `rules/life_stories/bearing.py` | `unit/rpg/test_life_stories_peace.py::test_what_came_of_the_hero_s_trying_is_a_chapter_that_says_so` | [life-stories-next.md](design/life-stories-next.md), section 4 |
+| `life.peace_hand` | Peace the hero made ends the story as their doing, and a quarrel that ended by itself says how once they know | enforced | `rules/life_stories/plain.py` | `unit/rpg/test_life_stories_peace.py::test_a_quarrel_that_ends_by_itself_says_how_once_the_hero_knows_and_is_not_their_doing` |  |
+| `life.friend_named` | A friend who made the peace is named only once one of the two has said so | enforced | `rules/life_stories/learning.py` | `unit/rpg/test_life_stories_peace.py::test_a_friend_s_peace_names_the_friend_only_once_one_of_the_two_has_said_so` |  |
+| `life.side_opens` | Making peace opens a story; taking a side opens none, and is neither help nor harm in one | enforced | `rules/life_stories/opening.py` | `unit/rpg/test_life_stories_peace.py::test_making_peace_opens_a_story_and_a_side_taken_opens_none` |  |
+| `life.passed_on` | Words passed on are told as having worked against them | enforced | `rules/life_stories/part.py` | `unit/rpg/test_life_stories_peace.py::test_words_passed_on_are_told_as_having_worked_against_them` |  |
+| `life.two_stood` | A picture keeps how the two stood, as far as the hero knew | enforced | `rules/life_stories/picture.py` | `unit/rpg/test_life_stories_peace.py::test_the_picture_keeps_how_the_two_stood_as_far_as_the_hero_knew` |  |
+| `life.quarrel_once` | A quarrel lies with both and is told once, whoever's story it is | enforced | `rules/life_stories/plain.py` | `unit/rpg/test_life_stories_peace.py::test_a_quarrel_that_is_open_on_both_sides_is_told_once` |  |
+| `life.who_knows` | Where nobody has told the hero the cause, the card names who would know, of those they have met | enforced | `rules/life_stories/card.py` | `unit/rpg/test_life_stories_peace.py::test_the_card_names_who_would_know_only_among_those_the_hero_has_met` |  |
 
 ## Quests that are questions
 

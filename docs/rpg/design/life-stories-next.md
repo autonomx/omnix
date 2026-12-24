@@ -1,11 +1,11 @@
 # Life stories, the next step: chapters that carry the story
 
-**Status:** fifth draft, 2026-12-23. Being built on branch `rpg-life-stories` (document version 74): steps 1 and 2 of
-section 7 are done. A Claude agent reviewed it in four rounds and is
+**Status:** fifth draft, 2026-12-23. Being built on branch `rpg-life-stories` (document version 74): steps 1 to 3 of
+section 7 are done, and section 10 says what they measured. A Claude agent reviewed it in four rounds and is
 satisfied; Codex had no usage left and read none of it ([what the reviews found](life-stories-next-reviews.md)). The
 fifth draft only takes the last round's three minor points. It builds on [life-stories.md](life-stories.md), whose steps 1
-to 5 are on `main`. The owner decided Q-1012 to Q-1023 on 2026-12-23, all as recommended (section 8). The next free
-number is Q-1024.
+to 5 are on `main`. The owner decided Q-1012 to Q-1023 on 2026-12-23, all as recommended (section 8). Numbers up to
+Q-1084 are taken by later plans.
 
 ## 1. Why
 
@@ -438,3 +438,76 @@ line where this plan changes their rules, and so are the rows in the rules cover
 - **Other prompts or a stronger model.** The words are good enough for what they are given.
 - **Several stories at once, stories about a group, and mysteries,** as in life-stories.md, section 12.
 - **Moving home for a wish,** and a hero who goes along to a lesson.
+
+## 10. What the first three steps measured
+
+2026-12-24. The stories themselves, as a player reads them, with what I made of each:
+[ten stories](../../measurements/rpg-life-stories-three-ways-2026-12-24.md).
+
+| | Before | Asked for | Measured |
+|---|---|---|---|
+| Chapters after the first with none of the five answers | 17 of 31 | 0 | **0** of 23 |
+| Last chapters that answer all four questions | not counted | all | **7 of 7** |
+| Steps told of Brother Static's wish in 100 days, *held up* not counted | 0 | 2 or more, one an answer | **3** with the hero's help (agreed, halfway, done); **1** without (found nobody) |
+| Ends that differ between a hero who helped and one who stayed out | Bran's | all three | **All three.** For Elandra it took another seed: a friend makes peace on day 5 |
+| Followed people with two turning points in 30 days | 66 % (21 of 32) | no less than half | **55 %** (17 of 31), but 23 % in Vesper-9 |
+
+**Whole towns over 100 days,** three seeds in each of three worlds, with a hero who helps and one who is absent, the
+old rules and the new:
+
+| Six runs each | Lessons under way at the end | People who became able | Quarrels | Days with an open quarrel |
+|---|---|---|---|---|
+| Vesper-9 | 2 → **10** | 3 → **5** | 7 → 7 | 249 → 247 |
+| Market Road | 0 → 0 | 3 → 3 | 4 → 4 | 121 → 121 |
+| Aurelia | 0 → 0 | 0 → 0 | 2 → 2 | 6 → 6 |
+
+So neither of the two fears came true: no town fills up with healers, and no quarrel goes away by itself. A followed
+pupil was never away from where the player looked for them. The new rules do something only where a wish and its other
+half live near each other, which is Vesper-9.
+
+**How often something happens to somebody the player follows.** 21 people of the three worlds, one seed of 100 days
+each with a hero who helps and one who is absent, the old rules and the new
+([the 84 runs](../../measurements/rpg-life-stories-share-2026-12-24.json)). A turning point counts when it falls in the
+first 30 days of the story:
+
+| Stories with two or more | Old rules | New rules |
+|---|---|---|
+| Aurelia | 4 of 6 | 4 of 6 |
+| Market Road | 10 of 12 | 10 of 12 |
+| Vesper-9 | 7 of 14 | **3 of 13** |
+| All | 21 of 32 | **17 of 31** |
+
+Fewer things count now, because only what bears on the story's concern does (Q-1012). Over the whole 100 days a followed
+person has 2.5 turning points on average, where it was 4.9. What the player gets for it is an end: 33 stories ended
+settled, where under the old rules 1 did, 24 ran out at the fifth chapter and 10 went quiet. In Vesper-9 the price is
+high. None of its four stories about a wish had two turning points in 30 days, under either rules, and of those about a
+trouble 3 of 9 did, where it was 7 of 10. With one seed these are small numbers.
+
+**The words.** Haiku told all 34 chapters, 27 at the first try and 7 at the second. The nine stories took 11.0 seconds a
+chapter at the median and 26.9 at most. What the player types is read right in 79 of 82 lines about people's troubles
+and 25 of 26 about their wishes, all 26 new lines among them.
+
+**What it can't do yet**
+
+- **With somebody who hardly knows the hero, their word changes nothing.** Talking Brother Static out of his wish does
+  nothing at trust 25, and works at 45. As a story, standing in the way then reads like staying out.
+- **Stories in Vesper-9 are slow to move.** Three in four have at most one turning point in their first 30 days.
+- **Without the hero a wish mostly waits.** Two of Brother Static's three chapters after the first say what holds him up.
+- **Bran's stories are about one gold.** That is what step 5 is for, and it waits for the owner's word.
+
+## 11. Step 4: four wishes for the owner to decide
+
+None of this is in a shipped world yet. Each wish was tried in a copy, with a hero who helps and one who is absent, two
+seeds each, 100 days. For Tomas and Kael the days of one seed were also played without the mark, to see what it adds.
+
+| Who | The wish | What came of it | I would |
+|---|---|---|---|
+| **Sefa Hask,** Vesper-9 | To learn smithing: "learn to mend machines, since she will not go back up to run them" | The best of the four. Nobody will teach her for 30 days, then Brother Static agrees on day 34, and she is halfway on day 91 to 94. All four runs move, with or without the hero | **Take it** |
+| **Wil Tarrow,** Vesper-9 | To learn healing: "learn to mend people, after seeing what was done to Lomax" | The hero can bring it about: they ask Brother Static and he agrees on day 5. Without them Wil finds a teacher on day 37 in one run and nobody in the other. Today his wish depends on the seed | **Take it** |
+| **Tomas,** Market Road | A place of his own: "have a stall of his own, and carry nobody else's goods" | The same story with and without the mark: he owes Bran, runs short of coin, gets it, and has his stall by day 16. The mark only adds two chapters that say his wish has to wait | **Leave it out** |
+| **Kael,** Market Road | A place of his own: "have a place of his own to trade from, and never again open what others have locked" | Nothing. His story is about coin and a debt to Elandra, and is the same chapter for chapter with and without the mark. The wish is never told | **Leave it out** |
+
+**Fewer than one in three.** Of the 39 people written into the shipped worlds four begin with a wish, all in Vesper-9.
+With Sefa and Wil it is five, since Wil has one already on some seeds. In Aurelia a mark can do nothing today: everybody
+written there is somebody the days leave alone, except Naia, who lives nowhere. What a town without a teacher needs is
+not a mark but somebody who can teach, and that is a person for the author to write.

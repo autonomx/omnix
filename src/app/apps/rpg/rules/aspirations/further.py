@@ -72,13 +72,19 @@ def _age(simulation: Mapping[str, Any], wish: Mapping[str, Any], day: int) -> in
 
 
 def asked_now(simulation: Mapping[str, Any]) -> set[str]:
-    """Everyone with an asking under way, on either side of it."""
-    found: set[str] = set()
-    for npc_id, row in _d(_d(_sections.aspirations_of(simulation)).get(B.PEOPLE)).items():
-        other = _s(_d(_d(row).get("asking")).get("with"))
-        if other:
-            found |= {_s(npc_id), other}
-    return found
+    """Everyone with an asking under way, on either side of it; one that stands still holds nobody."""
+    return {npc for npc_id, asking in _askings(simulation) for npc in (npc_id, _s(asking.get("with")))}
+
+
+def _askings(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """(who asks, the asking) of the living whose wish is pursued and not paused."""
+    from app.apps.rpg.foundation.state import kinship as K
+
+    rows = ((_s(npc_id), _d(row)) for npc_id, row in
+            sorted(_d(_d(_sections.aspirations_of(simulation)).get(B.PEOPLE)).items()))
+    return [(npc_id, _d(row["asking"])) for npc_id, row in rows
+            if _s(_d(row.get("asking")).get("with")) and _s(row.get("state")) == "pursued" and "paused" not in row
+            and K.alive(simulation, npc_id)]
 
 
 def answered(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any], other: str, need: str, about: str,
@@ -176,6 +182,13 @@ class _Pass:
         return answered(now, npc_id, wish, other, need, about, day, hero=hero,
                         known=hero == CARRIED and trust_of(now, other) >= SPOKEN_FOR)[1]
 
+    def withdrawn(self, now: Mapping[str, Any]) -> list[StateChange]:
+        """The askings of those who do nothing for a wish now, laid up or with other things to do (``never_picked``),
+        given up ``FOUND_DAYS`` after the answer was due: whoever was asked is free for others again."""
+        return [change for npc_id, asking in _askings(now)
+                if npc_id in self.never | self.ill and self.day - int(asking.get("due") or 0) >= FOUND_DAYS
+                for change in stepped(now, npc_id, N.row_of(now, npc_id), self.day, "asked", {})]
+
     def step(self, now: Mapping[str, Any], npc_id: str, settlement: str) -> list[StateChange]:
         from app.apps.rpg.rules.undertakings.choose import KINDS
 
@@ -224,7 +237,8 @@ def steps_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     if not ambitions(simulation):
         return []
     today, trial = _Pass(simulation, day), Trial(simulation)
-    out: list[StateChange] = []
+    out: list[StateChange] = today.withdrawn(simulation)
+    trial.fold(out)
     for settlement, people in residents(simulation).items():
         for npc_id in people:
             changes = today.step(trial.now, npc_id, settlement)

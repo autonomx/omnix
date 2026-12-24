@@ -182,3 +182,38 @@ def test_the_first_chapter_ends_with_what_they_care_about_in_the_world_s_words(m
     assert _text(lives, 0).endswith(": see the bridge mended.")
     assert plain.goal_of(lives.sim, {**lives.open, "goal": "g:1"}) == "Keep the forge lit."
     assert plain.goal_of(lives.sim, {**lives.open, "goal": "g:gone"}) == "See the bridge mended."
+
+
+def test_a_debt_paid_with_what_the_hero_lent_says_so_and_the_sum_once() -> None:
+    lives = Lives(_trouble(total=30), _heard())
+    lives.turn(follow=TOMAS)
+    lives.document["simulation_state"].setdefault("relationship_state", {})[TOMAS] = {"trust": 80}
+    made = giving.move(lives.sim, "lend_for", trouble_id=OWES, target=TOMAS, turn_key="t1", money="30 copper")
+    lives.turn(*made.changes, on=4)
+    text = _text(lives)
+    assert "With what you lent, " in text and text.count("30") <= 1 and "You gave the coin" not in text
+
+
+def _ended(lives: Lives, about: dict | None = None, **now) -> dict[str, list[str]]:
+    last = lives.open["chapters"][-1]
+    row = {**last, "n": 2, "about": last["about"] if about is None else about, "end": chapters.QUIET, "now": now}
+    return closing.answers(lives.sim, lives.open, row)
+
+
+def test_another_trouble_of_theirs_in_the_last_chapter_is_said_to_be_another_matter() -> None:
+    lives = _following()
+    other = {"id": "trouble:9:w", "what": "trouble", "kind": "wants_out", "who": TOMAS}
+    told = _ended(lives, home="loc:here", troubles=[other])[closing.WHERE]
+    assert told[-1].endswith(", but that is another matter.") and told[-1].count(".") == 1
+    began = {"id": OWES, "what": "trouble", "kind": "owes", "who": TOMAS, "about": ELARA}
+    told = _ended(lives, about={}, troubles=[began])[closing.WHERE]  # what it is about now isn't what it began with
+    assert not any("another matter" in line for line in told)
+
+
+def test_what_the_road_settled_is_not_called_letting_it_be() -> None:
+    lives = _following()
+    over = {**_event(E.OVER, "eased", what="short", learned=True, means=bearing.ENDS), "cause": {"kind": "road"}}
+    story = {**lives.open, "sides": []}
+    assert closing._part(lives.sim, story, {}) == ["You knew of it, and let it be."]
+    story["chapters"] = [*story["chapters"], {"n": 2, "told": [over]}]
+    assert closing._part(lives.sim, story, {}) == ["You knew of it. It was the road that settled it."]

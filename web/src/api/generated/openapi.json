@@ -55632,6 +55632,77 @@
         "title": "PasswordResetRequest",
         "type": "object"
       },
+      "PeaceMoved": {
+        "additionalProperties": false,
+        "description": "What the hero did, or what became of it, between two people at odds (life-stories-next.md, section 4). ``row`` is\nall that is kept of the two from here on (``social_book``), nothing when nothing is. ``over`` names what stands\nbetween them: open quarrels, and wishes for peace or to be forgiven. ``turn``: ``ready`` or ``refused``, whoever\nwas spoken to (``other_id``) for ``npc_id``; ``named``, an hour for the two; ``goes_on``, one of them couldn't come;\n``missed``, the hero didn't; ``mended`` or ``worse``, how it went; ``lapsed``, no hour was named; ``broken`` by the\nhero's own doing since; ``over``, nothing of it stands any more, and ``soured``, another go-between made it worse;\n``held`` and ``runs``, the days that wait for that go-between; ``sided`` with ``npc_id``; ``passed`` on to\n``other_id`` what ``npc_id`` said, and ``came_out``, that they know; ``forgotten``, what counts no longer. Never\nsent: the turn's lines tell the hero what they see of it.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "other_id": {
+            "minLength": 1,
+            "title": "Other Id",
+            "type": "string"
+          },
+          "over": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Over",
+            "type": "array"
+          },
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "turn": {
+            "enum": [
+              "ready",
+              "refused",
+              "named",
+              "goes_on",
+              "missed",
+              "mended",
+              "worse",
+              "lapsed",
+              "broken",
+              "over",
+              "soured",
+              "held",
+              "runs",
+              "sided",
+              "passed",
+              "came_out",
+              "forgotten"
+            ],
+            "title": "Turn",
+            "type": "string"
+          },
+          "type": {
+            "const": "peace_moved",
+            "default": "peace_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "other_id",
+          "turn",
+          "day",
+          "type"
+        ],
+        "title": "PeaceMoved",
+        "type": "object"
+      },
       "PenanceDone": {
         "additionalProperties": false,
         "properties": {
@@ -98164,6 +98235,7 @@
                   "owed_collected": "#/components/schemas/OwedCollected",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
+                  "peace_moved": "#/components/schemas/PeaceMoved",
                   "penance_done": "#/components/schemas/PenanceDone",
                   "penance_lapsed": "#/components/schemas/PenanceLapsed",
                   "penance_set": "#/components/schemas/PenanceSet",
@@ -99446,6 +99518,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/MeetingsPlanned"
+                },
+                {
+                  "$ref": "#/components/schemas/PeaceMoved"
                 },
                 {
                   "$ref": "#/components/schemas/PrivateHeard"

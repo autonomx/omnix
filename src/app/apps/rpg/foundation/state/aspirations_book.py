@@ -7,14 +7,14 @@
   answered yet (``{"with", "need", "about", "day", "due"}``); ``named``, whom the hero named to them (``{"with",
   "day"}``); ``found``, the needs they have found nobody for; ``held``, the troubles it was held up by; ``turned``,
   for one they began the campaign with, the day they last acted on it (-1 for never); and ``waited``, the days it stood
-  still. A new aspiration takes the row under a new id and the old
+  still. An asking and a name last only while the wish is pursued. A new aspiration takes the row under a new id and the old
   one goes into ``past`` (``PAST_MOST``, or one for someone the hero hasn't met). At most ``PEOPLE_MOST``; a change
   that needs room names the dead person's row it ``replaces``.
 - ``trades``: what someone can do now that changed, ``{npc: {trade: {"level", "since", "why"}}}``, at most
   ``PERSON_TRADES_MOST`` a person and ``TRADES_MOST`` in all. What they came with is read from the world.
 - ``lessons``: arrangements to teach, ``{id: {"teacher", "pupil", "trade", "at", "hour", "weekdays", "since",
-  "undertaking", "days", "last"}}``, with ``way`` (``{"there", "back"}``, minutes) when the pupil travels to it and
-  ``hero`` when the hero brought it about, ``LESSONS_MOST``; a teacher has fewer than ``PUPILS_MOST`` pupils and a pupil one
+  "undertaking", "days", "last"}}``, with ``homes`` (``{npc id: settlement}``), where the two lived when it began,
+  ``way`` (``{"there", "back"}``, minutes) when the pupil travels to it and ``hero`` when the hero brought it about, ``LESSONS_MOST``; a teacher has fewer than ``PUPILS_MOST`` pupils and a pupil one
   teacher.
 - ``turned``: each settlement's last day a life turned there (section 5).
 - ``from``: the first day a need's wait counts from, in a campaign that began before wishes had steps; absent otherwise.
@@ -172,6 +172,9 @@ def _moved(out: dict[str, Any], change: Any) -> None:
     if change.worked is not None:
         row["worked"] = change.worked
     _stepped(row, change)
+    if change.state != "pursued":  # nobody is asked for a wish that is over or put aside
+        row.pop("asking", None)
+        row.pop("named", None)
     if change.turn in ("reached", "given_up", "unfulfilled", "changed", "set_aside", "resumed", "taken"):
         row["past"] = [*_l(row.get("past")), {"id": change.id, "wants": change.wants, "of": dict(change.of),
                                               "became": change.turn, "day": change.day,

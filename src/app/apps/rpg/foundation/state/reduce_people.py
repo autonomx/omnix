@@ -12,7 +12,7 @@ from .changes import (
     CharacterChanged, CharacterNoted, CompanionSaw, ConductMoved, WorkChanged, TroubleBegan, TroubleSettled,
     UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled, UndertakingEnded, SettlementWoke, CharacterKept,
     VentureOpened, VentureClosed, PlanChanged, MemberChanged, UndertakingLearned, HeroPartChanged, DoubtRaised,
-    DoubtAnswered, DoubtActed, MeetingsPlanned, PrivateHeard, AspirationMoved, TradeLevelMoved, LessonsAgreed,
+    DoubtAnswered, DoubtActed, MeetingsPlanned, PeaceMoved, PrivateHeard, AspirationMoved, TradeLevelMoved, LessonsAgreed,
     LessonsCounted, LessonsEnded, AspirationLearned, ChangesSeen, GoodsHeld, HomeMoved, SettlementLeft, TieMoved,
     WindowOpened, FactEffectsAdded, PersonDeepened, PersonProfiled, ProfileExtended, AskMade, AskMet, AskGranted,
     AskClosed, MannerLanded, ThreatAnswered, ConversationEnded, ChildBorn, HeroKinMade, ChildNamed, EstateSettled,
@@ -120,6 +120,8 @@ def _social(writer: _Writer, change: StateChange) -> None:
         raise ChangeRejected("a tie is between two of the world's people")
     if isinstance(change, MeetingsPlanned) and not _social_book.people_in(change.meetings) <= set(people):
         raise ChangeRejected("only the world's people meet")
+    if isinstance(change, PeaceMoved) and not {change.npc_id, change.other_id} <= set(people):
+        raise ChangeRejected("peace is made between two of the world's people")
     if isinstance(change, PrivateHeard) and change.npc_id != _social_book.HERO and change.npc_id not in people:
         raise ChangeRejected("only the world's people and the hero hear things")
     try:
@@ -309,7 +311,7 @@ def apply_people(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
         _work(writer, change)
     elif isinstance(change, _UNDERTAKING_CHANGES):
         _undertakings(writer, change)
-    elif isinstance(change, (TieMoved, MeetingsPlanned, PrivateHeard)):
+    elif isinstance(change, (TieMoved, MeetingsPlanned, PeaceMoved, PrivateHeard)):
         _social(writer, change)
     elif isinstance(change, _ASPIRATION_CHANGES):
         _aspirations(writer, change)

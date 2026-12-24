@@ -12,6 +12,8 @@ trust each other: nobody ever told the hero of their own. ``confided`` is a cons
   anyone from a candour of 4. Never one an author has them keep, or tell for a price.
 - **That it is over:** of a trouble the hero knew of, and it needs no trust: they told it, or it was talked of. What it
   left them with, another debt or being short for having paid, is told in the same breath, if they would tell that.
+  **A quarrel** is over for the two at once: either of them tells it, with whoever made the peace between them, and
+  the hero has it from then on that nothing stands there. Peace the hero made themselves needs no telling.
 
 - **How what they want goes on:** when there is nothing of that to tell, the newest step of a wish the hero knows of
   (``confiding_wish.goes_on``).
@@ -24,7 +26,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, PrivateHeard, StateChange
@@ -59,7 +61,13 @@ def opens_up(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, A
 
 def _over(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[StateChange], str]:
     record = T.troubles(simulation)
-    for row in telling.heard_by(simulation, B.HERO):
+    heard = telling.heard_by(simulation, B.HERO)
+    for row in heard:
+        pair = telling.quarrel_of(simulation, row)
+        if pair and npc_id in pair.split("|") and "name" in _l(row.get("knows")) and (
+                text := _made_up(simulation, npc_id, T.made_up(simulation, pair))):
+            rows = [_s(one.get("id")) for one in heard if telling.quarrel_of(simulation, one) == pair]
+            return _told_over(npc_id, _s(T.made_up(simulation, pair).get("id")), rows, day), text
         trouble = _d(record.get(_s(row.get("about"))))
         kind, how = _s(trouble.get("kind")), _s(_d(trouble.get("settled")).get("how"))
         text = OVER.get((kind, how)) or OVER.get(kind, "")
@@ -67,12 +75,35 @@ def _over(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[St
             text = ROAD_OPEN
         if _s(trouble.get("who")) != npc_id or _s(trouble.get("state")) == "open" or _s(row.get("what")) != kind or not text:
             continue
-        about = _s(trouble.get("id"))
-        return [PrivateHeard(npc_id=B.HERO, day=day, dropped=[_s(row.get("id"))],
-                             heard={"id": f"heard:{about}:over", "about": about, "what": telling.OVER, "subject": npc_id,
-                                    "sure": "told", "from": npc_id, "first": npc_id, "knows": ["name"],
-                                    "day": day})], text
+        return _told_over(npc_id, _s(trouble.get("id")), [_s(row.get("id"))], day), text
     return [], ""
+
+
+def _told_over(npc_id: str, about: str, dropped: list[str], day: int) -> list[StateChange]:
+    return [PrivateHeard(npc_id=B.HERO, day=day, dropped=dropped,
+                         heard={"id": f"heard:{about}:over", "about": about, "what": telling.OVER, "subject": npc_id,
+                                "sure": "told", "from": npc_id, "first": npc_id, "knows": ["name"], "day": day})]
+
+
+def _made_up(simulation: Mapping[str, Any], npc_id: str, quarrel: Mapping[str, Any]) -> str:
+    """How they say that a quarrel of theirs is over, and who made the peace; '' for none, and for the hero's own."""
+    from app.apps.rpg.rules.life_stories.events import undertaking_of
+    from app.apps.rpg.rules.undertakings.finding import person_name
+
+    ended = _d(quarrel.get("settled"))
+    cause = _d(ended.get("cause"))
+    if not quarrel or cause.get("kind") == causes.PEACE:
+        return ""
+    who, about = _s(quarrel.get("who")), _s(quarrel.get("about"))
+    other = person_name(simulation, about if who == npc_id else who)
+    if ended.get("how") == "lapsed":
+        return f"nothing more is said of the quarrel with {other}"
+    by = _s(_d(undertaking_of(simulation, _s(cause.get("id"))).get("aim")).get("between")) \
+        if cause.get("kind") == causes.PLAN else ""
+    if by and by != B.HERO:
+        return f"they and {other} have made it up, and {person_name(simulation, by)} made the peace between them"
+    alone = " between themselves" if cause.get("kind") == causes.MEETING else ""
+    return f"they and {other} have made it up{alone}"
 
 
 def _trouble(simulation: Mapping[str, Any], npc_id: str, day: int, key: str, after: str = ""

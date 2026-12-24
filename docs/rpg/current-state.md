@@ -485,7 +485,15 @@ The four strict xfails in the playthrough suite:
   The next step ([life-stories-next.md](design/life-stories-next.md)) is being built on branch `rpg-life-stories`,
   document version 74. Built: a story keeps to one concern, an event is in it only if it brings that nearer, sets it
   back, holds it up, changes or ends it (`rules/life_stories/bearing.py`), and the last chapter says where they ended up,
-  what changed, what is still open and what the hero had to do with it (`closing.py`).
+  what changed, what is still open and what the hero had to do with it (`closing.py`). A wish goes by steps that are kept
+  and told, looks two hours' walk beyond its own town after thirty days without anybody, and the hero can name somebody
+  or ask them (`rules/aspirations/further.py`, `rules/undertakings/wishing.py`). Between two at odds the hero can speak
+  for one, bring them together, take a side or pass on what was said (`rules/undertakings/peace.py`, `peacing.py`), and
+  somebody tells them when a quarrel is over. Intent prompt 50 (Haiku, low effort): the undertaking set 79 of 82, the
+  aspiration set 25 of 26, with all 26 new lines right the first time. Played for 100 days, no chapter is left without
+  something that happened to the concern (before: 17 of 31), and every last chapter answers its four questions; Haiku told
+  all 34 chapters, 27 at the first try ([the stories](../measurements/rpg-life-stories-three-ways-2026-12-24.md), and
+  what else was measured in section 10 of the plan). Open: the owner's yes or no to four written wishes (section 11).
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its

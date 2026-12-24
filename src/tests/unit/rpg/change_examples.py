@@ -492,6 +492,8 @@ def _burgle_examples(troubled: dict, npc: str, market: str, trouble: str) -> lis
         (c.WindowOpened(undertaking_id="undertaking:3:1", how="part", minute=6000), begun),
         (c.TieMoved(npc_id=npc, other_id=next(other for other in begun["simulation_state"]["world_model"]["npcs"]
                                               if other != npc), warmth=2, why="got_on", day=4), begun),
+        (c.PeaceMoved(npc_id=npc, other_id=next(other for other in begun["simulation_state"]["world_model"]["npcs"]
+                                                if other != npc), turn="refused", row={"again": 34}, day=4), begun),
         (c.MeetingsPlanned(day=4, meetings=[{"id": "meet:4:x:0", "reason": "drink", "who": sorted(
             [npc, next(other for other in begun["simulation_state"]["world_model"]["npcs"] if other != npc)]),
             "at": market, "from": 4 * 1440 + 1140, "to": 4 * 1440 + 1230, "seen": "having a drink"}]), begun),

@@ -25,10 +25,11 @@ from app.apps.rpg.rules.life_stories.picture import whom
 
 FIRST, NEWS, CLOSING = "first", "news", "closing"
 KEPT_BACK = ("ids", "promised", "because", "why", "known_who", "named", "needs", "fact", "clear", "left",
-             "left_known", "n", "plan")  # code's own, never a chapter's
+             "left_known", "n", "plan", "by_known")  # code's own, never a chapter's
 APART_DAYS = 2
 HELD_DAYS = 30  # locked up for longer, and the story is over
 QUIET_DAYS = 30  # nothing of it open that the hero knows of, and they never heard how it came out
+BLIND = ("wronged", "missing")  # whose it is doesn't know what brought it about either
 STILL_DAYS = 30  # after the fourth chapter: nothing that means anything for it, and nobody doing anything about it
 LONG_DAYS = 90  # after the fourth chapter, whatever is under way
 OPEN_MOST = 3
@@ -110,6 +111,8 @@ def told_of(event: Mapping[str, Any]) -> dict[str, Any]:
         out["means"] = M.SO_FAR
     if kind != E.COIN and event.get("cause") and not event.get("cause_known"):  # their own coin they know of
         out.update(cause={}, untold=True)
+    if kind == E.OVER and not event.get("by_known"):  # who made the peace
+        out.pop("by", None)
     if kind == E.PLAN:
         knows = _l(event.get("knows"))
         out["who"] = [one for one in _l(event.get("who")) if one in _l(event.get("known_who"))]
@@ -155,6 +158,19 @@ def _about(story: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str,
     return {**row, "wants": concern.get("what"), **({"of": dict(wish["of"])} if wish.get("of") else {})}
 
 
+def _untold(told: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """What a chapter says nobody has told the hero the cause of, with whom they could ask (``asks``): of those they
+    know it was about, whoever was part of what brought it."""
+    out = []
+    for event in told:
+        row = told_of(event)
+        asks = [one for one in _l(row.get("who")) if one != E.HERO]
+        if row.get("untold") and asks and not (event.get("kind") == E.NEW and event.get("what") in BLIND):
+            out.append({**{key: event[key] for key in ("kind", "of", "how", "day", "what", "about", "who", "cause")
+                           if event.get(key)}, "asks": asks})
+    return out
+
+
 def chapter(story: Mapping[str, Any], simulation: Mapping[str, Any], told: Sequence[Mapping[str, Any]], day: int,
             kind: str, end: str = "") -> dict[str, Any]:
     """The story with one more chapter, which has used up ``told`` and nothing else. Until it is written it keeps those
@@ -170,7 +186,9 @@ def chapter(story: Mapping[str, Any], simulation: Mapping[str, Any], told: Seque
     row = {"n": len(_l(story.get("chapters"))) + 1, "day": day, "kind": kind, "about": _about(story, simulation),
            "told": [told_of(event) for event in told], "open": turns_on, "title": "", "text": "",
            **({"events": [dict(event) for event in told]} if told else {}), **({"end": end} if end else {})}
-    return {**grown, "chapters": [*_l(story.get("chapters")), row]}
+    untold = _untold(told)
+    return {**{key: value for key, value in grown.items() if key != "untold"}, **({"untold": untold} if untold else {}),
+            "chapters": [*_l(story.get("chapters")), row]}
 
 
 def ending(story: Mapping[str, Any], simulation: Mapping[str, Any], day: int) -> str:

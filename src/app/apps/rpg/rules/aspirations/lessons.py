@@ -15,6 +15,9 @@ for a year goes.
 **From another town** (life-stories-next.md, section 3) the pupil travels to it (``way``, the minutes there and back):
 on the road, at the teacher's, on the road again, three days a week. Such a lesson isn't held at all, and neither of
 them goes, on a day something stops one of them (``_stopped``): the day isn't counted.
+
+**One who moves home** (``_moved``): lessons whose teacher lives elsewhere now, or whose pupil left for a third town,
+break off. A pupil who came to live in the teacher's town goes on with them, and has no road to them any more.
 """
 from __future__ import annotations
 
@@ -62,6 +65,25 @@ def way_of(row: Mapping[str, Any]) -> tuple[int, int] | None:
     return (int(way.get("there") or 0), int(way.get("back") or 0)) if way else None
 
 
+def _moved(simulation: Mapping[str, Any], row: Mapping[str, Any], who: str) -> str:
+    """The town the teacher or the pupil moved to since these lessons began, or ''."""
+    from app.apps.rpg.rules.homes import left
+
+    npc_id = _s(row.get(who))
+    return left(simulation, npc_id, _s(_d(row.get("homes")).get(npc_id)))
+
+
+def _parted(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    """Whether a move home came between the two."""
+    pupil = _moved(simulation, row, "pupil")
+    return bool(_moved(simulation, row, "teacher")
+                or pupil and pupil != _s(_d(row.get("homes")).get(_s(row.get("teacher")))))
+
+
+def _way_now(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[int, int] | None:
+    return None if _moved(simulation, row, "pupil") else way_of(row)
+
+
 def _held_elsewhere(simulation: Mapping[str, Any], npc_id: str, minutes: range) -> bool:
     """Whether a plan's step, a meeting or a service has them within these minutes."""
     from app.apps.rpg.rules.belief import days as _days
@@ -106,8 +128,9 @@ def hours_taken(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int
 
     hours: set[int] = set()
     for row in lessons(simulation).values():
-        if npc_id in (_s(row.get("teacher")), _s(row.get("pupil"))) and _on(row, day):
-            hour, way = int(row.get("hour") or 0), way_of(row)
+        if (npc_id in (_s(row.get("teacher")), _s(row.get("pupil"))) and _on(row, day)
+                and not _parted(simulation, row)):
+            hour, way = int(row.get("hour") or 0), _way_now(simulation, row)
             hours |= set(hours_of(hour, *way)) if way and npc_id == _s(row.get("pupil")) else {hour}
     return hours
 
@@ -122,11 +145,11 @@ def held_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Lesson]:
     held = lessons(simulation)
     ill = laid_up(simulation, day) if held else set()  # no lesson for either while one is laid up
     for lesson_id, row in held.items():
-        start, way = int(row.get("hour") or 0) * 60, way_of(row)
+        start, way = int(row.get("hour") or 0) * 60, _way_now(simulation, row)
         leave, home = stretch(start // 60, *way) if way else (start, start + 60)
         if not _on(row, day) or not leave <= hour < home or ill & {_s(row.get("teacher")), _s(row.get("pupil"))}:
             continue
-        if way and _stopped(simulation, row, day):
+        if _parted(simulation, row) or way and _stopped(simulation, row, day):
             continue
         if not start <= hour < start + 60:  # the pupil, on the way there or home
             far = way[0] >= F.ON_THE_ROAD if hour < start else way[1] >= F.ON_THE_ROAD
@@ -236,9 +259,11 @@ def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
     ended_day = day - 1
     rows = lessons(simulation)
+    over = {lesson_id for lesson_id, row in rows.items() if _parted(simulation, row)
+            or not all(K.alive(simulation, _s(row.get(who))) for who in ("teacher", "pupil"))}
     looks: dict[str, list[tuple[int, str]]] = {}
     for lesson_id, row in rows.items():
-        if not K.alive(simulation, _s(row.get("teacher"))) or not K.alive(simulation, _s(row.get("pupil"))):
+        if lesson_id in over:
             continue
         if _on(row, ended_day):
             start = ended_day * DAY + int(row.get("hour") or 0) * 60
@@ -259,7 +284,7 @@ def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         teacher, pupil, trade = _s(row.get("teacher")), _s(row.get("pupil")), _s(row.get("trade"))
         days = int(row.get("days") or 0) + (1 if lesson_id in practised else 0)
         last = ended_day if lesson_id in practised else int(row.get("last") or 0)
-        if not K.alive(simulation, teacher) or not K.alive(simulation, pupil):
+        if lesson_id in over:
             out += broken_off(simulation, lesson_id, row, "gone", day)
         elif days >= (needed := TO_MASTER if _s(row.get("to")) == "master" else TO_ABLE):
             level = "master" if _s(row.get("to")) == "master" else "able"

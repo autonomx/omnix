@@ -4,7 +4,8 @@ Each story gets the one it opened on, followed to what that has left behind sinc
 after the upgrade. Its turning points get what they mean for the concern. Those with no meaning leave the ones no
 chapter has told; what a chapter has told stays, and so do its words. No picture is made up of a day gone by: such a
 story's last chapter holds nothing against how things stood when it opened. What people want from life has steps from
-now on (section 3), and their waits count from this day.
+now on (section 3), and their waits count from this day. Lessons under
+way get where the two live.
 
 Deterministic and idempotent.
 """
@@ -120,10 +121,26 @@ def _wishes(simulation: Mapping[str, Any]) -> None:
         part.update({A.FROM: K.today(simulation), **kept})
 
 
+def _lessons(simulation: Mapping[str, Any]) -> None:
+    """Lessons break off when one of the two moves home, by where they lived when they began. An older lesson was always
+    in the town both lived in: where it is held says which, also when one of them has moved since."""
+    from app.apps.rpg.foundation.state import aspirations_book as A
+    from app.apps.rpg.rules.aspirations.nature import settlement_of
+    from app.apps.rpg.rules.word.travel import settlement_of as town_of
+
+    world = _d(_sections.world_model_of(simulation))
+    for row in _d(_d(_sections.aspirations_of(simulation)).get(A.LESSONS)).values():
+        if isinstance(row, dict) and "homes" not in row:
+            town = "" if row.get("way") else town_of(world, _s(row.get("at")))
+            row["homes"] = {npc: town or settlement_of(simulation, npc)
+                            for npc in sorted((_s(row.get("teacher")), _s(row.get("pupil"))))}
+
+
 def upgrade_life_stories(document: dict[str, Any]) -> dict[str, Any]:
     simulation = _sections.simulation_state_of(document)
     if isinstance(simulation, dict):
         _wishes(simulation)
+        _lessons(simulation)
     kept = _sections.life_stories_of(simulation) if isinstance(simulation, dict) else None
     if not isinstance(kept, dict) or not kept:
         return document

@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.foundation.state.aspirations_book import ENDED as WISH_OVER, WORDS
 from app.apps.rpg.foundation.state.changes import (
-    AspirationLearned, AspirationMoved, HeroPartChanged, LoanChanged, StateChange, TroubleEased,
+    AspirationLearned, AspirationMoved, HeroPartChanged, LoanChanged, PeaceMoved, StateChange, TroubleEased,
 )
 from app.apps.rpg.rules.aspirations.further import CARRIED
 from app.apps.rpg.rules.life_stories import bearing as M
@@ -22,24 +22,30 @@ from app.apps.rpg.rules.life_stories import events as E
 
 TROUBLE, WISH, DEBT = M.TROUBLE, M.WISH, M.DEBT
 AGAIN_DAYS = 60  # before somebody whose story is over may have one about something else
+SIDING = ("take_side", "took_against")  # a side taken between two: neither for what a story is about nor against it
+# What came of the hero's moves between two people, as what they did for each: (for the first, for the other).
+_BETWEEN = {"ready": ("speak_for", ""), "refused": ("speak_for", ""), "mended": ("bring_together", "bring_together"),
+            "worse": ("bring_together", "bring_together"), "passed": ("pass_on", "passed_to"), "sided": SIDING}
 _URGED = dict(zip(WORDS, (part.FOR, part.AGAINST)))
 
 
 def deeds(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange], day: int
           ) -> list[tuple[str, dict[str, Any]]]:
     """What the hero did, in the turn's order: whose trouble or wish it was about, and ``{"id", "day", "move", "side",
-    "coins", "ids"}``."""
+    "coins", "ids"}``, and ``with`` whom for what they did between two."""
     from app.apps.rpg.rules.economy.credit import loans
+    from app.apps.rpg.rules.undertakings.peace import pair_id
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
     known = {**troubles(before), **troubles(after)}
     eased = {one.trouble_id for one in changes if isinstance(one, TroubleEased) and one.by == E.HERO}
     out: list[tuple[str, dict[str, Any]]] = []
 
-    def did(npc_id: str, of: str, move: str, side: str, ids: Sequence[str], coins: int = 0) -> None:
-        if npc_id and npc_id != E.HERO and side:
+    def did(npc_id: str, of: str, move: str, side: str, ids: Sequence[str], coins: int = 0, other: str = "") -> None:
+        if npc_id and npc_id != E.HERO and (side or move in SIDING):
             out.append((npc_id, {"id": f"{move}:{of}:{day}", "day": day, "move": move, "side": side,
-                                 "ids": [one for one in ids if one], **({"coins": coins} if coins else {})}))
+                                 "ids": [one for one in ids if one], **({"coins": coins} if coins else {}),
+                                 **({"with": other} if other else {})}))
 
     for change in changes:
         if isinstance(change, HeroPartChanged) and change.did:
@@ -63,6 +69,12 @@ def deeds(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence
         elif isinstance(change, AspirationMoved) and change.turn == "named":  # a teacher or a pupil found for them
             did(change.npc_id, change.id, "carry" if change.step.get("hero") == CARRIED else "name_one", part.FOR,
                 [change.id])
+        elif isinstance(change, PeaceMoved) and change.turn in _BETWEEN:
+            pair = pair_id(change.npc_id, change.other_id)
+            moves = zip((change.npc_id, change.other_id), _BETWEEN[change.turn], (change.other_id, change.npc_id))
+            for npc_id, move, other in reversed(list(moves)):  # the one it was done for comes last
+                if move:
+                    did(npc_id, pair, move, part.SIDES.get(move, ""), change.over, other=other)
     return out
 
 
@@ -133,4 +145,4 @@ def opened(simulation: Mapping[str, Any], npc_id: str, about: Mapping[str, Any],
             "concern": concerned, "ids": M.begun_with(concerned), "goal": "", "wording": [], "events": [], "chapters": []}
 
 
-__all__ = ["AGAIN_DAYS", "DEBT", "TROUBLE", "WISH", "WISH_OVER", "allowed", "concern", "debts", "deeds", "may", "noted", "opened"]
+__all__ = ["AGAIN_DAYS", "DEBT", "SIDING", "TROUBLE", "WISH", "WISH_OVER", "allowed", "concern", "debts", "deeds", "may", "noted", "opened"]

@@ -50,6 +50,16 @@ describe('RpgLifeStoryCards', () => {
     expect(sent.moves).toEqual([{ move: 'name_one', trouble_id: 'aspiration:npc:bran:1', target: 'npc:ines' }]);
   });
 
+  it('says on a person\'s own card how it stands between them and another, with or without a move', () => {
+    const note = 'Orik is ready to talk with Bran. You have 5 days to name an hour.';
+    const following = buildLifeStoryFollowing({ person_notes: { 'npc:bran': [note] } } as unknown as RpgSession);
+    const { rerender } = render(<RpgPersonMoves following={following} name="Mara" npcId="npc:mara" sessionId="c1" />);
+    expect(screen.queryByText(note)).toBeNull();
+    rerender(<RpgPersonMoves following={following} name="Bran" npcId="npc:bran" sessionId="c1" />);
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('shows the chapters of the one followed, those put aside, and those that are over folded', () => {
     render(<RpgLifeStoryCards cards={buildLifeStoryCards(SESSION)} />);
     const bran = screen.getByRole('article', { name: 'Bran' });
@@ -99,7 +109,7 @@ describe('RpgLifeStoryCards', () => {
   it('shows nothing where there is nothing', () => {
     const { container } = render(<RpgLifeStoryCards cards={buildLifeStoryCards({} as RpgSession)} />);
     expect(container).toBeEmptyDOMElement();
-    expect(buildLifeStoryFollowing(undefined)).toEqual({ followed: '', canFollow: [], personMoves: {} });
+    expect(buildLifeStoryFollowing(undefined)).toEqual({ followed: '', canFollow: [], personMoves: {}, personNotes: {} });
   });
 
   it('offers to follow only those there is something to follow in', async () => {

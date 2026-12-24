@@ -353,6 +353,7 @@ HARMLESS = frozenset({
     # what became of people (conduct-and-character.md, sections 6 and 7): no child changes, and noting harms no one
     "character_changed", "character_noted", "companion_saw",
     "tie_moved",  # how two people feel toward each other moves; it harms no one (social-life.md, section 5)
+    "peace_moved",  # the hero between two people at odds, no child ever one of them (life-stories-next.md, section 4)
     "meetings_planned",  # no child is chosen for a meeting (social-life.md, section 4)
     "private_heard",  # nothing about a child is told, and no child tells (social-life.md, section 6)
     # what people want from life (npc-lives.md): never a minor's, and no child is taught or told of

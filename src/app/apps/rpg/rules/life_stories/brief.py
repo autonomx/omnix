@@ -80,18 +80,20 @@ def _when(day: Any, now: int) -> str:
 
 def _happened(simulation: Mapping[str, Any], row: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
     """Each with when it was, and what it is to the story. Something somebody had in hand is dated by its end: when it
-    began isn't known."""
-    return [{**({"means": line} if (line := plain.means_line(simulation, event, _d(row.get("about")), npc_id)) else {}),
+    began isn't known. A quarrel that ended for both of them that day is told once."""
+    found = [{**({"means": line} if (line := plain.means_line(simulation, event, _d(row.get("about")), npc_id)) else {}),
              "when": ("ended " if event.get("kind") == E.PLAN else "")
              + _when(event.get("day"), int(row.get("day") or 0)), "lines": lines}
             for event in map(_d, _l(row.get("told"))) if (lines := plain.told_lines(simulation, event, npc_id))]
+    return [one for at, one in enumerate(found) if one not in found[:at]]
 
 
 def _open(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping[str, Any]) -> list[tuple[str, str]]:
     day, still = int(row.get("day") or 0), int(row.get("n") or 1) > 1
     lines = [(_s(one.get("id")), plain.open_line(simulation, one, _s(story.get("npc_id")), day, still=still))
              for one in map(_d, _l(row.get("open")))]
-    return [(one, line) for one, line in lines if line]
+    said = [line for _, line in lines]
+    return [(one, line) for at, (one, line) in enumerate(lines) if line and line not in said[:at]]
 
 
 def _so_far(simulation: Mapping[str, Any], story: Mapping[str, Any], rows: Sequence[Mapping[str, Any]], day: int
@@ -121,8 +123,9 @@ def _since(simulation: Mapping[str, Any], story: Mapping[str, Any], rows: Sequen
     over = _heard_over(story, rows)
     lines = {one: line for row in before for one, line in _open(simulation, story, {**row, "n": 1, "open": [
         thing for thing in map(_d, _l(row.get("open"))) if thing.get("what") != E.CELL]})}
-    return ([line for one, line in lines.items() if one not in held and one in over],
-            [line for one, line in lines.items() if one not in held | over])
+    here = [line for _, line in _open(simulation, story, {**now, "n": 1})]  # a quarrel one of the two has let go of
+    left = {one: line for one, line in lines.items() if one not in held and line not in here}
+    return [line for one, line in left.items() if one in over], [line for one, line in left.items() if one not in over]
 
 
 def _heard_over(story: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> set[str]:

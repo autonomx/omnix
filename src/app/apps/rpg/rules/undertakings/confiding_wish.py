@@ -20,11 +20,12 @@ STEPS = {("found_nobody", "teacher"): "they found nobody to teach them",
          "refused": "{other} said no",
          ("agreed", "teacher"): "{other} agreed to teach them", ("agreed", "pupil"): "{other} agreed to learn from them",
          "agreed": "they have the place for it", "halfway": "they are halfway through the lessons with {other}",
-         "broken_off": "the lessons with {other} broke off", "held_up": "it has to wait until {trouble} is settled",
+         "broken_off": "the lessons with {other} broke off", "held_up": "it has to wait until {trouble}",
          "set_aside": "they put it aside", "resumed": "they went back to it", "reached": "they have done it",
          "given_up": "they gave it up"}
-WAITS = {"short": "the coin they are short of", "owes": "what they owe", "wants_out": "the work they want out of",
-         "wronged": "the wrong done to them", "missing": "the one who is missing", "quarrel": "their quarrel"}
+WAITS = {"short": "they have the coin they are short of", "owes": "what they owe is paid",
+         "wants_out": "they are out of the work they want to leave", "wronged": "the wrong done to them is put right",
+         "missing": "they know where the one they miss is", "quarrel": "their quarrel is settled"}
 
 
 def _knows_already(simulation: Mapping[str, Any], step: Mapping[str, Any]) -> bool:
@@ -42,7 +43,7 @@ def _words(simulation: Mapping[str, Any], step: Mapping[str, Any]) -> str:
     text = STEPS.get((how, _s(step.get("need")))) or STEPS.get(how, "")
     other = person_name(simulation, _s(step.get("with"))) if step.get("with") else "someone"
     return text.format(other=other, trouble=WAITS.get(
-        _s(_d(troubles(simulation).get(_s(step.get("trouble")))).get("kind")), "something else"))
+        _s(_d(troubles(simulation).get(_s(step.get("trouble")))).get("kind")), "something else is settled"))
 
 
 def goes_on(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[StateChange], str]:
@@ -57,7 +58,7 @@ def goes_on(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[
         return [], ""
     wish = _s(row.get("id"))
     if _s(told.get("aspiration")) != wish:
-        if _s(_d(row.get("because")).get("after")) != _s(told.get("aspiration")) or _s(row.get("state")) in B.ENDED:
+        if _s(row.get("state")) in B.ENDED:  # any other of theirs is newer than the one the hero knew
             return [], ""
         return ([AspirationLearned(npc_id=npc_id, aspiration_id=wish, how="told", day=day)],
                 f"what they want now is {view.words(simulation, row)}")

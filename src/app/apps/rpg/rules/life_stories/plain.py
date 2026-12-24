@@ -15,6 +15,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state.aspirations_book import WORDS
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import causes, chapters as C, opening, part
 from app.apps.rpg.rules.life_stories import events as E
@@ -54,7 +55,7 @@ WISHES = {"reached": "{name} has what they wanted: {what}.", "changed": "What {n
           "set_aside": "{name} has set aside what they wanted: {what}.",
           "given_up": "{name} has given up what they wanted: {what}.",
           "unfulfilled": "{name} never had what they wanted: {what}."}
-STEPS = {("agreed", "teacher"): "{other} will teach {name}.", ("agreed", "pupil"): "{other} will learn from {name}.",
+STEPS = {("agreed", "teacher"): "{other} agreed to teach {name}.", ("agreed", "pupil"): "{other} agreed to learn from {name}.",
          "agreed": "{name} has the place they were after.",
          ("refused", "teacher"): "{other} won't teach {name}.", ("refused", "pupil"): "{other} won't learn from {name}.",
          "refused": "{name} asked, and was told no.",
@@ -73,6 +74,8 @@ WAITS_ON = {"short": "they are short of coin", "owes": "they owe money", "wants_
 FAR = "No hour would do for both of them."
 BROUGHT = {("agreed", "named"): "It was you who named {other} to {name}.",
            ("agreed", "carried"): "It was you who asked {other} for {name}.",
+           ("set_aside", "discouraged"): "It was you who talked them out of it.",
+           ("resumed", "encouraged"): "It was you who told them to go on.",
            ("refused", "named"): "You had named {other} to {name}.",
            ("refused", "carried"): "You had asked {other} for {name}."}
 HELPED = {"with_help": "You helped with that.", "in_spite": "You had stood against it.",
@@ -85,6 +88,15 @@ LOANS = {("made", True): "You lent {name} {sum}.", ("made", False): "{name} lent
          ("part", True): "{name} has paid you back {sum} of it.", ("part", False): "You have paid {name} back {sum} of it.",
          ("missed", True): "The day came for what {name} owes you, and it wasn't paid.",
          ("missed", False): "The day came for what you owe {name}, and it wasn't paid."}
+# What came of the hero's trying between two: ``name`` is whom they spoke for, or who had said what they passed on.
+BETWEEN = {"ready": "You spoke to {other} for {name}, and they were ready to talk.",
+           "refused": "You spoke to {other} for {name}, and they wouldn't hear it.",
+           "lapsed": "{other} was ready to talk with {name}, and no hour was named. Nothing came of it.",
+           "missed": "{name} and {other} came to talk, and you weren't there.",
+           "worse": "You brought {name} and {other} together, and they parted on worse terms.",
+           "broken": "That was the end of your trying to make peace between {name} and {other}.",
+           "passed": "You told {other} what {name} had said of them."}
+TOGETHER = "You brought them together to talk."
 DEEDS = {part.FOR: "You have helped with it.", part.AGAINST: "You have stood against it."}
 MEANS = {M.NEARER: "This brings it nearer to being settled.", M.BACK: "This sets it back.",
          M.HELD: "This holds it up for now.", M.CHANGES: "This is what it has become.", M.ENDS: "With this it is over.",
@@ -119,6 +131,14 @@ def coins_of(simulation: Mapping[str, Any], total: Any) -> str:
     from app.apps.rpg.rules.economy.trade import coins
 
     return coins(int(total or 0), simulation)
+
+
+def _pair(simulation: Mapping[str, Any], kind: Any, one: Any, other: Any, npc_id: str) -> dict[str, str]:
+    """The names a trouble is told by. A quarrel lies with both, and is told the same way from either side: whoever
+    the story is about comes first, so that what is said of one side isn't said again of the other."""
+    if kind == "quarrel" and other == npc_id:
+        one, other = other, one
+    return {"name": named(simulation, one), "other": named(simulation, other)}
 
 
 def said(text: str) -> str:
@@ -158,21 +178,35 @@ def _part_line(word: str, how: str, by: str, whom: str) -> str:
     return PART[word] + (CAME.get(how, "it was done.") if word in ("with_help", "in_spite") else "")
 
 
-def _over(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str) -> list[str]:
+def _over(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str, npc_id: str) -> list[str]:
     kind, how, cause = _s(event.get("what")), _s(event.get("how")), _d(event.get("cause"))
     text = SETTLED.get((kind, how)) or SETTLED.get(kind) or "Something that weighed on {name} is over."
     if cause.get("kind") == causes.ROAD:
         text = "Trade is on the roads again, and {name} is no longer short of coin."
     hero = _d(event.get("hero"))
     lent = cause.get("kind") == causes.LOAN
-    by = (f"You {'lent' if lent else 'gave'} the coin for it"
-          + (f", {coins_of(simulation, hero['coins'])}." if hero.get("coins") else ".")) if hero.get("caused") else ""
-    return [by, said(text.format(name=name, other=named(simulation, event.get("about"))))]
+    text = text.format(**_pair(simulation, kind, _whose(event), event.get("about"), npc_id))
+    line = said(text)
+    if cause.get("kind") == causes.PEACE:
+        return [TOGETHER, line]
+    if kind == "quarrel" and cause:
+        made = {causes.PLAN: f"{named(simulation, event['by'])} made the peace between them." if event.get("by") else "",
+                causes.MEETING: "They settled it between themselves."}
+        return [line, said(made.get(_s(cause.get("kind")), ""))]
+    if lent and hero.get("caused"):  # the loan, with its sum, is told on its own
+        return [f"With what you lent, {text}"]
+    by = ("You gave the coin for it" + (f", {coins_of(simulation, hero['coins'])}." if hero.get("coins") else ".")
+          ) if hero.get("caused") else ""
+    return [by, line]
 
 
-def _began(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str) -> list[str]:
+def _whose(event: Mapping[str, Any]) -> Any:
+    return next(iter(_l(event.get("who"))), event.get("of"))
+
+
+def _began(simulation: Mapping[str, Any], event: Mapping[str, Any], npc_id: str) -> list[str]:
     text = BEGAN.get(_s(event.get("what")), "Something new weighs on {name}.")
-    line = said(text.format(name=name, other=named(simulation, event.get("about"))))
+    line = said(text.format(**_pair(simulation, event.get("what"), _whose(event), event.get("about"), npc_id)))
     return [_of_the_road(line) if _d(event.get("cause")).get("kind") == causes.ROAD else line]
 
 
@@ -187,10 +221,12 @@ def _wished(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str) 
     text = STEPS.get((how, _s(event.get("need")))) or STEPS.get(how) or (
         WISHES.get(how, "") if what else "Something {name} had long wanted has come out one way or the other.")
     wait = WAITS_ON.get(trouble_kind(simulation, event.get("trouble")), "a trouble of their own")
-    lines = [text.format(name=name, other=other, what=what, trouble=wait)]
+    lines = [TOGETHER if _d(event.get("cause")).get("kind") == causes.PEACE else "",
+             text.format(name=name, other=other, what=what, trouble=wait)]
     if how == "refused" and event.get("reason") == "no_hour":
         lines.append(FAR)
-    lines.append(BROUGHT.get((how, by), "").format(name=name, other=other) if event.get("with") else "")
+    lines.append(BROUGHT.get((how, by), "").format(name=name, other=other)
+                 if event.get("with") or by in WORDS else "")
     return [said(line) for line in (*lines, *(HELPED[word] for word in part.says(event) if word in HELPED)) if line]
 
 
@@ -219,11 +255,11 @@ def told_lines(simulation: Mapping[str, Any], event: Mapping[str, Any], npc_id: 
         return [line for one in _l(event.get("parts")) for line in told_lines(simulation, _d(one), npc_id)]
     if kind == E.PLAN:
         return [line for line in _plan(simulation, event) if line]
-    name = named(simulation, who[0] if who else event.get("of"))
+    name = named(simulation, _whose(event))
     if kind == E.OVER:
-        lines = _over(simulation, event, name)
+        lines = _over(simulation, event, name, npc_id)
     elif kind == E.NEW:
-        lines = _began(simulation, event, name)
+        lines = _began(simulation, event, npc_id)
     elif kind == E.COIN:
         gift, total = _d(event.get("cause")).get("kind") == causes.GIFT, coins_of(simulation, event.get("sum"))
         lines = [said(f"You gave {name} {total} toward what they needed." if gift else
@@ -240,6 +276,8 @@ def told_lines(simulation: Mapping[str, Any], event: Mapping[str, Any], npc_id: 
         lines = [said(f"{name} has been locked up." if how == "in" else f"{name} is out of the cells.")]
     elif kind == E.WISH:
         lines = _wished(simulation, event, name)
+    elif kind == E.PEACE:
+        lines = [said(BETWEEN.get(how, "").format(name=name, other=named(simulation, who[1] if len(who) > 1 else "")))]
     elif kind == E.DEATH:
         lines = _death(simulation, event, name, npc_id)
     else:
@@ -283,7 +321,7 @@ def open_line(simulation: Mapping[str, Any], one: Mapping[str, Any], npc_id: str
     what, name = _s(one.get("what")), named(simulation, npc_id)
     if what == opening.TROUBLE:
         line = said((STILL if still else BEGAN).get(_s(one.get("kind")), "Something weighs on {name}.").format(
-            name=named(simulation, one.get("who")), other=named(simulation, one.get("about"))))
+            **_pair(simulation, one.get("kind"), one.get("who"), one.get("about"), npc_id)))
         line = _of_the_road(line) if one.get("road") and not still else line
         needs = f"It would take {coins_of(simulation, one['sum'])}." if one.get("sum") else ""
         return " ".join(text for text in ("" if begun else line, needs) if text)
@@ -292,7 +330,8 @@ def open_line(simulation: Mapping[str, Any], one: Mapping[str, Any], npc_id: str
         return said(f"{name} owes you {owes}, {due}." if one.get("by") == E.HERO else f"You owe {name} {owes}, {due}.")
     if what == opening.WISH:
         words = wish_words(simulation, one, npc_id)
-        return said(f"What {name} wants is {words}.") if words else ""
+        aside = one.get("state") == "set_aside"
+        return said(f"What {name} {'would still want, one day,' if aside else 'wants'} is {words}.") if words else ""
     return said(f"{name} is locked up.")
 
 

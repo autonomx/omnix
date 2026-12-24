@@ -157,7 +157,9 @@ UNDERTAKING_COMMANDS = {
     "be_there": "You mean to be there.", "act": "You go in with them.", "stop": "You step out to stop them.",
     "take_share": "You take your share.", "take_bag": "You take the whole of it.",
     "gift": "You give coin toward what they need.", "lend_for": "You lend coin for what they need.",
-    "name_one": "You tell them whom to ask.", "carry": "You ask it for them."}
+    "name_one": "You tell them whom to ask.", "carry": "You ask it for them.",
+    "speak_for": "You speak to them on another's behalf.", "bring_together": "You name an hour for the two of them.",
+    "take_side": "You take their side.", "pass_on": "You tell them what was said of them."}
 UNDERTAKING_COMMAND = UNDERTAKING_COMMANDS["listen"]
 # Likewise for what the hero does about a deep quest: by the first part of its id.
 MATTER_COMMANDS = {"settle": "You settle it.", "lie": "You let it lie.", "follow": "You mean to look into it.",

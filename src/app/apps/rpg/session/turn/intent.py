@@ -129,7 +129,10 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "trouble of theirs, when SCENE lists that very choice (the sum in the money slot; giving is never "
                     "a loan to be paid back); or tell someone here of a person who could teach them what they want to learn, "
                     "or learn what they want to teach, or ask someone here to teach or learn for another's sake, when "
-                    "SCENE lists that very choice. What HERO's plans hold is what those choices speak of: a line about the "
+                    "SCENE lists that very choice; or, between two people who have fallen out, speak to one of them for the "
+                    "other so that they make peace, bring the two together at an hour it names, take one's side against the "
+                    "other, or tell one what the other says of them, when SCENE lists that very choice (asking about the "
+                    "quarrel is talk). What HERO's plans hold is what those choices speak of: a line about the "
                     "plan or the job that fits a choice is that choice, before talk, party, explore or act",
                     frozenset({"undertaking"})),
     "stealth": ("cover who the hero is or show their own face again, aimed at one of its choices listed in SCENE: "
@@ -150,7 +153,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "49",
+    "rpg.turn_intent.readings", "50",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -250,7 +253,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "2",
+    "rpg.turn_intent.readings_with_plans", "3",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "

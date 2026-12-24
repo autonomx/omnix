@@ -175,6 +175,64 @@ def test_lessons_that_lapse_are_a_step_and_that_teacher_was_tried() -> None:
     assert lesson["id"] not in L.lessons(_sim(after))
 
 
+@pytest.mark.parametrize(("who", "to"), [(ORIK, SQUARE), (ORIK, "elsewhere"), (BRINDLE, "elsewhere")])
+def test_lessons_break_off_when_the_teacher_moves_home_or_the_pupil_leaves_for_a_third_town(who, to) -> None:
+    document, lesson, day = _travelled(_two_towns())
+    start = day * DAY + lesson["hour"] * 60
+    assert L.held_at(_sim(document), start + 30) and lesson["homes"] == {ORIK: GROVE, BRINDLE: SQUARE}
+    moved = _apply(document, [c.HomeMoved(npc_id=who, settlement=to, from_settlement=lesson["homes"][who], day=day)])
+    assert not L.held_at(_sim(moved), start + 30) and not L.held_at(_sim(moved), start - 10)
+    changes = L.counted(_sim(moved), day + 1)
+    assert not [one for one in changes if isinstance(one, c.LessonsCounted)]
+    step = next(one for one in changes if isinstance(one, c.AspirationMoved))
+    assert (step.turn, step.step["with"], step.step["why"]) == ("broken_off", ORIK, "gone")
+    assert not L.lessons(_sim(_apply(moved, changes)))
+
+
+def test_a_pupil_who_comes_to_live_in_the_teachers_town_goes_on_and_has_no_road_to_them() -> None:
+    document, lesson, day = _travelled(_two_towns(minutes="50 minutes"))
+    start = day * DAY + lesson["hour"] * 60
+    moved = _apply(document, [c.HomeMoved(npc_id=BRINDLE, settlement=GROVE, from_settlement=SQUARE, day=day)])
+    assert not L.held_at(_sim(moved), start - 20) and not L.held_at(_sim(moved), start + 90)
+    assert set(L.held_at(_sim(moved), start + 30)) == {BRINDLE, ORIK}
+    assert [one for one in L.counted(_sim(moved), day + 1) if isinstance(one, c.LessonsCounted)]
+
+
+def test_a_teacher_who_is_only_away_with_the_hero_has_not_moved() -> None:
+    document, lesson, day = _travelled(_two_towns())
+    _sim(document)["world_model"]["npcs"][ORIK]["location_id"] = SQUARE
+    assert lesson["id"] in L.lessons(_sim(_apply(document, L.counted(_sim(document), day + 1))))
+
+
+# -- an asking that nobody goes on with ----------------------------------------------------------------------------------
+
+def test_the_asking_of_one_who_died_or_put_the_wish_aside_holds_nobody(monkeypatch) -> None:
+    from app.apps.rpg.foundation.state import kinship as K
+
+    document, _ = _days(_two_towns(), 1, FOUND + 1)
+    assert further.asked_now(_sim(document)) == {BRINDLE, ORIK}
+    row = nature.row_of(_sim(document), BRINDLE)
+    aside = _apply(document, [c.AspirationMoved(npc_id=BRINDLE, id=row["id"], wants=row["wants"], of=row["of"],
+                                                state="set_aside", day=FOUND + 2)])
+    assert further.asked_now(_sim(aside)) == set() and "asking" not in nature.row_of(_sim(aside), BRINDLE)
+    real = K.alive
+    monkeypatch.setattr(K, "alive", lambda simulation, npc: npc != BRINDLE and real(simulation, npc))
+    assert further.asked_now(_sim(document)) == set()
+
+
+def test_the_asking_of_one_who_goes_with_the_hero_is_given_up_after_a_while(monkeypatch) -> None:
+    from app.apps.rpg.rules.undertakings import people
+
+    document, _ = _days(_two_towns(), 1, FOUND + 1)
+    due, real = nature.row_of(_sim(document), BRINDLE)["asking"]["due"], people.never_picked
+    monkeypatch.setattr(people, "never_picked", lambda simulation, **kw: {*real(simulation, **kw), BRINDLE})
+    held, seen = _days(document, FOUND + 2, due + further.FOUND_DAYS - 1)
+    assert not seen and further.asked_now(_sim(held)) == {BRINDLE, ORIK}
+    free, _ = _days(held, due + further.FOUND_DAYS, due + further.FOUND_DAYS)
+    row = nature.row_of(_sim(free), BRINDLE)
+    assert further.asked_now(_sim(free)) == set() and "asking" not in row and row["state"] == "pursued"
+
+
 # -- a trouble comes first ---------------------------------------------------------------------------------------------
 
 def test_a_trouble_they_could_answer_holds_the_asking_up_and_is_said_once(monkeypatch) -> None:

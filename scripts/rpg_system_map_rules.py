@@ -423,7 +423,9 @@ RULE_NODES = [
          "move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) "
          "and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change "
          "says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open "
-         "days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a "
+         "days in a row end that trouble. The hero between two at odds (rules/undertakings/peace.py, its moves "
+         "peacing.py): speak for one, name an hour and be there for one seeded roll, take a side, or pass on what one "
+         "said; kept by the pair (PeaceMoved). What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a "
          "debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and "
          "later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a "
          "turn changed as events (events.py), what each means for the one thing the story is about, which is what lets "
@@ -438,7 +440,8 @@ RULE_NODES = [
          key_files=[A + "rules/life_stories/moves.py", A + "rules/life_stories/road.py", A + "rules/life_stories/causes.py",
                     A + "rules/undertakings/settled_life.py", A + "rules/undertakings/need.py",
                     A + "rules/undertakings/giving.py", A + "rules/undertakings/leaves.py",
-                    A + "rules/undertakings/confiding.py", A + "rules/life_stories/record.py",
+                    A + "rules/undertakings/confiding.py", A + "rules/undertakings/peace.py",
+                    A + "rules/undertakings/peacing.py", A + "rules/life_stories/record.py",
                     A + "rules/life_stories/bearing.py", A + "rules/life_stories/closing.py",
                     A + "rules/life_stories/turns.py", A + "rules/life_stories/telling.py",
                     A + "rules/life_stories/brief.py", A + "rules/life_stories/card.py",
@@ -456,7 +459,8 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_life_stories_record.py", "src/tests/unit/rpg/test_life_stories_turns.py",
                 "src/tests/unit/rpg/test_life_stories_card.py", "src/tests/unit/rpg/test_lives_ways.py",
                 "src/tests/unit/rpg/test_life_stories_upgrade.py", "src/tests/unit/rpg/test_life_stories_pace.py", "src/tests/unit/rpg/test_confiding.py",
-                "src/tests/unit/rpg/test_life_stories_wishes.py",
+                "src/tests/unit/rpg/test_life_stories_wishes.py", "src/tests/unit/rpg/test_life_stories_peace.py",
+                "src/tests/unit/rpg/test_undertakings_peace.py",
                 "src/tests/rpg/playthrough/test_lives_first_act.py"],
          docs=["docs/rpg/design/life-stories.md", "docs/rpg/design/life-stories-next.md"]),
     node("social_life", "People with each other", "rules",

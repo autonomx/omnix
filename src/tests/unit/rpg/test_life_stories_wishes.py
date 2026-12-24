@@ -6,7 +6,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import life_stories_book as B
-from app.apps.rpg.rules.life_stories import bearing, chapters, closing, picture, plain
+from app.apps.rpg.rules.life_stories import bearing, chapters, closing, part, picture, plain
 from app.apps.rpg.rules.life_stories import events as E
 from tests.unit.rpg.test_life_stories_record import (  # noqa: F401 - the fixture is used by its name
     OWES, WISH, Lives, _everybody_reached, _heard, _trouble, _wishing)
@@ -139,3 +139,35 @@ def test_a_chapter_keeps_none_of_codes_own_numbers() -> None:
     lives.turn(_step("agreed", 5, undertaking="undertaking:1:9", **{"with": ELARA}), _told(5), on=5)
     [event] = [one for one in lives.open["chapters"][-1]["told"] if one["kind"] == E.WISH]
     assert not {"n", "plan", "ids", "why"} & set(event)
+
+
+# -- the hero's own word about it --------------------------------------------------------------------------------------
+
+def _by_word(turn: str, state: str, word: str, day: int) -> c.AspirationMoved:
+    return c.AspirationMoved(npc_id=TOMAS, id=WISH, wants="learn_trade", of={"trade": "smithing"}, state=state,
+                             turn=turn, cause={"hero": word}, day=day)
+
+
+def test_a_wish_the_hero_talked_them_out_of_says_whose_doing_it_was_and_is_no_longer_wanted_now() -> None:
+    lives = _wishing()
+    lives.turn(_by_word("set_aside", "set_aside", "discouraged", 5), on=5)
+    name, text = plain.named(lives.sim, TOMAS), _text(lives)
+    assert _answer(lives) == bearing.BACK and "It was you who talked them out of it." in text
+    assert f"What {name} would still want, one day, is" in text
+    assert lives.open["chapters"][-1]["told"][-1]["hero"]["sides"] == [part.AGAINST]
+
+
+def test_a_wish_the_hero_told_them_to_go_on_with_says_so() -> None:
+    lives = _wishing()
+    lives.turn(_by_word("set_aside", "set_aside", "discouraged", 5), on=5)
+    lives.turn(_by_word("resumed", "pursued", "encouraged", 9), on=9)
+    assert "It was you who told them to go on." in _text(lives)
+    assert lives.open["chapters"][-1]["told"][-1]["hero"]["sides"] == [part.FOR]
+
+
+@pytest.mark.parametrize(("need", "words"), [("teacher", "agreed to teach"), ("pupil", "agreed to learn from")])
+def test_who_agreed_and_to_what_is_said_either_way_round(need, words) -> None:
+    lives = _wishing()
+    lives.turn(_step("agreed", 5, **{"with": ELARA, "need": need}), _told(5), on=5)
+    names = _names(lives)
+    assert f"{names[ELARA]} {words} {names[TOMAS]}." in _text(lives)

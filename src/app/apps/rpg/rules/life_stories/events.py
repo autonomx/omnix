@@ -8,7 +8,8 @@ another. A cause is a ``kind`` and an ``id``; one with none stands by itself. ``
 (``part``): ``sides``, ``did``, ``caused`` and the ``coins`` they put in.
 
 Coin the hero gave toward a need is kept as well (``COIN``), and makes no chapter by itself. That a plan has begun is
-no event.
+no event. What the hero does between two people at odds is one (``PEACE``), but for the peace itself, which is the
+end of the quarrel or of the wish for it.
 """
 from __future__ import annotations
 
@@ -17,19 +18,23 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state.aspirations_book import WORDS
 from app.apps.rpg.foundation.state.changes import (
-    AspirationMoved, CharacterChanged, HeroPartChanged, HomeMoved, LoanChanged, StateChange, StepTaken, TroubleBegan,
-    TroubleEased, TroubleSettled, UndertakingSettled, WorkChanged,
+    AspirationMoved, CharacterChanged, HeroPartChanged, HomeMoved, LoanChanged, PeaceMoved, StateChange, StepTaken,
+    TroubleBegan, TroubleEased, TroubleSettled, UndertakingSettled, WorkChanged,
 )
 from app.apps.rpg.rules.life_stories import causes, part
 
 PLAN, OVER, NEW, WISH, LOAN = "plan", "trouble_over", "trouble_new", "wish", "loan"
 HOME, WORK, CELL, DEATH, CHARACTER, COIN, FOLD = "home", "work", "cell", "death", "character", "coin", "fold"
+PEACE = "peace"
 HERO = "hero"
 WISH_ENDS = ("reached", "changed", "given_up", "unfulfilled")
 WISHES = (*WISH_ENDS, "set_aside", "resumed", "found_nobody", "refused", "agreed", "halfway", "broken_off", "held_up")
 BROKEN = ("defaulted", "seized")
 PART_OF = 4  # a quarter of a loan paid back at once is news, less is not
+PEACE_SIDES = {**dict.fromkeys(("ready", "refused", "lapsed", "missed", "worse", "broken"), part.FOR),
+               "passed": part.AGAINST}
 GIVING = ("gift", "lend_for", "answer_need")  # their coin is on the trouble itself (``TroubleEased``)
 
 
@@ -135,14 +140,24 @@ class _Turn:
         saw = bool(end.get("doubt")) and bool(asking(_d(undertaking_of(self.before, uid)))) \
             and _knows_plan(self.before, uid)
         return event(PLAN, uid, change.result, change.day, [leader_of(row), *_aimed(self.before, row, trouble)],
-                     [uid, *why_ids(row), _s(cause.get("id"))], cause,
+                     [uid, *why_ids(row), _s(cause.get("id")), *self.stood(row)], cause,
                      {**({"sides": part.sides(done), "did": done} if done else {}), **({"caused": by} if by else {}),
                       **({"coins": coins} if coins else {}), **({"saw": True} if saw else {})},
                      what=_s(row.get("kind")), end=end)
 
+    def stood(self, undertaking: Mapping[str, Any]) -> list[str]:
+        """What a go-between's plan was to make up between the two, by id: it is about both, whoever asked for it."""
+        from app.apps.rpg.rules.undertakings.peace import stands
+
+        if _s(undertaking.get("kind")) != "make_peace":
+            return []
+        return stands(self.before, leader_of(undertaking), _s(_d(undertaking.get("aim")).get("with")))
+
     def settled(self, change: TroubleSettled) -> dict[str, Any]:
         row, cause = self.trouble(change.trouble_id), dict(change.cause)
-        hero: dict[str, Any] = {}
+        hero: dict[str, Any] = {"sides": [part.FOR], "caused": "answered"} if cause.get("kind") == causes.PEACE else {}
+        plan = self.undertaking(_s(cause.get("id"))) if cause.get("kind") == causes.PLAN else {}
+        by = _s(_d(plan.get("aim")).get("between")) if row.get("kind") == "quarrel" else ""
         given = [one for one in self.changes if isinstance(one, HeroPartChanged) and _s(one.did.get("move")) ==
                  "answer_need" and why_ids(self.undertaking(one.undertaking_id))[0] == change.trouble_id]
         if given and not cause:  # a wrong paid back for them: the hero's own coin, with nothing else to say so
@@ -154,7 +169,7 @@ class _Turn:
             hero = {"sides": [part.FOR], "caused": "answered", **({"coins": coins} if coins else {})}
         return event(OVER, change.trouble_id, change.how, change.day, [_s(row.get("who")), _s(row.get("about"))],
                      [change.trouble_id, tying(cause)], cause, hero, what=_s(row.get("kind")),
-                     about=_s(row.get("about")))
+                     about=_s(row.get("about")), by=by)
 
     def wish(self, change: AspirationMoved) -> dict[str, Any]:
         """A turn of a wish. One of its steps (``n``, as the wish keeps it) has whom it was with and what it was about;
@@ -179,9 +194,29 @@ class _Turn:
         plans = [one.undertaking_id for one in self.changes if isinstance(one, UndertakingSettled)
                  and why_ids(self.undertaking(one.undertaking_id))[1] == change.id]
         cause = {"kind": causes.PLAN, "id": plans[-1]} if plans else {}
+        hero = {}
+        if change.turn == "reached" and (pair := self.made_peace(change.id)):
+            cause, hero = {"kind": causes.PEACE, "id": pair}, {"sides": [part.FOR], "caused": "answered"}
+        word = _s(change.cause.get("hero"))
+        if word in WORDS:  # talked out of it, or told to go on
+            hero = {"sides": [part.FOR if word == WORDS[0] else part.AGAINST], "caused": word}
         return event(WISH, change.id, change.turn, change.day, [change.npc_id],
-                     [change.id, _s(_d(change.because).get("after")), *plans], cause, what=change.wants,
-                     to=dict(change.of or {}), n=n)
+                     [change.id, _s(_d(change.because).get("after")), *plans, tying(cause)], cause, hero,
+                     what=change.wants, to=dict(change.of or {}), n=n, by=word if word in WORDS else "")
+
+    def made_peace(self, of: str) -> str:
+        """The two the hero has just made peace between, where this wish stood between them; ''."""
+        from app.apps.rpg.rules.undertakings.peace import pair_id
+
+        return next((pair_id(one.npc_id, one.other_id) for one in self.changes if isinstance(one, PeaceMoved)
+                     and one.turn == "mended" and of in one.over), "")
+
+    def peace(self, change: PeaceMoved) -> dict[str, Any]:
+        """What came of the hero's trying between two, short of the peace itself, or of what they passed on."""
+        from app.apps.rpg.rules.undertakings.peace import pair_id
+
+        return event(PEACE, pair_id(change.npc_id, change.other_id), change.turn, change.day,
+                     [change.npc_id, change.other_id], change.over, {}, {"sides": [PEACE_SIDES[change.turn]]})
 
     def character(self, change: CharacterChanged) -> dict[str, Any]:
         because = _d(change.because)
@@ -285,6 +320,8 @@ def made(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[
             out.append(trouble_began(change.trouble, turn.day))
         elif isinstance(change, AspirationMoved) and change.turn in WISHES and not change.cause.get("died"):
             out.append(turn.wish(change))
+        elif isinstance(change, PeaceMoved) and change.turn in PEACE_SIDES:
+            out.append(turn.peace(change))
         elif isinstance(change, HomeMoved):
             out.append(event(HOME, change.npc_id, "moved", change.day, [change.npc_id], [tying(change.cause)],
                              change.cause, to=change.settlement, left=change.from_settlement))
@@ -300,5 +337,5 @@ def made(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[
     return [*out, *_of_people(turn, people)]
 
 
-__all__ = ["CELL", "CHARACTER", "COIN", "DEATH", "FOLD", "HERO", "HOME", "LOAN", "NEW", "OVER", "PLAN", "WISH",
+__all__ = ["CELL", "CHARACTER", "COIN", "DEATH", "FOLD", "HERO", "HOME", "LOAN", "NEW", "OVER", "PEACE", "PLAN", "WISH",
            "WISH_ENDS", "WORK", "event", "held", "leader_of", "made", "trouble_began", "tying", "undertaking_of", "why_ids"]

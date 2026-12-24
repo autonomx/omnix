@@ -112,3 +112,30 @@ more after day 69, for a week or two. If the count in section 6 is missed, look 
 **Not checked by anybody:** no test, script or story was run on this plan. The readers of the opening hours, the web
 card, the words of the prompts and the reckoning of open roads weren't read. Codex took no part in any round: its usage
 limit was reached.
+
+## The code, 2026-12-24
+
+What a Claude agent found in the code of steps 1 to 3, on branch `rpg-life-stories`.
+
+**Claude agent, round 1.** Verdict: not satisfied, for two major points.
+
+| Review point | What was done |
+|---|---|
+| 1, major. A teacher or a pupil who moves to another town goes on with the lessons as if nobody had moved | Taken: a lesson keeps where both lived (`homes`), and one that moved apart ends it as *gone*. A pupil who moved to the teacher's town goes on, without the road |
+| 2, major. When one of two at odds dies or moves away, an attempt at peace stays open and ends as the hero's failure | Taken: the attempt is *over*, with a line that says why, and nobody is blamed |
+| 3 to 9, minor. Askings that outlived the wish or were made of somebody who can't answer; day counts and the last day's words; a go-between's plan that ended an attempt without a line; a wish that changed twice while it was held up; descriptions that no longer fit | Taken, each with a test where it is a rule |
+| 10, minor. `main` has document versions 74 and 75 of its own | Known: this branch's version is renumbered when it is merged |
+
+**Claude agent, round 2.** Verdict: **satisfied.** All of round 1 is closed, nothing blocking or major is open. It walked
+a move, a death, a missed hour and a go-between's plan through the code, and ran the four changed test files and three
+small probes.
+
+| Review point | What was done |
+|---|---|
+| 1, minor. In an upgraded game a lesson whose teacher had already moved never broke off | Taken: an older lesson was always in the town both lived in, so its homes are read from where it is held |
+| 2, minor. After a go-between made it worse the hero read that nothing could come of a talk, and could try again at once | Taken: "Y is no longer ready to talk with X" |
+| 3, minor. The hero read that two had nothing left to settle, though they may not know of it | Taken: one line for every such end, which doesn't say why |
+
+No further round was run on these three. Each has a test.
+
+**Not checked by anybody:** the full suites, the playthrough of the whole game, the goldens, and the merge with `main`.

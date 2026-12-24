@@ -95,6 +95,43 @@ def test_a_story_about_a_wish_keeps_the_wish() -> None:
     assert story["chapters"][0]["about"]["what"] == "wish"
 
 
+def test_lessons_under_way_get_where_the_two_live(monkeypatch) -> None:
+    from app.apps.rpg.rules.undertakings import bent
+    from tests.unit.rpg.test_aspirations_further import GROVE, SQUARE, _travelled, _two_towns
+    from tests.unit.rpg.test_aspirations_getting_there import BRINDLE, ORIK, _character
+    from tests.unit.rpg.test_undertakings_law import _sim
+
+    monkeypatch.setattr(bent, "character_of", _character(warmth=4))
+    document, lesson, _ = _travelled(_two_towns())
+    _sim(document)["aspirations"]["lessons"][lesson["id"]].pop("homes")
+    new = upgrade_life_stories(copy.deepcopy(document))
+    assert _sim(new)["aspirations"]["lessons"][lesson["id"]]["homes"] == {ORIK: GROVE, BRINDLE: SQUARE}
+    assert upgrade_life_stories(copy.deepcopy(new)) == new
+
+
+def test_an_older_lesson_ends_when_its_teacher_had_already_moved(monkeypatch) -> None:
+    from app.apps.rpg.foundation.state.changes import HomeMoved
+    from app.apps.rpg.rules.aspirations.lessons import held_at
+    from app.apps.rpg.rules.undertakings import bent
+    from tests.unit.rpg.test_aspirations_further import GROVE, SQUARE, _travelled, _two_towns
+    from tests.unit.rpg.test_aspirations_getting_there import BRINDLE, ORIK, _character
+    from tests.unit.rpg.test_undertakings_law import _sim
+
+    monkeypatch.setattr(bent, "character_of", _character(warmth=4))
+    document, lesson, _ = _travelled(_two_towns())
+    row = _sim(document)["aspirations"]["lessons"][lesson["id"]]
+    for key in ("homes", "way", "to"):  # as an older game has it: in one town, the one it is held in
+        row.pop(key, None)
+    town, before = (GROVE, SQUARE) if row["teacher"] == ORIK else (SQUARE, GROVE)
+    moved = _apply(document, [HomeMoved(npc_id=row["pupil"], settlement=town, from_settlement=before, day=1)])
+    gone = _apply(moved, [HomeMoved(npc_id=row["teacher"], settlement=before, from_settlement=town, day=1)])
+    homes = lambda new: _sim(new)["aspirations"]["lessons"][lesson["id"]]["homes"]  # noqa: E731
+    assert homes(upgrade_life_stories(copy.deepcopy(moved))) == {ORIK: town, BRINDLE: town}
+    new = upgrade_life_stories(copy.deepcopy(gone))
+    assert homes(new) == {ORIK: town, BRINDLE: town}
+    assert row["teacher"] not in held_at(_sim(new), 5 * 1440 + row["hour"] * 60 + 5)
+
+
 def test_a_game_with_no_stories_is_left_as_it_is() -> None:
     document = Lives(_trouble(), _heard()).document
     assert upgrade_life_stories(copy.deepcopy(document)) == document

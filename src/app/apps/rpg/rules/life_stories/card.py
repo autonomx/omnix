@@ -22,6 +22,7 @@ from app.apps.rpg.rules.life_stories.turns import book_of, on
 GOES_ON = "This goes on without you too. Staying out of it is a choice like any other."
 NO_NEWS = "Nothing has changed since, as far as you know."
 PART_OF_IT = "You can also give or lend part of it: say how much."
+WOULD_KNOW = "{name} would know what brought it about."
 
 
 def told(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -54,15 +55,16 @@ def _plans(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[dict
 
 def _coin(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What the hero could do for it beside a plan: the coin they could give or lend toward what is still needed, all of
-    it at the press of a button, and whoever they could name or ask for what is wanted."""
+    it at the press of a button, and whoever they could name or ask for what is wanted, or come between."""
     from app.apps.rpg.rules.economy.trade import purse
-    from app.apps.rpg.rules.undertakings import beside, giving, wishing
+    from app.apps.rpg.rules.undertakings import beside, giving, peacing, wishing
 
     had, ids = purse(simulation), set(_l(story.get("ids")))
     coin = [{"move": row["move"], "trouble_id": row["trouble"], "target": row["target"], "money": "all of it",
              "label": row["label"], "cost": row["cost"]}
             for row in giving.offers(simulation) if row["trouble"] in ids and row["needed"] <= had]
-    return coin + [beside.button(row) for row in wishing.offers(simulation) if ids & set(row["wishes"])]
+    return coin + [beside.button(row) for row in (*wishing.offers(simulation), *peacing.offers(simulation))
+                   if ids & set(row["wishes"])]
 
 
 def ways(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[str]:
@@ -70,6 +72,17 @@ def ways(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[str]:
     moves = [*(_d(move) for plan in _plans(simulation, story) for move in _l(plan.get("moves"))), *_coin(simulation, story)]
     return list(dict.fromkeys(f"{_s(move.get('label'))}: {_s(move.get('cost'))}" if move.get("cost") else
                               _s(move.get("label")) for move in moves if move.get("label")))
+
+
+def _would_know(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> str:
+    """Who could tell the hero what brought about something of the latest chapter that nobody has told them: only
+    somebody they have met and know was part of it."""
+    from app.apps.rpg.rules.aspirations.kinds import met
+    from app.apps.rpg.rules.life_stories.learning import cause_known
+
+    return next((plain.named(simulation, npc) for event in map(_d, _l(story.get("untold")))
+                 if not cause_known(event, simulation) for npc in map(_s, _l(event.get("asks")))
+                 if K.alive(simulation, npc) and met(simulation, npc)), "")
 
 
 def _open(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> dict[str, Any]:
@@ -83,6 +96,8 @@ def _open(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> dict[str, 
         notes.append(NO_NEWS)
     if any(row["trouble"] in ids for row in giving.offers(simulation)):
         notes.append(PART_OF_IT)
+    if name := _would_know(simulation, story):
+        notes.append(WOULD_KNOW.format(name=name))
     return {"notes": notes, "plans": _plans(simulation, story), "moves": _coin(simulation, story)}
 
 
@@ -118,4 +133,4 @@ def cards(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {"stories": stories, "can_follow": may} if stories or may else {}
 
 
-__all__ = ["GOES_ON", "NO_NEWS", "PART_OF_IT", "can_follow", "cards", "told", "ways"]
+__all__ = ["GOES_ON", "NO_NEWS", "PART_OF_IT", "WOULD_KNOW", "can_follow", "cards", "told", "ways"]

@@ -50,6 +50,8 @@ class _After:
             out["learned"] = {"day": self.day, "how": how}
         if out.get("cause") and not out.get("cause_known") and L.cause_known(out, self.simulation):
             out["cause_known"] = True
+        if out.get("kind") == E.OVER and out.get("by") and not out.get("by_known") and L.maker_known(out, self.simulation):
+            out["by_known"] = True
         if not out.get("named") and L.named(out, self.simulation, self.heard):
             out["named"] = True
         if out.get("kind") == E.PLAN:  # what is known of a plan is kept: the game lets go of an ended one
@@ -90,11 +92,11 @@ def _part(event: Mapping[str, Any]) -> list[dict[str, Any]]:
     hero = _d(event.get("hero"))
     return [{**{key: event[key] for key in (
         "kind", "of", "how", "what", "about", "who", "sum", "by", "to", "ids", "knows", "known_who", "named", "means", "left",
-        "left_known", "clear", "with", "need", "trouble", "reason", "plan", "n")
+        "left_known", "clear", "with", "need", "trouble", "reason", "plan", "n", "by_known")
         if event.get(key)},
              **({"hero": dict(hero)} if hero else {}),
-             **({"cause": dict(_d(event["cause"])), "cause_known": True} if hero.get("caused") and event.get("cause")
-                and event.get("cause_known") else {})}]
+             **({"cause": dict(_d(event["cause"])), "cause_known": True} if event.get("cause") and event.get("cause_known")
+                and (hero.get("caused") or event.get("kind") == E.OVER and event.get("what") == "quarrel") else {})}]
 
 
 def _where_they_are(events: Sequence[Mapping[str, Any]], npc_id: str) -> set[str]:
@@ -105,8 +107,8 @@ def _where_they_are(events: Sequence[Mapping[str, Any]], npc_id: str) -> set[str
 
 def folded(events: Sequence[Mapping[str, Any]], story_id: str, npc_id: str = "") -> list[dict[str, Any]]:
     """With more than the latest few the hero has learned, the older ones as one entry: what each was and how it came
-    out, what the hero did in it and any cause that names them. Where the person lives, whether they are held and that
-    they are dead stay as they are: a story ends by them."""
+    out, what the hero did in it, any cause that names them and who made a peace. Where the person lives, whether they
+    are held and that they are dead stay as they are: a story ends by them."""
     learned = [event for event in events if C.tells(event)]
     fold = [event for event in learned if event.get("kind") == E.FOLD]
     single = [event for event in learned if event.get("kind") != E.FOLD]
@@ -200,7 +202,7 @@ def _did(story: Mapping[str, Any], did: Sequence[tuple[str, Mapping[str, Any]]])
     rows = {_s(one.get("id")): dict(one) for one in _l(story.get("did"))}
     for whose, row in did:
         about = set(_l(row.get("ids"))) & set(_l(story.get("ids")))
-        if whose != _s(story.get("npc_id")) or about and row.get("move") not in WORDS:
+        if whose != _s(story.get("npc_id")) or about and row.get("move") not in (*WORDS, *opening.SIDING):
             continue
         coins = int(_d(rows.get(row["id"])).get("coins") or 0) + int(row.get("coins") or 0)
         rows[row["id"]] = {**row, **({"coins": coins} if coins else {})}
@@ -331,7 +333,7 @@ def kept_after(raw: Any, before: Mapping[str, Any], after: Mapping[str, Any], ch
         _begin(book, now, follow, events, by="follow")
     elif opens and not book[B.OPEN] and not stop:
         for npc_id, row in reversed(did):  # the one they did something for or against last
-            if _begin(book, now, npc_id, events, by="deed", ids=set(row["ids"])):
+            if row["side"] and _begin(book, now, npc_id, events, by="deed", ids=set(row["ids"])):
                 break
     if book[B.OPEN] and int(book[B.OPEN]["chapters"][-1]["day"]) != day:
         story, end = C.next_chapter(book[B.OPEN], after, day)

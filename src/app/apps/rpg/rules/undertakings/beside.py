@@ -1,5 +1,6 @@
 """The hero's moves that stand beside any plan (docs/rpg/design/life-stories.md, section 4; life-stories-next.md,
-sections 3 and 4): coin for a trouble (``giving``) and a teacher or a pupil found (``wishing``). Pure.
+sections 3 and 4): coin for a trouble (``giving``), a teacher or a pupil found (``wishing``) and what can be done between
+two people at odds (``peacing``). Pure.
 
 Each rule offers its own as rows of ``{"move", "trouble", "target", "label", "cost"?, "person"?}``, where ``trouble``
 is the id of what it is for, and makes them with ``move``. Here they are one list, whoever asks: the scene's choices,
@@ -10,14 +11,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.rules.undertakings import giving, wishing
+from app.apps.rpg.rules.undertakings import giving, peacing, wishing
 
 OFFERED = ("move", "target", "choice", "label", "cost")
-MOVES = (*giving.MOVES, *wishing.MOVES)
+MOVES = (*giving.MOVES, *wishing.MOVES, *peacing.MOVES)
 
 
 def offers(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [*giving.offers(simulation), *wishing.offers(simulation)]
+    return [*giving.offers(simulation), *wishing.offers(simulation), *peacing.offers(simulation)]
 
 
 def move(simulation: Mapping[str, Any], name: str, *, trouble_id: str, target: str = "", money: str = "",
@@ -25,7 +26,8 @@ def move(simulation: Mapping[str, Any], name: str, *, trouble_id: str, target: s
     if name in giving.MOVES:
         return giving.move(simulation, name, trouble_id=trouble_id, target=target, money=money, days=days,
                            turn_key=turn_key)
-    return wishing.move(simulation, name, trouble_id=trouble_id, target=target, turn_key=turn_key)
+    rule = peacing if name in peacing.MOVES else wishing
+    return rule.move(simulation, name, trouble_id=trouble_id, target=target, turn_key=turn_key)
 
 
 def button(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -37,7 +39,7 @@ def by_person(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """What the hero could do beside a plan with each person here, for that person's own card; coin has its own way
     there, a story's card and the player's words."""
     out: dict[str, list[dict[str, Any]]] = {}
-    for row in wishing.offers(simulation):
+    for row in (*wishing.offers(simulation), *peacing.offers(simulation)):
         out.setdefault(row["person"], []).append(button(row))
     return out
 

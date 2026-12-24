@@ -143,6 +143,8 @@ def _of_it(concern: Mapping[str, Any], npc_id: str, event: Mapping[str, Any], ov
     kind, how = event.get("kind"), _s(event.get("how"))
     if kind == E.COIN:
         return NEARER
+    if kind == E.PEACE:
+        return NEARER if how == "ready" else BACK
     if concern.get("kind") == DEBT and kind == E.LOAN:
         return {"part": NEARER, "missed": BACK, "made": CHANGES if concern.get("trouble") else ""}.get(how, ENDS)
     if kind == E.NEW:
@@ -277,16 +279,33 @@ def clear(event: Mapping[str, Any], heard: Collection[str]) -> bool:
     return event.get("kind") not in (E.NEW, E.OVER, E.WISH) or bool(event.get("named"))
 
 
+def at_odds_with(concern: Mapping[str, Any], npc_id: str, simulation: Mapping[str, Any]) -> str:
+    """With whom there is something to make up, when that is what it is about: a quarrel, or a wish for peace; ''."""
+    from app.apps.rpg.rules.aspirations.nature import row_of
+    from app.apps.rpg.rules.undertakings.peace import PEACE_WISHES
+
+    if concern.get("kind") == TROUBLE:
+        return _s(concern.get("about")) if concern.get("what") == "quarrel" else ""
+    if concern.get("kind") != WISH or concern.get("what") not in PEACE_WISHES:
+        return ""
+    row = row_of(simulation, npc_id)
+    return _s(_d(row.get("of")).get("with")) if _s(row.get("id")) == concern.get("id") else ""
+
+
 def under_way(story: Mapping[str, Any], simulation: Mapping[str, Any]) -> bool:
     """Whether somebody is doing something about it now: a plan for it, or the lessons a wish is made of, or an asking
-    for them."""
+    for them, or the hero making peace over it."""
     from app.apps.rpg.rules.aspirations.lessons import lessons
     from app.apps.rpg.rules.aspirations.nature import row_of
+    from app.apps.rpg.rules.undertakings.peace import trying
     from app.apps.rpg.rules.undertakings.troubles import section
 
     concern, npc_id = _d(story.get("concern")), _s(story.get("npc_id"))
     about = open_ids(concern, npc_id, simulation)
     if any(about & set(E.why_ids(_d(row))) for row in _d(section(simulation).get("live")).values()):
+        return True
+    other = at_odds_with(concern, npc_id, simulation) if about else ""
+    if other and trying(simulation, npc_id, other):
         return True
     if concern.get("kind") == WISH and about and row_of(simulation, npc_id).get("asking"):
         return True
@@ -305,5 +324,5 @@ def people(story: Mapping[str, Any], simulation: Mapping[str, Any]) -> set[str]:
 
 
 __all__ = ["BACK", "CHANGES", "DEBT", "ENDS", "GONE", "HELD", "NEARER", "OUT", "SO_FAR", "Scene", "TROUBLE", "WISH",
-           "about_coin", "begun_with", "came_of", "clear", "concern_of", "followed", "left_by", "left_known",
+           "about_coin", "at_odds_with", "begun_with", "came_of", "clear", "concern_of", "followed", "left_by", "left_known",
            "means", "open_ids", "people", "under_way"]

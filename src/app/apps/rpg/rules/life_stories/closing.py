@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import chapters as C
 from app.apps.rpg.rules.life_stories import events as E
-from app.apps.rpg.rules.life_stories import part, picture, plain
+from app.apps.rpg.rules.life_stories import causes, opening, part, picture, plain
 
 WHERE, CHANGED, OPEN, PART = "where", "changed", "open", "part"
 QUESTIONS = {WHERE: "where they ended up", CHANGED: "what has changed", OPEN: "what is still open",
@@ -32,7 +32,11 @@ DID = {"gift": "You gave {name} {sum}.", "lend": "You lent {name} {sum}.",
        "encouraged": "You told {name} to go on with what they wanted.",
        "discouraged": "You told {name} to let go of what they wanted.",
        "name_one": "You told {name} of somebody who might help them to what they wanted.",
-       "carry": "You asked somebody on {name}'s behalf, for what they wanted."}
+       "carry": "You asked somebody on {name}'s behalf, for what they wanted.",
+       "speak_for": "You spoke to {other} for {name}.", "bring_together": "You brought {name} and {other} together to talk.",
+       "pass_on": "You told {other} what {name} had said of them.",
+       "passed_to": "You told {name} what {other} had said of them.",
+       "take_side": "You took {name}'s side against {other}.", "took_against": "You took {other}'s side against {name}."}
 # How far a wish had got, looking back: after "they wanted this, and".
 GOT = {("found_nobody", "teacher"): "had found nobody to teach them", ("found_nobody", "pupil"): "had found nobody to teach",
        "found_nobody": "had found no way to it", "refused": "{other} had said no",
@@ -81,6 +85,8 @@ def _where(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping
     began = _d(_d((_l(story.get("chapters")) or [{}])[0]).get("about"))
     then = _was(simulation, _with_step(began, was), npc_id) if began else ""
     lines = [f"When you first followed this, {then}."] if then else []
+    if began.get("what") == M.WISH and _stood(began, was).get("how") == picture.FALLEN_OUT:
+        lines.append(plain.said(WAS["quarrel"].format(name=name, other=plain.named(simulation, _odds(began, npc_id))) + "."))
     if end == C.DIED:
         return [*lines, plain.said(f"{name} is dead.")]
     if end == C.MOVED:
@@ -96,18 +102,44 @@ def _where(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping
         same = " still" if was and was.get("home") == now.get("home") else ""
         lines.append(plain.said(f"{name}{same} lives in {home}" + (f", and their work is {work}." if work else ".")))
     others = [one for one in map(_d, _l(now.get("troubles"))) if one.get("id") != about.get("id")]
-    lines += [plain.about_line(simulation, one, npc_id) for one in others[:BESIDES_MOST]]
+    for one in others[:BESIDES_MOST]:
+        line = plain.about_line(simulation, one, npc_id)
+        # what it was all about is over, and something else weighs on them now: it isn't that again
+        lines.append(line if one.get("id") == began.get("id") else line.removesuffix(".") + ", but that is another matter.")
     return lines or [plain.said(f"How it is with {name} now you don't know.")]
 
 
-def _between(simulation: Mapping[str, Any], row: Mapping[str, Any], npc_id: str, over: str) -> list[str]:
-    """How the two of a quarrel stand with each other, where nothing else says it."""
+def _odds(about: Mapping[str, Any], npc_id: str = "") -> str:
+    """With whom there is something to make up, when that is what it is about: a quarrel, or a wish for peace."""
+    from app.apps.rpg.rules.undertakings.peace import PEACE_WISHES
+
+    if about.get("kind") == "quarrel":
+        return next((_s(one) for one in (about.get("who"), about.get("about")) if one != npc_id), "")
+    return _s(_d(about.get("of")).get("with")) if about.get("wants") in PEACE_WISHES else ""
+
+
+def _stood(about: Mapping[str, Any], pictured: Mapping[str, Any], npc_id: str = "") -> dict[str, Any]:
+    """How the two stood by a picture; {} where it isn't about two people, or there was nothing to know."""
+    other = _odds(about, npc_id)
+    return next((one for one in map(_d, _l(pictured.get("between"))) if other and one.get("with") == other), {})
+
+
+def _between(simulation: Mapping[str, Any], row: Mapping[str, Any], npc_id: str, now: Mapping[str, Any], over: str
+             ) -> list[str]:
+    """How the two of a quarrel, or of a wish for peace, stand with each other, where nothing else says it."""
     about = _d(row.get("about"))
-    if about.get("kind") != "quarrel" or row.get("open") or over:
-        return []  # its end, or that it is open still, is told already
-    other = next((one for one in (about.get("who"), about.get("about")) if one != npc_id), "")
-    return [f"How it stands now between {plain.named(simulation, npc_id)} and {plain.named(simulation, other)} "
-            "you don't know."]
+    other, stands = _odds(about, npc_id), _stood(about, now, npc_id)
+    if not other or over:
+        return []  # its end is told already
+    name, them = plain.named(simulation, npc_id), plain.named(simulation, other)
+    if stands.get("how") == picture.READY:
+        ready, whom = (name, them) if stands.get("to") == npc_id else (them, name)
+        return [plain.said(f"{ready} is ready to talk with {whom}.")]
+    if about.get("kind") == "quarrel" and (row.get("open") or not stands.get("how")):
+        return []  # that it is open still, or that the hero doesn't know, is told too
+    if stands.get("how") == picture.FALLEN_OUT:
+        return [plain.said(plain.STILL["quarrel"].format(name=name, other=them))]
+    return [f"How it stands now between {name} and {them} you don't know."]
 
 
 def _toward(simulation: Mapping[str, Any], npc_id: str, was: Mapping[str, Any], now: Mapping[str, Any]) -> list[str]:
@@ -127,7 +159,7 @@ def _changed(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mappi
         lines = ["It has come to no end that you have heard of. The last you heard:",
                  *plain.told_lines(simulation, known[-1], npc_id)]
     lines = lines or ["Nothing you have heard of has changed it."]
-    lines += _between(simulation, row, npc_id, over)
+    lines += _between(simulation, row, npc_id, now, over)
     return lines if row.get("end") == C.DIED else [*lines, *_toward(simulation, npc_id, was, now)]
 
 
@@ -151,17 +183,23 @@ def _still(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping
 def _part(simulation: Mapping[str, Any], story: Mapping[str, Any], now: Mapping[str, Any]) -> list[str]:
     npc_id = _s(story.get("npc_id"))
     name = plain.named(simulation, npc_id)
-    if not part.sided(story):
-        return ["You knew of it, and let it be."]
-    lines = [plain.look_back(story)]
+    deeds = [*map(_d, _l(_d(story.get("opened")).get("deeds"))), *map(_d, _l(now.get("did")))]
+    stood_by = part.sided(story)
+    if not stood_by and not any(deed.get("move") in opening.SIDING for deed in deeds):
+        by_road = any(_d(event.get("cause")).get("kind") == causes.ROAD for event in C.meant(_l(story.get("chapters")))
+                      if event.get("kind") == E.OVER)
+        # who opened the road again nothing keeps: it may have been the hero
+        return ["You knew of it. It was the road that settled it." if by_road else "You knew of it, and let it be."]
+    lines = [plain.look_back(story)] if stood_by else []
     for event in C.meant(_l(story.get("chapters")), all_of_them=True):
         if _l(_d(event.get("hero")).get("sides")) and len(lines) <= DEEDS_MOST:
             lines += plain.told_lines(simulation, event, npc_id)
-    for deed in map(_d, [*_l(_d(story.get("opened")).get("deeds")), *_l(now.get("did"))]):
+    for deed in deeds:
         move = _s(deed.get("move"))
         text = DID.get(move, "") if deed.get("coins") or move not in ("gift", "lend") else ""
         lines.append((text or SIDED.get(_s(deed.get("side")), "")).format(
-            name=name, sum=plain.coins_of(simulation, deed.get("coins"))))
+            name=name, sum=plain.coins_of(simulation, deed.get("coins")),
+            other=plain.named(simulation, deed.get("with"))))
     return lines
 
 
