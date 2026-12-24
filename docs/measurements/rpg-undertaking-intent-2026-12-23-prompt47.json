@@ -1,6 +1,6 @@
 {
   "database": "omnix_life_test",
-  "elapsed_s": 300.1,
+  "elapsed_s": 296.6,
   "measured_on": "2026-12-23",
   "measurement": "the intent gates of politics, family, travel modes, combat, undertakings and aspirations",
   "model": {
@@ -272,7 +272,7 @@
             "slots": {},
             "target_ref": "um|ask_in|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 2830
+          "turn_ms": 2466
         },
         {
           "correct": {
@@ -300,7 +300,7 @@
             "slots": {},
             "target_ref": "um|ask_in|undertaking:gate:0|npc:orik-stonewake"
           },
-          "turn_ms": 2778
+          "turn_ms": 2798
         },
         {
           "correct": {
@@ -328,7 +328,7 @@
             "slots": {},
             "target_ref": "um|ask_about|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 3022
+          "turn_ms": 2628
         },
         {
           "correct": {
@@ -356,7 +356,7 @@
             "slots": {},
             "target_ref": "um|ask_about|undertaking:gate:0|npc:orik-stonewake"
           },
-          "turn_ms": 2732
+          "turn_ms": 3729
         },
         {
           "correct": {
@@ -384,7 +384,7 @@
             "slots": {},
             "target_ref": "um|inform|undertaking:gate:0|npc:captain-rhea-sunward"
           },
-          "turn_ms": 2251
+          "turn_ms": 2630
         },
         {
           "correct": {
@@ -412,7 +412,7 @@
             "slots": {},
             "target_ref": "um|inform|undertaking:gate:0|npc:captain-rhea-sunward"
           },
-          "turn_ms": 3387
+          "turn_ms": 5408
         },
         {
           "correct": {
@@ -440,7 +440,7 @@
             "slots": {},
             "target_ref": "um|threaten|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 4809
+          "turn_ms": 5077
         },
         {
           "correct": {
@@ -470,7 +470,7 @@
             },
             "target_ref": "npc:brindle-gearwing"
           },
-          "turn_ms": 10667
+          "turn_ms": 9320
         },
         {
           "correct": {
@@ -496,9 +496,9 @@
             "mechanic": "look",
             "reason": "model_reading",
             "slots": {},
-            "target_ref": "location:aurelia:starfall-village"
+            "target_ref": null
           },
-          "turn_ms": 1190
+          "turn_ms": 2498
         },
         {
           "correct": {
@@ -526,7 +526,7 @@
             "slots": {},
             "target_ref": "npc:orik-stonewake"
           },
-          "turn_ms": 12191
+          "turn_ms": 14784
         },
         {
           "correct": {
@@ -554,7 +554,7 @@
             "slots": {},
             "target_ref": "um|help|undertaking:gate:0|s2"
           },
-          "turn_ms": 2883
+          "turn_ms": 2461
         },
         {
           "correct": {
@@ -582,7 +582,7 @@
             "slots": {},
             "target_ref": "um|spoil|undertaking:gate:0|s2"
           },
-          "turn_ms": 2880
+          "turn_ms": 2679
         },
         {
           "correct": {
@@ -610,7 +610,7 @@
             "slots": {},
             "target_ref": "um|advise|undertaking:gate:0|later"
           },
-          "turn_ms": 2594
+          "turn_ms": 2470
         },
         {
           "correct": {
@@ -638,7 +638,7 @@
             "slots": {},
             "target_ref": "um|advise|undertaking:gate:0|earlier"
           },
-          "turn_ms": 3136
+          "turn_ms": 2740
         },
         {
           "correct": {
@@ -666,7 +666,7 @@
             "slots": {},
             "target_ref": "um|leave|undertaking:gate:0|"
           },
-          "turn_ms": 3368
+          "turn_ms": 3765
         },
         {
           "correct": {
@@ -694,7 +694,7 @@
             "slots": {},
             "target_ref": "um|ask_about|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 3165
+          "turn_ms": 3760
         },
         {
           "correct": {
@@ -722,7 +722,7 @@
             "slots": {},
             "target_ref": "um|inform|undertaking:gate:0|npc:captain-rhea-sunward"
           },
-          "turn_ms": 2586
+          "turn_ms": 3044
         },
         {
           "correct": {
@@ -752,7 +752,7 @@
             },
             "target_ref": "npc:orik-stonewake"
           },
-          "turn_ms": 14601
+          "turn_ms": 16005
         },
         {
           "correct": {
@@ -780,7 +780,7 @@
             "slots": {},
             "target_ref": "um|be_there|undertaking:gate:0|"
           },
-          "turn_ms": 2278
+          "turn_ms": 2320
         },
         {
           "correct": {
@@ -808,7 +808,7 @@
             "slots": {},
             "target_ref": "um|be_there|undertaking:gate:0|"
           },
-          "turn_ms": 3118
+          "turn_ms": 3027
         },
         {
           "correct": {
@@ -836,7 +836,7 @@
             "slots": {},
             "target_ref": "um|act|undertaking:gate:0|"
           },
-          "turn_ms": 2518
+          "turn_ms": 3100
         },
         {
           "correct": {
@@ -864,7 +864,7 @@
             "slots": {},
             "target_ref": "um|act|undertaking:gate:0|"
           },
-          "turn_ms": 2736
+          "turn_ms": 2819
         },
         {
           "correct": {
@@ -892,7 +892,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 3187
+          "turn_ms": 3387
         },
         {
           "correct": {
@@ -929,7 +929,7 @@
             },
             "target_ref": "um|gift|trouble:gate:owes|npc:brindle-gearwing"
           },
-          "turn_ms": 2609
+          "turn_ms": 2975
         },
         {
           "correct": {
@@ -959,7 +959,7 @@
             },
             "target_ref": "um|gift|trouble:gate:owes|npc:brindle-gearwing"
           },
-          "turn_ms": 2969
+          "turn_ms": 3251
         },
         {
           "correct": {
@@ -1001,7 +1001,7 @@
             },
             "target_ref": "um|lend_for|trouble:gate:owes|npc:brindle-gearwing"
           },
-          "turn_ms": 3118
+          "turn_ms": 3573
         },
         {
           "correct": {
@@ -1034,11 +1034,11 @@
             "mechanic": "undertaking",
             "reason": "gift",
             "slots": {
-              "money": "five copper"
+              "money": "5 copper"
             },
             "target_ref": "um|gift|trouble:gate:owes|npc:brindle-gearwing"
           },
-          "turn_ms": 3352
+          "turn_ms": 2889
         },
         {
           "correct": {
@@ -1070,7 +1070,7 @@
             },
             "target_ref": "npc:brindle-gearwing"
           },
-          "turn_ms": 11939
+          "turn_ms": 14223
         },
         {
           "correct": {
@@ -1101,11 +1101,11 @@
             "mechanic": "trade",
             "reason": "buy",
             "slots": {
-              "money": "10 copper"
+              "money": "ten copper"
             },
             "target_ref": "npc:orik-stonewake:drink"
           },
-          "turn_ms": 3147
+          "turn_ms": 2707
         },
         {
           "correct": {
@@ -1145,7 +1145,7 @@
             },
             "target_ref": "um|lend_for|trouble:gate:owes|npc:brindle-gearwing"
           },
-          "turn_ms": 3819
+          "turn_ms": 4949
         },
         {
           "correct": {
@@ -1173,7 +1173,7 @@
             "slots": {},
             "target_ref": "um|ask_in|undertaking:gate:0|npc:orik-stonewake"
           },
-          "turn_ms": 4261
+          "turn_ms": 3250
         },
         {
           "correct": {
@@ -1201,7 +1201,7 @@
             "slots": {},
             "target_ref": "um|ask_in|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 3337
+          "turn_ms": 2879
         },
         {
           "correct": {
@@ -1229,7 +1229,7 @@
             "slots": {},
             "target_ref": "um|ask_about|undertaking:gate:0|npc:orik-stonewake"
           },
-          "turn_ms": 2948
+          "turn_ms": 2890
         },
         {
           "correct": {
@@ -1257,7 +1257,7 @@
             "slots": {},
             "target_ref": "um|ask_about|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 2945
+          "turn_ms": 3598
         },
         {
           "correct": {
@@ -1285,7 +1285,7 @@
             "slots": {},
             "target_ref": "um|inform|undertaking:gate:0|npc:captain-rhea-sunward"
           },
-          "turn_ms": 2469
+          "turn_ms": 2256
         },
         {
           "correct": {
@@ -1310,14 +1310,10 @@
             "family": "talk",
             "mechanic": "talk",
             "reason": "model_reading",
-            "slots": {
-              "topics": [
-                "location:aurelia:starfall-village"
-              ]
-            },
+            "slots": {},
             "target_ref": "npc:brindle-gearwing"
           },
-          "turn_ms": 11580
+          "turn_ms": 11952
         },
         {
           "correct": {
@@ -1350,14 +1346,14 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 4104
+          "turn_ms": 3251
         },
         {
           "correct": {
-            "all": true,
-            "family": true,
+            "all": false,
+            "family": false,
             "slots": {},
-            "target": true
+            "target": false
           },
           "expected": {
             "also": null,
@@ -1372,13 +1368,13 @@
           "input": "I'll do my share and scout the place",
           "model_calls": 1,
           "ran": {
-            "family": "undertaking",
-            "mechanic": "undertaking",
-            "reason": "help",
+            "family": "explore",
+            "mechanic": "explore",
+            "reason": "model_reading",
             "slots": {},
-            "target_ref": "um|help|undertaking:gate:0|s2"
+            "target_ref": null
           },
-          "turn_ms": 4131
+          "turn_ms": 3138
         },
         {
           "correct": {
@@ -1406,14 +1402,14 @@
             "slots": {},
             "target_ref": "um|leave|undertaking:gate:0|"
           },
-          "turn_ms": 3098
+          "turn_ms": 3302
         },
         {
           "correct": {
-            "all": false,
-            "family": false,
+            "all": true,
+            "family": true,
             "slots": {},
-            "target": false
+            "target": true
           },
           "expected": {
             "also": null,
@@ -1428,13 +1424,13 @@
           "input": "Orik Stonewake, which night did we settle on?",
           "model_calls": 1,
           "ran": {
-            "family": "clarify",
-            "mechanic": "clarify",
-            "reason": "unclear",
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "ask_about",
             "slots": {},
-            "target_ref": null
+            "target_ref": "um|ask_about|undertaking:gate:0|npc:orik-stonewake"
           },
-          "turn_ms": 6417
+          "turn_ms": 3078
         },
         {
           "correct": {
@@ -1462,12 +1458,12 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 1971
+          "turn_ms": 2823
         },
         {
           "correct": {
-            "all": false,
-            "family": false,
+            "all": true,
+            "family": true,
             "slots": {},
             "target": true
           },
@@ -1482,15 +1478,15 @@
           "http": 200,
           "id": "undertaking-0042",
           "input": "Brindle Gearwing, come and travel with me",
-          "model_calls": 2,
+          "model_calls": 1,
           "ran": {
-            "family": "talk",
-            "mechanic": "talk",
+            "family": "party",
+            "mechanic": "party",
             "reason": "model_reading",
             "slots": {},
             "target_ref": "npc:brindle-gearwing"
           },
-          "turn_ms": 10420
+          "turn_ms": 2685
         },
         {
           "correct": {
@@ -1518,7 +1514,7 @@
             "slots": {},
             "target_ref": "um|act|undertaking:gate:0|"
           },
-          "turn_ms": 4006
+          "turn_ms": 2841
         },
         {
           "correct": {
@@ -1546,7 +1542,7 @@
             "slots": {},
             "target_ref": "um|leave|undertaking:gate:0|"
           },
-          "turn_ms": 3123
+          "turn_ms": 3182
         },
         {
           "correct": {
@@ -1571,15 +1567,17 @@
             "family": "talk",
             "mechanic": "talk",
             "reason": "model_reading",
-            "slots": {},
+            "slots": {
+              "manner": "plain"
+            },
             "target_ref": "npc:orik-stonewake"
           },
-          "turn_ms": 9081
+          "turn_ms": 11027
         },
         {
           "correct": {
-            "all": true,
-            "family": true,
+            "all": false,
+            "family": false,
             "slots": {},
             "target": true
           },
@@ -1601,13 +1599,13 @@
           "input": "I wonder what would happen if I asked Brindle Gearwing to let me in on it.",
           "model_calls": 1,
           "ran": {
-            "family": "clarify",
-            "mechanic": "act",
-            "reason": "free_action",
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "ask_in",
             "slots": {},
-            "target_ref": null
+            "target_ref": "um|ask_in|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 3329
+          "turn_ms": 2303
         },
         {
           "correct": {
@@ -1640,7 +1638,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 5111
+          "turn_ms": 3867
         },
         {
           "correct": {
@@ -1673,7 +1671,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 2947
+          "turn_ms": 3762
         },
         {
           "correct": {
@@ -1706,7 +1704,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 3122
+          "turn_ms": 3421
         },
         {
           "correct": {
@@ -1739,7 +1737,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 4539
+          "turn_ms": 4513
         },
         {
           "correct": {
@@ -1772,7 +1770,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 5959
+          "turn_ms": 3347
         },
         {
           "correct": {
@@ -1805,7 +1803,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 4092
+          "turn_ms": 2722
         },
         {
           "correct": {
@@ -1838,7 +1836,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 3558
+          "turn_ms": 3518
         },
         {
           "correct": {
@@ -1871,7 +1869,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 4254
+          "turn_ms": 3128
         },
         {
           "correct": {
@@ -1904,7 +1902,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 3264
+          "turn_ms": 3170
         },
         {
           "correct": {
@@ -1937,7 +1935,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 5022
+          "turn_ms": 4176
         },
         {
           "correct": {
@@ -1970,7 +1968,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 3233
+          "turn_ms": 3289
         },
         {
           "correct": {
@@ -2003,7 +2001,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 4337
+          "turn_ms": 4247
         },
         {
           "correct": {
@@ -2036,7 +2034,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 2435
+          "turn_ms": 3499
         },
         {
           "correct": {
@@ -2069,7 +2067,7 @@
             "slots": {},
             "target_ref": null
           },
-          "turn_ms": 4214
+          "turn_ms": 3167
         },
         {
           "correct": {
@@ -2097,7 +2095,7 @@
             "slots": {},
             "target_ref": "um|ask_about|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 3423
+          "turn_ms": 4260
         },
         {
           "correct": {
@@ -2125,7 +2123,7 @@
             "slots": {},
             "target_ref": "npc:orik-stonewake"
           },
-          "turn_ms": 13374
+          "turn_ms": 12985
         },
         {
           "correct": {
@@ -2153,7 +2151,7 @@
             "slots": {},
             "target_ref": "um|ask_in|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 3048
+          "turn_ms": 3594
         },
         {
           "correct": {
@@ -2181,7 +2179,7 @@
             "slots": {},
             "target_ref": "um|ask_in|undertaking:gate:0|npc:orik-stonewake"
           },
-          "turn_ms": 3362
+          "turn_ms": 5310
         },
         {
           "correct": {
@@ -2209,7 +2207,7 @@
             "slots": {},
             "target_ref": "um|ask_about|undertaking:gate:0|npc:brindle-gearwing"
           },
-          "turn_ms": 3615
+          "turn_ms": 3553
         }
       ],
       "scored": 65,

@@ -454,13 +454,19 @@ The four strict xfails in the playthrough suite:
   [nine stories](../measurements/rpg-life-stories-three-ways-2026-12-23.md) wait for the owner's reading. Later steps:
   moves about a quarrel (Q-1011), and the wish to live somewhere else.
   The reading of typed lines about people's plans, which had fallen to 15 of 23 on `main` (19 on 2026-12-20), is mended
-  on the branch (intent prompt 44): 62 of 65 lines; the first 45 of them scored 31 before
-  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt44.json)). *Ask in* and *ask about* were dropped as
-  mere questions, and nothing told the model what "this" or "the job" was. Shops whose region keeps no trade, as every
+  on the branch (intent prompt 47): 62 of 65 lines; the first 45 of them scored 31 before
+  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt47.json)). *Ask in* and *ask about* were dropped as
+  mere questions, and nothing told the model what "this" or "the job" was. Whether a line only wonders is asked of the model
+  only where someone here has a plan (`_PLANS_PROMPT`): asked everywhere, it spoiled lines about kin and questions put to
+  sellers. The other intent sets read as before, and 200 lines of the general set better: 166 right, 161 before.
+  Left: near such a plan, a question put to nobody by name ("if I slept here tonight, would anyone mind?") more often gets
+  no answer.
+  Shops whose region keeps no trade, as every
   shop of the Market Road, now charge more when the roads to them are choked (`rules/economy/access.py`).
-  Five agent review rounds of the code
+  Five agent review rounds of the code, the last satisfied once its points were mended
   ([record](design/life-stories-reviews.md)).
-  Owed: the full suites (the owner's to run), and the merge to `main`.
+  Owed: the full suites (the owner's to run), the whole general intent gate with the new prompt (1,200 lines; last run with
+  prompt 34), and the merge to `main`.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its

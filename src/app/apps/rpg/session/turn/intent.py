@@ -138,11 +138,11 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "44",
+    "rpg.turn_intent.readings", "47",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
-    "\"confidence\": 0.0, \"asks\": false, \"wonders\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
+    "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
     "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to; for an "
     "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
     "archer\"), or whom or what a power of theirs is for; for something thrown, the foe it is thrown at; for "
@@ -151,10 +151,6 @@ _PROMPT = prompt_template(
     "with a working in SCENE is hours of work: seek is for the person or thing the line would have found, here or "
     "not; open, for the ward; mend, for the companion or the hero's broken ride; ward guards the camp, for nothing. "
     "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
-    "wonders is true when the line puts the deed to nobody: the hero only weighs or supposes it, or how someone would "
-    "take it, speaking of the people in it and to none of them (\"should I buy it?\", \"would she sell if I pressed "
-    "her?\", \"what if we paid Dace more?\"); a request or a question put to someone here, however it is worded "
-    "(\"mind if I buy it?\", \"Dace, what if we paid you more?\"), asks and never wonders. "
     "slots hold only what the line says: quantity (a number; of a loan the hero makes, for lend or undertaking, the days "
     "until it is paid back), bundles (true when that number counts bundles, boxes or "
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
@@ -232,6 +228,19 @@ _PROMPT = prompt_template(
     "read from the quoted words. "
     + WORLD_DATA_RULE + "\nPLAYER: {v0}\nCONTEXT: ",
 )
+# The same prompt where someone here has a plan the hero may have a hand in, with whether a line only wonders about that.
+# Said in every scene, it turned questions about other things ("would some rope be worth it?") away from the person they
+# were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
+_SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
+_PLANS_PROMPT = prompt_template(
+    "rpg.turn_intent.readings_with_plans", "1",
+    _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
+        _SLOTS_RULE,
+        "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "
+        "nobody, the hero only weighing or supposing it, or how someone would take it, speaking of the people in it and to "
+        "none of them (\"should I offer them a hand?\", \"would she stop if I talked to her?\"); never for what is put to "
+        "someone here, however it is worded (\"mind if I lend a hand?\", \"Dace, what if I warned them for you?\"). "
+        + _SLOTS_RULE))
 
 
 @dataclass(frozen=True)
@@ -448,10 +457,10 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
             confidence = 0.0
         slots = _slots(_d(row.get("slots")), target=target, scene=scene,
                        choices=list(choices) if choices is not None else None)
+        wonders = family == "undertaking" and row.get("wonders") is True
         kept.append(IntentCandidate(family=family, target_id=target or None, target_kind=kind or None,  # type: ignore[arg-type]
                                     confidence=confidence, reason=reason, second_target_id=second or None,
-                                    slots=slots, asks=row.get("asks") is True or row.get("wonders") is True,
-                                    wonders=row.get("wonders") is True))
+                                    slots=slots, asks=row.get("asks") is True or wonders, wonders=wonders))
     return sorted(kept, key=lambda reading: -reading.confidence)
 
 
@@ -503,16 +512,18 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     simulation = _d(_sections.simulation_state_of(document))
     choices = _level_choices(simulation, document)
     held = _hero_rows(simulation)
+    template = _PROMPT
     if any(entity.kind == "undertaking" for entity in scene.entities):  # what its choices speak of (undertakings.md, 9)
         from app.apps.rpg.rules.undertakings.card import in_hand
 
+        template = _PLANS_PROMPT
         held.update({"plans": plans} if (plans := in_hand(simulation)) else {})
     context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()}, "SCENE": _scene_rows(scene),
                "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": dict(ORDERS),
                **({"LEVEL_CHOICES": choices} if choices else {}), **({"HERO": held} if held else {}),
                **({"talking_with": scene.focus_id} if scene.focus_id else {}),
                "location": _s(_d(_sections.player_state_of(simulation)).get("location_id"))}
-    prompt = world_prompt(_PROMPT, context, names={"v0": "player_input"}, v0=text[:500])
+    prompt = world_prompt(template, context, names={"v0": "player_input"}, v0=text[:500])
     try:
         raw = gateway.generate(prompt, timeout_s=INTENT_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.0, "max_tokens": 400,

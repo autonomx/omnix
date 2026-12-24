@@ -49,16 +49,19 @@ def test_one_thing_put_away_for_another_is_one_act_and_a_way_to_fight_is_an_atta
     assert (kept.family, kept.slots.fight_move) == ("attack", "step_clear")
 
 
-def _gateway(monkeypatch, *replies: str) -> None:
+def _gateway(monkeypatch, *replies: str) -> list[str]:
+    """A model that gives ``replies`` in turn; the prompts it was sent."""
     from app.apps.rpg.foundation import llm_app_gateway
 
-    queue = list(replies)
+    queue, prompts = list(replies), []
 
     class _Gateway:
         def generate(self, prompt, **_kwargs):
+            prompts.append(str(prompt))
             return queue.pop(0)
 
     monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: _Gateway())
+    return prompts
 
 
 def test_a_line_that_asks_or_supposes_is_never_done(monkeypatch) -> None:
@@ -121,6 +124,21 @@ def test_wondering_is_read_by_the_model_and_two_close_askings_are_asked_between(
     assert (asked.reading.family, asked.reading.target_id) == ("undertaking", bran)
     close = read("I ask them what they're up to", ("undertaking", bran, 0.6, {}), ("undertaking", orik, 0.6, {}))
     assert [reading.target_id for reading in close.between] == [bran, orik]
+    # Said of anything but a plan, it changes nothing: "would some rope be worth it?" was no longer put to the seller.
+    other = read("Bran, is it worth asking?", ("talk", "npc:bran", 0.9, {"wonders": True}))
+    assert (other.reading.family, other.reading.asks, other.reading.wonders) == ("talk", False, False)
+
+
+def test_the_model_is_told_of_wondering_only_where_someone_has_a_plan(monkeypatch) -> None:
+    """Said in every scene, it turned questions about other things away from the person they were put to
+    ("what would the mechanic think if I left?", 3 of 10 against 10 of 10; 2026-12-23)."""
+    from app.apps.rpg.session.turn import intent
+
+    planned = SceneView((*SCENE.entities, SceneEntity("um|ask_in|undertaking:1|npc:bran", "undertaking", ("a choice",), here=True)))
+    for scene, told in ((SCENE, False), (planned, True)):
+        prompts = _gateway(monkeypatch, json.dumps({"readings": []}))
+        intent.read_with_model({}, scene, "What would Bran think if I left?")
+        assert ("\"wonders\": false" in prompts[-1], "wonders is only for" in prompts[-1]) == (told, told)
 
 
 def test_a_reading_the_intent_call_chose_is_planned_at_the_models_own_confidence() -> None:
