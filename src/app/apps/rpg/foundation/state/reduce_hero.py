@@ -199,6 +199,9 @@ def apply_hero(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - on
         survival = dict(writer.get(("simulation_state", "survival")) or {})
         for need in ("hunger", "thirst", "fatigue"):
             survival[need] = max(0, min(NEED_MOST, int(survival.get(need) or 0) + getattr(change, need)))
+        if change.food:
+            now = int(writer.get(("simulation_state", "environment", "absolute_minutes")) or 0)
+            survival["last_eaten"] = {"id": change.food_id, "name": change.food, "minute": now}
         writer.set(("simulation_state", "survival"), survival)
     elif isinstance(change, NeedsSet):
         survival = dict(writer.get(("simulation_state", "survival")) or {})

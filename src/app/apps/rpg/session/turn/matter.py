@@ -25,9 +25,8 @@ def matter_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> di
     planned = PlannedAction(mechanic="settle", target_id=target, ticks=0, reason=target.partition("|")[0],
                             confirmed=True)
     resolution = resolve_turn(planned, session, "")
-    if resolution is None or resolution.refused:
-        return {"ok": False, "error": "matter_refused", "status_code": 409,
-                "detail": " ".join(resolution.lines) if resolution is not None else "That cannot be done now."}
+    if resolution.refused:
+        return {"ok": False, "error": "matter_refused", "status_code": 409, "detail": " ".join(resolution.lines)}
     reading = IntentCandidate(family="settle", target_id=target, confidence=1.0, reason="log")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)

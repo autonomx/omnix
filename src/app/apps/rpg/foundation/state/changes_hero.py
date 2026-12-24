@@ -123,6 +123,10 @@ class NeedsChanged(_Change):
     by: Literal["", "act", "counter", "pack"] = Field(default="", exclude_if=lambda by: not by)
     # The goods group of what was eaten or drunk (section 5.1's ``eat:`` and ``drink:`` taboos), left out when none.
     goods: str = Field(default="", exclude_if=lambda goods: not goods)
+    # What was eaten, by its id and its name: kept with the minute, so that the same meal isn't bought twice by one
+    # line typed twice (improvements-after-vesper-9.md, 1). Left out when the hero ate nothing with a name.
+    food_id: str = Field(default="", exclude_if=lambda food_id: not food_id)
+    food: str = Field(default="", exclude_if=lambda food: not food)
 
 
 class NeedsSet(_Change):

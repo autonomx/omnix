@@ -1,6 +1,6 @@
 """The intent call reads every typed line (evolution roadmap EV-9; session/turn/intent.py): its readings and their
 slots are checked against the scene, the best is planned, two close ones are asked between, an unclear line gets the
-model's question, and none left is a free action."""
+model's question, and one with none left is asked about."""
 from __future__ import annotations
 
 import json
@@ -35,7 +35,7 @@ def test_a_reading_is_kept_only_when_the_planner_can_carry_it_out() -> None:
     assert not valid_readings([rows[2]], away)  # a person who isn't here is no place to go
 
 
-def test_the_best_is_planned_two_close_ones_are_asked_between_and_none_is_a_free_action() -> None:
+def test_the_best_is_planned_two_close_ones_are_asked_between_and_none_is_none() -> None:
     talk = IntentCandidate(family="talk", target_id="npc:bran", target_kind="person", confidence=0.9)
     go = IntentCandidate(family="move", target_id="loc:mill", target_kind="place", confidence=0.85)
     assert decide([talk, go]).between == (talk, go)  # within 0.15
@@ -324,7 +324,7 @@ def test_a_thing_in_the_scene_is_a_topic_a_person_may_be_asked_about() -> None:
 def test_a_free_action_is_told_as_an_attempt_with_what_is_here() -> None:
     """The 2026-12-06 playtest: "I sit and eat the broth you slid over" (broth no one had) was told as a meal eaten,
     from "You do so", and "nothing comes of it that the world keeps" came back as "the world keeps no record"."""
-    from app.apps.rpg.session.turn.resolution import FREE_ACTION_TOLD, free_action
+    from app.apps.rpg.session.turn.unplayed import FREE_ACTION_TOLD, free_action
 
     resolution = free_action({"simulation_state": {}, "runtime_state": {}, "state": {}})
     assert resolution.lines == [f"You try it, {FREE_ACTION_TOLD}"]

@@ -6,7 +6,8 @@ line asks a person about, the quest step it answers, and the rest of ``rules/int
 the line is unclear, the one question to ask. The planner keeps only what it can carry out: a family it runs, a target
 that is really here of a kind that family takes, and each slot checked against the scene and the rules (an unknown
 slot is dropped, never guessed). The best reading is planned; when two stay close, the turn asks which was meant; when
-none is left, the turn is a free action (``act``: the attempt told, no rule's change). With no model, or none in time,
+none is left, the line is asked about and no time passes (``unplayed.not_read``); an attempt no rule covers is a reading of its
+own (``attempt``), and a second act in the line is marked beside them (``second_act.py``). With no model, or none in time,
 there is no reading, and only the cards the game offers run (RQ-8.8).
 """
 from __future__ import annotations
@@ -88,6 +89,20 @@ class ModelReading:
     question_about: str = ""  # the family the question is about (whom to attack, where to go), for its answers
     nothing_to_give: bool = False  # a thing given that the hero does not carry ("I share a meal from my pack")
     unavailable: bool = False  # no model, or none in time: only the cards run (RQ-8.8)
+    broken: bool = False  # the model answered, and its answer couldn't be read
+    missing: str = ""  # the family of a reading whose target isn't in the scene: what isn't there is named
+    then: IntentCandidate | None = None  # a second act the line has, which this turn doesn't do (second_act.py)
+    then_said: str = ""  # and its words
+
+
+def _broken(raw: str) -> bool:
+    """Whether the model's answer is no JSON object at all: cut short, or something else than was asked for. An empty
+    one is an answer: nothing in the line was understood."""
+    match = re.search(r"\{.*\}", _s(raw), flags=re.DOTALL)
+    try:
+        return match is None or not isinstance(json.loads(match.group(0)), dict)
+    except json.JSONDecodeError:
+        return True
 
 
 def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:
@@ -417,11 +432,11 @@ _EATS_AND_DRINKS = re.compile(
 
 
 def decide(readings: list[IntentCandidate]) -> ModelReading:
-    """The reading to plan; two close, different readings to ask between; or nothing (a free action)."""
+    """The reading to plan; two close, different readings to ask between; or nothing (the line is asked about)."""
     trusted = [reading for reading in readings if reading.confidence >= TRUSTED]
     if not trusted:
         # Two of one family that together are sure: which of the two is all that is unsure ("a point in Hacking",
-        # with Netcraft and Intrusion to choose from), so that is asked, not played as a free action.
+        # with Netcraft and Intrusion to choose from), so that is asked.
         pair = [reading for reading in readings if not readings[0].asks and reading.family == readings[0].family][:2]
         if len(pair) == 2 and pair[0].confidence + pair[1].confidence >= TRUSTED + CLOSE and (
                 pair[0].target_id, pair[0].slots.choice) != (pair[1].target_id, pair[1].slots.choice):
@@ -442,6 +457,8 @@ def decide(readings: list[IntentCandidate]) -> ModelReading:
         gift, along = (first, second) if first.family == "give" else (second, first)
         if gift.second_target_id == along.target_id:
             return ModelReading(reading=gift)
+    if second is not None and "attempt" in {first.family, second.family}:
+        return ModelReading(reading=first)  # an attempt is what is left when nothing else is meant: the surer of the two
     if second is not None and first.confidence - second.confidence < CLOSE:
         return ModelReading(between=(first, second))
     return ModelReading(reading=first)
@@ -474,7 +491,16 @@ def _just_asked(document: Mapping[str, Any]) -> dict[str, str]:
 
 @model_call("intent")
 def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) -> ModelReading:
-    """The intent call's reading of ``text`` in ``scene``; no reading without a model, or past its time."""
+    """The intent call's reading of ``text`` in ``scene``, with the second act the line has, if it marked one; no
+    reading without a model, or past its time."""
+    from app.apps.rpg.session.turn.second_act import with_second
+
+    answers: list[str] = []
+    return with_second(_read(document, scene, text, answers), "".join(answers), scene, text)
+
+
+def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: list[str]) -> ModelReading:
+    """The reading decided on; the model's answer itself is left in ``answers``."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.party.orders import ORDERS
@@ -504,7 +530,7 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
                **({"JUST_ASKED": before} if (before := _just_asked(document)) else {}),
                "location": _s(_d(_sections.player_state_of(simulation)).get("location_id"))}
     prompt = world_prompt(template, context, names={"v0": "player_input"}, v0=text[:500])
-    options = {"temperature": 0.0, "max_tokens": 400, "chat_template_kwargs": {"enable_thinking": False}}
+    options = {"temperature": 0.0, "max_tokens": 500, "chat_template_kwargs": {"enable_thinking": False}}
     raw: Any = None
     for again in (True, False):
         try:
@@ -515,6 +541,7 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
             # One slow call isn't a storyteller gone: asked once more ("I pay them the 6 credits" came to nothing).
             if not again or "timeout" not in type(error).__name__.lower():
                 return ModelReading(unavailable=True)
+    answers.append(_s(raw))
     rows, question, about = _parse(_s(raw))
     used = {entity.entity_id for entity in scene.entities if entity.kind == "ability"
             and any(_words(name) == _words(text).removeprefix("i ") for name in entity.names)}
@@ -931,6 +958,9 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
                                                     confidence=TRUSTED, reason="model_reading", asks=True))
     if not readings and any(_s(row.get("family")) == "give" and not _s(row.get("target_id")) for row in rows[:1]):
         return ModelReading(nothing_to_give=True)  # told as a free action, food no one had was laid out and offered
+    if decided.reading is None and decided.between is None:
+        missing = _s(rows[0].get("family")) if rows and not readings else ""
+        return replace(decided, broken=_broken(_s(raw)), missing=missing if missing in FAMILIES else "")
     return decided
 
 

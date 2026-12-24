@@ -19,11 +19,11 @@ from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
 from app.apps.rpg.rules.later import Cause
-from app.apps.rpg.session.turn import crafts
+from app.apps.rpg.session.turn import crafts, second_act
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
-from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, free_action, next_turn, resolve_turn, timed_changes
+from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, next_turn, resolve_turn, timed_changes
 from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
 from app.apps.rpg.session.turn.body import body_said, body_step, drained_said, lived_through, members_said
@@ -233,6 +233,12 @@ def run_planned_turn(
         "tick": tick,
         "source": SOURCE,
     }
+    # What to offer next, and what of the player's words this turn didn't do (second_act.py).
+    left, offers = second_act.said_of_it(
+        document, planned, refused=resolution.refused, applied=applied, resolve=resolve_turn,
+        presentation=_offered(document, planned, resolution.choices, replies=resolution.replies,
+                              replying_to=_s((resolution.speech or {}).get("speaker_id")), written=[*maps_made, *map_events]))
+    notices += [*resolution.notices, *left]
     result: dict[str, Any] = {
         "ok": True,
         "session": document,
@@ -257,10 +263,7 @@ def run_planned_turn(
             **({"proposals": folded.reported()} if folded else {}),
             **({"action_result": resolution.action_result} if resolution.action_result else {}),
             # What to offer next, and the hero's rolls as their dice show them (dice.md).
-            "presentation": {**_offered(document, planned, resolution.choices, replies=resolution.replies,
-                                        replying_to=_s((resolution.speech or {}).get("speaker_id")),
-                                        written=[*maps_made, *map_events]),
-                             "rolls": list(resolution.rolls), **({"notices": notices} if notices else {})},
+            "presentation": {**offers, "rolls": list(resolution.rolls), **({"notices": notices} if notices else {})},
         },
         **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),
@@ -543,9 +546,8 @@ def _ability_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
     planned = PlannedAction(mechanic="ability", target_id=_s(action.get("ability")), ticks=0,
                             second_target_id=_s(action.get("target")), reason="hotbar")
     resolution = resolve_turn(planned, session, _s(ctx.player_input))
-    if resolution is None or resolution.refused:
-        detail = " ".join(resolution.lines) if resolution else "You do not know that ability."
-        return {"ok": False, "error": "ability_refused", "status_code": 409, "detail": detail}
+    if resolution.refused:
+        return {"ok": False, "error": "ability_refused", "status_code": 409, "detail": " ".join(resolution.lines)}
     fighting = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(session)))).get("active") is True
     resolution = replace(resolution, told=fighting and resolution.told, action_result={  # the turn it ends is told
         "kind": "ability", "ability": planned.target_id, "detail": " ".join(resolution.lines)})
@@ -772,8 +774,6 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         held = settle_held_reply()
         end_joining()
         let_go()
-    if resolution is None:  # the rule found nothing to do here: the attempt is told, and changes nothing
-        planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session, text)
     offer = roll_offer(session, resolution, offer_card(planned, reading))
     if offer is not None:  # the player rolls it themselves (dice.md): offered, and nothing taken
         ctx.result = offer_result(ctx.session_id, text, offer, trace_id=_s(ctx.trace_id))
@@ -829,9 +829,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     if not readings or planned is None:
         return {"ok": False, "error": "card_refused", "status_code": 409, "detail": "That cannot be done now."}
     text = _s(ctx.player_input)
+    planned = second_act.carried(planned, card, scene)  # the second act of the line this card answers for
     resolution = resolve_turn(planned, session, text)
-    if resolution is None:
-        planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session, text)
     # A card the player has not rolled yet (a suggestion, an answer) is offered first, as a typed line is (dice.md).
     offer = None if card.get("rolled") is True else roll_offer(session, resolution, offer_card(planned, reading))
     if offer is not None:

@@ -1,5 +1,18 @@
 {
   "names_prices": true,
+  "starting_kit": {
+    "equipment": [
+      {
+        "slot": "Weapon",
+        "id": "kit:iron-dagger",
+        "level": 3
+      },
+      {
+        "slot": "Cloak",
+        "id": "kit:travel-cloak"
+      }
+    ]
+  },
   "map_atlas": {
     "version": 1,
     "source": "lore",

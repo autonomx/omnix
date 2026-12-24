@@ -9,6 +9,7 @@ from app.apps.rpg.foundation.state.bond import tier
 from app.apps.rpg.foundation.state.quest_layers import begun
 from app.apps.rpg.foundation.state.sections import copper_in
 from .beginning import Hero, begun_economy, begun_world, ground_places
+from .gear_kit import in_hand
 from .published_world_setup import (
     companion_candidates, creator_setup, location_label, opening_kit, opening_quests,
     picked_starting_items, session_world_model, spot_things,
@@ -230,13 +231,16 @@ def _apply_published_opening_state(
     )
     if chosen:
         # The player chose their own starting gear and purse: they set out with that, not the opening's kit.
-        kit = {**kit, "inventory": [_record(item) for item in player.get("inventory") or ()],
+        kit = {**kit, "inventory": [_record(item) for item in player.get("inventory") or ()], "equipment": [],
                "currency": dict(_record(player.get("currency")))}
     elif not _record(_record(scenario.starting_resources).get("currency")):
         # An opening that names no purse: the build's (the playtest: a hero of Vesper-9 set out with nothing).
         kit = {**kit, "currency": dict(_record(player.get("currency"))) or kit["currency"]}
     picked = picked_starting_items(_record(getattr(revision, "canon", None)), starting_items)
     if picked:
+        # As well made as what the opening gives, so that a weapon the player picked is not a poorer one for it.
+        made_at = max((int(item.get("level") or 0) for item in kit["inventory"]), default=0)
+        picked = [{**item, **({"level": made_at} if made_at else {})} for item in picked]
         pack = [dict(item) for item in kit["inventory"]]
         for item in picked:
             held = next((row for row in pack if row.get("id") == item["id"]), None)
@@ -255,9 +259,9 @@ def _apply_published_opening_state(
     location_name = location_label(revision, location_id)
     description = str(location.get("description") or f"You arrive at {location_name}.")
     epoch = str(scenario.starting_epoch or "Day 1, 08:00")
+    worn = kit["equipment"] or [_record(item) for item in player.get("equipment") or ()]
     kit = {**kit, "inventory": pack}
-    if kit["equipment"]:
-        player["equipment"] = kit["equipment"]
+    player["equipment"] = in_hand(worn, [item["id"] for item in picked], pack)
     player.update(
         {
             "inventory": kit["inventory"],

@@ -1673,6 +1673,19 @@
             "Low-value account",
             "Role tool"
           ],
+          "starting_kit": {
+            "equipment": [
+              {
+                "slot": "Weapon",
+                "id": "kit:utility-knife",
+                "level": 3
+              },
+              {
+                "slot": "Cloak",
+                "id": "ent:equipment_vehicles:courier-slicker"
+              }
+            ]
+          },
           "image_role": "cover",
           "image_prompt": "Cyberpunk RPG concept art for Last Call at the Undertone. A crowded underground club in an industrial pump chamber at closing time, mixed crowd, huge speaker machinery, humid neon haze, a newcomer at the bar beside a mechanic-priest's repair bench. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
         }
@@ -2216,6 +2229,48 @@
     }
   },
   "amend": {
+    "opening_scenarios": {
+      "entities": [
+        {
+          "id": "ent:opening_scenarios:borrowed-night",
+          "starting_kit": {
+            "equipment": [
+              {
+                "slot": "Weapon",
+                "id": "kit:utility-knife",
+                "level": 3
+              },
+              {
+                "slot": "Cloak",
+                "id": "ent:equipment_vehicles:courier-slicker"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ent:opening_scenarios:black-rain-rising",
+          "starting_kit": {
+            "equipment": [
+              {
+                "slot": "Weapon",
+                "id": "kit:utility-knife",
+                "level": 3
+              },
+              {
+                "slot": "Cloak",
+                "id": "ent:equipment_vehicles:courier-slicker"
+              }
+            ],
+            "inventory": [
+              {
+                "id": "ent:equipment_vehicles:union-meal-chit",
+                "quantity": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
     "actors": {
       "entities": [
         {

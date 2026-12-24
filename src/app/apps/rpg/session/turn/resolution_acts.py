@@ -40,6 +40,8 @@ class Resolution:
     stepped: int = 0
     # The cards that answer the game's question, when the turn asked one (a journey asked first: needs.md).
     choices: tuple[Any, ...] = ()
+    # Said to the player beside the story, by the game itself: not told to the narrator, nor written in the journal.
+    notices: tuple[str, ...] = ()
     # The hero's rolls, as their dice show them (rules/dice.py, dice.md): presentation only, never stored.
     rolls: tuple[dict[str, Any], ...] = ()
 
@@ -88,12 +90,12 @@ def seen_at_it(session: Mapping[str, Any], used: Any, turn_key: str, *, who: Any
     return [*changes, *reacted[0]], [*lines, *reacted[1]], reacted[2]
 
 
-def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resolution | None:
+def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resolution:
     """One of the hero's abilities in a fight, or aimed at a foe to open one (combat.md); out of a fight, one that is
     no blow is paid for and its heal heals, and the story tells the rest (``ability_use.out_of_fight``)."""
     ability = ability_use.find(session, planned.target_id)
     if ability is None:
-        return None
+        return Resolution([next_turn(session)], ["You know no ability like that."], refused=True, told=False)
     effect = ability_use.in_fight(ability)
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     against = effect.strikes or effect.aimed
@@ -249,7 +251,7 @@ def _crime_reaction(session: Mapping[str, Any], changes: Sequence[StateChange], 
 
 
 def law_around(planned: PlannedAction, session: Mapping[str, Any],
-               resolve: Callable[[Mapping[str, Any]], Resolution | None]) -> Resolution | None:
+               resolve: Callable[[Mapping[str, Any]], Resolution]) -> Resolution:
     """The law before an action out of the cells (crime-and-law.md, 6 and 9): asked to leave and still there, the one
     who asked reports it, and the action goes on, resolved on the state after the report (turning oneself in then
     confesses nothing it already identified); else a pending arrest or a wanted hero's stop opens first, and the
@@ -263,8 +265,7 @@ def law_around(planned: PlannedAction, session: Mapping[str, Any],
     if there:
         reported, _ = reduce(dict(session), there)
         resolved = _wards_saw(reported, resolve(reported))
-        return replace(resolved, changes=[*there, *resolved.changes], lines=[*said, *resolved.lines]) \
-            if resolved is not None else None
+        return replace(resolved, changes=[*there, *resolved.changes], lines=[*said, *resolved.lines])
     first = reach.law_first(simulation, turn_key=str(next_turn(session).turn_count))
     if first is None:
         return _wards_saw(session, resolve(session))
@@ -272,13 +273,13 @@ def law_around(planned: PlannedAction, session: Mapping[str, Any],
     if lines:  # the watch stops the hero: the action waits
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn")
     resolved = _wards_saw(session, resolve(session))  # nothing came of it: the action goes on, the entry cleared
-    return replace(resolved, changes=[*resolved.changes, *changes]) if resolved is not None else None
+    return replace(resolved, changes=[*resolved.changes, *changes])
 
 
-def _wards_saw(session: Mapping[str, Any], resolved: Resolution | None) -> Resolution | None:
+def _wards_saw(session: Mapping[str, Any], resolved: Resolution) -> Resolution:
     """A turn with what a ward that sees tells of the offences done under it (powers.md, 10), known at once."""
-    acts = [change for change in resolved.changes if isinstance(change, ActCommitted)] if resolved is not None else []
-    if resolved is None or not acts:
+    acts = [change for change in resolved.changes if isinstance(change, ActCommitted)]
+    if not acts:
         return resolved
     after, _ = reduce(dict(session), resolved.changes)
     told, lines = wards.reports(_d(_sections.simulation_state_of(after)), acts)

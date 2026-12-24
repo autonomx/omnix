@@ -139,6 +139,28 @@ def test_keep_striking_is_the_same_blows_one_by_one() -> None:
     assert [row for row in _combat(kept)["combat_log"]] == [row for row in _combat(one_by_one)["combat_log"]]
 
 
+def test_to_keep_fighting_without_the_points_for_a_blow_ends_the_turn_and_only_that() -> None:
+    met, _ = _do(_met(), "attack", "a")
+    met, _ = _do(met, "attack", "b", costs=lambda _left: (1,))  # two left: something else could be done, but no blow
+    before = _troll(met)["hp"]
+    _, refused = _do(deepcopy(met), "attack", "c")
+    assert refused.refused and refused.lines[0].startswith("That takes 3 points, and you have 2.")
+    document, turn = _do(met, "keep_striking", "c")
+    assert not turn.refused and not turn.open and turn.minutes and turn.report["other_turns"]
+    assert _troll(document)["hp"] == before and any("so your turn ends" in line for line in turn.lines)
+    assert hero_turn.left(_combat(document)) == 8
+
+
+def test_to_keep_fighting_a_foe_out_of_reach_is_refused_while_there_are_points_to_get_to_it() -> None:
+    document = _foe_document()
+    document = _do(document, "confront", "0", seen_first=True)[0]
+    _, refused = _do(document, "keep_striking", "a")
+    assert refused.refused and "within your reach" in refused.lines[0]
+    document, _ = _do(document, "pass", "b", cost=5, costs=lambda _left: (1,))
+    _, turn = _do(document, "keep_striking", "c")
+    assert not turn.refused and not turn.open and turn.report["other_turns"]
+
+
 def test_what_takes_a_whole_turn_can_only_be_the_first_thing() -> None:
     document, _ = _do(_met(), "attack", "a")
     before = deepcopy(document)

@@ -15,11 +15,12 @@ from __future__ import annotations
 
 from collections import deque
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
+from rpg_balance_fights import Book, against_a_boss, boss_report, fights_report
 
 # docs/rpg/design/README.md: (low, high) after 100 turns, and after 500. The late purse is what is left once the hero has
 # bought what they can: Aurelia's middle campaign kept 210 of 1,010 earned before action points and 188 of 1,060 after
@@ -665,6 +666,18 @@ def _answered(session: Mapping[str, Any], planned: Any, resolution: Any, text: s
     return answer, resolve_turn(answer, session, text)
 
 
+def _said(session: Mapping[str, Any], planned: Any, resolution: Any, text: str) -> Any:
+    """A conversation needs the model's line, which the simulation does not call: the person is taken to answer."""
+    from app.apps.rpg.foundation.state.changes import DialogueExchanged
+    from app.apps.rpg.rules.quest.progress import accepted_step
+
+    if resolution.refused or any(isinstance(change, DialogueExchanged) for change in resolution.changes):
+        return resolution
+    step = accepted_step(_d(session.get("simulation_state")), planned.target_id, planned.slots.step)
+    said = DialogueExchanged(npc_id=planned.target_id, player_line=text[:500], step=step)
+    return replace(resolution, changes=[*resolution.changes, said])
+
+
 def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
     """One turn on the pipeline's rules, in memory; ``False`` when no rule of the pipeline plays it."""
     from app.apps.rpg.session.turn.intent import valid_readings
@@ -682,13 +695,8 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
     resolution = resolve_turn(planned, session, text) if planned is not None else None
     if resolution is not None and resolution.refused and resolution.choices and planned is not None:
         planned, resolution = _answered(session, planned, resolution, text)  # a journey asked first (needs.md)
-    if resolution is None and planned is not None and planned.mechanic == "talk" and planned.target_id:
-        # A conversation needs the model's line, which the simulation does not call: the person is taken to answer.
-        from app.apps.rpg.foundation.state.changes import DialogueExchanged
-        from app.apps.rpg.session.turn.resolution import Resolution
-
-        resolution = Resolution([DialogueExchanged(npc_id=planned.target_id, player_line=text[:500])], [], minutes=1,
-                                needs="standard_turn")
+    if resolution is not None and planned is not None and planned.mechanic == "talk" and planned.target_id:
+        resolution = _said(session, planned, resolution, text)
     if resolution is None:
         return session, False
     try:
@@ -724,15 +732,21 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
     return document, True
 
 
-def _whole_turn(session: dict[str, Any], text: str, turn: int) -> tuple[dict[str, Any], bool]:
-    """A line of the player's, and in a fight what they do with the rest of the turn's points (action-points.md)."""
+def _whole_turn(session: dict[str, Any], text: str, turn: int, book: Book | None = None) -> tuple[dict[str, Any], bool]:
+    """A line of the player's, and in a fight what they do with the rest of the turn's points (action-points.md). The
+    ``book`` looks at the fight after each."""
     document, played = _turn(session, text)
+    if book:
+        book.see(document, drank=_potions(document) < _potions(session))
     for _ in range(8):
         combat = _d(_d(document.get("simulation_state")).get("combat_state"))
         if not played or combat.get("active") is not True or not _d(combat.get("hero_turn")).get("acted"):
             break
+        before = document
         after, went_on = _turn(document, _command(document, turn))
         document, _ = (after, True) if went_on else _turn(document, "I end my turn.")
+        if book:
+            book.see(document, drank=_potions(document) < _potions(before))
     return document, played
 
 
@@ -827,7 +841,7 @@ def _measures(session: Mapping[str, Any], tally: _Tally, turns: int) -> dict[str
         # ammunition.md's: shots used in a fight, what they cost, and how often the hero fought with none left.
         "shots_a_fight": round(tally.shots / tally.fights_started, 1) if tally.fights_started else None,
         "shots_paid": tally.shots_paid, "dry_turns": tally.dry_turns, "commands": dict(sorted(tally.commands.items(), key=lambda kv: -kv[1])[:8]),
-        # EV-2's pacing: the median rounds of an ordinary fight and of a boss's, and a boss fight's potion share.
+        # One campaign's own median rounds and potion share: the targets are judged on all of them (rpg_balance_fights).
         "ordinary_fight_rounds": _median(tally.rounds.get("ordinary", [])),
         "boss_fight_rounds": _median(tally.rounds.get("boss", [])),
         "boss_potion_share": round(tally.boss_potions / tally.boss_turns, 3) if tally.boss_turns else None,
@@ -851,14 +865,16 @@ def _dry(session: Mapping[str, Any]) -> bool:
     return held.takes is not None and held.carried <= 0
 
 
-def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple[int, ...] = (100, 500)) -> dict[int, dict]:
-    """Play ``turns`` turns; the measures at each checkpoint."""
+def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple[int, ...] = (100, 500),
+             number: int = 0) -> dict[int, dict]:
+    """Play ``turns`` turns; the measures at each checkpoint, with the campaign's list of encounters so far and one
+    boss fight of the hero as they stand there (``rpg_balance_fights``; ``number`` names which boss)."""
     from app.apps.rpg.rules.player.player_progression_state import ensure_player_progression_state
     from app.apps.rpg.session.public_state_bridge import hydrate_simulation_player
 
     document = hydrate_simulation_player(deepcopy(dict(session)))
     document["simulation_state"]["player_state"] = ensure_player_progression_state(_player(document))
-    tally, report = _Tally(), {}
+    tally, report, book = _Tally(), {}, Book(document)
     fight_start: tuple[int, str] = (_hp(document)[0], "")
     for turn in range(1, turns + 1):
         text = _command(document, turn)
@@ -871,7 +887,7 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         if _wild(document, _here(document)) and not fighting:  # how often a wild place holds nothing (section 17)
             tally.wild_turns += 1
             tally.quiet_turns += not _living_here(_d(document.get("simulation_state")), _here(document))
-        document, played = _whole_turn(document, text, turn)
+        document, played = _whole_turn(document, text, turn, book)
         if text.startswith("I buy"):  # coin paid for goods and services (a defeat's loss is no purchase)
             tally.spent += max(0, purse - _purse(document))
             tally.shots_paid += max(0, purse - _purse(document)) if _shots_carried(document) > carried else 0
@@ -880,6 +896,7 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         if not played:
             tally.unplanned += 1
             document, _ = _turn(document, "wait")
+            book.see(document)
         combat = _d(_d(document.get("simulation_state")).get("combat_state"))
         if not fighting and combat.get("active") is True:
             tally.fights_started += 1
@@ -912,7 +929,8 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         body = _d(_d(document.get("simulation_state")).get("survival"))  # hungry or thirsty past critical (needs.md)
         tally.starving_turns += max(int(body.get("hunger") or 0), int(body.get("thirst") or 0)) >= 85
         if turn in checkpoints:
-            report[turn] = _measures(document, tally, turn)
+            report[turn] = {**_measures(document, tally, turn), "encounters": book.rows(),
+                            "boss_set": against_a_boss(document, number)}
     return report
 
 
@@ -921,7 +939,7 @@ def _one_of(asked: tuple[dict[str, Any], int, int]) -> dict[int, dict]:
     # Another campaign of the same start: its turns are counted from elsewhere, and every die is named by its turn.
     state = _d(document.get("state"))
     return simulate({**document, "state": {**state, "turn_count": int(state.get("turn_count") or 0) + 1_000 * number}},
-                    turns=turns, checkpoints=(100, turns))
+                    turns=turns, checkpoints=(100, turns), number=number)
 
 
 def typical(session: Mapping[str, Any], *, campaigns: int = 28, turns: int = 500, jobs: int = 6) -> dict[int, dict]:
@@ -943,6 +961,9 @@ def typical(session: Mapping[str, Any], *, campaigns: int = 28, turns: int = 500
         out[turn] = {**rows[0], **{key: _median([row[key] for row in rows if row.get(key) is not None])
                                    for key, value in rows[0].items()
                                    if value is None or (isinstance(value, (int, float)) and not isinstance(value, bool))}}
+        out[turn].pop("encounters", None)  # one campaign's list: the joined one is counted instead (Q-1078)
+        out[turn]["counted"] = fights_report([one for row in rows for one in row["encounters"]])
+        out[turn]["boss_set"] = boss_report([row["boss_set"] for row in rows if row["boss_set"]])
     return out
 
 
@@ -952,21 +973,6 @@ def _median(values: list[Any]) -> float | None:
         return None
     middle = len(ordered) // 2
     return float(ordered[middle]) if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
-
-
-# EV-2's pacing targets: an ordinary fight lasts 3-5 rounds and a boss 8-12; a boss fight's potions under a quarter.
-PACING = {"ordinary_fight_rounds": (3, 5), "boss_fight_rounds": (8, 12), "boss_potion_share": (0.0, 0.25)}
-
-
-def pacing_outside(report: Mapping[int, Mapping[str, Any]]) -> list[str]:
-    """The pacing targets a report breaks, at its last checkpoint (a measure with no fight of its kind is not
-    judged)."""
-    if not report:
-        return []
-    turns = max(report)
-    return [f"after {turns} turns, {key} {report[turns].get(key)} is outside {low}-{high}"
-            for key, (low, high) in PACING.items()
-            if report[turns].get(key) is not None and not low <= report[turns][key] <= high]
 
 
 def outside(report: Mapping[int, Mapping[str, Any]]) -> list[str]:
@@ -980,4 +986,4 @@ def outside(report: Mapping[int, Mapping[str, Any]]) -> list[str]:
     return broken
 
 
-__all__ = ["BANDS", "PACING", "outside", "pacing_outside", "simulate", "typical"]
+__all__ = ["BANDS", "outside", "simulate", "typical"]

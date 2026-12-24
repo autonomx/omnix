@@ -46,12 +46,13 @@ def offer_card(planned: Any, reading: Any) -> dict[str, Any]:
     """The card that plays the planned action again: a check as the check it is (a search read as handling something
     is a check), anything else as its reading's card."""
     from app.apps.rpg.session.turn.run import card_action
+    from app.apps.rpg.session.turn.second_act import with_then
 
     if planned.mechanic == "check":
-        return {"family": "check", "check": planned.reason,
-                **({"target_id": planned.target_id} if planned.target_id else {})}
+        return with_then({"family": "check", "check": planned.reason,
+                          **({"target_id": planned.target_id} if planned.target_id else {})}, planned)
     # What an act of a trade was asked about and agreed to goes along, or the roll would ask again (professions.md, 6.1).
-    return {**card_action(reading), **({"agreed": list(planned.agreed)} if planned.agreed else {})}
+    return with_then({**card_action(reading), **({"agreed": list(planned.agreed)} if planned.agreed else {})}, planned)
 
 
 def roll_offer(session: Mapping[str, Any], resolution: Any, card: Mapping[str, Any]) -> dict[str, Any] | None:

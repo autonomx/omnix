@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
-from app.apps.rpg.rules.combat import distance, hero_turn
+from app.apps.rpg.rules.combat import afflictions, distance, hero_turn
 from app.apps.rpg.rules.combat.hero_acts import PINNED, WHOLE_TURN, Scene, held_fast
 from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.blows import strike
@@ -201,16 +201,26 @@ def pay(scene: Scene) -> str:
     return ""
 
 
-def go_quietly(scene: Scene, *, asked: bool = False) -> str:
-    """The cells (crime-and-law.md, 10), ``asked`` for a hearing before the court (stealth-and-intrigue.md, 13)."""
+def _to_the_cells(simulation: Mapping[str, Any], combat: Mapping[str, Any], *, asked: bool = False) -> tuple[Any, Any, Any]:
     from app.apps.rpg.rules.crime.cells import jail
 
     from app.apps.rpg.rules.intrigue.arrests import named
 
-    law = _s(scene.combat.get("law"))
-    name = named(scene.simulation, law)
-    went, said = jail(name.simulation if name else scene.simulation, law, went_quietly=True,
-                      hunters=bool(scene.combat.get("hunters")), asked=asked)
+    law = _s(combat.get("law"))
+    name = named(simulation, law)
+    went, said = jail(name.simulation if name else simulation, law, went_quietly=True, hunters=bool(combat.get("hunters")),
+                      asked=asked)
+    return name, went, said
+
+
+def may_go_quietly(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> bool:
+    """Whether it is an arrest, by a law with cells to go to, and the hero's turn is still whole."""
+    return bool(_s(combat.get("law")) and not hero_turn.acted(combat) and _to_the_cells(simulation, combat)[1])
+
+
+def go_quietly(scene: Scene, *, asked: bool = False) -> str:
+    """The cells (crime-and-law.md, 10), ``asked`` for a hearing before the court (stealth-and-intrigue.md, 13)."""
+    name, went, said = _to_the_cells(scene.simulation, scene.combat, asked=asked)
     if went and name:
         went = [*name.changes, *went]
         scene.combat.pop("guise", None)
@@ -301,13 +311,24 @@ def avoid(scene: Scene, kind: str) -> str:
     return ""
 
 
+def _barring(combat: Mapping[str, Any]) -> list[str]:
+    """The foes no one breaks away from, but one that has no way to the hero (EV-2, a finale)."""
+    return [foe for foe in living_enemy_ids(dict(combat))
+            if participant(dict(combat), foe).get("no_escape") and not distance.cut_off(combat, foe)]
+
+
+def may_break_away(combat: Mapping[str, Any]) -> bool:
+    """Whether the hero may try it now: ``break_away`` would refuse nothing."""
+    pinned = afflictions.has(participant(dict(combat), "player"), "pinned")
+    return not (_barring(combat) or pinned or hero_turn.acted(combat))
+
+
 def break_away(scene: Scene) -> str:
     """Out of the fight (combat.md): from one only passing by with no roll; from one with no escape, never, but for a
     foe that has no way to the hero."""
     combat = scene.combat
     foe_ids = living_enemy_ids(combat)
-    barring = [foe for foe in foe_ids if participant(combat, foe).get("no_escape") and not distance.cut_off(combat, foe)]
-    if barring:  # EV-2, a finale: breaking away is refused, and no time passes
+    if barring := _barring(combat):  # EV-2, a finale: breaking away is refused, and no time passes
         return (f"There is no breaking away from the {_s(participant(combat, barring[0]).get('name')) or 'foe'}: this fight "
                 "ends with one of you. Strike, guard, or use something you carry.")
     scene.report["foe_ids"] = foe_ids
@@ -368,4 +389,5 @@ def left_behind(combat: dict[str, Any], foe_ids: list[str]) -> None:
         combat["left"] = left
 
 
-__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "left_behind", "passing", "pay"]
+__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "left_behind", "may_break_away",
+           "may_go_quietly", "passing", "pay"]

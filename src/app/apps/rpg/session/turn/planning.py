@@ -26,7 +26,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
-                             "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth", "burn"})
+                             "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth", "burn", "attempt"})
 
 
 class PlannedAction(BaseModel):
@@ -65,6 +65,10 @@ class PlannedAction(BaseModel):
     # The minute a wait or a journey stops at, because a grave illness begins there (disease-and-medicine.md, section
     # 3): set only by the turn, which plays the act again up to it; never stored with the plan.
     stop_at: int | None = Field(default=None, exclude=True)
+    # A second act of the line's, which this turn doesn't do (second_act.py): its card's action ({}: not here to do it
+    # with yet), and its words. Said with the turn, and offered as one press.
+    then: dict[str, Any] = Field(default_factory=dict, exclude_if=lambda then: not then)
+    then_said: str = Field(default="", exclude_if=lambda said: not said)
 
     @field_validator("target_id", mode="before")
     @classmethod
@@ -299,6 +303,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if reading.family in {"buy", "sell"}:  # the offer or thing, and the seller or buyer, the reading named
         return PlannedAction(mechanic="trade", target_id=reading.target_id or "",
                              second_target_id=reading.second_target_id or "", reason=reading.family)
+    if reading.family == "attempt":  # what no rule covers, named so by the reading and never guessed from its absence
+        return None if reading.asks else PlannedAction(mechanic="act", ticks=1, reason="free_action")
     if reading.family == "look":
         return PlannedAction(mechanic="look", target_id=reading.target_id or "", reason=reading.reason)
     if reading.family == "inspect" and reading.target_id:  # a close look at something here, told by what it is

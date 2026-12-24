@@ -329,7 +329,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         eating = [(npc_id, member) for npc_id, member in table[:count] if npc_id]
         if len(eating) < count:  # the hero is one of those eating
             eased, said = survival.eaten(simulation, fed, now=now, roll_key=f"{_s(offer.get('offer_id'))}:{now}",
-                                         by="counter")  # eaten at the counter, it is chosen (belief-and-culture.md, 6)
+                                         by="counter",  # eaten at the counter, it is chosen (belief-and-culture.md, 6)
+                                         what=(_s(offer.get("offer_id")), label))
             changes += eased
             lines.append(" ".join(part for part in (f"It eases your {fed['need']}.", said) if part))
         changes += [MemberNeedsChanged.model_validate({"npc_id": npc_id, fed["need"]: -int(fed["points"])})

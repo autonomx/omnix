@@ -5521,6 +5521,17 @@
   "currency": {
    "silver": 10
   },
+  "equipment": [
+   {
+    "slot": "Weapon",
+    "id": "kit:iron-dagger",
+    "level": 3
+   },
+   {
+    "slot": "Cloak",
+    "id": "kit:travel-cloak"
+   }
+  ],
   "inventory": [
    {
     "id": "item:trail-rations",

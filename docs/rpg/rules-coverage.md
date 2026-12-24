@@ -78,6 +78,17 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.spare` | Someone who yielded is let go by the hero's word: a turn of its own, about that one person | enforced | `rules/combat/yielded.py` | `unit/rpg/test_conduct_sparing.py::test_the_card_is_a_turn_of_its_own_and_is_refused_once_it_cannot_be_done` |  |
 | `mechanic.stealth` | Hiding, following somebody, listening unseen, a change of looks and coming out: each its own choice, listed where it can be done; one that can't be done now is refused with why | enforced | `rules/intrigue/moves.py` | `unit/rpg/test_intrigue_hiding.py::test_the_cards_offer_only_what_can_be_done` |  |
 
+## What a typed line comes to: improvements-after-vesper-9.md, 1
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `line.not_understood` | A line nobody understood, or an order whose target has gone, takes no time | enforced | `session/turn/unplayed.py` | `playthrough/test_lines_left_over.py::test_a_line_that_is_not_understood_takes_no_time` |  |
+| `line.attempt` | A harmless thing no rule covers takes ten minutes, and is told | enforced | `session/turn/unplayed.py` | `playthrough/test_lines_left_over.py::test_an_attempt_no_rule_covers_takes_its_ten_minutes` |  |
+| `line.second_act` | A second act in the same line is named as left undone and offered as one press, when its rule would allow it | enforced | `session/turn/second_act.py` | `playthrough/test_lines_left_over.py::test_a_second_act_is_named_and_offered_as_one_press` | The model marks it; it is never done unasked (Q-1077) |
+| `line.eaten_again` | A meal just eaten is not bought and eaten again by the same words, unless a second one is asked for | enforced | `rules/economy/eaten_again.py` | `playthrough/test_typed_lines.py::test_a_meal_already_eaten_is_not_bought_by_the_same_line` |  |
+| `line.sleep_until` | A sleep to an hour it can't reach is asked about before anything is done | enforced | `rules/rest_hours.py` | `playthrough/test_typed_lines.py::test_a_sleep_to_an_hour_too_far_off_is_asked_about_and_its_press_sleeps` |  |
+| `line.blows_left` | Blows asked for beyond the turn's points end the turn, and what was left undone is said | enforced | `rules/combat/hero_acts.py` | `playthrough/test_typed_lines.py::test_blows_wanted_with_no_points_left_end_the_turn` |  |
+
 ## Checks: one row for each kind
 
 | Id | Rule | State | Where | Test | Note |
@@ -278,6 +289,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `fight.bomb` | A bomb does its price's share of its own damage to one foe, and is gone whether it hits or not | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_shots.py::test_a_bomb_does_its_prices_share_doubled_and_is_gone_hit_or_miss` |  |
 | `fight.gear_costs_points` | Taking another weapon or a shield in hand costs points in a fight; the rest of the gear waits until it is over | enforced | `rules/interactions/items.py` | `unit/rpg/test_shots.py::test_what_is_in_hand_already_costs_nothing_and_the_rest_of_the_gear_waits` |  |
 | `loot.ammunition` | A creature whose author names its shots may leave a few of them | enforced | `rules/loot.py` | `unit/rpg/test_shots.py::test_a_creature_that_shoots_may_leave_a_few_of_its_shots_and_one_by_nature_none` |  |
+| `fight.going_nowhere` | When the last five rounds' pace wouldn't have the foes down in ten more, the player is told, with only the ways out the rules allow | enforced | `rules/combat/going_nowhere.py` | `playthrough/test_fight_word.py::test_a_fight_going_nowhere_is_said_beside_the_telling_and_not_every_round` | At most once in five rounds |
 
 ## Small talk nearby
 

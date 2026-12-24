@@ -45,7 +45,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.combat import companion_powers, distance, foe_powers, hero_acts, hero_turn, points, quickened, shots, ways_out
+from app.apps.rpg.rules.combat import companion_powers, distance, foe_powers, going_nowhere, hero_acts, hero_turn, points, quickened, shots, ways_out
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import (
     MINUTES_PER_TURN,
@@ -114,6 +114,7 @@ class FightTurn:
     open: bool = False  # the hero's turn goes on: no minute has passed, and no one is told yet
     path: tuple[tuple[int, int], ...] = ()  # the hero's way over the map, from where they stood
     asks: tuple[str, ...] = ()  # refused, to ask first: the foes that would strike as the hero leaves them
+    word: str = ""  # said beside the telling, never in it: that the fight is going nowhere (``going_nowhere.py``)
 
 
 # -- the fight opens ----------------------------------------------------------------------------------------------------
@@ -381,7 +382,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         scene.report["earlier_turns"] += before
         _settled(scene)
     guards: list[StateChange] = []
+    word = ""
     if not scene.ended:
+        going_nowhere.began(combat)
+        if action == "keep_striking" and hero_acts.none_left(scene, target_ref):
+            action = "end_turn"  # and only that: they never strike and then lose the turn (Q-1083)
+            scene.said.append("You have no points left for another blow, so your turn ends.")
         refused = _acts(scene, action, target_ref=target_ref, ability=ability, ability_name=ability_name, parley=parley,
                         weakness=weakness, blows=blows, cost=cost, thing=thing, a_turn=a_turn, to=to, guards=guards, harm=harm)
         if refused:
@@ -402,12 +408,16 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         _settled(scene)
         scene.report["other_turns"] = begun
         scene.read()
+        if not scene.ended:  # the hero's next turn begins
+            going_nowhere.began(combat)
+            word = going_nowhere.said(scene.simulation, combat)
     if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
         ways_out.left_behind(combat, living_enemy_ids(combat))
     if scene.ended:
         closed(simulation, combat, turn_key)
     told = _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
                  guards=guards, fighting=fighting)
+    told = replace(told, word=word) if word else told
     if fighting:
         return told
     let, lines = gave_up_in.left_over(simulation, but=[*settled, *_struck(regard)])  # before the record is written over

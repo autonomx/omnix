@@ -157,7 +157,24 @@ def with_maps(payload: dict, maps: list) -> dict:
     return payload
 
 
-def published_world_json(sections: dict) -> dict:
+def with_starting_kit(world_id: str, kit: dict, item_ids: set[str]) -> None:
+    """``lore-additions.json``'s ``starting_kit`` in what each opening of the published world gives its hero, as a new
+    revision of the opening (none when it already gives it)."""
+    from app.apps.rpg.genesis.worlds.launch_repair_service import opening_starting_kit, repair_world_for_launch
+    from app.persistence.unit_of_work import unit_of_work
+    from app.security.tenant_context import current_tenant
+
+    kit = opening_starting_kit({"starting_kit": kit}, item_ids)
+    context = current_tenant()
+    with unit_of_work(None) as work:
+        starts = {str(row["id"]): work.world_library.list_scenario_revisions(context, str(row["id"]))[0]["document"]
+                  ["starting_location_id"] for row in work.world_library.iter_scenarios(context, world_id=world_id)}
+        work.rollback()
+    for scenario_id, start in starts.items():
+        repair_world_for_launch(world_id, scenario_id=scenario_id, starting_location_id=start, starting_kit=kit)
+
+
+def published_world_json(sections: dict, starting_kit: dict) -> dict:
     from app.apps.rpg.genesis.worlds.play_section_authoring import (
         publish_play_sections,
         read_play_sections,
@@ -196,6 +213,7 @@ def published_world_json(sections: dict) -> dict:
     published = publish_play_sections(world_id)
     if refused(published):
         raise SystemExit(f"publication findings: {refused(published)}")
+    with_starting_kit(world_id, starting_kit, {row["id"] for row in published["references"]["items"]})
     exported = export_world_bundle(world_id)
     with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
         payload = json.loads(archive.read("world.json"))
@@ -250,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
     # The lore first, as its author wrote it, and the maps of the places it had left without one (EV-8).
     write_source(with_maps(with_lore_additions(source_world_json(), additions), additions.get("maps") or []))
     sections = json.loads((HERE / "play-sections.json").read_text(encoding="utf-8"))
-    payload = published_world_json(sections)
+    payload = published_world_json(sections, additions.get("starting_kit") or {})
     source = write_source(payload)
     bundle = _materializer().materialize_bundle(HERE)
     bundle_digest = hashlib.sha256(bundle.read_bytes()).hexdigest()

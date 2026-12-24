@@ -402,7 +402,8 @@ def opening_kit(
     inventory: Iterable[Mapping[str, Any]],
 ) -> dict[str, Any]:
     """The opening's starting items and purse, keeping the build's equipped gear so the hero can still fight; an
-    opening that equips the hero itself (``equipment``: slot and item) carries that gear instead."""
+    opening that equips the hero itself (``equipment``: slot and item, and the ``level`` it was made at) carries that
+    gear instead."""
 
     canon = _mapping(getattr(revision, "canon", None))
     resources = _mapping(getattr(scenario, "starting_resources", None))
@@ -414,7 +415,7 @@ def opening_kit(
     for row in authored:
         item = _pack_row(canon, clean_text(row.get("id")))
         worn.append({"slot": clean_text(row.get("slot")) or "Gear", "name": item["name"]})
-        items.append(item)
+        items.append({**item, "level": int(row["level"])} if row.get("level") else item)
     for raw in resources.get("inventory") or ():
         item_id = clean_text(raw if isinstance(raw, str) else _mapping(raw).get("id"))
         if not item_id:

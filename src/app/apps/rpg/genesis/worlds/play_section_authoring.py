@@ -302,7 +302,11 @@ def publish_play_sections(world_id: str, *, database: Any | None = None) -> dict
     each scenario is repaired at its starting place (``repair_world_for_launch``); a world whose openings are still
     only lore has them prepared (``prepare_opening_scenarios_for_launch``). A draft naming what the world lacks is
     refused there."""
-    from .launch_repair_service import prepare_opening_scenarios_for_launch, repair_world_for_launch
+    from .launch_repair_service import (
+        prepare_opening_scenarios_for_launch,
+        repair_world_for_launch,
+        scenario_starting_kits,
+    )
 
     context = current_tenant()
     with unit_of_work(database) as work:
@@ -317,8 +321,10 @@ def publish_play_sections(world_id: str, *, database: Any | None = None) -> dict
                 pins.append((str(scenario["id"]), start))
         work.rollback()
     if pins:
+        kits = scenario_starting_kits(world_id, database=database)
         for scenario_id, start in pins:
-            repair_world_for_launch(world_id, scenario_id=scenario_id, starting_location_id=start, database=database)
+            repair_world_for_launch(world_id, scenario_id=scenario_id, starting_location_id=start, database=database,
+                                    starting_kit=kits.get(scenario_id))
     else:
         prepare_opening_scenarios_for_launch(world_id, database=database)
     return read_play_sections(world_id, database=database)

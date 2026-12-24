@@ -87,14 +87,16 @@ def nourishment(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[
 
 
 def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, roll_key: str,
-          by: str = "") -> tuple[list[Any], str]:
+          by: str = "", what: tuple[str, str] = ("", "")) -> tuple[list[Any], str]:
     """Eating or drinking what ``nourishment`` said, as changes, and how it went: the need eased, a good or fine meal's
     well-fed effect, a seeded chance of sickness from spoiled food or foul water. ``by``: how the hero ate (``act``,
-    ``counter``, ``pack``), marked on a hunger-easing change only, a drink carrying none (belief-and-culture.md, 6)."""
+    ``counter``, ``pack``), marked on a hunger-easing change only, a drink carrying none (belief-and-culture.md, 6), as
+    is ``what`` was eaten, its id and its name."""
     from app.apps.rpg.foundation.state.changes import NeedsChanged
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 
-    marks = {"by": by if fed["need"] == "hunger" else "", "goods": str(fed.get("goods") or "")}
+    marks = {"by": by, "food_id": what[0], "food": what[1]} if fed["need"] == "hunger" else {}
+    marks["goods"] = str(fed.get("goods") or "")
     changes: list[Any] = [NeedsChanged.model_validate({fed["need"]: -int(fed["points"]), **marks})]
     said = ""
     if fed["need"] == "hunger" and fed["quality"] in ("good", "fine"):

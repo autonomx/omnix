@@ -157,6 +157,26 @@ def test_paid_hours_come_out_of_the_works_own_account(monkeypatch, rate: int, la
     assert livelihood.worked_today(w.sim(after)) == {key: 4}
 
 
+def test_hours_at_a_building_teach_masonry_and_the_trade_helps_the_roll() -> None:
+    from app.apps.rpg.rules.crafts import trades as T
+
+    doc, key = _begun("treasury:" + w.TOWN, 0)
+    doc = w.at_minute(_funded(doc, key), 9 * 60 + 12 * w.DAY)
+    short, _ = _played(doc, f"{D.WORK}{key}", quantity=3)
+    assert not T.level(w.sim(short), T.MASONRY)
+    after, done = _played(doc, f"{D.WORK}{key}", quantity=8)
+    assert T.practice(w.sim(after), T.MASONRY) == 2 and "You have begun to learn masonry." in done.lines
+    plain = done.rolls[0]["terms"]
+    w.sim(doc)["crafts"] = {"trades": {T.CARPENTRY: {"level": "able", "practice": 50}, T.MASONRY: {"level": "learning", "practice": 4}}}
+    _, helped = _played(doc, f"{D.WORK}{key}", quantity=8)
+    assert [*plain, {"label": "Carpentry", "value": 2}] == helped.rolls[0]["terms"]
+    # one who gave masonry up isn't made to begin it again by the next building; nor one with three trades
+    for crafts in ({"left": [T.MASONRY]}, {"trades": {one: {"level": "learning", "practice": 2} for one in T.TRADES[:3]}}):
+        w.sim(doc)["crafts"] = crafts
+        again, _ = _played(doc, f"{D.WORK}{key}", quantity=8)
+        assert not T.level(w.sim(again), T.MASONRY)
+
+
 def test_work_for_nothing_is_a_gift_and_takes_no_coin(monkeypatch) -> None:
     monkeypatch.setattr(livelihood, "went", lambda *_: (F.K, "a roll", {}))
     doc, key = _begun("treasury:" + w.TOWN, 0)
@@ -205,6 +225,16 @@ def test_goods_are_sold_to_a_work_that_has_the_coin_and_given_to_one_that_has_no
     paid = w.works(funded)[key][B.CASH] - w.works(sold)[key][B.CASH]
     assert not done.refused and 0 < paid <= W.CEILING_K * base // F.K
     assert w.works(sold)[key]["given"] == w.works(funded)[key]["given"]  # a sale is no gift
+
+
+def test_a_good_of_the_ground_that_no_market_trades_can_be_built_with() -> None:
+    doc, key = _bare()
+    group = next(group for group in W.GROUPS if W.missing(w.works(doc)[key], group))
+    economy = w.sim(doc)["world_model"]["economy"]
+    economy["goods"] = {good: row for good, row in economy["goods"].items() if row.get("group") != group}
+    doc = w.made(doc, c.ItemAdded(item_id="goods:g", definition_id=f"goods:{group}", name=group.capitalize(), quantity=1))
+    given, done = _played(doc, f"{D.GIVE}{key}", "goods:g", unpaid=True)
+    assert not done.refused and w.works(given)[key]["brought"][group] > 0
 
 
 def test_what_a_work_has_no_use_for_is_refused() -> None:

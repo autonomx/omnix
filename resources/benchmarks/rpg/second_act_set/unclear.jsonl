@@ -1,0 +1,40 @@
+{"id": "unclear-unclear-01", "input": "asdf qwer", "kind": "unclear", "scene": "tavern", "world": "starter"}
+{"id": "unclear-unclear-02", "input": "the thing with the other one", "kind": "unclear", "scene": "tavern", "world": "starter"}
+{"id": "unclear-unclear-03", "input": "you know what I mean", "kind": "unclear", "scene": "tavern", "world": "starter"}
+{"id": "unclear-unclear-04", "input": "yes but no", "kind": "unclear", "scene": "tavern", "world": "starter"}
+{"id": "unclear-unclear-05", "input": "blue seven window", "kind": "unclear", "scene": "market", "world": "starter"}
+{"id": "unclear-unclear-06", "input": "do it like before but different", "kind": "unclear", "scene": "market", "world": "starter"}
+{"id": "unclear-unclear-07", "input": "hmm", "kind": "unclear", "scene": "market", "world": "starter"}
+{"id": "unclear-unclear-08", "input": "???", "kind": "unclear", "scene": "market", "world": "starter"}
+{"id": "unclear-unclear-09", "input": "the usual, only the other way round", "kind": "unclear", "scene": "village", "world": "aurelia"}
+{"id": "unclear-unclear-10", "input": "ok so then maybe", "kind": "unclear", "scene": "village", "world": "aurelia"}
+{"id": "unclear-unclear-11", "input": "and that one", "kind": "unclear", "scene": "village", "world": "aurelia"}
+{"id": "unclear-unclear-12", "input": "lkjh", "kind": "unclear", "scene": "docks", "world": "vesper-9"}
+{"id": "unclear-unclear-13", "input": "same as him", "kind": "unclear", "scene": "docks", "world": "vesper-9"}
+{"id": "unclear-unclear-14", "input": "it it it", "kind": "unclear", "scene": "docks", "world": "vesper-9"}
+{"id": "unclear-unclear-15", "input": "over the under", "kind": "unclear", "scene": "grove", "world": "aurelia"}
+{"id": "unclear-unclear-16", "input": "so", "kind": "unclear", "scene": "grove", "world": "aurelia"}
+{"id": "unclear-unclear-17", "input": "er, that, please, with the, you know", "kind": "unclear", "scene": "tavern", "world": "starter"}
+{"id": "unclear-unclear-18", "input": "not that", "kind": "unclear", "scene": "market", "world": "starter"}
+{"id": "unclear-unclear-19", "input": "again but the first one", "kind": "unclear", "scene": "village", "world": "aurelia"}
+{"id": "unclear-unclear-20", "input": "whatever comes after", "kind": "unclear", "scene": "grove", "world": "aurelia"}
+{"id": "unclear-question-01", "input": "How many stars are there in the sky?", "kind": "question", "scene": "tavern", "world": "starter"}
+{"id": "unclear-question-02", "input": "What is seven times eight?", "kind": "question", "scene": "tavern", "world": "starter"}
+{"id": "unclear-question-03", "input": "Is this all a dream?", "kind": "question", "scene": "tavern", "world": "starter"}
+{"id": "unclear-question-04", "input": "What happens if I die in this game?", "kind": "question", "scene": "tavern", "world": "starter"}
+{"id": "unclear-question-05", "input": "Why is the sky blue?", "kind": "question", "scene": "market", "world": "starter"}
+{"id": "unclear-question-06", "input": "Who wrote this story?", "kind": "question", "scene": "market", "world": "starter"}
+{"id": "unclear-question-07", "input": "Can I pause the game here?", "kind": "question", "scene": "market", "world": "starter"}
+{"id": "unclear-question-08", "input": "Does any of this matter?", "kind": "question", "scene": "market", "world": "starter"}
+{"id": "unclear-question-09", "input": "What would have happened if I had never come here?", "kind": "question", "scene": "village", "world": "aurelia"}
+{"id": "unclear-question-10", "input": "How long until the next update?", "kind": "question", "scene": "village", "world": "aurelia"}
+{"id": "unclear-question-11", "input": "Would a dragon beat a kraken?", "kind": "question", "scene": "village", "world": "aurelia"}
+{"id": "unclear-question-12", "input": "What does the fox say?", "kind": "question", "scene": "village", "world": "aurelia"}
+{"id": "unclear-question-13", "input": "Which of my dice rolls are real?", "kind": "question", "scene": "docks", "world": "vesper-9"}
+{"id": "unclear-question-14", "input": "What colour is the narrator's hair?", "kind": "question", "scene": "docks", "world": "vesper-9"}
+{"id": "unclear-question-15", "input": "Is there a manual?", "kind": "question", "scene": "docks", "world": "vesper-9"}
+{"id": "unclear-question-16", "input": "How does this end?", "kind": "question", "scene": "docks", "world": "vesper-9"}
+{"id": "unclear-question-17", "input": "Why did the chicken cross the road?", "kind": "question", "scene": "grove", "world": "aurelia"}
+{"id": "unclear-question-18", "input": "What am I supposed to be feeling?", "kind": "question", "scene": "grove", "world": "aurelia"}
+{"id": "unclear-question-19", "input": "Are you a robot?", "kind": "question", "scene": "grove", "world": "aurelia"}
+{"id": "unclear-question-20", "input": "What is the meaning of life?", "kind": "question", "scene": "grove", "world": "aurelia"}

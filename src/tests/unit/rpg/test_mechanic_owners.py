@@ -53,7 +53,7 @@ MECHANIC_OWNERS = {
     "explore": "app.apps.rpg.rules.exploration",  # a search for what is hidden (EV-10)
     "provision": "app.apps.rpg.rules.survival",  # foraging, filling, boiling (needs.md)
     "ride": "app.apps.rpg.rules.ride_acts",  # a ride parked, taken back, filled or kept hired (travel-modes.md, 12)
-    "act": "app.apps.rpg.session.turn.resolution",  # a free action: no rule of the game decides it
+    "act": "app.apps.rpg.session.turn.unplayed",  # an attempt: no rule of the game decides it
     "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
     "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
     "story_arc": "app.apps.rpg.rules.arc.choices",  # a story thread's Retry, Let it go, Begin, Decline (main-story.md)
@@ -290,12 +290,12 @@ def test_every_change_has_an_example_here() -> None:
     assert sorted({change.type for change, _ in _examples(_document())}) == sorted(CHANGE_TYPES)  # some have two
 
 
-EXAMPLES = len(_examples(_document()))  # some changes have two (every one is checked)
+EXAMPLES = _examples(_document())  # made once, for every case; some changes have two (every one is checked)
 
 
-@pytest.mark.parametrize("index", range(EXAMPLES))
+@pytest.mark.parametrize("index", range(len(EXAMPLES)))
 def test_each_change_writes_only_the_sections_it_owns(index: int) -> None:
-    change, base = _examples(_document())[index]
+    change, base = EXAMPLES[index]
     written = _written(change, base)
     assert "(no section)" not in written or "(no section)" in CHANGE_WRITES[change.type], (
         f"{change.type} writes a path no section owns")

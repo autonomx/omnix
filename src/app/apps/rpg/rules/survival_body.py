@@ -119,6 +119,9 @@ def normalize_survival_state(value: Any, *, enabled_default: bool = True) -> dic
     skin = _safe_dict(raw.get("waterskin"))
     normalized["waterskin"] = {"draughts": _whole(skin.get("draughts")),
                                "quality": "foul" if skin.get("quality") == "foul" else "clean"}
+    if (meal := _safe_dict(raw.get("last_eaten"))).get("name"):  # what a line may ask for again (economy/eaten_again.py)
+        normalized["last_eaten"] = {"id": str(meal.get("id") or ""), "name": str(meal["name"]),
+                                    "minute": _whole(meal.get("minute"))}
     return normalized
 
 
