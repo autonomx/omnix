@@ -533,7 +533,8 @@ The playthrough suite has no expected failures left.
   or ask them (`rules/aspirations/further.py`, `rules/undertakings/wishing.py`). Between two at odds the hero can speak
   for one, bring them together, take a side or pass on what was said (`rules/undertakings/peace.py`, `peacing.py`), and
   somebody tells them when a quarrel is over. Intent prompt 50 (Haiku, low effort): the undertaking set 79 of 82, the
-  aspiration set 25 of 26, with all 26 new lines right the first time. Played for 100 days, no chapter is left without
+  aspiration set 25 of 26, with all 26 new lines right the first time; merged with the prompt of perks and fight tactics,
+  74 of 82 and 25 of 26. Played for 100 days, no chapter is left without
   something that happened to the concern (before: 17 of 31), and every last chapter answers its four questions; Haiku told
   all 34 chapters, 27 at the first try ([the stories](../measurements/rpg-life-stories-three-ways-2026-12-24.md), and
   what else was measured in section 10 of the plan). A keeper short of

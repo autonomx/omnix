@@ -516,7 +516,11 @@ trouble 3 of 9 did, where it was 7 of 10. With one seed these are small numbers.
 
 **The words.** Haiku told all 34 chapters, 27 at the first try and 7 at the second. The nine stories took 11.0 seconds a
 chapter at the median and 26.9 at most. What the player types is read right in 79 of 82 lines about people's troubles
-and 25 of 26 about their wishes, all 26 new lines among them.
+and 25 of 26 about their wishes, all 26 new lines among them. Once merged with the prompt of perks and fight tactics it
+is [74 of 82](../../measurements/rpg-undertaking-intent-2026-12-24-merged.json) and
+[25 of 26](../../measurements/rpg-aspiration-intent-2026-12-24-merged.json), one run each. Five lines newly missed: two
+that ask about a scheme or to be let in on it, one that only wonders about it, a loan with days to pay it back, which is
+now asked about, and a plea to make peace that is read as talk.
 
 **What it can't do yet**
 
