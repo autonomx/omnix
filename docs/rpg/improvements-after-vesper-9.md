@@ -299,7 +299,8 @@ unclear lines none was. The three wrong answers and the clock are played as whol
 **As built (2026-12-24).** All five items, measured again with the fight tactics branch merged in
 ([figures](../measurements/rpg-fight-pace-2026-12-24.json), 28 campaigns a world). Every opening of the three shipped
 worlds puts a well-made weapon of its world in the hero's hand. Vesper-9's lowest street foes may now be level 1, where
-a new hero from the docks met only foes above them.
+a new hero from the docks met only foes above them. The Vesper-9 rows are the opening at Black Rain Station. From
+Tidebreak Docks, 11 / 7% of fights go past 10 rounds now and 3.0 / 0.6% past 20.
 
 | After 100 / 500 turns | Before | Now | Goal |
 |---|---|---|---|
@@ -318,7 +319,8 @@ The figures in bold miss their goal. They are on the pending list of `test_balan
 - *Vesper-9's long fights.* Two armoured guardians, the Lockdown Warden and the Sludge Mender, stand a level or two over
   a new hero, whose pistol takes about 2 a shot off them. Most of the rise since "before" is the simulated player's: it
   now makes the skill checks its quests ask for, goes further into the city and stays in fights it used to leave (it got
-  away from 34% of them before, and from 3% now). With the older player no fight ran past 20 at 100 turns.
+  away from 34% of them before, and from 3% now). With the older player none of 220 fights from Black Rain ran past 20
+  at 100 turns, and 4 of 215 from the docks did (1.9%).
 - *Boss fights.* No one number for a boss's health mends both worlds: 2.0, 1.7 and 1.5 times an ordinary foe's were
   tried. Aurelia's creatures are sturdy for their level, and a Vesper-9 hero who does its quests is level 10 by turn
   500. Mending it is a change to single creatures, which is left to the owner.
@@ -526,12 +528,15 @@ Every measured campaign that spent on skills first or evenly reached rank 4 by l
 | World, way of spending | Rank 4 bought (turn, level) | Rank 4 by level 8 | Last ability open at 9 | And could be paid for |
 |---|---|---|---|---|
 | Vesper-9, skills first | 377, level 4 | all of 20 | 20 | **1** |
-| Vesper-9, evenly | 1,086, level 6 | all of 20 | 19 of 19 | 15 |
+| Vesper-9, evenly | 1,086, level 6 | all of 20 | 19 of 19 | **15** |
 | Starter, skills first | 392, level 4 | all of 20 | 20 | **8** |
-| Starter, evenly | 1,117, level 6 | all of 20 | 19 of 20 | 19 |
+| Starter, evenly | 1,117, level 6 | all of 20 | 19 of 19 | 19 |
 | Either, abilities first | never bought by turn 2,500 | not measured | not measured | |
 AURELIA_PACE
 
+- **The goal is not met in full.** Rank 4 by level 8 is met for both ways that had to meet it. That the last ability is
+  also paid for at level 9 is not: skills first misses it in both worlds, and evenly just misses it in Vesper-9 (15 of
+  19, 79%, where 8 in 10 were asked).
 - *Skills first misses "paid for",* usually by one point: two wait where the last ability asks for three. It comes at the
   next level. That is a price of the order chosen, and nothing was changed for it.
 - *Abilities first never gets there.* Every point goes to an ability before a skill is bought, so the weapon skill stays
@@ -650,7 +655,21 @@ with a case for each source and each kind of return. Where it is more than the p
   detail came up in 12 to 26 of 50 tellings before, and in 14 to 23 after. So code now counts the things and gestures
   told of a place and hands over those told twice in the last ten tellings or three times in the last thirty, to be left
   out (`ease.worn_details`).
-- SCENERY_RESULT
+- **The goal of 10 is met in two or three of the six stays.** The most repeated detail, in 50 tellings
+  ([figures](../measurements/rpg-scenery-2026-12-24.json)):
+
+  | | Before | Told not to repeat | Worn details named |
+  |---|---|---|---|
+  | Vesper-9, staying | 19 | 23 | 8, and 13 when listed again |
+  | Vesper-9, with a walk | 26 | 20 | 9 both times |
+  | Starter, staying | 17 | 21 | **13**, and **15** |
+  | Starter, with a walk | 25 | 18 | **13** |
+  | Aurelia, staying | 12 | 14 | **11** |
+  | Aurelia, with a walk | 12 | 14 | 8 |
+
+  It is lower than before in all six. What still comes back most is what a room is made of, the bar and the hearth of
+  an inn. This was the third attempt, and no fourth was made. The listing itself varies, as the second counts of the
+  same tellings show. In 60 tellings checked by hand it listed 259 details, missed about 8 and named about 7 wrongly.
 - NARRATION_RESULT
 - *Found and left alone:* in 4 of 641 recorded answers what a speaker does is told as the hero's own act.
 

@@ -355,3 +355,15 @@ point was checked in the code first, and all held.
 | B2-11, minor. A few lines were still read wrongly as a request: "Last night I asked: could I have some food?", "Next week can I join you for dinner?", "dinner with her daughter" | None is a request now |
 | B2-12, minor. "I eat the meal" at home, of a meal the hero carries, became the family's | It is the hero's own, unless the line says whose or with whom |
 | Seen in passing: "the stew" wasn't known for "Hot stew" in a trade | It is |
+
+**Round 4, at `5e99699b4d`.** Verdict: one satisfied, the other not, for one major point that both found. The points of
+round 3 are closed.
+
+| Review point | What was done |
+|---|---|
+| B1-11 and B2-13, major. The balance test's pending list leaves out misses that the recorded figures show: Aurelia's bosses at 100 turns, Vesper-9's fights past 20 rounds and the hero's level at 500 | PENDING_RESULT |
+| B1-12, minor. A few lines of two acts became one trade: "I sell Pell my knife. A bunk for the night, please.", "I sell Pell my knife and visit Mira for a stew" | A sentence that ends, something done beside the deal, or a seller the line names who isn't the buyer keeps them two |
+| B1-13, minor. "I trade my knife to Mira for a shared bunk for the night" was no trade any more | It is one: the bunk is known by "bunk", not by "night" |
+| B2-14, minor. A companion the hero last talked with, away from home, still took the innkeeper's order and could only refuse | They are asked first only where they live. A purchase that names no ware is the innkeeper's too |
+| B1-14, B2-15 and B2-16, minor. The note left out which opening of Vesper-9 its figures are of, and that section 4's own goal is missed | It says both |
+| B2-17, minor. Three rare lines are still read as asking family for a meal, such as "I dream of food and I need food." | **Left.** They need somebody close by, and a refusal or a meal is all that comes of it |

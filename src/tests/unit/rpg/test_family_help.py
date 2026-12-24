@@ -273,8 +273,10 @@ def test_an_innkeepers_guest_is_not_fed_by_the_brother_standing_by() -> None:
     bought; a line that names the brother, or a purse too light, is his."""
     from app.apps.rpg.rules.intent.reading import IntentCandidate
 
-    def asked(line: str, reading: IntentCandidate, *, coin: int = 500, focus: str | None = None) -> bool:
+    def asked(line: str, reading: IntentCandidate, *, coin: int = 500, focus: str | None = None, home: str = "") -> bool:
         doc = _family(coin=coin)
+        if home:
+            _sim(doc)["world_model"]["npcs"][BROTHER]["location_id"] = home
         _sim(doc)["world_model"].setdefault("providers", {})["npc:marta"] = {"id": "npc:marta", "name": "Marta", "active": True}
         _sim(doc)["world_model"].setdefault("offers", {})["npc:marta"] = [
             {"offer_id": f"offer:{kind}", "label": kind, "service_kind": kind, "price": {"copper": 20}} for kind in ("meal", "lodging")]
@@ -292,6 +294,10 @@ def test_an_innkeepers_guest_is_not_fed_by_the_brother_standing_by() -> None:
     assert asked("Could I have a meal, please?", stew, coin=0) and asked("Could I have a meal, please?", other)
     assert asked("Tomas, could I have a meal?", stew) and asked("Tomas, could I have a meal?", said)
     assert asked("Could I have a meal, please?", stew, focus=BROTHER)
+    # The fourth review: talked with away from home he has nothing to give, and a purchase may name no ware.
+    assert not asked("Could I have a meal, please?", stew, focus=BROTHER, home="location:nowhere")
+    assert not asked("Could I have a meal, please?", IntentCandidate(family="buy", confidence=0.95))
+    assert asked("Tomas, could I have a meal?", stew, home="location:nowhere")
 
 
 def test_the_heros_own_meal_eaten_at_home_is_their_own() -> None:

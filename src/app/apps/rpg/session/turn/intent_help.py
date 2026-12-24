@@ -49,12 +49,16 @@ def _asked_of(simulation: Mapping[str, Any], scene: SceneView, text: str) -> tup
 
 def _meant_for_another(simulation: Mapping[str, Any], scene: SceneView, read: IntentCandidate, npc_id: str, what: str) -> bool:
     """Whether the model's reading puts a line that names nobody to somebody else here: said to them, or a meal or a bed
-    of theirs that the purse covers. "Could I have a meal, please?" at an inn was answered by the brother standing by."""
+    of theirs that the purse covers. "Could I have a meal, please?" at an inn was answered by the brother standing by. The
+    one the hero talks with is asked first where they live, and so could give it."""
     if read.family == "buy":
         offers = _d(_sections.world_model_of(simulation).get("offers"))
+        here = {entity.entity_id for entity in scene.of("person", here=True)}
         sellers = {seller for seller, rows in offers.items() if any(_d(row).get("offer_id") == read.target_id for row in _l(rows))}
-        return bool(read.target_id) and scene.focus_id != npc_id and any(
-            family_help.sells_it(simulation, seller, what) for seller in sellers | {read.second_target_id or read.target_id} - {npc_id})
+        if not read.target_id:  # a meal bought of nobody in particular: of whoever sells one here
+            sellers = {read.second_target_id} if read.second_target_id else here
+        return not (scene.focus_id == npc_id and family_help.lives_here(simulation, npc_id)) and any(
+            family_help.sells_it(simulation, seller, what) for seller in sellers | {read.second_target_id or read.target_id or ""} - {npc_id})
     entity = scene.entity(read.target_id or "")
     return entity is not None and entity.kind == "person" and bool(entity.here) and entity.entity_id != npc_id
 

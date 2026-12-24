@@ -68,6 +68,18 @@ def test_a_sale_and_a_purchase_with_a_for_of_another_kind_are_two_acts_and_no_sw
     assert swap({}, [sold, elsewhere], "I trade my rope for a lamp", scene) is None  # each half with somebody else
     oil = SceneView((*SCENE.entities, SceneEntity("offer:lamp", "offer", ("Oil lamp",), here=True)))
     assert swap({}, [sold, got], "I'll take the lamp for my rope", oil) is not None  # "the lamp", of an oil lamp
+    # The fourth review: something done beside the deal, a sentence that ended, and a bed whose name says "for the night".
+    bunk = SceneView((*SCENE.entities, SceneEntity("offer:lamp", "offer", ("A shared bunk for the night",), here=True)))
+    for line in ("I sell Bran my rope. A bunk for the night, please.", "I sell Bran my rope and count out three silver for the bunk",
+                 "I sell Bran my rope and visit Mira for a bunk", "I'll take that bunk for the night and sell Bran my rope"):
+        assert swap({}, [sold, got], line, bunk) is None, line
+    for line in ("I trade my rope to Bran for a shared bunk for the night", "I trade my rope to Bran for the bunk", "I give that to Bran for a bunk",
+                 "I trade Bran my rope for a bed"):
+        assert swap({}, [sold, got], line, bunk) is not None, line
+    mira = SceneView((*SCENE.entities, SceneEntity("npc:mira", "person", ("Mira",), here=True),
+                      SceneEntity("offer:lamp", "offer", ("Lamp",), here=True)))
+    sells = {"world_model": {"offers": {"npc:mira": [{"offer_id": "offer:lamp"}]}}}
+    assert swap(sells, [sold, got], "I sell Bran my rope, visiting Mira for a lamp", mira) is None  # sold by another the line names
     # The model's own mark of a second act decides nothing here: two acts stay two, and a real swap stays one.
     marked = ('{"readings": [{"family": "sell", "target_id": "item:rope", "second_target_id": "npc:bran", "confidence": 0.7}, '
               '{"family": "buy", "target_id": "offer:lamp", "confidence": 0.6}], '
