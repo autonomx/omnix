@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLiveCallOpen } from '../assistant';
 import { rpgTalkClient, type RpgAroundYouState, type RpgListenTarget, type RpgTalkThread } from './api/rpgTalkClient';
 import { RpgChatterEarlier, RpgChatterNow } from './RpgChatter';
+import { RpgContest } from './RpgContest';
 import { Initial, tints } from './RpgTalkFaces';
 import { isUnread, markRead } from './rpgTalkRead';
 import type { RpgJoinedChatter } from './useRpgAddressee';
@@ -103,6 +104,8 @@ interface RpgAroundYouProps {
   onPlay?: (thread: RpgTalkThread) => void;
   /** Listen closer (undertakings.md, 8): a turn, to a thread of two with a plan or to the two lowering their voices. */
   onListen?: (target: RpgListenTarget) => Promise<string>;
+  /** Plays a card of the fair's contest as a turn; absent while one is under way. */
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
 }
 
 const NO_SCENE: RpgChatterScene = { place: '', moment: '', busy: true };
@@ -112,7 +115,7 @@ const NO_SCENE: RpgChatterScene = { place: '', moment: '', busy: true };
  * card, or that it is quiet. At its top is who talks in passing just now (npc-chatter.md, 6), which gives the hero
  * nothing. It never opens on its own and never takes focus; reading a thread changes nothing in the campaign.
  */
-export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onListen, onPlay, scene = NO_SCENE }: RpgAroundYouProps) {
+export function RpgAroundYou({ sessionId, onCardAction, onJoin, onJoinChatter, onListen, onPlay, scene = NO_SCENE }: RpgAroundYouProps) {
   const state = useQuery({
     queryKey: aroundYouQueryKey(sessionId),
     queryFn: () => rpgTalkClient.aroundYou(sessionId),
@@ -132,9 +135,10 @@ export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onListen, onPla
   // Talk that matters goes first: none in passing while its lines are still being written.
   const chatter = useRpgChatter(sessionId, scene, threads.some((thread) => thread.state === 'pending'));
   const chats = chatter.every !== 'off';
-  if (!strip?.shown && !chats) return null;
+  const contest = strip?.contest;
+  if (!strip?.shown && !chats && !contest) return null;
   // Said, not left out: with no card at all, a quiet room looks the same as one where nothing works.
-  const quiet = !threads.length && !chatter.shown;
+  const quiet = !threads.length && !chatter.shown && !contest;
   const toggle = (thread: RpgTalkThread) => {
     markRead(sessionId, thread.id, thread.lines.length);  // on closing too: lines that came while it was open are seen
     setReadTick((tick) => tick + 1);
@@ -153,6 +157,7 @@ export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onListen, onPla
           </details>
         ) : null}
       </header>
+      {contest ? <RpgContest contest={contest} onCardAction={onCardAction} /> : null}
       {chats ? <RpgChatterNow announce={chatter.announce} onJoin={chatter.joinable ? onJoinChatter : undefined}
         onListen={chatter.joinable && listen ? (speakers) => listen({ speakers }) : undefined}
         quiet={chatter.quiet} shown={chatter.shown} /> : null}

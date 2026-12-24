@@ -89,7 +89,7 @@ def _word_text(simulation: Mapping[str, Any], word: Mapping[str, Any]) -> str:
     if not act or act == "told":
         return ""
     return plain(simulation, act=act, actor="" if hero and _s(word.get("source")) == "crime" else actor,
-                 subjects=[_s(who) for who in _l(word.get("subjects"))])
+                 subjects=[_s(who) for who in _l(word.get("subjects"))], contest=_s(word.get("contest")))
 
 
 def _words(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: set[str], there: set[str],

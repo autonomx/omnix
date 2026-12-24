@@ -125,6 +125,11 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("experience", "economy", "Experience", "How much experience quests, fights, discoveries and tries pay.",
             (Option("slow", "Slow", 50), Option("normal", "Normal", 100), Option("fast", "Fast", 150),
              Option("very_fast", "Very fast", 200)), harder=-1),
+    # Leisure.md, 2.8: a taste, not a difficulty.
+    Setting("coin_wagers", "economy", "Coin wagers",
+            "Whether games can be played for coin. Off: people play for nothing, contests ask no fee and pay no coin, and "
+            "there is no cheating.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
     Setting("checks", "economy", "Check difficulty",
             "How hard a try is: persuading, sneaking, climbing, picking a lock, searching.",
             (Option("easy", "Easy", -2), Option("normal", "Normal", 0), Option("hard", "Hard", 2))),
@@ -436,6 +441,11 @@ def power_dangers(simulation: Mapping[str, Any]) -> bool:
     return settings(simulation)["power_dangers"] != "none"
 
 
+def coin_wagers(simulation: Mapping[str, Any]) -> bool:
+    """Games and contests are played for coin (leisure.md, 2.8)."""
+    return settings(simulation)["coin_wagers"] == "on"
+
+
 def family_on(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero may marry, make a home and raise children (family.md, section 11)."""
     return settings(simulation)["family"] == "on"
@@ -663,7 +673,7 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
-           "amount", "family_on", "story_pace_days",
+           "amount", "coin_wagers", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings", "undertakings", "crime_among_people", "ambitions", "social",
            "your_character", "people_change", "story_depth", "written_layers", "life_stories"]

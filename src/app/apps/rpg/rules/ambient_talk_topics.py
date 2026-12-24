@@ -479,7 +479,10 @@ def small_statement(simulation: Mapping[str, Any], subject: str, place: str, min
     from app.apps.rpg.rules.belief.days import day_named
 
     kept = day_named(simulation, place, minute // 1440)  # a creed's day or a festival (belief-and-culture.md, 8)
-    return f"it is {part_of_day(minute)}" + (f", and it is {' and '.join(kept)}" if kept else "")
+    from app.apps.rpg.rules.contests import to_come
+
+    return (f"it is {part_of_day(minute)}" + (f", and it is {' and '.join(kept)}" if kept else "")
+            + (to_come(simulation) if kept else ""))
 
 
 def _small_talk(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:

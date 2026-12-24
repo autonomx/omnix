@@ -23,7 +23,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.upgrades.fight_squares import upgrade_fight_squares
 from app.apps.rpg.session.upgrades.inventories import merge_inventories
 
-CURRENT_SCHEMA_VERSION = 77
+CURRENT_SCHEMA_VERSION = 78
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -793,6 +793,15 @@ def _to_v76_perks(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v78_leisure(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 78 (docs/rpg/design/leisure.md, section 6): games, wagers and contests. An old campaign has played none:
+    it gets the empty section, and has dice by default."""
+    simulation = document.get("simulation_state")
+    if isinstance(simulation, dict) and _sections.leisure_of(simulation) is None:
+        simulation["leisure"] = {}
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -869,6 +878,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (75, _to_v75_trades),
     (76, _to_v76_perks),
     (77, upgrade_fight_squares),
+    (78, _to_v78_leisure),
 )
 
 

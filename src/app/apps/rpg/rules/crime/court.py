@@ -314,7 +314,9 @@ def pleaded(row: Mapping[str, Any]) -> set[str]:
 
 def offence_words(simulation: Mapping[str, Any], case: Mapping[str, Any]) -> str:
     place = _place(simulation, _s(case.get("place_id")))
-    return _s(case.get("kind")).replace("_", " ") + (f" at {place}" if place else "")
+    kind = _s(case.get("kind"))
+    said = "cheating" if kind == "cheat" else kind.replace("_", " ")
+    return said + (f" at {place}" if place else "")
 
 
 # -- opening ----------------------------------------------------------------------------------------------------------

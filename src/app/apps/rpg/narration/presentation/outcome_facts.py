@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.changes import (
     ConditionsChanged,
     EndingShut,
     ExperienceGained,
+    GamePlayed,
     HpChanged,
     ItemAdded,
     ItemDropped,
@@ -57,8 +58,10 @@ from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.interactions import ammunition
 
 FactKind = Literal["coin", "item", "health", "condition", "experience", "level", "quest", "offer", "check", "regard",
-                   "fight", "craft"]
+                   "fight", "craft", "game"]
 Tone = Literal["gain", "loss", "neutral"]
+_GAME_ENDED = {"won": "you won", "lost": "you lost", "tie": "nobody won", "void": "broken off"}
+_GAME_TONE: dict[str, Tone] = {"won": "gain", "lost": "loss", "void": "loss"}
 _BANDS = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
 
 
@@ -252,6 +255,10 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                                      tone="gain"))
         elif isinstance(change, TradeLeft):
             facts.append(OutcomeFact(kind="craft", text=f"Given up: {trades.word(simulation, change.trade)}", tone="loss"))
+        elif isinstance(change, GamePlayed):
+            facts.append(OutcomeFact(kind="game", text=f"{change.name[:1].upper()}{change.name[1:]} with "
+                                     f"{_s(_d(_d(world.get('npcs')).get(change.who)).get('name')) or 'them'}: "
+                                     f"{_GAME_ENDED[change.result]}", tone=_GAME_TONE.get(change.result, "neutral")))
         elif isinstance(change, LevelReached):
             facts.append(OutcomeFact(kind="level", text=f"Level {change.level}", tone="gain"))
         elif isinstance(change, QuestOffered):

@@ -928,10 +928,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         from app.apps.rpg.session.turn.building import building
 
         return building(session, planned)
-    if mechanic == "craft":  # an act of a trade (rules/crafts; professions.md)
-        from app.apps.rpg.session.turn import crafts
+    if mechanic in {"craft", "game"}:  # an act of a trade (professions.md); a game or a contest (leisure.md)
+        from app.apps.rpg.session.turn import crafts, leisure
 
-        return crafts.resolve(session, planned)
+        return (crafts if mechanic == "craft" else leisure).resolve(session, planned)
     if mechanic == "work":  # a livelihood (rules/economy/livelihood.py; world-economy.md)
         from app.apps.rpg.rules.economy import livelihood
 

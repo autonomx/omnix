@@ -150,7 +150,7 @@ def _acts(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: in
             elif change.kind == "assault":
                 add(f"person:{change.victim_id or change.act_id}", place, _sacred(simulation, place, (VIOLENCE,)))
                 add(f"person:{change.victim_id or change.act_id}", place, harms_host(change.victim_id, place))
-            elif change.kind in ("theft", "pickpocket"):
+            elif change.kind in ("theft", "pickpocket", "cheat"):
                 add(f"theft:{change.act_id}", place, _sacred(simulation, place, (THEFT,)), sacred=True)
                 add(f"theft:{change.act_id}", place, harms_host(change.victim_id, place))
         elif isinstance(change, ItemPickedUp) and _is_crypt(simulation, change.location_id):

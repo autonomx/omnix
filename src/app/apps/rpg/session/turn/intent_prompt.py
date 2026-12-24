@@ -142,6 +142,11 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "treat": ("care for someone hurt or ill (the hero themself when aimed at no one): dress a wound, set a broken "
               "limb, nurse the sick, give a remedy, or look them over for what ails them; also asking a healer here to "
               "do it", frozenset({"", "person"})),
+    "game": ("play a game with someone here, for nothing or for coin (dice, cards, a board, an arm-wrestle, a match of "
+             "skill), aimed at them, or at nothing when the line names no one; give back the stake just won from them; or "
+             "a festival's contest, aimed at nothing: enter it, take part in it or watch it. Asking someone to play, or "
+             "naming a stake to them, is this, with asks false (\"fancy a hand of cards?\", \"two coppers says I beat "
+             "you\"); asking about a game, who plays or who won, is talk", frozenset({"", "person"})),
 }
 TRUSTED = 0.5  # a reading below this is no reading
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
@@ -155,7 +160,7 @@ _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes els
 # In a fight on the map with somebody to order, holding a place there is what "stay" means (fight-tactics.md, 8).
 _HOLDS = {"stay": "hold where they stand in this fight, or at one of PLACES (\"hold the door\", \"stay by the stairs\")"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "60",
+    "rpg.turn_intent.readings", "61",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -234,7 +239,10 @@ _PROMPT = prompt_template(
     "margin, draw, sell_room, sell_house, sell_stall or sell_workshop (the holding it names; sell when it names none), "
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
     "and coin; also an offering's, for rite, a gift's or a loan's toward a trouble, for undertaking, and what is put "
-    "into a building, for build), unpaid (true: the hero says "
+    "into a building, for build; the stake, for game), play (play, give_back, enter, take_part or watch, for the game "
+    "family) with game (what is played, as the line words it: \"dice\", \"the archery\") and cheat (true only when the "
+    "hero plainly cheats in the game they play in this line: palms a card, loads the dice; never for a question, a "
+    "warning or a charge about cheating, nor for winning by luck or skill), unpaid (true: the hero says "
     "they work or give goods for nothing, for build; quantity there is the hours worked or the number given), "
     "place_name and place_words (what the line calls a building it has built, and how it describes it, in the line's "
     "own words, for build), build_rooms (the rooms the line wants in a building it orders, of stable, guest room, "
@@ -305,7 +313,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "6",
+    "rpg.turn_intent.readings_with_plans", "7",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "

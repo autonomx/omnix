@@ -696,12 +696,12 @@
     "version": "6"
   },
   "rpg.turn_intent.readings": {
-    "sha256": "c5d0ebcb39777becbbd5e8d7defc604c3b05cf5c0d6f9825752240644dc02dd2",
-    "version": "60"
+    "sha256": "eca4f308c8da92d7a7958eda7d2999d07aad23ff9ec439b45cb1d99df6a90ad2",
+    "version": "61"
   },
   "rpg.turn_intent.readings_with_plans": {
-    "sha256": "3738f774249258e82cb1a32435825cf6b42423c70478163e6956124cef220325",
-    "version": "6"
+    "sha256": "56dde1df0f137806706dcb13113bca0c0f2d1682918d431c73474a685000e391",
+    "version": "7"
   },
   "rpg.worlds_creature_portrait.system": {
     "sha256": "c3775fd71819169693e895b785ffcaf3a5c857a424786c42f000c3efa3e42e48",

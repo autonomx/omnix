@@ -245,11 +245,13 @@ def clock(simulation: Mapping[str, Any]) -> int:
 def _lent() -> frozenset[str]:
     from app.apps.rpg.rules.crime.others import HELD, HIDING
     from app.apps.rpg.rules.aspirations.lessons import LEARNING, TEACHING
+    from app.apps.rpg.rules.contests import ACTIVITY as AT_THE_CONTEST
     from app.apps.rpg.rules.health.sick import ILL_IN_BED
     from app.apps.rpg.rules.places.condition import DISPLACED
     from app.apps.rpg.rules.undertakings.steps import INNOCENT, ON_THE_ROAD
 
-    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, ILL_IN_BED, DISPLACED, *INNOCENT})
+    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, ILL_IN_BED, DISPLACED, AT_THE_CONTEST,
+                      *INNOCENT})
 
 
 def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None = None,
@@ -300,6 +302,10 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # A lesson holds teacher and pupil (npc-lives.md, section 4): below a step and a service, above a meeting.
     taught, taught_since = lesson_at(simulation, minute), lesson_at(simulation, since)
+    from app.apps.rpg.rules.contests import held_at as contest_at
+
+    # A festival's contest holds those who take part, from noon (leisure.md, 2.6): below all of these, above the day.
+    playing, playing_since = contest_at(simulation, minute), contest_at(simulation, since)
     from app.apps.rpg.rules.crime import others as _others
 
     # Other people's acts (section 7): the cells hold someone for their days; someone sought keeps out of sight.
@@ -382,6 +388,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         lesson = taught.get(npc_id)
         if lesson != taught_since.get(npc_id):  # and a lesson's
             turned = True
+        contest = playing.get(npc_id)
+        if contest != playing_since.get(npc_id):  # and a contest's
+            turned = True
         if npc_id in abed_since or npc_id in over:  # up again, or let go: their day has them back
             turned = True
         if leave:  # the scene's own place was shut or ruined
@@ -398,6 +407,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             found[npc_id] = Whereabouts(lesson.location_id, lesson.activity)
         elif meeting is not None:
             found[npc_id] = Whereabouts(meeting.location_id, meeting.activity)
+        elif contest is not None:
+            found[npc_id] = Whereabouts(contest.location_id, contest.activity)
         elif step:
             place = _s(step.get("location_id"))
             # A made person's home is no place, unless the world has a place by that id: there, it is that place.
@@ -410,7 +421,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
         if hurt and hold is None and _places.out_of_use(simulation, found[npc_id].location_id):
-            asleep = _s(step.get("state")) == "asleep" and not (service or lesson or meeting)
+            asleep = _s(step.get("state")) == "asleep" and not (service or lesson or meeting or contest)
             found[npc_id] = Whereabouts(_places.stand_in(simulation, found[npc_id].location_id, asleep=asleep),
                                         _places.DISPLACED)
         if shut and (turned or npc_id not in in_scene):

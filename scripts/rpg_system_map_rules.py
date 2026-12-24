@@ -114,6 +114,27 @@ RULE_NODES = [
                 "src/tests/unit/rpg/test_crafts_turn.py", "src/tests/unit/rpg/test_crafts_page.py",
                 "src/tests/unit/rpg/test_crafts_stands.py", "src/tests/unit/rpg/test_crafts_authoring.py"],
          docs=["docs/rpg/design/professions.md"]),
+    node("leisure", "Games and contests", "rules",
+         "Games with people (leisure.md): rules/leisure.py is one sitting, for nothing or for coin: who sits down, the "
+         "lead, the most that may be staked, regard and the stake given back. rules/contests.py is a festival's contest: "
+         "entered until noon, the draw, the bracket, prizes, and who stands at the fair for it. crime/cheat.py is a sitting "
+         "cheated at: a pocket's check, who notices, and crime's own answer. leisure_claims.py refuses a telling's win, "
+         "sum or prize the turn doesn't have. session/turn/leisure.py is the readings and cards; games_view.py the person's "
+         "menu, contest_view.py the contest in the Around you strip.",
+         [A + "rules/leisure.py", A + "rules/leisure_claims.py", A + "rules/contests.py",
+          A + "foundation/state/leisure_book.py", A + "foundation/state/changes_leisure.py",
+          A + "foundation/state/reduce_leisure.py", A + "session/turn/leisure.py", A + "edge/api/payloads/games_view.py",
+          A + "edge/api/payloads/contest_view.py", A + "edge/api/feature_routes/rpg_games_routes.py"],
+         key_files=[A + "rules/leisure.py", A + "rules/contests.py", A + "rules/crime/cheat.py",
+                    A + "foundation/state/leisure_book.py"],
+         invariants=["Coin only moves, between the hero and the account the other side is paid from; nobody goes into debt.",
+                     "The best player earns less at the table than at work, in every market.",
+                     "The same day played again throws the same; a contest is decided once.",
+                     "Who takes part is drawn from what is true now, and asks no one's whereabouts: whereabouts asks it.",
+                     "What an opponent has left to lose is told only where a stake was refused for it."],
+         tests=["src/tests/unit/rpg/test_leisure_games.py", "src/tests/unit/rpg/test_leisure_contests.py",
+                "src/tests/unit/rpg/test_leisure_cheating.py"],
+         docs=["docs/rpg/design/leisure.md"]),
     node("intrigue", "Unseen, and as somebody else", "rules",
          "Who the hero is taken for, and what is done out of sight (stealth-and-intrigue.md). seen_as.py answers, for "
          "one person and one moment, whether they see the hero, a covered face or the one a look claims to be; "

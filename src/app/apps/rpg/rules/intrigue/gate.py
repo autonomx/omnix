@@ -23,7 +23,7 @@ GATE: dict[str, str] = {
     "order": NOBODY, "wait": NOBODY, "clarify": NOBODY, "travel": NOBODY, "drop": NOBODY, "take": NOBODY,
     "rest": NOBODY, "practice": NOBODY, "status": NOBODY, "equip": NOBODY, "unequip": NOBODY, "let_go": NOBODY,
     "hotbar": NOBODY, "grow": NOBODY, "rewind": NOBODY, "act": NOBODY, "note_preference": NOBODY, "explore": NOBODY,
-    "settings": NOBODY, "provision": NOBODY, "story_arc": NOBODY, "craft": PART, "work": NOBODY,
+    "settings": NOBODY, "provision": NOBODY, "story_arc": NOBODY, "craft": PART, "work": NOBODY, "game": YES,
     "life_story": NOBODY,  # the player follows a story: nothing is asked of the one it is about
 }
 REFUSED: dict[str, frozenset[str]] = {
@@ -58,6 +58,7 @@ FINDERS: dict[str, tuple[str, ...]] = {
     "settle": ("rules.quest.settling.settle", "rules.quest.minding.offers"),
     "craft": ("rules.crafts.teachers.why_not",),
     "broker": ("rules.brokers.world.keeper_here",),
+    "game": ("rules.leisure.not_with",),
     "party": ("rules.party.join.join",),
     "romance": ("rules.party.romance.ask", "rules.party.romance.part"),
     "kin": ("rules.family.acts.act",),

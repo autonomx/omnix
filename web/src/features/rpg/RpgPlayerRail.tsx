@@ -39,6 +39,8 @@ interface RpgPlayerRailProps {
   onPlayTalk?: (thread: RpgTalkThread) => void;
   /** Listen closer to two people's plan (undertakings.md, 8): a turn. */
   onListenTalk?: (target: RpgListenTarget) => Promise<string>;
+  /** Plays a card as a turn: what can be done about the fair's contest. */
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
   survival: RpgSurvivalPreview;
 }
 
@@ -97,6 +99,7 @@ export function RpgPlayerRail({
   onJoinChatter,
   onPlayTalk,
   onListenTalk,
+  onCardAction,
   survival,
 }: RpgPlayerRailProps) {
   const railClassName = className ? `rpg-left-rail ${className}` : 'rpg-left-rail';
@@ -146,7 +149,7 @@ export function RpgPlayerRail({
         ) : null}
       </section>
 
-      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onJoinChatter={onJoinChatter} onListen={onListenTalk} onPlay={onPlayTalk} scene={scene} sessionId={sessionId} /> : null}
+      {sessionId ? <RpgAroundYou onCardAction={onCardAction} onJoin={onJoinTalk} onJoinChatter={onJoinChatter} onListen={onListenTalk} onPlay={onPlayTalk} scene={scene} sessionId={sessionId} /> : null}
 
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}
 

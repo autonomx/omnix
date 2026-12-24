@@ -509,6 +509,8 @@ export interface RpgDiceRollPreview {
   /** A check's band (strong, success, cost, failure) or a blow's (hit, miss, critical); empty for none. */
   result?: string;
   chosen?: boolean;
+  /** `against` is somebody else's throw (leisure.md, 2.1): the two throws are a game's or a contest's. */
+  contested?: boolean;
   /** What the bonus is made of, by name ("Dexterity +2", "Ines +1"); only the terms that add something. */
   terms?: RpgDiceTerm[];
   /** Rolled twice (edge-reactions-and-sustain.md, 2.3): which edge, the die not kept, and what gave it. Causes that
@@ -537,6 +539,8 @@ export interface RpgRollOfferPreview {
   terms?: RpgDiceTerm[];
   edge?: string;
   edges?: string[];
+  /** Against somebody else's throw, which isn't said before the roll (leisure.md, 2.1). */
+  contested?: boolean;
   /** What Roll sends: the player's line and the card that plays it. */
   command: string;
   card: Record<string, unknown>;
