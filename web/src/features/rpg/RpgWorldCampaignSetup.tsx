@@ -14,7 +14,7 @@ import {
   genderOptions,
   genderPronouns,
 } from './rpgCreateCampaignState';
-import { RpgBackstoryField, RpgStartingItemsPicker, startingItemChoicesFor } from './RpgStartingChoices';
+import { RpgBackstoryField, RpgHeroPathField, RpgStartingItemsPicker, chosenPath, startingItemChoicesFor } from './RpgStartingChoices';
 import './RpgWorldCampaignSetup.css';
 
 interface RpgWorldCampaignSetupProps {
@@ -97,6 +97,27 @@ function protagonistOptionLabel(option: Record<string, unknown>, index: number):
     || `Protagonist option ${index + 1}`;
 }
 
+/** How far World Forge has got with a world that has no opening to play yet. */
+function GenerationProgress({ percent, reviewRequired, status, summary }: { percent: number; reviewRequired: boolean; status: string; summary: string }) {
+  return (
+    <section className="rpg-campaign-generation-progress" aria-label="World Forge progress">
+      <div><strong>{reviewRequired ? 'World Forge generation complete' : `World Forge: ${percent}%`}</strong><span>{status}</span></div>
+      <progress value={percent} max="100">{percent}%</progress>
+      <p>{summary}</p>
+    </section>
+  );
+}
+
+/** What the launch will start with, one row for each choice. */
+function LaunchReview({ rows }: { rows: Array<[string, string | undefined]> }) {
+  return (
+    <section className="rpg-campaign-launch-review" aria-label="Campaign launch review">
+      <h4>Launch review</h4>
+      <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </section>
+  );
+}
+
 export function RpgWorldCampaignSetup({
   onBack,
   onEditWorld,
@@ -113,6 +134,7 @@ export function RpgWorldCampaignSetup({
   const [backstory, setBackstory] = useState('');
   const [startingItems, setStartingItems] = useState<string[]>([]);
   const [build, setBuild] = useState('balanced_adventurer');
+  const [pathId, setPathId] = useState('');
   const [difficulty, setDifficulty] = useState('normal');
   const [worldActivity, setWorldActivity] = useState('living_world');
   const [economyPressure, setEconomyPressure] = useState('normal');
@@ -181,6 +203,7 @@ export function RpgWorldCampaignSetup({
   const selectedRevision = latestScenarioRevision(detailQuery.data?.scenario_revisions[scenarioId] ?? []);
   const selectedRelease = matchingRelease(detailQuery.data?.releases ?? [], selectedRevision);
   const startingItemChoices = startingItemChoicesFor(detailQuery.data?.revisions, selectedRevision?.world_revision);
+  const heroPath = chosenPath(detailQuery.data?.hero_paths, pathId);
   const certification = record(record(selectedRelease?.document).certification);
   const launchReady = Boolean(selectedScenario && selectedRevision && selectedRelease && certification.launch_ready);
   const protagonistOptions = (record(selectedRevision?.document).protagonist_options ?? []) as unknown[];
@@ -198,6 +221,7 @@ export function RpgWorldCampaignSetup({
     setPronouns(genderPronouns(text(player.pronouns, pronouns)));
     setBackground(text(player.background, text(option.background, background)));
     setBuild(text(player.build, build));
+    setPathId(text(player.path, pathId));
   };
 
   const continueCampaign = useMutation({
@@ -275,6 +299,7 @@ export function RpgWorldCampaignSetup({
             combat_lethality: combatLethality,
             companions_enabled: companionsEnabled,
             permadeath,
+            ...(heroPath ? { path: heroPath.id, primary_capability: heroPath.capability } : {}),
             starting_items: startingItems.filter((id) => startingItemChoices.some((item) => item.id === id)),
           },
           features,
@@ -330,11 +355,7 @@ export function RpgWorldCampaignSetup({
             <div className="rpg-authoring-empty">
               <h3>No published opening</h3>
               {generationRun ? (
-                <section className="rpg-campaign-generation-progress" aria-label="World Forge progress">
-                  <div><strong>{reviewRequired ? 'World Forge generation complete' : `World Forge: ${generationPercent}%`}</strong><span>{text(generationRun.status, 'pending')}</span></div>
-                  <progress value={generationPercent} max="100">{generationPercent}%</progress>
-                  <p>{generationSummary}</p>
-                </section>
+                <GenerationProgress percent={generationPercent} reviewRequired={reviewRequired} status={text(generationRun.status, 'pending')} summary={generationSummary} />
               ) : null}
               <p>{availableOpeningCount ? `${availableOpeningCount} authored opening scenario${availableOpeningCount === 1 ? ' is' : 's are'} available and ready to prepare for launch.` : 'Publish a launch-ready scenario before starting a campaign.'}</p>
               {reviewRequired ? <button type="button" onClick={onReviewGeneration}>Review World Forge Results</button> : availableOpeningCount ? <button type="button" disabled={prepareOpenings.isPending || generationInProgress} onClick={() => prepareOpenings.mutate()}>{prepareOpenings.isPending || generationInProgress ? 'Preparing world…' : `Prepare ${availableOpeningCount} Opening Scenario${availableOpeningCount === 1 ? '' : 's'}`}</button> : <button type="button" onClick={onEditWorld}>Review World Setup</button>}
@@ -348,6 +369,7 @@ export function RpgWorldCampaignSetup({
                 <label><span>Gender</span><select value={pronouns} onChange={(event) => setPronouns(event.currentTarget.value)}>{genderOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                 <label><span>Background</span><input value={background} onChange={(event) => setBackground(event.currentTarget.value)} /></label>
                 <label><span>Build</span><select value={build} onChange={(event) => setBuild(event.currentTarget.value)}><option value="balanced_adventurer">Balanced Adventurer</option><option value="warrior">Warrior</option><option value="ranger">Ranger</option><option value="silver_tongue">Silver Tongue</option></select></label>
+                <RpgHeroPathField paths={detailQuery.data?.hero_paths} value={pathId} onChange={setPathId} />
                 <RpgBackstoryField className="rpg-campaign-field-wide" value={backstory} onChange={setBackstory} />
               </div>
               {startingItemChoices.length ? (
@@ -376,18 +398,15 @@ export function RpgWorldCampaignSetup({
                 ))}
               </div>
 
-              <section className="rpg-campaign-launch-review" aria-label="Campaign launch review">
-                <h4>Launch review</h4>
-                <dl>
-                  <div><dt>World</dt><dd>{world?.title}</dd></div>
-                  <div><dt>Opening</dt><dd>{selectedScenario?.title}</dd></div>
-                  <div><dt>Release</dt><dd>{selectedRelease ? `r${selectedRevision?.world_revision} / ${selectedRelease.release}` : 'Unavailable'}</dd></div>
-                  <div><dt>Protagonist</dt><dd>{playerName} · {humanize(build)}</dd></div>
-                  <div><dt>Gameplay</dt><dd>{humanize(difficulty)} · {humanize(worldActivity)}</dd></div>
-                  <div><dt>How it plays</dt><dd>{howItPlays(detailQuery.data?.revisions ?? [], selectedRevision?.world_revision)}</dd></div>
-                  <div><dt>Certification</dt><dd>{launchReady ? 'Launch ready' : text((certification.missing_requirements as unknown[] | undefined)?.join(', '), 'Not ready')}</dd></div>
-                </dl>
-              </section>
+              <LaunchReview rows={[
+                ['World', world?.title],
+                ['Opening', selectedScenario?.title],
+                ['Release', selectedRelease ? `r${selectedRevision?.world_revision} / ${selectedRelease.release}` : 'Unavailable'],
+                ['Protagonist', `${playerName} · ${humanize(build)}${heroPath ? ` · ${heroPath.name}` : ''}`],
+                ['Gameplay', `${humanize(difficulty)} · ${humanize(worldActivity)}`],
+                ['How it plays', howItPlays(detailQuery.data?.revisions ?? [], selectedRevision?.world_revision)],
+                ['Certification', launchReady ? 'Launch ready' : text((certification.missing_requirements as unknown[] | undefined)?.join(', '), 'Not ready')],
+              ]} />
               <LaunchButton error={launch.error} pending={launch.isPending} ready={launchReady} />
             </form>
           )}

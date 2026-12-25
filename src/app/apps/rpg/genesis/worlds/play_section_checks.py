@@ -284,7 +284,7 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
     # A profile names no secret of the world's, anyone's (as the fold checks a written one), not only its own person's.
     world_secrets = [secret for character in characters for secret in _rows(character.get("secrets"))
                      if isinstance(secret, str)]
-    quest_ids = {_s_id(row) for row in _rows(_mapping(canon).get("quests"))} - {""}
+    quest_ids = {_s_id(row) for row in lore_rows(canon, "quests")} - {""}  # its lore's, where it lists none
     found += kin_findings(characters, npc_ids)
     found += tie_findings(characters, npc_ids) + trade_findings(characters) + debt_findings(characters, npc_ids)
     for character in characters:

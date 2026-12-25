@@ -27,7 +27,7 @@ const PROGRESS_GROUPS: ProgressGroup[] = [
   { label: 'Geography & Regions', sectionIds: ['regions', 'locations', 'points_of_interest', 'map'] },
   { label: 'Races & Peoples', sectionIds: ['races', 'cultures'] },
   { label: 'Factions & Politics', sectionIds: ['factions', 'institutions', 'current_conflicts'] },
-  { label: 'Lore & History', sectionIds: ['history', 'calendar', 'pantheon', 'hero_system'] },
+  { label: 'Lore & History', sectionIds: ['history', 'calendar', 'pantheon', 'creeds', 'hero_system'] },
   { label: 'Creatures & Bestiary', sectionIds: ['monsters', 'npcs'] },
   { label: 'Magic & Systems', sectionIds: ['classes', 'spells', 'feats', 'items'] },
 ];

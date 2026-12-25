@@ -74,7 +74,7 @@ WORLD_COLLECTION_CATEGORIES = {
     "roles_archetypes",
     "threats",
 }
-LORE_COLLECTION_CATEGORIES = {"economy_law", "pressures"}
+LORE_COLLECTION_CATEGORIES = {"creeds", "economy_law", "pressures"}
 GAME_MASTER_COLLECTION_CATEGORIES = {
     "quests",
     "encounter_seeds",
@@ -160,6 +160,16 @@ _CARD_SPECS: Mapping[str, Mapping[str, Any]] = {
             ("Cultures", "cultures", "chips"),
             ("Traits", "traits", "list"),
             ("Languages", "languages", "chips"),
+        ),
+    },
+    "creeds": {
+        "eyebrow": "Creed / Belief",
+        "badges": ("visibility",),
+        "groups": (
+            ("Regions", "region_ids", "chips"),
+            ("Holy Places", "holy_place_ids", "chips"),
+            ("Practices", "practices", "list"),
+            ("Internal Tensions", "internal_tensions", "list"),
         ),
     },
     "cultures": {
@@ -378,6 +388,7 @@ _SUMMARY_FIELDS: Mapping[str, tuple[str, ...]] = {
     "actors": ("goal", "current_pressure", "personality", "description"),
     "locations": ("sensory_profile", "description"),
     "races": ("description", "lifespan"),
+    "creeds": ("central_belief", "description"),
     "cultures": ("description", "values"),
     "classes": ("description",),
     "roles_archetypes": ("description", "capabilities"),

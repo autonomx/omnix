@@ -1200,7 +1200,10 @@ question (Q-464 to Q-484, Q-514 to Q-526, Q-540 to Q-551), which stay the owner'
   - The Forge's blocks ride on the cultures' and faiths' own entities (`culture`, `creed`; a faith's `held_in`
     gives the places' shares, a culture's `regions` its places). Publication mends what code can mend and drops
     anything the import still refuses, then refuses words that harm a child (`ForgedBeliefRefused`).
-  - Genre-profile worlds, whose graphs have no `pantheon` domain, forge cultures only.
+  - Genre-profile worlds have no `pantheon` domain; their `creeds` topic writes the `creed` block (since 2026-12-24;
+    before that they forged cultures only).
+  - Until 2026-12-24 the running providers never sent either block's contract to the model. They are now declared
+    fields of the topic that writes the entity ([world-forge.md](world-forge.md), "The systems built since").
 - **Schism (step 7):**
   - The break-away is the backing bloc's member's own settlement, with a share of the bloc's influence × 10.
   - The new creed leaves its parent's observance places behind (a place is one creed's), so its believers keep

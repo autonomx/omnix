@@ -21400,6 +21400,22 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /**
+         * RpgPathChoice
+         * @description A path a new hero may start on (ability-trees.md): one of the tree's that the campaign will play.
+         */
+        RpgPathChoice: {
+            /** Capability */
+            capability: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Skills */
+            skills: string[];
+            /** Summary */
+            summary: string;
+        };
         /** RpgPersonWhereabouts */
         RpgPersonWhereabouts: {
             /** Activity */
@@ -23794,6 +23810,8 @@ export interface components {
         RpgWorldDetailResponse: {
             /** Generation Runs */
             generation_runs: components["schemas"]["RpgWorldGenerationRun"][];
+            /** Hero Paths */
+            hero_paths?: components["schemas"]["RpgPathChoice"][];
             /** Map Blueprints */
             map_blueprints: components["schemas"]["RpgMapBlueprintRevision"][];
             /** Ok */
@@ -25133,7 +25151,7 @@ export interface components {
              * System
              * @enum {string}
              */
-            system: "people" | "companions" | "economy" | "routines" | "knowledge" | "pressures" | "consequences" | "bestiary" | "quests" | "main_story" | "ability_tree" | "atlas";
+            system: "people" | "companions" | "economy" | "routines" | "knowledge" | "pressures" | "consequences" | "law" | "politics" | "belief" | "brokers" | "illnesses" | "games" | "professions" | "travel" | "bestiary" | "quests" | "main_story" | "ability_tree" | "atlas";
             /** Total */
             total?: number;
             /** Written */

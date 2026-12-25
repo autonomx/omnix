@@ -77622,6 +77622,43 @@
         "title": "RpgOverheardResponse",
         "type": "object"
       },
+      "RpgPathChoice": {
+        "description": "A path a new hero may start on (ability-trees.md): one of the tree's that the campaign will play.",
+        "properties": {
+          "capability": {
+            "title": "Capability",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "capability",
+          "skills"
+        ],
+        "title": "RpgPathChoice",
+        "type": "object"
+      },
       "RpgPersonWhereabouts": {
         "properties": {
           "activity": {
@@ -83304,6 +83341,13 @@
             "title": "Generation Runs",
             "type": "array"
           },
+          "hero_paths": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPathChoice"
+            },
+            "title": "Hero Paths",
+            "type": "array"
+          },
           "map_blueprints": {
             "items": {
               "$ref": "#/components/schemas/RpgMapBlueprintRevision"
@@ -86609,6 +86653,14 @@
               "knowledge",
               "pressures",
               "consequences",
+              "law",
+              "politics",
+              "belief",
+              "brokers",
+              "illnesses",
+              "games",
+              "professions",
+              "travel",
               "bestiary",
               "quests",
               "main_story",

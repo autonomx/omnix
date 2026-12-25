@@ -238,7 +238,7 @@
       "paths": [
         "web/src/features/rpg/RpgWorld*",
         "web/src/features/rpg/rpgWorld*",
-        "web/src/features/rpg/RpgCreateCampaignWizard*",
+        "web/src/features/rpg/RpgCreateCampaignWizard.css",
         "web/src/features/rpg/publishedOpening*",
         "web/src/features/rpg/rpgCreateCampaignState*",
         "web/src/features/rpg/rpgWizardDefaults*",
@@ -6627,7 +6627,7 @@
     "web/src/features/rpg/RpgCampaignCharacter*": "web_forge",
     "web/src/features/rpg/RpgChatter*": "web_chatter",
     "web/src/features/rpg/RpgCommunityWorlds*": "web_forge",
-    "web/src/features/rpg/RpgCreateCampaignWizard*": "web_forge",
+    "web/src/features/rpg/RpgCreateCampaignWizard.css": "web_forge",
     "web/src/features/rpg/RpgDirector*": "web_gm",
     "web/src/features/rpg/RpgEntityPlayFields*": "web_forge",
     "web/src/features/rpg/RpgGameMaster*": "web_gm",

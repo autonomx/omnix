@@ -269,7 +269,7 @@ def launch_option(document: Mapping[str, Any], hero_id: str, *, sessions: Any, d
         raise KeyError(f"ready_hero_not_found:{hero_id}")
     player, new_game = hero_request(hero)
     return launch_published_scenario(sessions=sessions, **opening, player=player,
-                                     new_game={**new_game, **(choices or {})}, database=database,
+                                     new_game={**new_game, **(choices or {})}, ready_made=True, database=database,
                                      **launch)
 
 

@@ -16,6 +16,20 @@ describe('what a finding about a ward says', () => {
   });
 });
 
+describe('what World Forge says of a world it wrote', () => {
+  const named = (id: unknown) => (id === 'ent:actors:001' ? 'Mara' : String(id));
+
+  it('names whose choice was left out, whose id holds colons, and why', () => {
+    expect(describeFinding('play_section_choice_dropped:ent:actors:001:debt_to_nobody', named)).toBe(
+      'Mara was given a debt to someone who isn’t in the world (a note: it can be published)');
+  });
+
+  it('says what it drafted and what it left to the game', () => {
+    expect(describeFinding('play_section_drafted:brokers', named)).toMatch(/^World Forge drafted who gives paid work from the lore/);
+    expect(describeFinding('play_section_draft_left_out:watch', named)).toMatch(/couldn’t draft who keeps the peace/);
+  });
+});
+
 describe('what a finding about how a creature fights says', () => {
   it.each(['play_section_creature_keeps_away_without_a_shot:bestiary:creature:wolf',
     'play_section_creature_power_leaves_a_barrier:bestiary:creature:ogre',

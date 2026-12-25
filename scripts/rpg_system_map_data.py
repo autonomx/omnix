@@ -93,7 +93,7 @@ NODES = [
          "Worlds & Campaigns library, World Forge authoring (topics, dossiers, generation runs and review, maps, "
          "pictures, population, play sections, main story, growth tree), bundle transfer, community worlds and the "
          "player's own hero.",
-         [W + "RpgWorld*", W + "rpgWorld*", W + "RpgCreateCampaignWizard*", W + "publishedOpening*", W + "rpgCreateCampaignState*",
+         [W + "RpgWorld*", W + "rpgWorld*", W + "RpgCreateCampaignWizard.css", W + "publishedOpening*", W + "rpgCreateCampaignState*",
           W + "rpgWizardDefaults*", W + "RpgCampaignCharacter*", W + "RpgCommunityWorlds*", W + "RpgSharedWorldAdoptDialog.tsx",
           W + "rpgSharedWorld.ts", W + "RpgStarterBubblePromotionPanel*", W + "RpgAddWorldEntity*", W + "RpgEntityPlayFields*",
           W + "RpgPlaySectionForm.tsx", W + "rpgPlaySectionFields.ts"],

@@ -120,6 +120,7 @@ const SECTION_ICONS: Record<string, string> = {
   cultures: '♙',
   institutions: '▤',
   pantheon: '✺',
+  creeds: '✺',
   hero_system: '✵',
   current_conflicts: '⚔',
   npcs: '♟',
@@ -157,6 +158,7 @@ const RUNTIME_TOPIC_SECTION_ALIASES: Record<string, string[]> = {
   networks: ['networks'],
   quests: ['quests'],
   regions: ['regions'],
+  creeds: ['creeds', 'pantheon'],
   cultures: ['cultures'],
 };
 

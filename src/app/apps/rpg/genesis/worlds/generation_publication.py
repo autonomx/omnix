@@ -20,6 +20,7 @@ from app.apps.rpg.genesis.forge.world_forge_quality import apply_world_forge_qua
 from app.apps.rpg.genesis.forge.world_forge_belief import forged_belief
 from app.apps.rpg.genesis.forge.world_forge_illnesses import forged_illnesses
 from app.apps.rpg.genesis.forge.world_forge_leisure import forged_games
+from app.apps.rpg.genesis.forge.world_forge_play_choices import CHOICES_DROPPED, forged_choices
 from app.apps.rpg.genesis.forge.world_forge_professions import MAKINGS_DROPPED, forged_professions
 from app.apps.rpg.genesis.forge.world_forge_polities import forged_polities
 from app.apps.rpg.genesis.forge.world_forge_travel import forged_travel
@@ -248,6 +249,9 @@ def compile_world_generation_publication(
     # what its people believe: the cultures' and faiths' closed blocks, kept to what the import holds, refused for words
     # harming a child (belief-and-culture.md, section 13); before its polities, which may name a creed
     canon = forged_belief(canon, topology)
+    # how its people, places, regions, things and quests play, of the words World Forge chose for each (world-forge.md):
+    # after its creeds, which a person may hold; before its polities, whose ruler is their group's leader
+    canon, choices_dropped = forged_choices(canon, topology)
     # the games they play, and the contest at each of their festivals (leisure.md, section 6)
     canon = forged_games(canon)
     # what its people call their illnesses, on the game's kinds (disease-and-medicine.md, section 13)
@@ -284,6 +288,8 @@ def compile_world_generation_publication(
             },
             # the makings World Forge proposed and the checks refused, which the editor tells the author of
             **({MAKINGS_DROPPED: makings_dropped} if makings_dropped else {}),
+            # and what it said of how somebody or something plays that the world can't hold
+            **({CHOICES_DROPPED: choices_dropped} if choices_dropped else {}),
         },
     )
     runtime_seed = compile_runtime_seed(

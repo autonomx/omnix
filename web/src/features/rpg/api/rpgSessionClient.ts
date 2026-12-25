@@ -10,7 +10,6 @@ export type RpgPlayerOptions = components['schemas']['RpgPlayerOptions'];
 export type RpgFeatureOptions = components['schemas']['RpgFeatureOptions'];
 
 export type RpgCapability = 'combat' | 'recon' | 'influence' | 'technical' | 'survival' | 'knowledge' | 'support' | 'custom';
-export type RpgPowerSource = 'mundane' | 'martial' | 'magic' | 'technology' | 'psionic' | 'divine' | 'occult' | 'mutation' | 'mythic' | 'social_power' | 'scrap' | 'custom';
 
 export type RpgNewGameRequest = components['schemas']['RpgNewGameRequestBody'];
 

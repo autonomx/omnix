@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RpgLaunchResponse, RpgNewGameRequest } from './api/rpgSessionClient';
-import { BASE_STAT, DEFAULT_PRONOUNS, MAX_STAT, STARTING_ITEM_PICKS, STAT_POOL, backgrounds, genderLabel, genderOptions, buildRpgNewGameRequest, buildTemplates, capabilityLabels, initialStats, openingPaces, powerSources, primaryCapabilities, relationshipPresets, statDefinitions, type BuildKey, type Capability, type CreationStageState } from './rpgCreateCampaignState';
+import { BASE_STAT, DEFAULT_PRONOUNS, MAX_STAT, STARTING_ITEM_PICKS, STAT_POOL, backgrounds, genderLabel, genderOptions, buildRpgNewGameRequest, buildTemplates, capabilityLabels, initialStats, openingPaces, relationshipPresets, statDefinitions, type BuildKey, type Capability, type CreationStageState } from './rpgCreateCampaignState';
 import './RpgCreateCampaignWizard.css';
 import { BasicSelect, FALLBACK_PROGRESS_STEPS, OptionSelect, PENDING_PROGRESS_STEPS, ProgressModal, StatPointBuy, SummaryRow, SystemToggles, type SystemKey, clampProgress, getCreationError, getCreationProgress, getCreationProgressValue, getCreationStatus, normalizeStageIndex } from './RpgCampaignCharacterParts';
 import type { LaunchResponseWithProgress } from './RpgCampaignCharacterParts';
-import { RpgBackstoryField, RpgHeroCreedField, RpgMainStoryPremiseField, RpgStartingItemsPicker, type CreedChoice, type StartingItemChoice } from './RpgStartingChoices';
+import { RpgBackstoryField, RpgHeroCreedField, RpgHeroPathField, RpgMainStoryPremiseField, RpgStartingItemsPicker, chosenPath, type CreedChoice, type PathChoice, type StartingItemChoice } from './RpgStartingChoices';
 import { RpgHeroFamilyField } from './RpgHeroFamilyField';
 import type { HeroFamily } from './rpgHeroFamily';
 import type { RpgWizardDefaults } from './rpgWizardDefaults';
@@ -27,6 +27,8 @@ export interface RpgCampaignCharacterStepProps {
     startingItems?: StartingItemChoice[];
     /** The world's creeds a new hero may hold (belief-and-culture.md, section 4); none in a world without them. */
     creeds?: CreedChoice[];
+    /** The paths a new hero may start on (ability-trees.md): the world's own tree's, or the generic tree's. */
+    paths?: PathChoice[];
     scenarioDescription?: string;
     scenarioTitle: string;
     tone: string;
@@ -107,8 +109,7 @@ export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCa
   const [pronouns, setPronouns] = useState(DEFAULT_PRONOUNS);
   const [background, setBackground] = useState('wanderer');
   const [buildKey, setBuildKey] = useState<BuildKey>('balanced');
-  const [primaryCapability, setPrimaryCapability] = useState('recon');
-  const [powerSource, setPowerSource] = useState('mundane');
+  const [pathId, setPathId] = useState('');
   const [origin, setOrigin] = useState('');
   const [backstory, setBackstory] = useState('');
   const [mainStoryPremise, setMainStoryPremise] = useState(defaults.premise);
@@ -153,8 +154,7 @@ export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCa
   const activeStageIndex = normalizeStageIndex(creationProgress?.current_stage_index, progressPercent);
   const selectedBackground = backgrounds.find((option) => option.value === background) ?? backgrounds[0];
   const selectedOpeningPace = openingPaces.find((option) => option.value === openingPace) ?? openingPaces[1];
-  const selectedPower = powerSources.find((option) => option.value === powerSource) ?? powerSources[0];
-  const selectedPrimary = primaryCapabilities.find((option) => option.value === primaryCapability) ?? primaryCapabilities[0];
+  const selectedPath = chosenPath(publishedWorld.paths, pathId);
   const selectedRelationship = relationshipPresets.find((option) => option.value === relationshipPreset) ?? relationshipPresets[0];
 
   const derivedStats = useMemo(() => {
@@ -184,8 +184,7 @@ export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCa
         motivationTarget,
         openingPace,
         origin,
-        powerSource,
-        primaryCapability,
+        path: selectedPath,
         pronouns,
         relationshipPreset,
         seed,
@@ -212,8 +211,7 @@ export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCa
       motivationTarget,
       openingPace,
       origin,
-      powerSource,
-      primaryCapability,
+      selectedPath,
       pronouns,
       relationshipPreset,
       seed,
@@ -377,7 +375,6 @@ export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCa
               <small>Where the character came from; different from the starting scene.</small>
             </label>
             <OptionSelect label="Background" value={background} onChange={setBackground} options={backgrounds} detail={selectedBackground.detail} />
-            <OptionSelect label="Power source" value={powerSource} onChange={setPowerSource} options={powerSources} detail={selectedPower.detail} />
             <RpgBackstoryField className="rpg-create-field-wide" value={backstory} onChange={setBackstory} />
             <RpgHeroFamilyField className="rpg-create-field-wide" value={heroFamily} onChange={setHeroFamily}
               suggest={publishedWorld.worldId ? {
@@ -423,7 +420,7 @@ export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCa
             ))}
           </div>
           <div className="rpg-create-field-grid">
-            <OptionSelect label="Primary focus" value={primaryCapability} onChange={setPrimaryCapability} options={primaryCapabilities} detail={selectedPrimary.detail} />
+            <RpgHeroPathField paths={publishedWorld.paths} value={pathId} onChange={setPathId} />
           </div>
           <div role="group" className="rpg-capability-grid" aria-label="Secondary capabilities">
             {(Object.keys(capabilities) as Capability[]).map((capability) => (
@@ -477,7 +474,7 @@ export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCa
           <div>
             <p className="eyebrow">Launch preview</p>
             <h4>{characterName || 'Unnamed'} · {selectedBuild.label}</h4>
-            <p>{genderLabel(pronouns)} · {selectedBackground.label} · {selectedPower.label}</p>
+            <p>{genderLabel(pronouns)} · {selectedBackground.label}{selectedPath ? ` · ${selectedPath.name}` : ''}</p>
           </div>
           <dl>
             <SummaryRow label="Origin" value={origin || selectedBackground.label} />
@@ -487,9 +484,8 @@ export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCa
             <SummaryRow label="Location" value={publishedWorld.location} />
             <SummaryRow label="Opening" value={`${publishedWorld.scenarioTitle} · ${selectedOpeningPace.label}`} />
             <SummaryRow label="Relationship" value={selectedRelationship.label} />
-            <SummaryRow label="Focus" value={activeCapabilities.length
-              ? [...new Set([selectedPrimary.label, ...activeCapabilities])].join(' + ')
-              : `${selectedPrimary.label} + None selected`} />
+            {selectedPath ? <SummaryRow label="Path" value={selectedPath.name} /> : null}
+            <SummaryRow label="Secondary" value={activeCapabilities.join(' + ') || 'None selected'} />
             <SummaryRow label="Rules" value={`${difficulty} · ${worldActivity} · ${economyPressure} economy · ${combatLethality} combat`} />
             <SummaryRow label="Seed" value={seed || 'Random visible seed'} />
           </dl>
@@ -520,7 +516,7 @@ export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCa
           selectedBuild={selectedBuild.label}
           selectedLocation={publishedWorld.location}
           selectedOpeningHook={publishedWorld.scenarioTitle}
-          selectedPrimary={selectedPrimary.label}
+          selectedPrimary={selectedPath?.name ?? 'Their own way'}
           sessionId={launchResponse?.session_id}
           stageState={stageState}
         />

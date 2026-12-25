@@ -788,7 +788,7 @@ The warnings ask the same function as the page does, with everything in view, fo
 **World Forge** writes the section in two parts: the model says a few plain things about an item while it writes that item, and code makes recipes of them (`genesis/forge/world_forge_professions.py`, new).
 
 It can't go the way the creeds and polities are meant to go. Their contracts are put into the request by `_payload` (`world_forge_foundation.py`), and the providers that run today replace that part whole by the contract made from the topic's own fields (`generation_first_pass_provider.py`, `generation_recovering_provider.py`); an answer with any other key is refused.
-So nothing of those three reaches the model now. That is a fault of its own, outside this plan, and it should be mended.
+So nothing of those three reached the model when this was written. Mended 2026-12-24: the blocks are declared fields of their topics ([world-forge.md](world-forge.md), "The systems built since").
 
 1. **What the model may write.** Five fields of the topic `equipment_vehicles`, beside `item_kind` and `rarity` (`_ITEM_FIELDS`, `world_forge_profile_graph.py`), all of kinds the topics already have:
 

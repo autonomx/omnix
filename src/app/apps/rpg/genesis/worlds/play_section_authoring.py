@@ -5,7 +5,8 @@ them into the new revision (``play_section_publication``). Before anything is sa
 revision carries, so the draft starts from what plays today. Saving checks the draft's shape and refuses one
 written over a newer save (``expected_content_hash``); references to people, places and items the world lacks are
 shown as findings and stop the next publication, not the save. World Forge offers a first draft from the lore
-(``play_section_generation``), which is not kept until the author saves it.
+(``play_section_generation``), which is not kept until the author saves it; a generated world nobody saved sections for
+is published with what the draft gives it (``forged_play_sections``).
 
 Readiness, for the editor and for launch: each section is ``authored`` (the world wrote it) or ``derived`` (launch
 infers it from the lore), as published and as the draft would publish; and each game system's row as the world is
@@ -21,6 +22,7 @@ from app.security.tenant_context import current_tenant
 from .contracts import ScenarioRevisionDocument, WorldRevisionDocument
 from .fight_checks import fight_notes
 from .find_choices import NONE as NOTHING_TO_FIND, find_choices
+from .forged_notes import choice_notes, drafted_notes
 from .generation_jobs import canonical_hash
 from .hidden_checks import starts_hidden
 from .intrigue_checks import intrigue_notes, trades, watch_notes
@@ -223,6 +225,8 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
          *intrigue_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _places(revision)),
          *watch_notes(world, revision, drafted_canon),
          *dropped_notes(revision, parse_play_sections(drafted_canon)[0]),
+         *choice_notes(revision),
+         *(drafted_notes(revision) if stored is None else ()),
          # a draft that can't be published can't be begun either
          *([UNREAD] if findings else professions_notes(revision.model_copy(update={"canon": drafted_canon}), world,
                                                        openings, _tree(world)))]

@@ -11,6 +11,8 @@ from .world_forge_contract import CampaignTopicGraph, CampaignTopicNode
 from .world_forge_lore_quality import lore_quality_contract
 from .world_forge_ordinary_life import ordinary_life_components
 from .world_forge_planning import planning_contract_metadata
+from .world_forge_play_blocks import block_fields
+from .world_forge_play_choices import askable_choices
 from .world_forge_profiles import DomainDefinition, FieldDefinition, GenreProfile
 from .world_forge_spatial_routes import minimum_route_count
 from app.apps.rpg.foundation.state.pronouns import CHOICES
@@ -19,6 +21,8 @@ from app.apps.rpg.rules.crafts.trades import MASONRY as _MASONRY, TRADES as _TRA
 from app.apps.rpg.rules.economy.figures import BASE as _GOODS
 from app.apps.rpg.rules.interactions.ammunition import ENGINE as _SHOTS
 from app.apps.rpg.rules.interactions.gear import KINDS as _GEAR_KINDS, RARITIES as _GEAR_RARITIES
+
+_Fields = tuple[FieldDefinition, ...]
 
 _PIPELINE_CATEGORIES = {"compiler", "audit", "index", "bootstrap"}
 _MISSIONS = {"quests", "encounter_seeds", "opening_threads", "opening_scenarios"}
@@ -207,7 +211,7 @@ def _resource_fields(domain: DomainDefinition) -> tuple[FieldDefinition, ...]:
     )
 
 
-def _domain_fields(domain: DomainDefinition, flags: Mapping[str, bool]) -> tuple[FieldDefinition, ...]:
+def _domain_fields(domain: DomainDefinition, flags: Mapping[str, bool], choices: _Fields = ()) -> _Fields:
     network_enabled = _network_enabled(domain, flags)
     economic_enabled = domain.domain_id in _ECONOMIC
     fields = [
@@ -233,6 +237,8 @@ def _domain_fields(domain: DomainDefinition, flags: Mapping[str, bool]) -> tuple
         additions += _ORDINARY_LIFE_FIELDS
     additions += _DOSSIER_FIELDS.get(domain.domain_id, ())
     additions += _ITEM_FIELDS.get(domain.domain_id, ())
+    additions += block_fields(domain.domain_id)
+    additions += choices
     existing = {field.field_id for field in fields}
     fields.extend(field for field in additions if field.field_id not in existing)
     return tuple(fields)
@@ -306,8 +312,8 @@ def _contract_metadata(domain: DomainDefinition, depth: str, network_enabled: bo
     return result
 
 
-def _field_metadata(domain: DomainDefinition, flags: Mapping[str, bool], depth: str) -> dict[str, Any]:
-    fields = _domain_fields(domain, flags)
+def _field_metadata(domain: DomainDefinition, flags: Mapping[str, bool], depth: str, choices: _Fields) -> dict[str, Any]:
+    fields = _domain_fields(domain, flags, choices)
     guidance = dict(domain.generation_guidance)
     metadata = {
         "entity_kind": domain.entity_kind,
@@ -328,10 +334,10 @@ def _field_metadata(domain: DomainDefinition, flags: Mapping[str, bool], depth: 
     return metadata
 
 
-def _effective_dependencies(domain: DomainDefinition, flags: Mapping[str, bool]) -> tuple[str, ...]:
+def _effective_dependencies(domain: DomainDefinition, flags: Mapping[str, bool], choices: _Fields = ()) -> tuple[str, ...]:
     referenced = (
         target
-        for field in _domain_fields(domain, flags)
+        for field in _domain_fields(domain, flags, choices)
         if field.value_type in {"entity_ref", "entity_ref_list"}
         for target in field.allowed_target_domains
         if target != domain.domain_id
@@ -339,8 +345,8 @@ def _effective_dependencies(domain: DomainDefinition, flags: Mapping[str, bool])
     return tuple(dict.fromkeys((*domain.dependencies, *referenced)))
 
 
-def _domain_node(domain: DomainDefinition, *, depth: str, flags: Mapping[str, bool]) -> CampaignTopicNode:
-    metadata = _field_metadata(domain, flags, depth)
+def _domain_node(domain: DomainDefinition, *, depth: str, flags: Mapping[str, bool], choices: _Fields) -> CampaignTopicNode:
+    metadata = _field_metadata(domain, flags, depth, choices)
     page_kind = str(_record(metadata.get("presentation")).get("page_kind") or "document")
     category = domain.domain_id if domain.category == "domain" and page_kind == "collection" else domain.category
     if category == "domain":
@@ -349,7 +355,7 @@ def _domain_node(domain: DomainDefinition, *, depth: str, flags: Mapping[str, bo
         topic_id=domain.domain_id,
         title=domain.title,
         category=category,
-        dependencies=_effective_dependencies(domain, flags),
+        dependencies=_effective_dependencies(domain, flags, choices),
         generator_role=domain.generator_role,
         required_before_launch=domain.required_before_launch,
         visibility=domain.visibility_default,
@@ -394,7 +400,9 @@ def build_profile_topic_graph(
 ) -> CampaignTopicGraph:
     profile = augment_profile_with_causal_traceability(profile)
     flags = {**profile.runtime_capability_defaults.as_dict(), **dict(runtime_capabilities or {})}
-    nodes = tuple(_domain_node(domain, depth=depth, flags=flags) for domain in profile.domains)
+    choices = askable_choices({domain.domain_id: _effective_dependencies(domain, flags) for domain in profile.domains})
+    nodes = tuple(_domain_node(domain, depth=depth, flags=flags, choices=choices[domain.domain_id])
+                  for domain in profile.domains)
     domain_ids = tuple(domain.domain_id for domain in profile.domains)
     metadata: dict[str, Any] = {
         "genre_profile_id": profile.profile_id,

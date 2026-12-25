@@ -38,6 +38,7 @@ def test_an_unpublished_world_has_nothing_to_play() -> None:
     rows = _rows({"metadata": {}})
     assert {rows[name]["source"] for name in ("people", "companions", "economy", "bestiary", "quests", "main_story")} == {"missing"}
     assert list(rows) == ["people", "companions", "economy", "routines", "knowledge", "pressures", "consequences",
+                          "law", "politics", "belief", "brokers", "illnesses", "games", "professions", "travel",
                           "bestiary", "quests", "main_story", "ability_tree", "atlas"]
 
 
@@ -47,3 +48,21 @@ def test_a_forged_worlds_own_pressures_are_written_where_it_said_how_hard_they_p
     assert _rows({"metadata": {}}, canon)["pressures"] == {"system": "pressures", "source": "written", "written": 1, "total": 2}
     old = {"entities": [{"id": "prs:feud", "kind": "pressure", "name": "Feud"}]}
     assert _rows({"metadata": {}}, old)["pressures"]["source"] == "inferred"  # read from its words alone
+
+
+def test_what_a_world_has_of_its_own_is_written_and_what_every_world_has_is_not() -> None:
+    plain = _rows({"metadata": {}}, {"travel": {"era": "future"}, "professions": {"trade_words": {"smith": "fitter"}}})
+    assert {rows["system"]: rows["source"] for rows in plain.values() if rows["system"] in (
+        "law", "politics", "belief", "brokers", "illnesses", "games", "professions", "travel")} == {
+        "law": "missing", "politics": "missing", "belief": "missing", "brokers": "inferred", "illnesses": "inferred",
+        "games": "inferred", "professions": "inferred", "travel": "inferred"}
+    own = _rows({"metadata": {}}, {
+        "factions": [{"id": "faction:a", "name": "A", "polity": {"kit": "feudal"}}],
+        "belief": {"creeds": [{"id": "creed:a"}]}, "watch": [{"location_id": "place:a"}], "brokers": [{"id": "broker:a"}],
+        "illnesses": {"kinds": {"fever": {"name": "Ash cough"}}}, "games": [{"id": "game:a"}],
+        "professions": {"recipes": [{"id": "recipe:a"}]}, "travel": {"era": "past", "rides": [{"id": "ride:a"}]}})
+    assert {own[name]["source"] for name in ("law", "politics", "belief", "brokers", "illnesses", "games",
+                                             "professions", "travel")} == {"written"}
+    assert (own["politics"]["written"], own["politics"]["total"]) == (1, 1)
+    unpublished = _rows({"metadata": {}})
+    assert {unpublished[name]["source"] for name in ("law", "brokers", "travel")} == {"missing"}

@@ -10,7 +10,7 @@ from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
 
-from app.apps.rpg.rules.player.growth import seat_state, world_tree
+from app.apps.rpg.rules.player.growth import generic_tree, has_path, seat_state, world_tree
 
 from .author_stories import fold_author_stories
 from .lifecycle_service import require_scenario_writable
@@ -197,6 +197,19 @@ def _take_hero_creed(session: dict[str, Any], new_game: Mapping[str, Any] | None
     return session
 
 
+def _hero_path(new_game: Mapping[str, Any] | None, world: Mapping[str, Any], *, ready_made: bool = False) -> str:
+    """The new game's path for the hero, or "" for the one their capability names: a path of the tree this campaign
+    will play, the world's or the generic one (ability-trees.md). Any other refuses the launch, rather than seating
+    the hero on a path the player did not choose. A ready-made hero's path is the opening's, which a tree adopted
+    since may no longer have: their capability then names it, as their card says (``ready_heroes.py``)."""
+    chosen = str(dict(new_game or {}).get("path") or "").strip()
+    if chosen and not has_path(world_tree(world) or generic_tree(), chosen):
+        if ready_made:
+            return ""
+        raise ValueError(f"hero_path_refused:{chosen} is not a path of this world")
+    return chosen
+
+
 def _begin_main_story(session: dict[str, Any], *, main_story: Mapping[str, Any] | None, premise: str,
                       withheld: list[str]) -> dict[str, Any]:
     """The main thread begun before the campaign's first save (Q-35's moment), or nothing to begin."""
@@ -225,6 +238,7 @@ def launch_published_scenario(
     lead_seed_id: str = "",
     prepare: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     session_id: str = "",
+    ready_made: bool = False,
     database: Any | None = None,
 ) -> dict[str, Any]:
     """Create a playable campaign without invoking World Forge or any model provider.
@@ -232,7 +246,8 @@ def launch_published_scenario(
     ``new_game`` is the rest of a new game's request (the hero's class, stats and chosen gear), kept under what the
     world decides; ``lead_seed_id`` is the opening's story seed the player chose to start with; ``prepare`` adds
     the caller's own records to the campaign (the creation wizard's genesis) before its one save; ``session_id``
-    is the campaign's id when the caller already gave the player one (the wizard's, while its world was made).
+    is the campaign's id when the caller already gave the player one (the wizard's, while its world was made);
+    ``ready_made`` says that the hero is one of the opening's own.
     An opening that starts a campaign already under way (the starter world's demo) begins no main story: like a
     campaign already running (Q-101), it is past the story's start.
     """
@@ -269,6 +284,7 @@ def launch_published_scenario(
     if world is None:
         raise KeyError(f"world_not_found:{world_id}")
 
+    hero_path = _hero_path(new_game, world, ready_made=ready_made)
     canon = _record(revision.canon)
     under_way = bool(int(_record(scenario.starting_resources).get("turn") or 0))  # as _continue_in_progress reads it
     premise, main_story = ("", None) if under_way else _main_story(world, canon, new_game, str(scenario.scenario_id),
@@ -324,7 +340,7 @@ def launch_published_scenario(
     tree = world_tree(world)
     if tree is not None:
         session["state"] = seat_state(_record(session.get("state")), tree,
-                                      path=str(dict(new_game or {}).get("path") or ""))
+                                      path=hero_path)
 
     binding = resolve_campaign_binding(
         campaign_id=session_id,

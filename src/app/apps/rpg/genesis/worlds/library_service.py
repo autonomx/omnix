@@ -11,6 +11,7 @@ from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
     resolve_or_generate_genre_profile,
 )
 from app.apps.rpg.genesis.forge.world_forge_profile_graph import build_profile_topic_graph
+from app.apps.rpg.rules.player.growth import generic_tree, path_choices, world_tree
 
 from .generation_coordinator import reconcile_world_generation, start_world_generation
 from .generation_jobs import WorldTopicGenerationSettings, canonical_hash
@@ -175,6 +176,8 @@ def read_world_detail(
     return {
         "ok": True,
         "world": world,
+        # the paths a new hero may start on: those of the tree the launch seats them on (ability-trees.md)
+        "hero_paths": path_choices(world_tree(world) or generic_tree()),
         "topics": topics,
         "map_blueprints": list_map_blueprints(world_id, database=database),
         # Launch readiness of how each revision plays: each section authored by the world or derived (RQ-4.1).
