@@ -23,6 +23,7 @@ def test_image_provider_residency_tracks_real_loaded_state(monkeypatch):
     provider = _FakeProvider()
     lifecycle.unload_all_image_providers()
     monkeypatch.setattr(lifecycle, "_build_provider", lambda _name: provider)
+    monkeypatch.setattr(lifecycle, "_validate_load_budget", lambda _name: None)
 
     assert lifecycle.is_image_provider_loaded("flux_klein") is False
     assert lifecycle.get_image_provider_cache_status()["loaded_providers"] == []

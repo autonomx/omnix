@@ -395,6 +395,11 @@ The playthrough suite has no expected failures left.
   Step 5 is built too: all sixteen grounds are drawn (a city in cyberpunk its own way), the hero and up to three
   companions stand in the title's picture, and the play screen draws the place the hero is in, dimmed, behind the
   story. Every place of the three shipped worlds is tested to find a ground of its own over forty days.
+  Step 6 is built: *Picture* on the title screen has Omnix's own image model paint the scene after its drawing, one
+  picture for each place, ground, light, season and style, shown in play too (`session/title/pictures.py`, web `opening/ScenePicture.tsx`).
+  The job loads FLUX.2 klein if it isn't loaded and there is memory for it, and frees it afterwards (`load_if_needed`);
+  entering a world gives up a picture that hasn't begun. Tested with a stand-in for the model: the look at six real
+  paintings is owed, and is the owner's.
 - **After the Vesper-9 playtest** (`improvements-after-vesper-9.md`; every recommendation taken, owner 2026-12-24; all nine
   steps built on branch `rpg-after-vesper`, on `main` since 2026-12-24; document version 81, 77 on its branch). A line's second act is named and offered; an
   opening puts a weapon in the hand; a fight going nowhere is said; every fight is counted by how it ended; a poor hero

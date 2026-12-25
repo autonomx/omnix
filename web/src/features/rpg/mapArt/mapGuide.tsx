@@ -5,6 +5,7 @@
  */
 
 import type { RpgMapDefinition } from '../api/rpgMapClient';
+import { rasterize } from '../sceneArt/rasterize';
 import { mapArtPackOf } from './MapArtLayer';
 import { CYBER_TERRAIN } from './terrain/cyberTerrain';
 import { TerrainArtLayer } from './terrain/TerrainArtLayer';
@@ -30,24 +31,5 @@ export async function guideMarkup(definition: RpgMapDefinition, width: number, h
 export async function guideImage(definition: RpgMapDefinition, width: number, height: number): Promise<Blob> {
   const markup = await guideMarkup(definition, width, height);
   if (!markup) throw new Error('Only a world or region map can be painted as a backdrop.');
-  const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
-  try {
-    const image = new Image(width, height);
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error('The drawn map could not be made into a picture.'));
-      image.src = url;
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('This browser cannot make the drawn map into a picture.');
-    context.drawImage(image, 0, 0, width, height);
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The drawn map could not be made into a picture.'))), 'image/png');
-    });
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  return rasterize([markup], { width, height, type: 'image/png' });
 }

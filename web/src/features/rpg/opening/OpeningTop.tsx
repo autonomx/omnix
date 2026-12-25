@@ -1,11 +1,12 @@
 import { useNavigate } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { OpeningIcon } from './openingIcons';
 
 /** The line over every opening page: the way back, where there is one, and what stands beside the game. */
-export function OpeningTop({ disabled, onBack, onWorlds }: { disabled: boolean; onBack?: () => void; onWorlds: () => void }) {
+export function OpeningTop({ children, disabled, onBack, onWorlds }: { children?: ReactNode; disabled: boolean; onBack?: () => void; onWorlds: () => void }) {
   const navigate = useNavigate();
   return (
-    <header className={`rpg-opening-top${onBack ? ' has-back' : ''}`}>
+    <header className={`rpg-opening-top${onBack ? ' has-back' : ''}${children ? ' has-more' : ''}`}>
       <span className="rpg-opening-brand">Omnix RPG</span>
       <span className="rpg-opening-rule" aria-hidden="true" />
       <nav aria-label="Beside the game">
@@ -20,6 +21,7 @@ export function OpeningTop({ disabled, onBack, onWorlds }: { disabled: boolean; 
         <button type="button" className="rpg-opening-link" disabled={disabled} onClick={onWorlds}>
           <OpeningIcon name="worlds" /> Worlds
         </button>
+        {children}
       </nav>
     </header>
   );

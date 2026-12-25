@@ -24,6 +24,8 @@ const LISTS = ['feature', 'rpg', 'all-campaigns'];
 export interface RpgAllCampaignsProps {
   /** The scene the title screen had, which stays behind this page. */
   view: SceneView;
+  /** Its painting, if it has one. */
+  picture?: string;
   onBack: () => void;
   onEnterCampaign: (campaign: RpgCampaignEntry) => void;
   onNewCampaign: () => void;
@@ -44,7 +46,7 @@ function useCampaigns(deleted: boolean, search = '') {
 }
 
 /** Every campaign as a card, searchable, and those that can still be brought back (opening-screen.md, 1.3). */
-export function RpgAllCampaigns({ view, onBack, onEnterCampaign, onNewCampaign, onWorlds }: RpgAllCampaignsProps) {
+export function RpgAllCampaigns({ view, picture, onBack, onEnterCampaign, onNewCampaign, onWorlds }: RpgAllCampaignsProps) {
   const queryClient = useQueryClient();
   const [now] = useState(() => Date.now());
   const [typed, setTyped] = useState('');
@@ -156,7 +158,7 @@ export function RpgAllCampaigns({ view, onBack, onEnterCampaign, onNewCampaign, 
   const readFailure = kept.error ?? deleted.error;
   return (
     <section className="rpg-opening is-front" data-own-theme aria-label="All campaigns" aria-busy={isBusy}>
-      <DrawnScene view={view} isEntering={false} />
+      <DrawnScene view={view} isEntering={false} picture={picture} />
       <div className="rpg-opening-shade is-even" aria-hidden="true" />
       <div className="rpg-opening-content is-centred">
         <OpeningTop disabled={isBusy} onBack={onBack} onWorlds={onWorlds} />

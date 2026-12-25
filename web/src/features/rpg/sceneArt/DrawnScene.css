@@ -10,6 +10,7 @@
   .rpg-scene-sky { --shift: 5; --zoom: 1.04; --sway: 2px; --closer: 1.12; }
   .rpg-scene-far { --shift: 16; --zoom: 1.06; --sway: 4px; --closer: 1.28; }
   .rpg-scene-middle { --shift: 34; --zoom: 1.1; --sway: 8px; --closer: 1.34; }
+  .rpg-scene-painted { --shift: 16; --zoom: 1.06; --sway: 4px; --closer: 1.3; }
   .rpg-scene-near { --shift: 46; --zoom: 1.07; --sway: 10px; --closer: 1.62; }
 
   /* Measured by the scene's height, as the pictures are, and standing on their ground. */

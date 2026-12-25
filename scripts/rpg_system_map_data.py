@@ -325,20 +325,26 @@ NODES = [
          "and a campaign for one of them, made once for each request. New campaign: the worlds to choose from (installed, or "
          "bundled and not yet installed), a world's openings with their heroes, and an opening made ready for a hero of the "
          "player's own (genesis/worlds/new_campaign_choices.py). All campaigns: active or deleted ones, twelve at a "
-         "time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it.",
+         "time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it. Pictures: a "
+         "scene painted on request by the local image model after its drawing (pictures.py), one per place, ground, light, "
+         "season and style, kept as the world's image targets are and shown in play too; the job loads the model and frees it.",
          [A + "session/title/", A + "rules/places/scenery.py", A + "foundation/persistence/rpg_campaign_card_repository.py",
-          A + "edge/api/feature_routes/rpg_title_routes.py"],
-         key_files=[A + "session/title/service.py", A + "session/title/card.py", A + "session/title/quick_start.py", A + "rules/places/scenery.py"],
+          A + "foundation/persistence/rpg_scene_picture_repository.py", A + "edge/api/feature_routes/rpg_title_routes.py"],
+         key_files=[A + "session/title/service.py", A + "session/title/card.py", A + "session/title/quick_start.py", A + "session/title/pictures.py",
+                    A + "rules/places/scenery.py"],
          invariants=["It plays no turn and changes no campaign: an older document is brought to the current version in "
                      "memory only.",
                      "Whatever is on a card raises the campaign's revision when it changes, or isn't on the card.",
                      "A campaign that can't be read has a plain card and never hides the others.",
                      "One quick-start request makes one campaign. One that never got its world binding was never opened: no "
-                     "list shows it, and the daily sweep takes it after a day (foundation/persistence/quick_start_rows.py)."],
+                     "list shows it, and the daily sweep takes it after a day (foundation/persistence/quick_start_rows.py).",
+                     "No picture is painted during play: only a press on the title screen asks for one, and entering a world gives "
+                     "up one that hasn't begun. Its prompt is made of the scene's closed words, never of the world's text."],
          tests=["src/tests/unit/rpg/test_scenery.py", "src/tests/unit/rpg/test_title_card.py",
                 "src/tests/unit/rpg/test_title_recap.py", "src/tests/rpg/playthrough/test_title_screen.py",
                 "src/tests/unit/rpg/test_ready_heroes.py", "src/tests/rpg/playthrough/test_quick_start.py",
-                "src/tests/rpg/playthrough/test_all_campaigns.py", "src/tests/rpg/playthrough/test_new_campaign.py"],
+                "src/tests/rpg/playthrough/test_all_campaigns.py", "src/tests/rpg/playthrough/test_new_campaign.py",
+                "src/tests/unit/rpg/test_scene_pictures.py", "src/tests/rpg/playthrough/test_scene_pictures.py"],
          docs=["docs/rpg/design/opening-screen.md"]),
     node("voice_cast", "Voice cast", "session",
          "A campaign's cast: the narrator and every speaker heard in a castable voice (matched by description words, "

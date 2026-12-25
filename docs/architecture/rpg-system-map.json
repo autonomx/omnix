@@ -811,24 +811,27 @@
       "id": "title_screen",
       "label": "Title screen",
       "layer": "session",
-      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed (the play screen draws the same words behind the story, from the player view's scene); and the end of the last telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, and a campaign for one of them, made once for each request. New campaign: the worlds to choose from (installed, or bundled and not yet installed), a world's openings with their heroes, and an opening made ready for a hero of the player's own (genesis/worlds/new_campaign_choices.py). All campaigns: active or deleted ones, twelve at a time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it.",
+      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed (the play screen draws the same words behind the story, from the player view's scene); and the end of the last telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, and a campaign for one of them, made once for each request. New campaign: the worlds to choose from (installed, or bundled and not yet installed), a world's openings with their heroes, and an opening made ready for a hero of the player's own (genesis/worlds/new_campaign_choices.py). All campaigns: active or deleted ones, twelve at a time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it. Pictures: a scene painted on request by the local image model after its drawing (pictures.py), one per place, ground, light, season and style, kept as the world's image targets are and shown in play too; the job loads the model and frees it.",
       "paths": [
         "src/app/apps/rpg/session/title/",
         "src/app/apps/rpg/rules/places/scenery.py",
         "src/app/apps/rpg/foundation/persistence/rpg_campaign_card_repository.py",
+        "src/app/apps/rpg/foundation/persistence/rpg_scene_picture_repository.py",
         "src/app/apps/rpg/edge/api/feature_routes/rpg_title_routes.py"
       ],
       "key_files": [
         "src/app/apps/rpg/session/title/service.py",
         "src/app/apps/rpg/session/title/card.py",
         "src/app/apps/rpg/session/title/quick_start.py",
+        "src/app/apps/rpg/session/title/pictures.py",
         "src/app/apps/rpg/rules/places/scenery.py"
       ],
       "invariants": [
         "It plays no turn and changes no campaign: an older document is brought to the current version in memory only.",
         "Whatever is on a card raises the campaign's revision when it changes, or isn't on the card.",
         "A campaign that can't be read has a plain card and never hides the others.",
-        "One quick-start request makes one campaign. One that never got its world binding was never opened: no list shows it, and the daily sweep takes it after a day (foundation/persistence/quick_start_rows.py)."
+        "One quick-start request makes one campaign. One that never got its world binding was never opened: no list shows it, and the daily sweep takes it after a day (foundation/persistence/quick_start_rows.py).",
+        "No picture is painted during play: only a press on the title screen asks for one, and entering a world gives up one that hasn't begun. Its prompt is made of the scene's closed words, never of the world's text."
       ],
       "tests": [
         "src/tests/unit/rpg/test_scenery.py",
@@ -838,7 +841,9 @@
         "src/tests/unit/rpg/test_ready_heroes.py",
         "src/tests/rpg/playthrough/test_quick_start.py",
         "src/tests/rpg/playthrough/test_all_campaigns.py",
-        "src/tests/rpg/playthrough/test_new_campaign.py"
+        "src/tests/rpg/playthrough/test_new_campaign.py",
+        "src/tests/unit/rpg/test_scene_pictures.py",
+        "src/tests/rpg/playthrough/test_scene_pictures.py"
       ],
       "docs": [
         "docs/rpg/design/opening-screen.md"
@@ -5371,6 +5376,7 @@
     "src/app/apps/rpg/foundation/persistence/rpg_campaign_card_repository.py": "title_screen",
     "src/app/apps/rpg/foundation/persistence/rpg_chatter_repository.py": "chatter",
     "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py": "model_access",
+    "src/app/apps/rpg/foundation/persistence/rpg_scene_picture_repository.py": "title_screen",
     "src/app/apps/rpg/foundation/prompt_inspector.py": "model_access",
     "src/app/apps/rpg/foundation/provider_access.py": "model_access",
     "src/app/apps/rpg/foundation/response_trace_headers.py": "tracing",

@@ -38,6 +38,11 @@ export function sceneViewOf(card: SceneSource): SceneView {
   return { ...card.scene, style: card.style, seed: card.place_id || card.id };
 }
 
+/** Which painting a scene has (`session/title/pictures.py` has the same): the weather falls in front of it. */
+export function pictureKeyOf(view: SceneView): string {
+  return [view.seed, view.ground, view.light, view.season, view.style === 'cyber' ? 'cyber' : ''].join('|');
+}
+
 /** Views with one key are one picture. */
 export function sceneKey(view: SceneView): string {
   return [view.ground, view.light, view.sky, view.season, view.style === 'cyber' ? 'cyber' : '', view.seed].join('|');

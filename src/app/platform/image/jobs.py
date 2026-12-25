@@ -122,9 +122,13 @@ def run_image_job(
     try:
         result = generate_fn(provider_payload)
     except Exception as exc:
+        if request.load_if_needed:
+            raise _final_failure(str(exc)) from exc
         raise RetryableJobError("image_generation_failed", str(exc) or "Image generation failed") from exc
 
     if not bool(getattr(result, "ok", False)):
+        if request.load_if_needed:
+            raise _final_failure(str(getattr(result, "error", "") or ""), getattr(result, "metadata", None))
         raise RetryableJobError(
             "image_generation_failed",
             str(getattr(result, "error", "") or "Image generation failed"),
@@ -186,6 +190,16 @@ def run_image_job(
     if finisher is not None:
         finisher.completed(job)
     return completed or job
+
+
+def _final_failure(error: str, metadata: Any = None) -> PermanentJobError:
+    """Why a job that loads its own model ended. What stopped it won't be better a second later: it isn't retried."""
+    if error in {"image_memory_short", "image_model_not_downloaded", "image_generation_disabled"}:
+        reason = str(metadata.get("reason") or "") if isinstance(metadata, dict) else ""
+        return PermanentJobError(error, reason)
+    if error.startswith("image_service_unreachable"):
+        return PermanentJobError("image_service_unreachable")
+    return PermanentJobError("image_generation_failed", "The picture couldn't be painted")
 
 
 def _shared_output_path(result: Any) -> str:

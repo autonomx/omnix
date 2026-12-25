@@ -2488,6 +2488,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/title/{campaign_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Scene Picture */
+        get: operations["rpg_scene_picture_api_rpg_title__campaign_id__picture_get"];
+        put?: never;
+        /** Rpg Paint Scene */
+        post: operations["rpg_paint_scene_api_rpg_title__campaign_id__picture_post"];
+        /** Rpg Remove Scene Picture */
+        delete: operations["rpg_remove_scene_picture_api_rpg_title__campaign_id__picture_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/title/{campaign_id}/recap": {
         parameters: {
             query?: never;
@@ -4283,6 +4302,23 @@ export interface paths {
         put?: never;
         /** Rpg Restore World Topic */
         post: operations["rpg_restore_world_topic_api_rpg_worlds__world_id__topics__topic_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-generation/model/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Image Model Status */
+        get: operations["image_model_status_api_image_generation_model_status_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12007,6 +12043,14 @@ export interface components {
          * @description What the IBKR Web API connection has saved: never a secret, only whether it is there.
          */
         IbkrWebApiStatus: core["schemas"]["IbkrWebApiStatus"];
+        /** ImageModelDownloadProgress */
+        ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
+        /** ImageModelEntry */
+        ImageModelEntry: core["schemas"]["ImageModelEntry"];
+        /** ImageModelLocalStatus */
+        ImageModelLocalStatus: core["schemas"]["ImageModelLocalStatus"];
+        /** ImageModelStatusResponse */
+        ImageModelStatusResponse: core["schemas"]["ImageModelStatusResponse"];
         /**
          * IncidentKnown
          * @description The law's case (section 4): something it knows happened under it, reported or discovered.
@@ -21924,6 +21968,37 @@ export interface components {
             /** Sky */
             sky: string;
         };
+        /**
+         * RpgScenePicture
+         * @description The painting of the scene ``key`` names: where it stands, the picture shown meanwhile and why the last failed.
+         */
+        RpgScenePicture: {
+            /** Can Paint */
+            can_paint: boolean;
+            /** Key */
+            key: string;
+            /** Ok */
+            ok: boolean;
+            /** Picture */
+            picture: string;
+            /** Reason */
+            reason: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "queued" | "painting" | "ready" | "failed";
+        };
+        /**
+         * RpgScenePictureRequest
+         * @description ``guide_asset_id``: the scene's drawing, uploaded as an image reference; ``key``: the scene it was drawn from.
+         */
+        RpgScenePictureRequest: {
+            /** Guide Asset Id */
+            guide_asset_id: string;
+            /** Key */
+            key: string;
+        };
         /** RpgScheduleCampaignMaterializationRequestBody */
         RpgScheduleCampaignMaterializationRequestBody: {
             /** Current Location Id */
@@ -22449,8 +22524,17 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** RpgTitleCard */
+        /**
+         * RpgTitleCard
+         * @description ``picture``: the asset of the scene's painting, "" while it is only drawn. ``can_paint``: whether one can be asked
+         *     for. ``painting``: one waits or is being painted.
+         */
         RpgTitleCard: {
+            /**
+             * Can Paint
+             * @default false
+             */
+            can_paint: boolean;
             /** Companions */
             companions: components["schemas"]["RpgTitleFigure"][];
             /** Day */
@@ -22464,8 +22548,18 @@ export interface components {
             last_played: string;
             /** Level */
             level: number;
+            /**
+             * Painting
+             * @default false
+             */
+            painting: boolean;
             /** Part Of Day */
             part_of_day: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
             /** Place */
             place: string;
             /** Place Id */
@@ -32286,6 +32380,108 @@ export interface operations {
             };
         };
     };
+    rpg_scene_picture_api_rpg_title__campaign_id__picture_get: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgScenePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_paint_scene_api_rpg_title__campaign_id__picture_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgScenePictureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgScenePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_remove_scene_picture_api_rpg_title__campaign_id__picture_delete: {
+        parameters: {
+            query: {
+                key: string;
+                waiting_only?: boolean;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgScenePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_title_recap_api_rpg_title__campaign_id__recap_get: {
         parameters: {
             query?: never;
@@ -35971,6 +36167,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgAuthoringTopicMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    image_model_status_api_image_generation_model_status_get: {
+        parameters: {
+            query?: {
+                provider?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageModelStatusResponse"];
                 };
             };
             /** @description Validation Error */

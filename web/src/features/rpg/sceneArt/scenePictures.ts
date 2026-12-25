@@ -41,10 +41,16 @@ export async function sceneThumb(view: SceneView): Promise<string> {
   return url;
 }
 
+/** What the painter follows: the drawn place without what stands nearest, which stays drawn in front of the painting. */
+export function guideDrawings(view: SceneView): string[] {
+  const drawing = drawScene(view);
+  return LAYERS.filter((name) => name !== 'near').map((name) => drawing[name]());
+}
+
 async function pictureOf(drawings: readonly string[], width: number): Promise<string> {
   if (!canRasterize()) return markupUrl(drawings[0]);
   try {
-    return URL.createObjectURL(await rasterize(drawings, width));
+    return URL.createObjectURL(await rasterize(drawings, { width }));
   } catch {
     return markupUrl(drawings[0]);  // heavier to move, but the same drawing
   }

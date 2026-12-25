@@ -29,6 +29,7 @@ def title_screen(campaign_id: str = "", *, database: PostgresDatabase | None = N
     """The player's state and cards. ``campaign_id`` is a campaign the browser remembers: ``remembered`` is its card, or
     None unless it is this workspace's and active. ``quick_start`` is what the page of ready-made heroes shows."""
     from app.apps.rpg.genesis.worlds.builtin_worlds import quick_start_page
+    from app.apps.rpg.session.title.pictures import with_pictures
 
     database, context = reach(database)
     rows, days_kept = _rows(database, context, status="active", limit=CARDS_SHOWN)
@@ -39,8 +40,9 @@ def title_screen(campaign_id: str = "", *, database: PostgresDatabase | None = N
     if not rows:
         rows, days_kept = _rows(database, context, status="archived", limit=CARDS_SHOWN)
         state = ONLY_DELETED if rows else FIRST_VISIT
-    cards = {row["id"]: _shown(database, context, row, days_kept if state == ONLY_DELETED else None)
+    shown = {row["id"]: _shown(database, context, row, days_kept if state == ONLY_DELETED else None)
              for row in (*rows, *((remembered,) if remembered else ()))}
+    cards = with_pictures(shown.values(), database=database) if state == RETURNING else shown
     return {"ok": True, "state": state, "quick_start": quick_start_page(), "cards": [cards[row["id"]] for row in rows],
             "remembered": cards[remembered["id"]] if remembered else None}
 

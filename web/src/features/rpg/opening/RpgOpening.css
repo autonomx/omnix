@@ -85,6 +85,18 @@
     background: radial-gradient(ellipse 50% 60% at 50% 0, #ffe7a8, #d6a64c 55%, rgb(214 166 76 / 0) 72%); clip-path: ellipse(50% 32% at 50% 26%);
   }
 
+  /* Under the corner it is opened from, and beside the words: the scene it speaks of stays in sight. */
+  .rpg-opening-top { position: relative; z-index: 2; }
+  .rpg-opening-picture {
+    position: absolute; top: calc(100% + 8px); right: 0; box-sizing: border-box; width: min(430px, 100%); padding: 16px 20px 18px;
+    border: 1px solid #c79a4a; border-radius: 4px; background: #0e1228; box-shadow: 0 18px 34px rgb(0 0 0 / .7);
+  }
+  .rpg-opening-picture > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .rpg-opening-picture h2 { font-size: 21px; font-weight: 700; color: #f6cf74; }
+  .rpg-opening-picture > header .rpg-opening-link { justify-content: center; min-width: 44px; font-size: 26px; }
+  .rpg-opening-picture p { margin-bottom: 14px; font-size: 17px; overflow-wrap: anywhere; }
+  .rpg-opening-picture .rpg-opening-problem { margin-top: 0; }
+
   .rpg-opening-front { width: min(620px, 100%); margin-block: auto; }
   .rpg-opening-hero { display: flex; align-items: center; gap: 24px; margin-bottom: 20px; }
   .rpg-opening-hero > div { min-width: 0; flex: 1; }
@@ -226,6 +238,8 @@
     .rpg-opening-top, .rpg-opening-top nav { gap: 2px; }
     .rpg-opening-top.has-back nav { flex: 1; justify-content: space-between; }
     .rpg-opening-top .rpg-opening-link { padding-inline: 8px; white-space: nowrap; }
+    .rpg-opening-top.has-more { flex-wrap: wrap; }
+    .rpg-opening-top.has-more nav { flex: 1; justify-content: space-between; }
     .rpg-opening-front { margin-block: 0; }
     .rpg-opening-hero { gap: 14px; margin-bottom: 12px; }
     .rpg-opening-hero strong { font-size: 21px; }

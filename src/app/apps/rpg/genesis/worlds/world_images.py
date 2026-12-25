@@ -331,7 +331,7 @@ def _upsert_targets(
 upsert_world_image_targets = _upsert_targets
 
 
-def _job_asset_id(job: Any) -> str | None:
+def job_asset_id(job: Any) -> str | None:
     for ref in getattr(job, "output_refs", ()) or ():
         if not isinstance(ref, Mapping):
             continue
@@ -342,7 +342,8 @@ def _job_asset_id(job: Any) -> str | None:
 
 
 def sync_world_image_jobs(work: Any, context: Any, world_id: str) -> None:
-    """Each of the world's targets (its own and its campaigns') brought up to its latest job's state."""
+    """Each of the world's targets (its own and its campaigns', but no painted scene) brought up to
+    its latest job's state."""
     _sync_jobs(work, context, world_id)
 
 
@@ -351,7 +352,7 @@ def _sync_jobs(work: Any, context: Any, world_id: str) -> None:
     rows = work.connection.execute(
         "SELECT target_id, source_content_hash, latest_job_id, active_asset_id "
         "FROM omnix_rpg_world_image_targets WHERE workspace_id = %s "
-        "AND world_id = %s AND latest_job_id IS NOT NULL",
+        "AND world_id = %s AND latest_job_id IS NOT NULL AND target_type <> 'scene'",
         (context.workspace_id, world_id),
     ).fetchall()
     for target_id, source_hash, job_id, active_asset_id in rows:
@@ -359,7 +360,7 @@ def _sync_jobs(work: Any, context: Any, world_id: str) -> None:
         if job is None:
             continue
         job_status = _status(job.status)
-        asset_id = _job_asset_id(job)
+        asset_id = job_asset_id(job)
         mapped = {
             "queued": "queued",
             "running": "generating",
@@ -605,7 +606,7 @@ def update_world_image_target(
         latest_asset = active_asset_id
         if review_state == "approved" and not latest_asset and row[0]:
             job = default_job_store().get_job(str(row[0]))
-            latest_asset = _job_asset_id(job) if job is not None else None
+            latest_asset = job_asset_id(job) if job is not None else None
             if not latest_asset:
                 raise ValueError(f"world_image_target_has_no_completed_asset:{target_id}")
         status = "rejected" if review_state == "rejected" else "ready" if latest_asset else None

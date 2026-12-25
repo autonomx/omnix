@@ -12,6 +12,8 @@ only the quick start makes a campaign.
 - ``GET /api/rpg/title/worlds`` and ``GET /api/rpg/title/worlds/{world_id}/openings``: what *New campaign* asks. Looking
   installs nothing; ``POST /api/rpg/title/worlds/{world_id}/ready`` installs the starter world for a hero of one's own,
   and names the opening's scenario in this workspace.
+- ``GET``, ``POST`` and ``DELETE /api/rpg/title/{campaign_id}/picture``: the painting of one of a campaign's scenes, named
+  by its key. Only ``POST``, the player's press, makes a job (2.6); nothing here asks the image service.
 """
 from __future__ import annotations
 
@@ -45,6 +47,9 @@ class RpgScene(BaseModel):
 
 
 class RpgTitleCard(BaseModel):
+    """``picture``: the asset of the scene's painting, "" while it is only drawn. ``can_paint``: whether one can be asked
+    for. ``painting``: one waits or is being painted."""
+
     model_config = ConfigDict(extra="ignore")
 
     id: str
@@ -62,6 +67,9 @@ class RpgTitleCard(BaseModel):
     part_of_day: str
     scene: RpgScene
     days_left: int | None = None
+    picture: str = ""
+    can_paint: bool = False
+    painting: bool = False
 
 
 class RpgReadyHero(BaseModel):
@@ -213,6 +221,32 @@ class RpgTitleRecapResponse(BaseModel):
     recap: str
 
 
+class RpgScenePicture(BaseModel):
+    """The painting of the scene ``key`` names: where it stands, the picture shown meanwhile and why the last failed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    key: str
+    state: Literal["none", "queued", "painting", "ready", "failed"]
+    picture: str
+    can_paint: bool
+    reason: str
+
+
+class RpgScenePictureRequest(BaseModel):
+    """``guide_asset_id``: the scene's drawing, uploaded as an image reference; ``key``: the scene it was drawn from."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str = Field(min_length=1, max_length=400)
+    guide_asset_id: str = Field(min_length=1, max_length=300)
+
+
+_NOT_PAINTED: Mapping[str, str] = {
+    "scene_changed": "The story has moved on since this scene was drawn.",
+    "cannot_paint": "This campaign's scenes can't be painted here.",
+}
 _REFUSED: Mapping[str, tuple[int, str]] = {
     "unknown_hero": (404, "There is no such hero."),
     "unknown_opening": (404, "This opening isn't there any more."),
@@ -220,6 +254,10 @@ _REFUSED: Mapping[str, tuple[int, str]] = {
     "deleted": (410, "You have deleted this campaign since. Begin again for a new one."),
     "failed": (500, "The story couldn't be started. Nothing was kept of it."),
 }
+
+
+def _not_painted(refused: Any) -> HTTPException:
+    return HTTPException(status_code=409, detail={"code": refused.reason, "message": _NOT_PAINTED[refused.reason]})
 
 
 def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
@@ -287,6 +325,33 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
             return {"ok": True, "campaign_id": campaign_id, "recap": recap(campaign_id)}
         except KeyError as error:
             raise HTTPException(status_code=404, detail="There is no such campaign.") from error
+
+    @router.get("/api/rpg/title/{campaign_id}/picture", response_model=RpgScenePicture, tags=["rpg"])
+    def rpg_scene_picture(campaign_id: str, key: str = Query(min_length=1, max_length=400)) -> dict[str, Any]:
+        from app.apps.rpg.session.title.pictures import picture
+
+        return {"ok": True, **picture(campaign_id, key)}
+
+    @router.post("/api/rpg/title/{campaign_id}/picture", response_model=RpgScenePicture, tags=["rpg"])
+    def rpg_paint_scene(campaign_id: str, request: RpgScenePictureRequest) -> dict[str, Any]:
+        from app.apps.rpg.session.title.pictures import PaintingRefused, paint
+
+        try:
+            return {"ok": True, **paint(campaign_id, request.key, request.guide_asset_id)}
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail="There is no such campaign.") from error
+        except PaintingRefused as refused:
+            raise _not_painted(refused) from refused
+
+    @router.delete("/api/rpg/title/{campaign_id}/picture", response_model=RpgScenePicture, tags=["rpg"])
+    def rpg_remove_scene_picture(campaign_id: str, key: str = Query(min_length=1, max_length=400),
+                                 waiting_only: bool = False) -> dict[str, Any]:
+        from app.apps.rpg.session.title.pictures import PaintingRefused, remove
+
+        try:
+            return {"ok": True, **remove(campaign_id, key, waiting_only=waiting_only)}
+        except PaintingRefused as refused:
+            raise _not_painted(refused) from refused
 
     @router.post("/api/rpg/quick-start", response_model=RpgQuickStartResponse, tags=["rpg"])
     def rpg_quick_start(request: RpgQuickStartRequest) -> dict[str, Any]:

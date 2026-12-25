@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { drawScene } from './drawScene';
 import { LAYERS } from './layers';
 import { fallingIn } from './weather';
-import { sceneKey, sceneViewIn, sceneViewOf, type SceneView } from './sceneView';
+import { guideDrawings } from './scenePictures';
+import { pictureKeyOf, sceneKey, sceneViewIn, sceneViewOf, type SceneView } from './sceneView';
 
 /** Every word the campaign's card can say (`rules/places/scenery.py`). */
 const GROUNDS = ['room', 'street', 'road', 'fields', 'forest', 'jungle', 'hills', 'mountain', 'snow', 'volcanic', 'swamp',
@@ -55,6 +56,18 @@ describe('the drawn scenes', () => {
     const scene = { ground: 'room', light: 'lamplight', sky: 'none', season: 'none' };
     expect(sceneViewIn({ scene: { place_id: 'inn', style: 'cyber', scene } })).toEqual({ ...scene, style: 'cyber', seed: 'inn' });
     for (const session of [undefined, {}, { scene: {} }, { scene: { scene: { ground: 'room' } } }]) expect(sceneViewIn(session)).toBeUndefined();
+  });
+
+  it('names a painting after the place, its hour and its season, as the server does', () => {
+    const mill = { ...base, seed: 'loc:mill', light: 'day', style: 'village' };
+    expect(pictureKeyOf(mill)).toBe('loc:mill|street|day|summer|');  // `picture_key` in `session/title/pictures.py`
+    expect(pictureKeyOf({ ...mill, sky: 'storm' })).toBe(pictureKeyOf(mill));
+    expect(pictureKeyOf({ ...mill, style: 'cyber' })).toBe('loc:mill|street|day|summer|cyber');
+  });
+
+  it('gives the painter all but what stands nearest', () => {
+    const drawing = drawn(base);
+    expect(guideDrawings(base)).toEqual(LAYERS.flatMap((name, index) => (name === 'near' ? [] : [drawing[index]])));
   });
 
   it('draws every sky and season, a word it doesn\'t know included', () => {

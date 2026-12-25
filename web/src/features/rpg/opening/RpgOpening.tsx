@@ -14,6 +14,8 @@ import { entryOf } from './openingWords';
 import { RpgAllCampaigns } from './RpgAllCampaigns';
 import { RpgFirstVisit } from './RpgFirstVisit';
 import { RpgTitlePage } from './RpgTitlePage';
+import { shownCards } from './shownCards';
+import { stopWaitingPictures } from './useScenePicture';
 import './RpgOpening.css';
 
 const RpgWorldsPage = lazy(() => import('./RpgWorldsPage').then((module) => ({ default: module.RpgWorldsPage })));
@@ -74,9 +76,11 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
     setVisit((last) => ({ number: last.number + 1, campaignId }));
   }, []);
 
+  const cardsShown = useRef<RpgTitleCard[]>([]);
   const enter = useCallback(async (campaign: RpgCampaignEntry, { behindScene }: { behindScene: boolean }) => {
     attempt.current += 1;
     const mine = attempt.current;
+    stopWaitingPictures(queryClient, cardsShown.current);
     setFailure('');
     setIsLookingUp(true);
     // When it was last played decides whether the world catches up (the resume turn). A campaign that comes from
@@ -102,10 +106,11 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
     } catch (error) {
       if (attempt.current === mine) goToTitle(entry.id, rpgPlayerMessage(error, 'The game could not be loaded.'));
     }
-  }, [goToTitle]);
+  }, [goToTitle, queryClient]);
 
   // Coming back within ten minutes: the campaign, if the title route says it is this player's and still there.
   const { data: titleData, isError: titleFailed } = title;
+  useEffect(() => { if (titleData) cardsShown.current = shownCards(titleData); }, [titleData]);
   useEffect(() => {
     if (!wanted || entered) return;
     if (titleFailed) goToTitleQuietly();
@@ -165,6 +170,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
     return (
       <RpgAllCampaigns
         view={front ? sceneViewOf(front) : INN_AT_NIGHT}
+        picture={front?.picture}
         onBack={() => goToTitle(frontId)}
         onEnterCampaign={enterFromElsewhere}
         onNewCampaign={() => setPage('new')}

@@ -5,7 +5,7 @@ import { sceneViewOf } from '../sceneArt/sceneView';
 import { tiltHandlers } from './useTilt';
 
 /** A saved campaign as a picture: the place where its hero stands, and the hero in front of the frame. */
-export function CampaignCard({ card, isFront, onChoose }: { card: RpgTitleCard; isFront: boolean; onChoose: () => void }) {
+export function CampaignCard({ card, picture = card.picture, isFront, onChoose }: { card: RpgTitleCard; picture?: string; isFront: boolean; onChoose: () => void }) {
   const look = personLookOf(card.hero?.look);
   const name = card.hero?.name || card.title;
   const where = [card.place, card.level > 0 ? `Lv ${card.level}` : ''].filter(Boolean).join(' · ');
@@ -17,7 +17,7 @@ export function CampaignCard({ card, isFront, onChoose }: { card: RpgTitleCard; 
       onClick={onChoose}
       {...tiltHandlers}
     >
-      <span className="rpg-opening-plate" aria-hidden="true"><SceneThumb view={sceneViewOf(card)} /></span>
+      <span className="rpg-opening-plate" aria-hidden="true"><SceneThumb view={sceneViewOf(card)} picture={picture} /></span>
       <span className="rpg-opening-inner-line" aria-hidden="true" />
       {look ? (
         <span className="rpg-opening-bust" aria-hidden="true">

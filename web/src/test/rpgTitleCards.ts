@@ -18,6 +18,9 @@ export function titleCard(id: string, changes: Partial<RpgTitleCard> = {}): RpgT
     part_of_day: 'evening',
     scene: { ground: 'room', light: 'night', sky: 'clear', season: 'summer' },
     days_left: null,
+    picture: '',
+    can_paint: false,
+    painting: false,
     ...changes,
   };
 }

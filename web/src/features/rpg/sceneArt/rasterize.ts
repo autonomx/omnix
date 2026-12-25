@@ -5,11 +5,18 @@ export const canRasterize = () => typeof URL.createObjectURL === 'function' && t
 
 export const markupUrl = (markup: string) => `data:image/svg+xml,${encodeURIComponent(markup)}`;
 
-/** Drawings laid over each other as one picture of that width. */
-export async function rasterize(drawings: readonly string[], width: number, type: 'image/webp' | 'image/png' = 'image/webp'): Promise<Blob> {
+interface PictureSize {
+  width: number;
+  /** Left out: the drawing's own shape. Another shape is filled, and what hangs over is cut off evenly. */
+  height?: number;
+  type?: 'image/webp' | 'image/png';
+}
+
+/** Drawings laid over each other as one picture. */
+export async function rasterize(drawings: readonly string[], { width, height, type = 'image/webp' }: PictureSize): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = width;
-  canvas.height = Math.round((width * HEIGHT) / WIDTH);
+  canvas.height = height ?? Math.round((width * HEIGHT) / WIDTH);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('This browser has no canvas.');
   for (const drawing of drawings) {
@@ -18,7 +25,9 @@ export async function rasterize(drawings: readonly string[], width: number, type
       const image = new Image();
       image.src = url;
       await image.decode();
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const scale = Math.max(canvas.width / image.width, canvas.height / image.height);
+      const [across, down] = [image.width * scale, image.height * scale];
+      context.drawImage(image, (canvas.width - across) / 2, (canvas.height - down) / 2, across, down);
     } finally {
       URL.revokeObjectURL(url);
     }

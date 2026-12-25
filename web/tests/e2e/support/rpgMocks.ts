@@ -109,7 +109,7 @@ const HERO_LOOK = {
 const DEMO_CARD: RpgTitleCard = {
   id: SESSION_ID, title: 'Glimmerdeep Pass', last_played: '2026-12-18T00:00:00Z', turns: 2, level: 14, readable: true, style: '',
   hero: { name: 'Kaelen', look: HERO_LOOK }, companions: [], place_id: 'place:pass', place: 'Glimmerdeep Pass', day: 4,
-  part_of_day: 'evening', scene: { ground: 'street', light: 'dusk', sky: 'clear', season: 'summer' }, days_left: null,
+  part_of_day: 'evening', scene: { ground: 'street', light: 'dusk', sky: 'clear', season: 'summer' }, days_left: null, picture: '', can_paint: false, painting: false,
 };
 
 const hero = (id: string, name: string, what: string, outfit: string, sentence: string) => (

@@ -10,10 +10,10 @@ import { OpeningIcon } from './openingIcons';
 import { OpeningTop } from './OpeningTop';
 import { placeLine, playedLine } from './openingWords';
 import { RaisedButton } from './RaisedButton';
+import { ScenePicture } from './ScenePicture';
+import { shownCards } from './shownCards';
 import { peopleOf } from './titlePeople';
-
-/** The one in front and up to four others (opening-screen.md, 1.1). */
-const CARDS_SHOWN = 5;
+import { useScenePicture } from './useScenePicture';
 
 export interface RpgTitlePageProps {
   answer: RpgTitleResponse | undefined;
@@ -32,14 +32,6 @@ export interface RpgTitlePageProps {
   onRestored: (card: RpgTitleCard) => void;
   onRetry: () => void;
   onWorlds: () => void;
-}
-
-/** The answer's cards. A remembered campaign that isn't among the newest stands with them, in front. */
-function shownCards(answer: RpgTitleResponse | undefined): RpgTitleCard[] {
-  const cards = answer?.cards ?? [];
-  const remembered = answer?.remembered;
-  if (!remembered || cards.some((card) => card.id === remembered.id)) return cards;
-  return [remembered, ...cards].slice(0, CARDS_SHOWN);
 }
 
 export function RpgTitlePage({
@@ -63,16 +55,20 @@ export function RpgTitlePage({
   }, [hasFront]);
 
   const isBusy = stage !== 'front';
+  const [showsPicture, setShowsPicture] = useState(false);
+  const picture = useScenePicture(front, { isLookedAt: showsPicture, onSceneChanged: onRetry });
   const look = personLookOf(front?.hero?.look);
   const people = useMemo(() => peopleOf(front), [front]);
   const view = front ? sceneViewOf(front) : INN_AT_NIGHT;
   const problem = failure || error;
   return (
     <section className={`rpg-opening is-${stage}`} data-own-theme aria-label="Omnix RPG title screen" aria-busy={isBusy}>
-      <DrawnScene view={view} people={people} isEntering={isBusy} />
+      <DrawnScene view={view} people={people} isEntering={isBusy} picture={picture.asset} />
       <div className="rpg-opening-shade" aria-hidden="true" />
       <div className="rpg-opening-content">
-        <OpeningTop disabled={isBusy} onWorlds={onWorlds} />
+        <OpeningTop disabled={isBusy} onWorlds={onWorlds}>
+          {picture.canPaint ? <ScenePicture picture={picture} isOpen={showsPicture && !isBusy} disabled={isBusy} onOpen={setShowsPicture} /> : null}
+        </OpeningTop>
         <section className="rpg-opening-front" aria-live="polite">
           <h1>{front?.title || 'Omnix RPG'}</h1>
           <span className="rpg-opening-curve" aria-hidden="true" />
@@ -124,7 +120,7 @@ export function RpgTitlePage({
             </header>
             <div className="rpg-opening-row">
               {cards.map((card) => (
-                <CampaignCard key={card.id} card={card} isFront={card.id === front?.id} onChoose={() => { if (!isBusy) onChooseFront(card); }} />
+                <CampaignCard key={card.id} card={card} picture={card.id === front?.id ? picture.asset : card.picture} isFront={card.id === front?.id} onChoose={() => { if (!isBusy) onChooseFront(card); }} />
               ))}
               <button type="button" className="rpg-opening-tile" disabled={isBusy} onClick={onQuickStart}>
                 <OpeningIcon name="quick" size={34} /> Quick start

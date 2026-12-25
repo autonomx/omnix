@@ -27,7 +27,7 @@ import './RpgVisualAssets.css';
 import './RpgOutcomeFacts.css';
 import './RpgStoryScene.css';
 
-const DrawnScene = lazy(async () => ({ default: (await import('./sceneArt/DrawnScene')).DrawnScene }));
+const PlayedScene = lazy(async () => ({ default: (await import('./sceneArt/PlayedScene')).PlayedScene }));
 
 interface RpgStorySceneProps {
   children: ReactNode;
@@ -120,7 +120,7 @@ export function RpgStoryScene({ children, developerTools = false, onRoll, placeS
 
   return (
     <section className={`rpg-card rpg-story-card${stage ? ' has-stage' : ''}`} aria-labelledby="rpg-story-scene-title">
-      {scene && !stage ? <div className="rpg-story-place"><Suspense fallback={null}><DrawnScene view={scene} /></Suspense></div> : null}
+      {scene && !stage ? <div className="rpg-story-place"><Suspense fallback={null}><PlayedScene campaignId={selectedSessionSummary.id} view={scene} /></Suspense></div> : null}
       <div className="rpg-story-heading">
         <h1 id="rpg-story-scene-title">{selectedSessionSummary.location}</h1>
         {timeLabel ? <p className="rpg-story-time">{timeLabel}</p> : null}
