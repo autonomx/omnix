@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "policy_digest": "67d932f6cf506f89aa2dc9773701bdb5a3c0f5991ac9b4f2e497567176f68789",
+  "policy_digest": "a090e612eeeda6cdb5d2ad10192c6791e3822189753de8d18d885969805cb3b1",
   "rules": [
     "AL001",
     "AL002",
@@ -24,7 +24,9 @@
     "AL020",
     "AL021",
     "AL022",
-    "AL023"
+    "AL023",
+    "AL024",
+    "AL025"
   ],
   "schema_version": 1,
   "scope": "tracked_nonvendor_production_python_and_migrations",
@@ -62,8 +64,8 @@
       "count": 2,
       "fingerprint": "gold",
       "lines": [
-        65,
-        65
+        62,
+        62
       ],
       "path": "src/app/apps/rpg/narration/campaign_journal_runtime.py",
       "rule": "AL022"
@@ -132,7 +134,7 @@
       "count": 1,
       "fingerprint": "copper",
       "lines": [
-        203
+        204
       ],
       "path": "src/app/apps/rpg/narration/narrative_engine/writer.py",
       "rule": "AL022"
@@ -141,7 +143,7 @@
       "count": 1,
       "fingerprint": "gold",
       "lines": [
-        203
+        204
       ],
       "path": "src/app/apps/rpg/narration/narrative_engine/writer.py",
       "rule": "AL022"
@@ -150,7 +152,7 @@
       "count": 1,
       "fingerprint": "silver",
       "lines": [
-        203
+        204
       ],
       "path": "src/app/apps/rpg/narration/narrative_engine/writer.py",
       "rule": "AL022"
@@ -177,8 +179,8 @@
       "count": 2,
       "fingerprint": "copper",
       "lines": [
-        155,
-        240
+        152,
+        237
       ],
       "path": "src/app/apps/rpg/rules/inventions.py",
       "rule": "AL022"
@@ -187,7 +189,7 @@
       "count": 1,
       "fingerprint": "copper",
       "lines": [
-        510
+        506
       ],
       "path": "src/app/apps/rpg/rules/player/tree.py",
       "rule": "AL022"
@@ -206,10 +208,2220 @@
       "count": 1,
       "fingerprint": "silver",
       "lines": [
-        113
+        114
       ],
       "path": "src/app/apps/rpg/session/new_game.py",
       "rule": "AL022"
+    },
+    {
+      "count": 1,
+      "fingerprint": "arc<->life_stories",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/arc/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "arc<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/arc/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "arc<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/arc/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "aspirations<->dialogue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/aspirations/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "aspirations<->economy",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/aspirations/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "aspirations<->health",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/aspirations/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "aspirations<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/aspirations/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "aspirations<->undertakings",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/aspirations/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "belief<->crime",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/belief/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "belief<->dialogue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/belief/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "belief<->economy",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/belief/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "belief<->party",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/belief/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "belief<->player",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/belief/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "belief<->politics",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/belief/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "belief<->word",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/belief/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "brokers<->crime",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "brokers<->dialogue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "brokers<->economy",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "brokers<->party",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "brokers<->player",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "brokers<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "character<->dialogue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/character/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "character<->party",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/character/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "character<->undertakings",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/character/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "combat<->crime",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/combat/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "combat<->dialogue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/combat/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "combat<->economy",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/combat/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "combat<->health",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/combat/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "combat<->interactions",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/combat/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "combat<->nature",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/combat/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "combat<->party",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/combat/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "combat<->player",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/combat/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "combat<->powers",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/combat/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "conduct<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/conduct/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crafts<->economy",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crafts/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crafts<->interactions",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crafts/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crafts<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crafts/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crafts<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crafts/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->dialogue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->economy",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->interactions",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->intrigue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->politics",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->powers",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->social",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->undertakings",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime<->word",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/crime/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->economy",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->family",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->health",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->intrigue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->party",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->politics",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->powers",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->undertakings",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue<->word",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/dialogue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->health",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->interactions",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->intrigue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->nature",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->party",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->player",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->politics",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->powers",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->undertakings",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy<->word",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/economy/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family<->health",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/family/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family<->intrigue",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/family/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family<->party",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/family/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/family/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family<->politics",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/family/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "health<->interactions",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/health/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "health<->party",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/health/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "health<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/health/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "health<->politics",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/health/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "health<->social",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/health/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "health<->undertakings",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/health/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "health<->word",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/health/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "interactions<->powers",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/interactions/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "interactions<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/interactions/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "intrigue<->party",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "intrigue<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "intrigue<->politics",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "intrigue<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "intrigue<->undertakings",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "intrigue<->word",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "life_stories<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/life_stories/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "life_stories<->social",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/life_stories/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "life_stories<->undertakings",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/life_stories/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "nature<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/nature/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "party<->places",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/party/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "party<->player",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/party/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "party<->powers",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/party/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "party<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/party/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "places<->politics",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/places/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "places<->word",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/places/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "player<->powers",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/player/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "player<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/player/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "politics<->quest",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/politics/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "politics<->word",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/politics/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest<->social",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/quest/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest<->word",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/quest/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "social<->undertakings",
+      "lines": [
+        1
+      ],
+      "path": "src/app/apps/rpg/rules/social/",
+      "rule": "AL024"
+    },
+    {
+      "count": 1,
+      "fingerprint": "lines._band",
+      "lines": [
+        27
+      ],
+      "path": "src/app/apps/rpg/genesis/forge/world_forge_travel.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.layer_checks._ID",
+      "lines": [
+        15
+      ],
+      "path": "src/app/apps/rpg/genesis/worlds/find_checks.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.layer_checks._ID",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/genesis/worlds/story_checks.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._held",
+      "lines": [
+        83
+      ],
+      "path": "src/app/apps/rpg/narration/game_master/area_call.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._known_names",
+      "lines": [
+        94
+      ],
+      "path": "src/app/apps/rpg/narration/game_master/area_call.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "designs._materials",
+      "lines": [
+        63
+      ],
+      "path": "src/app/apps/rpg/narration/game_master/creature_call.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._campaign",
+      "lines": [
+        86
+      ],
+      "path": "src/app/apps/rpg/narration/game_master/creature_call.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._known_names",
+      "lines": [
+        137
+      ],
+      "path": "src/app/apps/rpg/narration/game_master/creature_call.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._READERS",
+      "lines": [
+        35
+      ],
+      "path": "src/app/apps/rpg/rules/ambient_talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._Topic",
+      "lines": [
+        35
+      ],
+      "path": "src/app/apps/rpg/rules/ambient_talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._log_row",
+      "lines": [
+        35
+      ],
+      "path": "src/app/apps/rpg/rules/ambient_talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._move_at",
+      "lines": [
+        35
+      ],
+      "path": "src/app/apps/rpg/rules/ambient_talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._named_in",
+      "lines": [
+        35
+      ],
+      "path": "src/app/apps/rpg/rules/ambient_talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._pair_topic",
+      "lines": [
+        35
+      ],
+      "path": "src/app/apps/rpg/rules/ambient_talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._private",
+      "lines": [
+        35
+      ],
+      "path": "src/app/apps/rpg/rules/ambient_talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._reputation",
+      "lines": [
+        35
+      ],
+      "path": "src/app/apps/rpg/rules/ambient_talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._roll",
+      "lines": [
+        35
+      ],
+      "path": "src/app/apps/rpg/rules/ambient_talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 2,
+      "fingerprint": "quest.story._LOCAL_FACT",
+      "lines": [
+        82,
+        87
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._Package",
+      "lines": [
+        56
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._Refused",
+      "lines": [
+        51
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._campaign",
+      "lines": [
+        633
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._endings",
+      "lines": [
+        684
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._endings_reachable",
+      "lines": [
+        322
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._entries",
+      "lines": [
+        648
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._knowledge",
+      "lines": [
+        683
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._opposition",
+      "lines": [
+        656
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._rules_reveal_dropped",
+      "lines": [
+        651
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 2,
+      "fingerprint": "quest.story._secret_free",
+      "lines": [
+        719,
+        722
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._slug",
+      "lines": [
+        633
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._stages",
+      "lines": [
+        651
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 22,
+      "fingerprint": "quest.story._text",
+      "lines": [
+        117,
+        379,
+        629,
+        645,
+        679,
+        698,
+        700,
+        708,
+        712,
+        712,
+        717,
+        759,
+        760,
+        777,
+        778,
+        778,
+        850,
+        855,
+        867,
+        871,
+        871,
+        894
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 6,
+      "fingerprint": "quest.story._texts",
+      "lines": [
+        713,
+        714,
+        714,
+        715,
+        718,
+        720
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 2,
+      "fingerprint": "quest.story._value",
+      "lines": [
+        111,
+        502
+      ],
+      "path": "src/app/apps/rpg/rules/arc/acts.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._Package",
+      "lines": [
+        111
+      ],
+      "path": "src/app/apps/rpg/rules/arc/choices.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 3,
+      "fingerprint": "quest.story._Refused",
+      "lines": [
+        105,
+        110,
+        112
+      ],
+      "path": "src/app/apps/rpg/rules/arc/choices.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._secret_free",
+      "lines": [
+        111
+      ],
+      "path": "src/app/apps/rpg/rules/arc/choices.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 2,
+      "fingerprint": "quest.story._text",
+      "lines": [
+        101,
+        116
+      ],
+      "path": "src/app/apps/rpg/rules/arc/choices.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._texts",
+      "lines": [
+        111
+      ],
+      "path": "src/app/apps/rpg/rules/arc/choices.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._LOCAL_FACT",
+      "lines": [
+        241
+      ],
+      "path": "src/app/apps/rpg/rules/arc/clock.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._Package",
+      "lines": [
+        248
+      ],
+      "path": "src/app/apps/rpg/rules/arc/clock.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 8,
+      "fingerprint": "quest.story._Refused",
+      "lines": [
+        255,
+        260,
+        262,
+        270,
+        274,
+        276,
+        282,
+        283
+      ],
+      "path": "src/app/apps/rpg/rules/arc/clock.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._act_effect",
+      "lines": [
+        272
+      ],
+      "path": "src/app/apps/rpg/rules/arc/clock.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._secret_free",
+      "lines": [
+        280
+      ],
+      "path": "src/app/apps/rpg/rules/arc/clock.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 2,
+      "fingerprint": "quest.story._text",
+      "lines": [
+        239,
+        264
+      ],
+      "path": "src/app/apps/rpg/rules/arc/clock.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._texts",
+      "lines": [
+        279
+      ],
+      "path": "src/app/apps/rpg/rules/arc/clock.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 3,
+      "fingerprint": "quest.story._Refused",
+      "lines": [
+        239,
+        244,
+        245
+      ],
+      "path": "src/app/apps/rpg/rules/arc/growth.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._slug",
+      "lines": [
+        194
+      ],
+      "path": "src/app/apps/rpg/rules/arc/growth.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._text",
+      "lines": [
+        247
+      ],
+      "path": "src/app/apps/rpg/rules/arc/growth.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "quest.story._texts",
+      "lines": [
+        105
+      ],
+      "path": "src/app/apps/rpg/rules/arc/growth.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "politics.effective._nearest",
+      "lines": [
+        48
+      ],
+      "path": "src/app/apps/rpg/rules/belief/law.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy.hauling._GIVERS",
+      "lines": [
+        245
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/jobs.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "player.requests._STORY_LIMIT",
+      "lines": [
+        340
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/jobs.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "player.requests._active_stories",
+      "lines": [
+        306
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/jobs.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "player.requests._quests",
+      "lines": [
+        306
+      ],
+      "path": "src/app/apps/rpg/rules/brokers/jobs.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy.trade._paid_to",
+      "lines": [
+        169
+      ],
+      "path": "src/app/apps/rpg/rules/crafts/apart.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy.trade._paid_to",
+      "lines": [
+        97
+      ],
+      "path": "src/app/apps/rpg/rules/crafts/improving.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy.trade._paid_to",
+      "lines": [
+        325
+      ],
+      "path": "src/app/apps/rpg/rules/crafts/making.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy.trade._paid_to",
+      "lines": [
+        103
+      ],
+      "path": "src/app/apps/rpg/rules/crafts/orders.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy.trade._providers_here",
+      "lines": [
+        103
+      ],
+      "path": "src/app/apps/rpg/rules/crafts/orders.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "routines._schedules",
+      "lines": [
+        62
+      ],
+      "path": "src/app/apps/rpg/rules/crime/notice.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 3,
+      "fingerprint": "routines._step",
+      "lines": [
+        63,
+        80,
+        82
+      ],
+      "path": "src/app/apps/rpg/rules/crime/notice.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "routines._schedules",
+      "lines": [
+        45
+      ],
+      "path": "src/app/apps/rpg/rules/crime/places.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy.credit._sell_to_market",
+      "lines": [
+        502
+      ],
+      "path": "src/app/apps/rpg/rules/crime/record.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy.trade._offers",
+      "lines": [
+        179
+      ],
+      "path": "src/app/apps/rpg/rules/crime/steal.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "economy.trade._providers_here",
+      "lines": [
+        179
+      ],
+      "path": "src/app/apps/rpg/rules/crime/steal.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ecology._living_here",
+      "lines": [
+        78
+      ],
+      "path": "src/app/apps/rpg/rules/designs.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "pressures._UNIQUE",
+      "lines": [
+        130
+      ],
+      "path": "src/app/apps/rpg/rules/ecology.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "routines._stepped",
+      "lines": [
+        107
+      ],
+      "path": "src/app/apps/rpg/rules/economy/early.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "pressures._pressure_region",
+      "lines": [
+        264
+      ],
+      "path": "src/app/apps/rpg/rules/economy/events.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "pressures._pressures",
+      "lines": [
+        262
+      ],
+      "path": "src/app/apps/rpg/rules/economy/events.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "pressures._runtime",
+      "lines": [
+        259
+      ],
+      "path": "src/app/apps/rpg/rules/economy/events.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "pressures._severity",
+      "lines": [
+        267
+      ],
+      "path": "src/app/apps/rpg/rules/economy/events.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "politics.government._trust",
+      "lines": [
+        96
+      ],
+      "path": "src/app/apps/rpg/rules/family/matches.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "pressures._pressures",
+      "lines": [
+        63
+      ],
+      "path": "src/app/apps/rpg/rules/health/asked.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "pressures._runtime",
+      "lines": [
+        63
+      ],
+      "path": "src/app/apps/rpg/rules/health/asked.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family.claims._ENDS",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/health/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family.claims._SENTENCE",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/health/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family.claims._counts",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/health/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue.plan._facts",
+      "lines": [
+        141
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime.places._covers",
+      "lines": [
+        70
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/doors.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 3,
+      "fingerprint": "crime.steal._committed",
+      "lines": [
+        230,
+        272,
+        308
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/free_ways.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._named_in",
+      "lines": [
+        95
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/overhearing.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "ambient_talk_topics._people_named",
+      "lines": [
+        95
+      ],
+      "path": "src/app/apps/rpg/rules/intrigue/overhearing.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "fact_claims._CLAUSE",
+      "lines": [
+        19
+      ],
+      "path": "src/app/apps/rpg/rules/leisure_claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "fact_claims._SENTENCE",
+      "lines": [
+        19
+      ],
+      "path": "src/app/apps/rpg/rules/leisure_claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "fact_claims._SPOKEN",
+      "lines": [
+        19
+      ],
+      "path": "src/app/apps/rpg/rules/leisure_claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "fact_claims._hedged",
+      "lines": [
+        19
+      ],
+      "path": "src/app/apps/rpg/rules/leisure_claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "undertakings.troubles._meal",
+      "lines": [
+        86
+      ],
+      "path": "src/app/apps/rpg/rules/life_stories/road.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "undertakings.troubles._week",
+      "lines": [
+        102
+      ],
+      "path": "src/app/apps/rpg/rules/life_stories/road.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "survival._world_item",
+      "lines": [
+        50
+      ],
+      "path": "src/app/apps/rpg/rules/nature/animal_food.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family.claims._SENTENCE",
+      "lines": [
+        15
+      ],
+      "path": "src/app/apps/rpg/rules/nature/animal_told.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family.claims._counts",
+      "lines": [
+        15
+      ],
+      "path": "src/app/apps/rpg/rules/nature/animal_told.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "health.treat._spent",
+      "lines": [
+        357
+      ],
+      "path": "src/app/apps/rpg/rules/nature/animals.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family.claims._SENTENCE",
+      "lines": [
+        14
+      ],
+      "path": "src/app/apps/rpg/rules/nature/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "family.claims._counts",
+      "lines": [
+        14
+      ],
+      "path": "src/app/apps/rpg/rules/nature/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 2,
+      "fingerprint": "ecology._land",
+      "lines": [
+        56,
+        63
+      ],
+      "path": "src/app/apps/rpg/rules/nature/land.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._known_names",
+      "lines": [
+        173
+      ],
+      "path": "src/app/apps/rpg/rules/nature/situations.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "dialogue.disposition._favour",
+      "lines": [
+        192
+      ],
+      "path": "src/app/apps/rpg/rules/party/join.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "routines._step",
+      "lines": [
+        84
+      ],
+      "path": "src/app/apps/rpg/rules/party/join.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "fact_claims._CLAUSE",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/places/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "fact_claims._SENTENCE",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/places/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "fact_claims._SPOKEN",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/places/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "fact_claims._hedged",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/places/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "fact_claims._named",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/places/claims.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "routines._schedules",
+      "lines": [
+        152
+      ],
+      "path": "src/app/apps/rpg/rules/places/condition.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "routines._schedules",
+      "lines": [
+        25
+      ],
+      "path": "src/app/apps/rpg/rules/places/talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 2,
+      "fingerprint": "economy.routes._creature_pressures",
+      "lines": [
+        145,
+        176
+      ],
+      "path": "src/app/apps/rpg/rules/politics/issues.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._known_names",
+      "lines": [
+        498
+      ],
+      "path": "src/app/apps/rpg/rules/population.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "crime.steal._committed",
+      "lines": [
+        219
+      ],
+      "path": "src/app/apps/rpg/rules/powers/wards.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._creature",
+      "lines": [
+        501
+      ],
+      "path": "src/app/apps/rpg/rules/quest/story_package.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._flat",
+      "lines": [
+        424
+      ],
+      "path": "src/app/apps/rpg/rules/quest/story_package.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._item",
+      "lines": [
+        499
+      ],
+      "path": "src/app/apps/rpg/rules/quest/story_package.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._known_names",
+      "lines": [
+        106
+      ],
+      "path": "src/app/apps/rpg/rules/quest/story_package.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._person",
+      "lines": [
+        494
+      ],
+      "path": "src/app/apps/rpg/rules/quest/story_package.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "inventions._place",
+      "lines": [
+        488
+      ],
+      "path": "src/app/apps/rpg/rules/quest/story_package.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "meeting_places._serves",
+      "lines": [
+        167
+      ],
+      "path": "src/app/apps/rpg/rules/social/meetings.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "undertakings.steps._taken_hours",
+      "lines": [
+        107
+      ],
+      "path": "src/app/apps/rpg/rules/social/meetings.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "acquaintance._sleeps_in",
+      "lines": [
+        76
+      ],
+      "path": "src/app/apps/rpg/rules/social/ties.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "meeting_places._serves",
+      "lines": [
+        45
+      ],
+      "path": "src/app/apps/rpg/rules/social/together.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "survival_body._exposure",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/survival.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "survival_body._member_activity",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/survival.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "survival_body._setting",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/survival.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "survival_body._whole",
+      "lines": [
+        17
+      ],
+      "path": "src/app/apps/rpg/rules/survival.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "meeting_places._serves",
+      "lines": [
+        60
+      ],
+      "path": "src/app/apps/rpg/rules/undertakings/kinds/employment.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "acquaintance._sleeps_in",
+      "lines": [
+        24
+      ],
+      "path": "src/app/apps/rpg/rules/undertakings/kinds/talk.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "population._offer",
+      "lines": [
+        213
+      ],
+      "path": "src/app/apps/rpg/rules/wayside.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "wayside_cards._level",
+      "lines": [
+        38
+      ],
+      "path": "src/app/apps/rpg/rules/wayside.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "wayside_cards._lives_here",
+      "lines": [
+        38
+      ],
+      "path": "src/app/apps/rpg/rules/wayside.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "wayside_cards._name",
+      "lines": [
+        38
+      ],
+      "path": "src/app/apps/rpg/rules/wayside.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "wayside_cards._people",
+      "lines": [
+        38
+      ],
+      "path": "src/app/apps/rpg/rules/wayside.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 2,
+      "fingerprint": "inventions._known_names",
+      "lines": [
+        102,
+        144
+      ],
+      "path": "src/app/apps/rpg/rules/wayside_cards.py",
+      "rule": "AL025"
+    },
+    {
+      "count": 2,
+      "fingerprint": "rest._room",
+      "lines": [
+        699,
+        925
+      ],
+      "path": "src/app/apps/rpg/session/turn/passage_ride.py",
+      "rule": "AL025"
     }
   ]
 }

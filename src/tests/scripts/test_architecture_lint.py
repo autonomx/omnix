@@ -63,6 +63,10 @@ CASES = [
     ("AL021", {APP + "apps/rpg/rules/economy/a.py": "SELLER = 'Bran'"}),
     ("AL022", {APP + "apps/rpg/rules/quest/b.py": "PAID = 'ten gold for it'"}),
     ("AL023", {APP + "apps/rpg/genesis/worlds/a.py": "def work():\n    from app.providers.service import get_provider\n    return get_provider('x')"}),
+    ("AL024", {APP + "apps/rpg/rules/crime/a.py": "from app.apps.rpg.rules.party import b",
+               APP + "apps/rpg/rules/party/b.py": "def work():\n    from app.apps.rpg.rules.crime import a"}),
+    ("AL025", {APP + "apps/rpg/session/turn/a.py": "from app.apps.rpg.rules.crime.b import _seen",
+               APP + "apps/rpg/rules/crime/b.py": "def _seen(): ..."}),
     ("AL016", {APP + "platform/chat/a.py": "SQL = 'SELECT id FROM omnix_rpg_turns'", lint.MIGRATIONS + "0001_platform.sql": "CREATE TABLE omnix_rpg_turns (id int);", "resources/architecture/historical-table-owners.json": '{"tables": {"omnix_rpg_turns": {"owner": "rpg", "created_by": "0001_platform"}}}'}),
 ]
 
@@ -603,6 +607,26 @@ def test_world_content_counts_strings_that_name_the_world_outside_docstrings_and
     code = '"""Bran keeps the tavern (a docstring may say so)."""\nPLACE = "loc_tavern"\nWHO = "Branwen"\n'
     assert names({APP + "apps/rpg/world/a.py": code}) == ["loc_tavern"]  # a whole name, not part of one
     assert names({APP + "apps/rpg/genesis/worlds/a.py": code}) == []  # worlds are made outside the engine contexts
+
+
+def test_rule_packages_keep_their_private_names_and_their_direction():
+    def found(sources):
+        return sorted((entry["rule"], entry["fingerprint"]) for entry in report(sources)["violations"]
+                      if entry["rule"] in {"AL024", "AL025"})
+
+    rules_at = APP + "apps/rpg/rules/"
+    held = {rules_at + "crime/a.py": "def _seen(): ...\ndef seen(): ...\n", rules_at + "dice.py": "def _die(): ...\n"}
+    # A package's own modules share its private names; one direction between two packages is no cycle, and a single
+    # module at the top of rules is no package.
+    assert found({**held, rules_at + "crime/b.py": "from .a import _seen",
+                  rules_at + "party/b.py": "from app.apps.rpg.rules.crime.a import seen"}) == []
+    assert found({**held, rules_at + "crime/b.py": "from app.apps.rpg.rules import dice",
+                  rules_at + "dice.py": "from app.apps.rpg.rules.crime import b"}) == []
+    # From outside, by name or through the module, under any alias.
+    assert found({**held, rules_at + "party/b.py": "from app.apps.rpg.rules.crime.a import _seen as seen"}) == [
+        ("AL025", "crime.a._seen")]
+    assert found({**held, APP + "apps/rpg/edge/c.py": "from app.apps.rpg.rules import dice as d\nd._die()"}) == [
+        ("AL025", "dice._die")]
 
 
 def _acquisitions(sources):

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
 from pathlib import Path, PurePosixPath
 import re
@@ -111,6 +112,7 @@ def top_package(module: str) -> str:
     return ".".join(parts[:3] if ".".join(parts[:2]) in TIER_FOLDERS and len(parts) > 2 else parts[:2])
 
 
+@lru_cache(maxsize=None)
 def module_name(path: str) -> str:
     parts = PurePosixPath(path).with_suffix("").parts
     if parts and parts[0] == "src":
@@ -205,6 +207,7 @@ def literal_string(node: ast.AST) -> str | None:
     return None
 
 
+@lru_cache(maxsize=None)
 def is_test(path: str) -> bool:
     parts = PurePosixPath(path).parts
     return "tests" in parts or "test" in parts or bool(re.search(r"(?:^|[./])test_|\.(?:test|spec)\.", path))
@@ -283,6 +286,8 @@ class SourceAnalysis:
         self.modules = {module_name(path): path for path in self.trees if path.startswith("src/")}
         self._bindings: dict[str, PythonBindings] = {}
         self._units: dict[str, ModuleUnit] | None = None
+        self._layers: dict[str, tuple[str, str] | None] = {}
+        self._import_edges: dict[bool, dict[str, set[str]]] = {}
 
     def feature_dependencies(self) -> dict[str, tuple[str, frozenset[str], str | None]]:
         """Read package feature ids, declared dependencies and tiers without imports."""
@@ -372,6 +377,11 @@ class SourceAnalysis:
 
     def layer_of(self, module: str) -> tuple[str, str] | None:
         """The layer and owning unit of a module: a listed layer, a declared tier, or a transitional owner."""
+        if module not in self._layers:
+            self._layers[module] = self._find_layer(module)
+        return self._layers[module]
+
+    def _find_layer(self, module: str) -> tuple[str, str] | None:
         layers = self.config.get("layers", {})
         tier_layers = {layer["tier"]: name for name, layer in layers.items() if "tier" in layer}
         units = self.module_units()
@@ -541,6 +551,12 @@ class SourceAnalysis:
         return self._bindings[path]
 
     def import_edges(self, *, module_level: bool = False) -> dict[str, set[str]]:
+        """Each module's imports. Several rules ask, so they are read once; callers do not change them."""
+        if module_level not in self._import_edges:
+            self._import_edges[module_level] = self._read_import_edges(module_level=module_level)
+        return self._import_edges[module_level]
+
+    def _read_import_edges(self, *, module_level: bool) -> dict[str, set[str]]:
         edges: dict[str, set[str]] = {name: set() for name in self.modules}
         for name, path in self.modules.items():
             for node, _ in scoped_nodes(self.trees[path], descend_functions=not module_level):
@@ -579,6 +595,7 @@ class SourceAnalysis:
         result = []
         owners = self.config.get("owners", {})
         units = self.module_units()
+        rpg_core = self.config.get("rpg_core", {})
         unit_paths = {"src/" + package.replace(".", "/") + "/feature.py": package for package in units}
         for path, tree in self.trees.items():
             if not is_production(path, self.config):
@@ -590,6 +607,8 @@ class SourceAnalysis:
             patches: set[ast.AST] = set()
             # A command-line program prints its output; that is not logging (AL008).
             cli_program = cli_module(path, tree)
+            core = (any(package_prefix(module_name(path), prefix) for prefix in rpg_core.get("packages", []))
+                    and not any(package_prefix(module_name(path), prefix) for prefix in rpg_core.get("exclude", [])))
 
             def add(rule: str, node: ast.AST, subject: str, scope: str) -> None:
                 result.append(Violation(rule, path, f"{scope or '<module>'}:{subject}", getattr(node, "lineno", 1)))
@@ -653,9 +672,6 @@ class SourceAnalysis:
                     if call_name.split(".")[-1] in {"local_tenant_context", "bootstrap_local_tenant"}:
                         if not path.startswith("src/app/security/") and relative not in owners.get("tenant_bootstrap", []) and "/cli/" not in path and not path.endswith("/__main__.py"):
                             add("AL012", node, call_name, scope)
-                    rpg_core = self.config.get("rpg_core", {})
-                    core = (any(package_prefix(module_name(path), prefix) for prefix in rpg_core.get("packages", []))
-                            and not any(package_prefix(module_name(path), prefix) for prefix in rpg_core.get("exclude", [])))
                     unseeded = call_name == "random.Random" and not node.args and not any(item.arg in {"x", "seed"} for item in node.keywords)
                     if core and (unseeded or call_name.startswith("random.") and call_name != "random.Random"
                                  or call_name in {"time.time", "datetime.now", "datetime.utcnow", "datetime.datetime.now", "datetime.datetime.utcnow", "uuid.uuid4"}):

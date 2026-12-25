@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import Counter
+import gc
 import hashlib
 import json
 import os
@@ -15,12 +16,12 @@ import sys
 import tempfile
 
 from architecture_analysis import (
-    AnalysisError, SourceAnalysis, Violation, is_production, load_layers, module_name, top_package,
-    tracked_sources,
+    AnalysisError, SourceAnalysis, Violation, import_aliases, import_target, is_production, load_layers, module_name,
+    qualified_name, top_package, tracked_sources,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-RULES = tuple(f"AL{number:03}" for number in range(1, 24))
+RULES = tuple(f"AL{number:03}" for number in range(1, 26))
 MIGRATIONS = "src/app/persistence/migrations/"
 RETIRED_MIGRATIONS = "src/app/persistence/retired/"
 REGISTRY = "resources/architecture/migration-checksums.json"
@@ -416,6 +417,59 @@ def rpg_provider_acquisition_violations(analysis: SourceAnalysis) -> list[Violat
     return violations
 
 
+_RULES_PACKAGE = "app.apps.rpg.rules"
+
+
+def _rule_unit(module: str) -> str:
+    """The rule package, or the single rule module, a module of ``rules`` belongs to; "" for any other module."""
+    if not module.startswith(_RULES_PACKAGE + "."):
+        return ""
+    return module.removeprefix(_RULES_PACKAGE + ".").split(".")[0]
+
+
+def rpg_rule_package_violations(analysis: SourceAnalysis) -> list[Violation]:
+    """Two rules on the packages under ``rules`` (docs/architecture/RPG_ARCHITECTURE_REVIEW_2026-12-25.md, pattern F).
+
+    AL024: two rule packages that import each other, at any scope. A pair counts once; single modules at the top of
+    ``rules`` are not packages and do not count.
+    AL025: a private name (``_name``) of a rule package or module used outside it, per module and name. A package's
+    own modules may share theirs. What others need gets a public name."""
+    packages = {_rule_unit(module) for module in analysis.modules if module.count(".") > _RULES_PACKAGE.count(".") + 1}
+    packages.discard("")
+    edges: dict[str, set[str]] = {}
+    for source, targets in analysis.import_edges().items():
+        unit = _rule_unit(source)
+        if unit in packages:
+            edges.setdefault(unit, set()).update(
+                {_rule_unit(target) for target in targets} & packages - {unit})
+    violations = [Violation("AL024", f"src/{_RULES_PACKAGE.replace('.', '/')}/{first}/", f"{first}<->{second}", 1)
+                  for first, seconds in sorted(edges.items()) for second in sorted(seconds)
+                  if first < second and first in edges.get(second, set())]
+
+    def private_owner(name: str) -> str:
+        """The rule unit a dotted name is private to; "" when it is public or no rule's."""
+        module, _, last = name.rpartition(".")
+        if not last.startswith("_") or last.startswith("__") or module not in analysis.modules:
+            return ""
+        return _rule_unit(module)
+
+    for path, tree in analysis.trees.items():
+        if not module_name(path).startswith(RPG_PACKAGE + ".") or not is_production(path, analysis.config):
+            continue
+        own, aliases = _rule_unit(module_name(path)), import_aliases(tree, path)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                base = import_target(node, path)
+                names = [f"{base}.{item.name}" for item in node.names]
+            elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):
+                names = [qualified_name(node, aliases)]
+            else:
+                continue
+            violations.extend(Violation("AL025", path, name.removeprefix(_RULES_PACKAGE + "."), node.lineno)
+                              for name in names if private_owner(name) not in ("", own))
+    return violations
+
+
 def cycle_violations(analysis: SourceAnalysis) -> list[Violation]:
     # The metric counts reciprocal package pairs. Lint additionally rejects
     # longer module-level package cycles, whose edges may use different modules.
@@ -470,14 +524,26 @@ def cycle_violations(analysis: SourceAnalysis) -> list[Violation]:
                   key=lambda item: (item.path, item.fingerprint))
 
 
+def _violations(analysis: SourceAnalysis, sources: dict[str, str], protected: dict[str, str]) -> list[Violation]:
+    return (analysis.violations() + cycle_violations(analysis) + reciprocal_violations(analysis)
+            + rpg_context_violations(analysis) + rpg_turn_path_violations(analysis)
+            + rpg_world_content_violations(analysis) + rpg_coin_word_violations(analysis)
+            + rpg_provider_acquisition_violations(analysis)
+            + rpg_rule_package_violations(analysis)
+            + analysis.table_ownership_violations()
+            + migration_violations(sources, protected))
+
+
 def measure(sources: dict[str, str], config: dict, protected: dict[str, str]) -> dict:
-    analysis = SourceAnalysis(sources, config)
-    violations = (analysis.violations() + cycle_violations(analysis) + reciprocal_violations(analysis)
-                  + rpg_context_violations(analysis) + rpg_turn_path_violations(analysis)
-                  + rpg_world_content_violations(analysis) + rpg_coin_word_violations(analysis)
-                  + rpg_provider_acquisition_violations(analysis)
-                  + analysis.table_ownership_violations()
-                  + migration_violations(sources, protected))
+    # The syntax trees live until the end: millions of nodes the collector would otherwise walk again and again.
+    collecting = gc.isenabled()
+    gc.disable()
+    try:
+        analysis = SourceAnalysis(sources, config)
+        violations = _violations(analysis, sources, protected)
+    finally:
+        if collecting:
+            gc.enable()
     counts = Counter((item.rule, item.path, item.fingerprint) for item in violations)
     lines = {}
     for item in violations:
