@@ -93,8 +93,8 @@
       "docs/rpg/current-state.md"
     ],
     "counts": {
-      "nodes": 58,
-      "edges": 171,
+      "nodes": 59,
+      "edges": 177,
       "flows": 13
     }
   },
@@ -182,7 +182,7 @@
       "id": "web_media",
       "label": "Media studios",
       "layer": "client",
-      "summary": "Storyteller, Audiobook, Podcast, Voice, Voice Cloning, STT, Image Generation, Dubbing workspaces. Job progress is polled (Audiobook: react-query refetchInterval 3-5 s; Image Generation: 1.5 s while a job is active). Image Generation also listens to /events, through its own EventSource, to invalidate its job and asset queries. Storyteller follows its story job on the shared /events stream (useJobEventRefresh: job.running shows writing..., job.completed shows the page) and polls once a second only while that stream is closed (useStoryJob.ts). Podcast's live avatars speak the preview through the Chat workspace's TTS socket and portrait link (assistant workspace/character-speech-player.ts, portrait/CharacterStage.tsx; avatar socket ?character_id=).",
+      "summary": "Storyteller, Audiobook, Podcast, Voice, Voice Cloning, STT, Image Generation, Dubbing workspaces, and the Music Studio (hidden until released). Job progress is polled (Audiobook: react-query refetchInterval 3-5 s; Image Generation: 1.5 s while a job is active). Image Generation also listens to /events, through its own EventSource, to invalidate its job and asset queries. Storyteller follows its story job on the shared /events stream (useJobEventRefresh: job.running shows writing..., job.completed shows the page) and polls once a second only while that stream is closed (useStoryJob.ts). Podcast's live avatars speak the preview through the Chat workspace's TTS socket and portrait link (assistant workspace/character-speech-player.ts, portrait/CharacterStage.tsx; avatar socket ?character_id=).",
       "paths": [
         "web/src/features/storyteller/",
         "web/src/features/audiobook/",
@@ -191,7 +191,8 @@
         "web/src/features/voice-cloning/",
         "web/src/features/stt/",
         "web/src/features/image-generation/",
-        "web/src/features/dubbing/"
+        "web/src/features/dubbing/",
+        "web/src/features/music/"
       ]
     },
     {
@@ -566,6 +567,34 @@
       ],
       "tests": [
         "src/tests/research/"
+      ]
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "layer": "platform",
+      "summary": "Music Studio, still being built: it runs only where OMNIX_FEATURES names it (runtime/feature_catalog.py UNRELEASED_FEATURES), and never on the cloud. A request (/api/music/requests: write, redo, continue, intro, cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and need the person's confirmation of their rights, which is kept.",
+      "paths": [
+        "src/app/platform/music/"
+      ],
+      "feature_id": "music",
+      "key_files": [
+        "src/app/platform/music/takes.py",
+        "src/app/platform/music/service.py",
+        "src/app/platform/music/repository.py",
+        "src/app/platform/music/splice.py",
+        "src/app/platform/music/engines.py"
+      ],
+      "invariants": [
+        "A take's row says what was submitted; its job never decides what to make",
+        "Only a kept take becomes a version",
+        "An upload is not used before its rights are confirmed"
+      ],
+      "tests": [
+        "src/tests/music/"
+      ],
+      "docs": [
+        "docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"
       ]
     },
     {
@@ -1445,6 +1474,13 @@
       "label": "runs job handlers"
     },
     {
+      "id": "worker->music:calls",
+      "from": "worker",
+      "to": "music",
+      "kind": "calls",
+      "label": "runs job handlers"
+    },
+    {
       "id": "worker->story:calls",
       "from": "worker",
       "to": "story",
@@ -1583,6 +1619,27 @@
       "to": "jobs",
       "kind": "calls",
       "label": "clone/design jobs"
+    },
+    {
+      "id": "music->jobs:calls",
+      "from": "music",
+      "to": "jobs",
+      "kind": "calls",
+      "label": "take, import and check jobs"
+    },
+    {
+      "id": "music->assets:calls",
+      "from": "music",
+      "to": "assets",
+      "kind": "calls",
+      "label": "store songs and takes"
+    },
+    {
+      "id": "music->voice:calls",
+      "from": "music",
+      "to": "voice",
+      "kind": "calls",
+      "label": "loudness normalising"
     },
     {
       "id": "image->image_svc:http",
@@ -2089,6 +2146,13 @@
       "label": "mounts feature routers"
     },
     {
+      "id": "gateway->music:mounts",
+      "from": "gateway",
+      "to": "music",
+      "kind": "mounts",
+      "label": "mounts feature routers"
+    },
+    {
       "id": "audiobook->voice:uses",
       "from": "audiobook",
       "to": "voice",
@@ -2339,6 +2403,13 @@
       "to": "voice",
       "kind": "uses",
       "label": "uses in src/app/apps/dubbing/feature.py"
+    },
+    {
+      "id": "music->voice:uses",
+      "from": "music",
+      "to": "voice",
+      "kind": "uses",
+      "label": "uses in src/app/platform/music/feature.py"
     }
   ],
   "flows": [
@@ -4011,6 +4082,7 @@
     "src/app/platform/companion_activity/": "companion_activity",
     "src/app/platform/image/": "image",
     "src/app/platform/live_voice/": "live_voice",
+    "src/app/platform/music/": "music",
     "src/app/platform/research/": "research",
     "src/app/platform/research/outbound_web.py": "public_web",
     "src/app/platform/voice/": "voice",
@@ -4041,6 +4113,7 @@
     "web/src/features/audiobook/": "web_media",
     "web/src/features/dubbing/": "web_media",
     "web/src/features/image-generation/": "web_media",
+    "web/src/features/music/": "web_media",
     "web/src/features/platform/": "web_platform",
     "web/src/features/podcast/": "web_media",
     "web/src/features/rpg/": "web_rpg",

@@ -1,0 +1,306 @@
+"""What other modules may import from Music (ADR-0016): its DTOs and the engine port.
+
+Positions and lengths are whole samples at 48 kHz, so that an edit can promise to leave the rest unchanged.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from datetime import datetime
+from pathlib import Path
+from typing import Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict, Field
+
+SAMPLE_RATE = 48_000
+CHANNELS = 2
+BLOCK_SAMPLES = 1_920  # the engine works in blocks of 40 ms
+
+EngineOperation = Literal["create", "redo", "continue", "intro", "cover", "add_track", "analyze"]
+Operation = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "analyze", "layer"]
+VersionKind = Literal["create", "redo", "continue", "intro", "cover", "trim", "upload", "layer", "mix"]
+TimeSource = Literal["", "hand", "suggested", "confirmed"]
+RegionSource = Literal["hand", "suggested", "confirmed"]
+TakeState = Literal["waiting", "making", "ready", "failed", "cancelled", "expired"]
+LengthLimits = tuple[int, int]
+
+
+def samples(seconds: float) -> int:
+    return round(seconds * SAMPLE_RATE)
+
+
+def seconds(count: int) -> float:
+    return count / SAMPLE_RATE
+
+
+class LyricLine(BaseModel):
+    """One sung line. ``start_sample`` and ``end_sample`` are both set or both empty."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    section: str = ""
+    text: str
+    start_sample: int | None = None
+    end_sample: int | None = None
+    time_source: TimeSource = ""
+
+    @property
+    def timed(self) -> bool:
+        return self.start_sample is not None and self.end_sample is not None
+
+
+class Region(BaseModel):
+    """A named, timed part of a version, such as "chorus 1"."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    label: str
+    start_sample: int
+    end_sample: int
+    source: RegionSource = "hand"
+    confidence: float | None = None
+
+
+class RightsRecord(BaseModel):
+    """Who confirmed the rights to an uploaded recording, and with which words."""
+
+    id: str
+    confirmed_by: str
+    confirmed_at: datetime
+    wording: str
+    covers: list[str] = Field(default_factory=list)
+    file_name: str = ""
+    file_sha256: str = ""
+
+
+class MusicProject(BaseModel):
+    id: str
+    name: str
+    created_at: datetime
+    songs: int = 0
+
+
+class MusicVersion(BaseModel):
+    """One version of a song. Only its label, line times and regions can change after it is made."""
+
+    id: str
+    song_id: str
+    parent_version_id: str | None = None
+    number: int
+    kind: VersionKind
+    label: str = ""
+    style: str = ""
+    language: str = ""
+    instrumental: bool = False
+    lyrics: list[LyricLine] = Field(default_factory=list)
+    regions: list[Region] = Field(default_factory=list)
+    tempo: float | None = None
+    musical_key: str = ""
+    time_signature: str = ""
+    length_samples: int
+    audio_asset_id: str | None = None
+    audio_url: str | None = None
+    audio_bytes: int = 0
+    engine: dict[str, object] = Field(default_factory=dict)
+    seed: int | None = None
+    rights: RightsRecord | None = None
+    deleted: bool = False
+    created_at: datetime
+
+
+class MusicSong(BaseModel):
+    id: str
+    project_id: str | None = None
+    title: str
+    current_version_id: str | None = None
+    favourite: bool = False
+    binned: bool = False
+    revision: int
+    versions: int = 0
+    length_samples: int = 0
+    style: str = ""
+    audio_url: str | None = None
+    audio_bytes: int = 0
+    created_at: datetime
+    updated_at: datetime
+
+
+class Analysis(BaseModel):
+    """What the engine heard in a recording: suggestions, until the owner accepts them."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    lyrics: str = ""
+    language: str = ""
+    tempo: float | None = None
+    musical_key: str = ""
+    time_signature: str = ""
+
+
+class MusicTake(BaseModel):
+    id: str
+    request_id: str
+    number: int
+    seed: int
+    job_id: str = ""
+    state: TakeState
+    stage: str = ""
+    progress: float = 0.0
+    error_code: str = ""
+    error_message: str = ""
+    audio_url: str | None = None
+    length_samples: int = 0
+    replaced_start: int | None = None
+    replaced_end: int | None = None
+    version_id: str | None = None
+    # How many takes are made before this one, itself included; empty when it isn't waiting.
+    queue_place: int | None = None
+    analysis: Analysis | None = None
+    created_at: datetime
+
+
+class MusicRequest(BaseModel):
+    id: str
+    operation: Operation
+    song_id: str | None = None
+    source_version_id: str | None = None
+    project_id: str | None = None
+    title: str = ""
+    inputs: dict[str, object] = Field(default_factory=dict)
+    takes: list[MusicTake] = Field(default_factory=list)
+    created_at: datetime
+
+
+class EngineInfo(BaseModel):
+    """What an engine can do. The web shows only what the selected engine supports."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    label: str
+    operations: tuple[EngineOperation, ...]
+    longest_seconds: int
+    shortest_part_seconds: float = 3.0
+    longest_part_seconds: float = 90.0
+    timing: bool = False
+    languages: tuple[str, ...] = ()
+    style_limit: int = 512
+    lyrics_limit: int = 4_096
+    licence: str = ""
+    licence_notes: tuple[str, ...] = ()
+    credit: str = ""
+
+
+class EngineRun(BaseModel):
+    """One take, as the engine is asked for it. ``key`` is the request and the take number: a second start with
+    the same key is the same run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    operation: EngineOperation
+    seed: int = 0
+    style: str = ""
+    lyrics: str = ""
+    language: str = ""
+    instrumental: bool = False
+    tempo: float | None = None
+    musical_key: str = ""
+    time_signature: str = ""
+    length_samples: int = Field(default=0, ge=0)
+    # The part the engine remakes, in whole blocks of the padded source.
+    working_start: int = Field(default=0, ge=0)
+    working_end: int = Field(default=0, ge=0)
+    difference: float = Field(default=1.0, ge=0.0, le=1.0)
+    cover_strength: float = Field(default=0.6, ge=0.0, le=1.0)
+    track: str = ""
+
+
+class LineTime(BaseModel):
+    """When the engine sang one line, counted from the start of its output. ``index`` is the line in the text sent."""
+
+    index: int
+    start_sample: int
+    end_sample: int
+    confidence: float = 0.0
+
+
+class RunResult(BaseModel):
+    """What came back with a finished run besides its sound."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    length_samples: int = 0
+    sample_rate: int = SAMPLE_RATE
+    style_used: str = ""
+    lyrics: str = ""
+    language: str = ""
+    tempo: float | None = None
+    musical_key: str = ""
+    time_signature: str = ""
+    line_times: list[LineTime] = Field(default_factory=list)
+    engine: dict[str, object] = Field(default_factory=dict)
+
+
+RunState = Literal["running", "done", "failed", "ended", "missing"]
+
+
+class RunStatus(BaseModel):
+    """A run as the engine sees it. ``ended`` was stopped for a call or by a restart and may be started again;
+    ``failed`` may not."""
+
+    key: str
+    state: RunState
+    stage: str = ""
+    progress: float = 0.0
+    code: str = ""
+    message: str = ""
+    result: RunResult | None = None
+
+
+EngineState = Literal["off", "empty", "waiting", "holding", "loading", "ready", "making", "leaving", "restoring"]
+
+
+class EngineHealth(BaseModel):
+    """Where the engine stands. ``turn`` numbers the time it has the GPU; a start with an old number is refused."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    state: EngineState = "off"
+    engine: str = ""
+    turn: int = 0
+    run_key: str = ""
+    reason: str = ""
+    message: str = ""
+    memory: Mapping[str, float] = Field(default_factory=dict)
+
+
+class EngineNotReady(RuntimeError):
+    """The engine isn't loaded, or the turn this start belongs to is over. The take goes back to waiting."""
+
+
+class EngineUnavailable(RuntimeError):
+    """The music service can't be reached."""
+
+
+class MusicEngine(Protocol):
+    """An engine that makes takes. No model code is behind this in the gateway or the workers."""
+
+    def health(self) -> EngineHealth: ...
+
+    def start(self, run: EngineRun, source: Path | None, *, turn: int) -> RunStatus:
+        """Start a run, or return the one that already has this key. Raises ``EngineNotReady``."""
+        ...
+
+    def run(self, key: str) -> RunStatus: ...
+
+    def fetch(self, key: str, to: Path) -> None:
+        """Write the finished run's sound to ``to``."""
+        ...
+
+    def collected(self, key: str) -> None:
+        """The take is stored; the engine may drop its copy."""
+        ...
+
+    def cancel(self, key: str) -> None: ...

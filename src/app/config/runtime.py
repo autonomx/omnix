@@ -155,6 +155,8 @@ class RuntimeConfig:
     image: ServiceEndpoint | None = None
     # Voice Studio's audio service: isolation, enhancement, watermarking (Phase 4).
     audio: ServiceEndpoint | None = None
+    # The Music Studio's service, which holds the GPU only while songs are made.
+    music: ServiceEndpoint | None = None
     use_remote_tts: bool = False
     tts_model_owner: str | None = None
     api_replica_origins: tuple[str, ...] = ()
@@ -295,6 +297,7 @@ class RuntimeConfig:
             raise ValueError("Explicit local TTS policy contradicts gateway topology")
         return cls(
             gateway_role=role, tts=tts, stt=endpoint("stt"), image=endpoint("image"), audio=endpoint("audio"),
+            music=endpoint("music"),
             use_remote_tts=remote,
             tts_model_owner=permit_settings.tts_model_owner,
             api_replica_origins=tuple(value.strip() for value in env.get("OMNIX_GATEWAY_API_ORIGINS", "").split(",") if value.strip()),
@@ -323,7 +326,7 @@ class RuntimeConfig:
 
     def worker_discovery_environment(self) -> dict[str, str]:
         env = dict(self.worker_environment)
-        for name in ('tts', 'stt', 'image', 'audio'):
+        for name in ('tts', 'stt', 'image', 'audio', 'music'):
             endpoint = getattr(self, name)
             if endpoint is not None:
                 env[f'OMNIX_{name.upper()}_URL'] = endpoint.url

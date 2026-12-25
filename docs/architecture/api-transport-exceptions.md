@@ -36,6 +36,8 @@ HTTP routes below transfer file bytes or redirect the browser. Their OpenAPI res
 | `src/app/apps/story/routes.py` | POST | `/api/story/projects/{project_id}/speech-audio` | A story sentence's PCM16 audio, streamed as it is synthesized (the shared platform speech service) |
 | `src/app/apps/story/routes.py` | GET | `/api/story/projects/{project_id}/export/{export_format}` | The story as an EPUB, DOCX or PDF book, downloaded as a named file |
 | `src/app/apps/audiobook/routes.py` | DELETE | `/api/audiobook/projects/{project_id}` | 204 No Content |
+| `src/app/platform/music/routes.py` | DELETE | `/api/music/projects/{project_id}` | 204 No Content |
+| `src/app/platform/music/routes.py` | DELETE | `/api/music/requests/{request_id}` | 204 No Content |
 | `src/app/apps/character_interactions/routes.py` | DELETE | `/api/memory-owners/{owner_id}/records/{memory_id}` | 204 No Content |
 | `src/app/apps/character_interactions/routes.py` | POST | `/api/memory-owners/{owner_id}/suggestions/{candidate_id}/reject` | 204 No Content |
 | `src/app/apps/audiobook/routes.py` | GET | `/api/audiobook/projects/{project_id}/source/download` | Source file bytes; format-specific media type |

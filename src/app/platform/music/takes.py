@@ -1,0 +1,422 @@
+"""Asking for music: requests, their takes, one durable job for each take, and keeping a take as a version."""
+from __future__ import annotations
+
+import logging
+import secrets
+from collections.abc import Iterable
+from datetime import datetime, timezone
+from pathlib import Path
+
+from pydantic import BaseModel, TypeAdapter
+
+from app.jobs.models import CancelJobRequest, CreateJobRequest, JobRecord, JobStatus, ResourceClass
+from app.jobs.store import default_job_store
+from app.persistence.tenant import TenantContext
+
+from . import files, recipes
+from .audio import Waveform
+from .contracts import Analysis, MusicRequest, MusicTake, MusicVersion
+from .engines import selected_engine
+from .inputs import (
+    RIGHTS_COVER,
+    RIGHTS_WORDING,
+    AnalyzeSong,
+    CreateSong,
+    EditRequest,
+    StoredInput,
+    TrimSong,
+    UploadInput,
+)
+from .repository import PostgresMusicRepository, Row
+from .service import (
+    Database,
+    MusicConflict,
+    MusicNotFound,
+    SongDetail,
+    audio_url,
+    new_id,
+    read_song,
+    read_version,
+    transaction,
+)
+
+logger = logging.getLogger(__name__)
+
+GENERATE_JOB = "music.generate"
+ANALYZE_JOB = "music.analyze"
+IMPORT_JOB = "music.import"
+TAKES_AT_FIRST = 2
+MOST_TAKES = 20
+SEED_LIMIT = 2 ** 31
+# A take whose job isn't there after this long lost it to a crash between the two.
+_JOB_MISSING_SECONDS = 30
+_UNFINISHED = ("waiting", "making")
+_STORED: TypeAdapter[CreateSong | EditRequest | UploadInput] = TypeAdapter(StoredInput)
+
+
+class TakeInput(BaseModel):
+    """The payload of a take's job."""
+
+    request_id: str
+    take_id: str
+    number: int
+
+
+class KeptTake(BaseModel):
+    """What keeping a take did. ``became_current`` is false when the song has moved on meanwhile."""
+
+    version_id: str
+    created: bool
+    became_current: bool
+    detail: SongDetail
+
+
+def stored_input(row: Row) -> CreateSong | EditRequest | UploadInput:
+    return _STORED.validate_python(row["inputs"])
+
+
+# -- jobs -----------------------------------------------------------------------------------------
+
+
+def _job_kind(operation: str) -> tuple[str, ResourceClass]:
+    if operation in ("trim", "upload"):
+        return IMPORT_JOB, ResourceClass.CPU
+    return (ANALYZE_JOB if operation == "analyze" else GENERATE_JOB), ResourceClass.GPU_MUSIC
+
+
+def _start_job(operation: str, take: Row) -> str:
+    """The take's one job: its key is the request and the take's number, so asking again finds the same job."""
+    kind, resource = _job_kind(operation)
+    payload = TakeInput(request_id=take["request_id"], take_id=take["id"], number=take["number"])
+    job = default_job_store().create_job_once(CreateJobRequest(
+        module="music", type=kind, resource_class=resource, input_payload=payload.model_dump(mode="json"),
+    ), idempotency_key=f"music:{take['request_id']}:{take['number']}")
+    return str(job.id)
+
+
+def _start_jobs(database: Database, context: TenantContext, request: Row, takes: Iterable[Row]) -> None:
+    for take in takes:
+        if take["job_id"] or take["state"] != "waiting":
+            continue
+        job_id = _start_job(request["operation"], take)
+        with transaction(database) as repository:
+            repository.set_take_job(context, take["id"], job_id)
+
+
+def cancel_jobs(job_ids: Iterable[str]) -> None:
+    for job_id in job_ids:
+        if not job_id:
+            continue
+        try:
+            default_job_store().request_cancel(job_id, CancelJobRequest(reason="cancelled by the owner"))
+        except Exception:
+            logger.warning("Music couldn't cancel the job %s; it ends when it finds its take gone", job_id, exc_info=True)
+
+
+def _job_outcome(job: JobRecord | None) -> tuple[str, str, str] | None:
+    """The state, code and message of a take whose job ended without saying so."""
+    if job is None or job.status in (JobStatus.CANCELED, JobStatus.CANCEL_REQUESTED):
+        return "cancelled", "", ""
+    if job.status is JobStatus.FAILED:
+        error = job.error
+        return ("failed", error.code if error else "music_failed",
+                error.message if error else "The song couldn't be made.")
+    if job.status is JobStatus.STALE:
+        return "failed", "music_worker_lost", "The worker stopped while it was making this take."
+    return None
+
+
+def _settle(database: Database, context: TenantContext, requests: list[Row], takes: list[Row]) -> bool:
+    """Bring unfinished takes in line with their jobs; ``True`` when one changed."""
+    changed = False
+    now = datetime.now(timezone.utc)
+    operations = {row["id"]: row for row in requests}
+    for take in takes:
+        if take["state"] not in _UNFINISHED:
+            continue
+        if not take["job_id"]:
+            if (now - take["created_at"]).total_seconds() > _JOB_MISSING_SECONDS:
+                _start_jobs(database, context, operations[take["request_id"]], [take])
+            continue
+        outcome = _job_outcome(default_job_store().get_job(take["job_id"]))
+        if outcome is not None:
+            state, code, message = outcome
+            with transaction(database) as repository:
+                changed |= repository.move_take(context, take["id"], state=state, error_code=code, error_message=message)
+    return changed
+
+
+# -- reading --------------------------------------------------------------------------------------
+
+
+def _take_dto(row: Row, queue: dict[str, int], operation: str) -> MusicTake:
+    result = row["result"] or {}
+    copied = ("id", "request_id", "number", "seed", "job_id", "state", "stage", "progress", "error_code", "error_message",
+              "length_samples", "version_id", "created_at")
+    return MusicTake(
+        **{column: row[column] for column in copied}, audio_url=audio_url(row["audio_asset_id"]),
+        replaced_start=result.get("replaced_start"), replaced_end=result.get("replaced_end"),
+        queue_place=queue.get(row["id"]) if row["state"] == "waiting" else None,
+        analysis=Analysis.model_validate(result) if operation == "analyze" and row["state"] == "ready" else None,
+    )
+
+
+def _request_dtos(repository: PostgresMusicRepository, context: TenantContext, rows: list[Row],
+                  takes: list[Row]) -> list[MusicRequest]:
+    queue = {take_id: place for place, take_id in enumerate(repository.queue(context), 1)} \
+        if any(take["state"] == "waiting" for take in takes) else {}
+    copied = ("id", "operation", "song_id", "source_version_id", "project_id", "title", "created_at")
+    return [MusicRequest(
+        **{column: row[column] for column in copied},
+        inputs={key: value for key, value in row["inputs"].items() if key != "spool"},
+        takes=[_take_dto(take, queue, row["operation"]) for take in takes if take["request_id"] == row["id"]],
+    ) for row in rows]
+
+
+def _read(database: Database, context: TenantContext, rows: list[Row]) -> list[MusicRequest]:
+    ids = [row["id"] for row in rows]
+    with transaction(database) as repository:
+        takes = repository.takes(context, ids)
+    if _settle(database, context, rows, takes):
+        with transaction(database) as repository:
+            takes = repository.takes(context, ids)
+    with transaction(database) as repository:
+        return _request_dtos(repository, context, rows, takes)
+
+
+def list_requests(database: Database, context: TenantContext, *, song_id: str = "", limit: int = 30) -> list[MusicRequest]:
+    with transaction(database) as repository:
+        rows = repository.requests(context, song_id=song_id, limit=limit)
+    return _read(database, context, rows)
+
+
+def get_request(database: Database, context: TenantContext, request_id: str) -> MusicRequest:
+    with transaction(database) as repository:
+        row = repository.request(context, request_id)
+    if row is None:
+        raise MusicNotFound(request_id)
+    return _read(database, context, [row])[0]
+
+
+def take_waveform(database: Database, context: TenantContext, request_id: str, number: int) -> Waveform:
+    with transaction(database) as repository:
+        take = _take(repository, context, request_id, number)
+        return Waveform.model_validate(repository.take_peaks(context, take["id"]))
+
+
+def _take(repository: PostgresMusicRepository, context: TenantContext, request_id: str, number: int) -> Row:
+    found = [take for take in repository.takes(context, [request_id]) if take["number"] == number]
+    if not found:
+        raise MusicNotFound(f"{request_id}:{number}")
+    return found[0]
+
+
+# -- asking ---------------------------------------------------------------------------------------
+
+
+def _add_takes(repository: PostgresMusicRepository, context: TenantContext, request_id: str, first: int, count: int) -> None:
+    for number in range(first, first + count):
+        repository.create_take(context, take_id=new_id("take"), request_id=request_id, number=number,
+                               seed=secrets.randbelow(SEED_LIMIT))
+
+
+def _source(repository: PostgresMusicRepository, context: TenantContext, version_id: str) -> tuple[Row, MusicVersion]:
+    version = read_version(repository, context, version_id)
+    song = repository.song(context, version.song_id)
+    if song is None or version.deleted or version.audio_asset_id is None:
+        raise MusicNotFound(version_id)
+    if song["binned_at"] is not None:
+        raise MusicConflict("music_song_binned", "This song is in the bin. Take it out first.")
+    return song, version
+
+
+def submit(database: Database, context: TenantContext, request: CreateSong | EditRequest) -> MusicRequest:
+    """Queue what was asked for. The same form sent twice is one request."""
+    with transaction(database) as repository:
+        known = repository.request_by_form(context, request.form_key)
+        song, parent = (None, None)
+        if known is None:
+            if not isinstance(request, CreateSong):
+                song, parent = _source(repository, context, request.source_version_id)
+            elif request.project_id and repository.project(context, request.project_id) is None:
+                raise MusicNotFound(request.project_id)
+            recipes.check(request, parent, selected_engine())
+            request_id = new_id("request")
+            made = repository.create_request(context, {
+                "id": request_id, "form_key": request.form_key, "operation": request.operation,
+                "song_id": song["id"] if song else None, "source_version_id": parent.id if parent else None,
+                "project_id": request.project_id if isinstance(request, CreateSong) else None,
+                "title": request.title.strip() if isinstance(request, CreateSong) else "",
+                "inputs": request.model_dump(mode="json"),
+            })
+            if made:
+                once = isinstance(request, (TrimSong, AnalyzeSong))
+                _add_takes(repository, context, request_id, 1, 1 if once else TAKES_AT_FIRST)
+            known = repository.request_by_form(context, request.form_key)
+        assert known is not None
+        takes = repository.takes(context, [known["id"]])
+    _start_jobs(database, context, known, takes)
+    return get_request(database, context, known["id"])
+
+
+def two_more(database: Database, context: TenantContext, request_id: str, shown: int) -> MusicRequest:
+    """Two more takes, if ``shown`` is still the highest number, so that a double click adds two and not four."""
+    with transaction(database) as repository:
+        row = repository.request(context, request_id, lock=True)
+        if row is None:
+            raise MusicNotFound(request_id)
+        if row["operation"] in ("trim", "upload", "analyze"):
+            raise MusicConflict("music_one_take", "This is only made once.")
+        takes = repository.takes(context, [request_id])
+        last = max((take["number"] for take in takes), default=0)
+        if last == shown:
+            if last + 2 > MOST_TAKES:
+                raise MusicConflict("music_takes_enough", f"A request can have at most {MOST_TAKES} takes.")
+            _add_takes(repository, context, request_id, last + 1, 2)
+            takes = repository.takes(context, [request_id])
+    _start_jobs(database, context, row, takes)
+    return get_request(database, context, request_id)
+
+
+def upload(database: Database, context: TenantContext, *, form_key: str, title: str, file_name: str, spool: Path,
+           sha256: str, project_id: str | None) -> MusicRequest:
+    """Record the owner's confirmation and queue the import. The caller has checked that it was given."""
+    try:
+        with transaction(database) as repository:
+            known = repository.request_by_form(context, form_key)
+            if known is None:
+                if project_id and repository.project(context, project_id) is None:
+                    raise MusicNotFound(project_id)
+                rights_id, request_id = new_id("rights"), new_id("request")
+                repository.create_rights(context, {
+                    "id": rights_id, "confirmed_by": context.user_id, "wording": RIGHTS_WORDING, "covers": RIGHTS_COVER,
+                    "file_name": file_name, "file_sha256": sha256,
+                })
+                stored = UploadInput(title=title, file_name=file_name, spool=spool.name, rights_id=rights_id)
+                repository.create_request(context, {
+                    "id": request_id, "form_key": form_key, "operation": "upload", "project_id": project_id,
+                    "title": title, "inputs": stored.model_dump(mode="json"),
+                })
+                _add_takes(repository, context, request_id, 1, 1)
+                known = repository.request_by_form(context, form_key)
+            else:
+                spool.unlink(missing_ok=True)
+            assert known is not None
+            takes = repository.takes(context, [known["id"]])
+    except BaseException:
+        spool.unlink(missing_ok=True)
+        raise
+    _start_jobs(database, context, known, takes)
+    return get_request(database, context, known["id"])
+
+
+# -- keeping and dropping -------------------------------------------------------------------------
+
+
+def song_title(request: Row, draft: recipes.VersionDraft) -> str:
+    if request["title"].strip():
+        return str(request["title"]).strip()
+    first = draft.lyrics[0].text.strip() if draft.lyrics else ""
+    return (first or draft.style.split(",")[0].strip() or "Untitled song")[:80]
+
+
+def _version_row(context: TenantContext, request: Row, take: Row, draft: recipes.VersionDraft, song_id: str,
+                 rights_id: str | None, peaks: Row) -> Row:
+    return {
+        "id": f"music-version:{take['id'].rsplit(':', 1)[-1]}", "song_id": song_id,
+        "parent_version_id": request["source_version_id"], "kind": draft.kind, "style": draft.style,
+        "language": draft.language, "instrumental": draft.instrumental,
+        "lyrics": [line.model_dump(mode="json") for line in draft.lyrics], "tempo": draft.tempo,
+        "musical_key": draft.musical_key, "time_signature": draft.time_signature, "length_samples": draft.length_samples,
+        "audio_asset_id": take["audio_asset_id"], "audio_bytes": take["audio_bytes"], "peaks": peaks, "take_id": take["id"],
+        "request": {key: value for key, value in request["inputs"].items() if key not in ("spool", "form_key")},
+        "engine": draft.engine, "seed": take["seed"], "rights_id": rights_id,
+    }
+
+
+def keep(database: Database, context: TenantContext, request_id: str, number: int) -> KeptTake:
+    """Turn a take into a version. Keeping it again returns the version that exists."""
+    with transaction(database) as repository:
+        request = repository.request(context, request_id, lock=True)
+        if request is None:
+            raise MusicNotFound(request_id)
+        take = _take(repository, context, request_id, number)
+        if take["version_id"]:
+            version = read_version(repository, context, take["version_id"])
+            detail = read_song(repository, context, version.song_id)
+            return KeptTake(version_id=version.id, created=False,
+                            became_current=detail.song.current_version_id == version.id, detail=detail)
+        if take["state"] != "ready" or request["operation"] == "analyze":
+            raise MusicConflict("music_take_not_ready", "This take can't be kept.")
+        draft = recipes.VersionDraft.model_validate(take["result"])
+        song_id = request["song_id"]
+        first = song_id is None
+        if song_id is None:
+            song_id = new_id("song")
+            repository.create_song(context, song_id=song_id, project_id=request["project_id"],
+                                   title=song_title(request, draft))
+            repository.set_request_song(context, request_id, song_id)
+        song = repository.song(context, song_id, lock=True)
+        if song is None:
+            raise MusicNotFound(song_id)
+        if song["binned_at"] is not None:
+            raise MusicConflict("music_song_binned", "This song is in the bin. Take it out first.")
+        source = repository.version(context, request["source_version_id"]) if request["source_version_id"] else None
+        rights_id = source["rights_id"] if source else request["inputs"].get("rights_id")
+        row = _version_row(context, request, take, draft, song_id, rights_id, repository.take_peaks(context, take["id"]))
+        if source is None:
+            row["parent_version_id"] = None
+        repository.create_version(context, row)
+        repository.replace_regions(context, row["id"], draft.regions)
+        current = first or (source is not None and song["current_version_id"] == source["id"])
+        repository.update_song(context, song_id, **({"current_version_id": row["id"]} if current else {}))
+        return KeptTake(version_id=row["id"], created=True, became_current=current,
+                        detail=read_song(repository, context, song_id))
+
+
+def drop_take(database: Database, context: TenantContext, request_id: str, number: int) -> MusicRequest:
+    """Cancel a take that isn't finished, or throw away a finished one that wasn't kept."""
+    with transaction(database) as repository:
+        if repository.request(context, request_id, lock=True) is None:
+            raise MusicNotFound(request_id)
+        take = _take(repository, context, request_id, number)
+        if take["version_id"]:
+            raise MusicConflict("music_take_kept", "This take is a version of the song. Delete the version instead.")
+        assets = [take["audio_asset_id"]] if take["audio_asset_id"] else []
+        repository.discard(context, assets)
+        if not repository.move_take(context, take["id"], state="cancelled"):
+            repository.empty_take(context, take["id"])
+    if take["state"] in _UNFINISHED:
+        cancel_jobs([take["job_id"]])
+    files.remove(database, context, assets)
+    return get_request(database, context, request_id)
+
+
+def dismiss(database: Database, context: TenantContext, request_id: str) -> None:
+    """Put a request away: what isn't finished is cancelled, what wasn't kept is thrown away."""
+    with transaction(database) as repository:
+        request = repository.request(context, request_id, lock=True)
+        if request is None:
+            raise MusicNotFound(request_id)
+        takes = repository.takes(context, [request_id])
+        unkept = [take for take in takes if not take["version_id"]]
+        assets = [take["audio_asset_id"] for take in unkept if take["audio_asset_id"]]
+        repository.discard(context, assets)
+        if len(unkept) == len(takes):
+            repository.delete_request(context, request_id)
+            if rights := request["inputs"].get("rights_id"):
+                repository.delete_unused_rights(context, [rights])
+        else:
+            for take in unkept:
+                if not repository.move_take(context, take["id"], state="cancelled"):
+                    repository.empty_take(context, take["id"])
+    cancel_jobs(take["job_id"] for take in unkept if take["state"] in _UNFINISHED)
+    if spool := request["inputs"].get("spool"):
+        files.music_folder("uploads", Path(spool).name).unlink(missing_ok=True)
+    files.remove(database, context, assets)
+
+
+__all__ = [
+    "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "KeptTake", "TakeInput", "cancel_jobs", "dismiss", "drop_take",
+    "get_request", "keep", "list_requests", "stored_input", "submit", "take_waveform", "two_more", "upload",
+]

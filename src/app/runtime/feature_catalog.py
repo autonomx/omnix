@@ -29,7 +29,10 @@ FEATURE_CATALOG: Mapping[str, str] = MappingProxyType({
     "rpg": "app.apps.rpg.feature:FEATURE",
     "trading": "app.apps.trading.feature:FEATURE",
     "dubbing": "app.apps.dubbing.feature:FEATURE",
+    "music": "app.platform.music.feature:FEATURE",
 })
+# Still being built: these run only where OMNIX_FEATURES names them, not under "all".
+UNRELEASED_FEATURES = frozenset({"music"})
 
 
 _TOMBSTONE_ID = re.compile(r'^MODULE_ID\s*=\s*"([^"]+)"', re.M)
@@ -63,7 +66,7 @@ def enabled_feature_ids(config: RuntimeConfig) -> tuple[str, ...]:
     if unknown:
         raise ValueError(f"Unknown feature ids: {sorted(unknown)}")
     if "all" in requested:
-        selected = set(FEATURE_CATALOG)
+        selected = (set(FEATURE_CATALOG) - UNRELEASED_FEATURES) | (requested - {"all"})
     else:
         selected = set(requested)
     selected -= disabled

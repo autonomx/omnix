@@ -1,0 +1,32 @@
+# The music service (docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md): ACE-Step 1.5 in a child process.
+# ACE-Step's authors pin these wheels for Windows (its pyproject.toml at 2e59c9d0).
+torch==2.7.1+cu128
+torchvision==0.22.1+cu128
+torchaudio==2.7.1+cu128
+# ACE-Step's own code is installed from the model catalog (ace-step-code), not from PyPI. Its package asks for its
+# web demo and its training tools too; these are what making and editing a song imports.
+transformers>=4.51.0,<4.58.0
+diffusers>=0.37.0
+accelerate>=1.12.0
+einops>=0.8.1
+vector-quantize-pytorch>=1.27.15
+numba>=0.63.1
+scipy>=1.10.1
+soundfile>=0.13.1
+pytorch-wavelets>=1.3.0
+pywavelets>=1.9.0
+peft>=0.18.0
+loguru>=0.7.3
+diskcache
+toml
+pyyaml
+tqdm
+safetensors
+huggingface-hub
+numpy
+# The service itself.
+fastapi
+uvicorn[standard]
+psutil
+# app.providers imports Omnix's HTTP client.
+httpx

@@ -1,0 +1,146 @@
+"""Music's HTTP API on PostgreSQL, with the fake engine."""
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.platform.music import audio, files
+from app.platform.music import routes as music_routes
+from app.platform.music.contracts import SAMPLE_RATE, samples
+from app.platform.music.engine_client import MusicServiceEngine
+from app.platform.music.fake_engine import tones
+from app.runtime.ffmpeg import ffmpeg_binary
+
+pytestmark = [
+    pytest.mark.postgres,
+    pytest.mark.skipif(not os.environ.get("OMNIX_TEST_DATABASE_URL"), reason="needs OMNIX_TEST_DATABASE_URL"),
+]
+CREATE = {"operation": "create", "form_key": "form-0001", "style": "folk", "lyrics": "A line\nAnother",
+          "length_seconds": 30}
+
+
+@pytest.fixture
+def client(studio: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setattr(music_routes, "current_tenant", lambda: studio.context)
+    application = FastAPI()
+
+    @application.middleware("http")
+    async def as_the_tenant(request: Any, call_next: Any) -> Any:
+        from app.runtime.tenant_context import pop_tenant, push_tenant
+
+        token = push_tenant(studio.context)
+        try:
+            return await call_next(request)
+        finally:
+            pop_tenant(token)
+
+    application.include_router(music_routes.router)
+    with TestClient(application) as made:
+        yield made
+
+
+def _kept(client: TestClient, studio: Any, key: str = "form-0001") -> dict[str, Any]:
+    request = client.post("/api/music/requests", json={**CREATE, "form_key": key}).json()
+    studio.work_all()
+    answer = client.post(f"/api/music/requests/{request['id']}/takes/1/keep")
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+def test_a_song_from_the_form_to_the_library(client: TestClient, studio: Any) -> None:
+    asked = client.post("/api/music/requests", json=CREATE)
+    assert asked.status_code == 202 and len(asked.json()["takes"]) == 2
+    studio.work_all()
+    listed = client.get("/api/music/requests").json()["requests"]
+    assert [take["state"] for take in listed[0]["takes"]] == ["ready", "ready"]
+    waveform = client.get(f"/api/music/requests/{asked.json()['id']}/takes/1/waveform")
+    assert waveform.status_code == 200
+    kept = client.post(f"/api/music/requests/{asked.json()['id']}/takes/1/keep").json()
+    song = client.get(f"/api/music/songs/{kept['detail']['song']['id']}").json()
+    assert song["versions"][0]["kind"] == "create" and song["versions"][0]["audio_url"]
+    assert client.get("/api/music/storage").json()["versions"] > 0
+
+
+def test_songs_come_in_pages(client: TestClient, studio: Any) -> None:
+    for number in range(3):
+        _kept(client, studio, f"form-000{number}")
+    first = client.get("/api/music/songs", params={"limit": 2}).json()
+    second = client.get("/api/music/songs", params={"limit": 2, "cursor": first["next_cursor"]}).json()
+    assert (len(first["items"]), first["has_more"], len(second["items"]), second["has_more"]) == (2, True, 1, False)
+    assert len({song["id"] for song in first["items"] + second["items"]}) == 3
+    assert client.get("/api/music/songs", params={"cursor": "nonsense"}).status_code == 422
+
+
+def test_projects_hold_songs_and_let_them_go(client: TestClient, studio: Any) -> None:
+    song = _kept(client, studio)["detail"]["song"]["id"]
+    project = client.post("/api/music/projects", json={"name": "Album"}).json()["id"]
+    moved = client.patch(f"/api/music/songs/{song}", json={"project_id": project, "favourite": True, "title": "New"})
+    assert moved.json()["song"]["project_id"] == project and moved.json()["song"]["title"] == "New"
+    assert len(client.get("/api/music/songs", params={"project_id": project, "favourites": True}).json()["items"]) == 1
+    assert client.delete(f"/api/music/projects/{project}").status_code == 204
+    assert client.get(f"/api/music/songs/{song}").json()["song"]["project_id"] is None
+
+
+def test_refusals_say_what_is_wrong(client: TestClient, studio: Any) -> None:
+    assert client.get("/api/music/songs/none").status_code == 404
+    version = _kept(client, studio)["version_id"]
+    short = client.post("/api/music/requests", json={
+        "operation": "redo", "form_key": "form-short", "source_version_id": version, "start": 0, "end": samples(500)})
+    assert short.status_code == 422 and short.json()["detail"]["message"]
+    client.post("/api/music/requests", json={**CREATE, "form_key": "form-late"})
+    late = client.get("/api/music/requests").json()["requests"][0]["id"]
+    refused = client.post(f"/api/music/requests/{late}/takes/1/keep")
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "music_take_not_ready"
+
+
+def test_an_upload_needs_the_confirmation_and_a_known_kind(client: TestClient, tmp_path: Path) -> None:
+    query = {"form_key": "form-upload", "file_name": "mine.flac"}
+    assert client.post("/api/music/uploads", params=query, content=b"x").json()["detail"]["code"] == "music_rights_needed"
+    wrong = client.post("/api/music/uploads", params={**query, "file_name": "a.m3u8", "rights_confirmed": True},
+                        content=b"x")
+    assert wrong.status_code == 422
+    empty = client.post("/api/music/uploads", params={**query, "rights_confirmed": True}, content=b"")
+    assert empty.status_code == 422
+    folder = files.music_folder("uploads")
+    assert not folder.exists() or not list(folder.iterdir())
+
+
+def test_an_upload_over_the_limit_is_not_kept(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(music_routes, "MOST_UPLOAD_BYTES", 10)
+    query = {"form_key": "form-upload", "file_name": "mine.flac", "rights_confirmed": True}
+    assert client.post("/api/music/uploads", params=query, content=b"x" * 11).status_code == 413
+    chunked = client.post("/api/music/uploads", params=query, content=(b"x" * 6 for _ in range(3)))
+    assert chunked.status_code == 413
+    assert not list(files.music_folder("uploads").iterdir())
+
+
+def test_an_upload_becomes_a_song(client: TestClient, studio: Any, tmp_path: Path) -> None:
+    try:
+        ffmpeg_binary()
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    audio.write(tmp_path / "mine.flac", tones(SAMPLE_RATE * 12, 3))
+    query = {"form_key": "form-upload", "file_name": "mine.flac", "rights_confirmed": True}
+    sent = client.post("/api/music/uploads", params=query, content=(tmp_path / "mine.flac").read_bytes())
+    assert sent.status_code == 202, sent.text
+    assert "spool" not in sent.json()["inputs"]
+    studio.work_all()
+    songs = client.get("/api/music/songs").json()["items"]
+    assert [song["title"] for song in songs] == ["mine"]
+
+
+def test_the_engine_view_says_when_the_service_is_off(client: TestClient, studio: Any,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.music import engine_client
+
+    view = client.get("/api/music/engine").json()
+    assert view["info"]["id"] == "fake" and view["health"]["state"] == "ready"
+    monkeypatch.setattr(engine_client, "engine_factory", lambda: MusicServiceEngine(""))
+    off = client.get("/api/music/engine").json()["health"]
+    assert off["state"] == "off" and "isn't set up" in off["message"]

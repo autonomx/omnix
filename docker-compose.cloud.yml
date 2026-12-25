@@ -17,7 +17,7 @@ x-omnix-cloud-env: &omnix-cloud-env
   # What the cloud profile does not run (app/config/cloud.py CLOSED_FEATURES); the server refuses to start without it.
   # The RPG is off too until a chat model passes its gates (plan CH-4: Nemotron free read 46% of actions right against
   # Haiku's 82%); remove "rpg" here once one does and accounts are told which model to choose.
-  OMNIX_FEATURES_DISABLED: agent-runtime,audiobook,desktop-companion,dubbing,hermes,trading,rpg
+  OMNIX_FEATURES_DISABLED: agent-runtime,audiobook,desktop-companion,dubbing,hermes,music,trading,rpg
   # Accounts: sign-in on, invite-only, no guests (CH-8).
   OMNIX_AUTH_MODE: local
   OMNIX_AUTH_REGISTRATION: invite

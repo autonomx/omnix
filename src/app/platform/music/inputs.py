@@ -1,0 +1,127 @@
+"""What a person can ask for. Places and lengths are samples at 48 kHz."""
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .contracts import SAMPLE_RATE
+
+_KEY = Field(min_length=8, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
+_ID = Field(min_length=1, max_length=120)
+_LANGUAGE = Field(default="", max_length=8, pattern=r"^([a-z]{2,3})?$")
+_STYLE = Field(default="", max_length=2_000)
+_LYRICS = Field(default="", max_length=8_000)
+
+RIGHTS_WORDING = (
+    "I made this recording, or I have the right to use it. That includes the song and its lyrics, "
+    "and the agreement of anyone whose voice can be recognised in it."
+)
+RIGHTS_COVER = ["recording", "song and lyrics", "recognisable voices"]
+
+
+class _Request(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Made when the form opens and again when it is changed, so a double click is one request.
+    form_key: str = _KEY
+
+
+class _Edit(_Request):
+    source_version_id: str = _ID
+
+
+class CreateSong(_Request):
+    operation: Literal["create"] = "create"
+    title: str = Field(default="", max_length=200)
+    project_id: str | None = Field(default=None, max_length=120)
+    style: str = _STYLE
+    lyrics: str = _LYRICS
+    language: str = _LANGUAGE
+    instrumental: bool = False
+    tempo: float | None = Field(default=None, ge=30, le=300)
+    musical_key: str = Field(default="", max_length=20)
+    time_signature: Literal["", "2", "3", "4", "6"] = ""
+    length_seconds: float | None = Field(default=None, ge=10, le=600)
+
+    @model_validator(mode="after")
+    def _says_something(self) -> CreateSong:
+        if not self.style.strip() and not self.lyrics.strip():
+            raise ValueError("Describe the style or write some lyrics.")
+        if not self.instrumental and not self.lyrics.strip():
+            raise ValueError("Write some lyrics, or choose Instrumental.")
+        return self
+
+
+class RedoPart(_Edit):
+    operation: Literal["redo"]
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    # The lines sung in the part. ``lyrics`` replaces them.
+    line_ids: list[str] = Field(default_factory=list, max_length=400)
+    lyrics: str = _LYRICS
+    # Where new lines go when none is marked; empty is before the first line.
+    insert_after: str = Field(default="", max_length=120)
+    # Empty is the song's own style.
+    style: str = _STYLE
+    difference: float = Field(default=0.7, ge=0.0, le=1.0)
+
+
+class ContinueSong(_Edit):
+    operation: Literal["continue"]
+    join: int = Field(gt=0)
+    add: int = Field(gt=0)
+    # The lines after the join point, which go with the sound that is dropped.
+    line_ids: list[str] = Field(default_factory=list, max_length=400)
+    lyrics: str = _LYRICS
+    style: str = _STYLE
+    ending: bool = False
+
+
+class AddIntro(_Edit):
+    operation: Literal["intro"]
+    join: int = Field(ge=0)
+    add: int = Field(gt=0)
+    lyrics: str = _LYRICS
+    style: str = _STYLE
+
+
+class CoverSong(_Edit):
+    operation: Literal["cover"]
+    style: str = Field(min_length=1, max_length=2_000)
+    lyrics: str = _LYRICS
+    language: str = _LANGUAGE
+    instrumental: bool = False
+    # From a new idea (0) to close to the original (1).
+    strength: float = Field(default=0.6, ge=0.0, le=1.0)
+
+
+class TrimSong(_Edit):
+    operation: Literal["trim"]
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    fade_in: int = Field(default=0, ge=0, le=30 * SAMPLE_RATE)
+    fade_out: int = Field(default=0, ge=0, le=30 * SAMPLE_RATE)
+
+
+class AnalyzeSong(_Edit):
+    operation: Literal["analyze"]
+
+
+EditRequest = RedoPart | ContinueSong | AddIntro | CoverSong | TrimSong | AnalyzeSong
+MusicRequestInput = Annotated[CreateSong | EditRequest, Field(discriminator="operation")]
+
+
+class UploadInput(BaseModel):
+    """What the import job needs to know about an uploaded recording."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    operation: Literal["upload"] = "upload"
+    title: str = Field(default="", max_length=200)
+    file_name: str = Field(max_length=200)
+    spool: str = Field(max_length=200)
+    rights_id: str = _ID
+
+
+StoredInput = Annotated[CreateSong | EditRequest | UploadInput, Field(discriminator="operation")]

@@ -1,0 +1,342 @@
+"""Music's HTTP API. Making music is asynchronous: a request returns at once with its takes, which the web polls."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import time
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
+from pydantic import BaseModel, Field
+
+from app.persistence.database import default_database
+from app.runtime.pagination import InvalidCursor, decode_cursor, encode_cursor, page_limit
+from app.runtime.tenant_context import current_tenant
+from app.settings.effective_defaults import module_settings
+
+from . import files, service, takes
+from .audio import EXPORT_FORMATS, LOUDNESS_LEVELS, UPLOAD_SUFFIXES, AudioProblem, Waveform
+from .contracts import (
+    EngineHealth,
+    EngineInfo,
+    EngineNotReady,
+    EngineUnavailable,
+    MusicProject,
+    MusicRequest,
+    MusicSong,
+    MusicVersion,
+)
+from .declarations import MusicSettingsProfile
+from .engine_client import default_engine
+from .engines import selected_engine
+from .inputs import RIGHTS_WORDING, MusicRequestInput
+from .jobs import MOST_UPLOAD_BYTES
+from .splice import EditError
+
+router = APIRouter(prefix="/api/music")
+_SPOOL_KEPT_SECONDS = 24 * 3600
+_FORM_KEY = r"^[A-Za-z0-9_-]{8,80}$"
+
+
+class ProjectName(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class ProjectList(BaseModel):
+    projects: list[MusicProject]
+
+
+class SongPage(BaseModel):
+    items: list[MusicSong]
+    next_cursor: str | None = None
+    has_more: bool = False
+
+
+class SongChange(BaseModel):
+    """What to change; ``project_id`` as null takes the song out of its project."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    project_id: str | None = Field(default=None, max_length=120)
+    favourite: bool | None = None
+    binned: bool | None = None
+    current_version_id: str | None = Field(default=None, max_length=120)
+
+
+class RequestList(BaseModel):
+    requests: list[MusicRequest]
+
+
+class MoreTakes(BaseModel):
+    # The highest take number on the screen, so that a double click adds two and not four.
+    shown: int = Field(ge=0, le=100)
+
+
+class EngineView(BaseModel):
+    """What the selected engine can do, and where it stands."""
+
+    info: EngineInfo
+    health: EngineHealth
+    upload_suffixes: list[str]
+    most_upload_bytes: int
+    rights_wording: str
+    export_formats: list[str]
+    loudness_levels: list[str]
+    settings: MusicSettingsProfile
+
+
+@contextmanager
+def _refusals() -> Iterator[None]:
+    """The module's refusals as HTTP answers; the web shows ``message``."""
+    try:
+        yield
+    except service.MusicNotFound as exc:
+        raise HTTPException(status_code=404, detail="music_not_found") from exc
+    except service.MusicConflict as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+    except (EditError, AudioProblem) as exc:
+        raise HTTPException(status_code=422, detail={"code": "music_not_possible", "message": str(exc)}) from exc
+
+
+def _where() -> tuple[Any, Any]:
+    return default_database(), current_tenant()
+
+
+# -- engine and space -----------------------------------------------------------------------------
+
+
+@router.get("/engine", response_model=EngineView)
+def engine() -> EngineView:
+    try:
+        health = default_engine().health()
+    except (EngineUnavailable, EngineNotReady) as exc:
+        health = EngineHealth(state="off", message=str(exc))
+    return EngineView(
+        info=selected_engine(), health=health, upload_suffixes=list(UPLOAD_SUFFIXES), most_upload_bytes=MOST_UPLOAD_BYTES,
+        rights_wording=RIGHTS_WORDING, export_formats=list(EXPORT_FORMATS), loudness_levels=list(LOUDNESS_LEVELS),
+        settings=module_settings("music", MusicSettingsProfile),
+    )
+
+
+@router.get("/storage", response_model=service.Storage)
+def storage() -> service.Storage:
+    return service.storage(*_where(), module_settings("music", MusicSettingsProfile).warn_at_gigabytes)
+
+
+# -- projects -------------------------------------------------------------------------------------
+
+
+@router.get("/projects", response_model=ProjectList)
+def list_projects() -> ProjectList:
+    return ProjectList(projects=service.list_projects(*_where()))
+
+
+@router.post("/projects", response_model=MusicProject, status_code=201)
+def create_project(body: ProjectName) -> MusicProject:
+    return service.create_project(*_where(), body.name.strip())
+
+
+@router.patch("/projects/{project_id}", response_model=MusicProject)
+def rename_project(project_id: str, body: ProjectName) -> MusicProject:
+    with _refusals():
+        return service.rename_project(*_where(), project_id, body.name.strip())
+
+
+@router.delete("/projects/{project_id}", status_code=204)
+def delete_project(project_id: str) -> Response:
+    """Delete the group. Its songs stay in the library."""
+    with _refusals():
+        service.delete_project(*_where(), project_id)
+    return Response(status_code=204)
+
+
+# -- songs and versions ---------------------------------------------------------------------------
+
+
+@router.get("/songs", response_model=SongPage)
+def list_songs(
+    search: str = Query(default="", max_length=200), project_id: str = Query(default="", max_length=120),
+    favourites: bool = False, binned: bool = False, limit: int | None = None, cursor: str | None = None,
+) -> SongPage:
+    size = page_limit(limit)
+    try:
+        before = decode_cursor(cursor, arity=2)
+    except InvalidCursor as exc:
+        raise HTTPException(status_code=422, detail="invalid_cursor") from exc
+    songs = service.list_songs(*_where(), search=search.strip(), project_id=project_id, favourites=favourites,
+                               binned=binned, limit=size + 1, before=before)
+    more = len(songs) > size
+    songs = songs[:size]
+    return SongPage(items=songs, has_more=more,
+                    next_cursor=encode_cursor(songs[-1].updated_at.isoformat(), songs[-1].id) if more else None)
+
+
+@router.get("/songs/{song_id}", response_model=service.SongDetail)
+def get_song(song_id: str) -> service.SongDetail:
+    with _refusals():
+        return service.get_song(*_where(), song_id)
+
+
+@router.patch("/songs/{song_id}", response_model=service.SongDetail)
+def update_song(song_id: str, change: SongChange) -> service.SongDetail:
+    values = change.model_dump(exclude_unset=True)
+    values = {name: value for name, value in values.items() if value is not None or name == "project_id"}
+    with _refusals():
+        return service.update_song(*_where(), song_id, values)
+
+
+@router.delete("/songs/{song_id}", response_model=service.Freed)
+def delete_song(song_id: str) -> service.Freed:
+    """Delete a song that is in the bin, with its versions and their sound."""
+    with _refusals():
+        return service.delete_song(*_where(), song_id)
+
+
+@router.patch("/versions/{version_id}", response_model=MusicVersion)
+def change_version(version_id: str, change: service.VersionChange) -> MusicVersion:
+    with _refusals():
+        return service.change_version(*_where(), version_id, change)
+
+
+@router.delete("/versions/{version_id}", response_model=service.SongDetail)
+def delete_version(version_id: str) -> service.SongDetail:
+    with _refusals():
+        return service.delete_version(*_where(), version_id)
+
+
+@router.get("/versions/{version_id}/waveform", response_model=Waveform)
+def version_waveform(version_id: str) -> Waveform:
+    with _refusals():
+        return service.version_waveform(*_where(), version_id)
+
+
+# -- requests and takes ---------------------------------------------------------------------------
+
+
+@router.get("/requests", response_model=RequestList)
+def list_requests(song_id: str = Query(default="", max_length=120), limit: int = Query(default=30, ge=1, le=100),
+                  ) -> RequestList:
+    """The newest requests that have a take which wasn't kept."""
+    return RequestList(requests=takes.list_requests(*_where(), song_id=song_id, limit=limit))
+
+
+@router.post("/requests", response_model=MusicRequest, status_code=202)
+def submit(body: Annotated[MusicRequestInput, Body()]) -> MusicRequest:
+    """Ask for a new song, or for a change to a version. The same ``form_key`` sent again is the same request."""
+    with _refusals():
+        return takes.submit(*_where(), body)
+
+
+@router.get("/requests/{request_id}", response_model=MusicRequest)
+def get_request(request_id: str) -> MusicRequest:
+    with _refusals():
+        return takes.get_request(*_where(), request_id)
+
+
+@router.delete("/requests/{request_id}", status_code=204)
+def dismiss_request(request_id: str) -> Response:
+    """Put a request away: cancel what isn't finished, and throw away the takes that weren't kept."""
+    with _refusals():
+        takes.dismiss(*_where(), request_id)
+    return Response(status_code=204)
+
+
+@router.post("/requests/{request_id}/takes", response_model=MusicRequest, status_code=202)
+def two_more_takes(request_id: str, body: MoreTakes) -> MusicRequest:
+    with _refusals():
+        return takes.two_more(*_where(), request_id, body.shown)
+
+
+@router.delete("/requests/{request_id}/takes/{number}", response_model=MusicRequest)
+def drop_take(request_id: str, number: int) -> MusicRequest:
+    """Cancel a take, or throw away a finished one that wasn't kept."""
+    with _refusals():
+        return takes.drop_take(*_where(), request_id, number)
+
+
+@router.get("/requests/{request_id}/takes/{number}/waveform", response_model=Waveform)
+def take_waveform(request_id: str, number: int) -> Waveform:
+    with _refusals():
+        return takes.take_waveform(*_where(), request_id, number)
+
+
+@router.post("/requests/{request_id}/takes/{number}/keep", response_model=takes.KeptTake)
+def keep_take(request_id: str, number: int) -> takes.KeptTake:
+    with _refusals():
+        return takes.keep(*_where(), request_id, number)
+
+
+# -- uploads --------------------------------------------------------------------------------------
+
+
+def _sound_body() -> dict[str, Any]:
+    return {"requestBody": {"required": True, "content": {"application/octet-stream": {
+        "schema": {"contentMediaType": "application/octet-stream", "title": "Recording", "type": "string"},
+    }}}}
+
+
+def _spool_path(suffix: str) -> Path:
+    """A new place for an upload. Files left there for a day by a crash are removed on the way."""
+    folder = files.music_folder("uploads")
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.iterdir():
+        try:
+            if time.time() - old.stat().st_mtime > _SPOOL_KEPT_SECONDS:
+                old.unlink()
+        except OSError:
+            continue
+    return folder / f"{uuid.uuid4().hex}{suffix}"
+
+
+async def _receive(request: Request, path: Path) -> str:
+    """Write the body to ``path`` and return its SHA-256; refused once it passes the limit, chunked bodies too."""
+    too_large = HTTPException(status_code=413, detail={
+        "code": "music_upload_too_large", "message": f"The file is over {MOST_UPLOAD_BYTES // 1_000_000} MB."})
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MOST_UPLOAD_BYTES:
+        raise too_large
+    digest, size = hashlib.sha256(), 0
+    try:
+        with path.open("wb") as target:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MOST_UPLOAD_BYTES:
+                    raise too_large
+                digest.update(chunk)
+                await asyncio.to_thread(target.write, chunk)
+        if not size:
+            raise HTTPException(status_code=422, detail={"code": "music_not_possible", "message": "The file is empty."})
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    return digest.hexdigest()
+
+
+@router.post("/uploads", response_model=MusicRequest, status_code=202, openapi_extra=_sound_body())
+async def upload(
+    request: Request,
+    form_key: str = Query(pattern=_FORM_KEY),
+    file_name: str = Query(min_length=1, max_length=200),
+    title: str = Query(default="", max_length=200),
+    project_id: str = Query(default="", max_length=120),
+    rights_confirmed: bool = Query(default=False),
+) -> MusicRequest:
+    """Add a recording to the library. Nothing is stored until its owner has confirmed the rights to it."""
+    if not rights_confirmed:
+        raise HTTPException(status_code=422, detail={
+            "code": "music_rights_needed", "message": "Confirm that you may use this recording first."})
+    name = Path(file_name.replace("\\", "/")).name
+    suffix = Path(name).suffix.lower()
+    if suffix not in UPLOAD_SUFFIXES:
+        raise HTTPException(status_code=422, detail={
+            "code": "music_not_possible", "message": f"Use one of these: {', '.join(UPLOAD_SUFFIXES)}."})
+    path = await asyncio.to_thread(_spool_path, suffix)
+    sha256 = await _receive(request, path)
+    with _refusals():
+        return await asyncio.to_thread(
+            takes.upload, *_where(), form_key=form_key, title=title.strip() or Path(name).stem, file_name=name,
+            spool=path, sha256=sha256, project_id=project_id or None,
+        )

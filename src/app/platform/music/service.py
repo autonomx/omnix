@@ -1,0 +1,307 @@
+"""The library: projects, songs, their versions, the bin and the space they use. No SQL."""
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from typing import Any
+from urllib.parse import quote
+
+from pydantic import BaseModel, Field
+
+from app.persistence.tenant import TenantContext
+from app.persistence.unit_of_work import unit_of_work
+
+from . import files
+from . import lyrics as words
+from .audio import Waveform
+from .contracts import LyricLine, MusicProject, MusicSong, MusicVersion, Region, RightsRecord
+from .repository import PostgresMusicRepository, Row
+
+Database = Any
+
+
+class MusicNotFound(LookupError):
+    """The project, song, version, request or take isn't in this workspace."""
+
+
+class MusicConflict(RuntimeError):
+    """It can't be done as things stand; the message is for the owner."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+class SongDetail(BaseModel):
+    song: MusicSong
+    versions: list[MusicVersion]
+
+
+class VersionChange(BaseModel):
+    """What may be corrected on a version: its label, and what describes its audio."""
+
+    label: str | None = Field(default=None, max_length=200)
+    regions: list[Region] | None = Field(default=None, max_length=200)
+    # The times of lines by their ID; the words themselves only for an upload.
+    lines: list[LyricLine] | None = Field(default=None, max_length=400)
+    lyrics: str | None = Field(default=None, max_length=8_000)
+    language: str | None = Field(default=None, max_length=8)
+    tempo: float | None = Field(default=None, ge=20, le=400)
+    musical_key: str | None = Field(default=None, max_length=20)
+    time_signature: str | None = Field(default=None, max_length=4)
+
+
+class Storage(BaseModel):
+    versions: int
+    takes: int
+    exports: int
+    binned: int
+    songs: int
+    total: int
+    warn_at: int
+
+
+class Freed(BaseModel):
+    freed_bytes: int
+
+
+def new_id(kind: str) -> str:
+    return f"music-{kind}:{uuid.uuid4().hex}"
+
+
+@contextmanager
+def transaction(database: Database) -> Iterator[PostgresMusicRepository]:
+    with unit_of_work(database) as work:
+        yield PostgresMusicRepository(work.connection)
+        work.commit()
+
+
+def audio_url(asset_id: str | None) -> str | None:
+    return f"/api/assets/{quote(asset_id, safe='')}/audio" if asset_id else None
+
+
+def song_dto(row: Row) -> MusicSong:
+    return MusicSong(
+        id=row["id"], project_id=row["project_id"], title=row["title"], current_version_id=row["current_version_id"],
+        favourite=row["favourite"], binned=row["binned_at"] is not None, revision=row["revision"],
+        versions=row["versions"], length_samples=row["length_samples"], style=row["style"],
+        audio_url=audio_url(row["audio_asset_id"]), audio_bytes=row["audio_bytes"], created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )
+
+
+def version_dto(row: Row, regions: Iterable[Region] = (), rights: Row | None = None) -> MusicVersion:
+    copied = ("id", "song_id", "parent_version_id", "number", "kind", "label", "style", "language", "instrumental",
+              "tempo", "musical_key", "time_signature", "length_samples", "audio_asset_id", "audio_bytes", "engine", "seed",
+              "created_at")
+    return MusicVersion(
+        **{column: row[column] for column in copied}, lyrics=[LyricLine.model_validate(line) for line in row["lyrics"]],
+        regions=list(regions), audio_url=audio_url(row["audio_asset_id"]), deleted=row["deleted_at"] is not None,
+        rights=RightsRecord.model_validate(rights) if rights else None,
+    )
+
+
+def read_versions(repository: PostgresMusicRepository, context: TenantContext, rows: list[Row]) -> list[MusicVersion]:
+    regions = repository.regions(context, [row["id"] for row in rows])
+    rights = repository.rights(context, {row["rights_id"] for row in rows if row["rights_id"]})
+    return [version_dto(row, regions.get(row["id"], ()), rights.get(row["rights_id"] or "")) for row in rows]
+
+
+def read_version(repository: PostgresMusicRepository, context: TenantContext, version_id: str) -> MusicVersion:
+    row = repository.version(context, version_id)
+    if row is None:
+        raise MusicNotFound(version_id)
+    return read_versions(repository, context, [row])[0]
+
+
+def read_song(repository: PostgresMusicRepository, context: TenantContext, song_id: str) -> SongDetail:
+    found = repository.songs(context, song_id=song_id, limit=1)
+    if not found:
+        raise MusicNotFound(song_id)
+    return SongDetail(song=song_dto(found[0]),
+                      versions=read_versions(repository, context, repository.versions(context, song_id)))
+
+
+# -- projects -------------------------------------------------------------------------------------
+
+
+def list_projects(database: Database, context: TenantContext) -> list[MusicProject]:
+    with transaction(database) as repository:
+        return [MusicProject(**row) for row in repository.projects(context)]
+
+
+def create_project(database: Database, context: TenantContext, name: str) -> MusicProject:
+    project_id = new_id("project")
+    with transaction(database) as repository:
+        repository.create_project(context, project_id, name)
+        row = repository.project(context, project_id)
+    assert row is not None
+    return MusicProject(**row)
+
+
+def rename_project(database: Database, context: TenantContext, project_id: str, name: str) -> MusicProject:
+    with transaction(database) as repository:
+        if not repository.rename_project(context, project_id, name):
+            raise MusicNotFound(project_id)
+        return next(MusicProject(**row) for row in repository.projects(context) if row["id"] == project_id)
+
+
+def delete_project(database: Database, context: TenantContext, project_id: str) -> None:
+    """The group goes; its songs stay in the library."""
+    with transaction(database) as repository:
+        gone = [export for export in repository.exports(context, limit=500) if export["project_id"] == project_id]
+        assets = [export["asset_id"] for export in gone if export["asset_id"]]
+        repository.discard(context, assets)
+        if not repository.delete_project(context, project_id):
+            raise MusicNotFound(project_id)
+    files.remove(database, context, assets)
+
+
+# -- songs ----------------------------------------------------------------------------------------
+
+
+def list_songs(database: Database, context: TenantContext, **filters: Any) -> list[MusicSong]:
+    with transaction(database) as repository:
+        return [song_dto(row) for row in repository.songs(context, **filters)]
+
+
+def get_song(database: Database, context: TenantContext, song_id: str) -> SongDetail:
+    with transaction(database) as repository:
+        return read_song(repository, context, song_id)
+
+
+def update_song(database: Database, context: TenantContext, song_id: str, values: dict[str, Any]) -> SongDetail:
+    """Title, project, favourite, the current version, or in and out of the bin."""
+    with transaction(database) as repository:
+        if repository.song(context, song_id, lock=True) is None:
+            raise MusicNotFound(song_id)
+        project = values.get("project_id")
+        if project and repository.project(context, project) is None:
+            raise MusicNotFound(project)
+        current = values.get("current_version_id")
+        if current is not None:
+            version = repository.version(context, current)
+            if version is None or version["song_id"] != song_id or version["deleted_at"] is not None:
+                raise MusicNotFound(current)
+        if values:
+            repository.update_song(context, song_id, **values)
+        return read_song(repository, context, song_id)
+
+
+def delete_song(database: Database, context: TenantContext, song_id: str) -> Freed:
+    """Delete a binned song forever: its versions, its takes and their audio."""
+    from .takes import cancel_jobs
+
+    with transaction(database) as repository:
+        song = repository.song(context, song_id, lock=True)
+        if song is None:
+            raise MusicNotFound(song_id)
+        if song["binned_at"] is None:
+            raise MusicConflict("music_song_not_binned", "Move the song to the bin first.")
+        versions = repository.versions(context, song_id)
+        takes = repository.song_takes(context, song_id)
+        exports = repository.song_exports(context, song_id)
+        sizes = {row["audio_asset_id"]: row["audio_bytes"] for row in (*versions, *takes) if row["audio_asset_id"]}
+        sizes.update({row["asset_id"]: row["byte_size"] for row in exports if row["asset_id"]})
+        repository.discard(context, sizes)
+        repository.delete_song(context, song_id)
+        repository.delete_unused_rights(context, {row["rights_id"] for row in versions if row["rights_id"]})
+    cancel_jobs(row["job_id"] for row in takes if row["state"] in ("waiting", "making"))
+    files.remove(database, context, sizes)
+    return Freed(freed_bytes=sum(sizes.values()))
+
+
+# -- versions -------------------------------------------------------------------------------------
+
+
+def get_version(database: Database, context: TenantContext, version_id: str) -> MusicVersion:
+    with transaction(database) as repository:
+        return read_version(repository, context, version_id)
+
+
+def version_waveform(database: Database, context: TenantContext, version_id: str) -> Waveform:
+    with transaction(database) as repository:
+        if repository.version(context, version_id) is None:
+            raise MusicNotFound(version_id)
+        return Waveform.model_validate(repository.version_request(context, version_id)["peaks"])
+
+
+def _corrected_lines(version: MusicVersion, change: VersionChange) -> list[LyricLine]:
+    if change.lyrics is not None:
+        if version.kind != "upload":
+            raise MusicConflict("music_words_fixed", "The words of a made song can't change without its sound.")
+        return words.parse(change.lyrics, f"u{version.id.rsplit(':', 1)[-1][:12]}")
+    times = {line.id: line for line in change.lines or ()}
+    lines = []
+    for line in version.lyrics:
+        given = times.get(line.id)
+        if given is None:
+            lines.append(line)
+            continue
+        if given.timed and not 0 <= (given.start_sample or 0) < (given.end_sample or 0) <= version.length_samples:
+            raise MusicConflict("music_time_outside", "A line's time lies outside the song.")
+        lines.append(line.model_copy(update={
+            "start_sample": given.start_sample if given.timed else None,
+            "end_sample": given.end_sample if given.timed else None,
+            "time_source": (given.time_source or "hand") if given.timed else "",
+        }))
+    return lines
+
+
+def change_version(database: Database, context: TenantContext, version_id: str, change: VersionChange) -> MusicVersion:
+    with transaction(database) as repository:
+        version = read_version(repository, context, version_id)
+        if version.deleted:
+            raise MusicNotFound(version_id)
+        values: dict[str, Any] = {}
+        if change.label is not None:
+            values["label"] = change.label.strip()
+        if change.lyrics is not None or change.lines is not None:
+            lines = _corrected_lines(version, change)
+            values["lyrics"] = [line.model_dump(mode="json") for line in lines]
+            if change.lyrics is not None:
+                values["instrumental"] = not lines
+        heard = change.model_dump(include={"language", "tempo", "musical_key", "time_signature"}, exclude_unset=True)
+        if heard and version.kind != "upload":
+            raise MusicConflict("music_words_fixed", "Only an upload's language, tempo and key can be corrected.")
+        values.update(heard)
+        if values:
+            repository.update_version(context, version_id, **values)
+        if change.regions is not None:
+            if any(not 0 <= region.start_sample < region.end_sample <= version.length_samples or not region.label.strip()
+                   for region in change.regions) or len({region.id for region in change.regions}) != len(change.regions):
+                raise MusicConflict("music_region_outside", "A part needs a name and has to lie inside the song.")
+            repository.replace_regions(context, version_id, change.regions)
+        return read_version(repository, context, version_id)
+
+
+def delete_version(database: Database, context: TenantContext, version_id: str) -> SongDetail:
+    """Delete one version's audio. A marker stays where later versions come from it."""
+    with transaction(database) as repository:
+        version = repository.version(context, version_id)
+        if version is None or version["deleted_at"] is not None:
+            raise MusicNotFound(version_id)
+        song = repository.song(context, version["song_id"], lock=True)
+        assert song is not None
+        if song["current_version_id"] == version_id:
+            raise MusicConflict("music_version_current", "Make another version the current one first.")
+        exports = repository.version_exports(context, version_id)
+        assets = [asset for asset in (version["audio_asset_id"], *(row["asset_id"] for row in exports)) if asset]
+        repository.discard(context, assets)
+        if version["take_id"]:
+            repository.empty_take(context, version["take_id"])
+        repository.empty_version(context, version_id)
+        repository.delete_empty_leaves(context, song["id"])
+        if version["rights_id"]:
+            repository.delete_unused_rights(context, [version["rights_id"]])
+        detail = read_song(repository, context, song["id"])
+    files.remove(database, context, assets)
+    return detail
+
+
+def storage(database: Database, context: TenantContext, warn_at_gigabytes: int) -> Storage:
+    with transaction(database) as repository:
+        used = repository.storage(context)
+    return Storage(**used, total=used["versions"] + used["takes"] + used["exports"],
+                   warn_at=warn_at_gigabytes * 1_000_000_000)

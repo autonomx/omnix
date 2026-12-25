@@ -1538,7 +1538,7 @@ export interface components {
          * AssetType
          * @enum {string}
          */
-        AssetType: "audio" | "voice_sample" | "voice_profile" | "image" | "transcript" | "story" | "podcast_script" | "report" | "rpg_checkpoint" | "run_log" | "export" | "settings_artifact" | "source" | "cover" | "render" | "chapter-audio" | "voice_take" | "other";
+        AssetType: "audio" | "voice_sample" | "voice_profile" | "image" | "transcript" | "story" | "podcast_script" | "report" | "rpg_checkpoint" | "run_log" | "export" | "settings_artifact" | "source" | "cover" | "render" | "chapter-audio" | "voice_take" | "music" | "other";
         /**
          * AssistantDefaults
          * @description What setup can offer the assistant, and whether it already has an avatar of its own.
@@ -4280,7 +4280,7 @@ export interface components {
          * ResourceClass
          * @enum {string}
          */
-        ResourceClass: "cpu" | "gpu:llm" | "gpu:tts" | "gpu:tts:realtime" | "gpu:tts:preview" | "gpu:tts:offline" | "gpu:stt" | "gpu:audio" | "gpu:image" | "network" | "rpg_campaign_genesis";
+        ResourceClass: "cpu" | "gpu:llm" | "gpu:tts" | "gpu:tts:realtime" | "gpu:tts:preview" | "gpu:tts:offline" | "gpu:stt" | "gpu:audio" | "gpu:image" | "gpu:music" | "network" | "rpg_campaign_genesis";
         /**
          * RetentionRunDiagnostics
          * @description The newest retention run; the error is reported by class only.

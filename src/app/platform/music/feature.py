@@ -1,0 +1,36 @@
+"""Music's feature declaration: the library, the takes and their jobs."""
+from __future__ import annotations
+
+from fastapi import APIRouter
+
+from app.jobs.handlers import JobHandlerSpec
+from app.jobs.models import ResourceClass
+from app.runtime.features import FeatureContext, FeatureModule
+
+from .jobs import import_take, make_take
+from .routes import router
+from .takes import ANALYZE_JOB, GENERATE_JOB, IMPORT_JOB, TakeInput
+
+# Longer than the longest song takes to make; the music service ends a run that hangs.
+_ENGINE_SECONDS = 5_400
+
+
+def _router(_context: FeatureContext) -> APIRouter:
+    return router
+
+
+FEATURE = FeatureModule(
+    id="music",
+    title="Music Studio",
+    tier="platform",
+    uses=("voice",),
+    routers=(_router,),
+    job_handlers=(
+        JobHandlerSpec(type=GENERATE_JOB, run=make_take, failure_code="music_take_failed", input_model=TakeInput,
+                       resource_class=ResourceClass.GPU_MUSIC, timeout_seconds=_ENGINE_SECONDS),
+        JobHandlerSpec(type=ANALYZE_JOB, run=make_take, failure_code="music_reading_failed", input_model=TakeInput,
+                       resource_class=ResourceClass.GPU_MUSIC, timeout_seconds=_ENGINE_SECONDS),
+        JobHandlerSpec(type=IMPORT_JOB, run=import_take, failure_code="music_import_failed", input_model=TakeInput,
+                       resource_class=ResourceClass.CPU, timeout_seconds=900),
+    ),
+)

@@ -54,10 +54,10 @@ def test_the_cloud_starts_with_the_closed_features_disabled() -> None:
     assert {"chat", "characters", "rpg", "story", "live-voice"} <= set(started)
 
 
-def test_a_local_installation_starts_every_feature() -> None:
-    from app.runtime.feature_catalog import enabled_feature_ids
+def test_a_local_installation_starts_every_released_feature() -> None:
+    from app.runtime.feature_catalog import UNRELEASED_FEATURES, enabled_feature_ids
 
-    assert CLOSED_FEATURES <= set(enabled_feature_ids(_config()))
+    assert CLOSED_FEATURES - UNRELEASED_FEATURES <= set(enabled_feature_ids(_config()))
 
 
 def test_the_assistant_offers_no_server_connectors_on_the_cloud(cloud_profile) -> None:

@@ -60,7 +60,7 @@ NODES = [
          "/trading: charting terminal (Lightweight Charts, TradingView-parity), scanners, alerts, catalysts, research.",
          ["web/src/features/trading/"], key_files=["web/src/features/trading/module.ts"]),
     node("web_media", "Media studios", "client",
-         "Storyteller, Audiobook, Podcast, Voice, Voice Cloning, STT, Image Generation, Dubbing workspaces. "
+         "Storyteller, Audiobook, Podcast, Voice, Voice Cloning, STT, Image Generation, Dubbing workspaces, and the Music Studio (hidden until released). "
          "Job progress is polled (Audiobook: react-query refetchInterval 3-5 s; Image Generation: 1.5 s while a job is active). "
          "Image Generation also listens to /events, through its own EventSource, to invalidate its job and asset queries. "
          "Storyteller follows its story job on the shared /events stream (useJobEventRefresh: job.running shows writing..., "
@@ -68,7 +68,8 @@ NODES = [
          "Podcast's live avatars speak the preview through the Chat workspace's TTS socket and portrait link "
          "(assistant workspace/character-speech-player.ts, portrait/CharacterStage.tsx; avatar socket ?character_id=).",
          ["web/src/features/storyteller/", "web/src/features/audiobook/", "web/src/features/podcast/", "web/src/features/voice/",
-          "web/src/features/voice-cloning/", "web/src/features/stt/", "web/src/features/image-generation/", "web/src/features/dubbing/"]),
+          "web/src/features/voice-cloning/", "web/src/features/stt/", "web/src/features/image-generation/", "web/src/features/dubbing/",
+          "web/src/features/music/"]),
     node("web_platform", "Platform views", "client",
          "Providers, Models, Jobs, Assets, Reports, Settings, Setup, Diagnostics.",
          ["web/src/features/platform/", "web/src/features/settings/", "web/src/features/setup/"]),
@@ -178,6 +179,18 @@ NODES = [
          [A + "platform/research/"], feature="research",
          key_files=[A + "platform/research/planner.py", A + "platform/research/synthesis.py", A + "platform/research/outbound_web.py"],
          tests=["src/tests/research/"]),
+    node("music", "Music", "platform",
+         "Music Studio, still being built: it runs only where OMNIX_FEATURES names it (runtime/feature_catalog.py "
+         "UNRELEASED_FEATURES), and never on the cloud. A request (/api/music/requests: write, redo, continue, intro, "
+         "cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; "
+         "a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a "
+         "fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the "
+         "chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and "
+         "need the person's confirmation of their rights, which is kept.",
+         [A + "platform/music/"], feature="music",
+         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/engines.py"],
+         invariants=["A take's row says what was submitted; its job never decides what to make", "Only a kept take becomes a version", "An upload is not used before its rights are confirmed"],
+         tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("image", "Image", "platform",
          "Image jobs and providers, Flux pipeline loading, explicit download/load/unload (service availability separate from GPU residency), jobs that load the model they need and free it afterwards (load_if_needed, for a painted RPG scene), reference assets.",
          [A + "platform/image/"], feature="image",
@@ -398,6 +411,7 @@ EDGE_ROWS = [
     ("worker", "audiobook", "calls", "runs its ingest/render/preview loops"),
     ("gateway", "trading", "calls", "scheduler runs the handoff/climatology import (thread executor)"),
     ("worker", "image", "calls", "runs job handlers"),
+    ("worker", "music", "calls", "runs job handlers"),
     ("worker", "story", "calls", "runs story and podcast jobs (llm pool)"),
     ("gateway", "chat", "calls", "in-process generation dispatcher; scheduled recovery of abandoned jobs"),
 ]
@@ -421,6 +435,9 @@ EDGE_ROWS += [
     ("voice", "audio_svc", "http", "audio processing"),
     ("voice", "omnivoice_svc", "http", "OmniVoice TTS"),
     ("voice", "jobs", "calls", "clone/design jobs"),
+    ("music", "jobs", "calls", "take, import and check jobs"),
+    ("music", "assets", "calls", "store songs and takes"),
+    ("music", "voice", "calls", "loudness normalising"),
     ("image", "image_svc", "http", "generate, load/unload"),
     ("image", "jobs", "calls", "image jobs"),
     ("image", "assets", "calls", "store image"),

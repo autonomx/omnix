@@ -650,3 +650,9 @@ The reviewer withdrew the first point above and agreed with the 9.3 GiB figure.
 ## 15. Build log
 
 What was built, measured and left open, newest last.
+
+**Step 1.1, scaffold, tables, contract and fake engine (2026-12-25).** `src/app/platform/music` with its nine tables (migration 0241), the engine port and an engine of test tones, the lyric lines, joining and level matching, the takes' jobs, uploads and the API for songs, versions, requests, takes and keeping one. `gpu:music` is in the class lists with a pool of one, music is closed on the cloud, and `UNRELEASED_FEATURES` keeps it out of `all`. Checked: 75 tests in `src/tests/music`, the gateway contract, the worker pools, the cloud separation and feature tests, the architecture lint and the web type check. Different from the plan:
+
+- Two tables more than §8 lists: `exports` and `discards`, the latter so that audio of thrown-away takes is removed even if the program stops in between.
+- After a redo, sections that touch the remade part become "suggested" again instead of being cut (§6).
+- The words of a run travel with their source: the service has `PUT /runs/{key}/source`, `GET` and `DELETE /runs/{key}/audio` besides the routes in §5, so that it can run on another machine.

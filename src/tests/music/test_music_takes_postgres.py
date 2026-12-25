@@ -1,0 +1,277 @@
+"""Takes from asking to keeping, on PostgreSQL with the fake engine."""
+from __future__ import annotations
+
+import os
+import threading
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from app.assets import default_asset_store
+from app.platform.music import audio, files, service, takes
+from app.platform.music.contracts import SAMPLE_RATE, MusicRequest, RunStatus, samples
+from app.platform.music.fake_engine import tones
+from app.platform.music.inputs import ContinueSong, CreateSong, RedoPart, TrimSong
+from app.runtime.ffmpeg import ffmpeg_binary
+
+pytestmark = [
+    pytest.mark.postgres,
+    pytest.mark.skipif(not os.environ.get("OMNIX_TEST_DATABASE_URL"), reason="needs OMNIX_TEST_DATABASE_URL"),
+]
+LYRICS = "[Verse 1]\nRain on the harbour\nLights in the bay\n[Chorus]\nCarry me over\nCarry me home"
+
+
+def ask(studio: Any, key: str = "form-0001", **more: Any) -> MusicRequest:
+    return takes.submit(*studio.where, CreateSong(form_key=key, style="folk, warm", lyrics=LYRICS, language="en",
+                                                 length_seconds=40, **more))
+
+
+def kept(studio: Any) -> Any:
+    request = ask(studio)
+    studio.work_all()
+    return takes.keep(*studio.where, request.id, 1)
+
+
+def sound(asset_url: str | None) -> Any:
+    assert asset_url
+    return audio.read(files.local_file(asset_url.split("/api/assets/")[1].split("/")[0].replace("%3A", ":")))
+
+
+def test_a_form_sent_twice_makes_two_takes_once(studio: Any) -> None:
+    first, again = ask(studio), ask(studio)
+    assert first.id == again.id
+    assert [take.queue_place for take in again.takes] == [1, 2]
+    assert studio.work_all() == 2
+    ready = takes.get_request(*studio.where, first.id)
+    assert [take.state for take in ready.takes] == ["ready", "ready"]
+    assert ready.takes[0].seed != ready.takes[1].seed
+    assert ready.takes[0].length_samples == samples(40)
+    assert len(studio.engine.started) == 2
+
+
+def test_two_more_is_not_four_on_a_double_click(studio: Any) -> None:
+    request = ask(studio)
+    takes.two_more(*studio.where, request.id, 2)
+    assert len(takes.two_more(*studio.where, request.id, 2).takes) == 4
+
+
+def test_a_take_waits_for_the_engine_without_losing_an_attempt(studio: Any) -> None:
+    studio.engine.ready = False
+    request = ask(studio)
+    for _ in range(5):
+        job = studio.work()
+        assert job is not None and job.status == "queued"
+    waiting = takes.get_request(*studio.where, request.id).takes[0]
+    assert (waiting.state, waiting.stage) == ("waiting", "Waiting for the graphics card")
+    studio.engine.ready = True
+    studio.work_all()
+    assert takes.get_request(*studio.where, request.id).takes[0].state == "ready"
+
+
+def test_a_lost_worker_finds_the_finished_run(studio: Any) -> None:
+    request = ask(studio)
+    stopping = threading.Event()
+    stopping.set()
+    studio.engine.hold.clear()
+    studio.work(cancellation=stopping)
+    key = f"{request.id}:1"
+    assert studio.engine.run(key).state == "running"
+    studio.engine.hold.set()
+    run = studio.engine.started[0]
+    from app.platform.music.fake_engine import make
+
+    studio.engine.runs[key] = RunStatus(key=key, state="done", result=make(run, None, studio.engine._path(key)))
+    studio.work_all()
+    assert [take.state for take in takes.get_request(*studio.where, request.id).takes] == ["ready", "ready"]
+    assert [each.key for each in studio.engine.started].count(key) == 1
+
+
+def test_cancelling_a_running_take_ends_the_run(studio: Any) -> None:
+    request = ask(studio)
+    studio.engine.hold.clear()
+    worker = threading.Thread(target=_in_context, args=(studio,))
+    worker.start()
+    key = f"{request.id}:1"
+    for _ in range(500):
+        if studio.engine.run(key).state == "running":
+            break
+        threading.Event().wait(0.02)
+    after = takes.drop_take(*studio.where, request.id, 1)
+    worker.join(20)
+    assert not worker.is_alive()
+    assert after.takes[0].state == "cancelled"
+    assert studio.engine.run(key).state == "ended"
+    assert takes.get_request(*studio.where, request.id).takes[1].state == "waiting"
+
+
+def _in_context(studio: Any) -> None:
+    from app.runtime.tenant_context import pop_tenant, push_tenant
+
+    token = push_tenant(studio.context)
+    try:
+        studio.work()
+    finally:
+        pop_tenant(token)
+
+
+def test_a_failed_run_says_why(studio: Any) -> None:
+    studio.engine.fail_with = ("music_out_of_memory", "The song didn't fit on the graphics card.")
+    request = ask(studio)
+    assert studio.work_all() == 2
+    take = takes.get_request(*studio.where, request.id).takes[0]
+    assert (take.state, take.error_code) == ("failed", "music_out_of_memory")
+
+
+def test_keeping_makes_a_song_once(studio: Any) -> None:
+    request = ask(studio, title="Harbour")
+    studio.work_all()
+    first = takes.keep(*studio.where, request.id, 1)
+    again = takes.keep(*studio.where, request.id, 1)
+    second = takes.keep(*studio.where, request.id, 2)
+    assert (first.created, again.created, second.created) == (True, False, True)
+    assert again.version_id == first.version_id
+    assert second.detail.song.title == "Harbour"
+    assert len(second.detail.versions) == 2 and second.detail.song.current_version_id == first.version_id
+    assert [line.text for line in first.detail.versions[0].lyrics][:2] == ["Rain on the harbour", "Lights in the bay"]
+
+
+def test_a_redo_changes_only_its_part(studio: Any) -> None:
+    song = kept(studio)
+    before = sound(song.detail.versions[0].audio_url)
+    start, end = samples(12), samples(22)
+    request = takes.submit(*studio.where, RedoPart(form_key="form-redo", operation="redo",
+                                                  source_version_id=song.version_id, start=start, end=end))
+    studio.work_all()
+    done = takes.keep(*studio.where, request.id, 2)
+    assert done.became_current
+    version = next(each for each in done.detail.versions if each.id == done.version_id)
+    after = sound(version.audio_url)
+    assert version.parent_version_id == song.version_id and len(after) == len(before)
+    take = takes.get_request(*studio.where, request.id).takes[1]
+    assert take.replaced_start is not None and take.replaced_end is not None
+    assert np.array_equal(after[:take.replaced_start], before[:take.replaced_start])
+    assert np.array_equal(after[take.replaced_end:], before[take.replaced_end:])
+    assert not np.array_equal(after[start:end], before[start:end])
+
+
+def test_a_continued_song_is_longer(studio: Any) -> None:
+    song = kept(studio)
+    request = takes.submit(*studio.where, ContinueSong(form_key="form-more", operation="continue",
+                                                      source_version_id=song.version_id, join=samples(38),
+                                                      add=samples(20), lyrics="Another line", ending=True))
+    studio.work_all()
+    take = takes.get_request(*studio.where, request.id).takes[0]
+    assert (take.state, take.length_samples) == ("ready", samples(58))
+
+
+def test_a_trim_is_kept_at_once(studio: Any) -> None:
+    song = kept(studio)
+    started = len(studio.engine.started)
+    request = takes.submit(*studio.where, TrimSong(form_key="form-trim", operation="trim",
+                                                  source_version_id=song.version_id, start=samples(5), end=samples(30),
+                                                  fade_out=samples(2)))
+    studio.work_all()
+    assert len(studio.engine.started) == started
+    detail = service.get_song(*studio.where, song.detail.song.id)
+    version = next(each for each in detail.versions if each.kind == "trim")
+    assert version.length_samples == samples(25) and detail.song.current_version_id == version.id
+    assert takes.get_request(*studio.where, request.id).takes[0].version_id == version.id
+
+
+def _upload(studio: Any, tmp_path: Path, name: str = "mine.flac", content: bytes | None = None) -> MusicRequest:
+    try:
+        ffmpeg_binary()
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    spool = files.music_folder("uploads", f"up-{name}")
+    spool.parent.mkdir(parents=True, exist_ok=True)
+    if content is None:
+        audio.write(spool, tones(SAMPLE_RATE * 12, 3))
+    else:
+        spool.write_bytes(content)
+    return takes.upload(*studio.where, form_key="form-upload", title="Mine", file_name=name, spool=spool,
+                        sha256="0" * 64, project_id=None)
+
+
+def test_an_upload_becomes_a_song_with_its_rights(studio: Any, tmp_path: Path) -> None:
+    request = _upload(studio, tmp_path)
+    studio.work_all()
+    take = takes.get_request(*studio.where, request.id).takes[0]
+    assert take.state == "ready" and take.version_id, take.error_message
+    version = service.get_version(*studio.where, take.version_id)
+    assert version.kind == "upload" and version.rights is not None
+    assert not list(files.music_folder("uploads").iterdir())
+
+
+def test_an_upload_that_is_no_sound_fails_and_leaves_nothing(studio: Any, tmp_path: Path) -> None:
+    request = _upload(studio, tmp_path, "mine.mp3", b"not a recording")
+    studio.work_all()
+    take = takes.get_request(*studio.where, request.id).takes[0]
+    assert take.state == "failed"
+    assert not list(files.music_folder("uploads").iterdir())
+    assert service.list_songs(*studio.where) == []
+
+
+def test_deleting_a_song_frees_its_sound(studio: Any) -> None:
+    song = kept(studio)
+    asset = song.detail.versions[0].audio_asset_id
+    song_id = song.detail.song.id
+    with pytest.raises(service.MusicConflict):
+        service.delete_song(*studio.where, song_id)
+    service.update_song(*studio.where, song_id, {"binned": True})
+    assert service.list_songs(*studio.where) == []
+    freed = service.delete_song(*studio.where, song_id)
+    assert freed.freed_bytes > 0
+    with pytest.raises(FileNotFoundError):
+        files.local_file(asset)
+    with pytest.raises(service.MusicNotFound):
+        service.get_song(*studio.where, song_id)
+
+
+def test_dismissing_a_request_removes_its_takes(studio: Any) -> None:
+    request = ask(studio)
+    studio.work_all()
+    with studio.database.transaction() as connection:
+        assets = [row[0] for row in connection.execute(
+            "SELECT audio_asset_id FROM omnix_music_takes WHERE request_id = %s", (request.id,)).fetchall()]
+    takes.dismiss(*studio.where, request.id)
+    assert takes.list_requests(*studio.where) == []
+    for asset in assets:
+        found = default_asset_store().get_asset(asset)
+        assert found is None
+
+
+def test_a_deleted_version_in_the_middle_stays_in_the_tree(studio: Any) -> None:
+    song = kept(studio)
+    request = takes.submit(*studio.where, RedoPart(form_key="form-redo", operation="redo",
+                                                  source_version_id=song.version_id, start=samples(12), end=samples(22)))
+    studio.work_all()
+    child = takes.keep(*studio.where, request.id, 1)
+    detail = service.delete_version(*studio.where, song.version_id)
+    gone = next(each for each in detail.versions if each.id == song.version_id)
+    assert gone.deleted and gone.audio_url is None
+    assert detail.song.current_version_id == child.version_id
+
+
+def test_old_takes_expire_and_their_sound_goes(studio: Any) -> None:
+    from app.persistence.tenant_scope import system_scope
+    from app.platform.music.repository import expire_unkept_takes
+
+    request = ask(studio)
+    studio.work_all()
+    takes.keep(*studio.where, request.id, 1)
+    with studio.database.transaction() as connection:
+        connection.execute("UPDATE omnix_music_takes SET finished_at = finished_at - INTERVAL '40 days' "
+                           "WHERE request_id = %s", (request.id,))
+    with system_scope("retention"), studio.database.transaction() as connection:
+        expire_unkept_takes(connection, 30, 100)
+        connection.execute("UPDATE omnix_music_discards SET created_at = created_at - INTERVAL '2 days' "
+                           "WHERE workspace_id = %s", (studio.context.workspace_id,))
+        assert files.remove_discarded(connection, 1, 100) >= 1
+    states = [take.state for take in takes.get_request(*studio.where, request.id).takes]
+    assert states == ["ready", "expired"]
+    detail = service.list_songs(*studio.where)
+    version = service.get_song(*studio.where, detail[0].id).versions[0]
+    assert len(sound(version.audio_url)) == samples(40)

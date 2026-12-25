@@ -1,0 +1,248 @@
+"""From what a person asked for to one engine run, and from a finished run to the new version's description.
+
+Pure: the worker can make the same recipe again after a restart, and the lines get the same IDs.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import lyrics as words
+from .contracts import (
+    SAMPLE_RATE,
+    EngineInfo,
+    EngineOperation,
+    EngineRun,
+    LyricLine,
+    MusicVersion,
+    Region,
+    RunResult,
+    VersionKind,
+    samples,
+)
+from .inputs import AddIntro, AnalyzeSong, ContinueSong, CoverSong, CreateSong, EditRequest, RedoPart, TrimSong
+from .splice import EditError, EditPlan, plan_continue, plan_intro, plan_redo
+
+INSTRUMENTAL_SECONDS = 120
+_SECONDS_PER_LINE = 4.0
+_SECONDS_AROUND = 24.0
+
+
+class VersionDraft(BaseModel):
+    """Everything a version will say, stored with the take until somebody keeps it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    kind: VersionKind
+    style: str = ""
+    language: str = ""
+    instrumental: bool = False
+    lyrics: list[LyricLine] = Field(default_factory=list)
+    regions: list[Region] = Field(default_factory=list)
+    tempo: float | None = None
+    musical_key: str = ""
+    time_signature: str = ""
+    length_samples: int
+    engine: dict[str, object] = Field(default_factory=dict)
+    # The part that is new, for hearing the joins; the whole song for a new song or a cover.
+    replaced_start: int = 0
+    replaced_end: int = 0
+
+
+@dataclass(frozen=True)
+class Recipe:
+    run: EngineRun
+    plan: EditPlan | None
+    lyrics: list[LyricLine]
+    regions: list[Region]
+
+
+def estimated_length(request: CreateSong, info: EngineInfo) -> int:
+    """The length of a new song when none was given: from the number of sung lines."""
+    if request.length_seconds is not None:
+        wanted = request.length_seconds
+    elif request.instrumental:
+        wanted = float(INSTRUMENTAL_SECONDS)
+    else:
+        wanted = max(30.0, _SECONDS_AROUND + _SECONDS_PER_LINE * len(words.parse(request.lyrics, "line")))
+    return samples(min(float(info.longest_seconds), wanted))
+
+
+def _limits(info: EngineInfo) -> dict[str, int]:
+    return {"shortest": samples(info.shortest_part_seconds), "longest": samples(info.longest_part_seconds)}
+
+
+def _too_long(length: int, info: EngineInfo) -> None:
+    if length > info.longest_seconds * SAMPLE_RATE:
+        raise EditError(f"A song can be at most {info.longest_seconds // 60}:{info.longest_seconds % 60:02d} long.")
+
+
+def edit_plan(request: EditRequest, parent: MusicVersion, info: EngineInfo) -> EditPlan | None:
+    length = parent.length_samples
+    if isinstance(request, RedoPart):
+        return plan_redo(length, request.start, request.end, **_limits(info))
+    if isinstance(request, ContinueSong):
+        _too_long(request.join + request.add, info)
+        return plan_continue(length, request.join, request.add, **_limits(info))
+    if isinstance(request, AddIntro):
+        _too_long(request.add + length - request.join, info)
+        return plan_intro(length, request.join, request.add, **_limits(info))
+    return None
+
+
+def check(request: CreateSong | EditRequest, parent: MusicVersion | None, info: EngineInfo) -> None:
+    """Refuse what the engine can't make, before anything is queued. The messages are for the owner."""
+    if isinstance(request, TrimSong):
+        if parent is None or not request.start < request.end <= parent.length_samples:
+            raise EditError("The part to keep lies outside the song.")
+        if request.end - request.start < SAMPLE_RATE or request.fade_in + request.fade_out > request.end - request.start:
+            raise EditError("Leave at least one second of the song, and no less than its fades.")
+        return
+    if request.operation not in info.operations:
+        raise EditError(f"{info.label} can't do this.")
+    if isinstance(request, AnalyzeSong):
+        return
+    if len(request.style) > info.style_limit:
+        raise EditError(f"The style can have at most {info.style_limit} characters.")
+    if isinstance(request, (CreateSong, CoverSong)):
+        if request.language and info.languages and request.language not in info.languages:
+            raise EditError(f"{info.label} doesn't sing in this language.")
+        if isinstance(request, CreateSong) and request.length_seconds is not None:
+            _too_long(samples(request.length_seconds), info)
+        if not request.instrumental and len(request.lyrics) > info.lyrics_limit:
+            raise EditError(f"The lyrics can have at most {info.lyrics_limit} characters.")
+        return
+    if parent is None:
+        raise EditError("Choose a song first.")
+    known = {line.id for line in parent.lyrics}
+    if isinstance(request, (RedoPart, ContinueSong)) and not known.issuperset(request.line_ids):
+        raise EditError("The marked lines aren't in this version of the song.")
+    edit_plan(request, parent, info)
+    sung = _edited_lyrics(request, parent, "check")
+    if len(words.render(sung)) > info.lyrics_limit:
+        raise EditError(f"The song's lyrics can have at most {info.lyrics_limit} characters.")
+
+
+def _edited_lyrics(request: EditRequest, parent: MusicVersion, prefix: str) -> list[LyricLine]:
+    if isinstance(request, RedoPart):
+        return words.after_redo(
+            parent.lyrics, (request.start, request.end), marked=request.line_ids,
+            new=words.parse(request.lyrics, prefix), insert_after=request.insert_after,
+        )
+    if isinstance(request, ContinueSong):
+        return words.after_continue(
+            parent.lyrics, request.join, dropped=request.line_ids, new=words.parse(request.lyrics, prefix),
+        )
+    if isinstance(request, AddIntro):
+        length = request.add + parent.length_samples - request.join
+        return words.after_intro(
+            parent.lyrics, request.join, request.add - request.join, length, new=words.parse(request.lyrics, prefix),
+        )
+    return list(parent.lyrics)
+
+
+def _edited_regions(request: EditRequest, parent: MusicVersion) -> list[Region]:
+    if isinstance(request, RedoPart):
+        return words.regions_after_redo(parent.regions, (request.start, request.end))
+    if isinstance(request, ContinueSong):
+        return words.regions_moved(parent.regions, 0, request.join)
+    if isinstance(request, AddIntro):
+        length = request.add + parent.length_samples - request.join
+        return words.regions_moved(parent.regions, request.add - request.join, length, first=request.add)
+    return []
+
+
+def line_prefix(request_id: str) -> str:
+    return f"l{request_id.rsplit(':', 1)[-1][:12]}"
+
+
+def take_key(request_id: str, number: int) -> str:
+    return f"{request_id}:{number}"
+
+
+def recipe(
+    request: CreateSong | EditRequest, parent: MusicVersion | None, info: EngineInfo, *,
+    request_id: str, number: int, seed: int,
+) -> Recipe:
+    key, prefix = take_key(request_id, number), line_prefix(request_id)
+    if isinstance(request, (CreateSong, CoverSong)):
+        lines = [] if request.instrumental else words.parse(request.lyrics, prefix)
+        create = isinstance(request, CreateSong)
+        length = estimated_length(request, info) if isinstance(request, CreateSong) else _parent(parent).length_samples
+        return Recipe(EngineRun(
+            key=key, operation="create" if create else "cover", seed=seed, style=request.style.strip(),
+            lyrics=words.render(lines), language=request.language, instrumental=request.instrumental,
+            tempo=request.tempo if isinstance(request, CreateSong) else None,
+            musical_key=request.musical_key if isinstance(request, CreateSong) else "",
+            time_signature=request.time_signature if isinstance(request, CreateSong) else "",
+            length_samples=length,
+            cover_strength=request.strength if isinstance(request, CoverSong) else 0.6,
+        ), None, lines, [])
+    source = _parent(parent)
+    if isinstance(request, AnalyzeSong):
+        return Recipe(EngineRun(key=key, operation="analyze", seed=seed, length_samples=source.length_samples),
+                      None, [], [])
+    if isinstance(request, TrimSong):
+        raise EditError("Trimming needs no engine.")
+    plan = edit_plan(request, source, info)
+    if plan is None:
+        raise EditError("This can't be made.")
+    lines = _edited_lyrics(request, source, prefix)
+    text = words.render(lines)
+    if isinstance(request, ContinueSong) and request.ending and "[outro]" not in request.lyrics.lower():
+        text = f"{text}\n\n[Outro]".strip()
+    operation: EngineOperation = request.operation
+    return Recipe(EngineRun(
+        key=key, operation=operation, seed=seed, style=request.style.strip() or source.style, lyrics=text,
+        language=source.language, instrumental=not lines, tempo=source.tempo, musical_key=source.musical_key,
+        time_signature=source.time_signature, length_samples=plan.canvas,
+        working_start=plan.working[0], working_end=plan.working[1],
+        difference=request.difference if isinstance(request, RedoPart) else 1.0,
+    ), plan, lines, _edited_regions(request, source))
+
+
+def _parent(parent: MusicVersion | None) -> MusicVersion:
+    if parent is None:
+        raise EditError("Choose a song first.")
+    return parent
+
+
+def draft(
+    request: CreateSong | EditRequest, parent: MusicVersion | None, made: Recipe, result: RunResult, *, length: int,
+    request_id: str,
+) -> VersionDraft:
+    """The new version, from the request and what the engine reported."""
+    if isinstance(request, (AnalyzeSong, TrimSong)):
+        raise EditError("This makes no take.")
+    span = made.plan.replaced if made.plan is not None else (0, length)
+    lines = words.with_engine_times(made.lyrics, result.line_times, span)
+    regions = made.regions
+    if isinstance(request, (CreateSong, CoverSong)):
+        regions = words.suggested_regions(lines, length, line_prefix(request_id)) if result.line_times else []
+        return VersionDraft(
+            kind=request.operation, style=result.style_used or request.style.strip(),
+            language=result.language or request.language, instrumental=request.instrumental, lyrics=lines,
+            regions=regions, tempo=result.tempo or made.run.tempo,
+            musical_key=result.musical_key or made.run.musical_key,
+            time_signature=result.time_signature or made.run.time_signature, length_samples=length,
+            engine=result.engine, replaced_end=length,
+        )
+    source = _parent(parent)
+    return VersionDraft(
+        kind=request.operation, style=source.style, language=source.language,
+        instrumental=source.instrumental and not lines, lyrics=lines, regions=regions, tempo=source.tempo,
+        musical_key=source.musical_key, time_signature=source.time_signature, length_samples=length,
+        engine=result.engine, replaced_start=span[0], replaced_end=span[1],
+    )
+
+
+def trimmed(request: TrimSong, parent: MusicVersion) -> VersionDraft:
+    length = request.end - request.start
+    return VersionDraft(
+        kind="trim", style=parent.style, language=parent.language, instrumental=parent.instrumental,
+        lyrics=words.after_trim(parent.lyrics, request.start, request.end),
+        regions=words.regions_moved(parent.regions, -request.start, length), tempo=parent.tempo,
+        musical_key=parent.musical_key, time_signature=parent.time_signature, length_samples=length,
+        engine={}, replaced_end=length,
+    )

@@ -12,6 +12,7 @@ import { tradingModule } from '../features/trading/module';
 import { voiceCloningModule } from '../features/voice-cloning/module';
 import { voiceModule } from '../features/voice/module';
 import { dubbingModule } from '../features/dubbing/module';
+import { musicModule } from '../features/music/module';
 
 /**
  * Every workspace module, in navigation order (WP-9.7). Each line registers
@@ -38,4 +39,5 @@ export const moduleManifests = [
   setupModule,
   diagnosticsModule,
   dubbingModule,
+  musicModule,
 ] as const;
